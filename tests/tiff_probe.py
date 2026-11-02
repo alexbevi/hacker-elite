@@ -97,10 +97,26 @@ class TiffProbe(unittest.TestCase):
         self.root = Path(temporary.name)
         self.path = self.root / "images.dat"
 
-    def probe(self, data):
+    def probe(self, data, *options):
         self.path.write_bytes(archive([("graphics/image.tif", data)]))
-        return subprocess.run([PROBE, "--image", str(self.path), "GRAPHICS\\IMAGE.TIF"],
+        return subprocess.run([PROBE, "--image", *options, str(self.path), "GRAPHICS\\IMAGE.TIF"],
                               cwd=self.root, capture_output=True, text=True, timeout=5)
+
+    def test_image_preparation_options(self):
+        image = tiff(2, 1, 4, bytes.fromhex("00254a6f94b9de03"))
+        # Both flag orders prepare scale first, then overwrite alpha.
+        expected = bytes.fromhex("254a6f7f254a6f7f6f94b97f6f94b97f")
+        for options in [("--scale", "4", "1", "--alpha", "0.5"),
+                        ("--alpha", "0.5", "--scale", "4", "1")]:
+            result = self.probe(image, *options)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(dict(line.split("=") for line in result.stdout.splitlines()),
+                             {"width": "4", "height": "1", "bytes": "16", "crc32": f"{zlib.crc32(expected):08x}"})
+        for options in [("--scale", "0", "1"), ("--scale", "8192", "8192"),
+                        ("--scale", "2x", "1"), ("--alpha", "nan"), ("--alpha", "1.1"),
+                        ("--alpha", "0", "--alpha", "1"), ("--scale", "2", "1", "--scale", "2", "1")]:
+            with self.subTest(options=options):
+                self.assertNotEqual(self.probe(image, *options).returncode, 0)
 
     def expect_pixels(self, data, width, height, rgba):
         result = self.probe(data)

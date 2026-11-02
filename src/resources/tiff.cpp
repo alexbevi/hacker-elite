@@ -96,9 +96,7 @@ Image readFormat(TIFF *tiff, std::size_t size, std::string_view source) {
     TIFFGetField(tiff, TIFFTAG_EXTRASAMPLES, &extras, &alpha);
     if (compression == COMPRESSION_LZW)
         TIFFGetFieldDefaulted(tiff, TIFFTAG_PREDICTOR, &predictor);
-    if (!image.width || !image.height || image.width > 32767 || image.height > 32767
-        || std::uint64_t{image.width} * image.height * 4 > Detail::maxResourceBytes)
-        fail(source, "TIFF dimensions exceed the 64 MiB pixel limit");
+    Detail::imageByteCount(image.width, image.height, source);
     const bool gray = photo == PHOTOMETRIC_MINISBLACK && samples == 1 && extras == 0 && (bits == 1 || bits == 8);
     const bool palette = photo == PHOTOMETRIC_PALETTE && samples == 1 && extras == 0 && bits == 8;
     const bool rgb = photo == PHOTOMETRIC_RGB && bits == 8

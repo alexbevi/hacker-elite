@@ -666,8 +666,25 @@ and invalid OpenGL raster-position behavior remain explicit differences.
 
 The standalone application previews a selected retail member through its real
 window/event loop. [Presentation evidence](docs/evidence/image-presentation.md)
-records lifetime, backend checks and the pending alpha/scaling slice. This is
-an image preview, not migrated login/gameplay or pack behavior.
+records lifetime and backend checks; M3b2 adds alpha/scaling preparation below.
+This is an image preview, not migrated login/gameplay or pack behavior.
+
+### Standalone M3b2 mapping
+
+[Image](src/resources/image.h) now validates owned RGBA pixels, overwrites alpha
+and returns scaled image values. `Image::SetAlpha` at `0x08174dd0` truncates the
+wide float-times-255 product and preserves RGB. `Image::Scale` at `0x081755c0`
+calls `gluScaleImage` for RGBA unsigned bytes. The standalone scaler adapts the
+public SGI/Mesa area filter and preserves the observed Linux numeric boundaries,
+edge wrapping and 16-bit normalization. The source's bilinear ManagedSurface
+scale is not used as the native oracle.
+
+[Transform evidence](docs/evidence/image-transforms.md) records the exact native
+and public-source identities, emulation checks and input/roundoff guards. CPU
+preparation precedes copied texture upload; the preview/probe expose these
+operations for verification. This C++ image mechanism has no pack behavior ID,
+game string, script entry or persisted state. Future screen policy chooses its
+sizes and opacity through the established content boundary.
 
 Theme loading reads `NAME:`, `AUTHOR:`, and `COMMENT:` metadata and named float
 RGB triples. Names are case-sensitive; duplicate rows replace earlier colours,

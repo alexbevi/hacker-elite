@@ -18,9 +18,7 @@ void checkSdl(bool success, const char *operation) {
 ImageTexture::ImageTexture(SDL_Renderer &renderer, const Image &image)
     : _renderer(&renderer), _texture(nullptr, SDL_DestroyTexture),
       _width(static_cast<int>(image.width)), _height(static_cast<int>(image.height)) {
-    if (!image.width || !image.height || image.width > 32767 || image.height > 32767
-        || image.rgba.size() != std::uint64_t{image.width} * image.height * 4)
-        throw std::invalid_argument("Invalid RGBA image dimensions or payload");
+    image.validate();
     _texture.reset(SDL_CreateTexture(&renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, _width, _height));
     if (!_texture)
         checkSdl(false, "Create image texture");

@@ -22,6 +22,13 @@ LICENSE as share/licenses/hacker-elite/miniz-LICENSE.txt with project notices.
 TIFF image decoding uses libtiff 4.7.2 from the release pinned in cmake/TIFF.cmake.
 Installation includes its license as share/licenses/hacker-elite/libtiff-LICENSE.md.
 
+CPU image scaling adapts scale_internal and halveImage from src/libutil/mipmap.c
+in Mesa GLU 9.0.3, under the SGI Free Software License B 2.0.
+Copyright (C) 1991-2000 Silicon Graphics, Inc. All Rights Reserved.
+LICENSES/SGI-B-2.0.txt preserves the notice and is included in installations.
+docs/evidence/image-transforms.md records the source archive/hash and adaptation.
+No GLU runtime library is required.
+
 Original Uplink executables, archives, fonts, music, artwork and proprietary
 source material are not included. Recovered strings and scripts need provenance
 and a distribution decision before publication; local extraction does not grant

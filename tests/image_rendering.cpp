@@ -91,6 +91,20 @@ void run(bool native) {
     frame = readFrame(*renderer);
     pixel(*frame, 0, 0, {80, 80, 80});
     pixel(*frame, 1, 0, {0, 0, 200});
+
+    // Preparation precedes upload; alpha overwrite restores even a fully transparent source.
+    HackerElite::Image prepared{1, 1, {100, 50, 0, 0}};
+    prepared = prepared.scaled(2, 2);
+    prepared.setAlpha(0.5f);
+    HackerElite::ImageTexture preparedTexture(*renderer, prepared);
+    prepared = {};
+    clear(*renderer);
+    preparedTexture.draw(0, 0, HackerElite::ImageDrawMode::Blend);
+    check(SDL_FlushRenderer(renderer.get()));
+    frame = readFrame(*renderer);
+    pixel(*frame, 0, 0, {49, 24, 100}, 1);
+    pixel(*frame, 1, 1, {49, 24, 100}, 1);
+    pixel(*frame, 2, 0, {0, 0, 200});
     if (native)
         check(SDL_RenderPresent(renderer.get()));
 

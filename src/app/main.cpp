@@ -3,6 +3,7 @@
 #include "resources/image.h"
 #include "resources/resources.h"
 #include "ui/image_texture.h"
+#include "app/image_options.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -27,12 +28,17 @@ int fail(const char *operation) {
 
 int runApp(int argc, char *argv[]) {
     const bool smokeTest = argc > 1 && std::string_view(argv[1]) == "--smoke-test";
-    const int first = smokeTest ? 2 : 1;
+    int first = smokeTest ? 2 : 1;
+    const bool blend = first < argc && std::string_view(argv[first]) == "--blend";
+    if (blend)
+        ++first;
+    const auto options = HackerElite::ImageOptions::parse(argc, first, [&](int i) { return std::string(argv[i]); });
     const int remaining = argc - first;
     const bool previewMode = remaining == 4 && std::string_view(argv[first]) == "--preview"
         && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
-    if (remaining != 0 && !previewMode) {
-        std::fputs("Usage: hacker-elite [--smoke-test] [--preview windows-linux|macos DIRECTORY MEMBER]\n", stderr);
+    if (!previewMode && (remaining != 0 || blend || options.size || options.opacity)) {
+        std::fputs("Usage: hacker-elite [--smoke-test] [--blend] [--scale WIDTH HEIGHT] [--alpha OPACITY]\n"
+                   "                    [--preview windows-linux|macos DIRECTORY MEMBER]\n", stderr);
         return 2;
     }
 
@@ -44,6 +50,7 @@ int runApp(int argc, char *argv[]) {
         const std::string_view directory(argv[first + 2]);
         resources.load(std::filesystem::path(std::u8string(directory.begin(), directory.end())), variant);
         preview = HackerElite::decodeTiff(resources.read(argv[first + 3]), argv[first + 3]);
+        options.apply(*preview);
     }
 
     const SdlLifetime sdl;
@@ -74,7 +81,7 @@ int runApp(int argc, char *argv[]) {
             || !SDL_RenderClear(renderer.get()))
             return fail("Clear frame");
         if (texture)
-            texture->draw(0, 0, HackerElite::ImageDrawMode::Opaque);
+            texture->draw(0, 0, blend ? HackerElite::ImageDrawMode::Blend : HackerElite::ImageDrawMode::Opaque);
         if (!SDL_RenderPresent(renderer.get()))
             return fail("Present frame");
 

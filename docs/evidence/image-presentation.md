@@ -1,7 +1,9 @@
 # Image presentation
 
 M3b1 adds an SDL texture owner and a resource preview in the real application.
-Alpha updates and CPU scaling remain M3b2; this checkpoint does not complete M3.
+M3b2 adds CPU alpha/scaling preparation, described in
+[image-transforms.md](image-transforms.md). Fonts and theme/login presentation
+remain later M3 slices.
 
 ## Native and source boundary
 
@@ -15,8 +17,8 @@ reported saved state; no annotations or program state were changed.
 | --- | --- |
 | `Image::Draw` `0x08175530` | Disables blending and draws stored RGBA bytes. Source alpha does not attenuate RGB. |
 | `Image::DrawBlend` `0x08175480` | Uses `glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)` before `glDrawPixels`, including for associated TIFF samples. |
-| `Image::SetAlpha` `0x08174dd0` | Overwrites pixel alpha. Disassembly explicitly sets x87 round-toward-zero before conversion of alpha times 255; it does not scale existing pixel alpha. Pending M3b2. |
-| `Image::Scale` `0x081755c0` | Delegates RGBA unsigned-byte resizing to `gluScaleImage` and replaces the owned buffer/dimensions. Pending M3b2; no GLU layout or implementation is copied. |
+| `Image::SetAlpha` `0x08174dd0` | Overwrites pixel alpha. Disassembly explicitly sets x87 round-toward-zero before conversion of alpha times 255; it does not scale existing pixel alpha. Implemented in M3b2. |
+| `Image::Scale` `0x081755c0` | Delegates RGBA unsigned-byte resizing to `gluScaleImage` and replaces the owned buffer/dimensions. M3b2 adapts the public SGI RGBA filter without a GLU runtime dependency. |
 
 Source `engines/uplink/image.cpp` delegates copying, source-alpha blending and
 clipping to `ManagedSurface`. Its image tests establish alpha-zero opaque draws,
@@ -47,8 +49,8 @@ OpenGL state emulation are outside this adapter's contract. Nearest sampling
 avoids filtering the unscaled logical image.
 
 [main.cpp](../../src/app/main.cpp) accepts
-`[--smoke-test] --preview windows-linux|macos DIRECTORY MEMBER`. It loads and
-decodes the selected resource before opening SDL, uploads once, releases CPU
+`[--smoke-test] [--blend] [--scale WIDTH HEIGHT] [--alpha OPACITY] --preview windows-linux|macos DIRECTORY MEMBER`.
+It loads and decodes the selected resource before opening SDL, uploads once, releases CPU
 pixels and redraws the retained texture after events. The normal no-argument
 shell still requires no assets. Preview draws at logical `(0,0)` on a fixed
 1024x768 canvas; window resizes are letterboxed. This is a developer preview,

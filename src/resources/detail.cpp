@@ -12,6 +12,13 @@ std::string pathString(const std::filesystem::path &path) {
     return {utf8.begin(), utf8.end()};
 }
 
+std::size_t imageByteCount(std::uint32_t width, std::uint32_t height, std::string_view context) {
+    if (!width || !height || width > 32767 || height > 32767
+        || std::uint64_t{width} * height * 4 > maxResourceBytes)
+        throw std::invalid_argument(std::string(context) + ": Image dimensions require 1..32767 per axis and at most 64 MiB of RGBA pixels");
+    return static_cast<std::size_t>(width) * height * 4;
+}
+
 std::string normalizeResourceName(std::string_view name, const std::string &context) {
     if (name.empty() || name.find('\0') != std::string_view::npos)
         throw std::runtime_error(context + ": Invalid resource name");

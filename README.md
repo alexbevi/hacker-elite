@@ -174,7 +174,7 @@ Output is top-left RGBA8. Associated colour channels remain premultiplied.
 Supported classic TIFF inputs include gray, RGB, associated RGBA, eight-bit
 palettes and one-bit black-is-zero masks, using raw/LZW/PackBits strips.
 [TIFF evidence](docs/evidence/tiff-images.md) records format/error limits and
-native differences. CTest includes nine independent synthetic image groups.
+native differences. CTest includes synthetic decoding and preparation checks.
 No Python image package or retail file is needed for these tests.
 
 The optional read-only corpus check compares every TIFF in the image archives
@@ -187,8 +187,8 @@ uv run --no-project --python 3.13 --with tifffile==2026.10.15 --with imagecodecs
 
 Use `--variant macos` for a macOS resource directory. These Python packages are
 validation tools only. The image probe does not display a window or extract
-files. Use the application preview below for window presentation; alpha/scaling
-and fonts remain later M3 work.
+files. Use the application preview below for window presentation. Fonts and
+theme/login composition remain later M3 work.
 
 ## Preview a resource in the window
 
@@ -212,8 +212,40 @@ build/dev/image-rendering --native
 ```
 
 The command reports the renderer it actually tested. This differs from headless
-CI coverage. Native alpha changes and CPU scaling remain the next M3b slice;
-see [presentation contracts](docs/evidence/image-presentation.md).
+CI coverage. See [presentation contracts](docs/evidence/image-presentation.md).
+
+## Prepare image pixels
+
+Both developer tools accept `--scale WIDTH HEIGHT` and `--alpha OPACITY` before
+the resource-selection arguments. Scaling always runs first. Alpha overwrites
+all existing alpha bytes; use `--blend` in the application to see its effect.
+The default opaque draw ignores alpha. Opacity must be finite and within 0–1;
+positive dimensions are limited to 32767 per axis and 64 MiB of RGBA pixels.
+
+```sh
+out/dev/bin/hacker-elite-probe --image --scale 425 60 --alpha 0.85 --dataset macos /path/to/Uplink/Resources graphics/mainmenu/uplinklogo.tif
+out/dev/hacker-elite.app/Contents/MacOS/hacker-elite --blend --scale 425 60 --alpha 0.85 --preview macos /path/to/Uplink/Resources graphics/mainmenu/uplinklogo.tif
+```
+
+CPU scaling adapts the public SGI/Mesa GLU filter: area reduction, linear
+magnification with wrapped edge samples, and independent RGBA channels. It
+requires no OpenGL/GLU runtime. [Transform evidence](docs/evidence/image-transforms.md)
+records source/license provenance and numeric limits. CTest covers recorded
+synthetic pixels, alpha overwrite, invalid inputs, ownership and prepared draws.
+
+An optional check executes the identified Linux `SetAlpha` and bundled 32-bit
+GLU functions under emulation, using synthetic images. It verifies the reference
+file hashes and leaves retail inputs untouched. It needs Python 3.13 plus
+validation dependencies, separately from the application's build:
+
+```sh
+uv run --no-project --python 3.13 --with unicorn==2.1.4 --with pyelftools==0.33 python tools/check_image_transforms.py build/dev/hacker-elite-probe /path/to/Linux/Uplink
+```
+
+Add `--samples 5000` for the expanded generated set (the default is 250, plus
+eight fixed geometries). This is a bounded CPU-function comparison, not native
+graphics or gameplay execution. Other native variants and platform builds need
+separate checks.
 
 ## Working documents
 

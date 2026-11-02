@@ -6,7 +6,7 @@ M0, M1 and M2 are complete locally. The standalone C++20/SDL3 shell opens a
 window, handles close/quit events and installs without retail assets. The asset
 probe reads single archives or an explicitly selected retail dataset with loose
 file priority. M3a adds TIFF decoding; M3b1 adds copied SDL textures and an image
-preview in the real window. M3b2 alpha updates/CPU scaling are next. No game
+preview in the real window. M3b2 adds alpha overwrite and CPU scaling. No game
 flows, fonts, catalogs, Lua or pack loader have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
@@ -17,7 +17,7 @@ scheduled for M4/M5 and persistence for M9.
 | M0 documentation and source baseline | Complete |
 | M1 application shell | Complete locally; cross-platform CI configured |
 | M2 resource loading | Complete locally; platform execution remains pending |
-| M3 images, theme and fonts | In progress: M3a/M3b1 complete; M3b2 transforms next |
+| M3 images, theme and fonts | In progress: M3a/M3b complete; M3c fonts next |
 | M4 pack-owned catalogs and Unicode text | Not started |
 | M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
@@ -378,6 +378,63 @@ Linux/Windows CI, arm64 macOS and minimum toolchains remain unexecuted. No
 full native OpenGL, destination-alpha, CPU resampling, font/layout, gameplay or
 pack parity is established. M3b is still in progress. Next: **M3b2 alpha updates
 and CPU scaling**, followed by fonts and theme/login preview.
+
+## M3b2 alpha and CPU scaling, 2026-11-02
+
+Added `Image::setAlpha(float)` and owned-result `Image::scaled()`. Preparation
+validates dimensions/payloads, preserves the source on failure and runs before
+copied texture upload. The probe/preview accept `--scale` and `--alpha`; preview
+`--blend` makes source-alpha presentation explicit. No gameplay, catalogs,
+pack loading or Lua were added.
+
+Read-only Ghidra checks reverified native SetAlpha/Scale and saved program state.
+The shipped Linux GLU filter differs from the source's ManagedSurface bilinear
+path. The standalone RGBA adapter uses the public SGI/Mesa GLU algorithm with
+explicit numeric intermediates, bounds and an installed SGI-B-2.0 notice. It
+needs no GLU/OpenGL runtime. [Transform evidence](docs/evidence/image-transforms.md)
+records exact inputs, algorithm provenance, native anchors and deliberate guards.
+
+Verification on Intel macOS 26.7.1, AppleClang 21, SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15.0:
+
+- Dev, Release and ASan/UBSan builds passed all eight CTest entries through
+  `cmake --build --preset PRESET` and `ctest --preset PRESET`. Transform tests
+  cover native-recorded pixels, periodic borders, area reduction, float
+  boundaries, ownership and rejection without mutation. The TIFF probe now
+  has ten groups including option order/errors; preview covers preparation too.
+  No compiler or sanitizer diagnostics remained.
+- `tools/check_image_transforms.py build/dev/hacker-elite-probe LINUX_DIRECTORY
+  --samples 5000`, through Python 3.13, Unicorn 2.1.4 and pyelftools 0.33,
+  matched all 5,008 synthetic scales and 260 alpha inputs against the identified
+  Linux functions. Exact CRCs matched; native input hashes were unchanged.
+  Expanded checks exposed rounding differences during implementation; regression
+  fixtures and explicit wide ratio/product/weight/area operations resolve them.
+  The Release probe also matched the default 258 scales and 260 alpha inputs.
+- `build/dev/image-rendering --native` passed with **Metal**, including prepared
+  source-alpha RGB readback after CPU pixels were freed. Software checks run
+  through CTest; these do not establish destination-alpha or original GL state.
+- Installed to a prefix containing Unicode/spaces, copied the `.app` away from
+  it, and ran installed TIFF/preview fixtures and shell lifecycle from an unrelated
+  working directory. The installed prefix and copied bundle contain the exact
+  SGI notice. `otool -L` showed only system libraries/frameworks.
+- Copied installed previews loaded each retail variant's logo, scaled to 425x60
+  and overwrote alpha with 0.85 before blended upload. A PID-specific AppKit check
+  observed each Cocoa window and requested OS quit; both exited 0. Retail files
+  were read only. These runs check lifecycle, not native frame equality.
+
+Documentation targets/anchors (305), JSON, source provenance, notices and the
+complete staged diff/whitespace were checked before commit.
+
+The ScummVM checkout stayed at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`,
+with unchanged Git status and all 151 baseline source/test hashes. The original
+source inventory is preserved; its architecture working hash tracks this mapping.
+
+Linux/Windows CI, arm64 macOS, minimum toolchains, other native GLU variants and
+large-image numeric extremes remain unexecuted. The generated oracle dimensions
+are 1–19 pixels per axis; no claim covers every ratio or native graphics context.
+M3b is complete locally. M3 still needs **M3c font loading/metrics**, followed by
+M3d theme/login composition. Next: pin FreeType and recover font metric/baseline
+contracts before implementing the font probe.
 
 ## Recording subsequent slices
 

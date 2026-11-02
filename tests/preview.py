@@ -22,6 +22,12 @@ class Preview(unittest.TestCase):
             command = [APP, "--smoke-test", "--preview", "macos", str(root), "GRAPHICS\\TEST.TIF"]
             result = subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=10)
             self.assertEqual(result.returncode, 0, result.stderr)
+            transformed = [APP, "--smoke-test", "--blend", "--scale", "4", "3", "--alpha", "0.85", *command[2:]]
+            result = subprocess.run(transformed, cwd=root, capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for invalid in [[APP, "--alpha", "0.5"], [APP, "--scale"], [APP, "--blend"]]:
+                result = subprocess.run(invalid, cwd=root, capture_output=True, text=True, timeout=10)
+                self.assertNotEqual(result.returncode, 0)
             (root / "data.dat").write_bytes(archive([("graphics/test.tif", b"broken")]))
             result = subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=10)
             self.assertEqual(result.returncode, 1)

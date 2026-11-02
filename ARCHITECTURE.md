@@ -215,8 +215,8 @@ means the 64 MiB output limit is not a total-memory limit.
 The probe's `--image` mode reports dimensions and decoded RGBA CRC, through
 single-archive or dataset lookup. Synthetic fixtures require only Python's
 standard library. An optional tifffile/imagecodecs corpus checker stays separate
-from the build/runtime dependencies. M3b1 adds GPU presentation/clipping below. Scaling, alpha updates, theme
-parsing and font metrics remain subsequent M3 work.
+from the build/runtime dependencies. M3b adds GPU presentation and CPU image
+preparation below. Theme parsing and font metrics remain subsequent M3 work.
 
 ## M3b1 image presentation
 
@@ -237,7 +237,37 @@ The [presentation evidence](docs/evidence/image-presentation.md) separates RGB
 fidelity from SDL destination-alpha and OpenGL raster-position differences.
 Software readback tests and an optional native-renderer run check pixels,
 clipping and copied ownership. A separate synthetic application check exercises
-upload/present/close. Alpha overwrites and CPU scaling remain M3b2.
+upload/present/close, including preparation flags added in M3b2.
+
+## M3b2 image preparation
+
+`Image::setAlpha(float)` overwrites every alpha byte, truncating the wide
+product of the supplied float and 255. RGB is untouched. Reject nonfinite or
+out-of-range opacity before mutation. `Image::scaled(width, height)` returns
+an owned value; assigning it back replaces the old pixels only after success.
+Both operations validate the RGBA payload. Dimensions must be positive, no
+larger than 32767 per axis, with at most 64 MiB of RGBA data per image.
+
+[scale.cpp](src/resources/scale.cpp) adapts the RGBA filter from SGI/Mesa GLU
+9.0.3 under SGI-B-2.0. It preserves area reduction, periodic edge sampling,
+independent channels and the special two-axis halving path. Explicit numeric
+intermediates retain the observed Linux x87 rounding boundaries. Disable FP
+contraction for this file (`/fp:strict` on MSVC, `-ffp-contract=off` elsewhere).
+The copied algorithm and license are tracked locally; there is no GLU/OpenGL
+runtime or download dependency. Installation carries the SGI notice.
+
+Prepare CPU pixels before constructing `ImageTexture`; existing textures are
+copies and do not update when an image changes. Developer flags shared by the
+app/probe apply scaling first, then alpha overwrite, regardless of flag order.
+`--blend` selects source-alpha presentation in the preview. Opaque presentation
+continues to ignore alpha. These are image mechanisms, with no game policy,
+content-pack provider, catalog or save state. Future layout/rule owners choose
+sizes and opacity at the recovered call sites.
+
+[Transform evidence](docs/evidence/image-transforms.md) records source identity,
+the native comparison method, numeric limits and deliberate differences. Public
+tests use synthetic inputs and recorded pixel expectations; optional emulation
+checks remain outside the build and default test dependencies.
 
 ## Owners and execution
 

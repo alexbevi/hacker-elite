@@ -3,6 +3,7 @@
 #include "resources/archive.h"
 #include "resources/resources.h"
 #include "resources/image.h"
+#include "app/image_options.h"
 
 #include <miniz.h>
 
@@ -22,7 +23,8 @@ int main(int argc, char *argv[]) {
             return std::string(utf8.begin(), utf8.end());
         };
         const bool imageMode = argc > 1 && argument(1) == "--image";
-        const int first = imageMode ? 2 : 1;
+        int first = imageMode ? 2 : 1;
+        const auto options = imageMode ? HackerElite::ImageOptions::parse(argc, first, argument) : HackerElite::ImageOptions{};
         const int count = argc - first;
         std::vector<std::uint8_t> bytes;
         if (count == 2) {
@@ -35,13 +37,13 @@ int main(int argc, char *argv[]) {
             resources.load(std::filesystem::path(argv[first + 2]), variant);
             bytes = resources.read(argument(first + 3));
         } else {
-            std::cerr << "Usage: hacker-elite-probe [--image] ARCHIVE MEMBER\n"
-                         "       hacker-elite-probe [--image] --dataset windows-linux DIRECTORY MEMBER\n"
-                         "       hacker-elite-probe [--image] --dataset macos DIRECTORY MEMBER\n";
+            std::cerr << "Usage: hacker-elite-probe [--image [--scale WIDTH HEIGHT] [--alpha OPACITY]]\n"
+                         "       {ARCHIVE MEMBER | --dataset windows-linux|macos DIRECTORY MEMBER}\n";
             return 2;
         }
         if (imageMode) {
             auto image = HackerElite::decodeTiff(bytes, argument(argc - 1));
+            options.apply(image);
             std::cout << "width=" << image.width << "\nheight=" << image.height << '\n';
             bytes = std::move(image.rgba);
         }

@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "8c2dc7ce291612f565a79d14adb60b4222a551cea22328479e6d5ae97c637c23",
+    "sha256": "52f5ecaf0a5d32d5a8fa28c573c4a23a793714c8d3dafa2a1fe20a10f43ebef8",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -803,7 +803,8 @@
       "Corrected duplicate insertion/lookup and added standalone M2a resource mapping",
       "Added standalone M2b dataset mount mapping and filesystem differences",
       "Added standalone M3a TIFF mapping and palette/bilevel support",
-      "Added standalone M3b1 SDL image presentation and preview mapping"
+      "Added standalone M3b1 SDL image presentation and preview mapping",
+      "Added standalone M3b2 alpha/scaling mapping and native numeric evidence"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"
