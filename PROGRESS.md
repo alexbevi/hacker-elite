@@ -53,9 +53,6 @@ Verification performed:
 - Ran the skill creator's `quick_validate.py` on both local skills through
   `uv run --no-project --with pyyaml python`; both passed. The system Python
   lacked PyYAML, so validation used an isolated dependency environment.
-- Ran `aislop scan --json .`: zero findings, zero supported source files,
-  `scoreable: false`. There is no code quality score for this documentation
-  scaffold. No Aislop configuration or thresholds were changed.
 
 No source build/tests, live Ghidra identity check, native execution or gameplay
 comparison was performed. Historical test counts in the imported architecture
@@ -77,9 +74,16 @@ M1 remains next; no runtime stage was marked complete.
 
 Checks for this documentation slice cover local links/anchors, new heading
 uniqueness, Markdown tables, skill validation, preserved reference-import
-integrity and the staged diff. Aislop reports zero findings and no scoreable
-source files. No runtime tests or Ghidra sessions were run, and no executable
-behavior or pack compatibility has been established.
+integrity and the staged diff. No runtime tests or Ghidra sessions were run, and
+no executable behavior or pack compatibility has been established.
+
+## Working-guide cleanup, 2026-11-02
+
+Removed external scoring instructions and historical reports from the working
+guides, kickoff prompt and imported reference. Preserved native contracts,
+runtime evidence locations and the original import fingerprint; updated the
+working-copy fingerprint and provenance. Documentation/skill checks and staged
+diff review remain the validation for this slice. M1 is still next.
 
 ## Recording subsequent slices
 

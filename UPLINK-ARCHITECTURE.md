@@ -3648,8 +3648,7 @@ text widget for mail/mission/draft panes and reuse it across those views.
 Do not recreate native View solely for its empty Update implementation. Do not
 split cohesive domains to satisfy class/function length metrics. Consolidation
 and refactoring belong in the group that benefits from them, with behavior
-checks for existing menu/onboarding users. No Common edits or Aislop rule/config
-changes are planned; other error/security/ownership findings still require review.
+checks for existing menu/onboarding users. No Common edits are planned.
 Preserve native ordering when adding desktop updates: menu/boot timer behavior
 and gameplay world/interface updates occupy different points relative to button
 animations and music in the native timer/idle path.
@@ -4021,17 +4020,13 @@ and none of the removed music.o, menu_music.o or sounds.o objects. A single
 AudioManager replaces the previous sound and playlist objects; shared decoder,
 mixer and native behavior contracts remain the same. Consolidation check logs
 and its separate architecture review diff are in /tmp/uplink-audio-consolidation.
-Aislop reports no new findings: six existing SidebarEntry initialization warnings
-are false positives for fully populated aggregate rows, and three existing
-nonfixable test complexity warnings remain in untouched helpers.
 
 New User group 1 builds through the existing build-uplink configuration and all
 569 tests pass. Its six additional tests cover the passive blank view and fixed
 geometry, strict entry deadline, 1500-ms reveal without replay, a late update,
 removal before dispatch, replacement during a reveal, and clock wrap. They
 exercise MainMenu's active-screen update path through ButtonManager's existing
-caption service. Aislop has no new engine or test findings; the same six aggregate
-and three test-helper warnings remain.
+caption service.
 
 Resource-backed Linux/macOS runs under LLDB activate the actual New User icon
 or caption, queue Return after the transition, and verify request consumption,
@@ -4061,8 +4056,7 @@ clipping/degeneracy, timed scene geometry, synchronized movement, delayed stages
 and unavailable assets. The existing caption callback/slot regressions still
 pass after renaming the caption-only record to ButtonAnimation. The engine
 archive contains animation_manager.o and button_animation.o, with neither of the
-former caption objects. Aislop has no new findings; the same six aggregate false
-positives and three untouched test-helper complexity warnings remain.
+former caption objects.
 
 Linux/macOS resource runs activate the real New User icon/caption and check the
 blank view, local reveal, server arrival, movement midpoint and final positions.
@@ -4090,8 +4084,7 @@ acknowledgement timing and a single server-page request. Audio regressions now
 exercise the generic named API as well as mixed click/effect voice exhaustion,
 cache growth during playback, and replacement of one effect while another plays.
 Existing quarter-gain, independent cursor, mute, unavailable-device and teardown
-checks still pass. Aislop reports the same six aggregate false positives and
-three untouched test-helper complexity warnings, with no new findings.
+checks still pass.
 
 Linux/macOS resource-backed runs load all thirteen effects and eighteen keypad
 images, exercise the complete dialler sequence, and compare every caption and
@@ -4117,9 +4110,7 @@ fixed About geometry and caption reveal, Return during reveal, the menu's
 500/1000-ms arrivals, icon and text destinations, static membership content,
 Return versus mouse-up handling, the absent Escape route, release-position
 Cancel, removal during movement, image lifetime and unavailable-asset errors.
-Formatting and git diff --check pass. Aislop retains the six existing login
-aggregate false positives and three untouched test-helper complexity warnings;
-this group adds no findings.
+Formatting and git diff --check pass.
 
 Resource-backed Linux and macOS runs exercise New User through dialling and the
 engine's kPublicServer consumer into About us. They compare the full About text
@@ -4144,10 +4135,8 @@ form's fixed layout, styles and initial values, three-field traversal and byte
 editing, 512-byte input without drawing/submission limits, Return without a
 newline, Done callback lifetime during screen removal, white password borders
 independent of DefaultText, full-background clearing and clipped RGB565 edges.
-Formatting and git diff --check pass. Aislop has no new findings, retaining the
-six existing login aggregate false positives and three untouched test-helper
-complexity warnings. UplinkEngine::handleMenuRequest groups the three screen
-transitions while preserving input/timer replacement and load-failure order.
+Formatting and git diff --check pass. UplinkEngine::handleMenuRequest groups the
+three screen transitions while preserving input/timer replacement and load-failure order.
 
 Linux/macOS resource-backed runs reach the form from Membership through Return
 and Continue respectively. They verify the initial controls, exact native
@@ -4175,9 +4164,7 @@ NUL/high-byte handling, preservation of field/selection state and visible-box
 contents, result ownership across field changes/request consumption/form removal,
 repeat submission including literal NEWAGENT, and reset on a new flow. The prior
 long-input test now also verifies bounded accepted values without modifying the
-512-byte editor contents. Formatting and git diff --check pass. Aislop retains
-the same six existing login aggregate false positives and three untouched test
-helper complexity warnings, with no new findings.
+512-byte editor contents. Formatting and git diff --check pass.
 
 Linux/macOS resource-backed runs reach the form through the implemented pages,
 compare all six error texts with live Script33 decompilation, and exercise their
@@ -4204,9 +4191,7 @@ registration/selection reset, unavailable assets, state-independent white marker
 owned image scaling and invalid sizes, TIFF RGBA/predictor byte order and row
 reset, LZW dictionary references, Clear/EOI, early width changes through 12 bits,
 full dictionaries and malformed/truncated input. Formatting and git diff --check
-pass. Aislop retains six existing aggregate-initialization false positives in
-login.cpp and three existing test-helper complexity warnings, with no new
-findings. No shared-code or library dependency changes were made.
+pass. No shared-code or library dependency changes were made.
 
 Four resource-backed runs exercise Linux/macOS assets with DEFCON and original
 maps, through registration and the engine's map consumer. They verify the chosen
@@ -4239,9 +4224,8 @@ checks, filename/body mismatch, unchanged failed-load output, and retirement.
 Form tests establish native-error precedence before storage errors, retained
 fields and correction. Map tests establish no choice/request on failure, retry,
 one successful write/handoff and a collision appearing after form submission.
-Formatting and git diff --check pass. Aislop retains six existing login aggregate
-initialization false positives and three existing test-helper complexity warnings,
-with no new findings. Engine changes remain within engines/uplink and its tests.
+Formatting and git diff --check pass. Engine changes remain within engines/uplink
+and its tests.
 
 Linux/DEFCON and macOS/original resource-backed runs reach the form and reject
 an existing opaque case-colliding profile without changing it. After correction,
@@ -4282,12 +4266,8 @@ unchanged selected-stage bytes, idempotence, both-file retirement, open/write/
 finalize failures and retry, mismatched values, opaque or malformed companions,
 and failed cleanup without overwriting the base or partial companion.
 
-Formatting and git diff --check pass. Aislop retains six existing login aggregate
-initialization false positives and three existing test-helper complexity warnings.
-Its additional hardcoded-secret finding is a false positive at the synthetic
-changed-password literal in the profile mismatch test. That fixture contains no
-real credential; no rule or configuration is disabled. Engine changes remain in
-engines/uplink and test/engines/uplink; no Common changes were made.
+Formatting and git diff --check pass. Engine changes remain in engines/uplink
+and test/engines/uplink; no Common changes were made.
 
 Linux/DEFCON and macOS/original runs reach the explanation through the real menu
 request consumer, compare its complete text against the recovered generator
@@ -4326,10 +4306,8 @@ New User group 10 completes all ten groups. The build and all 664 tests pass.
 Seven added controller tests cover missing/saved first-time flags, listing
 failure, no config writes on asset failure, owned restoration, preserved state
 on stage-1 asset failure, one-time load error handling, completion return/Exit
-and navigation teardown. Formatting and git diff --check pass. Aislop adds no
-findings: six existing login aggregate-initialization false positives, three
-existing test-helper complexity warnings, and the existing synthetic-password
-false positive remain. No shared-code or Aislop configuration changes were made.
+and navigation teardown. Formatting and git diff --check pass. No shared-code
+changes were made.
 
 Linux/DEFCON and macOS/original resource-backed runs exercise the full
 registration sequence, storage-error correction/retry, gateway completion and
@@ -4382,11 +4360,8 @@ removal, owned animation/selection teardown without affecting a sibling, replaci
 remote/generic views through Interface, and per-owner message-box destruction.
 Existing tests retain login scaling, images, keyboard/mouse routing, screen
 replacement callbacks, registration validation, map selection, dialling, profile
-errors and resume behavior. Formatting and git diff --check pass. Aislop adds
-no findings: six aggregate-initialization false positives now appear in
-interfaces/login.cpp; the existing three test-helper complexity warnings and
-synthetic-password false positive remain. No rules/configuration or Common code
-were changed.
+errors and resume behavior. Formatting and git diff --check pass. No Common code
+was changed.
 
 Linux/DEFCON and macOS/original isolated resource-backed runs exercise registration,
 collision correction, map selection, real profile-write failure/retry, gateway
@@ -4447,13 +4422,7 @@ explanation captures also match; Linux differences are confined to animated
 bottom tooltip rows 757..765. This verifies engine regressions, not original
 executable rendering, RNG/world-simulation parity or interactive desktop gameplay.
 
-Changed-file Aislop scan ran with clang-format on PATH: no new formatting, lint,
-security or prose findings. GameSession::create and MenuController::handleRequest
-retain function-length warnings under the user's domain-grouping exception.
-The separate tests scan retains three existing test-helper size warnings and
-the existing synthetic password-mismatch fixture false positive at
-test/engines/uplink/profiles.h:404. That literal is test data, not a credential.
-No Aislop configuration changed. Native evidence, build/test logs, runtime
+Native evidence, build/test logs, runtime
 scripts/captures/records, checks and the separate ignored-document review diff
 are under /tmp/uplink-desktop-2. Group 3 remains the next implementation boundary.
 
@@ -4488,13 +4457,7 @@ remain outside this validation. The current final view is still the explicit
 desktop placeholder; group 4 implements the independent owners and gateway
 startup/setup and login pages.
 
-Changed-source Aislop scan reports no formatting, lint, security or prose findings.
-It retains the domain-cohesive MenuController::handleRequest length warning and
-two seven-argument constructor warnings. The constructors explicitly inject the
-view/services/clock and animation target/mode; no context wrapper was added just
-to lower a parameter count. The separate tests scan retains the three existing
-helper-size warnings and synthetic password-mismatch false positive. No Common
-code or Aislop configuration changed. Native metadata/decompiler/disassembly,
+Native metadata/decompiler/disassembly,
 text comparison, build/tests, runtime scripts/logs and captures are under
 /tmp/uplink-desktop-3 with separate source and ignored-architecture review diffs.
 
@@ -4536,12 +4499,7 @@ were prior engine-generated disposable fixtures; original saves were not accesse
 Local-pane independence uses compiled probe views; no production local pane is
 presented until its planned domain group.
 
-Changed-source Aislop scan has no formatting/lint/security/prose findings. It
-retains MenuController's seven-argument constructor and domain switch length
-warnings; the explicit Desktop dependency preserves separate lifetimes instead
-of hiding them in a context wrapper. The separate tests scan retains three
-existing helper-size warnings and the synthetic password-mismatch fixture false
-positive. No Common code or Aislop configuration changed. Native evidence,
+Native evidence,
 text comparison, build/tests, runtime scripts/logs, inspected captures and
 separate source/ignored-architecture review diffs are under /tmp/uplink-desktop-4.
 
@@ -4581,16 +4539,7 @@ mixer on successful logoff; audible output was not verified. This is engine
 render/input/save/lifetime verification, not native executable or gameplay parity.
 Only disposable engine-generated profiles were accessed.
 
-Changed-source Aislop reports no formatting/lint/security/prose findings. It
-retains domain-length warnings for GameSession::create and the controller switch,
-plus the now eight-argument controller constructor. Explicit shared asset/service
-injection is retained; no context wrapper was added to satisfy parameter counts.
-The full-engine scan includes the new engine files and has no errors; it retains
-other constructor-arity warnings plus six unchanged SidebarEntry member warnings
-in login.cpp. Its const aggregate rows explicitly initialize every member. The
-tests scan retains the three existing helper-size warnings and the existing
-profiles.h synthetic password-mismatch false positive; no new error findings.
-No Common code or Aislop configuration changed. Native evidence, builds/tests,
+Native evidence, builds/tests,
 runtime scripts/logs/captures and separate source/ignored-architecture review
 diffs are under /tmp/uplink-desktop-5.
 
@@ -4622,11 +4571,7 @@ is implemented. Captures were inspected at 1024x768 with SDL software rendering
 and vsync disabled. No native executable, audible-output or full gameplay parity
 claim follows from these engine runs.
 
-Full-engine Aislop has no errors or new findings. It retains the existing
-constructor-arity/domain-length warnings and six unchanged SidebarEntry aggregate
-member warnings, whose const rows initialize every field. The tests scan retains
-its three existing helper-size warnings and profiles.h synthetic password-mismatch
-false positive. No Common code or Aislop configuration changed. Native evidence,
+Native evidence,
 build/test output, runtime scripts/logs/captures and separate source/ignored-doc
 review diffs are under /tmp/uplink-desktop-6.
 
@@ -4669,14 +4614,7 @@ Rendered initial/long/filtered/empty views were inspected at 1024x768 with SDL
 software rendering and vsync disabled. Native OpenGL pixel parity and audible
 output remain unverified. Only disposable engine-owned profiles were accessed.
 
-Full-engine Aislop reports no errors or fixable findings. In addition to existing
-constructor/domain-length warnings and six initialized SidebarEntry aggregate
-false positives, it flags the seven-argument custom renderer implementations and
-the longer startup function. The render callbacks preserve button/theme/font/
-input state explicitly; no context wrapper or function split was introduced solely
-to satisfy these style limits. The tests retain the three existing helper-size
-warnings and synthetic password-mismatch fixture false positive. No Common code
-or Aislop configuration changed. Native evidence, final build/tests, runtime and
+Native evidence, final build/tests, runtime and
 fresh-restart scripts/logs/captures and separate source/ignored-architecture review
 diffs are under /tmp/uplink-desktop-7.
 
@@ -4710,13 +4648,7 @@ unchanged through read-only loading, map actions and process exit. Only disposab
 engine-owned profiles were used. Native OpenGL pixel parity, audible output and
 unsupported task/account/trace state remain unverified.
 
-Full-engine Aislop reports zero errors/fixable findings and fifteen nonfixable
-warnings. The new finding is the required seven-argument Button::Renderer callback;
-the remaining constructor/domain-length warnings and initialized SidebarEntry
-aggregate false positives predate this group. Tests retain three helper-size
-warnings and the existing synthetic password-mismatch hardcoded-secret false
-positive at test/engines/uplink/profiles.h:404. No Common code or Aislop
-configuration changed. Source/native evidence, build/test/lint results, runtime
+Source/native evidence, build/test results, runtime
 and fresh-process scripts/logs/captures, plus separate source/ignored-architecture
 review diffs are under /tmp/uplink-desktop-8.
 
@@ -4754,10 +4686,7 @@ routes and gateway notices were inspected at 1024x768 RGB565 using SDL software
 rendering with vsync disabled. Native OpenGL pixel parity and audible output
 remain unverified, as do later access-log/trace/security effects.
 
-Aislop findings are unchanged from group 8: no engine errors/fixable findings,
-fifteen nonfixable engine warnings, three test helper-size warnings and the
-synthetic password-mismatch hardcoded-secret false positive in profiles.h:404.
-No Common code or Aislop configuration changed. Native evidence, build/test/lint
+Native evidence, build/test
 results, runtime/fresh-process scripts/logs/captures and separate source/ignored-
 architecture review diffs are under /tmp/uplink-desktop-9.
 
@@ -4779,13 +4708,7 @@ with SDL software rendering and vsync disabled. This verifies the engine with
 both resource sets, not native OpenGL output or macOS executable behavior.
 Audible output and the later pane contents/software menu remain unverified.
 
-Aislop reports no engine errors/fixable findings and twenty nonfixable warnings.
-Four new uninitialized-member reports are false positives on the fully initialized
-const ToolbarEntry table; the new renderer uses the existing seven-argument
-Button::Renderer contract. Other engine warnings are unchanged. Tests retain
-three helper-size warnings and the synthetic password-mismatch hardcoded-secret
-false positive at profiles.h:404. No Common code or Aislop configuration changed.
-Native evidence, build/test/lint output, runtime scripts/logs/captures and separate
+Native evidence, build/test output, runtime scripts/logs/captures and separate
 source/ignored-architecture review diffs are under /tmp/uplink-desktop-10.
 
 Initial game group 11 builds through build-uplink and all 769 tests pass. Eight
@@ -4818,12 +4741,7 @@ Native save import, dynamic gateway mods, hardware purchases and task execution
 remain outside scope. The architecture/source evidence uses only verified retail
 Linux addresses; macOS resources do not establish macOS executable parity.
 
-Final Aislop scans report no engine errors/fixable findings and 23 nonfixable
-warnings. The three additions are the existing seven-argument Button::Renderer
-contract implemented by these views. Other engine findings are unchanged. Tests
-retain three helper-size warnings and the pre-existing synthetic password-mismatch
-hardcoded-secret false positive at profiles.h:404. No Common code, Aislop rules or
-configuration changed. Native evidence, build/test/lint output, runtime scripts,
+Native evidence, build/test output, runtime scripts,
 logs and captures, plus separate source/ignored-architecture review diffs are
 under /tmp/uplink-desktop-11. Final test/build output is build-final.log and each
 resource set's successful runtime is runtime-final.log with hardware-passed.
@@ -4858,14 +4776,7 @@ OpenGL pixels and audible output remain unverified. Multiple accounts, bank main
 menu/statement/transfer/loan-management pages, account transactions, interest
 accrual, criminal/award progression and original-save import remain outside scope.
 
-Final Aislop scans report no engine errors/fixable findings and 25 nonfixable
-warnings. Finance's required seven-argument Button::Renderer and BankInterface's
-explicit constructor dependencies add two warnings; the moved section-heading
-renderer replaces the earlier Hardware renderer warning. The constructor follows
-the existing desktop view API; no context wrapper was added solely for the lint
-threshold. Tests retain three helper-size warnings and the existing synthetic
-password-mismatch hardcoded-secret false positive at profiles.h:404. No Common
-code, Aislop rules or configuration changed. Native evidence, final build/test/lint
+Native evidence, final build/test
 output and runtime scripts/logs/captures are under /tmp/uplink-desktop-12, with
 separate source.diff and architecture.diff review files. The successful runtime
 logs are runtime-final.log and each resource set has a finance-passed marker.
@@ -4903,11 +4814,7 @@ version-pointer spacing separately from these engine rendering checks. Native
 OpenGL pixel parity, arbitrary software catalogue metadata, purchases, task
 execution and original-save import remain outside this group.
 
-Final Aislop scans report no engine errors/fixable findings and 26 nonfixable
-warnings. The addition is SoftwareInterface's required seven-argument renderer
-callback. Tests retain three helper-size warnings and the existing synthetic
-password-mismatch hardcoded-secret false positive at profiles.h:404. No Common
-code, Aislop rules or configuration changed. Native evidence, build/test/lint
+Native evidence, build/test
 results and runtime scripts/logs/captures are under /tmp/uplink-desktop-13, with
 separate source.diff and architecture.diff review files. Successful runtime logs
 are runtime-final.log and each resource set has a software-passed marker.
@@ -4945,14 +4852,7 @@ from Ghidra evidence. Native OpenGL pixel parity and audible output remain
 unverified. Mail dispatch, data copy/transfer, incoming attached-data persistence,
 mission execution and native-save import remain outside this group.
 
-Final Aislop scans report no engine errors/fixable findings and 28 nonfixable
-warnings. The two added warnings cover EmailInterface's explicit constructor
-dependencies and ScrollText's required seven-argument Button::Renderer callback.
-No context wrapper was introduced solely for the parameter threshold. Tests
-retain three helper-size warnings and the pre-existing synthetic password-
-mismatch hardcoded-secret false positive at profiles.h:404. No Common code,
-Aislop rules or configuration changed. AGENTS.override.md is unchanged.
-Evidence, final build/test/lint output, runtime scripts/logs/captures and separate
+Evidence, final build/test output, runtime scripts/logs/captures and separate
 source.diff/architecture.diff review files are under /tmp/uplink-desktop-14.
 Each resource set's runtime-final.log ends in MAIL_RUNTIME_PASS and has a fresh
 mail-passed marker.

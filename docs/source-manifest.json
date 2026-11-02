@@ -795,11 +795,13 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e",
+    "sha256": "23fc4db82208c16f6e93a4d1289f706980ffcb75a69b8677f47bb64f0a56f22d",
     "changes": [
       "Added provenance preface",
-      "Rebased 142 source links to the sibling checkout"
+      "Rebased 142 source links to the sibling checkout",
+      "Condensed historical verification notes"
     ],
-    "body_unchanged_except_source_links": true
+    "body_unchanged_except_source_links": false,
+    "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"
   }
 }

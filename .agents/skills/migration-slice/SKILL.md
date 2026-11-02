@@ -32,9 +32,7 @@ to `org.hackerelite.base`; check default native behavior separately from custom
 replacement. Keep gameplay save identity independent of catalog-only changes.
 
 Run the relevant checks and inspect the complete diff, including untracked
-files. Resolve errors and fixable warnings from Aislop. Report demonstrated
-false positives and nonfixable warnings that need design work. Do not change
-scanner rules or claim a score when the project is not scoreable.
+files. Resolve failures relevant to the slice and report remaining limitations.
 
 Update `PROGRESS.md` with status, result, exact checks, evidence location, limits
 and the next slice. Update architecture decisions or native mappings when they

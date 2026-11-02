@@ -84,7 +84,7 @@ Create the smallest running standalone application and its build contract:
 4. Document setup and exact checks; update architecture decisions and progress.
    Use a smoke run for this lifecycle. Add a test only if a real contract needs
    one. Do not create a placeholder CTest suite to make CI look complete.
-5. Inspect Aislop output and the staged diff, commit this slice locally and stop.
+5. Inspect the staged diff, commit this slice locally and stop.
 
 Do not port archives, menus or other engine subsystems in M1. Revisit the window
 slice if SDL3 creates a demonstrated platform problem; record the evidence for

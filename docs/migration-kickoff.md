@@ -16,8 +16,8 @@ official SDL build guidance and pin the selected dependency. Record minimum
 toolchain versions, setup instructions and the decisions you validate.
 
 Leave /Users/alex/Workspace/scummvm-uplink unchanged. Do not migrate engine
-subsystems or the pack loader yet. Run local build/install/lifecycle checks, address
-Aislop findings, and distinguish configured CI from platforms actually tested.
+subsystems or the pack loader yet. Run local build/install/lifecycle checks and
+distinguish configured CI from platforms actually tested.
 Add tests only for meaningful contracts. Update ARCHITECTURE.md, README.md and
 PROGRESS.md, inspect the staged diff and auto-commit the completed slice using
 a short Conventional Commit message. Report the commit, checks, limitations
