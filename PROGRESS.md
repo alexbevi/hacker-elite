@@ -9,10 +9,11 @@ file priority. M3a adds TIFF decoding; M3b1 adds copied SDL textures and an imag
 preview in the real window. M3b2 adds alpha overwrite and CPU scaling. M3c adds
 CPU font loading, glyph masks and a font probe. M3d1 adds SDL text drawing and
 a developer text preview. M3d2 adds theme loading, a startup font set and a static
-login preview with supplied text. No game flows, catalogs, Lua or pack loader have migrated.
+login preview with supplied text. M4a adds a plain UTF-8 catalog pack and probe.
+No game flows, Lua or multi-pack selection have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
-scheduled for M4/M5 and persistence for M9.
+in progress through M4/M5, with persistence scheduled for M9.
 
 | Stage | Status |
 | --- | --- |
@@ -20,7 +21,7 @@ scheduled for M4/M5 and persistence for M9.
 | M1 application shell | Complete locally; cross-platform CI configured |
 | M2 resource loading | Complete locally; platform execution remains pending |
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
-| M4 pack-owned catalogs and Unicode text | Not started |
+| M4 pack-owned catalogs and Unicode text | In progress: M4a plain catalog snapshot/probe complete locally |
 | M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
 | M7 roster and profiles | Not started |
@@ -596,6 +597,57 @@ font/OpenGL frame parity, Unicode layout and unexecuted platforms remain limits
 for later stages/M14. Next: **M4**, beginning with manifest/catalog validation and
 a catalog probe, then replacing preview text with the base pack's strings and
 checking Unicode/pseudo-locale layout before M5's Lua flow.
+
+## M4a pack-owned plain catalogs, 2026-11-02
+
+Added a catalog-only manifest subset, owned UTF-8 text snapshots, exact/requested
+locale then owner-default fallback, qualified IDs and an installed catalog probe.
+All declared catalogs validate before publication. Missing/wrong-owner keys and
+unsupported fields/features/formats fail; empty translations remain distinct from
+missing keys. The reader checks declared paths/case/containment, rejects duplicate
+JSON keys and invalid UTF-8, and reports parse error byte/code without echoing
+malformed bytes. The first tests exposed and verified that diagnostic fix.
+
+Pinned nlohmann/json 3.12.0 by official release URL/SHA-256 and inspected its
+CMake options/license. [CONTENT_PACKS.md](docs/CONTENT_PACKS.md#implemented-m4a-manifest-and-plain-catalogs)
+defines the implemented format and limits. [Catalog evidence](docs/evidence/catalogs.md)
+records the dependency choice, ownership and remaining contracts. JSON is private
+to the implementation/probe; no compiler/CMake floor changed.
+
+Verification on Intel macOS 26.7.1, AppleClang 21, SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15.0:
+
+- Dev, Release and ASan/UBSan builds passed all thirteen CTest entries. Focused
+  catalog checks passed after the final fixture additions. Tests cover original
+  Unicode/emoji/combining text, exact/default fallback, literal braces, empty
+  translations, default/custom namespace ownership, schema/content errors,
+  eager validation, paths/symlinks, duplicate decoded keys and input limits.
+  No compiler or sanitizer diagnostics remained.
+- The catalog group has eleven test methods. The ASCII case-collision fixture
+  explicitly skips on this case-insensitive filesystem; actual-spelling and
+  root/below-root symlink checks passed. The C++ lifecycle check proved old
+  snapshot/result ownership after fixture edits/removal and failed replacement.
+- Installed/copied catalog probing ran outside the checkout from a Unicode/spaces
+  path, without retail data. Its nine applicable methods passed; the case-collision
+  fixture and unsupplied C++ lifecycle executable were explicit skips. The installed
+  asset-free shell lifecycle passed. JSON license/header notices matched their sources;
+  `otool -L` showed only system libraries for the copied probe.
+- The downloaded JSON archive matched its hash. A populated-cache offline
+  configure passed; a fresh offline dependency check failed with the intended
+  missing-pinned-source diagnostic. Normal fetch configuration was restored.
+- Ruff formatting/lint, workflow YAML/embedded-Python parsing and actionlint
+  1.7.7 passed. CI now runs the installed catalog probe; Linux/Windows jobs remain
+  configured rather than executed. Documentation links, source/architecture
+  hashes and the complete staged diff/whitespace were checked before commit.
+
+The ScummVM checkout's HEAD/status and all 149 C++ source/test hashes remained
+unchanged. This new content mechanism recovers no native behavior or strings;
+no Ghidra session, retail check or native parity claim was needed for this slice.
+
+M4 remains in progress. The GUI still uses M3's temporary text file. Next is
+**M4b**, translation contributions with declared dependencies, explicit catalog
+replacement and provider conflicts. Formatting/plurals, Unicode layout and base
+login-string extraction/integration follow before M4 can be complete.
 
 ## Recording subsequent slices
 

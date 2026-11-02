@@ -751,6 +751,17 @@ and Unicode layout; M5 owns the scripted login-help behavior. Raster text within
 retail panel/proceed images remains an explicit localization limit. No script
 entry, pack API, game rule or saved state was added by this rendering checkpoint.
 
+### Standalone M4a catalog boundary
+
+[CatalogPack](src/content/catalog_pack.cpp) now reads a new manifest/plain UTF-8
+catalog format and resolves qualified IDs within one selected owner. Its probe
+validates eager loading, owner-default fallback and content errors with original
+synthetic strings. [Catalog evidence](docs/evidence/catalogs.md) records this new
+mechanism; no native string or game policy was recovered in M4a. The static login
+still uses its developer text file. Native login/help use sites, qualified
+`org.hackerelite.base` IDs and script mapping remain M4d/M5 work. No Ghidra
+mutation or original-format compatibility claim follows from this catalog format.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

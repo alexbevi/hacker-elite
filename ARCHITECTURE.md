@@ -2,6 +2,7 @@
 
 This file records Hacker Elite's design decisions. M1 implements the application
 shell; M2 adds dataset mounts; M3 adds images, themes, fonts and a static login preview.
+M4a adds pack-owned plain catalogs through an independent probe.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -18,10 +19,11 @@ and record the reason beside it.
 | SDL 3.4.18 | Shell implemented in M1 | Hash-pinned source archive, static linkage, SDL main entry point, window, renderer and events. Audio remains later work. |
 | miniz 3.1.2 | Implemented in M2a | Hash-pinned amalgamated release, static C target, ZIP reading without archive-writing APIs. Independent synthetic fixtures and retail byte/CRC comparisons validate the reader. |
 | libtiff 4.7.2 | Implemented in M3a | Hash-pinned static C library, raw/LZW/PackBits only. Native Image::LoadTIF uses the RGBA reader boundary. The wrapper selects supported layouts and retains associated samples. |
+| nlohmann/json 3.12.0 | Implemented in M4a | Hash-pinned header-only parser for the catalog manifest/probe. Strict UTF-8, duplicate-key/depth checks and explicit schema validation. |
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
 | Standard types instead of ScummVM Common/OSystem | Accepted | Port the required contracts without bringing over an engine framework. |
 | Lua embedded through its C API | Preferred, validate in M5 | Keep bindings small and game rules editable. Select and pin the Lua release then; the 5.4 manual is a design reference, not a version requirement. |
-| External UTF-8 catalogs addressed by semantic IDs | Accepted | Translations must be editable without recompiling C++. Choose the catalog format and formatting/plural rules in M4. |
+| External UTF-8 catalogs addressed by semantic IDs | Plain JSON catalogs implemented in M4a | Translations are editable without rebuilding C++. Message formatting/plurals and GUI integration remain M4 work. |
 | Incremental extraction of game rules | Accepted | A behavior must first have a bounded native contract. Preserve state transitions and explicit unsupported boundaries during migration. |
 | Default rules and custom content use the same pack contract | Accepted design, runtime pending | Replace default providers through explicit behavior IDs. Validate a custom help-flow pack in M5. |
 | Explicit replacements and reproducible pack selection | Accepted design, runtime pending | Reject conflicts and freeze gameplay providers per session. Keep retail archive precedence independent of pack selection. |
@@ -32,7 +34,7 @@ Official references checked for this bootstrap: [CMake presets](https://cmake.or
 [Lua embedding API](https://www.lua.org/manual/5.4/manual.html).
 M1 followed the pinned release's [CMake guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-cmake.md)
 and [entry-point guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-main-functions.md).
-SDL, miniz, libtiff and FreeType are the runtime dependencies selected so far. Other library choices
+SDL, miniz, libtiff, FreeType and nlohmann/json are the dependencies selected so far. Other library choices
 remain to be demonstrated by their named slices.
 
 ## Dependency choices still to prove
@@ -42,8 +44,8 @@ remain to be demonstrated by their named slices.
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
 | Shaping and international layout | Evaluate HarfBuzz with FreeType; choose bidi and line-break support when needed | Glyph coverage, combining sequences, direction, measured wrapping and cursor behavior for the languages actually tested. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
-| Catalogs | Compare gettext tooling with a small structured catalog | Translator context, named-argument checks, plurals, missing-key policy and independent deployment. Avoid writing a custom translation language. |
-| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff and FreeType | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
+| Catalogs | Structured JSON plain catalogs implemented in M4a | Translator context, explicit owner-default fallback and missing-key errors are checked. Named arguments/plurals need a formatter integration in M4c; do not invent an interpolation language. |
+| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType and JSON | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
 
 [HarfBuzz's manual](https://harfbuzz.github.io/what-does-harfbuzz-do.html) describes
@@ -369,6 +371,32 @@ M3 is complete locally for image/theme/font mechanisms and static composition.
 Software and Metal checks do not prove original framebuffer/rasterizer parity
 or execution on untested platforms. Those limits remain recorded for M14.
 
+## M4a catalog packs
+
+M4a's [CatalogPack](src/content/catalog_pack.h) loads one explicit directory into
+an owned, immutable text snapshot. The manifest/catalog format and portable path
+rules live in [CONTENT_PACKS.md](docs/CONTENT_PACKS.md#implemented-m4a-manifest-and-plain-catalogs).
+`hacker-elite-content` contains the mechanism; the installed catalog probe is its
+first caller. It uses bounded file utilities, independently of retail archive
+precedence. It has no SDL, Lua or game-state dependency. JSON types stay private
+to the implementation and probe.
+
+Lookup requires the owning pack's qualified ID. It tries the exact requested
+locale/key and then the owner's declared default. It does not search parent
+locales. The result owns its UTF-8 text/context and reports the chosen
+locale/fallback. Empty translations are valid; missing/wrong-owner keys fail.
+All catalogs validate before publication; lookup reads no files. A failed
+replacement leaves an existing snapshot unchanged.
+
+Only `plain` text is implemented, with literal braces/percent signs. There is
+no placeholder or plural parser. Translation-pack resolution, formatting,
+Unicode layout, base-string extraction and GUI catalog integration are later
+M4 slices. The broader pack/script API remains unfrozen until M5. No gameplay
+fingerprint or save identity is introduced by this catalog reader.
+
+[Catalog evidence](docs/evidence/catalogs.md) records the JSON choice, pin,
+parser/diagnostic checks and ownership limits.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now
@@ -446,7 +474,8 @@ translation-only contributions have separate compatibility tracking so locale
 changes do not change game state. Pack namespaces also qualify string IDs.
 See [CONTENT_PACKS.md](docs/CONTENT_PACKS.md) for manifests, resolution, text
 ownership, Ghidra mappings and implementation checkpoints. These are selected
-contracts, not implemented runtime capabilities.
+contracts; M4a implements the single-owner plain catalog reader. Provider/script
+resolution and persistence remain planned capabilities.
 
 ## Localizable text
 

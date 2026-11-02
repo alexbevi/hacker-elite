@@ -1,0 +1,27 @@
+Additional header notices from nlohmann/json 3.12.0.
+The full MIT text is installed as nlohmann-json-LICENSE.MIT.
+
+thirdparty/hedley/hedley.hpp
+// SPDX-FileCopyrightText: 2013 - 2025 Niels Lohmann <https://nlohmann.me>
+// SPDX-FileCopyrightText: 2016 - 2021 Evan Nemerson <evan@nemerson.com>
+// SPDX-License-Identifier: MIT
+
+detail/conversions/to_chars.hpp
+// SPDX-FileCopyrightText: 2009 Florian Loitsch <https://florian.loitsch.com/>
+// SPDX-FileCopyrightText: 2013 - 2025 Niels Lohmann <https://nlohmann.me>
+// SPDX-License-Identifier: MIT
+
+detail/output/serializer.hpp
+// SPDX-FileCopyrightText: 2008 - 2009 Björn Hoehrmann <bjoern@hoehrmann.de>
+// SPDX-FileCopyrightText: 2013 - 2025 Niels Lohmann <https://nlohmann.me>
+// SPDX-License-Identifier: MIT
+
+detail/meta/cpp_future.hpp
+// SPDX-FileCopyrightText: 2013 - 2025 Niels Lohmann <https://nlohmann.me>
+// SPDX-FileCopyrightText: 2018 The Abseil Authors
+// SPDX-License-Identifier: MIT
+
+cpp_future.hpp credits the Abseil Authors for its C++11 integer-sequence
+fallback and identifies that branch as Apache-2.0 code. Hacker Elite uses
+C++20 and compiles the standard-library branch instead. The pinned source
+headers are build inputs and are not installed with the application.

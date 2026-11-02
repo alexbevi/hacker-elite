@@ -128,9 +128,30 @@ Cross-platform execution remains an M14 acceptance requirement.
 
 M3a through M3d2 are complete locally. Rendering, theme and font checks cover
 the static preview; their platform and original-rasterizer limits remain in
-PROGRESS.md. Next is M4, starting with manifest/catalog validation and a catalog
-probe before replacing the temporary preview text input. No interactive flow
-or Lua provider has migrated yet.
+PROGRESS.md. No interactive flow or Lua provider has migrated yet.
+
+## M4 slices
+
+- **M4a: one catalog pack and a probe.** Implement identity/provenance, plain
+  UTF-8 catalogs, qualified lookup, owner-default fallback and portable paths.
+  Validate the whole snapshot before publication. Complete locally; translation
+  contributions and formatting are still unsupported.
+- **M4b: translation contributions and selection.** Implement declared namespace
+  dependencies, explicit catalog replacements and competing-provider errors.
+  Check default/custom ownership and locale fallback independently of retail
+  resource priority. Keep script behavior resolution for M5.
+- **M4c: formatting and Unicode text.** Select a formatter for typed named
+  arguments/plurals; validate translated argument contracts. Add Unicode-safe
+  editing/reveal/layout primitives and a pseudo-locale with explicit font,
+  shaping and language limits. Split this work where those contracts are
+  independently testable.
+- **M4d: base login strings and catalog preview.** Recheck native use sites,
+  extract the login/help inventory into qualified base-pack IDs and replace
+  M3's temporary developer text input. Check default English separately from
+  expanded/non-ASCII layout. Account for English raster labels in retail art.
+
+M4 remains in progress until translation selection, formatting, Unicode and
+the real preview integration meet its acceptance boundary.
 
 ## Migration acceptance
 

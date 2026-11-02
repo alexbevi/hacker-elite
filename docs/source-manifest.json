@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "35295761785ff136579c1dd02d69158658b1512ea4fca34e018f0ca6b72dc3ec",
+    "sha256": "556c0541429734b7efc9bd0d6a0cffbf8e8b900d1625896337f18dff9726dd79",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -807,7 +807,8 @@
       "Added standalone M3b2 alpha/scaling mapping and native numeric evidence",
       "Added standalone M3c font ownership/metrics mapping and native kerning evidence",
       "Added standalone M3d1 glyph drawing, text preview and clipping mapping",
-      "Added standalone M3d2 theme, startup font set and static login composition mapping"
+      "Added standalone M3d2 theme, startup font set and static login composition mapping",
+      "Added standalone M4a catalog mechanism boundary without native string extraction"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

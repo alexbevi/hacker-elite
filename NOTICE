@@ -37,6 +37,12 @@ FreeType-THIRD-PARTY.txt under share/licenses/hacker-elite. The latter preserves
 BDF/PCF/hash, bundled zlib and adapted HarfBuzz notices from this release.
 The standalone macOS application bundle also includes these FreeType notices.
 
+The catalog probe uses nlohmann/json 3.12.0 under the MIT license, from the
+source archive pinned in cmake/JSON.cmake. Copyright (c) 2013-2025 Niels Lohmann.
+Installation includes its LICENSE.MIT as nlohmann-json-LICENSE.MIT with the
+shared project licenses and inside the macOS bundle. nlohmann-json-NOTICES.txt
+preserves the additional copyright notices from its included headers.
+
 Original Uplink executables, archives, fonts, music, artwork and proprietary
 source material are not included. Recovered strings and scripts need provenance
 and a distribution decision before publication; local extraction does not grant

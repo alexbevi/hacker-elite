@@ -1,9 +1,11 @@
 # Content packs
 
 Content packs hold recovered game rules, custom missions and localizable text.
-This is the evolving design contract. No pack loader, Lua bindings or catalogs
-exist yet. Update this document in the slice that implements or changes a
-contract; distinguish implemented checks from planned capabilities.
+This is the evolving design contract. M4a loads one pack's manifest and plain
+UTF-8 catalogs through a probe. Multi-pack resolution, translation contributions,
+Lua bindings and UI catalog integration remain pending. Update this document in
+the slice that implements or changes a contract; distinguish implemented checks
+from planned capabilities.
 
 [ARCHITECTURE.md](../ARCHITECTURE.md) owns engine boundaries and library choices.
 [UPLINK-ARCHITECTURE.md](../UPLINK-ARCHITECTURE.md) owns native findings and their
@@ -67,6 +69,150 @@ behavior, mission and string IDs with their owning pack, for example
 Paths remain relative to the pack root with `/` separators. Reject paths that
 escape the root and path/case collisions that cannot load consistently across
 Linux, Windows and macOS. Restrict module lookup to declared pack content.
+
+## Implemented M4a manifest and plain catalogs
+
+The probe accepts one explicitly selected directory. It reads `manifest.json`
+and all declared catalogs before publishing a text snapshot. It does not scan
+for enabled packs, select competing providers or load Lua. The fields below are
+the implemented subset of the broader manifest design above. Unknown fields,
+format versions and required features fail. M5 must version any incompatible
+change when it freezes the script/manifest contract.
+
+An original example manifest, containing no recovered game content:
+
+```json
+{
+  "format_version": 1,
+  "requires": ["catalogs-v1"],
+  "id": "org.example.training",
+  "version": "1.0.0",
+  "title": "Training example",
+  "default_locale": "en",
+  "catalogs": {
+    "en": "locales/en.json",
+    "fr": "locales/fr.json"
+  },
+  "provenance": {
+    "author": "Example author",
+    "license": "CC0-1.0",
+    "source": "Original example text"
+  }
+}
+```
+
+All shown fields are required; no other fields are accepted yet. `requires`
+must be exactly `["catalogs-v1"]`. `format_version` is integer 1, not a string,
+float or boolean. The reader validates provenance fields as nonempty text; it
+does not independently verify authorship or redistribution rights.
+
+Pack IDs contain at least two dot-separated segments. Each starts with `a-z`,
+contains lowercase ASCII letters/digits/hyphens and ends with a letter/digit.
+An ID is at most 128 bytes. Release versions have three decimal components,
+each at most nine digits, without leading zeroes except `0`. Prereleases, build
+metadata and version ranges are not implemented. Title is nonempty UTF-8 text,
+at most 1,024 bytes. Author/source allow 4,096 bytes each; license allows 1,024.
+
+Locale IDs use lowercase ASCII: a two/three-letter language, optional four-letter
+script, then optional two-letter or three-digit region. Examples are `en`,
+`fr-ca`, `es-419`, `zh-hant-tw` and pseudo-locale ID `en-xa`. This is a deliberately
+limited spelling contract, not a full BCP 47 parser or a claim of language
+support. Aliases, extensions and underscore-separated OS locale names fail.
+Locale identifiers stay independent of host number/date locale settings.
+
+The default locale must have a declared catalog. Each declaration has a distinct
+relative path, with lowercase ASCII letter/digit/`-`/`_`/`.` components separated
+by `/`. Empty components, `.`/`..`, trailing dots, Windows device stems,
+backslashes and absolute paths fail. Paths allow at most 240 bytes/16 components.
+Actual component spelling must match, including on a case-insensitive host;
+ambiguous ASCII case variants fail. The explicitly selected root is canonicalized.
+Below it, symlinks fail and resolved paths must remain inside the root. The reader
+inspects declared paths; it does not validate every unused file in a directory.
+
+The corresponding `locales/en.json`:
+
+```json
+{
+  "format_version": 1,
+  "locale": "en",
+  "messages": {
+    "training.greeting": {
+      "format": "plain",
+      "text": "Welcome, pilot!",
+      "context": "Greeting at the start of the author's training exercise."
+    }
+  }
+}
+```
+
+Catalogs require exactly these fields and must match their declared locale.
+Message IDs are local to the owning pack. They contain dot-separated segments
+starting with `a-z`, followed by lowercase ASCII letters/digits/`-`/`_`, with a
+128-byte total limit. `:` is reserved for qualifying a lookup ID. This example
+is addressed as `org.example.training:training.greeting`.
+
+The declared `locales/fr.json` can translate that entry:
+
+```json
+{
+  "format_version": 1,
+  "locale": "fr",
+  "messages": {
+    "training.greeting": {
+      "format": "plain",
+      "text": "Bienvenue, pilote !",
+      "context": "Greeting at the start of the author's training exercise."
+    }
+  }
+}
+```
+
+Every message requires exactly `format`, `text` and `context`. Only `plain` is
+implemented. Braces and `%` sequences are literal text; no interpolation or
+plural selection happens. Text allows 65,536 UTF-8 bytes, including empty text;
+context is nonempty and allows 4,096. NUL is rejected in strings. A catalog can
+contain at most 65,536 messages. The default catalog must contain at least one;
+other locales may contain any subset of its IDs, but may not introduce IDs
+absent from the default. Keep translator context with each translation entry.
+
+Lookup tries the exact requested locale/key, then the owner's declared default
+locale/key. There is no implicit parent-locale search: requesting `fr-ca` does
+not select `fr`. The returned value reports the actual locale and whether it
+used fallback. Empty translated text is a successful lookup. A missing key or
+wrong namespace is an error that identifies the owner and key; it never selects
+another pack's text. Default/custom pack IDs use the same reader.
+
+JSON must be UTF-8. Comments, trailing commas, duplicate object keys, malformed
+UTF-8 and unpaired surrogate escapes fail. A parser callback rejects duplicate
+decoded keys before object insertion and limits nesting to 32 levels. Manifest
+input is limited to 1 MiB, each catalog to 8 MiB, and the manifest plus all
+catalog inputs to 64 MiB. At most 256 locale declarations are allowed. These
+are input limits, not a bound on total parser allocations. Parse diagnostics
+report the file, byte offset and error code without echoing invalid input bytes.
+
+Snapshots own all loaded messages; results own their strings. Edits apply when
+the caller successfully loads/replaces a complete snapshot. No file is read
+during lookup. The directory must stay stable during loading; these filesystem
+checks are not a sandbox against concurrent hostile path replacement.
+
+Use the installed `hacker-elite-catalog-probe` to validate the example and report
+a lookup as UTF-8 JSON:
+
+```sh
+hacker-elite-catalog-probe /path/to/training-pack fr org.example.training:training.greeting
+```
+
+Its output includes pack/version, requested/selected locale, key, fallback,
+text and translator context. Exit 0 means the selected pack validated and the
+lookup succeeded; errors exit 1 and usage errors exit 2. A missing or broken
+declared catalog fails even when the requested locale would not need it.
+
+Translation-only contributions, explicit catalog replacement/conflicts,
+dependencies, named arguments, plurals and GUI text remain later M4 slices.
+There is no shipped base pack yet. Native caption extraction must still record
+use-site evidence, qualified IDs and distribution provenance before replacing
+M3's temporary text file. [Catalog evidence](evidence/catalogs.md) records the
+dependency choice and validation limits.
 
 ## Selection and replacement
 
@@ -218,7 +364,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | Stage | Work and acceptance |
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
-| M4 | Implement manifest identity/catalog declarations as needed, qualified text lookup, translation contributions, fallback and placeholder checks. Record schema/catalog decisions and tested language limits here. |
+| M4 | M4a implements a single-owner manifest/plain catalog snapshot and probe above. Translation contributions, formatting/plurals, Unicode UI layout and native-string extraction/integration remain pending. |
 | M5 | Freeze the first versioned manifest/API contract, implement behavior registration/resolution and bounded execution, and document fingerprints. Run default login help, replace it with a small custom Lua/string pack, and check conflicts, missing dependencies, cancellation and failures. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |

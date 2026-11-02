@@ -7,8 +7,9 @@ scripts, with display text in separately localizable string tables.
 The first standalone shell opens a resizable window and exits on window-close
 or application-quit events. It needs no retail assets. A separate asset probe
 reads individual archives or a selected retail dataset. Developer previews draw
-images, text or a static login screen with supplied text. Game systems, Lua and
-content packs remain planned. The migration starts from the ScummVM Uplink
+images, text or a static login screen with supplied text. A catalog probe loads
+one pack's manifest and plain UTF-8 text. Game systems, Lua and multi-pack
+selection remain planned. The migration starts from the ScummVM Uplink
 implementation, including its pending work. Original game data is not included.
 
 ## Build requirements
@@ -67,10 +68,12 @@ Visual Studio Release build, pass `--config Release` to build/install and
 `-C Release` to CTest instead of using the Debug build/test presets.
 Sanitizer builds need the compiler's sanitizer runtime and are for development.
 
-Configure downloads SDL 3.4.18, miniz 3.1.2, libtiff 4.7.2 and FreeType 2.15.0 and verifies
+Configure downloads SDL 3.4.18, miniz 3.1.2, libtiff 4.7.2, FreeType 2.15.0 and
+nlohmann/json 3.12.0 and verifies
 the SHA-256 pins in [SDL.cmake](cmake/SDL.cmake),
-[Miniz.cmake](cmake/Miniz.cmake), [TIFF.cmake](cmake/TIFF.cmake) and
-[FreeType.cmake](cmake/FreeType.cmake). All are built
+[Miniz.cmake](cmake/Miniz.cmake), [TIFF.cmake](cmake/TIFF.cmake),
+[FreeType.cmake](cmake/FreeType.cmake) and [JSON.cmake](cmake/JSON.cmake). JSON is
+header-only; the other dependencies are built
 statically; no system library fallback is selected. Build products, downloaded
 sources and installation trees stay under ignored `build/` and `out/` directories.
 After the dependencies have been populated in a build directory, reconfigure
@@ -350,6 +353,30 @@ python3 tests/login_rendering.py build/dev/login-rendering --native
 The native check uses a 1024x768 target texture before window presentation.
 [Login evidence](docs/evidence/login-preview.md) records ownership, native
 geometry, text limits and validation boundaries.
+
+## Validate a catalog pack
+
+```sh
+out/dev/bin/hacker-elite-catalog-probe /path/to/pack fr org.example.training:training.greeting
+```
+
+Use `bin/hacker-elite-catalog-probe.exe` under the Windows install prefix. The
+probe loads `manifest.json` and every declared catalog, then prints UTF-8 JSON
+with the selected text, context, locale and fallback flag. It needs no retail
+assets. Invalid packs and missing/wrong-owner keys fail; an absent requested
+translation falls back to that pack's declared default. Empty text is valid.
+
+[CONTENT_PACKS.md](docs/CONTENT_PACKS.md#implemented-m4a-manifest-and-plain-catalogs)
+contains a complete original example, exact format/path limits and diagnostics.
+The current format supports plain text only. Arguments, plurals, translation-
+pack contributions and Unicode GUI integration remain M4 work; the login
+preview still uses its temporary developer text file. No base pack is shipped.
+
+The JSON parser is nlohmann/json 3.12.0, pinned by release archive/hash in
+[JSON.cmake](cmake/JSON.cmake). Its MIT notice is installed with the project
+licenses. This adds no compiler/tool requirement. Public catalog tests generate
+their own content and include a snapshot-lifetime check. Case-collision or
+symlink tests report skips when the host cannot create the required fixture.
 
 ## Working documents
 
