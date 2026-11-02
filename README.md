@@ -8,8 +8,8 @@ The first standalone shell opens a resizable window and exits on window-close
 or application-quit events. It needs no retail assets. A separate asset probe
 reads individual archives or a selected retail dataset. Developer previews draw
 images, text or a static login screen with supplied text. A catalog probe loads
-pack manifests and resolves plain UTF-8 translation selections. Game systems
-and Lua remain planned. The migration starts from the ScummVM Uplink
+pack manifests and resolves plain or typed formatted UTF-8 translation selections.
+Game systems and Lua remain planned. The migration starts from the ScummVM Uplink
 implementation, including its pending work. Original game data is not included.
 
 ## Build requirements
@@ -369,9 +369,9 @@ translation falls back to that pack's declared default. Empty text is valid.
 
 [CONTENT_PACKS.md](docs/CONTENT_PACKS.md#implemented-m4a-manifest-and-plain-catalogs)
 contains a complete original example, exact format/path limits and diagnostics.
-The current format supports plain text only. Arguments, plurals and Unicode
-GUI integration remain M4 work. The login preview still uses its temporary
-developer text file. No base pack is shipped.
+Plain lookup keeps text literal. Formatted entries are available through the
+explicit mode below. Unicode layout and GUI integration remain M4 work.
+The login preview still uses its temporary developer text file. No base pack is shipped.
 
 The JSON parser is nlohmann/json 3.12.0, pinned by release archive/hash in
 [JSON.cmake](cmake/JSON.cmake). Its MIT notice is installed with the project
@@ -413,8 +413,8 @@ The engine uses ICU4C 79.1's stable MessageFormat 1 syntax, with named arguments
 select/cardinal/ordinal branches and number formatting. The independent C++ API
 also accepts a separate signature and requires exact names/types on every call.
 [Formatting evidence](docs/evidence/message-formatting.md) records supported
-syntax and limits. Catalogs still accept `plain` only; this is a developer probe,
-not a second catalog format or a game-string source.
+syntax and limits. The catalog probe integrates the same formatter below; this
+standalone probe is not a second catalog format or a game-string source.
 
 The pinned archive includes the 32 MiB ICU data package. Our static CMake adapter
 builds its common/i18n source lists without Autoconf, MSBuild sub-builds or system
@@ -422,6 +422,31 @@ ICU. No minimum toolchain changed. Full ICU notices install beside the probe's
 project notices. The asset-free application does not use this dependency yet.
 CTest runs the direct ownership/type contract and six public probe groups. The
 CI workflow also runs the installed probe; see PROGRESS for platforms executed.
+
+## Format a catalog selection
+
+Packs using `icu-mf1` add `messageformat-v1` to their required capabilities and
+supply a named argument/type map with each formatted entry. All translations
+must match their owner's default signature. [The authoring guide](docs/CONTENT_PACKS.md#implemented-m4c2-formatted-catalogs)
+contains English/French entries and a matching argument file.
+
+```sh
+out/dev/bin/hacker-elite-catalog-probe --format out/dev/share/hacker-elite/icu/icudt79l.dat /path/to/arguments.json fr org.example.training:training.queue /path/to/training /path/to/training-fr
+```
+
+The mode takes explicit ICU data and JSON arguments before the requested locale,
+qualified ID and enabled directories. It returns the same selection JSON with
+rendered text. An English fallback uses English plural/number rules and reports
+its actual provider. Plain entries work with `{}` arguments and keep braces
+literal. `0` is an integer argument; `0.0` is a number. Types are never coerced.
+Boolean/null/container values fail. Invalid patterns/signatures in unused entries
+also fail loading. Existing plain lookup modes need no ICU data file, but reject
+any selection containing formatted entries without an explicit data owner.
+
+The catalog probe now links the pinned static formatter. No new dependency or
+minimum toolchain changed. Its data/ICU notices use the same install paths as the
+standalone message probe. The application still uses its developer text file;
+Unicode layout and native base-string integration remain M4c3/M4d work.
 
 ## Working documents
 

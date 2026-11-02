@@ -3,7 +3,8 @@
 Content packs hold recovered game rules, custom missions and localizable text.
 This is the evolving design contract. M4a loads one pack's manifest and plain
 UTF-8 catalogs through a probe. M4b resolves explicit catalog selections and
-translation contributions. Lua bindings and UI catalog integration remain pending.
+translation contributions. M4c2 adds typed formatted entries. Lua bindings and UI
+catalog integration remain pending.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -168,9 +169,9 @@ The declared `locales/fr.json` can translate that entry:
 }
 ```
 
-Every message requires exactly `format`, `text` and `context`. Only `plain` is
-implemented. Braces and `%` sequences are literal text; no interpolation or
-plural selection happens. Text allows 65,536 UTF-8 bytes, including empty text;
+Plain messages require exactly `format`, `text` and `context`. Braces and `%`
+sequences remain literal text; no interpolation or plural selection happens in
+this kind. M4c2 adds the explicitly formatted kind below. Text allows 65,536 UTF-8 bytes, including empty text;
 context is nonempty and allows 4,096. NUL is rejected in strings. A catalog can
 contain at most 65,536 messages. The default catalog must contain at least one;
 other locales may contain any subset of its IDs, but may not introduce IDs
@@ -332,11 +333,10 @@ must keep translation-only selection separate from gameplay identity.
 ## M4c1 formatter boundary
 
 The independent [Message API](../src/i18n/message.h) and developer probe now
-implement stable ICU MessageFormat 1. The catalog schema remains unchanged:
-`format: "plain"` is still the only accepted kind, with literal braces and no
-arguments. Do not add formatter patterns to plain entries. M4c2 will introduce
-an explicit required capability and formatted-message schema; an older reader
-must reject it rather than display raw syntax.
+implement stable ICU MessageFormat 1. M4c2 connects it to catalogs below through
+an explicit capability and formatted-message schema. Plain entries keep literal
+braces and accept no arguments. An older reader rejects the new capability
+rather than displaying raw syntax.
 
 The formatter uses a named signature with `String`, `Integer` and `Number`
 arguments, supplied as UTF-8 strings, signed integers and finite doubles. Names
@@ -358,11 +358,11 @@ The output limit applies after ICU formatting, not to peak allocation.
 
 A caller supplies an explicit lowercase ICU language tag; unknown languages
 fail. The formatter never chooses the host's default locale. This stand-alone
-probe does not implement catalog fallback. In M4c2 the resolver must select the
-entry first, then compile/format with that entry's locale. An English fallback
-must use English plural/number rules, even when French was requested. An external
+probe does not implement catalog fallback. M4c2 compiles each entry with its
+declared locale and selects it before formatting. An English fallback uses
+English plural/number rules, even when French was requested. An external
 translation must match the owner's default format/argument signature before
-publication, while its pattern and branch choices remain translator-owned.
+publication; its pattern and branch choices remain translator-owned.
 
 ICU data is a trusted engine installation resource, separate from catalog paths.
 Packs cannot replace it or initialize their own ICU runtime. Compiled messages
@@ -370,6 +370,96 @@ retain their data owner and copies share immutable pattern/signature storage;
 format calls serialize access to ICU's internal caches. Detailed sources and
 checks are in [formatting evidence](evidence/message-formatting.md). Unicode
 rendering, shaping/bidi, editing/reveal and the GUI remain later slices.
+
+## Implemented M4c2 formatted catalogs
+
+A pack declaring any formatted owned or contributed entry adds `messageformat-v1`
+to `requires`. Translation contributors still need `translations-v1` and the
+existing exact dependency/replacement declarations. Supported capabilities may
+appear in any order, once each; `catalogs-v1` remains required. For an owner:
+
+```json
+["catalogs-v1", "messageformat-v1"]
+```
+
+An `icu-mf1` message requires exactly `format`, `text`, `context` and `arguments`.
+The last field maps named arguments to `string`, `integer` or `number`. It is
+required even when empty. All other fields, UTF-8/path/input limits and qualified
+IDs keep their existing meaning. For example, `training.queue` in the English
+catalog may contain this entry:
+
+```json
+{
+  "format": "icu-mf1",
+  "text": "{user}: {count,plural,one {# request} other {# requests}}",
+  "context": "Original example: pending requests for the named operator.",
+  "arguments": {"user": "string", "count": "integer"}
+}
+```
+
+The French entry may reorder the arguments and choose its own plural branches:
+
+```json
+{
+  "format": "icu-mf1",
+  "text": "{count,plural,one {# requête pour {user}} other {# requêtes pour {user}}}",
+  "context": "Original example: pending requests for the named operator.",
+  "arguments": {"count": "integer", "user": "string"}
+}
+```
+
+Every owned translation and contributed entry must match the original owner's
+**format kind and entire named argument/type signature**. Declaration order does
+not matter. A translator cannot add/drop/rename an argument, change integer to
+number, or replace plain with formatted text, even with zero arguments. Existing
+replacement/provider conflict rules still apply. The original owner default
+remains the contract even if another provider replaces its default-locale text.
+Context and pattern wording may differ. Malformed patterns, unsupported formats,
+unknown formatted-entry languages and incompatible signatures fail the whole
+load before publication, including content that was not queried.
+
+`CatalogPack::load` and `CatalogSet::load` accept an optional `const IcuData *`.
+Any formatted entry requires it during loading. Compiled values retain the shared
+runtime; the caller need not keep its original owner alive afterward. Plain-only
+loads continue without data initialization. No catalog field controls the engine
+data file or host locale. Patterns compile with their declared catalog locale;
+exact/requested then owner-default selection runs before formatting. There is
+still no implicit parent-locale lookup, and no retry after a formatter error.
+Results own text/context and retain selected locale/fallback/provider reporting.
+
+`lookup(locale, id)` accepts plain entries and rejects formatted ones, preventing
+raw patterns from reaching a screen. `format(locale, id, arguments)` requires the
+exact typed signature. It also handles plain entries with an empty argument map,
+without interpreting braces/apostrophes/percent signs. Empty formatted text with
+an empty signature is valid. Wrong/missing/extra arguments are content errors
+with owner/key/selected-locale diagnostics.
+
+The installed probe adds this mode:
+
+```sh
+hacker-elite-catalog-probe --format /path/to/icudt79l.dat /path/to/arguments.json fr org.example.training:training.queue /path/to/training
+```
+
+An original `arguments.json` for the example:
+
+```json
+{"user": "Zoë", "count": 0}
+```
+
+The selected French text is `0 requête pour Zoë`. If the French key is absent,
+the English fallback is `Zoë: 0 requests`, using English's plural rules. Output
+is the existing selection JSON, including owner, provider, locale, fallback and
+dependency order. The argument file is an explicit developer input, at most 1 MiB
+and 64 names, parsed with the same strict UTF-8/duplicate-key/depth rules as
+catalogs. String values map to string arguments; integral JSON tokens in signed
+64-bit range map to integers, and decimal/exponent tokens map to numbers.
+`0` and `0.0` therefore have different types. Booleans, null, arrays and objects
+are unsupported; the formatter's finite/exact-range/text limits still apply.
+
+[Catalog-format evidence](evidence/catalog-formatting.md) records API/lifecycle
+checks. No retail strings, Lua providers, saved gameplay identity or GUI layout
+were added. M4c3 supplies Unicode editing/reveal/layout; M4d integrates native
+base strings with the preview.
 
 ## Selection and replacement
 
@@ -450,8 +540,7 @@ Resolve the requested locale for that owner, then its declared default locale.
 Missing keys after that are content errors with pack/key diagnostics. Do not
 substitute unrelated default mission text for a missing custom string. M4a/M4b
 implement the exact/default fallback and catalog selection above; formatting
-and plurals are available in the separate M4c1 formatter; catalog integration
-remains M4c2 work.
+and plurals are integrated through M4c2's typed formatting API.
 
 A translation-only pack declares its target namespaces/dependencies and adds
 locale entries without requiring a Lua VM. Replacing an existing locale/key
@@ -524,7 +613,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | Stage | Work and acceptance |
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
-| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. M4c1 adds the independent formatter; formatted catalogs, Unicode UI layout and native-string extraction/integration remain pending. |
+| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. M4c1/M4c2 add typed formatting and translation signature checks. Unicode UI layout and native-string extraction/integration remain pending. |
 | M5 | Freeze the first versioned manifest/API contract, implement behavior registration/resolution and bounded execution, and document fingerprints. Run default login help, replace it with a small custom Lua/string pack, and check conflicts, missing dependencies, cancellation and failures. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |

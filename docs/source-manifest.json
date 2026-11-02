@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "c19ad925923d9f7ceaaaca47d029fd958caceb7b8f0ae4595a8fd09e808483d7",
+    "sha256": "c441e81e01914d3b2285a65853b444ff306ef1d702f2de10bcbb192ebe10e3cd",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -810,7 +810,8 @@
       "Added standalone M3d2 theme, startup font set and static login composition mapping",
       "Added standalone M4a catalog mechanism boundary without native string extraction",
       "Added standalone M4b translation selection and explicit provider boundary",
-      "Added standalone M4c1 ICU formatter boundary without catalog or native string changes"
+      "Added standalone M4c1 ICU formatter boundary without catalog or native string changes",
+      "Added standalone M4c2 formatted catalog, signature and selected-locale boundary"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

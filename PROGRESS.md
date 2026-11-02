@@ -11,7 +11,7 @@ CPU font loading, glyph masks and a font probe. M3d1 adds SDL text drawing and
 a developer text preview. M3d2 adds theme loading, a startup font set and a static
 login preview with supplied text. M4a adds a plain UTF-8 catalog pack and probe.
 M4b resolves explicitly enabled catalog packs and translation contributions.
-M4c1 adds an independent typed ICU formatter/probe; formatted catalogs remain next.
+M4c1 adds the typed ICU formatter; M4c2 integrates formatted catalog selections.
 No game flows or Lua have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
@@ -23,7 +23,7 @@ in progress through M4/M5, with persistence scheduled for M9.
 | M1 application shell | Complete locally; cross-platform CI configured |
 | M2 resource loading | Complete locally; platform execution remains pending |
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
-| M4 pack-owned catalogs and Unicode text | In progress: plain catalogs, translation selection and independent formatter complete locally |
+| M4 pack-owned catalogs and Unicode text | In progress: catalogs, translation selection and typed formatting complete locally |
 | M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
 | M7 roster and profiles | Not started |
@@ -758,6 +758,60 @@ catalog capability/schema, owner-default signature compatibility and selected-en
 locale/provider/fallback checks. Catalogs still accept plain text only. M4c3 owns
 Unicode editing/reveal/layout; native string extraction and UI integration remain
 M4d. No Lua provider or saved state changed.
+
+## M4c2 formatted catalog selections, 2026-11-02
+
+Added `messageformat-v1` and `icu-mf1` entries with typed named signatures.
+CatalogPack compiles all formatted entries eagerly with their declared locale
+and an explicit IcuData owner. Owned translations and external contributions
+must match the original owner default's format and full signature before provider
+application. Copies retain compiled messages/runtime ownership; failed loads do
+not mutate an active snapshot.
+
+Lookup and format share exact/requested then owner-default selection. Lookup
+rejects formatted entries; format uses the selected entry's plural/number locale
+and preserves provider/fallback reporting. Plain entries accept empty arguments
+and retain literal text. The probe's `--format` mode takes explicit engine data
+and a strict JSON argument file. Its parser is shared with the catalog reader,
+including duplicate-key/depth/UTF-8 checks and safe parse-error diagnostics.
+[Catalog-format evidence](docs/evidence/catalog-formatting.md) and the updated
+pack guide record schema, ownership, examples and limits. No new dependency,
+compiler/CMake floor, Lua behavior or saved state changed.
+
+Verification on Intel macOS 26.7.1, AppleClang 21, SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15.0:
+
+- `cmake --build --preset` and `ctest --preset` passed for each of `dev`, `release`
+  and `asan`, using the pinned CMake/CTest 3.28.4 wrapper. Each ran all seventeen
+  CTest entries. No compiler or sanitizer diagnostics remained.
+- Eight new groups check French versus English fallback rules, actual providers,
+  translated default-locale fallback, conflicts, named reordering/literal Unicode,
+  plain/empty entries, locale numbers, owned/contributed signature mismatches,
+  feature/schema gates, eager malformed/unselected patterns, unknown entry
+  languages and strict argument types/JSON. The C++ helper checks candidate/
+  lookup guards, failure rollback, file removal and retained snapshot/runtime
+  ownership after original owners are destroyed.
+- Installed/copied probing passed outside the checkout from a Unicode/spaces
+  path. Seven format groups passed; the omitted C++ helper was an explicit skip.
+  Existing plain/selection groups also passed with their documented case/helper
+  skips. Data SHA-256 and full ICU license matched their sources. The installed
+  asset-free shell passed its headless lifecycle; the copied catalog probe links
+  only system libraries according to `otool -L`.
+- All four JSON blocks in the new authoring example parsed; the actual probe
+  produced the documented French text and English fallback. Ruff, actionlint
+  1.7.7, local doc links/anchors, preserved source inventory/architecture hash and
+  the full staged diff/whitespace checks passed. CI now includes installed format
+  checks; Linux/Windows remain configured, not executed.
+
+The source checkout's HEAD/status and all 149 C++ source/test hashes remained
+unchanged. No retail data or Ghidra session was needed for this new mechanism.
+These checks do not establish native strings, gameplay, Unicode rendering or
+execution on Linux, Windows, arm64 macOS or minimum toolchains.
+
+M4c2 is complete locally. Next is **M4c3**, beginning with Unicode-safe editing
+and reveal boundaries, then measured layout and a pseudo-locale with explicit
+font/shaping/language limits. Native base strings and preview integration remain
+M4d; Lua providers and saved gameplay compatibility remain M5/M9.
 
 ## Recording subsequent slices
 

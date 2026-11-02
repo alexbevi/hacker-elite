@@ -15,14 +15,14 @@ namespace {
 
 } // namespace
 
-CatalogSet CatalogSet::load(const std::vector<std::filesystem::path> &directories) {
+CatalogSet CatalogSet::load(const std::vector<std::filesystem::path> &directories, const IcuData *data) {
     if (directories.empty() || directories.size() > 128)
         fail("expected 1..128 enabled pack directories");
     CatalogSet result;
     std::size_t inputBytes = 0;
     constexpr std::size_t maxSelectionBytes = 256 * 1024 * 1024;
     for (const auto &directory : directories) {
-        auto pack = CatalogPack::load(directory);
+        auto pack = CatalogPack::load(directory, data);
         const auto id = pack.identity().id;
         if (pack._inputBytes > maxSelectionBytes - inputBytes)
             fail("pack '" + id + "' exceeds the 256 MiB total input budget");
@@ -74,9 +74,10 @@ CatalogSet CatalogSet::load(const std::vector<std::filesystem::path> &directorie
             const auto &defaults = owner._catalogs.at(owner.identity().defaultLocale);
             const auto existingLocale = owner._catalogs.find(translation.locale);
             for (const auto &[key, message] : translation.messages) {
-                (void)message;
                 if (!defaults.contains(key))
                     fail(label + ": unknown owner key '" + key + "'");
+                if (!message.compatible(defaults.at(key)))
+                    fail(label + ": key '" + key + "' format/signature differs from owner default");
                 const bool existing = existingLocale != owner._catalogs.end() && existingLocale->second.contains(key);
                 if (existing != translation.replaces.contains(key))
                     fail(label + ": key '" + key + (existing ? "' requires an explicit replacement" : "' has no owner-locale replacement target"));
@@ -100,6 +101,16 @@ CatalogSet CatalogSet::load(const std::vector<std::filesystem::path> &directorie
 }
 
 CatalogSelection CatalogSet::lookup(std::string_view locale, std::string_view qualifiedId) const {
+    return resolve(locale, qualifiedId, nullptr);
+}
+
+CatalogSelection CatalogSet::format(std::string_view locale, std::string_view qualifiedId,
+                                    const MessageArguments &arguments) const {
+    return resolve(locale, qualifiedId, &arguments);
+}
+
+CatalogSelection CatalogSet::resolve(std::string_view locale, std::string_view qualifiedId,
+                                     const MessageArguments *arguments) const {
     const auto colon = qualifiedId.find(':');
     const auto owner = colon == qualifiedId.npos ? _packs.end() : _packs.find(qualifiedId.substr(0, colon));
     if (owner == _packs.end() || owner->second._catalogs.empty()) {
@@ -107,7 +118,7 @@ CatalogSelection CatalogSet::lookup(std::string_view locale, std::string_view qu
         for (const auto &id : _order) enabled += " '" + id + "'";
         fail("no owned namespace for qualified string id '" + std::string(qualifiedId) + "'; enabled:" + enabled);
     }
-    auto message = owner->second.lookupOwned(locale, qualifiedId);
+    auto message = owner->second.lookupOwned(locale, qualifiedId, arguments);
     std::string provider = owner->first;
     const auto overrides = _providers.find(qualifiedId);
     if (overrides != _providers.end()) {

@@ -98,4 +98,6 @@ jobs:
           icu_data = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "icu" / "icudt79l.dat"
           messages = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "message_probe.py"
           subprocess.run([sys.executable, str(messages), str(message_probe), str(icu_data)], check=True, timeout=120)
+          formatted = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "catalog_format.py"
+          subprocess.run([sys.executable, str(formatted), str(catalog_probe), str(icu_data)], check=True, timeout=180)
           PY

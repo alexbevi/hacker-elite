@@ -58,9 +58,10 @@ add_executable(hacker-elite-probe tools/asset_probe.cpp)
 target_link_libraries(hacker-elite-probe PRIVATE hacker-elite-resources miniz)
 add_executable(hacker-elite-font-probe tools/font_probe.cpp)
 target_link_libraries(hacker-elite-font-probe PRIVATE hacker-elite-fonts hacker-elite-resources miniz)
-add_library(hacker-elite-content STATIC src/content/catalog_pack.cpp src/content/catalog_set.cpp)
+add_library(hacker-elite-content STATIC src/content/catalog_pack.cpp src/content/catalog_set.cpp
+    src/content/json_detail.cpp)
 target_include_directories(hacker-elite-content PUBLIC src)
-target_link_libraries(hacker-elite-content PRIVATE hacker-elite-resources nlohmann_json::nlohmann_json)
+target_link_libraries(hacker-elite-content PRIVATE hacker-elite-resources hacker-elite-i18n nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-catalog-probe tools/catalog_probe.cpp)
 target_link_libraries(hacker-elite-catalog-probe PRIVATE hacker-elite-content nlohmann_json::nlohmann_json)
 add_library(hacker-elite-i18n STATIC src/i18n/message.cpp)
@@ -104,6 +105,9 @@ if(BUILD_TESTING)
     add_executable(message-contract tests/message_contract.cpp)
     target_link_libraries(message-contract PRIVATE hacker-elite-i18n Threads::Threads)
     list(APPEND project_targets message-contract)
+    add_executable(catalog-format-lifecycle tests/catalog_format_lifecycle.cpp)
+    target_link_libraries(catalog-format-lifecycle PRIVATE hacker-elite-content)
+    list(APPEND project_targets catalog-format-lifecycle)
 endif()
 
 foreach(target IN LISTS project_targets)
@@ -230,4 +234,9 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/message_probe.py"
             "$<TARGET_FILE:hacker-elite-message-probe>" "${icu_data_file}")
     set_tests_properties(message-probe PROPERTIES TIMEOUT 120)
+    add_test(NAME catalog-format
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_format.py"
+            "$<TARGET_FILE:hacker-elite-catalog-probe>" "${icu_data_file}"
+            "$<TARGET_FILE:catalog-format-lifecycle>")
+    set_tests_properties(catalog-format PROPERTIES TIMEOUT 180)
 endif()

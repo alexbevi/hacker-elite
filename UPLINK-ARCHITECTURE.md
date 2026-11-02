@@ -783,6 +783,16 @@ localization mechanism, not recovered native policy or text. Catalog integration
 and signature compatibility remain M4c2; native login/help string extraction and
 qualified base-pack IDs remain M4d. No script entry or saved state changed.
 
+### Standalone M4c2 catalog formatting boundary
+
+CatalogPack/CatalogSet now compile formatted entries eagerly and validate owned/
+contributed signatures against original owner defaults. The shared resolver
+preserves provider/fallback reporting while the selected entry's locale supplies
+plural/number rules. [Catalog-format evidence](docs/evidence/catalog-formatting.md)
+records synthetic checks and retained snapshot/runtime ownership. This is new
+content mechanism, not recovered native text or policy. Native base IDs remain
+M4d, scripted policy M5, and persisted gameplay compatibility M9.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

@@ -2,8 +2,11 @@
 
 #pragma once
 
+#include "i18n/message.h"
+
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -25,23 +28,35 @@ struct CatalogText {
 class CatalogPack {
 public:
     // Parses one candidate and all its catalogs. CatalogSet resolves dependencies/providers.
-    static CatalogPack load(const std::filesystem::path &directory);
+    // Formatted entries require data during loading and retain its shared runtime afterward.
+    static CatalogPack load(const std::filesystem::path &directory, const IcuData *data = nullptr);
     const PackIdentity &identity() const { return _identity; }
     // Single-owner compatibility path; rejects candidates needing selection resolution.
     CatalogText lookup(std::string_view locale, std::string_view qualifiedId) const;
+    CatalogText format(std::string_view locale, std::string_view qualifiedId,
+                       const MessageArguments &arguments) const;
 
 private:
     friend class CatalogSet;
     CatalogPack() = default;
-    struct Message { std::string text, context; };
+    struct Entry {
+        std::string text, context;
+        MessageSignature signature;
+        std::optional<Message> formatter;
+        bool compatible(const Entry &other) const {
+            return formatter.has_value() == other.formatter.has_value() && signature == other.signature;
+        }
+    };
     struct Translation {
         std::string namespaceId, locale;
-        std::map<std::string, Message, std::less<>> messages;
+        std::map<std::string, Entry, std::less<>> messages;
         std::set<std::string, std::less<>> replaces;
     };
-    CatalogText lookupOwned(std::string_view locale, std::string_view qualifiedId) const;
+    void requireResolved() const;
+    CatalogText lookupOwned(std::string_view locale, std::string_view qualifiedId,
+                            const MessageArguments *arguments = nullptr) const;
     PackIdentity _identity;
-    std::map<std::string, std::map<std::string, Message, std::less<>>, std::less<>> _catalogs;
+    std::map<std::string, std::map<std::string, Entry, std::less<>>, std::less<>> _catalogs;
     std::map<std::string, std::string, std::less<>> _dependencies;
     std::vector<Translation> _translations;
     std::size_t _inputBytes = 0;

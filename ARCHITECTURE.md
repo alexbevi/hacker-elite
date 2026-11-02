@@ -4,7 +4,7 @@ This file records Hacker Elite's design decisions. M1 implements the application
 shell; M2 adds dataset mounts; M3 adds images, themes, fonts and a static login preview.
 M4a adds pack-owned plain catalogs through an independent probe.
 M4b resolves explicit catalog selections and translation providers.
-M4c1 adds an independent ICU formatter and probe; catalogs still accept plain text only.
+M4c1 adds the ICU formatter; M4c2 integrates typed formatting with catalog selections.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -22,7 +22,7 @@ and record the reason beside it.
 | miniz 3.1.2 | Implemented in M2a | Hash-pinned amalgamated release, static C target, ZIP reading without archive-writing APIs. Independent synthetic fixtures and retail byte/CRC comparisons validate the reader. |
 | libtiff 4.7.2 | Implemented in M3a | Hash-pinned static C library, raw/LZW/PackBits only. Native Image::LoadTIF uses the RGBA reader boundary. The wrapper selects supported layouts and retains associated samples. |
 | nlohmann/json 3.12.0 | Implemented in M4a | Hash-pinned header-only parser for the catalog manifest/probe. Strict UTF-8, duplicate-key/depth checks and explicit schema validation. |
-| ICU4C 79.1, stable MessageFormat 1 | Formatter implemented in M4c1 | Typed named arguments, CLDR plurals and explicit locale/data ownership. Catalog integration is M4c2; Unicode editing/layout remains M4c3. |
+| ICU4C 79.1, stable MessageFormat 1 | Formatter implemented in M4c1 | Typed named arguments, CLDR plurals and explicit locale/data ownership. Catalog formatting and signature compatibility are implemented in M4c2; Unicode editing/layout remains M4c3. |
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
 | Standard types instead of ScummVM Common/OSystem | Accepted | Port the required contracts without bringing over an engine framework. |
 | Lua embedded through its C API | Preferred, validate in M5 | Keep bindings small and game rules editable. Select and pin the Lua release then; the 5.4 manual is a design reference, not a version requirement. |
@@ -47,7 +47,7 @@ remain to be demonstrated by their named slices.
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
 | Shaping and international layout | Evaluate HarfBuzz with FreeType; choose bidi and line-break support when needed | Glyph coverage, combining sequences, direction, measured wrapping and cursor behavior for the languages actually tested. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
-| Catalogs | JSON plain catalogs plus a separate ICU formatter | M4c2 must validate translated signatures against owner defaults and format using the selected entry's locale. No ad hoc interpolation language. |
+| Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode UI integration remains pending. |
 | Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, JSON and ICU | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
 
@@ -391,10 +391,10 @@ locale/fallback. Empty translations are valid; missing/wrong-owner keys fail.
 All catalogs validate before publication; lookup reads no files. A failed
 replacement leaves an existing snapshot unchanged.
 
-Only `plain` text is implemented, with literal braces/percent signs. M4b adds
-translation-pack resolution below; formatting, Unicode layout, base-string
-extraction and GUI catalog integration remain later M4 slices. The broader
-pack/script API remains unfrozen until M5. No gameplay fingerprint or save
+M4a implements `plain` text with literal braces/percent signs. M4b adds
+translation-pack resolution below; M4c2 adds typed formatting. Unicode layout,
+base-string extraction and GUI catalog integration remain later M4 slices.
+The broader pack/script API remains unfrozen until M5. No gameplay fingerprint or save
 identity is introduced by this catalog reader.
 
 [Catalog evidence](docs/evidence/catalogs.md) records the JSON choice, pin,
@@ -456,16 +456,45 @@ The archive/data SHA-256 pins establish build inputs; runtime CRC detects damage
 and is not authentication for data supplied by an untrusted party.
 
 The installed formatter probe and data resource work outside the checkout.
-The application and plain catalog probe do not link ICU yet; the macOS bundle
-therefore needs neither ICU data nor its notices at this checkpoint. The separate
-probe installs full ICU notices under the shared license directory. No compiler,
+The application does not link ICU yet. The macOS bundle needs neither ICU data
+nor its notices at this checkpoint. The separate probes install full ICU notices
+under the shared license directory. No compiler,
 CMake or macOS floor changes. [Formatting evidence](docs/evidence/message-formatting.md)
 records API/build sources, supported syntax, tests and limits.
 
-M4c2 must connect this mechanism to immutable catalog selections, validate every
-translation's format/signature against its owner default and preserve provider/
-fallback reporting. M4c3 owns grapheme-safe editing/reveal and measured layout.
+M4c2 connects this mechanism to immutable catalog selections below.
+M4c3 owns grapheme-safe editing/reveal and measured layout.
 Formatting UTF-8 does not supply shaping, bidi, glyph fallback or UI coverage.
+
+## M4c2 formatted catalogs
+
+Catalog entries now support `icu-mf1` under the explicit `messageformat-v1`
+capability. Entries compile eagerly with their declared locale and an explicit
+IcuData owner, including unused locales/contributions. Both owned translations
+and external contributions must match the original owner default's format and
+complete argument signature. Validation precedes provider application. There is
+no silent plain/formatted conversion, argument coercion or syntax-error fallback.
+
+CatalogSet uses the same resolver for `lookup()` and `format()`. Lookup returns
+plain text and rejects formatted entries; format accepts typed arguments and
+can return plain text only with an empty argument set. Both preserve the same
+owner/provider/exact-then-default locale result. Formatting uses the compiled
+entry's locale, so falling back from French to English uses English plural and
+number rules. Runtime argument failures report the owner/key/selected locale.
+
+Catalog entries retain compiled Message values, signatures and translator context.
+Copies/failed replacements preserve the active snapshot and ICU lifetime after
+the original data owner is destroyed. Raw patterns are discarded after compilation;
+lookup performs no file I/O or compilation. The optional data pointer is borrowed
+only during loading. Plain-only selections need no ICU initialization or data file.
+The separate catalog probe now links the static formatter, with `--format` taking
+explicit engine data and a strict JSON argument file. The application is unchanged.
+
+[The pack guide](docs/CONTENT_PACKS.md#implemented-m4c2-formatted-catalogs) defines
+schema, authoring examples, limits and probe syntax. The catalog reader and probe
+share an internal strict JSON parser; JSON/ICU types stay out of public APIs.
+[Catalog-format evidence](docs/evidence/catalog-formatting.md) records checks
+and remaining UI/native boundaries. No new dependency or toolchain floor.
 
 ## Owners and execution
 
@@ -544,7 +573,7 @@ translation-only contributions have separate compatibility tracking so locale
 changes do not change game state. Pack namespaces also qualify string IDs.
 See [CONTENT_PACKS.md](docs/CONTENT_PACKS.md) for manifests, resolution, text
 ownership, Ghidra mappings and implementation checkpoints. These are selected
-contracts; M4a/M4b implement plain catalog reading and translation resolution.
+contracts; M4a through M4c2 implement catalogs, translation resolution and formatting.
 Script behavior resolution and persistence remain planned capabilities.
 
 ## Localizable text

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "content/catalog_pack.h"
+#include "content/json_detail.h"
 #include "resources/detail.h"
 
 #include <nlohmann/json.hpp>
@@ -160,30 +161,12 @@ Json readJson(const std::filesystem::path &root, std::string_view name, std::siz
     const auto path = containedFile(root, name);
     const auto bytes = Detail::readFile(path, std::min(limit, maxPackBytes - total));
     total += bytes.size();
-    std::vector<std::set<std::string>> keys;
-    try {
-        return Json::parse(bytes, [&](int depth, Json::parse_event_t event, Json &parsed) {
-            if (depth > 32)
-                throw std::runtime_error("JSON nesting exceeds 32 levels");
-            if (event == Json::parse_event_t::object_start)
-                keys.emplace_back();
-            else if (event == Json::parse_event_t::object_end)
-                keys.pop_back();
-            else if (event == Json::parse_event_t::key && !keys.back().insert(parsed.get<std::string>()).second)
-                throw std::runtime_error("duplicate JSON key '" + parsed.get<std::string>() + "'");
-            return true;
-        });
-    } catch (const Json::parse_error &error) {
-        fail(Detail::pathString(path), "invalid JSON or UTF-8 at byte " + std::to_string(error.byte)
-             + " (parse_error " + std::to_string(error.id) + ")");
-    } catch (const std::exception &error) {
-        fail(Detail::pathString(path), error.what());
-    }
+    return ContentDetail::parseJson(bytes, Detail::pathString(path));
 }
 
 } // namespace
 
-CatalogPack CatalogPack::load(const std::filesystem::path &directory) {
+CatalogPack CatalogPack::load(const std::filesystem::path &directory, const IcuData *icuData) {
     const auto root = std::filesystem::canonical(directory);
     std::size_t total = 0;
     const auto manifest = readJson(root, "manifest.json", maxManifestBytes, total);
@@ -191,12 +174,12 @@ CatalogPack CatalogPack::load(const std::filesystem::path &directory) {
     fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations"});
     version(manifest.at("format_version"), context);
     const auto &requirements = manifest.at("requires");
-    if (!requirements.is_array() || requirements.empty() || requirements.size() > 2)
+    if (!requirements.is_array() || requirements.empty() || requirements.size() > 3)
         fail(context, "requires must declare supported catalog features");
     std::set<std::string> features;
     for (const auto &value : requirements) {
         const auto feature = text(value, context + " required feature", 32);
-        if ((feature != "catalogs-v1" && feature != "translations-v1") || !features.insert(feature).second)
+        if ((feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1") || !features.insert(feature).second)
             fail(context, "unsupported or duplicate required feature '" + feature + "'");
     }
     if (!features.contains("catalogs-v1"))
@@ -254,16 +237,46 @@ CatalogPack CatalogPack::load(const std::filesystem::path &directory) {
         const auto &messages = data.at("messages");
         if (!messages.is_object() || messages.size() > 65536)
             fail(label, "expected at most 65536 messages");
-        std::map<std::string, Message, std::less<>> target;
+        std::map<std::string, Entry, std::less<>> target;
         for (const auto &[key, message] : messages.items()) {
             const auto entry = label + " key '" + key + "'";
             if (!identifier(key, false))
                 fail(entry, "invalid local string id");
-            fields(message, {"format", "text", "context"}, entry);
-            if (text(message.at("format"), entry + " format", 32) != "plain")
-                fail(entry, "unsupported message format; only plain is implemented");
-            target.emplace(key, Message{text(message.at("text"), entry + " text", 65536, true),
-                                        text(message.at("context"), entry + " context", 4096)});
+            fields(message, {"format", "text", "context"}, entry, {"arguments"});
+            const auto kind = text(message.at("format"), entry + " format", 32);
+            Entry value;
+            value.context = text(message.at("context"), entry + " context", 4096);
+            const auto pattern = text(message.at("text"), entry + " text", 65536, true);
+            if (kind == "plain") {
+                if (message.contains("arguments"))
+                    fail(entry, "plain entries cannot declare arguments");
+                value.text = pattern;
+            } else if (kind == "icu-mf1") {
+                if (!features.contains("messageformat-v1"))
+                    fail(entry, "icu-mf1 requires messageformat-v1");
+                if (!message.contains("arguments") || !message.at("arguments").is_object()
+                    || message.at("arguments").size() > 64)
+                    fail(entry, "icu-mf1 requires an arguments object with at most 64 names");
+                for (const auto &[name, declaration] : message.at("arguments").items()) {
+                    const auto type = text(declaration, entry + " argument '" + name + "'", 16);
+                    ArgumentType parsed;
+                    if (type == "string") parsed = ArgumentType::String;
+                    else if (type == "integer") parsed = ArgumentType::Integer;
+                    else if (type == "number") parsed = ArgumentType::Number;
+                    else fail(entry, "unsupported argument type '" + type + "'");
+                    value.signature.emplace(name, parsed);
+                }
+                if (!icuData)
+                    fail(entry, "formatted catalogs require an explicit ICU data owner");
+                try {
+                    value.formatter.emplace(*icuData, locale, pattern, value.signature);
+                } catch (const std::exception &error) {
+                    fail(entry, error.what());
+                }
+            } else {
+                fail(entry, "unsupported message format '" + kind + "'");
+            }
+            target.emplace(key, std::move(value));
         }
         return target;
     };
@@ -274,10 +287,12 @@ CatalogPack CatalogPack::load(const std::filesystem::path &directory) {
         if (defaults.empty())
             fail(context, "default catalog cannot be empty");
         for (const auto &[locale, messages] : pack._catalogs)
-            for (const auto &[key, unused] : messages) {
-                (void)unused;
+            for (const auto &[key, message] : messages) {
                 if (!defaults.contains(key))
                     fail("Pack '" + identity.id + "' locale '" + locale + "'", "key '" + key + "' has no default entry");
+                if (!message.compatible(defaults.at(key)))
+                    fail("Pack '" + identity.id + "' locale '" + locale + "' key '" + key + "'",
+                         "format/signature differs from owner default");
             }
     }
     if (translations) {
@@ -321,13 +336,24 @@ CatalogPack CatalogPack::load(const std::filesystem::path &directory) {
     return pack;
 }
 
-CatalogText CatalogPack::lookup(std::string_view locale, std::string_view qualifiedId) const {
+void CatalogPack::requireResolved() const {
     if (!_dependencies.empty() || !_translations.empty() || _catalogs.empty())
         fail("Pack '" + _identity.id + "'", "lookup requires CatalogSet dependency/translation resolution");
+}
+
+CatalogText CatalogPack::lookup(std::string_view locale, std::string_view qualifiedId) const {
+    requireResolved();
     return lookupOwned(locale, qualifiedId);
 }
 
-CatalogText CatalogPack::lookupOwned(std::string_view locale, std::string_view qualifiedId) const {
+CatalogText CatalogPack::format(std::string_view locale, std::string_view qualifiedId,
+                                const MessageArguments &arguments) const {
+    requireResolved();
+    return lookupOwned(locale, qualifiedId, &arguments);
+}
+
+CatalogText CatalogPack::lookupOwned(std::string_view locale, std::string_view qualifiedId,
+                                     const MessageArguments *arguments) const {
     const auto context = "Pack '" + _identity.id + "' key '" + std::string(qualifiedId) + "'";
     if (!localeId(locale))
         fail(context, "invalid requested locale '" + std::string(locale) + "'");
@@ -336,17 +362,33 @@ CatalogText CatalogPack::lookupOwned(std::string_view locale, std::string_view q
         || !identifier(qualifiedId.substr(colon + 1), false))
         fail(context, "expected a qualified string id owned by this pack");
     const auto key = qualifiedId.substr(colon + 1);
+    const Entry *entry = nullptr;
+    std::string selectedLocale = _identity.defaultLocale;
     const auto selected = _catalogs.find(locale);
     if (selected != _catalogs.end()) {
         const auto found = selected->second.find(key);
-        if (found != selected->second.end())
-            return {found->second.text, found->second.context, std::string(locale), false};
+        if (found != selected->second.end()) {
+            entry = &found->second;
+            selectedLocale = locale;
+        }
     }
-    const auto &defaults = _catalogs.at(_identity.defaultLocale);
-    const auto found = defaults.find(key);
-    if (found == defaults.end())
-        fail(context, "missing from requested locale '" + std::string(locale) + "' and default '" + _identity.defaultLocale + "'");
-    return {found->second.text, found->second.context, _identity.defaultLocale, locale != _identity.defaultLocale};
+    if (!entry) {
+        const auto &defaults = _catalogs.at(_identity.defaultLocale);
+        const auto found = defaults.find(key);
+        if (found == defaults.end())
+            fail(context, "missing from requested locale '" + std::string(locale) + "' and default '" + _identity.defaultLocale + "'");
+        entry = &found->second;
+    }
+    if (entry->formatter && !arguments)
+        fail(context, "formatted entry requires format() with typed arguments");
+    if (!entry->formatter && arguments && !arguments->empty())
+        fail(context, "plain entry does not accept arguments");
+    try {
+        auto rendered = entry->formatter ? entry->formatter->format(*arguments) : entry->text;
+        return {std::move(rendered), entry->context, selectedLocale, locale != selectedLocale};
+    } catch (const std::exception &error) {
+        fail(context + " locale '" + selectedLocale + "'", error.what());
+    }
 }
 
 } // namespace HackerElite

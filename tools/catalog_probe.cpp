@@ -1,11 +1,44 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "content/catalog_set.h"
+#include "content/json_detail.h"
+#include "resources/detail.h"
 
 #include <nlohmann/json.hpp>
 
 #include <exception>
 #include <iostream>
+#include <limits>
+#include <optional>
+
+namespace {
+
+HackerElite::MessageArguments readArguments(const std::filesystem::path &path) {
+    const auto bytes = HackerElite::Detail::readFile(path, 1024 * 1024);
+    const auto input = HackerElite::ContentDetail::parseJson(bytes, HackerElite::Detail::pathString(path));
+    if (!input.is_object() || input.size() > 64)
+        throw std::runtime_error("Arguments: Expected an object with at most 64 names");
+    HackerElite::MessageArguments result;
+    for (const auto &[name, value] : input.items()) {
+        if (value.is_string()) {
+            result.emplace(name, value.get<std::string>());
+        } else if (value.is_number_unsigned()) {
+            const auto number = value.get<std::uint64_t>();
+            if (number > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))
+                throw std::runtime_error("Arguments: Integer exceeds signed 64-bit range");
+            result.emplace(name, static_cast<std::int64_t>(number));
+        } else if (value.is_number_integer()) {
+            result.emplace(name, value.get<std::int64_t>());
+        } else if (value.is_number_float()) {
+            result.emplace(name, value.get<double>());
+        } else {
+            throw std::runtime_error("Arguments: Values must be strings, integers or numbers");
+        }
+    }
+    return result;
+}
+
+} // namespace
 
 #ifdef _WIN32
 int wmain(int argc, wchar_t *argv[]) {
@@ -18,27 +51,36 @@ int main(int argc, char *argv[]) {
             return std::string(utf8.begin(), utf8.end());
         };
         const bool selectionMode = argc > 1 && argument(1) == "--selection";
-        if ((!selectionMode && argc != 4) || (selectionMode && argc < 5)) {
+        const bool formatMode = argc > 1 && argument(1) == "--format";
+        if ((!selectionMode && !formatMode && argc != 4) || (selectionMode && argc < 5)
+            || (formatMode && argc < 7)) {
             std::cerr << "Usage: hacker-elite-catalog-probe PACK_DIRECTORY LOCALE QUALIFIED_STRING_ID\n";
             std::cerr << "       hacker-elite-catalog-probe --selection LOCALE QUALIFIED_STRING_ID PACK_DIRECTORY...\n";
+            std::cerr << "       hacker-elite-catalog-probe --format ICU_DATA_FILE ARGUMENTS_JSON_FILE LOCALE QUALIFIED_STRING_ID PACK_DIRECTORY...\n";
             return 2;
         }
         std::vector<std::filesystem::path> directories;
-        if (selectionMode) {
-            for (int i = 4; i < argc; ++i) directories.emplace_back(argv[i]);
+        if (selectionMode || formatMode) {
+            for (int i = formatMode ? 6 : 4; i < argc; ++i) directories.emplace_back(argv[i]);
         } else {
             directories.emplace_back(argv[1]);
         }
-        const auto catalogs = HackerElite::CatalogSet::load(directories);
-        const auto requested = argument(2), key = argument(3);
-        const auto selected = catalogs.lookup(requested, key);
+        std::optional<HackerElite::IcuData> data;
+        HackerElite::MessageArguments arguments;
+        if (formatMode) {
+            arguments = readArguments(std::filesystem::path(argv[3]));
+            data.emplace(std::filesystem::path(argv[2]));
+        }
+        const auto catalogs = HackerElite::CatalogSet::load(directories, data ? &*data : nullptr);
+        const auto requested = argument(formatMode ? 4 : 2), key = argument(formatMode ? 5 : 3);
+        const auto selected = formatMode ? catalogs.format(requested, key, arguments) : catalogs.lookup(requested, key);
         const auto &message = selected.message;
         nlohmann::json output{
             {"pack", selected.owner}, {"version", catalogs.identity(selected.owner).version}, {"key", key},
             {"requested_locale", requested}, {"locale", message.locale}, {"fallback", message.usedFallback},
             {"text", message.text}, {"context", message.context}
         };
-        if (selectionMode) {
+        if (selectionMode || formatMode) {
             output["provider"] = selected.provider;
             output["packs"] = catalogs.order();
         }
