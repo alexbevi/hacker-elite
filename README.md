@@ -8,8 +8,8 @@ The first standalone shell opens a resizable window and exits on window-close
 or application-quit events. It needs no retail assets. A separate asset probe
 reads individual archives or a selected retail dataset. Developer previews draw
 images, text or a static login screen with supplied text. A catalog probe loads
-one pack's manifest and plain UTF-8 text. Game systems, Lua and multi-pack
-selection remain planned. The migration starts from the ScummVM Uplink
+pack manifests and resolves plain UTF-8 translation selections. Game systems
+and Lua remain planned. The migration starts from the ScummVM Uplink
 implementation, including its pending work. Original game data is not included.
 
 ## Build requirements
@@ -368,15 +368,29 @@ translation falls back to that pack's declared default. Empty text is valid.
 
 [CONTENT_PACKS.md](docs/CONTENT_PACKS.md#implemented-m4a-manifest-and-plain-catalogs)
 contains a complete original example, exact format/path limits and diagnostics.
-The current format supports plain text only. Arguments, plurals, translation-
-pack contributions and Unicode GUI integration remain M4 work; the login
-preview still uses its temporary developer text file. No base pack is shipped.
+The current format supports plain text only. Arguments, plurals and Unicode
+GUI integration remain M4 work. The login preview still uses its temporary
+developer text file. No base pack is shipped.
 
 The JSON parser is nlohmann/json 3.12.0, pinned by release archive/hash in
 [JSON.cmake](cmake/JSON.cmake). Its MIT notice is installed with the project
 licenses. This adds no compiler/tool requirement. Public catalog tests generate
 their own content and include a snapshot-lifetime check. Case-collision or
 symlink tests report skips when the host cannot create the required fixture.
+
+For an explicit owner/translation selection:
+
+```sh
+out/dev/bin/hacker-elite-catalog-probe --selection fr org.example.training:training.greeting /path/to/training /path/to/training-fr
+```
+
+The extra mode reports `provider` and dependency-ordered `packs`, while `pack`
+continues to identify the string namespace owner. Dependencies use exact
+versions. Existing locale entries need explicit replacement; competing suppliers
+fail instead of depending on directory order. All packs validate before a new
+snapshot becomes usable. The normal single-directory syntax remains available.
+[The translation example](docs/CONTENT_PACKS.md#implemented-m4b-translation-selection)
+includes the complete contributor manifest/catalog and current limits.
 
 ## Working documents
 

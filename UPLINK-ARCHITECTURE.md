@@ -762,6 +762,17 @@ still uses its developer text file. Native login/help use sites, qualified
 `org.hackerelite.base` IDs and script mapping remain M4d/M5 work. No Ghidra
 mutation or original-format compatibility claim follows from this catalog format.
 
+### Standalone M4b translation boundary
+
+[CatalogSet](src/content/catalog_set.cpp) now resolves explicitly enabled pack
+candidates, exact dependencies and translation contributions. It checks targets
+against original owner catalogs, requires explicit replacements and rejects
+competing suppliers before publication. Qualified lookup preserves the owner's
+exact/default locale policy and reports the actual provider. This is new content
+API behavior, not a recovered native rule. [Selection evidence](docs/evidence/catalog-selection.md)
+records synthetic checks, snapshot ownership and the remaining script/save/UI
+boundaries. No native text, game policy, script entry or saved state changed.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

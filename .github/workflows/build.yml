@@ -91,4 +91,6 @@ jobs:
           catalog_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / catalog_name
           catalogs = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "catalog_probe.py"
           subprocess.run([sys.executable, str(catalogs), str(catalog_probe)], check=True, timeout=30)
+          selection = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "catalog_selection.py"
+          subprocess.run([sys.executable, str(selection), str(catalog_probe)], check=True, timeout=30)
           PY

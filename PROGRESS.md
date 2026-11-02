@@ -10,7 +10,8 @@ preview in the real window. M3b2 adds alpha overwrite and CPU scaling. M3c adds
 CPU font loading, glyph masks and a font probe. M3d1 adds SDL text drawing and
 a developer text preview. M3d2 adds theme loading, a startup font set and a static
 login preview with supplied text. M4a adds a plain UTF-8 catalog pack and probe.
-No game flows, Lua or multi-pack selection have migrated.
+M4b resolves explicitly enabled catalog packs and translation contributions.
+No game flows or Lua have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
 in progress through M4/M5, with persistence scheduled for M9.
@@ -21,7 +22,7 @@ in progress through M4/M5, with persistence scheduled for M9.
 | M1 application shell | Complete locally; cross-platform CI configured |
 | M2 resource loading | Complete locally; platform execution remains pending |
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
-| M4 pack-owned catalogs and Unicode text | In progress: M4a plain catalog snapshot/probe complete locally |
+| M4 pack-owned catalogs and Unicode text | In progress: M4a/M4b plain catalogs and translation selection complete locally |
 | M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
 | M7 roster and profiles | Not started |
@@ -648,6 +649,65 @@ M4 remains in progress. The GUI still uses M3's temporary text file. Next is
 **M4b**, translation contributions with declared dependencies, explicit catalog
 replacement and provider conflicts. Formatting/plurals, Unicode layout and base
 login-string extraction/integration follow before M4 can be complete.
+
+## M4b translation contributions and selection, 2026-11-02
+
+Added CatalogSet, the `translations-v1` manifest capability and the probe's
+`--selection` mode. Candidate parsing retains the existing M4a fields and checks
+contributed catalogs through the same path/UTF-8/schema reader. Direct exact
+version dependencies determine a stable order; duplicate IDs, missing/changed
+packs and cycles fail before publication. Translation-only packs own no namespace
+or default locale. Mixed packs can retain their own strings while contributing
+to a dependency's namespace.
+
+The resolver validates all contributions against original owner catalogs before
+applying any. Existing owner-locale entries require explicit replacement. Unknown
+keys, stale replacement declarations and competing suppliers fail. Different
+keys may have different providers; input order never chooses a winner. The
+existing locale lookup supplies exact/requested then owner-default fallback and
+reports the provider of the selected entry. There is no translator-default leak
+or lazy file I/O. A failed load leaves the caller's active snapshot intact.
+
+[The pack guide](docs/CONTENT_PACKS.md#implemented-m4b-translation-selection)
+defines the feature/schema extension and full original example.
+[Selection evidence](docs/evidence/catalog-selection.md) records ownership and
+the resolver stages. No library/toolchain floor changed. This content API is
+new design, not recovered native game behavior; no Ghidra session, retail data,
+script rule or saved state was used or changed.
+
+Verification on Intel macOS 26.7.1, AppleClang 21, SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15.0:
+
+- Dev, Release and ASan/UBSan builds passed all fourteen CTest entries without
+  compiler or sanitizer diagnostics. M4a parser/path/snapshot checks still pass;
+  its case-collision fixture remains an explicit skip on this filesystem.
+- The ten new selection methods cover replacement/additions, empty text, namespace
+  isolation, mixed owned/contributed text, owner-default fallback, direct exact
+  dependencies, missing/changed/self/cyclic dependencies, duplicate IDs, stale
+  targets, all conflicting-provider input orders, disjoint providers, feature
+  gates, contributed path/locale checks and unused corrupt content. The C++
+  lifecycle helper checks candidate-lookup guards and frozen ownership after
+  failed replacement, fixture edits/removal and selection-copy destruction.
+- Installed/copied probing passed outside the checkout from a Unicode/spaces
+  path. Nine selection methods passed, with the omitted C++ helper explicitly
+  skipped. The installed M4a group passed nine applicable methods, with its
+  case-collision/omitted-helper skips reported. The asset-free installed shell
+  exited cleanly; JSON notices matched their sources and `otool -L` showed only
+  system libraries for the copied probe.
+- All five JSON files in the documented owner/translation example validated;
+  French lookup selected the contributor for either directory order. Ruff,
+  workflow YAML/embedded-Python parsing and actionlint 1.7.7 passed. CI includes
+  installed selection checks; Linux/Windows remain configured, not executed.
+  Documentation links, source/architecture hashes and the full staged diff/
+  whitespace were checked before commit.
+
+The ScummVM checkout's HEAD/status and 149 C++ source/test hashes remained
+unchanged. No source files or Git state were changed there.
+
+M4 remains in progress. Next is **M4c**, starting with a formatter integration
+for typed named arguments and plurals, then Unicode-safe editing/reveal/layout.
+Native base login-string extraction and GUI catalog integration remain M4d.
+Lua behavior resolution and gameplay/save compatibility remain M5/M9 work.
 
 ## Recording subsequent slices
 

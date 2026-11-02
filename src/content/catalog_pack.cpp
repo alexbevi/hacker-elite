@@ -78,7 +78,8 @@ bool releaseVersion(std::string_view text) {
     });
 }
 
-void fields(const Json &value, std::initializer_list<std::string_view> required, const std::string &context) {
+void fields(const Json &value, std::initializer_list<std::string_view> required, const std::string &context,
+            std::initializer_list<std::string_view> optional = {}) {
     if (!value.is_object())
         fail(context, "expected object");
     for (const auto name : required)
@@ -86,7 +87,8 @@ void fields(const Json &value, std::initializer_list<std::string_view> required,
             fail(context, "missing field '" + std::string(name) + "'");
     for (const auto &[name, unused] : value.items()) {
         (void)unused;
-        if (std::find(required.begin(), required.end(), name) == required.end())
+        if (std::find(required.begin(), required.end(), name) == required.end()
+            && std::find(optional.begin(), optional.end(), name) == optional.end())
             fail(context, "unsupported field '" + name + "'");
     }
 }
@@ -186,10 +188,26 @@ CatalogPack CatalogPack::load(const std::filesystem::path &directory) {
     std::size_t total = 0;
     const auto manifest = readJson(root, "manifest.json", maxManifestBytes, total);
     const auto context = Detail::pathString(root) + "/manifest.json";
-    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context);
+    fields(manifest, {"format_version", "requires", "id", "version", "title", "default_locale", "catalogs", "provenance"}, context, {"dependencies", "translations"});
     version(manifest.at("format_version"), context);
-    if (manifest.at("requires") != Json::array({"catalogs-v1"}))
-        fail(context, "requires must be exactly [\"catalogs-v1\"]; other features are unsupported");
+    const auto &requirements = manifest.at("requires");
+    if (!requirements.is_array() || requirements.empty() || requirements.size() > 2)
+        fail(context, "requires must declare supported catalog features");
+    std::set<std::string> features;
+    for (const auto &value : requirements) {
+        const auto feature = text(value, context + " required feature", 32);
+        if ((feature != "catalogs-v1" && feature != "translations-v1") || !features.insert(feature).second)
+            fail(context, "unsupported or duplicate required feature '" + feature + "'");
+    }
+    if (!features.contains("catalogs-v1"))
+        fail(context, "requires must include catalogs-v1");
+    const bool translations = features.contains("translations-v1");
+    if (translations) {
+        if (!manifest.contains("dependencies") || !manifest.contains("translations"))
+            fail(context, "translations-v1 requires dependencies and translations fields");
+    } else if (manifest.contains("dependencies") || manifest.contains("translations")) {
+        fail(context, "dependencies/translations fields require translations-v1");
+    }
     CatalogPack pack;
     auto &identity = pack._identity;
     identity.id = text(manifest.at("id"), context + " id", 128);
@@ -199,19 +217,24 @@ CatalogPack CatalogPack::load(const std::filesystem::path &directory) {
     if (!releaseVersion(identity.version))
         fail(context, "expected three decimal release version components");
     identity.title = text(manifest.at("title"), context + " title", 1024);
-    identity.defaultLocale = text(manifest.at("default_locale"), context + " default_locale", 32);
-    if (!localeId(identity.defaultLocale))
-        fail(context, "invalid default locale '" + identity.defaultLocale + "'");
     const auto &provenance = manifest.at("provenance");
     fields(provenance, {"author", "license", "source"}, context + " provenance");
     identity.author = text(provenance.at("author"), context + " author", 4096);
     identity.license = text(provenance.at("license"), context + " license", 1024);
     identity.source = text(provenance.at("source"), context + " source", 4096);
     const auto &catalogs = manifest.at("catalogs");
-    if (!catalogs.is_object() || catalogs.empty() || catalogs.size() > 256 || !catalogs.contains(identity.defaultLocale))
-        fail(context, "catalogs must declare the default locale and at most 256 locales");
+    if (!catalogs.is_object() || catalogs.size() > 256)
+        fail(context, "catalogs must be an object with at most 256 locales");
+    if (catalogs.empty()) {
+        if (!translations || !manifest.at("default_locale").is_null())
+            fail(context, "only translation-only packs may use empty catalogs and null default_locale");
+    } else {
+        identity.defaultLocale = text(manifest.at("default_locale"), context + " default_locale", 32);
+        if (!localeId(identity.defaultLocale) || !catalogs.contains(identity.defaultLocale))
+            fail(context, "catalogs must declare a valid default locale");
+    }
     std::set<std::string> paths{"manifest.json"};
-    for (const auto &[locale, declaration] : catalogs.items()) {
+    const auto readCatalog = [&](const std::string &locale, const Json &declaration) {
         if (!localeId(locale))
             fail(context, "invalid catalog locale '" + locale + "'");
         const auto path = text(declaration, context + " catalog path", 240);
@@ -229,9 +252,9 @@ CatalogPack CatalogPack::load(const std::filesystem::path &directory) {
         if (text(data.at("locale"), label + " locale", 32) != locale)
             fail(label, "locale does not match manifest declaration '" + locale + "'");
         const auto &messages = data.at("messages");
-        if (!messages.is_object() || messages.size() > 65536 || (locale == identity.defaultLocale && messages.empty()))
-            fail(label, "expected at most 65536 messages; default catalog cannot be empty");
-        auto &target = pack._catalogs[locale];
+        if (!messages.is_object() || messages.size() > 65536)
+            fail(label, "expected at most 65536 messages");
+        std::map<std::string, Message, std::less<>> target;
         for (const auto &[key, message] : messages.items()) {
             const auto entry = label + " key '" + key + "'";
             if (!identifier(key, false))
@@ -242,18 +265,69 @@ CatalogPack CatalogPack::load(const std::filesystem::path &directory) {
             target.emplace(key, Message{text(message.at("text"), entry + " text", 65536, true),
                                         text(message.at("context"), entry + " context", 4096)});
         }
+        return target;
+    };
+    for (const auto &[locale, declaration] : catalogs.items())
+        pack._catalogs.emplace(locale, readCatalog(locale, declaration));
+    if (!catalogs.empty()) {
+        const auto &defaults = pack._catalogs.at(identity.defaultLocale);
+        if (defaults.empty())
+            fail(context, "default catalog cannot be empty");
+        for (const auto &[locale, messages] : pack._catalogs)
+            for (const auto &[key, unused] : messages) {
+                (void)unused;
+                if (!defaults.contains(key))
+                    fail("Pack '" + identity.id + "' locale '" + locale + "'", "key '" + key + "' has no default entry");
+            }
     }
-    const auto &defaults = pack._catalogs.at(identity.defaultLocale);
-    for (const auto &[locale, messages] : pack._catalogs)
-        for (const auto &[key, unused] : messages) {
-            (void)unused;
-            if (!defaults.contains(key))
-                fail("Pack '" + identity.id + "' locale '" + locale + "'", "key '" + key + "' has no default entry");
+    if (translations) {
+        const auto &dependencies = manifest.at("dependencies");
+        if (!dependencies.is_object() || dependencies.size() > 128)
+            fail(context, "dependencies must be an object with at most 128 pack IDs");
+        for (const auto &[id, release] : dependencies.items()) {
+            const auto value = text(release, context + " dependency '" + id + "'", 32);
+            if (!identifier(id, true) || id == identity.id || !releaseVersion(value))
+                fail(context, "invalid dependency id/version or self dependency '" + id + "'");
+            pack._dependencies.emplace(id, value);
         }
+        const auto &contributions = manifest.at("translations");
+        if (!contributions.is_array() || contributions.size() > 256 || (catalogs.empty() && contributions.empty()))
+            fail(context, "expected at most 256 translations; translation-only packs need a contribution");
+        std::set<std::pair<std::string, std::string>> targets;
+        for (const auto &entry : contributions) {
+            fields(entry, {"namespace", "locale", "path", "replaces"}, context + " translation");
+            Translation contribution;
+            contribution.namespaceId = text(entry.at("namespace"), context + " translation namespace", 128);
+            contribution.locale = text(entry.at("locale"), context + " translation locale", 32);
+            if (!pack._dependencies.contains(contribution.namespaceId))
+                fail(context, "translation namespace '" + contribution.namespaceId + "' must be a direct dependency");
+            if (!targets.emplace(contribution.namespaceId, contribution.locale).second)
+                fail(context, "duplicate translation namespace/locale declaration");
+            contribution.messages = readCatalog(contribution.locale, entry.at("path"));
+            if (contribution.messages.empty())
+                fail(context, "translation contribution cannot be empty");
+            const auto &replaces = entry.at("replaces");
+            if (!replaces.is_array() || replaces.size() > contribution.messages.size())
+                fail(context, "replaces must list keys supplied by this contribution");
+            for (const auto &key : replaces) {
+                const auto name = text(key, context + " replacement key", 128);
+                if (!contribution.messages.contains(name) || !contribution.replaces.insert(name).second)
+                    fail(context, "unknown or duplicate replacement key '" + name + "'");
+            }
+            pack._translations.push_back(std::move(contribution));
+        }
+    }
+    pack._inputBytes = total;
     return pack;
 }
 
 CatalogText CatalogPack::lookup(std::string_view locale, std::string_view qualifiedId) const {
+    if (!_dependencies.empty() || !_translations.empty() || _catalogs.empty())
+        fail("Pack '" + _identity.id + "'", "lookup requires CatalogSet dependency/translation resolution");
+    return lookupOwned(locale, qualifiedId);
+}
+
+CatalogText CatalogPack::lookupOwned(std::string_view locale, std::string_view qualifiedId) const {
     const auto context = "Pack '" + _identity.id + "' key '" + std::string(qualifiedId) + "'";
     if (!localeId(locale))
         fail(context, "invalid requested locale '" + std::string(locale) + "'");

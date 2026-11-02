@@ -3,6 +3,7 @@
 This file records Hacker Elite's design decisions. M1 implements the application
 shell; M2 adds dataset mounts; M3 adds images, themes, fonts and a static login preview.
 M4a adds pack-owned plain catalogs through an independent probe.
+M4b resolves explicit catalog selections and translation providers.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -388,14 +389,43 @@ locale/fallback. Empty translations are valid; missing/wrong-owner keys fail.
 All catalogs validate before publication; lookup reads no files. A failed
 replacement leaves an existing snapshot unchanged.
 
-Only `plain` text is implemented, with literal braces/percent signs. There is
-no placeholder or plural parser. Translation-pack resolution, formatting,
-Unicode layout, base-string extraction and GUI catalog integration are later
-M4 slices. The broader pack/script API remains unfrozen until M5. No gameplay
-fingerprint or save identity is introduced by this catalog reader.
+Only `plain` text is implemented, with literal braces/percent signs. M4b adds
+translation-pack resolution below; formatting, Unicode layout, base-string
+extraction and GUI catalog integration remain later M4 slices. The broader
+pack/script API remains unfrozen until M5. No gameplay fingerprint or save
+identity is introduced by this catalog reader.
 
 [Catalog evidence](docs/evidence/catalogs.md) records the JSON choice, pin,
 parser/diagnostic checks and ownership limits.
+
+## M4b catalog selection
+
+[CatalogSet](src/content/catalog_set.h) owns one explicitly enabled selection.
+CatalogPack parses candidate identity, owned text and contributed catalogs;
+CatalogSet is its narrow friend for dependency/provider resolution. A candidate
+needing dependencies/contributions rejects direct lookup. JSON stays private
+and neither class depends on SDL, Lua or game state.
+
+Resolution validates duplicate IDs, direct dependencies and exact versions,
+then orders by dependency with lexical IDs breaking ready-node ties. It checks
+all contributions against original owner catalogs before applying any. Existing
+owner-locale entries need explicit replacement; two external suppliers of the
+same namespace/locale/key conflict. Replacement chains and automatic dependency
+discovery are unsupported. These rules belong to the new content API, not native
+Uplink behavior.
+
+The staged set owns merged messages, identities and provider IDs. It discards
+redundant contribution payloads after application and reuses the owned-locale
+lookup for exact/requested then owner-default fallback. Results report the actual
+text supplier; a translator's default locale cannot change another owner's
+fallback. No file or script is consulted at lookup time. Failed selection load
+cannot mutate a caller's existing snapshot.
+
+[The pack guide](docs/CONTENT_PACKS.md#implemented-m4b-translation-selection)
+defines feature/schema extension, limits and probe syntax.
+[Selection evidence](docs/evidence/catalog-selection.md) records checks and
+remaining boundaries. M5 still owns behavior resolution; M9 must keep catalog
+selection out of gameplay save fingerprints.
 
 ## Owners and execution
 
@@ -474,8 +504,8 @@ translation-only contributions have separate compatibility tracking so locale
 changes do not change game state. Pack namespaces also qualify string IDs.
 See [CONTENT_PACKS.md](docs/CONTENT_PACKS.md) for manifests, resolution, text
 ownership, Ghidra mappings and implementation checkpoints. These are selected
-contracts; M4a implements the single-owner plain catalog reader. Provider/script
-resolution and persistence remain planned capabilities.
+contracts; M4a/M4b implement plain catalog reading and translation resolution.
+Script behavior resolution and persistence remain planned capabilities.
 
 ## Localizable text
 

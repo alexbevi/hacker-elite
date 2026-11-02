@@ -2,10 +2,10 @@
 
 Content packs hold recovered game rules, custom missions and localizable text.
 This is the evolving design contract. M4a loads one pack's manifest and plain
-UTF-8 catalogs through a probe. Multi-pack resolution, translation contributions,
-Lua bindings and UI catalog integration remain pending. Update this document in
-the slice that implements or changes a contract; distinguish implemented checks
-from planned capabilities.
+UTF-8 catalogs through a probe. M4b resolves explicit catalog selections and
+translation contributions. Lua bindings and UI catalog integration remain pending.
+Update this document in the slice that implements or changes a contract.
+Distinguish implemented checks from planned capabilities.
 
 [ARCHITECTURE.md](../ARCHITECTURE.md) owns engine boundaries and library choices.
 [UPLINK-ARCHITECTURE.md](../UPLINK-ARCHITECTURE.md) owns native findings and their
@@ -101,8 +101,9 @@ An original example manifest, containing no recovered game content:
 }
 ```
 
-All shown fields are required; no other fields are accepted yet. `requires`
-must be exactly `["catalogs-v1"]`. `format_version` is integer 1, not a string,
+All shown fields are required. A pack using only M4a fields declares `requires`
+as `["catalogs-v1"]`; the M4b extension below enables two additional fields.
+`format_version` is integer 1, not a string,
 float or boolean. The reader validates provenance fields as nonempty text; it
 does not independently verify authorship or redistribution rights.
 
@@ -207,12 +208,126 @@ text and translator context. Exit 0 means the selected pack validated and the
 lookup succeeded; errors exit 1 and usage errors exit 2. A missing or broken
 declared catalog fails even when the requested locale would not need it.
 
-Translation-only contributions, explicit catalog replacement/conflicts,
-dependencies, named arguments, plurals and GUI text remain later M4 slices.
+M4b adds translation contributions, explicit catalog replacement/conflicts and
+dependencies below. Named arguments, plurals and GUI text remain later M4 slices.
 There is no shipped base pack yet. Native caption extraction must still record
 use-site evidence, qualified IDs and distribution provenance before replacing
 M3's temporary text file. [Catalog evidence](evidence/catalogs.md) records the
 dependency choice and validation limits.
+
+## Implemented M4b translation selection
+
+Enable packs by passing an explicit list of directories to CatalogSet or the
+probe. The engine does not scan folders or automatically enable dependencies.
+The single-directory probe syntax also resolves a selection, so it reports
+missing dependencies instead of ignoring declarations. Its M4a output stays
+compatible. The additional mode reports the supplying pack and resolved order:
+
+```sh
+hacker-elite-catalog-probe --selection fr org.example.training:training.greeting /path/to/training /path/to/training-fr
+```
+
+The translation pack's `manifest.json` can be:
+
+```json
+{
+  "format_version": 1,
+  "requires": ["catalogs-v1", "translations-v1"],
+  "id": "org.example.training-fr",
+  "version": "1.0.0",
+  "title": "French training translation",
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {"org.example.training": "1.0.0"},
+  "translations": [
+    {
+      "namespace": "org.example.training",
+      "locale": "fr",
+      "path": "locales/training.fr.json",
+      "replaces": ["training.greeting"]
+    }
+  ],
+  "provenance": {
+    "author": "Example translator",
+    "license": "CC0-1.0",
+    "source": "Original example translation"
+  }
+}
+```
+
+The declared `locales/training.fr.json` uses the same catalog schema:
+
+```json
+{
+  "format_version": 1,
+  "locale": "fr",
+  "messages": {
+    "training.greeting": {
+      "format": "plain",
+      "text": "Salut à bord !",
+      "context": "Greeting at the start of the author's training exercise."
+    }
+  }
+}
+```
+
+The two supported `requires` values may appear in either order, once each.
+`catalogs-v1` is always required. `translations-v1` permits and requires the
+`dependencies` object and `translations` array. Without that feature, those
+fields fail. Unknown fields/features still fail; an older M4a reader rejects
+the new required feature. No incompatible format-version change is needed.
+
+Dependencies map pack IDs to exact supported release strings, such as `1.0.0`.
+There are no ranges or automatic upgrades. Self dependencies, missing packs,
+wrong versions, duplicate pack IDs and cycles fail before publication. A pack
+may declare dependencies without contributing translations; it still needs
+`translations-v1` and an empty `translations` array. It can retain its own
+catalogs at the same time. Duplicate identity is an error even for two copies
+of `org.hackerelite.base`; paths and input order do not select a winner.
+
+An owned namespace keeps the M4a default-locale/catalog rules. A translation-only
+pack uses `default_locale: null`, empty `catalogs`, and at least one contribution.
+It has no owned string namespace or fallback text. A pack combining owned text
+with contributions retains a declared default locale and nonempty owned catalogs.
+The target namespace must be a direct dependency with owned catalogs. A transitive
+dependency does not grant translation access, and own text belongs in `catalogs`.
+
+Each contribution requires exactly `namespace`, `locale`, `path` and `replaces`.
+It must be nonempty and may only supply IDs defined in the target's default
+catalog. New locales and previously untranslated keys may be added with an empty
+`replaces` list. Every entry already present in the owner's exact locale/key
+must be named in `replaces`. Replacing owner-default text also needs that explicit
+declaration. A replacement key must be unique and supplied by this contribution;
+stale targets and duplicate namespace/locale declarations fail. Paths share the
+M4a spelling/containment checks and must be distinct across the pack's own and
+contributed catalogs.
+
+Two enabled contributors supplying the same namespace/locale/key conflict, even
+if one depends on the other or both declare replacement. Replacement chains are
+unsupported. Disable a contender to resolve the selection. Different keys in
+the same namespace/locale can have different suppliers. Validation compares all
+contributions with original owner catalogs before applying any of them, so a
+previous contribution cannot authorize a later replacement.
+
+Dependencies determine order, with the lexically smallest ready pack ID breaking
+ties. Input-directory order never chooses a text provider. Lookup uses the
+resolved exact locale/key, then the owner's resolved default locale/key. It
+never uses a translator's default locale. Provider identity follows the actual
+selected entry, including fallback. `--selection` adds `provider` and `packs`
+to the probe JSON; `pack`/`version` continue to identify the namespace owner.
+
+A selection accepts 1..128 explicitly enabled packs, at most 128 dependencies
+and 256 contributions per pack, and 256 MiB of combined manifest/catalog input.
+Per-file/per-pack M4a limits still apply. These are input limits, not a total
+allocation budget. Parsing/resolution stages a new owned snapshot. Failure
+preserves the caller's existing selection; lookup reads no files. An unresolved
+CatalogPack candidate with dependencies/contributions rejects direct lookup.
+
+This is catalog selection only. There is no Lua VM, behavior registry, live
+reload, gameplay fingerprint or save-compatibility implementation. Exact catalog
+dependencies do not define the future saved-game compatibility policy. M5/M9
+must keep translation-only selection separate from gameplay identity.
+[Selection evidence](evidence/catalog-selection.md) records checks and limits.
 
 ## Selection and replacement
 
@@ -248,7 +363,8 @@ filesystem access or override every retail member by appearing later in a
 search path. Future asset replacement needs its own declared contract.
 M2 implements retail dataset mounts and loose-file overrides through the C++
 `Resources` owner. That API does not discover packs or select behavior/catalog
-providers; the pack runtime is still pending.
+providers. CatalogSet resolves text separately; script behavior resolution
+remains M5 work.
 
 M3d2's static login preview accepts a temporary developer file containing nine
 legacy-byte display lines. That file is not a pack or catalog format. M4 must
@@ -290,8 +406,9 @@ deliberately references a declared dependency's IDs.
 
 Resolve the requested locale for that owner, then its declared default locale.
 Missing keys after that are content errors with pack/key diagnostics. Do not
-substitute unrelated default mission text for a missing custom string. M4
-defines locale fallback details, formatting/plurals and catalog syntax.
+substitute unrelated default mission text for a missing custom string. M4a/M4b
+implement the exact/default fallback and catalog selection above; formatting
+and plurals remain M4c work.
 
 A translation-only pack declares its target namespaces/dependencies and adds
 locale entries without requiring a Lua VM. Replacing an existing locale/key
@@ -364,7 +481,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | Stage | Work and acceptance |
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
-| M4 | M4a implements a single-owner manifest/plain catalog snapshot and probe above. Translation contributions, formatting/plurals, Unicode UI layout and native-string extraction/integration remain pending. |
+| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. Formatting/plurals, Unicode UI layout and native-string extraction/integration remain pending. |
 | M5 | Freeze the first versioned manifest/API contract, implement behavior registration/resolution and bounded execution, and document fingerprints. Run default login help, replace it with a small custom Lua/string pack, and check conflicts, missing dependencies, cancellation and failures. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |

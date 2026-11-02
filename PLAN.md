@@ -139,7 +139,8 @@ PROGRESS.md. No interactive flow or Lua provider has migrated yet.
 - **M4b: translation contributions and selection.** Implement declared namespace
   dependencies, explicit catalog replacements and competing-provider errors.
   Check default/custom ownership and locale fallback independently of retail
-  resource priority. Keep script behavior resolution for M5.
+  resource priority. Complete locally for plain catalog selection; keep script
+  behavior resolution for M5.
 - **M4c: formatting and Unicode text.** Select a formatter for typed named
   arguments/plurals; validate translated argument contracts. Add Unicode-safe
   editing/reveal/layout primitives and a pseudo-locale with explicit font,
