@@ -15,6 +15,10 @@ SDL 3.4.18 is built from the source archive pinned in cmake/SDL.cmake under
 the zlib license. Installation includes its LICENSE.txt as SDL3-LICENSE.txt
 alongside this notice and COPYING.
 
+The resource reader and asset probe use miniz 3.1.2 under the MIT license,
+from the source archive pinned in cmake/Miniz.cmake. Installation includes its
+LICENSE as share/licenses/hacker-elite/miniz-LICENSE.txt with project notices.
+
 Original Uplink executables, archives, fonts, music, artwork and proprietary
 source material are not included. Recovered strings and scripts need provenance
 and a distribution decision before publication; local extraction does not grant

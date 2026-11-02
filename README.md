@@ -5,8 +5,9 @@ grounded in the original executable through Ghidra. Game rules will move into
 scripts, with display text in separately localizable string tables.
 
 The first standalone shell opens a resizable window and exits on window-close
-or application-quit events. It needs no retail assets. Game systems, Lua and
-content packs remain planned. The migration starts from the ScummVM Uplink
+or application-quit events. It needs no retail assets. A separate asset probe
+reads individual retail archive members. Game systems, Lua and content packs
+remain planned. The migration starts from the ScummVM Uplink
 implementation, including its pending work. Original game data is not included.
 
 ## Build requirements
@@ -16,7 +17,9 @@ are GCC 12, Clang/AppleClang 15 and MSVC 19.36, available in Visual Studio 2022
 17.6. Ninja presets require Ninja 1.11 or newer. The Windows preset uses the
 Visual Studio generator and does not need Ninja. CI pins CMake 3.28.4 and Ninja
 1.13.2. These are project requirements; the compiler/OS coverage actually checked
-is recorded in [PROGRESS.md](PROGRESS.md).
+is recorded in [PROGRESS.md](PROGRESS.md). Tests also require Python 3.10+
+with its standard `zipfile`/`zlib` modules; use `-DBUILD_TESTING=OFF` for a build
+without tests. Python is not needed to run either executable.
 
 - On macOS, install Xcode or its Command Line Tools. The deployment target is
   macOS 13.0; the default build uses the host CPU architecture.
@@ -57,25 +60,29 @@ cmake --install build/windows --config Debug
 
 `release` selects an optimized Ninja build under `build/release`, installed to
 `out/release`. `asan` enables AddressSanitizer and UndefinedBehaviorSanitizer on
-the application target with GCC/Clang, under `build/asan` and `out/asan`. Use the
-matching configure/build/test preset and install directory for each. For a
+the application, archive reader, probe and miniz with GCC/Clang, under
+`build/asan` and `out/asan`. Use the matching configure/build/test preset and install directory for each. For a
 Visual Studio Release build, pass `--config Release` to build/install and
 `-C Release` to CTest instead of using the Debug build/test presets.
 Sanitizer builds need the compiler's sanitizer runtime and are for development.
 
-Configure downloads the SDL 3.4.18 source archive and verifies its SHA-256 from
-[cmake/SDL.cmake](cmake/SDL.cmake). SDL is built statically; no system SDL package
-is selected. Build products, downloaded sources and installation trees stay
-under ignored `build/` and `out/` directories. After the dependency has been
+Configure downloads SDL 3.4.18 and miniz 3.1.2 release archives and verifies
+the SHA-256 pins in [SDL.cmake](cmake/SDL.cmake) and
+[Miniz.cmake](cmake/Miniz.cmake). Both libraries are built statically; no system
+library fallback is selected. Build products, downloaded sources and installation
+trees stay under ignored `build/` and `out/` directories. After both dependencies have been
 populated in a build directory, reconfigure it without network access using:
 
 ```sh
 cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON
 ```
 
-A clean build directory needs the initial download. Preserve the populated
-dependency directory for offline rebuilds. Use `CMakeUserPresets.json` for local
-compiler/SDK choices; keep it untracked.
+A clean build directory needs the initial downloads. When a slice adds a new
+dependency, configure once with `-DFETCHCONTENT_FULLY_DISCONNECTED=OFF`. Preserve
+the populated dependency directory for offline rebuilds. Use `CMakeUserPresets.json` for local
+compiler/SDK choices; keep it untracked. If configuring through a temporary
+Python environment, select a persistent test interpreter with
+`-DPython3_EXECUTABLE=/absolute/path/to/python3`.
 
 ## Lifecycle checks and installation
 
@@ -88,16 +95,46 @@ It does not establish native visual or game behavior parity.
 Run the installed executable from a directory outside the checkout to check its
 independence. Pass `--smoke-test` for a bounded lifecycle check, or omit it to
 inspect the native window. Installation includes the application and project/SDL
-license notices. macOS installs an `.app`; other platforms install into `bin/`.
+license notices. The probe and its miniz/project notices install under `bin/`
+and `share/licenses/hacker-elite/` on all platforms. macOS installs an `.app`;
+other platforms install into `bin/`.
 The MSVC runtime is linked statically. System display/graphics libraries remain
 platform requirements. Signing, notarization and release installers are later
 delivery work.
 
 [CI](.github/workflows/build.yml) configures Ubuntu 24.04/GCC 12,
 Windows Server 2022/MSVC and macOS 15/AppleClang jobs. Each builds, runs the
-headless check, installs, then runs the installed binary from the runner's
-temporary directory. These jobs are configured; their results must be recorded
+headless lifecycle and synthetic archive tests, installs, then checks both
+installed executables from the runner's temporary directory. These jobs are configured; their results must be recorded
 after execution. See [PROGRESS.md](PROGRESS.md) for local results.
+
+## Probe one archive
+
+After building, read a member without starting the application:
+
+```sh
+build/dev/hacker-elite-probe /path/to/Uplink/data.dat data/agentaliases.txt
+# Installed form, including on macOS:
+out/dev/bin/hacker-elite-probe /path/to/Uplink/data.dat data/agentaliases.txt
+```
+
+Windows uses `build/windows/Debug/hacker-elite-probe.exe` or the installed
+`out/windows/bin/hacker-elite-probe.exe`. Output is `bytes=<count>` and
+`crc32=<eight hexadecimal digits>`. Exit codes are 0 for success, 1 for read
+errors and 2 for incorrect arguments. The tool opens archives read-only and
+does not extract files. Use your own retail installation; none is distributed.
+
+The reader accepts plain ZIP and `REDSHIRT\0`-wrapped ZIP, stored/deflated
+members, ASCII case-insensitive names and either slash direction. The earliest
+physical duplicate wins. Reads validate CRC; unsupported encryption, malformed
+archives and missing members report errors. Limits are 256 MiB per archive and
+64 MiB per expanded member. Archive sets, loose-file overrides, image decoding
+and content packs are not implemented here. See the
+[archive evidence and differences](docs/evidence/archive-reader.md).
+
+`ctest --preset dev` also runs nine Python-generated archive scenarios through
+the real probe. No test requires retail files. Sanitizers include miniz and the
+reader but exclude SDL sources; use the `asan` preset for those checks.
 
 ## Working documents
 

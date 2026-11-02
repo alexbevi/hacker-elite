@@ -3,8 +3,9 @@
 ## Current checkpoint
 
 M0 and M1 are complete. The standalone C++20/SDL3 shell opens a window, handles
-close/quit events and installs without retail assets. M2 resource loading is
-next; no game systems or pack loader have been migrated.
+close/quit events and installs without retail assets. M2a now reads one retail
+archive/member through a separate probe. M2 remains in progress; ordered mounts
+and loose-file precedence are next. No game systems or pack loader have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
 scheduled for M4/M5 and persistence for M9.
@@ -13,7 +14,7 @@ scheduled for M4/M5 and persistence for M9.
 | --- | --- |
 | M0 documentation and source baseline | Complete |
 | M1 application shell | Complete locally; cross-platform CI configured |
-| M2 resource loading | Next |
+| M2 resource loading | In progress: M2a complete; M2b mount sets next |
 | M3 images, theme and fonts | Not started |
 | M4 pack-owned catalogs and Unicode text | Not started |
 | M5 scripted flow and custom replacement | Not started |
@@ -140,6 +141,67 @@ that work. Recheck source drift before M2; keep the original manifest intact.
 Next is the first M2 resource slice: select the ZIP dependency and build a small
 asset probe around verified REDSHIRT/archive lookup contracts. Keep UI and pack
 loading out of that slice unless a demonstrated dependency requires them.
+
+## M2a archive reader and probe, 2026-11-02
+
+Added the SDL-independent `ResourceArchive` and `hacker-elite-probe`. A read
+returns owned bytes and the probe reports their size/computed CRC-32. Plain ZIP
+and nine-byte REDSHIRT wrappers work with stored/deflated members. Lookup uses
+ASCII/slash normalization and selects the earliest physical duplicate. Missing,
+corrupt, encrypted and oversized input reports an error. No files are extracted
+and neither the shell nor the pack loader consumes this API yet.
+
+Selected miniz 3.1.2 from its official release, using the hash-pinned amalgamated
+C library and MIT notice. Read-only Ghidra checks verified the exact Linux
+program identity, wrapper, normalization, physical entry scan and duplicate
+insertion/lookup. The duplicate-tree description in the imported architecture
+was corrected. [Archive-reader evidence](docs/evidence/archive-reader.md)
+records anchors, ownership, C++/pack boundaries and deliberate differences:
+central-directory validation, CRC checks, deflate support and memory limits.
+
+Local checks used the M1 host: macOS 26.7.1 x86-64, AppleClang 21.0.0, SDK 26.5,
+Ninja 1.13.2, with CMake/CTest 3.28.4 through
+`uv run --no-project --with cmake==3.28.4`:
+
+- Configure/build/test passed for `dev`, `release` and `asan`. Each CTest run
+  passed 2/2: the existing shell lifecycle and nine archive scenarios generated
+  with Python's independent ZIP implementation. Scenarios include reversed
+  central-directory duplicates, long/UTF-8 names, CRC failure without fallback,
+  malformed input, unsupported features and the declared expansion limit.
+  ASan/UBSan instrument the reader, probe and miniz as well as the shell.
+- CMake initially selected a Python interpreter from a temporary tool environment;
+  the test could not start once that environment disappeared. Reconfiguration
+  with persistent `/usr/local/bin/python3` resolved it. The README documents
+  `Python3_EXECUTABLE`; no machine-specific path is embedded in the project.
+- `cmake --install build/dev` passed. A copied install under an unrelated path
+  containing spaces and non-ASCII text passed all nine probe tests and the
+  native Cocoa shell smoke run. The miniz notice matched its source; `otool -L`
+  showed only system C++/system libraries for the probe.
+- Optional read-only retail probes matched independent Python byte counts and
+  CRCs for 28 selected members across nine Linux and six macOS archives. Queries
+  used uppercase/backslashes. Before/after archive SHA-256 values matched.
+  All sampled retail members were stored; deflate coverage is synthetic.
+- `actionlint` 1.7.7 accepted the updated workflow. Local Markdown targets/anchors,
+  tables, JSON, the working architecture fingerprint and staged whitespace/diff
+  were checked before commit.
+
+Linux/Windows/macOS CI now checks the archive suite in the build and installed
+probe, but these jobs have not run. Windows wide-argument handling, Linux/GCC,
+arm64 macOS and minimum toolchains remain unverified. Resource byte reads do not
+prove decoded pixels, font metrics, mount precedence, UI or gameplay parity.
+The manager's basename-based doctor check did not recognize the full Ghidra
+program path; MCP metadata and the executable hash verified the exact program
+instead. No Ghidra annotations or program state were changed.
+
+The source checkout's HEAD remained `d3ccef7b4ad859786083f2fdb557f8ee1bc3660e`.
+Its pending work changed independently during this run; ten baseline files have
+new hashes. The resource sources still match the starting snapshot. This slice
+made no writes or Git mutations there and imported none of the concurrent work.
+The original source inventory/fingerprint remains preserved.
+
+Next: **M2b**, ordered dataset manifests and loose-file precedence, with focused
+synthetic conflict/failure tests and renewed native/source checks. Keep UI and
+pack loading outside that slice. M2 is not yet complete.
 
 ## Recording subsequent slices
 

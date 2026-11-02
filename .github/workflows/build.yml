@@ -52,11 +52,11 @@ jobs:
         run: cmake --preset ${{ matrix.preset }}
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }} --parallel 2
-      - name: Headless lifecycle
+      - name: Contract tests
         run: ctest --preset ${{ matrix.preset }}
       - name: Install
         run: cmake --install build/${{ matrix.preset }} --config Debug --prefix "${{ runner.temp }}/hacker-elite-install"
-      - name: Run installed shell outside the checkout
+      - name: Run installed shell and probe outside the checkout
         shell: bash
         working-directory: ${{ runner.temp }}
         env:
@@ -69,7 +69,12 @@ jobs:
           import os
           from pathlib import Path
           import subprocess
+          import sys
 
           executable = Path(os.environ["INSTALL_PREFIX"]) / os.environ["APP_RELATIVE_PATH"]
           subprocess.run([str(executable), "--smoke-test"], check=True, timeout=10)
+          probe_name = "hacker-elite-probe.exe" if os.name == "nt" else "hacker-elite-probe"
+          probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / probe_name
+          fixtures = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "archive_probe.py"
+          subprocess.run([sys.executable, str(fixtures), str(probe)], check=True, timeout=30)
           PY

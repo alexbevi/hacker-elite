@@ -91,6 +91,22 @@ slice if SDL3 creates a demonstrated platform problem; record the evidence for
 any alternate choice. Cross-OS CI execution can remain explicitly pending when
 only local execution is available, but M14 cannot claim that coverage from YAML.
 
+## M2 slices
+
+- **M2a: one archive and an asset probe.** Pin ZIP support, verify REDSHIRT,
+  name normalization and physical duplicate selection, return owned bytes and
+  report corrupt/missing data. Exercise independent synthetic fixtures and
+  optional retail byte/CRC checks without UI or pack loading.
+- **M2b: a dataset mount set.** Preserve archive order, loose-file priority,
+  variant-specific manifests, failure/reset behavior and caller-owned results.
+  Prove precedence with synthetic conflicts and isolated filesystem fixtures.
+  Keep host filesystem paths separate from archive identifiers. Recheck the
+  native lookup path and source drift before implementing this slice.
+
+The M2a byte-vector API is sufficient for the probe. Add streaming only when a
+real caller needs it; preserve ownership and seek/error behavior then. M2 remains
+in progress until M2b covers the stage's remaining acceptance conditions.
+
 ## Migration acceptance
 
 - The standalone installed application reproduces the source's supported login,

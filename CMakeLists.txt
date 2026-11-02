@@ -24,11 +24,26 @@ if(MSVC)
 endif()
 
 include(cmake/SDL.cmake)
+include(cmake/Miniz.cmake)
 
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp)
-target_compile_features(hacker-elite PRIVATE cxx_std_20)
+add_library(hacker-elite-resources STATIC src/resources/archive.cpp)
+target_include_directories(hacker-elite-resources PUBLIC src)
+target_link_libraries(hacker-elite-resources PRIVATE miniz)
+add_executable(hacker-elite-probe tools/asset_probe.cpp)
+target_link_libraries(hacker-elite-probe PRIVATE hacker-elite-resources miniz)
+
+foreach(target IN ITEMS hacker-elite hacker-elite-resources hacker-elite-probe)
+    target_compile_features(${target} PRIVATE cxx_std_20)
+    set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endforeach()
+
 set_target_properties(hacker-elite PROPERTIES
-    CXX_EXTENSIONS OFF
     MACOSX_BUNDLE_GUI_IDENTIFIER org.hackerelite.app
     MACOSX_BUNDLE_BUNDLE_NAME "Hacker Elite"
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
@@ -36,22 +51,19 @@ set_target_properties(hacker-elite PROPERTIES
 )
 target_link_libraries(hacker-elite PRIVATE SDL3::SDL3-static)
 
-if(MSVC)
-    target_compile_options(hacker-elite PRIVATE /W4 /permissive- /utf-8)
-else()
-    target_compile_options(hacker-elite PRIVATE -Wall -Wextra -Wpedantic)
-endif()
-
 option(HACKER_ELITE_SANITIZERS "Enable address and undefined-behavior sanitizers" OFF)
 if(HACKER_ELITE_SANITIZERS)
     if(MSVC OR NOT CMAKE_CXX_COMPILER_ID MATCHES "^(AppleClang|Clang|GNU)$")
         message(FATAL_ERROR "Sanitizers require GCC or Clang")
     endif()
-    target_compile_options(hacker-elite PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
-    target_link_options(hacker-elite PRIVATE -fsanitize=address,undefined)
+    foreach(target IN ITEMS hacker-elite hacker-elite-resources hacker-elite-probe miniz)
+        target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(${target} PRIVATE -fsanitize=address,undefined)
+    endforeach()
 endif()
 
 install(TARGETS hacker-elite BUNDLE DESTINATION . RUNTIME DESTINATION bin)
+install(TARGETS hacker-elite-probe RUNTIME DESTINATION bin)
 if(APPLE)
     set(license_directory "hacker-elite.app/Contents/Resources/licenses")
 else()
@@ -60,12 +72,22 @@ endif()
 install(FILES COPYING NOTICE DESTINATION "${license_directory}")
 install(FILES "${sdl3_SOURCE_DIR}/LICENSE.txt"
     DESTINATION "${license_directory}" RENAME SDL3-LICENSE.txt)
+install(FILES "${miniz_source_SOURCE_DIR}/LICENSE"
+    DESTINATION share/licenses/hacker-elite RENAME miniz-LICENSE.txt)
+if(APPLE)
+    install(FILES COPYING NOTICE DESTINATION share/licenses/hacker-elite)
+endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
     add_test(NAME window-lifecycle COMMAND hacker-elite --smoke-test)
     set_tests_properties(window-lifecycle PROPERTIES
         TIMEOUT 10
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software"
     )
+    add_test(NAME archive-probe
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/archive_probe.py"
+            "$<TARGET_FILE:hacker-elite-probe>")
+    set_tests_properties(archive-probe PROPERTIES TIMEOUT 30)
 endif()

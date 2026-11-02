@@ -177,7 +177,7 @@ a behavioral comparison with another release.
 | `decryptBuffer` | `0x0817ce00` | Adds 0x80 to each byte, equivalent to XOR 0x80 |
 | `RsArchiveFileOpen(char *)` | `0x0817d2a0` | Loose file takes precedence over an archive member |
 | `BglOpenZipFile(FILE *, char *, char *)` | `0x0817e840` | Inserts members into the archive path tree |
-| `BTree<LocalFileHeader *>::PutData` | `0x0817f1e0` | Retains the earlier tree entry when duplicate keys are inserted |
+| `BTree<LocalFileHeader *>::PutData` | `0x0817f1e0` | Equal keys descend left and create another node; lookup returns the first equal node (earliest physical entry) |
 | `Init_Fonts` | `0x080fdd70` | Dungeon font IDs 5/6/7, nominal sizes 9/11/16 |
 | `GciLoadTrueTypeFont` | `0x08174640` | Nominal size to integer points at 96 DPI |
 | `GciTextWidth(char *, int)` | `0x08174780` | Rounds FTFont bounding-box width |
@@ -517,6 +517,22 @@ A `REDSHIRT\0` prefix occupies nine bytes. XOR 0x80 transforms the remaining
 bytes into a ZIP stream; plain ZIP archives are also accepted. Common supplies
 ZIP parsing and decompression. The native loader extracts members to temporary
 files, whereas this engine reads shared streams directly.
+
+### Standalone M2a mapping
+
+The preceding mount/stream description records the ScummVM implementation.
+The standalone [ResourceArchive](src/resources/archive.h) currently reads one
+archive into owned bytes through miniz; mount order and loose-file lookup are
+pending M2b. It preserves the nine-byte REDSHIRT wrapper, ASCII/slash name rules
+and earliest physical duplicate selection. CRC validation, deflate support and
+the complete-central-directory requirement are explicit standalone differences.
+
+[Archive-reader evidence](docs/evidence/archive-reader.md) records the rechecked
+Linux binary identity and anchors. `PutData` does not discard equal keys: its
+left branch inserts another node, while `LookupTree` at `0x0817edd0` returns the
+first equality. The probe and independent synthetic fixtures validate observable
+selection without copying native layouts or ScummVM services. This format/I/O
+mechanism has no script, gameplay behavior ID or localized game text.
 
 ## Fonts and text
 

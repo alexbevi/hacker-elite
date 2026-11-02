@@ -1,7 +1,8 @@
 # Standalone architecture
 
-This file records Hacker Elite's design decisions. M1 implements only the
-application shell. [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
+This file records Hacker Elite's design decisions. M1 implements the application
+shell; M2a adds a single-archive reader and asset probe.
+[UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
 and record the reason beside it.
@@ -15,6 +16,7 @@ and record the reason beside it.
 | CMake 3.28+, presets schema 6 and CTest | Implemented in M1 | One target graph with target-scoped flags. CI pins CMake 3.28.4; the lifecycle test needs no retail data. |
 | Ninja 1.11+ and a Visual Studio 2022 preset | Implemented in M1 | Shared dev/release/sanitizer paths plus a Windows multi-config build. CI pins Ninja 1.13.2. |
 | SDL 3.4.18 | Shell implemented in M1 | Hash-pinned source archive, static linkage, SDL main entry point, window, renderer and events. Audio remains later work. |
+| miniz 3.1.2 | Implemented in M2a | Hash-pinned amalgamated release, static C target, ZIP reading without archive-writing APIs. Independent synthetic fixtures and retail byte/CRC comparisons validate the reader. |
 | Standard types instead of ScummVM Common/OSystem | Accepted | Port the required contracts without bringing over an engine framework. |
 | Lua embedded through its C API | Preferred, validate in M5 | Keep bindings small and game rules editable. Select and pin the Lua release then; the 5.4 manual is a design reference, not a version requirement. |
 | External UTF-8 catalogs addressed by semantic IDs | Accepted | Translations must be editable without recompiling C++. Choose the catalog format and formatting/plural rules in M4. |
@@ -28,21 +30,20 @@ Official references checked for this bootstrap: [CMake presets](https://cmake.or
 [Lua embedding API](https://www.lua.org/manual/5.4/manual.html).
 M1 followed the pinned release's [CMake guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-cmake.md)
 and [entry-point guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-main-functions.md).
-SDL is the only runtime dependency selected so far. Other library choices
+SDL and miniz are the runtime dependencies selected so far. Other library choices
 remain to be demonstrated by their named slices.
 
 ## Dependency choices still to prove
 
 | Need | Starting point | Acceptance evidence |
 | --- | --- | --- |
-| ZIP/deflate | Evaluate a maintained ZIP library with CMake support | In-memory REDSHIRT-decoded archives, member lookup, CRC/error reporting and native first-entry precedence. |
 | TIFF | Compare extracting the existing bounded decoder with libtiff | Supported retail tags, strips and PackBits, malformed-input rejection, identical decoded pixels for relevant fixtures. |
 | Fonts | FreeType, preserving the proven native metric rules | Bounds, baseline, kerning and clipping at the native English sizes. |
 | Shaping and international layout | Evaluate HarfBuzz with FreeType; choose bidi and line-break support when needed | Glyph coverage, combining sequences, direction, measured wrapping and cursor behavior for the languages actually tested. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
 | Catalogs | Compare gettext tooling with a small structured catalog | Translator context, named-argument checks, plurals, missing-key policy and independent deployment. Avoid writing a custom translation language. |
-| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
-| Tests | CTest with a small C++ test runner selected on first real tests | Clear failures, focused filters, no runtime dependency on game assets or ScummVM. |
+| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL and miniz | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
+| Tests | CTest; Python 3.10+ standard-library archive fixtures implemented in M2a | Independent ZIP/deflate generation and CRC expectations exercise the real probe without retail data. Choose a C++ runner only when an in-process contract needs one. |
 
 [HarfBuzz's manual](https://harfbuzz.github.io/what-does-harfbuzz-do.html) describes
 its shaping role and FreeType integration. Shaping alone does not define the
@@ -98,7 +99,7 @@ The `--smoke-test` mode queues a close request after the first successful frame.
 CTest uses dummy video/software rendering with a timeout. Native window checks
 and headless lifecycle checks establish different things; record them separately.
 
-[CMakeLists.txt](CMakeLists.txt) creates the sole application target and enforces
+[CMakeLists.txt](CMakeLists.txt) creates the application target and enforces
 C++20 without extensions. Compiler floors are GCC 12, Clang/AppleClang 15 and
 MSVC 19.36. The default macOS deployment target is 13.0. These are selected build
 requirements, not claims that every minimum OS/compiler combination was tested.
@@ -108,16 +109,51 @@ requirements, not claims that every minimum OS/compiler combination was tested.
 SHA-256 and builds its static target. Dependency sources are build artifacts;
 there is no system-SDL fallback. A populated build directory supports
 `FETCHCONTENT_FULLY_DISCONNECTED=ON` for offline reconfiguration. The app and
-SDL use the static MSVC runtime. Sanitizer flags are scoped to the application
-target, not the downloaded SDL sources.
+SDL use the static MSVC runtime. Sanitizers instrument the application, resource
+library, probe and miniz.
+Downloaded SDL sources remain uninstrumented.
 
 Install rules produce a macOS bundle or a `bin/` executable, with COPYING,
 NOTICE and SDL3-LICENSE.txt. Static SDL linkage avoids an SDL runtime-library
 search path. Installed runs must work outside the source/build directories.
 The [CI workflow](.github/workflows/build.yml) has Linux/GCC, Windows/MSVC and
-macOS/AppleClang jobs, including installed-binary lifecycle checks. Runner images
+macOS/AppleClang jobs, including installed-binary lifecycle and archive-probe
+checks. Runner images
 and platform SDKs remain external inputs; pinning SDL/tools does not imply
 byte-identical builds across machines. Release signing/packaging is deferred.
+
+## M2a archive reader and probe
+
+[ResourceArchive](src/resources/archive.h) is a C++ resource mechanism, independent
+of SDL and the future pack resolver. It snapshots one archive, decodes the
+nine-byte `REDSHIRT\0` wrapper in memory, indexes ZIP entries and returns an
+owned byte vector. Returned bytes survive destruction of the reader. A private
+implementation keeps miniz types out of the public API. Mount sets, loose-file
+lookup and streaming are subsequent M2 work.
+
+[Miniz.cmake](cmake/Miniz.cmake) pins the official
+[miniz 3.1.2 release](https://github.com/richgel999/miniz/releases/tag/3.1.2)
+amalgamation by URL and SHA-256. Its two C source/header files form a static
+target; writing APIs and zlib-compatible aliases are disabled. This avoids
+introducing a second build system or a system-library fallback. The MIT notice
+is installed with the console probe's project notices under
+`share/licenses/hacker-elite/`.
+
+Member lookup folds only ASCII uppercase and backslashes. For normalized
+duplicates, the lowest physical local-header offset wins even if the central
+directory is reordered. Reads check CRC and support stored and deflated entries.
+miniz's complete-central-directory requirement, CRC checks and deflate support
+are deliberate differences from the native stored-entry scanner. `REDSHRT2`
+and ZIP encryption are rejected. File/member limits are 256/64 MiB project
+memory policies, not native constants. Errors identify the archive and operation;
+missing members and corrupt first duplicates do not fall through to alternatives.
+
+The standalone [probe](tools/asset_probe.cpp) prints byte count and computed
+CRC-32 without initializing SDL or writing extracted assets. Python 3.10+ is a
+build-time test requirement when `BUILD_TESTING=ON`, not a runtime dependency.
+The [evidence record](docs/evidence/archive-reader.md) contains native identity,
+anchors, the C++/pack boundary and validation limits. Retail archive path rules
+must not become pack-ID or replacement rules.
 
 ## Owners and execution
 
