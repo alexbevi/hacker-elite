@@ -100,6 +100,9 @@ Keep this resolver separate from `Resources` and native archive precedence.
 Packs request retail resources through host APIs. They do not gain arbitrary
 filesystem access or override every retail member by appearing later in a
 search path. Future asset replacement needs its own declared contract.
+M2 implements retail dataset mounts and loose-file overrides through the C++
+`Resources` owner. That API does not discover packs or select behavior/catalog
+providers; the pack runtime is still pending.
 
 ## Host API and mission lifecycle
 

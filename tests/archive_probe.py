@@ -11,9 +11,6 @@ import zipfile
 import zlib
 
 
-PROBE = str(Path(sys.argv.pop(1)).resolve())
-
-
 def archive(entries, method=zipfile.ZIP_STORED):
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", compression=method) as writer:
@@ -91,7 +88,7 @@ class ArchiveProbe(unittest.TestCase):
             [PROBE, str(self.path), "absent"], capture_output=True, text=True, timeout=5
         )
         self.assertEqual(missing.returncode, 1)
-        self.assertIn("Could not open archive", missing.stderr)
+        self.assertIn("Could not open file", missing.stderr)
         self.expect_error(archive([]), "absent", "Member not found")
 
     def test_malformed_and_unsupported_wrapper(self):
@@ -131,8 +128,9 @@ class ArchiveProbe(unittest.TestCase):
         central, _ = directory_offset(data)
         data[30 + 4] = 0
         data[central + 46 + 4] = 0
-        self.expect_error(data, "filename", "Invalid archive member name")
+        self.expect_error(data, "filename", "Invalid resource name")
 
 
 if __name__ == "__main__":
+    PROBE = str(Path(sys.argv.pop(1)).resolve())
     unittest.main()

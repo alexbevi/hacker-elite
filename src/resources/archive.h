@@ -17,6 +17,7 @@ public:
     ResourceArchive(const ResourceArchive &) = delete;
     ResourceArchive &operator=(const ResourceArchive &) = delete;
 
+    bool contains(std::string_view name) const;
     std::vector<std::uint8_t> read(std::string_view name) const;
 
 private:

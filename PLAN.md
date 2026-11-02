@@ -103,9 +103,10 @@ only local execution is available, but M14 cannot claim that coverage from YAML.
   Keep host filesystem paths separate from archive identifiers. Recheck the
   native lookup path and source drift before implementing this slice.
 
-The M2a byte-vector API is sufficient for the probe. Add streaming only when a
-real caller needs it; preserve ownership and seek/error behavior then. M2 remains
-in progress until M2b covers the stage's remaining acceptance conditions.
+M2a and M2b are complete locally; platform execution limits are in PROGRESS.md.
+The byte-vector API is sufficient for the probe. Add streaming only when a
+real caller needs it; preserve ownership and seek/error behavior then.
+Cross-platform execution remains an M14 acceptance requirement.
 
 ## Migration acceptance
 

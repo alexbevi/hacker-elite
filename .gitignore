@@ -4,6 +4,7 @@
 /compile_commands.json
 /.cache/
 .DS_Store
+__pycache__/
 
 # Local retail inputs and investigation output.
 /game-data/

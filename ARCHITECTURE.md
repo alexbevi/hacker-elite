@@ -1,7 +1,7 @@
 # Standalone architecture
 
 This file records Hacker Elite's design decisions. M1 implements the application
-shell; M2a adds a single-archive reader and asset probe.
+shell; M2 adds archive reading, dataset mounts and an asset probe.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -17,6 +17,7 @@ and record the reason beside it.
 | Ninja 1.11+ and a Visual Studio 2022 preset | Implemented in M1 | Shared dev/release/sanitizer paths plus a Windows multi-config build. CI pins Ninja 1.13.2. |
 | SDL 3.4.18 | Shell implemented in M1 | Hash-pinned source archive, static linkage, SDL main entry point, window, renderer and events. Audio remains later work. |
 | miniz 3.1.2 | Implemented in M2a | Hash-pinned amalgamated release, static C target, ZIP reading without archive-writing APIs. Independent synthetic fixtures and retail byte/CRC comparisons validate the reader. |
+| Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
 | Standard types instead of ScummVM Common/OSystem | Accepted | Port the required contracts without bringing over an engine framework. |
 | Lua embedded through its C API | Preferred, validate in M5 | Keep bindings small and game rules editable. Select and pin the Lua release then; the 5.4 manual is a design reference, not a version requirement. |
 | External UTF-8 catalogs addressed by semantic IDs | Accepted | Translations must be editable without recompiling C++. Choose the catalog format and formatting/plural rules in M4. |
@@ -43,7 +44,7 @@ remain to be demonstrated by their named slices.
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
 | Catalogs | Compare gettext tooling with a small structured catalog | Translator context, named-argument checks, plurals, missing-key policy and independent deployment. Avoid writing a custom translation language. |
 | Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL and miniz | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
-| Tests | CTest; Python 3.10+ standard-library archive fixtures implemented in M2a | Independent ZIP/deflate generation and CRC expectations exercise the real probe without retail data. Choose a C++ runner only when an in-process contract needs one. |
+| Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
 
 [HarfBuzz's manual](https://harfbuzz.github.io/what-does-harfbuzz-do.html) describes
 its shaping role and FreeType integration. Shaping alone does not define the
@@ -128,8 +129,8 @@ byte-identical builds across machines. Release signing/packaging is deferred.
 of SDL and the future pack resolver. It snapshots one archive, decodes the
 nine-byte `REDSHIRT\0` wrapper in memory, indexes ZIP entries and returns an
 owned byte vector. Returned bytes survive destruction of the reader. A private
-implementation keeps miniz types out of the public API. Mount sets, loose-file
-lookup and streaming are subsequent M2 work.
+implementation keeps miniz types out of the public API. M2b composes it into
+ordered mount sets. Streaming remains deferred until a caller needs it.
 
 [Miniz.cmake](cmake/Miniz.cmake) pins the official
 [miniz 3.1.2 release](https://github.com/richgel999/miniz/releases/tag/3.1.2)
@@ -155,17 +156,51 @@ The [evidence record](docs/evidence/archive-reader.md) contains native identity,
 anchors, the C++/pack boundary and validation limits. Retail archive path rules
 must not become pack-ID or replacement rules.
 
+## M2b dataset mounts
+
+[Resources](src/resources/resources.h) owns one explicitly selected retail
+dataset, its ordered archive readers and a depth-four loose-file index. Asset
+variant is separate from the host OS. `WindowsLinux` requires nine archives in
+native Linux order; `MacOS` uses the source's six-base-archive manifest. No
+extra archive is discovered automatically. In particular, `world.dat` is not
+mounted. These are built-in retail manifests, separate from pack manifests.
+
+A load clears old mounts, constructs the replacement privately, then activates
+it after every required archive opens. Failure leaves no dataset. Reads return
+owned vectors, trying loose files before archives and earlier archives before
+later ones. `contains()` distinguishes an absent member from a corrupt selected
+member; errors do not fall through. The resource library and probe share file
+reading and name normalization internally, without exposing a compatibility
+layer for ScummVM streams.
+
+The canonical absolute root and indexed native paths survive working-directory
+changes. Loose contents are read on demand; new paths require reload. The index
+covers root files and three nested directory levels with ASCII/slash keys.
+Ambiguous normalized file/directory names fail loading. Links below the root
+are skipped, and directory enumeration failures are reported. These are explicit
+filesystem choices; the source's collision warning/first-entry rule and native
+Linux's direct loose-path case behavior are not reproduced. See
+[resource-mount evidence](docs/evidence/resource-mounts.md) for the exact boundary.
+
+The probe's `--dataset windows-linux|macos DIRECTORY MEMBER` mode exercises this
+API without changing the SDL application. Python-generated fixtures check the
+lookup results; a small C++ test checks reload/lifetime contracts that require
+one process. No external C++ test framework is needed for those checks. Tests
+and resource code receive the same warnings, C++20 and sanitizer settings.
+
 ## Owners and execution
 
-The following roles are design contracts, not implemented class declarations.
-Retain source class names when their responsibility still fits.
+These roles describe ownership across migration stages. `Resources` is now
+implemented; game, script and UI owners remain design contracts. Retain source
+class names when their responsibility still fits.
 
 - The application owns platform services, resources, the script runtime and the
   current session. Shutdown releases views and script callbacks before their
   resources and devices.
-- `Resources` owns its mounts and returns owned readers. Preserve loose-file
-  priority, ordered archive lookup and first-entry behavior. Keep host filesystem
-  normalization separate from the native resource-name rules.
+- `Resources` now owns its mounts and returns owned byte vectors. Loose-file
+  priority, ordered archive lookup and first-entry behavior are implemented. Keep
+  host filesystem paths separate from the native resource-name rules. Introduce
+  owned streams only when a caller needs seeking or bounded incremental reads.
 - `GameSession` owns persistent game state and its RNG. `SessionStore` owns file
   I/O and validates into temporary state before replacing the live session.
 - The active menu or desktop owns its screens and controls. A callback can

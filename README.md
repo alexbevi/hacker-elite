@@ -6,8 +6,8 @@ scripts, with display text in separately localizable string tables.
 
 The first standalone shell opens a resizable window and exits on window-close
 or application-quit events. It needs no retail assets. A separate asset probe
-reads individual retail archive members. Game systems, Lua and content packs
-remain planned. The migration starts from the ScummVM Uplink
+reads individual archives or a selected retail dataset. Game systems, Lua and
+content packs remain planned. The migration starts from the ScummVM Uplink
 implementation, including its pending work. Original game data is not included.
 
 ## Build requirements
@@ -128,12 +128,35 @@ The reader accepts plain ZIP and `REDSHIRT\0`-wrapped ZIP, stored/deflated
 members, ASCII case-insensitive names and either slash direction. The earliest
 physical duplicate wins. Reads validate CRC; unsupported encryption, malformed
 archives and missing members report errors. Limits are 256 MiB per archive and
-64 MiB per expanded member. Archive sets, loose-file overrides, image decoding
-and content packs are not implemented here. See the
-[archive evidence and differences](docs/evidence/archive-reader.md).
+64 MiB per expanded member. Image decoding and content packs remain later work.
+See the [archive evidence and differences](docs/evidence/archive-reader.md).
 
-`ctest --preset dev` also runs nine Python-generated archive scenarios through
-the real probe. No test requires retail files. Sanitizers include miniz and the
+Read through the ordered dataset and loose-file index with an explicit asset
+variant, regardless of the OS running the probe:
+
+```sh
+out/dev/bin/hacker-elite-probe --dataset windows-linux /path/to/Uplink data/agentaliases.txt
+out/dev/bin/hacker-elite-probe --dataset macos /path/to/Uplink/Resources data/agentaliases.txt
+```
+
+`windows-linux` requires data, graphics, loading, sounds, music, fonts, patch,
+patch2 and patch3 `.dat` files, in that order. `macos` requires only the six base
+archives. Extra archives, including `world.dat`, are not mounted. Earlier
+archives win duplicate members. An indexed loose file wins over every archive,
+including when it is empty. A corrupt selected member or failed loose read
+reports an error instead of trying lower-priority data.
+
+Loose paths and archive filenames use ASCII case folding and either slash
+form. The index includes root files and up to three nested directories. It skips
+links below the selected root and rejects ambiguous normalized paths. Loose
+contents are read anew; discovering added paths requires reload. The API clears
+its mounts on a failed reload. See the
+[mount contract and native differences](docs/evidence/resource-mounts.md).
+
+`ctest --preset dev` runs nine single-archive scenarios, ten dataset scenarios
+and a C++ reload/lifetime check through the public API. Filesystem-dependent
+cases skip explicitly when their required filenames or symlink privileges are
+unavailable. No test requires retail files. Sanitizers include miniz and the
 reader but exclude SDL sources; use the `asan` preset for those checks.
 
 ## Working documents

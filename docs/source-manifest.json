@@ -795,12 +795,13 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "a98d0f83fc0c68c9aad8ff63635697d2f999805a35efe97737bf7a708ac97616",
+    "sha256": "0dfea3b8191a05083c5c81f7fe9eb984553227a3203f1d85950cb635e25a5447",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
       "Condensed historical verification notes",
-      "Corrected duplicate insertion/lookup and added standalone M2a resource mapping"
+      "Corrected duplicate insertion/lookup and added standalone M2a resource mapping",
+      "Added standalone M2b dataset mount mapping and filesystem differences"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

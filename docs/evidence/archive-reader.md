@@ -25,6 +25,7 @@ types or program state were changed by this investigation.
 The Linux `Load_Data` order and loose-file-first `RsArchiveFileOpen` path were
 also rechecked at `0x080fe310` and `0x0817d2a0`. They belong to the next M2
 mount/lookup slice and are not implemented by this single-archive API.
+[M2b](resource-mounts.md) now implements them through the `Resources` owner.
 
 ## Standalone mapping
 
@@ -34,10 +35,11 @@ caller-owned bytes that survive reader destruction. Names use the native ASCII
 and slash rules. Duplicate selection compares physical local-header offsets,
 including when the central-directory entries are reordered.
 
-[The probe](../../tools/asset_probe.cpp) reads one archive/member and reports
-byte count and computed CRC-32. On Windows its wide entry point preserves native
+In single-archive mode, [the probe](../../tools/asset_probe.cpp) reads one
+archive/member and reports byte count and computed CRC-32. On Windows its wide entry point preserves native
 file paths, then converts member arguments to UTF-8. It does not initialize SDL,
-write extracted files, mount a dataset or select a game-resource variant.
+write extracted files or select a dataset in this mode. M2b adds a separate
+`--dataset` mode that composes ordered archives and loose files.
 
 This is C++ format/I/O machinery. There is no default-pack behavior ID, script
 entry, gameplay state or localizable game string for this slice. The future pack

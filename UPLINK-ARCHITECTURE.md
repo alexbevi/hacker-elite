@@ -522,8 +522,8 @@ files, whereas this engine reads shared streams directly.
 
 The preceding mount/stream description records the ScummVM implementation.
 The standalone [ResourceArchive](src/resources/archive.h) currently reads one
-archive into owned bytes through miniz; mount order and loose-file lookup are
-pending M2b. It preserves the nine-byte REDSHIRT wrapper, ASCII/slash name rules
+archive into owned bytes through miniz. It preserves the nine-byte REDSHIRT
+wrapper, ASCII/slash name rules
 and earliest physical duplicate selection. CRC validation, deflate support and
 the complete-central-directory requirement are explicit standalone differences.
 
@@ -533,6 +533,22 @@ left branch inserts another node, while `LookupTree` at `0x0817edd0` returns the
 first equality. The probe and independent synthetic fixtures validate observable
 selection without copying native layouts or ScummVM services. This format/I/O
 mechanism has no script, gameplay behavior ID or localized game text.
+
+### Standalone M2b mapping
+
+[Resources](src/resources/resources.h) loads the explicit nine-archive
+Windows/Linux or six-base-archive macOS dataset. It selects an indexed loose
+file first, then the earliest archive containing the normalized name. All
+required archives must load; failure clears the dataset. Returned bytes survive
+reload or owner destruction. The SDL shell and content-pack resolver do not use
+this API yet.
+
+[Mount evidence](docs/evidence/resource-mounts.md) separates native Linux
+anchors from source-provided macOS/depth contracts. The standalone index rejects
+ambiguous normalized file/directory names, skips links below its root, and fails
+on directory scan or selected read errors. These differences replace the
+source's enumeration-dependent collisions and fallback after an unreadable
+loose stream. Canonical host paths remain separate from resource byte keys.
 
 ## Fonts and text
 

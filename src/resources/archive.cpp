@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "resources/archive.h"
+#include "resources/detail.h"
 
 #include <miniz.h>
 
 #include <cstring>
-#include <fstream>
 #include <map>
 #include <stdexcept>
 #include <string>
@@ -13,23 +13,8 @@
 namespace HackerElite {
 namespace {
 
-constexpr std::streamoff maxArchiveBytes = 256 * 1024 * 1024;
-constexpr std::uint64_t maxMemberBytes = 64 * 1024 * 1024;
 constexpr char redshirt[] = "REDSHIRT";
 constexpr char redshirt2[] = "REDSHRT2";
-
-std::string normalize(std::string_view name, const std::string &archive) {
-    if (name.empty() || name.find('\0') != std::string_view::npos)
-        throw std::runtime_error(archive + ": Invalid archive member name");
-    std::string result(name);
-    for (char &c : result) {
-        if (c == '\\')
-            c = '/';
-        else if (c >= 'A' && c <= 'Z')
-            c += 'a' - 'A';
-    }
-    return result;
-}
 
 } // namespace
 
@@ -60,20 +45,8 @@ struct ResourceArchive::Impl {
 
 ResourceArchive::ResourceArchive(const std::filesystem::path &path) : _impl(std::make_unique<Impl>()) {
     auto &state = *_impl;
-    const auto utf8Path = path.u8string();
-    state.label.assign(utf8Path.begin(), utf8Path.end());
-    std::ifstream input(path, std::ios::binary | std::ios::ate);
-    if (!input)
-        state.fail("Could not open archive");
-    const std::streamoff size = input.tellg();
-    if (size < 0)
-        state.fail("Could not determine archive size");
-    if (size > maxArchiveBytes)
-        state.fail("Archive exceeds the 256 MiB limit");
-    state.bytes.resize(static_cast<std::size_t>(size));
-    input.seekg(0);
-    if (!input.read(reinterpret_cast<char *>(state.bytes.data()), size))
-        state.fail("Could not read complete archive");
+    state.label = Detail::pathString(path);
+    state.bytes = Detail::readFile(path, Detail::maxArchiveBytes);
 
     std::size_t offset = 0;
     if (state.bytes.size() >= sizeof(redshirt)
@@ -108,7 +81,7 @@ ResourceArchive::ResourceArchive(const std::filesystem::path &path) : _impl(std:
         if (mz_zip_reader_get_filename(&state.zip, index, name.data(), nameSize) != nameSize)
             state.zipError("Could not read complete member name");
         name.pop_back();
-        name = normalize(name, state.label);
+        name = Detail::normalizeResourceName(name, state.label);
         if (name.back() == '/')
             continue;
         auto [entry, inserted] = state.entries.try_emplace(name, Impl::Entry{index, stat.m_local_header_ofs});
@@ -120,9 +93,13 @@ ResourceArchive::ResourceArchive(const std::filesystem::path &path) : _impl(std:
 
 ResourceArchive::~ResourceArchive() = default;
 
+bool ResourceArchive::contains(std::string_view name) const {
+    return _impl->entries.contains(Detail::normalizeResourceName(name, _impl->label));
+}
+
 std::vector<std::uint8_t> ResourceArchive::read(std::string_view name) const {
     auto &state = *_impl;
-    const auto entry = state.entries.find(normalize(name, state.label));
+    const auto entry = state.entries.find(Detail::normalizeResourceName(name, state.label));
     if (entry == state.entries.end())
         state.fail("Member not found: " + std::string(name));
     mz_zip_archive_file_stat stat{};
@@ -132,7 +109,7 @@ std::vector<std::uint8_t> ResourceArchive::read(std::string_view name) const {
         state.fail("Encrypted ZIP member is not supported: " + std::string(name));
     if (!stat.m_is_supported)
         state.fail("Unsupported ZIP member: " + std::string(name));
-    if (stat.m_uncomp_size > maxMemberBytes)
+    if (stat.m_uncomp_size > Detail::maxResourceBytes)
         state.fail("Member exceeds the 64 MiB limit: " + std::string(name));
     std::vector<std::uint8_t> bytes(static_cast<std::size_t>(stat.m_uncomp_size));
     if (!mz_zip_reader_extract_to_mem(&state.zip, entry->second.index, bytes.data(), bytes.size(), 0))

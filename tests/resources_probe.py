@@ -1,0 +1,169 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+from pathlib import Path
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+import zlib
+
+from archive_probe import archive
+
+
+NAMES = [
+    "data.dat", "graphics.dat", "loading.dat", "sounds.dat", "music.dat", "fonts.dat",
+    "patch.dat", "patch2.dat", "patch3.dat",
+]
+
+
+class DatasetProbe(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="hacker élite dataset ")
+        self.addCleanup(temporary.cleanup)
+        self.parent = Path(temporary.name)
+        self.root = self.parent / "game"
+        self.root.mkdir()
+
+    def dataset(self, names=NAMES):
+        for index, name in enumerate(names):
+            payload = name.encode()
+            entries = [("shared", payload), (f"only/{name}", payload)]
+            entries += [(f"chain/{i}", payload) for i in range(index + 1)]
+            data = archive(entries)
+            if name == "data.dat":
+                data = b"REDSHIRT\0" + bytes(x ^ 0x80 for x in data)
+            (self.root / name).write_bytes(data)
+
+    def probe(self, member, variant="windows-linux", directory=None):
+        return subprocess.run(
+            [PROBE, "--dataset", variant, str(directory or self.root), member],
+            cwd=self.parent, capture_output=True, text=True, timeout=5,
+        )
+
+    def expect_payload(self, member, payload, variant="windows-linux"):
+        result = self.probe(member, variant)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        fields = dict(line.split("=", 1) for line in result.stdout.splitlines())
+        self.assertEqual(int(fields["bytes"]), len(payload))
+        self.assertEqual(int(fields["crc32"], 16), zlib.crc32(payload))
+
+    def expect_error(self, member, reason, variant="windows-linux"):
+        result = self.probe(member, variant)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertIn(reason.lower(), result.stderr.lower())
+
+    def test_ordered_nine_archive_manifest(self):
+        self.dataset()
+        (self.root / "world.dat").write_bytes(archive([("world-only", b"unmounted")]))
+        for index, name in enumerate(NAMES):
+            with self.subTest(archive=name):
+                self.expect_payload(f"CHAIN\\{index}", name.encode())
+                self.expect_payload(f"only/{name}", name.encode())
+        self.expect_payload("shared", b"data.dat")
+        self.expect_error("world-only", "Resource not found")
+
+    def test_macos_manifest_and_case_insensitive_archive_names(self):
+        self.dataset(NAMES[:6])
+        (self.root / "data.dat").rename(self.root / "DATA.DAT")
+        (self.root / "patch.dat").write_bytes(b"not a ZIP")
+        self.expect_payload("ONLY/FONTS.DAT", b"fonts.dat", "macos")
+        self.expect_payload("SHARED", b"data.dat", "macos")
+        self.expect_error("shared", "patch.dat")
+
+    def test_each_required_archive_missing_or_corrupt(self):
+        self.dataset()
+        for name in NAMES:
+            path = self.root / name
+            data = path.read_bytes()
+            with self.subTest(archive=name):
+                path.unlink()
+                self.expect_error("shared", f"Missing required archive: {name}")
+                path.write_bytes(b"broken")
+                self.expect_error("shared", f"{name}: Not a ZIP archive")
+                path.write_bytes(data)
+
+    def test_loose_override_names_depth_and_owned_root(self):
+        self.dataset()
+        (self.root / "data.dat").write_bytes(archive([
+            ("data/mixed.bin", b"archive"), ("a/b/c/d/too-deep", b"archive-deep"),
+        ]))
+        for name, payload in [
+            ("DaTa/Mixed.BIN", b""), ("a/b/c/at-limit", b"depth four"),
+            ("a/b/c/d/too-deep", b"loose-deep"), ("a/b/c/d/loose-only", b"hidden"),
+            ("café/ß.bin", b"utf8"),
+        ]:
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(payload)
+        (self.parent / "outside.bin").write_bytes(b"outside")
+        self.expect_payload("DATA\\MIXED.BIN", b"")
+        self.expect_payload("a/b/c/at-limit", b"depth four")
+        self.expect_payload("a/b/c/d/too-deep", b"archive-deep")
+        self.expect_payload("CAFé/ß.BIN", b"utf8")
+        self.expect_error("a/b/c/d/loose-only", "Resource not found")
+        self.expect_error("../outside.bin", "Resource not found")
+        self.expect_error(str(self.parent / "outside.bin"), "Resource not found")
+        self.expect_error("data/../shared", "Resource not found")
+
+    def test_corrupt_first_archive_member_does_not_fall_back(self):
+        self.dataset()
+        data = bytearray(archive([("shared", b"first")]))
+        name_size, extra_size = struct.unpack_from("<HH", data, 26)
+        data[30 + name_size + extra_size] ^= 1
+        (self.root / "data.dat").write_bytes(data)
+        self.expect_error("shared", "crc")
+
+    def test_oversized_loose_override_does_not_fall_back(self):
+        self.dataset()
+        with (self.root / "shared").open("wb") as output:
+            output.truncate(64 * 1024 * 1024 + 1)
+        self.expect_error("shared", "64 MiB limit")
+
+    def test_invalid_root_name_and_variant(self):
+        self.dataset()
+        self.expect_error("absent", "Resource not found")
+        self.expect_error("", "Invalid resource name")
+        for directory in (self.root / "absent", self.root / "data.dat"):
+            result = self.probe("shared", directory=directory)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn(str(directory.name), result.stderr)
+        self.assertEqual(self.probe("shared", variant="unknown").returncode, 2)
+
+    def test_ambiguous_loose_directory_names(self):
+        self.dataset()
+        (self.root / "DATA").mkdir()
+        if (self.root / "data").exists():
+            self.skipTest("Filesystem cannot store case-distinct names")
+        (self.root / "data").mkdir()
+        (self.root / "DATA/one").write_bytes(b"one")
+        (self.root / "data/two").write_bytes(b"two")
+        self.expect_error("shared", "Ambiguous loose resource name: data")
+
+    @unittest.skipIf(os.name == "nt", "Windows does not allow literal backslashes in filenames")
+    def test_normalized_file_name_collision(self):
+        self.dataset()
+        (self.root / "data").mkdir()
+        (self.root / "data/file").write_bytes(b"nested")
+        (self.root / "DATA\\file").write_bytes(b"literal backslash")
+        self.expect_error("shared", "Ambiguous loose resource name: data/file")
+
+    def test_symbolic_links_are_not_indexed(self):
+        self.dataset()
+        outside = self.parent / "outside"
+        outside.mkdir()
+        (outside / "file").write_bytes(b"outside")
+        try:
+            (self.root / "linked-file").symlink_to(outside / "file")
+            (self.root / "linked-dir").symlink_to(outside, target_is_directory=True)
+        except OSError as error:
+            self.skipTest(f"Symlink creation unavailable: {error}")
+        self.expect_error("linked-file", "Resource not found")
+        self.expect_error("linked-dir/file", "Resource not found")
+
+
+if __name__ == "__main__":
+    PROBE = str(Path(sys.argv.pop(1)).resolve())
+    unittest.main()

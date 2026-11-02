@@ -77,4 +77,6 @@ jobs:
           probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / probe_name
           fixtures = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "archive_probe.py"
           subprocess.run([sys.executable, str(fixtures), str(probe)], check=True, timeout=30)
+          datasets = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "resources_probe.py"
+          subprocess.run([sys.executable, str(datasets), str(probe)], check=True, timeout=30)
           PY

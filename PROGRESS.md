@@ -2,10 +2,11 @@
 
 ## Current checkpoint
 
-M0 and M1 are complete. The standalone C++20/SDL3 shell opens a window, handles
-close/quit events and installs without retail assets. M2a now reads one retail
-archive/member through a separate probe. M2 remains in progress; ordered mounts
-and loose-file precedence are next. No game systems or pack loader have migrated.
+M0, M1 and M2 are complete locally. The standalone C++20/SDL3 shell opens a
+window, handles close/quit events and installs without retail assets. The asset
+probe reads single archives or an explicitly selected retail dataset with loose
+file priority. M3a TIFF decoding and an image probe are next. No UI resource
+integration, game systems or pack loader have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
 scheduled for M4/M5 and persistence for M9.
@@ -14,8 +15,8 @@ scheduled for M4/M5 and persistence for M9.
 | --- | --- |
 | M0 documentation and source baseline | Complete |
 | M1 application shell | Complete locally; cross-platform CI configured |
-| M2 resource loading | In progress: M2a complete; M2b mount sets next |
-| M3 images, theme and fonts | Not started |
+| M2 resource loading | Complete locally; platform execution remains pending |
+| M3 images, theme and fonts | Next: M3a TIFF decoding and image probe |
 | M4 pack-owned catalogs and Unicode text | Not started |
 | M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
@@ -202,6 +203,70 @@ The original source inventory/fingerprint remains preserved.
 Next: **M2b**, ordered dataset manifests and loose-file precedence, with focused
 synthetic conflict/failure tests and renewed native/source checks. Keep UI and
 pack loading outside that slice. M2 is not yet complete.
+
+## M2b dataset mounts, 2026-11-02
+
+Added the `Resources` owner and the probe's `--dataset windows-linux|macos`
+mode. The explicit asset variant selects nine or six required archives,
+independent of the host OS. Indexed loose files precede every archive; earlier
+archives win duplicate names. Missing/corrupt required archives leave no active
+dataset, and a selected resource's read error does not fall through. Returned
+byte vectors survive reload, failure and owner destruction.
+
+[Mount evidence](docs/evidence/resource-mounts.md) records live native Linux
+identity, load order, global duplicate lookup and loose-first paths. The source
+resource files still match the original manifest. Its macOS manifest and
+depth-four index are migration contracts, not native macOS claims. Standalone
+choices reject normalized file/directory collisions, skip links below the root
+and report scan/read failures. Names retain ASCII/slash rules; canonical host
+paths and a fixed loose index prevent working-directory-dependent lookup.
+
+Local checks used macOS 26.7.1 x86-64, AppleClang 21.0.0, SDK 26.5, Ninja 1.13.2
+and CMake/CTest 3.28.4 through `uv run --no-project --with cmake==3.28.4`:
+
+- Configure/build/test passed for `dev`, `release` and `asan`. Configure used
+  `-DFETCHCONTENT_FULLY_DISCONNECTED=ON` and persistent
+  `-DPython3_EXECUTABLE=/usr/local/bin/python3`. No new dependency was selected.
+  Build logs contained no compiler warnings or errors.
+- Each CTest run passed 4/4: shell lifecycle, nine single-archive scenarios,
+  ten dataset scenarios and the C++ mount-lifecycle check. One dataset scenario
+  skipped because this filesystem cannot store case-distinct directories.
+  A separate POSIX literal-backslash test exercised a normalized file collision.
+  Windows will skip that POSIX-only case; symlink tests skip without privileges.
+- The C++ check exercised default unloaded state, a relative root after changing
+  working directory, current loose contents, added-file discovery on reload,
+  successful variant replacement, failed reload/reset, deleted overrides and
+  retained bytes after owner destruction. It uses isolated generated files and
+  no external test framework. Sanitizers cover this target and resource code.
+- `cmake --install build/dev` passed. A copied install in an unrelated temporary
+  path with spaces/non-ASCII text passed both Python probe suites and the native
+  Cocoa shell smoke mode. The relocated probe links only system C++/system
+  libraries, as checked with `otool -L`.
+- Optional read-only dataset probes matched independent ordered Python ZIP/loose
+  lookup for 28 selected retail members: 16 Windows/Linux and 12 macOS queries,
+  both executed on this Mac. Uppercase/backslash queries matched byte counts and
+  CRCs. Before/after hashes of all 15 archives matched. Synthetic conflicts,
+  rather than these retail samples alone, prove precedence.
+- `actionlint` 1.7.7 passed the workflow, which now also exercises the installed
+  dataset mode. Local documentation targets/anchors, tables, JSON, the updated
+  architecture fingerprint and preserved source inventory were checked. The
+  complete staged diff and whitespace were reviewed before commit.
+
+Linux/GCC, Windows/MSVC, arm64 macOS and minimum toolchains remain unexecuted;
+CI is configured only. Case-distinct directory rejection still needs a suitable
+filesystem. No native executable replay, decoded pixels, font metrics, UI,
+audio, scripting or gameplay parity is established. The SDL shell and pack
+resolver remain separate from this resource API.
+
+The source HEAD remained `d3ccef7b4ad859786083f2fdb557f8ee1bc3660e`; its pending
+work changed independently during the run. Resource source hashes stayed the
+same. This slice made no writes or Git mutations in the ScummVM checkout and
+did not adopt its concurrent edits. The original source inventory is preserved.
+
+M2 is complete locally. Next is **M3a: TIFF decoding and an image probe**.
+Recheck native/source image contracts, select the decoder, and verify synthetic
+pixels plus optional retail references before wiring images into the window.
+Keep fonts, game flows and pack loading for their own slices.
 
 ## Recording subsequent slices
 

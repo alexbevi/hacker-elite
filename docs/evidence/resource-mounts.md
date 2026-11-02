@@ -1,0 +1,107 @@
+# Retail dataset mounts
+
+M2b adds a directory-backed `Resources` owner and a dataset mode to the asset
+probe. It builds on the [single-archive reader](archive-reader.md), without UI,
+script or pack loading.
+
+## Evidence and identity
+
+Read-only Ghidra inspection on 2026-11-02 verified project `/Users/alex/Uplink.gpr`,
+program `/Linux/uplink.bin.x86`, language `x86:LE:32:default`, compiler `gcc` and
+image base `0x08048000`. The imported executable SHA-256 and the current file
+both match `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Function bundles report saved state with no unsaved changes. No annotations or
+program state were changed. The manager's doctor still reports a basename/path
+mismatch; MCP project metadata identifies the exact full program path.
+
+| Native anchor | Observed contract |
+| --- | --- |
+| `Load_Data` `0x080fe310` | Loads `data.dat`, `graphics.dat`, `loading.dat`, `sounds.dat`, `music.dat`, `fonts.dat`, `patch.dat`, `patch2.dat`, `patch3.dat`, in that order. Stops on failure. `world.dat` is not loaded. |
+| `TestRsLoadArchive` `0x080fe280` | Reports the failed archive and returns false when `RsLoadArchive` fails. |
+| `RsLoadArchive` `0x0817d9b0` | Opens the named archive below `rsapppath`, then calls `BglOpenZipFile`. It also has a parent-of-`lib` fallback that the explicit standalone data-directory API does not reproduce. |
+| `BglOpenZipFile` `0x0817e840` | Inserts normalized member names into the shared `files` tree in physical entry order. Later archives use the same tree. |
+| `PutData` `0x0817f1e0` and `LookupTree` `0x0817edd0` | Insertion keeps equal keys in the left subtree; lookup stops at the first equal node. Earlier archives therefore win duplicate keys. |
+| `RsFileExists` `0x0817d200` | Probes the supplied loose path with `fopen`, without archive-name folding. Native loose-file case behavior follows the host filesystem. |
+| `RsArchiveFileOpen` `0x0817d2a0` | Tries the loose path first, then archive lookup/extraction. Returns failure if neither works. |
+| `RsArchiveFileOpen` `0x0817d3d0` | Opens the selected path with `fopen`; it does not select a different archive after that open fails. |
+
+The migration source is `engines/uplink/resources.{h,cpp}` in the sibling
+ScummVM checkout. Both files still match the original hashes in
+[source-manifest.json](../source-manifest.json). Inspected source HEAD was
+`d3ccef7b4ad859786083f2fdb557f8ee1bc3660e`; unrelated pending work was left alone.
+No source code was copied into this slice.
+
+Source `Resources::load` supplies the six-base-archive macOS variant, the
+depth-four loose index, earlier-archive priority, and clearing mounts after
+failure. `common/fs.cpp` supplies case-insensitive cached paths and the depth
+boundary: files at the root and under up to three nested directories. These
+are migration contracts, not fresh native macOS/Windows findings. Native Linux
+evidence establishes the nine-archive order and loose-first result only.
+
+## Standalone contract
+
+[Resources](../../src/resources/resources.h) requires an explicit asset variant,
+`WindowsLinux` or `MacOS`. It never infers one from the host OS. All listed
+archives are required, including patch archives for `WindowsLinux`. Extra files
+are not mounted as archives, so `world.dat` contributes no members.
+
+`load()` clears the old dataset before attempting a replacement. It builds a
+new loose index and archive owners privately and activates them only after all
+required archives open. Any missing, malformed or unreadable required input
+leaves no active dataset. A successful reload replaces both old owners and the
+index. No process-global search path is changed.
+
+Lookup checks the indexed loose file before walking the ordered archive owners.
+`ResourceArchive::contains()` distinguishes absence from a selected member's
+read failure. A corrupt or unsupported selected member, oversized loose file,
+or indexed file that disappears reports an error; lookup does not continue to
+lower-priority data. Empty loose files are valid overrides.
+
+Resource names retain the native ASCII/slash rules. Host paths are resolved
+from the selected directory, whose canonical absolute path survives working
+directory changes. Only indexed paths can select loose files. Absolute and
+dot-segment queries are not converted into host filesystem accesses. Archive
+identifiers remain byte keys; reading them never extracts a path to disk.
+
+The loose index is fixed until reload. Contents of indexed files are read anew;
+archives are in-memory snapshots. Returned byte vectors survive reload, failed
+load and owner destruction. Loose reads share the 64 MiB resource limit and
+complete-read errors with the archive reader's file-I/O mechanism.
+
+## Deliberate filesystem choices
+
+- Loose paths and archive filenames use ASCII case folding on every host, as
+  the migration source does. This extends native Linux's direct `fopen` lookup.
+- Ambiguous normalized file or directory names fail loading. The source warns
+  and ignores a later collision, which depends on filesystem enumeration order.
+  Literal backslashes in POSIX filenames can collide with slash-separated paths
+  and are checked by the same rule.
+- Symbolic links and other non-regular entries below the root are skipped;
+  linked directories are not traversed. The selected root itself may resolve
+  through a link. A selected loose file must still be regular when read. This
+  is a local data-directory policy, not a sandbox against concurrent filesystem
+  mutations or a Lua access policy.
+- Directory scan failures abort loading. The engine does not silently ignore an
+  unreadable subtree or fall through after a selected override fails. Native
+  `RsFileExists` can instead treat an unreadable loose path as absent. The
+  parent-of-`lib` fallback and temporary extraction paths are intentionally absent.
+
+## Content ownership and checks
+
+This is C++ resource selection and I/O. No default-pack behavior ID, Lua entry,
+qualified game string or saved gameplay state is introduced. Loose-file and
+archive precedence do not implement pack discovery, dependencies or explicit
+behavior replacement. [CONTENT_PACKS.md](../CONTENT_PACKS.md) retains those
+separate contracts.
+
+[Dataset probe tests](../../tests/resources_probe.py) generate independent ZIP
+fixtures for precedence, both manifests, required failures, names, loose depth,
+corruption without fallback, memory limits and filesystem edge cases. Tests that
+need case-distinct names or symlink privileges skip explicitly when unavailable.
+[The C++ lifecycle test](../../tests/resources_lifecycle.cpp) checks failed and
+successful reloads, discovery boundaries, current file contents, relative-root
+lifetime, removed overrides and caller-owned bytes through the public API.
+
+Actual builds, optional retail comparisons and remaining platform limits are
+recorded in [PROGRESS.md](../../PROGRESS.md). These checks do not establish native
+executable replay, image/font decoding, UI, audio or gameplay parity.
