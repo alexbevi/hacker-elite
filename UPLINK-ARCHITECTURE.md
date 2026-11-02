@@ -526,7 +526,7 @@ monochrome. The loader owns a font stream after success; failed font-set reloads
 preserve the prior set. Borrowed font references expire after a successful
 reload or destruction.
 
-`Font` extends [Graphics::TTFFont](graphics/fonts/ttf_font.h) within Uplink. It caches 256 byte-glyph outline
+`Font` extends [Graphics::TTFFont](../scummvm-uplink/graphics/fonts/ttf_font.h) within Uplink. It caches 256 byte-glyph outline
 control bounds and advances, uses unfitted kerning, and rounds the resulting
 bounding-box width with `+0.5`. This differs from summing shared character
 advances. Byte strings stop at NUL; this path is not UTF-8 decoding.

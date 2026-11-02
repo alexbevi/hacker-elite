@@ -61,9 +61,9 @@ its addresses. Host operating system and game-resource variant are independent.
 
 ## Provenance
 
-The architecture import adds a provenance preface and rebases 141 source links;
+The architecture import adds a provenance preface and rebases 142 source links;
 the remaining body is unchanged, including its unfinished final paragraph.
-`AGENTS.md` will adapt the source's Uplink-specific working conventions for an
+`AGENTS.md` adapts the source's Uplink-specific working conventions for an
 independent project. ScummVM's contribution workflow does not govern commits in
 this repository. Preserve upstream copyright/license notices on migrated code.
 See [NOTICE](../NOTICE) and [COPYING](../COPYING).

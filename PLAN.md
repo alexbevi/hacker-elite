@@ -1,0 +1,110 @@
+# Migration plan
+
+Migrate the behavior already implemented in the ScummVM Uplink checkout into a
+standalone application. Preserve verified behavior and explicitly unsupported
+operations. Move recovered policy into scripts and player-visible strings into
+catalogs as each flow lands. Full Uplink simulation, tasks and mission gameplay
+are later development, not hidden requirements for finishing this migration.
+
+Read [the source baseline](docs/migration-source.md),
+[ARCHITECTURE.md](ARCHITECTURE.md) and [PROGRESS.md](PROGRESS.md) before choosing
+work. The baseline includes pending email changes; committed HEAD alone is not
+the complete migration input.
+
+## How to execute
+
+Stages below establish dependency order. Each can contain several independently
+committable vertical slices. Before editing, name one trigger or visible result
+and its checks. A stage is complete only when its listed contracts are covered;
+one successful sub-slice does not complete the stage.
+
+Use the [slice workflow](.agents/skills/migration-slice/SKILL.md). Consult Ghidra
+for behavior changes and follow the source manifest when importing code. For
+each affected behavior, record its native anchor, old/new owner, strings, script
+entry if applicable, deliberate differences and verification limits. Keep useful
+source tests; replace their ScummVM fixtures instead of importing that framework.
+
+Auto-commit each verified slice with its docs and progress update, then stop
+unless more work was requested. Adjust future stages when evidence changes the
+dependencies, and state the reason. Do not import the entire engine and leave a
+long sequence of broken intermediate builds.
+
+## Stages
+
+| Stage | Result and source input | Acceptance boundary |
+| --- | --- | --- |
+| M0 | Documentation bootstrap and source baseline | Copied native architecture, adapted guidance, standalone decisions, reusable skills, plan, progress and kickoff prompt are tracked. |
+| M1 | Standalone application shell | C++20/CMake build opens an SDL window and exits cleanly; install and dependency setup work independently of ScummVM. Configure Linux/Windows/macOS CI and distinguish configured jobs from executed results. |
+| M2 | Read original resources | Replace `Resources` streams/archive services. Prove REDSHIRT decoding, ordered manifests, loose-file precedence, duplicate-member behavior, path rules and useful missing/corrupt-data errors. Provide an asset probe before wiring UI. |
+| M3 | Draw the login background and text | Port the needed TIFF/image/theme/font contracts. Verify decoded pixels, clipping, alpha, baseline, metrics and scaling at 1024x768 using synthetic tests plus optional retail references. Keep backend differences explicit. |
+| M4 | Load and format external catalogs | Choose catalog/formatter tooling; extract the first login/help strings with native provenance and stable IDs. Validate arguments, plurals, missing entries and a pseudo-locale; prove editing/reveal never splits Unicode sequences. Record glyph/layout limits. |
+| M5 | Run one recovered flow through scripts | Embed the selected Lua version and recover one existing login help/message-box flow. Check event ordering, text IDs, cancellation and script failure behavior. Deliver a visible flow through the real UI, not only a VM example. |
+| M6 | Interactive login | Port button dispatch, editing/focus, caption/tooltip animation and login actions. Separate control IDs from captions. Preserve release-position routing, hit-test edges, draw/dispatch order and removal during callbacks. |
+| M7 | Login roster and profile operations | Port `Profiles` listing, selection, retirement and supported resume/error paths with disposable storage. Keep original saves opaque and reject unsupported formats without rewriting them. |
+| M8 | New User onboarding | Move first-time loading, public-server pages, registration, location selection and gateway connection flow into scripts in separate slices. Preserve native timings, validation, retry and cancellation. Restore supported onboarding profiles after process restart. |
+| M9 | Session state, persistence and boot | Port `GameSession`, `session_save.cpp` and gateway boot. Preserve implemented initialization and seed/clock behavior. Support the source's engine-created saves or document an explicit converter/version transition; validate before live-state replacement. Test write failure/retry and restart without double initialization. |
+| M10 | Effects and music | Replace ScummVM WAV/mixer/tracker services. Verify UN05 decode, rewind/replacement, voice ownership, playlist selection, mute and volume. Add audible checks separately from PCM/lifetime checks. |
+| M11 | Desktop navigation and connections | Port HUD, game clock/speed/pause, compact/expanded maps, link ordering/filtering and route editing/dialling. Move flow policy/text through established script/catalog interfaces. Check screen replacement and save-before-logoff failure. |
+| M12 | Desktop inspection panes | Migrate hardware/layout/memory, status, finance/bank and software browsing as separate slices. Preserve source read-only behavior and explicit unsupported task/purchase boundaries. Check transient view state and persistence boundaries. |
+| M13 | Pending mail work | Inspect the source's tracked and untracked mail changes before adopting them. Migrate notifications, reader, retained composer and pickers in separate slices. Re-establish tests/runtime evidence; do not inherit the unfinished verification claim. Keep sending/transfer unsupported until separately recovered. |
+| M14 | Migration acceptance and retirement | Audit migrated behaviors, policy extraction and string coverage. Run installed builds on the target platforms, document remaining parity/localization limits, and remove temporary migration documents after durable records are complete. |
+
+M1 precedes all runtime work. M2 and M3 provide resource/rendering prerequisites;
+M4 and M5 establish text/script contracts before migrating the remaining flows.
+M6 uses M5's tested message-box path rather than creating a second implementation.
+M7 precedes persistent onboarding, which precedes desktop session/boot work.
+M10 can start once resources and the application lifecycle exist; do not mark a
+flow's audio validation complete until its effects/music integration passes.
+M11 needs session/boot; M12 and M13 need desktop navigation. Split each stage
+along these actual dependencies, rather than scaffolding every future owner.
+
+## First slice, M1 application shell
+
+Create the smallest running standalone application and its build contract:
+
+1. Select the minimum compiler/CMake/preset versions and pin a stable SDL3
+   dependency through one reproducible acquisition path. Record why and include
+   its license notices. Confirm the current SDL build instructions.
+2. Add the application entry point, SDL lifetime, a window, event handling and
+   clean shutdown. It should run without any retail assets or game scripts.
+3. Add out-of-tree configure/build/install presets and the initial three-OS CI
+   jobs. Exercise an installed executable from a different working directory.
+4. Document setup and exact checks; update architecture decisions and progress.
+   Use a smoke run for this lifecycle. Add a test only if a real contract needs
+   one. Do not create a placeholder CTest suite to make CI look complete.
+5. Inspect Aislop output and the staged diff, commit this slice locally and stop.
+
+Do not port archives, menus or other engine subsystems in M1. Revisit the window
+slice if SDL3 creates a demonstrated platform problem; record the evidence for
+any alternate choice. Cross-OS CI execution can remain explicitly pending when
+only local execution is available, but M14 cannot claim that coverage from YAML.
+
+## Migration acceptance
+
+- The standalone installed application reproduces the source's supported login,
+  onboarding, boot, desktop, navigation, inspection and adopted mail behaviors.
+  A behavior inventory maps source contracts to standalone owners and checks.
+- Every migrated game-policy function is script-owned or has a documented reason
+  to remain in C++. There is one active implementation per policy. Platform,
+  decoding, rendering and state-integrity mechanisms remain in C++.
+- A string inventory accounts for migrated display text, recovered provenance,
+  placeholders and exceptions. A pseudo-locale exercises expansion/non-ASCII
+  input, wrapping and reveal. A locale change does not change game identities or
+  rule outcomes. State the tested languages and deferred RTL/shaping coverage.
+- Synthetic tests run without assets. Optional retail comparisons record input
+  identity, render/audio settings and their limits. Inspect callback teardown,
+  cancellation, corrupt-input rejection and save failure/restart behavior.
+- Linux, Windows and macOS have actual recorded build/install/runtime results
+  for the supported toolchain/architecture matrix. Explain any remaining
+  unsupported combinations. An installed build needs neither source checkout,
+  Ghidra, ScummVM nor the author's absolute paths.
+- Original user data remains untouched. Packaging carries scripts, catalogs,
+  dependencies and notices, and excludes proprietary retail inputs. Verify
+  content provenance/distribution decisions before publication.
+
+At acceptance, put the final behavior/source map and validation limits in
+`docs/migration-result.md`, update both architecture files and the README, and
+remove `PLAN.md` and `PROGRESS.md` in the final slice. Update instructions/skills
+so ongoing work no longer requires the removed files. Preserve the original
+source manifest and provenance for traceability. Future gameplay work continues
+from the architecture docs; migration completion is not full Uplink parity.

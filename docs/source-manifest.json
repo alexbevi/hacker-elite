@@ -4,7 +4,7 @@
   "branch": "uplink",
   "head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
   "working_tree_status": [
-    "M engines/uplink/button.cpp",
+    " M engines/uplink/button.cpp",
     " M engines/uplink/button.h",
     " M engines/uplink/button_manager.cpp",
     " M engines/uplink/button_manager.h",
@@ -795,10 +795,10 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "54154fcac3c2c729c2dfc00170e690539046bd0a459486bda8ea05aaaaeadbfc",
+    "sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e",
     "changes": [
       "Added provenance preface",
-      "Rebased 141 source links to the sibling checkout"
+      "Rebased 142 source links to the sibling checkout"
     ],
     "body_unchanged_except_source_links": true
   }
