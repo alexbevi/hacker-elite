@@ -19,6 +19,9 @@ and record the reason beside it.
 | Lua embedded through its C API | Preferred, validate in M5 | Keep bindings small and game rules editable. Select and pin the Lua release then; the 5.4 manual is a design reference, not a version requirement. |
 | External UTF-8 catalogs addressed by semantic IDs | Accepted | Translations must be editable without recompiling C++. Choose the catalog format and formatting/plural rules in M4. |
 | Incremental extraction of game rules | Accepted | A behavior must first have a bounded native contract. Preserve state transitions and explicit unsupported boundaries during migration. |
+| Default rules and custom content use the same pack contract | Accepted design, runtime pending | Replace default providers through explicit behavior IDs. Validate a custom help-flow pack in M5. |
+| Explicit replacements and reproducible pack selection | Accepted design, runtime pending | Reject conflicts and freeze gameplay providers per session. Keep retail archive precedence independent of pack selection. |
+| Save compatibility separates gameplay from translations | Accepted design, runtime pending | Record gameplay identities/state schemas; catalog-only changes must not invalidate a save. Prove persistence in M9. |
 
 Official references checked for this bootstrap: [CMake presets](https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html),
 [SDL3 CMake support](https://wiki.libsdl.org/SDL3/README-cmake),
@@ -58,9 +61,9 @@ layout, not a set of empty modules to generate now.
 | `src/ui/` | Rendering, text layout, controls, focus, screen lifetime and input dispatch. |
 | `src/game/` | Session state, validated game operations, serialization and deterministic time/RNG. |
 | `src/script/` | Lua runtime, narrow C++ bindings, script error/cancellation handling. |
+| `src/content/` | Pack manifests, dependency/replacement resolution and the immutable active gameplay selection. |
 | `src/i18n/` | Catalog lookup, formatting and locale selection. |
-| `content/scripts/` | Recovered game flows and rules, versioned independently of save data. |
-| `content/locales/` | Separately editable string catalogs and translator context. |
+| `content/packs/base/` | Default pack manifest, recovered Lua policy and owned catalogs under `scripts/` and `locales/`. |
 | `tests/` | Contract tests and small synthetic fixtures. |
 | `tools/` | Extraction and validation tools with documented inputs and outputs. |
 | `docs/` | Durable evidence, provenance and decision details too large for this file. |
@@ -70,6 +73,12 @@ game rules. The game model does not depend on SDL, screens or Lua. The script
 host calls game operations and UI commands; it owns translation between Lua
 values and C++ types. UI obtains text through i18n and reports semantic input
 actions. Introduce a shared interface only when an actual caller needs it.
+
+Content resolution selects behavior and catalog providers before a session
+starts. The script host dispatches through that selection. Discovery must not
+mutate a live session. Create the content module when its first caller exists;
+do not scaffold a general plugin framework. The maintained contract is
+[docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md).
 
 Build targets should follow demonstrated dependency boundaries, not require one
 library per directory. Keep headers private unless another target uses them.
@@ -91,8 +100,8 @@ Retain source class names when their responsibility still fits.
 - The active menu or desktop owns its screens and controls. A callback can
   remove a control or replace a screen; dispatch retains only what it needs and
   stops using removed state. Cancel scheduled script work when its owner closes.
-- `ScriptRuntime` owns the VM. Scripts refer to stable IDs or checked handles,
-  never raw C++ object addresses. `StringCatalog` owns locale data, while text
+- `ScriptRuntime` owns pack execution contexts. Scripts use stable IDs or checked
+  handles, never raw C++ object addresses. `StringCatalog` owns locale data, while text
   layout owns measured glyph runs.
 - An audio owner controls voices and decoded-buffer lifetime. Game flows request
   sounds and playlist changes without owning device callbacks.
@@ -129,11 +138,34 @@ Save explicit state and script/content version identifiers, not Lua stacks,
 closures or C++ pointers. Reconstruct active flows from stable state on load.
 Define migrations before changing a persisted schema or script state contract.
 
+## Content packs and extension points
+
+The default pack `org.hackerelite.base` and custom packs share a versioned host
+API. Register namespaced behaviors/missions and explicit replacement targets;
+reject competing providers unless the player makes an explicit selection.
+Keep globals/modules isolated and freeze gameplay selection for the session.
+Pack lookup always selects the active provider, including for default rules.
+Do not fall back to a native C++ rule or default script after a provider error.
+
+Separate game-policy replacement from engine mechanisms and integrity checks.
+Mission APIs grow from real eligibility, progress, completion and reward
+mechanics; custom Lua can combine only what the host exposes. Source-only
+loading, resource limits and bounded host operations are part of the
+downloaded-code contract. Native-parity checks select the default pack;
+extension tests select explicit custom packs.
+
+Saves identify gameplay providers, fingerprints and state schemas. Catalogs and
+translation-only contributions have separate compatibility tracking so locale
+changes do not change game state. Pack namespaces also qualify string IDs.
+See [CONTENT_PACKS.md](docs/CONTENT_PACKS.md) for manifests, resolution, text
+ownership, Ghidra mappings and implementation checkpoints. These are selected
+contracts, not implemented runtime capabilities.
+
 ## Localizable text
 
-Use IDs such as `login.error.missing_name`; IDs do not contain source addresses
-or English wording. Keep a provenance mapping from IDs to native functions,
-addresses, context and original encoding. Extract strings by their use, not by
+Use qualified IDs such as `org.hackerelite.base:login.error.missing_name`.
+IDs do not contain source addresses or English wording. Map them to native
+functions, addresses, context and original encoding. Extract strings by their use, not by
 dumping every printable byte in the executable.
 
 Recover rules and their text together, but store text in catalogs. Scripts pass
@@ -148,6 +180,12 @@ strings for compatibility; choose that conversion explicitly in its slice.
 Changing locale must not change addresses, resource names, task identities or
 rule execution. Validate dates/numbers and plural variants through the catalog
 formatter, while keeping protocol/save formatting locale-independent.
+
+Catalog lookup follows the selected content owner and its declared fallback
+locale. Translation packs declare target namespaces and replacements. A missing
+custom string must not silently select unrelated default mission text. The pack
+contract defines conflict and save-compatibility rules; M4 selects catalog
+format and locale fallback details.
 
 Match English rendering against the known native layout, then test expansion
 and non-ASCII text with a separate pseudo-locale. Use Unicode-aware editing,

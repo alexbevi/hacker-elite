@@ -5,6 +5,9 @@
 M0 is complete. M1 is next and has not started. This is a documentation-only
 repository with no standalone executable, CMake project or runtime dependencies.
 Use [the kickoff prompt](docs/migration-kickoff.md) to begin the application shell.
+The content-pack contract is now selected and documented in
+[docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
+scheduled for M4/M5 and persistence for M9.
 
 | Stage | Status |
 | --- | --- |
@@ -12,8 +15,8 @@ Use [the kickoff prompt](docs/migration-kickoff.md) to begin the application she
 | M1 application shell | Next |
 | M2 resource loading | Not started |
 | M3 images, theme and fonts | Not started |
-| M4 catalogs and Unicode text | Not started |
-| M5 first scripted flow | Not started |
+| M4 pack-owned catalogs and Unicode text | Not started |
+| M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
 | M7 roster and profiles | Not started |
 | M8 onboarding | Not started |
@@ -58,6 +61,25 @@ No source build/tests, live Ghidra identity check, native execution or gameplay
 comparison was performed. Historical test counts in the imported architecture
 are not fresh results. Pending mail work has incomplete source documentation
 and needs new validation when adopted.
+
+## Content-pack design, 2026-11-02
+
+Defined a common default/custom pack contract, namespaced behavior/text IDs,
+explicit replacements/conflict handling, host API boundaries, pack-owned locale
+fallback and saved gameplay compatibility independent of translations. Added
+`docs/CONTENT_PACKS.md` as the maintained authoring/implementation guide.
+
+Updated AGENTS and both repository skills to map Ghidra evidence into default
+pack policy, C++ mechanisms, qualified strings, host operations and saved state.
+M4/M5 now include pack-owned catalogs and a custom help-flow replacement; M9
+records gameplay providers/fingerprints. Mission APIs grow when mechanics exist.
+M1 remains next; no runtime stage was marked complete.
+
+Checks for this documentation slice cover local links/anchors, new heading
+uniqueness, Markdown tables, skill validation, preserved reference-import
+integrity and the staged diff. Aislop reports zero findings and no scoreable
+source files. No runtime tests or Ghidra sessions were run, and no executable
+behavior or pack compatibility has been established.
 
 ## Recording subsequent slices
 

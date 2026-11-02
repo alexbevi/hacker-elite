@@ -25,6 +25,12 @@ Common compatibility layer or import unrelated subsystems. Extract rule/text
 ownership according to the architecture rather than adding a second English
 literal or duplicate C++/script implementation.
 
+For policy/text/pack changes, follow
+[CONTENT_PACKS.md](../../../docs/CONTENT_PACKS.md) and update it with the actual
+schema/API, provider and compatibility contracts delivered. Map recovered policy
+to `org.hackerelite.base`; check default native behavior separately from custom
+replacement. Keep gameplay save identity independent of catalog-only changes.
+
 Run the relevant checks and inspect the complete diff, including untracked
 files. Resolve errors and fixable warnings from Aislop. Report demonstrated
 false positives and nonfixable warnings that need design work. Do not change

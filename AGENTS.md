@@ -10,6 +10,9 @@ rules into scripts and display text into localizable string tables.
   relevant sections of [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) for native
   contracts and source mappings. Imported implementation claims describe ScummVM
   until a standalone mapping explicitly replaces them.
+- Read [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md) before implementing rules,
+  script APIs, catalogs, pack loading or persisted content state. Update it in
+  the same slice that implements or changes those contracts.
 - While migration is active, read `PLAN.md` and `PROGRESS.md`. Pick the next
   unfinished slice whose dependencies are complete. Inspect Git status and
   preserve unrelated work before editing.
@@ -36,6 +39,34 @@ Update architecture decisions when dependencies, ownership, build contracts or
 the C++/script boundary change. Update the Uplink document when native findings,
 runtime order or source mappings change. Keep investigation transcripts out of
 both documents; link a focused evidence record when needed.
+
+## Map Ghidra findings to content packs
+
+For each recovered game-logic slice:
+
+1. Prove the native contract with the Ghidra workflow. Record binary identity,
+   qualified functions/addresses, trigger, state changes, timing, strings and
+   error paths in the Uplink architecture or a linked evidence record.
+2. Separate policy, mechanism and text. Put recovered game rules/declarative
+   content in `org.hackerelite.base`, display text in its catalogs, and platform,
+   decoding and state-integrity mechanisms in C++. Explain temporary C++ policy
+   and name the remaining extraction work. Do not create a second active rule.
+3. Map the evidence to stable pack/behavior IDs, script entry points, host
+   operations/events, qualified string IDs and persistent-state schemas. Choose
+   observable behavior boundaries; do not mirror every native function in Lua.
+4. Dispatch through the resolved pack provider. Defaults use the same public
+   API as custom packs. Register replacements explicitly; never bypass lookup,
+   patch globals or silently call a default rule after a custom-provider error.
+5. Check default-pack behavior against the native contract and test custom
+   replacement separately where the slice changes an extension point. Preserve
+   numeric/RNG/order semantics in the default provider; label custom differences.
+   Update `docs/CONTENT_PACKS.md`, evidence/source mappings and migration progress
+   with what is implemented, checked and still unsupported.
+
+Keep retail resource precedence separate from pack selection. Preserve the
+gameplay content identity/state contract across saves; translation-only changes
+must not invalidate gameplay. Ghidra establishes native behavior, not the meaning
+of a new modding API. Define that API explicitly from the recovered use case.
 
 ## Code and content
 

@@ -11,6 +11,11 @@ Read [the source baseline](docs/migration-source.md),
 work. The baseline includes pending email changes; committed HEAD alone is not
 the complete migration input.
 
+[docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md) defines default/custom content
+ownership, explicit replacement, catalog scoping and save compatibility. These
+contracts are selected now, with implementation in the stages below. The default
+pack must use the same public API and provider lookup as custom packs.
+
 ## How to execute
 
 Stages below establish dependency order. Each can contain several independently
@@ -23,6 +28,11 @@ for behavior changes and follow the source manifest when importing code. For
 each affected behavior, record its native anchor, old/new owner, strings, script
 entry if applicable, deliberate differences and verification limits. Keep useful
 source tests; replace their ScummVM fixtures instead of importing that framework.
+
+For game logic, map each native contract to its default-pack behavior ID, script
+entry, qualified string IDs, host operations and persistent state. Keep policy
+and text in the pack; preserve engine mechanisms and validation in C++. Update
+the content-pack guide alongside implemented schema/API contracts and examples.
 
 Auto-commit each verified slice with its docs and progress update, then stop
 unless more work was requested. Adjust future stages when evidence changes the
@@ -37,21 +47,23 @@ long sequence of broken intermediate builds.
 | M1 | Standalone application shell | C++20/CMake build opens an SDL window and exits cleanly; install and dependency setup work independently of ScummVM. Configure Linux/Windows/macOS CI and distinguish configured jobs from executed results. |
 | M2 | Read original resources | Replace `Resources` streams/archive services. Prove REDSHIRT decoding, ordered manifests, loose-file precedence, duplicate-member behavior, path rules and useful missing/corrupt-data errors. Provide an asset probe before wiring UI. |
 | M3 | Draw the login background and text | Port the needed TIFF/image/theme/font contracts. Verify decoded pixels, clipping, alpha, baseline, metrics and scaling at 1024x768 using synthetic tests plus optional retail references. Keep backend differences explicit. |
-| M4 | Load and format external catalogs | Choose catalog/formatter tooling; extract the first login/help strings with native provenance and stable IDs. Validate arguments, plurals, missing entries and a pseudo-locale; prove editing/reveal never splits Unicode sequences. Record glyph/layout limits. |
-| M5 | Run one recovered flow through scripts | Embed the selected Lua version and recover one existing login help/message-box flow. Check event ordering, text IDs, cancellation and script failure behavior. Deliver a visible flow through the real UI, not only a VM example. |
+| M4 | Load pack-owned catalogs | Define the manifest identity/catalog subset and catalog tooling; extract login/help strings with native provenance and qualified IDs. Validate translation contributions/conflicts, fallback, arguments, plurals and a pseudo-locale; prove editing/reveal never splits Unicode sequences. Record glyph/layout limits. |
+| M5 | Run and replace one recovered flow | Freeze the first manifest/host API version and embed Lua. Implement behavior resolution, explicit replacement, context isolation, bounded execution and gameplay fingerprints. Run default login help, replace it with a custom Lua/string pack, and check ordering, dependencies/conflicts, cancellation and failures through the real UI. |
 | M6 | Interactive login | Port button dispatch, editing/focus, caption/tooltip animation and login actions. Separate control IDs from captions. Preserve release-position routing, hit-test edges, draw/dispatch order and removal during callbacks. |
 | M7 | Login roster and profile operations | Port `Profiles` listing, selection, retirement and supported resume/error paths with disposable storage. Keep original saves opaque and reject unsupported formats without rewriting them. |
 | M8 | New User onboarding | Move first-time loading, public-server pages, registration, location selection and gateway connection flow into scripts in separate slices. Preserve native timings, validation, retry and cancellation. Restore supported onboarding profiles after process restart. |
-| M9 | Session state, persistence and boot | Port `GameSession`, `session_save.cpp` and gateway boot. Preserve implemented initialization and seed/clock behavior. Support the source's engine-created saves or document an explicit converter/version transition; validate before live-state replacement. Test write failure/retry and restart without double initialization. |
+| M9 | Session state, persistence and boot | Port `GameSession`, `session_save.cpp` and gateway boot. Preserve initialization and seed/clock behavior. Support engine-created saves or an explicit converter/version transition; validate before live-state replacement. Persist gameplay pack/provider identities and state schemas; check missing/changed content, migration, catalog-only changes, write failure/retry and restart without double initialization. |
 | M10 | Effects and music | Replace ScummVM WAV/mixer/tracker services. Verify UN05 decode, rewind/replacement, voice ownership, playlist selection, mute and volume. Add audible checks separately from PCM/lifetime checks. |
 | M11 | Desktop navigation and connections | Port HUD, game clock/speed/pause, compact/expanded maps, link ordering/filtering and route editing/dialling. Move flow policy/text through established script/catalog interfaces. Check screen replacement and save-before-logoff failure. |
 | M12 | Desktop inspection panes | Migrate hardware/layout/memory, status, finance/bank and software browsing as separate slices. Preserve source read-only behavior and explicit unsupported task/purchase boundaries. Check transient view state and persistence boundaries. |
 | M13 | Pending mail work | Inspect the source's tracked and untracked mail changes before adopting them. Migrate notifications, reader, retained composer and pickers in separate slices. Re-establish tests/runtime evidence; do not inherit the unfinished verification claim. Keep sending/transfer unsupported until separately recovered. |
-| M14 | Migration acceptance and retirement | Audit migrated behaviors, policy extraction and string coverage. Run installed builds on the target platforms, document remaining parity/localization limits, and remove temporary migration documents after durable records are complete. |
+| M14 | Migration acceptance and retirement | Audit behavior/pack mappings, policy extraction and string coverage. Run installed base/custom packs on target platforms, validate distribution/notices and document remaining parity/localization limits. Remove temporary migration documents after durable records are complete. |
 
 M1 precedes all runtime work. M2 and M3 provide resource/rendering prerequisites;
 M4 and M5 establish text/script contracts before migrating the remaining flows.
 M6 uses M5's tested message-box path rather than creating a second implementation.
+M5 proves a small replacement flow. Mission authoring APIs grow with implemented
+mechanics; full mission gameplay remains outside migration scope.
 M7 precedes persistent onboarding, which precedes desktop session/boot work.
 M10 can start once resources and the application lifecycle exist; do not mark a
 flow's audio validation complete until its effects/music integration passes.
@@ -87,6 +99,11 @@ only local execution is available, but M14 cannot claim that coverage from YAML.
 - Every migrated game-policy function is script-owned or has a documented reason
   to remain in C++. There is one active implementation per policy. Platform,
   decoding, rendering and state-integrity mechanisms remain in C++.
+- Default rules dispatch through the same pack API as custom rules. A small
+  custom pack replaces the help flow and its text; checks cover conflicts,
+  dependencies, bounded script failures and owner cancellation. Saves validate
+  gameplay content identity without rejecting translation-only changes. Keep
+  default-pack native comparisons separate from custom-pack extension checks.
 - A string inventory accounts for migrated display text, recovered provenance,
   placeholders and exceptions. A pseudo-locale exercises expansion/non-ASCII
   input, wrapping and reveal. A locale change does not change game identities or
@@ -106,5 +123,6 @@ At acceptance, put the final behavior/source map and validation limits in
 `docs/migration-result.md`, update both architecture files and the README, and
 remove `PLAN.md` and `PROGRESS.md` in the final slice. Update instructions/skills
 so ongoing work no longer requires the removed files. Preserve the original
-source manifest and provenance for traceability. Future gameplay work continues
-from the architecture docs; migration completion is not full Uplink parity.
+source manifest and provenance for traceability. Continue evolving
+`docs/CONTENT_PACKS.md` as the authoring/API reference. Future gameplay work
+continues from the architecture docs; migration completion is not full Uplink parity.

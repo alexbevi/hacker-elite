@@ -9,6 +9,12 @@ Read the relevant section of [UPLINK-ARCHITECTURE.md](../../../UPLINK-ARCHITECTU
 and its source mapping. Use the ScummVM implementation to locate the question,
 then check the actual native caller and state contract.
 
+For game-policy recovery, read
+[CONTENT_PACKS.md](../../../docs/CONTENT_PACKS.md#mapping-recovered-behavior-into-packs).
+Map the native contract to a default-pack behavior, host operations, owned text
+and persistent state; keep C++ mechanisms separate. Update the pack guide when
+the slice implements or changes an authoring/API contract.
+
 ## Connect to the right binary
 
 The imported reference is project `/Users/alex/Uplink.gpr`, program
@@ -45,8 +51,10 @@ Record a compact evidence entry in the Uplink architecture, or under
 - Exact project/program identity and qualified native functions/addresses.
 - Proven branches, mutations, resource/string use and lifetime/timing rules.
 - Evidence used, such as control flow plus resource bytes or an execution trace.
-- Standalone source/script/string IDs and deliberate differences.
-- Checks performed, their revision and remaining uncertainty.
+- Pack/behavior IDs, standalone source/script entries, host operations/events,
+  qualified string IDs, state schemas and deliberate differences.
+- Checks performed, their revision and remaining uncertainty. Separate default-pack
+  native comparisons from custom-provider extension checks.
 
 An address match or readable decompilation is not a parity result. Archive
 identity does not establish executable parity. Keep Linux retail, demos,

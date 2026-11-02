@@ -15,6 +15,7 @@ Original Uplink game data is not included.
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Reusable working agreement, verification and automatic local commits. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Standalone libraries, layout, ownership, toolchains, scripting and localization decisions. |
+| [Content packs](docs/CONTENT_PACKS.md) | Evolving default/custom pack contract, script APIs, replacement, catalogs and save compatibility. |
 | [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) | Copied native findings and ScummVM behavior/source mappings, updated as migration lands. |
 | [PLAN.md](PLAN.md) | Migration stages and acceptance conditions. |
 | [PROGRESS.md](PROGRESS.md) | Current checkpoint, completed work, checks and next slice. |
