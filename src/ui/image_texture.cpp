@@ -26,10 +26,11 @@ ImageTexture::ImageTexture(SDL_Renderer &renderer, const Image &image)
     checkSdl(SDL_SetTextureScaleMode(_texture.get(), SDL_SCALEMODE_NEAREST), "Set image sampling");
 }
 
-void ImageTexture::draw(int x, int y, ImageDrawMode mode) const {
+void ImageTexture::draw(int x, int y, ImageDrawMode mode, Rgb tint) const {
     // Native DrawBlend uses source alpha even when TIFF colour samples are associated.
     const auto blend = mode == ImageDrawMode::Blend ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE;
     checkSdl(SDL_SetTextureBlendMode(_texture.get(), blend), "Set image blending");
+    checkSdl(SDL_SetTextureColorMod(_texture.get(), tint.r, tint.g, tint.b), "Set image tint");
     const SDL_FRect destination{static_cast<float>(x), static_cast<float>(y),
                                static_cast<float>(_width), static_cast<float>(_height)};
     checkSdl(SDL_RenderTexture(_renderer, _texture.get(), nullptr, &destination), "Draw image");

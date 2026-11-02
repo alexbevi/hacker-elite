@@ -270,7 +270,8 @@ nonempty blank mask; ink bounds and advances are different quantities.
 `Font` accepts scalable horizontal outlines with a Unicode character map. The
 legacy layout stops at NUL and treats bytes as unsigned character values; it
 does not decode UTF-8 or shape text. Unicode scalar lookup is available, while
-catalog layout, shaping/fallback and actual UI drawing remain M4/M3d work.
+catalog layout and shaping/fallback remain M4 work. SDL drawing is available
+in the text preview below.
 Input is capped at 64 MiB; points 1–256 and DPI 1–600 are supported. The font
 cache has 64 MiB of mask data and 65,536 entries; legacy runs allow 65,536 bytes.
 [Font evidence](docs/evidence/fonts.md) describes coordinate limits and native
@@ -291,8 +292,31 @@ not the original FreeType rasterizer:
 uv run --no-project --python 3.13 --with unicorn==2.1.4 --with pyelftools==0.33 python tools/check_font_layout.py build/dev/hacker-elite-font-probe /path/to/Linux/Uplink/uplink.bin.x86 /path/to/font.ttf
 ```
 
-The GUI still previews images only. Font-set ownership, text rendering and
-clipping will join the theme/login preview in M3d.
+## Preview text in the window
+
+```sh
+out/dev/hacker-elite.app/Contents/MacOS/hacker-elite --text-preview macos /path/to/Uplink/Resources 12 41564f6a
+```
+
+Use the usual application path on Linux/Windows and select the resource variant
+explicitly. Prefix `--smoke-test` for upload/present/close. The command draws the
+supplied legacy bytes in white at baseline (20,40) on the 1024x768 logical canvas.
+It is a developer preview; theme, login composition and catalog text remain later
+slices. Image-only `--blend`, `--scale` and `--alpha` flags do not apply here.
+
+CTest checks full-frame RGB against generated glyph geometry, including holes,
+clipping, caller state, color changes and 2x renderer scaling. It also checks the
+text region on a 1024x768 software canvas and exercises the real application
+with a generated font dataset. To repeat the pixel checks with a display:
+
+```sh
+python3 tests/text_rendering.py build/dev/text-rendering --native
+```
+
+The command reports the selected window renderer. Its additional 1024x768 canvas
+check uses software rendering. [Text evidence](docs/evidence/text-rendering.md)
+records limits, including unverified original rasterization and platform runs.
+The macOS application now ships the FreeType notices within its standalone bundle.
 
 ## Working documents
 

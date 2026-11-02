@@ -3,10 +3,10 @@
 #include "ui/font.h"
 #include "resources/detail.h"
 #include "resources/resources.h"
+#include "app/font_options.h"
 
 #include <miniz.h>
 
-#include <charconv>
 #include <exception>
 #include <iomanip>
 #include <iostream>
@@ -40,20 +40,8 @@ int main(int argc, char *argv[]) {
                          "       hacker-elite-font-probe --dataset windows-linux|macos DIRECTORY POINTS HEX_BYTES\n";
             return 2;
         }
-        const auto number = [](std::string_view text, int base) {
-            unsigned value = 0;
-            const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value, base);
-            if (error != std::errc{} || end != text.data() + text.size())
-                throw std::invalid_argument("Invalid font size or hexadecimal text");
-            return value;
-        };
-        const unsigned points = number(argument(first), 10);
-        const auto hex = argument(first + 1);
-        if (hex.size() % 2 || hex.size() > 65536 * 2)
-            throw std::invalid_argument("Text requires pairs of hexadecimal digits, at most 65536 bytes");
-        std::string text;
-        for (std::size_t i = 0; i < hex.size(); i += 2)
-            text.push_back(static_cast<char>(number(std::string_view(hex).substr(i, 2), 16)));
+        const unsigned points = HackerElite::parseFontNumber(argument(first), 10);
+        const auto text = HackerElite::decodeLegacyHex(argument(first + 1));
         HackerElite::Font font(std::move(bytes), points);
         const auto &metrics = font.metrics();
         const auto layout = font.layoutLegacy(text);

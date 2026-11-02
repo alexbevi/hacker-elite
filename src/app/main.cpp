@@ -4,6 +4,8 @@
 #include "resources/resources.h"
 #include "ui/image_texture.h"
 #include "app/image_options.h"
+#include "app/font_options.h"
+#include "ui/text_renderer.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -36,21 +38,33 @@ int runApp(int argc, char *argv[]) {
     const int remaining = argc - first;
     const bool previewMode = remaining == 4 && std::string_view(argv[first]) == "--preview"
         && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
-    if (!previewMode && (remaining != 0 || blend || options.size || options.opacity)) {
+    const bool textMode = remaining == 5 && std::string_view(argv[first]) == "--text-preview"
+        && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
+    if ((!previewMode && !textMode && (remaining != 0 || blend || options.size || options.opacity))
+        || (textMode && (blend || options.size || options.opacity))) {
         std::fputs("Usage: hacker-elite [--smoke-test] [--blend] [--scale WIDTH HEIGHT] [--alpha OPACITY]\n"
-                   "                    [--preview windows-linux|macos DIRECTORY MEMBER]\n", stderr);
+                   "                    [--preview windows-linux|macos DIRECTORY MEMBER]\n"
+                   "       hacker-elite [--smoke-test] --text-preview windows-linux|macos DIRECTORY POINTS HEX_BYTES\n", stderr);
         return 2;
     }
 
     std::optional<HackerElite::Image> preview;
-    if (previewMode) {
+    std::optional<HackerElite::Font> previewFont;
+    std::string previewText;
+    if (previewMode || textMode) {
         HackerElite::Resources resources;
         const auto variant = std::string_view(argv[first + 1]) == "macos"
             ? HackerElite::ResourceVariant::MacOS : HackerElite::ResourceVariant::WindowsLinux;
         const std::string_view directory(argv[first + 2]);
         resources.load(std::filesystem::path(std::u8string(directory.begin(), directory.end())), variant);
-        preview = HackerElite::decodeTiff(resources.read(argv[first + 3]), argv[first + 3]);
-        options.apply(*preview);
+        if (previewMode) {
+            preview = HackerElite::decodeTiff(resources.read(argv[first + 3]), argv[first + 3]);
+            options.apply(*preview);
+        } else {
+            const auto points = HackerElite::parseFontNumber(argv[first + 3], 10);
+            previewText = HackerElite::decodeLegacyHex(argv[first + 4]);
+            previewFont.emplace(resources.read("fonts/dungeon.ttf"), points);
+        }
     }
 
     const SdlLifetime sdl;
@@ -67,11 +81,16 @@ int runApp(int argc, char *argv[]) {
     if (!renderer)
         return fail("Create renderer");
     std::optional<HackerElite::ImageTexture> texture;
-    if (preview) {
+    std::optional<HackerElite::TextRenderer> textRenderer;
+    if (preview || previewFont) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set preview canvas");
-        texture.emplace(*renderer, *preview);
-        preview.reset();
+        if (preview) {
+            texture.emplace(*renderer, *preview);
+            preview.reset();
+        } else {
+            textRenderer.emplace(*renderer, *previewFont);
+        }
     }
 
     bool closeRequested = false;
@@ -82,6 +101,8 @@ int runApp(int argc, char *argv[]) {
             return fail("Clear frame");
         if (texture)
             texture->draw(0, 0, blend ? HackerElite::ImageDrawMode::Blend : HackerElite::ImageDrawMode::Opaque);
+        if (textRenderer)
+            textRenderer->drawLegacy(previewText, 20, 40, {255, 255, 255});
         if (!SDL_RenderPresent(renderer.get()))
             return fail("Present frame");
 

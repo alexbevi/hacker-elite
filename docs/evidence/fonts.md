@@ -1,7 +1,8 @@
 # Font loading and metrics
 
 M3c adds a CPU font owner and a standalone font probe. It supplies the glyph
-masks and metric/layout contracts needed by M3d. The GUI does not draw text yet.
+masks and metric/layout contracts needed by M3d. [M3d1](text-rendering.md) now
+draws those masks in the GUI.
 
 ## Native identity and anchors
 
@@ -78,8 +79,8 @@ For a requested baseline `(x,y)`, bitmap X is
 `x + floor(pen + 0.375) + bitmap_left`; bitmap Y is `y + 1 - bitmap_top`.
 This follows the recovered top-left projection and
 [OpenGL bitmap flooring](https://xorg.freedesktop.org/archive/X11R6.8.1/doc/glBitmap.3.html).
-The current probe uses baseline `(0,0)`. M3d still needs pixel/clipping checks
-through the actual UI renderer; full OpenGL state/raster-position emulation is
+The CPU probe uses baseline `(0,0)`; M3d1 adds SDL pixel/clipping checks.
+The selected text renderer retains these baseline-relative positions; full OpenGL state/raster-position emulation is
 not part of this font owner.
 
 Input must be nonempty and at most 64 MiB. Accepted fonts have scalable
@@ -93,8 +94,8 @@ listed buffers/cache, not total FreeType allocations.
 Scalar glyph lookup accepts valid Unicode values. Legacy layout remains a byte
 path, not UTF-8 decoding, shaping, bidi, fallback or wrapping. M4 must build
 catalog layout on an explicit Unicode contract. M3d will select the native font
-profiles and own the font set; there is no reloadable font set or UI font owner
-in this slice. No gameplay rule, pack behavior ID, localized string, script API
+profiles and own the font set. M3d1 borrows individual fonts in its renderer;
+there is no reloadable font set yet. No gameplay rule, pack behavior ID, localized string, script API
 or persisted state is introduced.
 
 ## Checks and boundaries

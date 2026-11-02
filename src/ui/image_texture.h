@@ -3,6 +3,7 @@
 #pragma once
 
 #include "resources/image.h"
+#include "ui/color.h"
 
 #include <SDL3/SDL.h>
 #include <memory>
@@ -19,7 +20,7 @@ public:
     ImageTexture(const ImageTexture &) = delete;
     ImageTexture &operator=(const ImageTexture &) = delete;
 
-    void draw(int x, int y, ImageDrawMode mode) const;
+    void draw(int x, int y, ImageDrawMode mode, Rgb tint = {255, 255, 255}) const;
 
 private:
     SDL_Renderer *_renderer;

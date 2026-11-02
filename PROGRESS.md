@@ -7,8 +7,8 @@ window, handles close/quit events and installs without retail assets. The asset
 probe reads single archives or an explicitly selected retail dataset with loose
 file priority. M3a adds TIFF decoding; M3b1 adds copied SDL textures and an image
 preview in the real window. M3b2 adds alpha overwrite and CPU scaling. M3c adds
-CPU font loading, glyph masks and a font probe. No game flows, UI text drawing,
-catalogs, Lua or pack loader have migrated.
+CPU font loading, glyph masks and a font probe. M3d1 adds SDL text drawing and
+a developer text preview. No game flows, catalogs, Lua or pack loader have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
 scheduled for M4/M5 and persistence for M9.
@@ -18,7 +18,7 @@ scheduled for M4/M5 and persistence for M9.
 | M0 documentation and source baseline | Complete |
 | M1 application shell | Complete locally; cross-platform CI configured |
 | M2 resource loading | Complete locally; platform execution remains pending |
-| M3 images, theme and fonts | In progress: M3a/M3b/M3c complete; drawing/theme/login next |
+| M3 images, theme and fonts | In progress: M3d1 text drawing complete; theme/login next |
 | M4 pack-owned catalogs and Unicode text | Not started |
 | M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
@@ -492,6 +492,58 @@ unexecuted. UI drawing/clipping, text wrapping, font-set reload, shaping/fallbac
 full original rasterization and localized layouts remain separate work. Next is
 **M3d**, starting with text drawing and baseline/clipping checks, then theme/login
 preview at 1024x768. M3 remains in progress until those contracts pass.
+
+## M3d1 SDL text drawing, 2026-11-02
+
+Added TextRenderer with copied glyph textures, RGB tinting and native baseline
+placement. Binary coverage preserves full ink RGB and leaves holes untouched.
+Wide-coordinate culling and SDL clipping handle partial glyphs, moved viewports
+and large offscreen baselines. Drawing preserves caller clip/draw state. The
+application's `--text-preview` consumes developer-supplied legacy bytes at a
+(20,40) baseline on the 1024x768 logical canvas. It adds no game-string table,
+rule, pack provider or scripting API.
+
+Read-only Ghidra checks reverified font rendering and projection. FTGL disables
+blending for bitmap text; the SDL mask path therefore has no opacity parameter.
+[Text evidence](docs/evidence/text-rendering.md) records native anchors, source-
+style clipping differences, ownership and remaining rasterization limits.
+FreeType notices now ship inside the standalone macOS application bundle.
+
+Verification on Intel macOS 26.7.1, AppleClang 21, SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15.0:
+
+- Dev, Release and ASan/UBSan builds passed all ten CTest entries. SDL readback
+  matched exact synthetic RGB for bearings, descenders, kerning, asymmetric
+  holes/bit order, cached color changes, NUL termination, clipping, empty clips,
+  moved viewports, extreme baselines, draw-state preservation and 2x scaling.
+  The final 1024x768 canvas case passed focused text checks too. No compiler or
+  sanitizer diagnostics remained.
+- `python3 tests/text_rendering.py build/dev/text-rendering --native` passed
+  through **Metal**; `build/dev/image-rendering --native` passed the extended
+  image-tint/default-reset checks. The 1024x768 canvas check uses software and
+  verifies the preview text region; it is separate from the window renderer.
+- Two application preview groups passed with generated data: image preparation
+  and text upload/present/close, including invalid input/corrupt-font rejection.
+  Installed previews and four font-probe groups passed from an unrelated working
+  directory after copying the `.app` to a Unicode/spaces path.
+- Copied installed text previews loaded each retail font variant and showed an
+  owned Cocoa window; a PID-specific OS quit request exited 0 for each. Window
+  capture failed with `could not create image from window`, so there is no
+  screenshot/visual-comparison claim. SDL readback supplies pixel evidence.
+- Installed and copied-bundle FreeType notices matched their sources. `otool -L`
+  showed only system libraries/frameworks. Python formatting/lint, documentation
+  links, source/architecture hashes and the complete staged diff/whitespace were
+  checked before commit. Existing CI runs the new CTest and installed preview
+  cases; Linux/Windows jobs remain configured rather than executed.
+
+The ScummVM checkout remained at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`,
+with unchanged Git status and 149 C++ source/test hashes. The original source
+inventory is preserved; no files or Git state were changed there.
+
+M3d and M3 remain in progress. Next: **M3d2 theme and login composition**, including
+font-set startup ownership and the 1024x768 login background/text preview.
+Original font rasterization/OpenGL parity, Unicode catalog layout, gameplay and
+unexecuted platforms remain outside this checkpoint's evidence.
 
 ## Recording subsequent slices
 

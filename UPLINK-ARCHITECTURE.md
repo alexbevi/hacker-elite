@@ -590,6 +590,26 @@ FreeType rasterization. UI drawing/theme composition remains M3d; recovered
 wrapping and localized layout are separate contracts. These font mechanisms
 introduce no game rule, catalog string, script entry or saved state.
 
+### Standalone M3d1 mapping
+
+[TextRenderer](src/ui/text_renderer.cpp) now draws the selected Font's legacy
+layout through retained SDL glyph textures. The rechecked
+`FTGLBitmapFont::Render(char const*)` at `0x0818bb10` disables blending before
+bitmap rendering; binary mask coverage therefore preserves full ink RGB and
+leaves zero bits untouched. Baselines follow the recovered 0.375 projection and
+bitmap bearings. Rendering preserves the caller's clip and draw state and uses
+source-style partial clipping rather than invalid OpenGL raster-position state.
+
+[Text evidence](docs/evidence/text-rendering.md) separates tested glyph geometry,
+software/Metal results and standalone text preview from original FreeType/frame
+parity. Generic RGB tinting was added to ImageTexture for white glyph masks;
+existing image draws default to white tint. Text preview consumes developer-
+supplied bytes, not a hardcoded game-string catalog. Theme/login composition,
+localized layout and pack flows remain their planned slices; no game policy,
+pack behavior, script entry or saved state changed here.
+
+### ScummVM wrapping and text styles
+
 Wrapping measures the 52-character lowercase/uppercase alphabet. The budget is
 `max(1, max(0, width) * 52 / alphabetWidth)` using wide integer arithmetic.
 Explicit newlines survive. Overlong text breaks at the last space in the

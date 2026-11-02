@@ -105,6 +105,12 @@ void run(bool native) {
     pixel(*frame, 0, 0, {49, 24, 100}, 1);
     pixel(*frame, 1, 1, {49, 24, 100}, 1);
     pixel(*frame, 2, 0, {0, 0, 200});
+    clear(*renderer);
+    preparedTexture.draw(0, 0, HackerElite::ImageDrawMode::Opaque, {51, 102, 153});
+    preparedTexture.draw(2, 0, HackerElite::ImageDrawMode::Opaque);
+    frame = readFrame(*renderer);
+    pixel(*frame, 0, 0, {20, 20, 0});
+    pixel(*frame, 2, 0, {100, 50, 0});
     if (native)
         check(SDL_RenderPresent(renderer.get()));
 

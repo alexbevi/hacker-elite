@@ -122,7 +122,9 @@ Cross-platform execution remains an M14 acceptance requirement.
   rules and prove bounds, baseline and kerning with a font probe.
 - **M3d: theme and login preview.** Port theme colours and combine the login
   background/text at 1024x768. Keep game text ownership explicit until M4 catalogs
-  land; do not add a second permanent English-string path.
+  land; do not add a second permanent English-string path. M3d1 covers glyph
+  drawing/baseline/clipping; M3d2 adds theme and login composition with font-set
+  startup ownership. Both are required before M3 is complete.
 
 M3 remains in progress until rendering, theme and font acceptance conditions
 are covered. Decode checks alone do not establish window or text parity.

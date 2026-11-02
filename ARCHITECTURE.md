@@ -1,7 +1,7 @@
 # Standalone architecture
 
 This file records Hacker Elite's design decisions. M1 implements the application
-shell; M2 adds dataset mounts; M3 adds images and CPU font loading/metrics.
+shell; M2 adds dataset mounts; M3 adds images, fonts and SDL text drawing.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -39,7 +39,7 @@ remain to be demonstrated by their named slices.
 
 | Need | Starting point | Acceptance evidence |
 | --- | --- | --- |
-| Fonts | FreeType 2.15.0, implemented CPU loading/metrics in M3c | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. UI composition and clipping follow in M3d. |
+| Fonts | FreeType 2.15.0, implemented CPU loading/metrics in M3c | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. M3d1 adds SDL glyph drawing/clipping; theme/login composition follows. |
 | Shaping and international layout | Evaluate HarfBuzz with FreeType; choose bidi and line-break support when needed | Glyph coverage, combining sequences, direction, measured wrapping and cursor behavior for the languages actually tested. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
 | Catalogs | Compare gettext tooling with a small structured catalog | Translator context, named-argument checks, plurals, missing-key policy and independent deployment. Avoid writing a custom translation language. |
@@ -216,7 +216,7 @@ The probe's `--image` mode reports dimensions and decoded RGBA CRC, through
 single-archive or dataset lookup. Synthetic fixtures require only Python's
 standard library. An optional tifffile/imagecodecs corpus checker stays separate
 from the build/runtime dependencies. M3b adds GPU presentation and CPU image
-preparation below. M3c adds font metrics; theme and UI text composition remain M3d.
+preparation below. M3c adds font metrics, M3d1 draws text, and M3d2 adds theme/login composition.
 
 ## M3b1 image presentation
 
@@ -303,8 +303,38 @@ glyph lookup alone does not implement localized text layout.
 
 The generic font instance does not select Dungeon, a locale or a game screen.
 The developer probe selects the resource and point size explicitly. M3d will
-compose font owners and drawing; M4 owns catalog and locale/fallback decisions.
+compose the font set and login; M4 owns catalog and locale/fallback decisions.
 No gameplay behavior ID, script API, pack provider or persisted state changes.
+
+## M3d1 text drawing
+
+[TextRenderer](src/ui/text_renderer.h) borrows one Font and SDL renderer; both
+outlive its cache. On the SDL main thread it resolves a legacy layout and copies
+white glyph masks into retained ImageTextures, keyed by glyph index. Textures
+use nearest sampling. Binary alpha writes the selected RGB at ink pixels and
+leaves holes untouched; native FTGL disables blending for bitmap fonts, so this
+API accepts RGB without a text-opacity parameter. Destination-alpha parity is
+outside the window RGB contract, as in image presentation.
+
+`ImageTexture::draw` accepts an optional RGB tint and restores white by default
+on every call. This lets glyphs share the existing upload/lifetime implementation
+while queued draws retain independent colors. Text drawing preserves the caller's
+draw color, draw blend mode, viewport, scale and clip. It culls with wide integer
+coordinates against the current logical viewport/clip before passing visible
+glyph positions to SDL; partial glyphs use SDL clipping. Initial invalid OpenGL
+raster positions are not emulated: negative baselines clip like source surfaces.
+
+The application supports an explicit `--text-preview` developer mode on the
+1024x768 letterboxed canvas. It loads an owned font before SDL, draws supplied
+legacy bytes at baseline (20,40), and destroys glyph textures before renderer,
+SDL and font teardown. The normal shell needs no assets. The GUI now links
+FreeType, so its standalone macOS bundle carries FreeType notices too.
+
+[Text evidence](docs/evidence/text-rendering.md) records native anchors and pixel
+checks. Public fixtures exercise asymmetric holes, kerning/baselines, clipping,
+state preservation, scaling and a 1024x768 canvas. This renderer has no gameplay
+rule, string catalog, script API or pack provider. M4 still needs Unicode catalog
+layout; theme selection and login composition remain M3d2.
 
 ## Owners and execution
 
