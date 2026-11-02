@@ -500,8 +500,9 @@ syntax such as `Latn`/`Arab`, and a lowercase language tag such as `en`/`ar`.
 Mixed strong scripts, line separators/tabs and bidi controls require paragraph
 itemization first. Missing required glyphs fail. Default ignorables follow the
 shaper's removal policy. No system-font fallback or host-locale inference occurs.
-Shaping clusters are distinct from grapheme cursor indices. Paragraph ordering,
-wrapping, fallback fonts and positioned UI drawing remain later work.
+Shaping clusters are distinct from grapheme cursor indices. Paragraph ordering
+is available in the mode below; wrapping, fallback fonts and positioned UI
+drawing remain later work.
 
 HarfBuzz 15.0.0 uses its community-maintained CMake integration; upstream's primary
 build system is Meson. The adapter uses pinned FreeType; calls explicitly select
@@ -510,6 +511,35 @@ extra build tools or minimum-version changes are needed.
 The app bundle and shared install licenses include HarfBuzz and its shaping-data
 notices. [Run-shaping evidence](docs/evidence/run-shaping.md) records scope and
 validation; [the original fixture](tests/fixtures/README.md) explains regeneration.
+
+## Shape an unwrapped paragraph
+
+Use the same probe with explicit engine ICU data to resolve direction/scripts:
+
+```sh
+out/dev/bin/hacker-elite-shape-probe --paragraph out/dev/share/hacker-elite/icu/icudt79l.dat tests/fixtures/shaping.ttf 12 auto-ltr en text.txt
+```
+
+`BASE` accepts `ltr`, `rtl`, `auto-ltr` or `auto-rtl`. Auto uses the first strong
+character outside isolates and the stated fallback when none exists. `LANGUAGE`
+remains explicit. JSON reports the resolved `base_level` and `runs` in left-to-right
+visual order, including original half-open UTF-8 byte ranges, scripts, embedding
+levels and the same glyph metrics as single-run mode. For `AبببΑ`, the scripts
+are Latn/Arab/Grek; Arabic glyph clusters are bytes 5/3/1. The original fixture
+checks mechanisms with rectangles; it is not a readable multilingual typeface.
+
+This mode accepts one block without tabs or line/paragraph separators, at most
+1 MiB. Bidi controls participate in analysis and produce no visible glyphs.
+HarfBuzz sees full surrounding context for each range, preserving cross-run
+joining. Individual shaped ranges are limited to 65,536 bytes and the complete
+result to 262,144 glyphs; long runs still need later line layout. Missing required
+glyphs fail without output. Windows uses the `.exe` probe and installed data paths
+under `out/windows`. See [paragraph evidence](docs/evidence/paragraph-runs.md) for
+script-selection rules and exact verification scope.
+
+These results describe an unwrapped paragraph. Measured wrapping must reset bidi
+whitespace/order per line and reshape line ranges. Font fallback, positioned UI
+drawing, pseudo-locales, visual caret placement and IME remain later work.
 
 ## Working documents
 

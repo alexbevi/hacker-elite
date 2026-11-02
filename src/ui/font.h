@@ -55,6 +55,16 @@ struct ShapedRun {
     std::int64_t advanceX = 0, advanceY = 0; // 26.6 pixel units.
 };
 
+class ShapingText {
+public:
+    // Validate context once, then reuse it across runs. Views require this owner.
+    explicit ShapingText(std::string text);
+    std::string_view text() const { return _text; }
+
+private:
+    std::string _text;
+};
+
 class Font {
 public:
     Font(std::vector<std::uint8_t> bytes, unsigned points, unsigned dpi = 96);
@@ -69,11 +79,17 @@ public:
     // One horizontal run with a uniform script/direction; paragraph itemization is separate.
     // Strict UTF-8, complete font coverage and explicit properties are required.
     ShapedRun shapeRun(std::string_view text, const RunProperties &properties) const;
+    // Scalar-aligned byte range in validated context, after paragraph resolution.
+    // Clusters remain offsets in the full text. Bidi controls are not drawn.
+    ShapedRun shapeRange(const ShapingText &context, std::size_t first, std::size_t last,
+                         const RunProperties &properties) const;
     float kerning(char32_t left, char32_t right) const;
     // Recovered unsigned-byte/NUL contract; this deliberately does not decode UTF-8.
     LegacyTextLayout layoutLegacy(std::string_view bytes) const;
 
 private:
+    ShapedRun shapeRangeImpl(const ShapingText &context, std::size_t first, std::size_t last,
+                            const RunProperties &properties, bool resolved) const;
     struct Impl;
     std::unique_ptr<Impl> _impl;
 };

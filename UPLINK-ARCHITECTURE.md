@@ -814,6 +814,17 @@ Native byte layout/drawing remains active and unchanged. Paragraph itemization,
 wrapping, font selection and UI integration still require later M4 slices; no
 native text/rule or original-font/OpenGL parity was recovered in this slice.
 
+### Standalone M4c3b2 paragraph boundary
+
+[TextParagraph](src/ui/text_paragraph.cpp) now resolves ICU bidi/script runs and
+shapes them through Font with complete UTF-8 context. Run ranges and glyph cluster
+values remain byte offsets in the original paragraph. [Paragraph evidence](docs/evidence/paragraph-runs.md)
+records Unicode ordering vectors, explicit base-direction policy, script rules
+and original cross-run joining/mirroring checks. This is a new localization
+mechanism; no native display string, game rule or input behavior was recovered.
+Legacy preview drawing remains active. Wrapping, line bidi/reshaping, fallback
+fonts and UI integration remain later M4 slices.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

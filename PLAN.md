@@ -153,8 +153,9 @@ PROGRESS.md. No interactive flow or Lua provider has migrated yet.
   add measured layout, line breaking, shaping/direction and glyph-coverage policy;
   pseudo-locale and real preview checks remain required before M4 is complete.
   M4c3b1 adds explicit uniform-run shaping/measurement and glyph coverage errors.
-  M4c3b2 must resolve paragraph direction/scripts and preserve shaping context;
-  wrapping, fallback-font selection and positioned drawing remain later steps.
+  M4c3b2 resolves paragraph direction/scripts and preserves shaping context.
+  M4c3b3 must add measured wrapping, line-specific bidi and reshaping; fallback-font
+  selection, positioned drawing and pseudo-locale checks still follow.
 - **M4d: base login strings and catalog preview.** Recheck native use sites,
   extract the login/help inventory into qualified base-pack IDs and replace
   M3's temporary developer text input. Check default English separately from

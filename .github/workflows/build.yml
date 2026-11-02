@@ -108,4 +108,6 @@ jobs:
           shape_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / shape_name
           shaping = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "shape_probe.py"
           subprocess.run([sys.executable, str(shaping), str(shape_probe)], check=True, timeout=30)
+          paragraphs = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "paragraph_probe.py"
+          subprocess.run([sys.executable, str(paragraphs), str(shape_probe), str(icu_data)], check=True, timeout=30)
           PY

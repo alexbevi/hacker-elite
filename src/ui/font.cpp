@@ -136,6 +136,39 @@ const Glyph &Font::glyphByIndex(std::uint32_t index) const {
 ShapedRun Font::shapeRun(std::string_view text, const RunProperties &properties) const {
     if (text.size() > 65536 || text.find('\0') != text.npos)
         throw std::invalid_argument("Shaped run requires at most 65536 UTF-8 bytes without NUL");
+    return shapeRangeImpl(ShapingText(std::string(text)), 0, text.size(), properties, false);
+}
+
+ShapingText::ShapingText(std::string text) : _text(std::move(text)) {
+    if (_text.size() > 1024 * 1024 || _text.find('\0') != _text.npos)
+        throw std::invalid_argument("Shaping context requires at most 1 MiB UTF-8 without NUL");
+    std::unique_ptr<hb_buffer_t, decltype(&hb_buffer_destroy)> buffer(hb_buffer_create(), hb_buffer_destroy);
+    hb_buffer_set_replacement_codepoint(buffer.get(), HB_CODEPOINT_INVALID);
+    hb_buffer_add_utf8(buffer.get(), _text.data(), static_cast<int>(_text.size()), 0, static_cast<int>(_text.size()));
+    if (!hb_buffer_allocation_successful(buffer.get()))
+        throw std::runtime_error("Allocate shaping context");
+    unsigned count = 0;
+    const auto input = hb_buffer_get_glyph_infos(buffer.get(), &count);
+    for (unsigned i = 0; i < count; ++i)
+        if (input[i].codepoint == HB_CODEPOINT_INVALID)
+            throw std::invalid_argument("Shaped run contains invalid UTF-8");
+}
+
+ShapedRun Font::shapeRange(const ShapingText &context, std::size_t first, std::size_t last,
+                          const RunProperties &properties) const {
+    return shapeRangeImpl(context, first, last, properties, true);
+}
+
+ShapedRun Font::shapeRangeImpl(const ShapingText &context, std::size_t first, std::size_t last,
+                              const RunProperties &properties, bool resolved) const {
+    const auto text = context.text();
+    const auto boundary = [&](std::size_t offset) {
+        return offset == text.size() || (static_cast<unsigned char>(text[offset]) & 0xc0) != 0x80;
+    };
+    if (first > last || last > text.size() || !boundary(first) || !boundary(last))
+        throw std::invalid_argument("Shaping range requires scalar-aligned UTF-8 byte boundaries");
+    if (last - first > 65536)
+        throw std::invalid_argument("Shaping range exceeds 65536 UTF-8 bytes; split during layout");
     if (properties.direction != TextDirection::LeftToRight && properties.direction != TextDirection::RightToLeft)
         throw std::invalid_argument("Shaped run requires a horizontal direction");
     if (properties.script.size() != 4 || properties.script[0] < 'A' || properties.script[0] > 'Z'
@@ -156,7 +189,8 @@ ShapedRun Font::shapeRun(std::string_view text, const RunProperties &properties)
     const auto script = hb_script_from_string(properties.script.data(), 4);
     std::unique_ptr<hb_buffer_t, decltype(&hb_buffer_destroy)> buffer(hb_buffer_create(), hb_buffer_destroy);
     hb_buffer_set_replacement_codepoint(buffer.get(), HB_CODEPOINT_INVALID);
-    hb_buffer_add_utf8(buffer.get(), text.data(), static_cast<int>(text.size()), 0, static_cast<int>(text.size()));
+    hb_buffer_add_utf8(buffer.get(), text.data(), static_cast<int>(text.size()), static_cast<unsigned>(first),
+                       static_cast<int>(last - first));
     if (!hb_buffer_allocation_successful(buffer.get()))
         throw std::runtime_error("Allocate shaping input");
     unsigned count = 0;
@@ -165,15 +199,15 @@ ShapedRun Font::shapeRun(std::string_view text, const RunProperties &properties)
         if (input[i].codepoint == HB_CODEPOINT_INVALID)
             throw std::invalid_argument("Shaped run contains invalid UTF-8");
         const auto actual = hb_unicode_script(hb_unicode_funcs_get_default(), input[i].codepoint);
-        if (actual != HB_SCRIPT_COMMON && actual != HB_SCRIPT_INHERITED && actual != HB_SCRIPT_UNKNOWN && actual != script)
+        if (!resolved && actual != HB_SCRIPT_COMMON && actual != HB_SCRIPT_INHERITED && actual != HB_SCRIPT_UNKNOWN && actual != script)
             throw std::invalid_argument("Shaped run contains another script; itemize the paragraph first");
         if (input[i].codepoint == '\r' || input[i].codepoint == '\n' || input[i].codepoint == '\t'
             || input[i].codepoint == 0xb || input[i].codepoint == 0xc || input[i].codepoint == 0x85
             || input[i].codepoint == 0x2028 || input[i].codepoint == 0x2029)
             throw std::invalid_argument("Shaped run contains a line separator or tab; layout must split it first");
-        if (input[i].codepoint == 0x61c || input[i].codepoint == 0x200e || input[i].codepoint == 0x200f
+        if (!resolved && (input[i].codepoint == 0x61c || input[i].codepoint == 0x200e || input[i].codepoint == 0x200f
             || (input[i].codepoint >= 0x202a && input[i].codepoint <= 0x202e)
-            || (input[i].codepoint >= 0x2066 && input[i].codepoint <= 0x2069))
+            || (input[i].codepoint >= 0x2066 && input[i].codepoint <= 0x2069)))
             throw std::invalid_argument("Shaped run contains bidi controls; resolve the paragraph first");
     }
     if (!_impl->shaper) {

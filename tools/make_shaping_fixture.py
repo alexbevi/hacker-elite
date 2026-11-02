@@ -23,6 +23,8 @@ def make_font(path):
         "beh.init",
         "beh.medi",
         "beh.fina",
+        "parenleft",
+        "parenright",
     ]
     font = FontBuilder(1024, isTTF=True)
     font.setupGlyphOrder(names)
@@ -48,6 +50,8 @@ def make_font(path):
     font.setupCharacterMap(
         {
             32: "space",
+            40: "parenleft",
+            41: "parenright",
             65: "A",
             86: "V",
             102: "f",

@@ -60,7 +60,8 @@ target_link_libraries(hacker-elite-probe PRIVATE hacker-elite-resources miniz)
 add_executable(hacker-elite-font-probe tools/font_probe.cpp)
 target_link_libraries(hacker-elite-font-probe PRIVATE hacker-elite-fonts hacker-elite-resources miniz)
 add_executable(hacker-elite-shape-probe tools/shape_probe.cpp)
-target_link_libraries(hacker-elite-shape-probe PRIVATE hacker-elite-fonts hacker-elite-resources miniz nlohmann_json::nlohmann_json)
+target_link_libraries(hacker-elite-shape-probe PRIVATE hacker-elite-layout hacker-elite-fonts
+    hacker-elite-i18n hacker-elite-resources miniz nlohmann_json::nlohmann_json)
 add_library(hacker-elite-content STATIC src/content/catalog_pack.cpp src/content/catalog_set.cpp
     src/content/json_detail.cpp)
 target_include_directories(hacker-elite-content PUBLIC src)
@@ -72,6 +73,10 @@ add_library(hacker-elite-i18n STATIC src/i18n/icu_data.cpp src/i18n/message.cpp
 target_include_directories(hacker-elite-i18n PUBLIC src)
 target_compile_definitions(hacker-elite-i18n PRIVATE U_HIDE_DRAFT_API)
 target_link_libraries(hacker-elite-i18n PRIVATE he-icu-i18n hacker-elite-resources miniz)
+add_library(hacker-elite-layout STATIC src/ui/text_paragraph.cpp)
+target_include_directories(hacker-elite-layout PUBLIC src)
+target_compile_definitions(hacker-elite-layout PRIVATE U_HIDE_DRAFT_API)
+target_link_libraries(hacker-elite-layout PRIVATE hacker-elite-fonts hacker-elite-i18n he-icu-common)
 add_executable(hacker-elite-message-probe tools/message_probe.cpp)
 target_link_libraries(hacker-elite-message-probe PRIVATE hacker-elite-i18n hacker-elite-resources)
 add_executable(hacker-elite-text-probe tools/text_probe.cpp)
@@ -79,7 +84,7 @@ target_link_libraries(hacker-elite-text-probe PRIVATE hacker-elite-i18n hacker-e
 
 set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-elite-probe
     hacker-elite-fonts hacker-elite-font-probe hacker-elite-content hacker-elite-catalog-probe
-    hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe)
+    hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout)
 if(BUILD_TESTING)
     add_executable(resources-lifecycle tests/resources_lifecycle.cpp)
     target_link_libraries(resources-lifecycle PRIVATE hacker-elite-resources)
@@ -120,6 +125,10 @@ if(BUILD_TESTING)
     add_executable(shaping-contract tests/shaping.cpp)
     target_link_libraries(shaping-contract PRIVATE hacker-elite-fonts hacker-elite-resources)
     list(APPEND project_targets shaping-contract)
+    add_executable(paragraph-contract tests/paragraph.cpp)
+    target_link_libraries(paragraph-contract PRIVATE hacker-elite-layout hacker-elite-fonts
+        hacker-elite-i18n hacker-elite-resources)
+    list(APPEND project_targets paragraph-contract)
 endif()
 
 foreach(target IN LISTS project_targets)
@@ -270,4 +279,11 @@ if(BUILD_TESTING)
     add_test(NAME shape-probe COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/shape_probe.py"
         "$<TARGET_FILE:hacker-elite-shape-probe>")
     set_tests_properties(shape-probe PROPERTIES TIMEOUT 30)
+    add_test(NAME paragraph-contract COMMAND paragraph-contract "${icu_data_file}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/shaping.ttf"
+        "${icu_source_SOURCE_DIR}/source/test/testdata/BidiCharacterTest.txt")
+    set_tests_properties(paragraph-contract PROPERTIES TIMEOUT 120)
+    add_test(NAME paragraph-probe COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/paragraph_probe.py"
+        "$<TARGET_FILE:hacker-elite-shape-probe>" "${icu_data_file}")
+    set_tests_properties(paragraph-probe PROPERTIES TIMEOUT 30)
 endif()

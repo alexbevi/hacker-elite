@@ -1,8 +1,8 @@
 # Original shaping font
 
-`shaping.ttf` is a 2,092-byte original synthetic TrueType/OpenType font under
+`shaping.ttf` is a 2,160-byte original synthetic TrueType/OpenType font under
 GPL-3.0-or-later, like [its generator](../../tools/make_shaping_fixture.py) and
-the project [license](../../COPYING). It contains twelve rectangle/empty glyphs;
+the project [license](../../COPYING). It contains fourteen rectangle/empty glyphs;
 it is not a game font, copied retail asset or readable Arabic typeface.
 
 Regenerate from the repository root with the optional development tool:
@@ -13,7 +13,7 @@ uv run --no-project --with fonttools==4.68.0 python tools/make_shaping_fixture.p
 
 Normal builds/tests use the checked-in file and need no fontTools installation.
 The generator fixes timestamps; regeneration with this version was byte-identical.
-SHA-256: `24988c350633abbeb2aea646fafa33bfaecb501e2f592f6cd78babcccde4941c`.
+SHA-256: `181ad4acd4f6de670a5407d7f5b3484dd6363ebf2d1ddbd6b4b263062b5bad81`.
 
 At 12pt/96 DPI, 1,024 design units correspond to 1,024 units of 1/64 pixel:
 
@@ -26,5 +26,6 @@ At 12pt/96 DPI, 1,024 design units correspond to 1,024 units of 1/64 pixel:
 | `init`/`medi`/`fina` | Three Arabic beh characters use glyphs 9/10/11 in logical order; RTL output reverses them to 11/10/9 with byte clusters 4/2/0. |
 
 Greek/cyrillic A aliases exercise script metadata. Space has advance but no ink.
+M4c3b2 adds parentheses at glyph IDs 12/13 to check RTL glyph mirroring.
 Rectangles make indexed monochrome masks independently checkable. The test suite
 checks shaping and ownership, not visual typography or whole-language coverage.

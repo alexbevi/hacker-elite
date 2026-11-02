@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/font.h"
+#include "ui/text_paragraph.h"
 #include "resources/detail.h"
 #include "app/font_options.h"
 
@@ -10,17 +11,56 @@
 #include <iostream>
 #include <stdexcept>
 
+namespace {
+
+nlohmann::json glyphs(const HackerElite::Font &font, const HackerElite::ShapedRun &shaped) {
+    auto result = nlohmann::json::array();
+    for (const auto &position : shaped.glyphs) {
+        const auto &glyph = font.glyphByIndex(position.index);
+        result.push_back({{"index", position.index}, {"cluster", position.cluster},
+            {"advance", {position.xAdvance, position.yAdvance}}, {"offset", {position.xOffset, position.yOffset}},
+            {"unsafe_to_break", position.unsafeToBreak},
+            {"bitmap", {glyph.left, glyph.top, glyph.width, glyph.height}},
+            {"mask_crc32", mz_crc32(MZ_CRC32_INIT, glyph.mask.data(), glyph.mask.size())}});
+    }
+    return result;
+}
+
+} // namespace
+
 #ifdef _WIN32
 int wmain(int argc, wchar_t *argv[]) {
 #else
 int main(int argc, char *argv[]) {
 #endif
     try {
+        const auto argument = [&](int i) { return HackerElite::Detail::pathString(std::filesystem::path(argv[i])); };
+        if (argc == 8 && argument(1) == "--paragraph") {
+            const auto base = argument(5);
+            HackerElite::ParagraphDirection direction;
+            if (base == "ltr") direction = HackerElite::ParagraphDirection::LeftToRight;
+            else if (base == "rtl") direction = HackerElite::ParagraphDirection::RightToLeft;
+            else if (base == "auto-ltr") direction = HackerElite::ParagraphDirection::AutoLeftToRight;
+            else if (base == "auto-rtl") direction = HackerElite::ParagraphDirection::AutoRightToLeft;
+            else throw std::runtime_error("Base direction must be ltr, rtl, auto-ltr or auto-rtl");
+            const HackerElite::IcuData data{std::filesystem::path(argv[2])};
+            HackerElite::Font font(HackerElite::Detail::readFile(std::filesystem::path(argv[3]), HackerElite::Detail::maxResourceBytes),
+                                  HackerElite::parseFontNumber(argument(4), 10));
+            const auto bytes = HackerElite::Detail::readFile(std::filesystem::path(argv[7]), 1024 * 1024);
+            const HackerElite::TextParagraph paragraph(data, {bytes.begin(), bytes.end()}, direction);
+            auto runs = nlohmann::json::array();
+            for (const auto &run : paragraph.shape(font, argument(6)))
+                runs.push_back({{"bytes", {run.source.first, run.source.last}}, {"level", run.source.level},
+                    {"script", run.source.script}, {"advance", {run.shaped.advanceX, run.shaped.advanceY}},
+                    {"glyphs", glyphs(font, run.shaped)}});
+            std::cout << nlohmann::json{{"base_level", paragraph.baseLevel()}, {"runs", std::move(runs)}}.dump(2) << '\n';
+            return 0;
+        }
         if (argc != 7) {
-            std::cerr << "Usage: hacker-elite-shape-probe FONT_FILE POINTS ltr|rtl SCRIPT LANGUAGE UTF8_FILE\n";
+            std::cerr << "Usage: hacker-elite-shape-probe FONT_FILE POINTS ltr|rtl SCRIPT LANGUAGE UTF8_FILE\n"
+                         "       hacker-elite-shape-probe --paragraph ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE UTF8_FILE\n";
             return 2;
         }
-        const auto argument = [&](int i) { return HackerElite::Detail::pathString(std::filesystem::path(argv[i])); };
         const auto direction = argument(3);
         if (direction != "ltr" && direction != "rtl")
             throw std::runtime_error("Direction must be ltr or rtl");
@@ -32,19 +72,10 @@ int main(int argc, char *argv[]) {
         const auto bytes = HackerElite::Detail::readFile(std::filesystem::path(argv[6]), 65536);
         const std::string text(bytes.begin(), bytes.end());
         const auto shaped = font.shapeRun(text, properties);
-        auto glyphs = nlohmann::json::array();
-        for (const auto &position : shaped.glyphs) {
-            const auto &glyph = font.glyphByIndex(position.index);
-            glyphs.push_back({{"index", position.index}, {"cluster", position.cluster},
-                {"advance", {position.xAdvance, position.yAdvance}}, {"offset", {position.xOffset, position.yOffset}},
-                {"unsafe_to_break", position.unsafeToBreak},
-                {"bitmap", {glyph.left, glyph.top, glyph.width, glyph.height}},
-                {"mask_crc32", mz_crc32(MZ_CRC32_INIT, glyph.mask.data(), glyph.mask.size())}});
-        }
         const auto &metrics = font.metrics();
         nlohmann::json output{{"direction", direction}, {"script", properties.script}, {"language", properties.language},
             {"ppem", {metrics.xPpem, metrics.yPpem}}, {"advance", {shaped.advanceX, shaped.advanceY}},
-            {"glyphs", std::move(glyphs)}};
+            {"glyphs", glyphs(font, shaped)}};
         std::cout << output.dump(2) << '\n';
         return 0;
     } catch (const std::exception &error) {

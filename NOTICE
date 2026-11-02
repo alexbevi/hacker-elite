@@ -50,8 +50,9 @@ License V3 and Microsoft Universal Shaping Engine data notices. Platform shaping
 backends and optional rendering libraries are disabled. The original synthetic
 shaping test font is GPL-3.0-or-later and is not installed as a game font.
 
-The message formatter and Unicode text buffer use ICU4C 79.1 and its locale data,
-from the source archive pinned in cmake/ICU.cmake. Copyright © 1991-2026 Unicode, Inc.
+The message formatter, Unicode text buffer and paragraph analyzer use ICU4C 79.1
+and its locale data, from the source archive pinned in cmake/ICU.cmake.
+Copyright © 1991-2026 Unicode, Inc.
 Installation preserves the full Unicode License V3 and upstream third-party
 notices as share/licenses/hacker-elite/ICU-LICENSE.txt. The engine's CMake adapter
 builds unchanged upstream common/i18n sources; the application does not link ICU

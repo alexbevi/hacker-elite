@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+
+#include "i18n/icu_data.h"
+#include "ui/font.h"
+
+namespace HackerElite {
+
+enum class ParagraphDirection { LeftToRight, RightToLeft, AutoLeftToRight, AutoRightToLeft };
+
+struct ParagraphRun {
+    std::size_t first, last; // Half-open UTF-8 byte range in the original text.
+    std::uint8_t level;
+    std::string script;
+};
+
+struct ShapedParagraphRun {
+    ParagraphRun source;
+    ShapedRun shaped;
+};
+
+class TextParagraph {
+public:
+    TextParagraph(const IcuData &data, std::string text, ParagraphDirection direction);
+    std::string_view text() const { return _text.text(); }
+    std::uint8_t baseLevel() const { return _baseLevel; }
+    const std::vector<ParagraphRun> &runs() const { return _runs; }
+    // Indices into logical runs, ordered left to right for this unwrapped paragraph.
+    const std::vector<std::size_t> &visualOrder() const { return _visualOrder; }
+    std::vector<ShapedParagraphRun> shape(const Font &font, std::string_view language) const;
+
+private:
+    IcuData _data;
+    ShapingText _text;
+    std::uint8_t _baseLevel = 0;
+    std::vector<ParagraphRun> _runs;
+    std::vector<std::size_t> _visualOrder;
+};
+
+} // namespace HackerElite

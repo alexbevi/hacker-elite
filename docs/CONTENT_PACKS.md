@@ -499,8 +499,8 @@ must never become a resource path, protocol value, behavior/save key or identity
 The C++ Font owner can now shape one uniform script/direction run with explicit
 language. This adds no pack schema, Lua operation or font-selection manifest.
 The caller must resolve the entry's locale before choosing run language; it
-must not substitute the host locale. Paragraph bidi/script itemization is not
-implemented by this API, and surrounding shaping context remains later work.
+must not substitute the host locale. Paragraph bidi/script itemization and
+surrounding shaping context are supplied by M4c3b2 below.
 
 A shaped result owns glyph IDs, UTF-8 byte clusters, advances/offsets in 1/64
 pixel units and break-safety flags. These are **shaping clusters**, not grapheme
@@ -511,13 +511,35 @@ TextBuffer's boundaries and coordinate with later layout/reshaping.
 The initial coverage policy rejects missing required glyphs. Default-ignorable
 characters follow HarfBuzz removal rules; unsupported presentation selectors do
 not establish color/emoji support. There is no platform-font discovery, automatic
-fallback or UI claim for a whole language. M4c3b2 must establish paragraph runs
-and shaping context; font selection, wrapping, drawing and pseudo-locale checks
-still follow. Existing preview text remains on the native legacy-byte path.
+fallback or UI claim for a whole language. Font selection, wrapping, drawing and
+pseudo-locale checks still follow. Existing preview text remains on the native
+legacy-byte path.
 
 [Run-shaping evidence](evidence/run-shaping.md) records the pinned library, original
 Latin/Greek/Arabic fixture, explicit properties and remaining support limits.
 No recovered game strings, rule providers or gameplay-save identities changed.
+
+## M4c3b2 paragraph boundary
+
+TextParagraph now resolves one unwrapped UTF-8 block into logical script/level
+runs and a separate visual run order. The caller selects forced LTR/RTL or
+first-strong with a stated LTR/RTL fallback. It never guesses from the host locale.
+ICU handles bidi controls, isolates and embeddings before shaping; separators
+and tabs still require block/line layout. Script_Extensions and base-owned
+combining sequences determine script spans; paired brackets retain enclosing
+script context. [Paragraph evidence](evidence/paragraph-runs.md) specifies the
+deterministic common/ambiguous-script rules and limits.
+
+The selected catalog entry's language and an explicit Font feed shaping. Full
+paragraph context reaches HarfBuzz for each byte range; clusters stay relative
+to the original UTF-8 text. Missing required glyphs fail the candidate, without
+silently retrying the owner default or using system fonts. Default/custom packs
+will share this mechanism when preview integration lands. No pack field, font
+manifest, Lua operation or saved gameplay identity was added.
+
+These are unwrapped paragraph results, not UI lines or caret stops. M4c3b3 must
+resolve line-specific bidi/whitespace and reshape after wrapping. Font fallback,
+positioned drawing and pseudo-locale checks remain pending.
 
 ## Selection and replacement
 
@@ -671,7 +693,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | Stage | Work and acceptance |
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
-| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. M4c1/M4c2 add typed formatting and translation signature checks; M4c3a adds grapheme editing/reveal and M4c3b1 measures uniform shaping runs. Paragraph/UI layout and native-string extraction/integration remain pending. |
+| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. M4c1/M4c2 add typed formatting and translation signature checks; M4c3a adds grapheme editing/reveal, M4c3b1 measures uniform runs and M4c3b2 itemizes/shapes paragraphs. Wrapping/UI layout and native-string extraction/integration remain pending. |
 | M5 | Freeze the first versioned manifest/API contract, implement behavior registration/resolution and bounded execution, and document fingerprints. Run default login help, replace it with a small custom Lua/string pack, and check conflicts, missing dependencies, cancellation and failures. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |
