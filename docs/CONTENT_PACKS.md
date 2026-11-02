@@ -104,6 +104,13 @@ M2 implements retail dataset mounts and loose-file overrides through the C++
 `Resources` owner. That API does not discover packs or select behavior/catalog
 providers; the pack runtime is still pending.
 
+M3d2's static login preview accepts a temporary developer file containing nine
+legacy-byte display lines. That file is not a pack or catalog format. M4 must
+replace it with qualified catalog lookup rather than keep a parallel fallback.
+The retail panel/proceed images also contain English raster labels; translating
+catalogs does not alter those images. Record them in the text inventory and
+resolve asset localization through a separate declared replacement contract.
+
 ## Host API and mission lifecycle
 
 C++ owns session state, validation, persistence, devices and resources. Scripts

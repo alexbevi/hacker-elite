@@ -2,13 +2,14 @@
 
 ## Current checkpoint
 
-M0, M1 and M2 are complete locally. The standalone C++20/SDL3 shell opens a
+M0 through M3 are complete locally. The standalone C++20/SDL3 shell opens a
 window, handles close/quit events and installs without retail assets. The asset
 probe reads single archives or an explicitly selected retail dataset with loose
 file priority. M3a adds TIFF decoding; M3b1 adds copied SDL textures and an image
 preview in the real window. M3b2 adds alpha overwrite and CPU scaling. M3c adds
 CPU font loading, glyph masks and a font probe. M3d1 adds SDL text drawing and
-a developer text preview. No game flows, catalogs, Lua or pack loader have migrated.
+a developer text preview. M3d2 adds theme loading, a startup font set and a static
+login preview with supplied text. No game flows, catalogs, Lua or pack loader have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
 scheduled for M4/M5 and persistence for M9.
@@ -18,7 +19,7 @@ scheduled for M4/M5 and persistence for M9.
 | M0 documentation and source baseline | Complete |
 | M1 application shell | Complete locally; cross-platform CI configured |
 | M2 resource loading | Complete locally; platform execution remains pending |
-| M3 images, theme and fonts | In progress: M3d1 text drawing complete; theme/login next |
+| M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
 | M4 pack-owned catalogs and Unicode text | Not started |
 | M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
@@ -544,6 +545,57 @@ M3d and M3 remain in progress. Next: **M3d2 theme and login composition**, inclu
 font-set startup ownership and the 1024x768 login background/text preview.
 Original font rasterization/OpenGL parity, Unicode catalog layout, gameplay and
 unexecuted platforms remain outside this checkpoint's evidence.
+
+## M3d2 theme and static login preview, 2026-11-02
+
+Added transactional theme loading, the immutable 7/8/12-point font set and static
+login composition at 1024x768. `--login-preview` loads the theme/fonts and seven
+normal images, then draws supplied captions, empty fields and fully revealed
+help. It has no profile access, input actions, transitions, animation or audio.
+The temporary nine-line developer text file has no English fallback in C++;
+M4 must replace it with pack-owned catalog lookup and locale layout.
+
+Read-only Ghidra checks reverified native metadata/color merge and missing-black
+lookup, font initialization, logo/sidebar/panel/field/help/title/version geometry
+and drawing. Relevant source files still match the initial inventory at current
+HEAD `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`. [Login evidence](docs/evidence/login-preview.md)
+records anchors, ownership, deliberate parser/preview differences and the
+English raster text retained in retail panel/proceed artwork.
+
+Checks on Intel macOS 26.7.1, AppleClang 21, SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15.0:
+
+- Dev, Release and ASan/UBSan builds passed all twelve CTest entries. The theme
+  test checks merge/rollback, headers/line endings, case, finite values, number
+  locale, clamping and rounding. No compiler or sanitizer diagnostics remained.
+- `python3 tests/login_rendering.py build/dev/login-rendering --native` passed
+  exact full-frame 1024x768 RGB through **Metal**, using a target texture before
+  window presentation. The default test uses software. Both cover anchors,
+  image clips, title/small fonts, field borders, help clipping and ownership
+  after resource/CPU image teardown. These are synthetic geometry checks.
+- Three application preview groups passed, including login upload/present/close
+  and malformed text/theme/font/image rejection. They also passed using the
+  installed app copied to a Unicode/spaces path, outside the checkout. Four
+  installed font-probe groups passed; bundle notices matched their sources and
+  `otool -L` showed only system libraries/frameworks.
+- Copied installed previews loaded both retail datasets, opened PID-owned Cocoa
+  windows and exited 0 after PID-specific OS quit requests. Separate 1024x768
+  software captures with the recovered Linux-reference captions were visually
+  inspected for both datasets. They do not establish original-frame parity or
+  macOS executable behavior. Captures and retail inputs remain outside Git.
+- Python formatting/lint, documentation links, source/architecture hashes and
+  the full staged diff/whitespace were checked before commit. CI automatically
+  includes the new tests and installed preview group; its Linux/Windows jobs
+  remain configured rather than executed.
+
+The source checkout's HEAD/status and all 149 C++ source/test hashes remained
+unchanged. No files or Git state were changed there.
+
+M3 is complete locally for its static rendering acceptance boundary. Original
+font/OpenGL frame parity, Unicode layout and unexecuted platforms remain limits
+for later stages/M14. Next: **M4**, beginning with manifest/catalog validation and
+a catalog probe, then replacing preview text with the base pack's strings and
+checking Unicode/pseudo-locale layout before M5's Lua flow.
 
 ## Recording subsequent slices
 

@@ -6,7 +6,8 @@ scripts, with display text in separately localizable string tables.
 
 The first standalone shell opens a resizable window and exits on window-close
 or application-quit events. It needs no retail assets. A separate asset probe
-reads individual archives or a selected retail dataset. Game systems, Lua and
+reads individual archives or a selected retail dataset. Developer previews draw
+images, text or a static login screen with supplied text. Game systems, Lua and
 content packs remain planned. The migration starts from the ScummVM Uplink
 implementation, including its pending work. Original game data is not included.
 
@@ -19,7 +20,7 @@ Visual Studio generator and does not need Ninja. CI pins CMake 3.28.4 and Ninja
 1.13.2. These are project requirements; the compiler/OS coverage actually checked
 is recorded in [PROGRESS.md](PROGRESS.md). Tests also require Python 3.10+
 with its standard `zipfile`/`zlib` modules; use `-DBUILD_TESTING=OFF` for a build
-without tests. Python is not needed to run either executable.
+without tests. Python is not needed to run the installed executables.
 
 - On macOS, install Xcode or its Command Line Tools. The deployment target is
   macOS 13.0; the default build uses the host CPU architecture.
@@ -301,8 +302,9 @@ out/dev/hacker-elite.app/Contents/MacOS/hacker-elite --text-preview macos /path/
 Use the usual application path on Linux/Windows and select the resource variant
 explicitly. Prefix `--smoke-test` for upload/present/close. The command draws the
 supplied legacy bytes in white at baseline (20,40) on the 1024x768 logical canvas.
-It is a developer preview; theme, login composition and catalog text remain later
-slices. Image-only `--blend`, `--scale` and `--alpha` flags do not apply here.
+It is a developer preview. The static login preview below adds theme colors and
+composition; catalog text remains M4. Image-only `--blend`, `--scale` and `--alpha`
+flags do not apply here.
 
 CTest checks full-frame RGB against generated glyph geometry, including holes,
 clipping, caller state, color changes and 2x renderer scaling. It also checks the
@@ -317,6 +319,37 @@ The command reports the selected window renderer. Its additional 1024x768 canvas
 check uses software rendering. [Text evidence](docs/evidence/text-rendering.md)
 records limits, including unverified original rasterization and platform runs.
 The macOS application now ships the FreeType notices within its standalone bundle.
+
+## Preview the static login screen
+
+```sh
+out/dev/hacker-elite.app/Contents/MacOS/hacker-elite --login-preview macos /path/to/Uplink/Resources /path/to/login-text.txt
+```
+
+Select `windows-linux` for that dataset. Use the usual application path on
+Linux/Windows; prefix `--smoke-test` to present and close. The preview loads the
+retail theme, Dungeon font profiles and normal login images. It has empty fields,
+no profile access, input actions, caption animation or audio.
+
+The temporary developer text file has exactly nine legacy-byte lines, in order:
+four sidebar labels, roster heading, three separate help lines, version. Lines
+may be empty, use LF/CRLF and optionally end with a final newline. NUL, embedded
+CR, extra/missing lines and lines longer than 65,536 bytes are errors. Supply
+your own text; the executable contains no fallback login captions. This file
+will be replaced by pack-owned catalogs in M4. It is not a localization format
+and does not decode UTF-8. Retail panel/proceed artwork still contains English
+raster labels.
+
+CTest compares a generated 1024x768 login frame pixel by pixel. With a display,
+repeat it through the selected native renderer:
+
+```sh
+python3 tests/login_rendering.py build/dev/login-rendering --native
+```
+
+The native check uses a 1024x768 target texture before window presentation.
+[Login evidence](docs/evidence/login-preview.md) records ownership, native
+geometry, text limits and validation boundaries.
 
 ## Working documents
 

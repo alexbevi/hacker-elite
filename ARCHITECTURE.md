@@ -1,7 +1,7 @@
 # Standalone architecture
 
 This file records Hacker Elite's design decisions. M1 implements the application
-shell; M2 adds dataset mounts; M3 adds images, fonts and SDL text drawing.
+shell; M2 adds dataset mounts; M3 adds images, themes, fonts and a static login preview.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -32,18 +32,18 @@ Official references checked for this bootstrap: [CMake presets](https://cmake.or
 [Lua embedding API](https://www.lua.org/manual/5.4/manual.html).
 M1 followed the pinned release's [CMake guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-cmake.md)
 and [entry-point guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-main-functions.md).
-SDL, miniz and libtiff are the runtime dependencies selected so far. Other library choices
+SDL, miniz, libtiff and FreeType are the runtime dependencies selected so far. Other library choices
 remain to be demonstrated by their named slices.
 
 ## Dependency choices still to prove
 
 | Need | Starting point | Acceptance evidence |
 | --- | --- | --- |
-| Fonts | FreeType 2.15.0, implemented CPU loading/metrics in M3c | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. M3d1 adds SDL glyph drawing/clipping; theme/login composition follows. |
+| Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
 | Shaping and international layout | Evaluate HarfBuzz with FreeType; choose bidi and line-break support when needed | Glyph coverage, combining sequences, direction, measured wrapping and cursor behavior for the languages actually tested. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
 | Catalogs | Compare gettext tooling with a small structured catalog | Translator context, named-argument checks, plurals, missing-key policy and independent deployment. Avoid writing a custom translation language. |
-| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz and libtiff | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
+| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff and FreeType | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
 
 [HarfBuzz's manual](https://harfbuzz.github.io/what-does-harfbuzz-do.html) describes
@@ -302,8 +302,8 @@ supply Unicode layout for catalogs, including shaping/fallback decisions. Unicod
 glyph lookup alone does not implement localized text layout.
 
 The generic font instance does not select Dungeon, a locale or a game screen.
-The developer probe selects the resource and point size explicitly. M3d will
-compose the font set and login; M4 owns catalog and locale/fallback decisions.
+The developer probe selects the resource and point size explicitly. M3d composes
+the startup font set and login; M4 owns catalog and locale/fallback decisions.
 No gameplay behavior ID, script API, pack provider or persisted state changes.
 
 ## M3d1 text drawing
@@ -334,7 +334,40 @@ FreeType, so its standalone macOS bundle carries FreeType notices too.
 checks. Public fixtures exercise asymmetric holes, kerning/baselines, clipping,
 state preservation, scaling and a 1024x768 canvas. This renderer has no gameplay
 rule, string catalog, script API or pack provider. M4 still needs Unicode catalog
-layout; theme selection and login composition remain M3d2.
+layout; M3d2 adds theme selection and login composition below.
+
+## M3d2 theme and static login
+
+[Theme](src/ui/theme.h) parses native metadata and named float colors without
+an SDL dependency. Loads stage a merged value and commit only on success.
+Names are case-sensitive, missing names yield black, and RGB8 conversion clamps
+and rounds finite channels using the source's float arithmetic. Parsing uses
+the classic number locale and rejects nonfinite channels, NUL and oversized
+input. No custom-theme directory selection is implemented.
+
+[FontSet](src/ui/font_set.h) constructs the native small/medium/large profiles
+at 7/8/12 points, 96 DPI. It owns independent faces/bytes for its entire lifetime.
+Construction failure publishes no partial set. There is no live reload API.
+Locale changes must replace a complete owner and retire borrowed renderers first.
+
+[LoginAssets](src/ui/login_preview.h) loads theme, fonts and the seven normal
+login images before SDL initialization. LoginPreview borrows this owner and the
+SDL renderer; it owns copied textures. It composes one static 1024x768 frame,
+including image/control clips, title baselines, help lines and empty field fills.
+The preview owns frame draw/clip state and has no input, profiles or transitions.
+[Login evidence](docs/evidence/login-preview.md) records native anchors, source
+checks, exact synthetic frames and deliberate differences.
+
+`--login-preview` takes a temporary nine-line developer text file. Display text
+is caller-owned and fully revealed; there is no English fallback or second game
+catalog in C++. This byte input is not a pack schema. M4 replaces it with
+catalog lookup, wrapping and locale layout. M5 owns scripted help; M6 adds
+interactive controls. Retail artwork still contains English raster labels and
+needs a separate asset-localization decision.
+
+M3 is complete locally for image/theme/font mechanisms and static composition.
+Software and Metal checks do not prove original framebuffer/rasterizer parity
+or execution on untested platforms. Those limits remain recorded for M14.
 
 ## Owners and execution
 

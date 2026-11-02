@@ -126,8 +126,11 @@ Cross-platform execution remains an M14 acceptance requirement.
   drawing/baseline/clipping; M3d2 adds theme and login composition with font-set
   startup ownership. Both are required before M3 is complete.
 
-M3 remains in progress until rendering, theme and font acceptance conditions
-are covered. Decode checks alone do not establish window or text parity.
+M3a through M3d2 are complete locally. Rendering, theme and font checks cover
+the static preview; their platform and original-rasterizer limits remain in
+PROGRESS.md. Next is M4, starting with manifest/catalog validation and a catalog
+probe before replacing the temporary preview text input. No interactive flow
+or Lua provider has migrated yet.
 
 ## Migration acceptance
 

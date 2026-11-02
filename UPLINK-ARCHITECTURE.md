@@ -733,6 +733,26 @@ and successful reloads merge colours while replacing metadata. Failure preserves
 the old theme. Missing colour lookup warns and returns black. Channels are
 clamped to [0,1] and rounded to bytes when packed into the destination format.
 
+### Standalone M3d2 mapping
+
+[Theme](src/ui/theme.cpp) now replaces the ScummVM parser with owned standard
+library values, staged merge/rollback and locale-independent finite RGB parsing.
+[FontSet](src/ui/font_set.cpp) owns the immutable 7/8/12-point startup profiles.
+[LoginPreview](src/ui/login_preview.cpp) combines these owners with copied SDL
+textures for the normal single-player frame at 1024x768. It preserves scaled
+anchors, fixed image sizes, title/help baselines, image/control clips and empty
+field fills. The preview has no button dispatch, profiles, animation or audio.
+
+[Login evidence](docs/evidence/login-preview.md) records rechecked native theme,
+font and login anchors, source hashes, ownership and synthetic/retail checks.
+Its temporary developer text file supplies all dynamic captions; it is neither
+a pack nor a game catalog. M4 replaces it with qualified default-pack strings
+and Unicode layout; M5 owns the scripted login-help behavior. Raster text within
+retail panel/proceed images remains an explicit localization limit. No script
+entry, pack API, game rule or saved state was added by this rendering checkpoint.
+
+### ScummVM button drawing and image preparation
+
 Buttons select clicked colours before highlighted colours, then normal colours.
 Their four-corner background interpolates the A/B vertices along the
 top-left/bottom-right diagonal. The implementation matches the sampled AMD

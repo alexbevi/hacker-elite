@@ -6,6 +6,8 @@
 #include "app/image_options.h"
 #include "app/font_options.h"
 #include "ui/text_renderer.h"
+#include "ui/login_preview.h"
+#include "resources/detail.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -14,6 +16,8 @@
 #include <exception>
 #include <memory>
 #include <optional>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 
@@ -28,6 +32,30 @@ int fail(const char *operation) {
     return 1;
 }
 
+HackerElite::LoginPreviewText readLoginText(const char *filename) {
+    const std::string_view path(filename);
+    const auto bytes = HackerElite::Detail::readFile(
+        std::filesystem::path(std::u8string(path.begin(), path.end())), 9 * 65538);
+    std::istringstream input{std::string(bytes.begin(), bytes.end())};
+    HackerElite::LoginPreviewText text;
+    const std::array<std::string *, 9> rows{
+        &text.sidebar[0], &text.sidebar[1], &text.sidebar[2], &text.sidebar[3],
+        &text.rosterTitle, &text.help[0], &text.help[1], &text.help[2], &text.version
+    };
+    for (auto *row : rows) {
+        if (!std::getline(input, *row))
+            throw std::runtime_error("Login preview text: expected nine lines");
+        if (!row->empty() && row->back() == '\r')
+            row->pop_back();
+        if (row->size() > 65536 || row->find_first_of(std::string_view("\0\r", 2)) != row->npos)
+            throw std::runtime_error("Login preview text: invalid legacy byte line");
+    }
+    std::string extra;
+    if (std::getline(input, extra))
+        throw std::runtime_error("Login preview text: expected nine lines");
+    return text;
+}
+
 int runApp(int argc, char *argv[]) {
     const bool smokeTest = argc > 1 && std::string_view(argv[1]) == "--smoke-test";
     int first = smokeTest ? 2 : 1;
@@ -40,18 +68,23 @@ int runApp(int argc, char *argv[]) {
         && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
     const bool textMode = remaining == 5 && std::string_view(argv[first]) == "--text-preview"
         && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
-    if ((!previewMode && !textMode && (remaining != 0 || blend || options.size || options.opacity))
-        || (textMode && (blend || options.size || options.opacity))) {
+    const bool loginMode = remaining == 4 && std::string_view(argv[first]) == "--login-preview"
+        && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
+    if ((!previewMode && !textMode && !loginMode && (remaining != 0 || blend || options.size || options.opacity))
+        || ((textMode || loginMode) && (blend || options.size || options.opacity))) {
         std::fputs("Usage: hacker-elite [--smoke-test] [--blend] [--scale WIDTH HEIGHT] [--alpha OPACITY]\n"
                    "                    [--preview windows-linux|macos DIRECTORY MEMBER]\n"
-                   "       hacker-elite [--smoke-test] --text-preview windows-linux|macos DIRECTORY POINTS HEX_BYTES\n", stderr);
+                   "       hacker-elite [--smoke-test] --text-preview windows-linux|macos DIRECTORY POINTS HEX_BYTES\n"
+                   "       hacker-elite [--smoke-test] --login-preview windows-linux|macos DIRECTORY TEXT_FILE\n", stderr);
         return 2;
     }
 
     std::optional<HackerElite::Image> preview;
     std::optional<HackerElite::Font> previewFont;
     std::string previewText;
-    if (previewMode || textMode) {
+    std::unique_ptr<HackerElite::LoginAssets> loginAssets;
+    HackerElite::LoginPreviewText loginText;
+    if (previewMode || textMode || loginMode) {
         HackerElite::Resources resources;
         const auto variant = std::string_view(argv[first + 1]) == "macos"
             ? HackerElite::ResourceVariant::MacOS : HackerElite::ResourceVariant::WindowsLinux;
@@ -60,10 +93,13 @@ int runApp(int argc, char *argv[]) {
         if (previewMode) {
             preview = HackerElite::decodeTiff(resources.read(argv[first + 3]), argv[first + 3]);
             options.apply(*preview);
-        } else {
+        } else if (textMode) {
             const auto points = HackerElite::parseFontNumber(argv[first + 3], 10);
             previewText = HackerElite::decodeLegacyHex(argv[first + 4]);
             previewFont.emplace(resources.read("fonts/dungeon.ttf"), points);
+        } else {
+            loginText = readLoginText(argv[first + 3]);
+            loginAssets = std::make_unique<HackerElite::LoginAssets>(resources);
         }
     }
 
@@ -82,27 +118,34 @@ int runApp(int argc, char *argv[]) {
         return fail("Create renderer");
     std::optional<HackerElite::ImageTexture> texture;
     std::optional<HackerElite::TextRenderer> textRenderer;
-    if (preview || previewFont) {
+    std::optional<HackerElite::LoginPreview> loginPreview;
+    if (preview || previewFont || loginAssets) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set preview canvas");
         if (preview) {
             texture.emplace(*renderer, *preview);
             preview.reset();
-        } else {
+        } else if (previewFont) {
             textRenderer.emplace(*renderer, *previewFont);
+        } else {
+            loginPreview.emplace(*renderer, *loginAssets);
         }
     }
 
     bool closeRequested = false;
     bool running = true;
     while (running) {
-        if (!SDL_SetRenderDrawColor(renderer.get(), 12, 18, 28, 255)
-            || !SDL_RenderClear(renderer.get()))
-            return fail("Clear frame");
-        if (texture)
-            texture->draw(0, 0, blend ? HackerElite::ImageDrawMode::Blend : HackerElite::ImageDrawMode::Opaque);
-        if (textRenderer)
-            textRenderer->drawLegacy(previewText, 20, 40, {255, 255, 255});
+        if (loginPreview) {
+            loginPreview->draw(loginText);
+        } else {
+            if (!SDL_SetRenderDrawColor(renderer.get(), 12, 18, 28, 255)
+                || !SDL_RenderClear(renderer.get()))
+                return fail("Clear frame");
+            if (texture)
+                texture->draw(0, 0, blend ? HackerElite::ImageDrawMode::Blend : HackerElite::ImageDrawMode::Opaque);
+            if (textRenderer)
+                textRenderer->drawLegacy(previewText, 20, 40, {255, 255, 255});
+        }
         if (!SDL_RenderPresent(renderer.get()))
             return fail("Present frame");
 
