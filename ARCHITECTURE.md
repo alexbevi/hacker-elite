@@ -6,6 +6,7 @@ M4a adds pack-owned plain catalogs through an independent probe.
 M4b resolves explicit catalog selections and translation providers.
 M4c1 adds the ICU formatter; M4c2 integrates typed catalog formatting.
 M4c3a adds grapheme-safe text editing/reveal through a separate probe.
+M4c3b1 adds measured OpenType runs and indexed glyph masks.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -22,6 +23,7 @@ and record the reason beside it.
 | SDL 3.4.18 | Shell implemented in M1 | Hash-pinned source archive, static linkage, SDL main entry point, window, renderer and events. Audio remains later work. |
 | miniz 3.1.2 | Implemented in M2a | Hash-pinned amalgamated release, static C target, ZIP reading without archive-writing APIs. Independent synthetic fixtures and retail byte/CRC comparisons validate the reader. |
 | libtiff 4.7.2 | Implemented in M3a | Hash-pinned static C library, raw/LZW/PackBits only. Native Image::LoadTIF uses the RGBA reader boundary. The wrapper selects supported layouts and retains associated samples. |
+| HarfBuzz 15.0.0 | Uniform runs implemented in M4c3b1 | Hash-pinned static build with existing FreeType; explicit OpenType backend, script/language/direction and missing-glyph errors. Paragraph itemization/layout remain pending. |
 | nlohmann/json 3.12.0 | Implemented in M4a | Hash-pinned header-only parser for the catalog manifest/probe. Strict UTF-8, duplicate-key/depth checks and explicit schema validation. |
 | ICU4C 79.1, stable MessageFormat 1 | Formatter implemented in M4c1 | Typed named arguments, CLDR plurals and explicit locale/data ownership. Catalog formatting and signature compatibility are implemented in M4c2; grapheme editing/reveal is implemented in M4c3a; layout remains M4c3b. |
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
@@ -38,18 +40,18 @@ Official references checked for this bootstrap: [CMake presets](https://cmake.or
 [Lua embedding API](https://www.lua.org/manual/5.4/manual.html).
 M1 followed the pinned release's [CMake guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-cmake.md)
 and [entry-point guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-main-functions.md).
-SDL, miniz, libtiff, FreeType, nlohmann/json and ICU are the dependencies selected so far. Other library choices
-remain to be demonstrated by their named slices.
+SDL, miniz, libtiff, FreeType, HarfBuzz, nlohmann/json and ICU are selected so far.
+Other library choices remain to be demonstrated by their named slices.
 
 ## Dependency choices still to prove
 
 | Need | Starting point | Acceptance evidence |
 | --- | --- | --- |
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
-| Shaping and international layout | Evaluate HarfBuzz with FreeType; choose bidi and line-break support when needed | Glyph coverage, combining sequences, direction, measured wrapping and cursor behavior for the languages actually tested. |
+| Shaping and international layout | HarfBuzz/FreeType uniform runs implemented in M4c3b1; ICU paragraph/layout work remains | Check itemization/context, bidi order, font selection, wrapping and drawing before GUI adoption. Single-run Arabic/Latin tests do not prove whole-language UI support. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode UI integration remains pending. |
-| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, JSON and ICU | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
+| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON and ICU | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
 
 [HarfBuzz's manual](https://harfbuzz.github.io/what-does-harfbuzz-do.html) describes
@@ -530,6 +532,50 @@ caption timing. M4c3b still needs measured layout, line breaking, shaping/bidi,
 font coverage and pseudo-locale checks. M4d integrates native catalogs with the
 preview; M6 integrates SDL text input, IME, selection/visual caret and field policy.
 Credential/profile/file encodings require their own native contract then.
+
+## M4c3b1 measured shaping runs
+
+[Font](src/ui/font.h) now supplies `shapeRun()` and `glyphByIndex()`. The former
+accepts one horizontal run with explicit direction, canonical script-tag syntax
+and lowercase language tag. It rejects mixed strong scripts, line separators,
+tabs and bidi controls, which belong to paragraph itemization/layout. It validates
+UTF-8 with a HarfBuzz replacement sentinel before shaping; valid replacement
+characters remain distinct from malformed bytes. No host-language guess occurs.
+
+HarfBuzz returns owned glyph IDs, UTF-8 byte cluster offsets, advances/offsets
+in 1/64 pixel units and break-safety flags. Run advances use 64-bit sums. Glyph
+zero or an index outside the face fails the run; default ignorables use HarfBuzz's
+removal policy. There is no silent missing-glyph box or system-font fallback.
+Shaping clusters may span multiple graphemes or contain multiple glyphs; they
+are not TextBuffer cursor indices. GlyphByIndex retrieves the existing copied
+monochrome masks, including ligatures that have no Unicode character mapping.
+
+The Font implementation lazily owns an `hb_font_t` referencing its FreeType face.
+It destroys that shaper before the face/library/input bytes. Shape advances use
+the same `FT_LOAD_TARGET_MONO` flags as the bitmap cache. Both paths retain Font's
+single-thread contract. Returned positions borrow neither buffers nor Font; mask
+references still require the Font owner. Legacy byte layout/drawing remains active
+in the preview. OpenType substitutions/positioning are a new localization path,
+not evidence of native FTGL/OpenGL parity.
+
+[HarfBuzz.cmake](cmake/HarfBuzz.cmake) pins 15.0.0. Upstream recommends Meson and
+labels its bundled CMake integration community-maintained; we use that integration
+to retain one build graph and static CRT. Only the pinned FreeType adapter and
+built-in Unicode tables are enabled. Platform shapers, Graphite2, ICU integration,
+GLib/Cairo, utilities, subset/raster/vector/GPU libraries are disabled. Calls
+explicitly select the OpenType backend. FreeType's HarfBuzz integration remains
+disabled to avoid a dependency cycle. No compiler/build-tool floor changed.
+
+The font library now links HarfBuzz, so the macOS app bundle and console installs
+include its root and Unicode/Microsoft shaping-data notices. No ICU data-file
+requirement is added to Font. The installed shape probe reads an explicit font
+and UTF-8 file without SDL or retail data. [Run-shaping evidence](docs/evidence/run-shaping.md)
+records pins, options, original fixture/generator, checks and limits.
+
+M4c3b2 must compose paragraph bidi/script runs with surrounding shaping context;
+wrapping then needs line-specific reshaping and positioned drawing. Font fallback
+must choose explicit fonts with coverage rather than hide missing glyphs. This
+single-run API does not yet supply those contracts or visual caret placement.
 
 ## Owners and execution
 

@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -35,6 +36,25 @@ struct FontMetrics {
     float ascent, descent, height;
 };
 
+enum class TextDirection { Unspecified, LeftToRight, RightToLeft };
+
+struct RunProperties {
+    TextDirection direction = TextDirection::Unspecified;
+    std::string script; // ISO 15924 tag, for example Latn or Arab.
+    std::string language; // Explicit lowercase language tag; never the host default.
+};
+
+struct ShapedGlyph {
+    std::uint32_t index, cluster; // Glyph ID and UTF-8 byte cluster offset.
+    std::int32_t xAdvance, yAdvance, xOffset, yOffset; // Signed 26.6 pixel units, y up.
+    bool unsafeToBreak;
+};
+
+struct ShapedRun {
+    std::vector<ShapedGlyph> glyphs; // Visual order within the requested direction.
+    std::int64_t advanceX = 0, advanceY = 0; // 26.6 pixel units.
+};
+
 class Font {
 public:
     Font(std::vector<std::uint8_t> bytes, unsigned points, unsigned dpi = 96);
@@ -45,6 +65,10 @@ public:
     const FontMetrics &metrics() const;
     // Cache references last until destruction. Confine each Font to one thread.
     const Glyph &glyph(char32_t codepoint) const;
+    const Glyph &glyphByIndex(std::uint32_t index) const;
+    // One horizontal run with a uniform script/direction; paragraph itemization is separate.
+    // Strict UTF-8, complete font coverage and explicit properties are required.
+    ShapedRun shapeRun(std::string_view text, const RunProperties &properties) const;
     float kerning(char32_t left, char32_t right) const;
     // Recovered unsigned-byte/NUL contract; this deliberately does not decode UTF-8.
     LegacyTextLayout layoutLegacy(std::string_view bytes) const;

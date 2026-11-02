@@ -152,6 +152,9 @@ PROGRESS.md. No interactive flow or Lua provider has migrated yet.
   M4c3a implements the grapheme text buffer/editing/reveal contract. M4c3b must
   add measured layout, line breaking, shaping/direction and glyph-coverage policy;
   pseudo-locale and real preview checks remain required before M4 is complete.
+  M4c3b1 adds explicit uniform-run shaping/measurement and glyph coverage errors.
+  M4c3b2 must resolve paragraph direction/scripts and preserve shaping context;
+  wrapping, fallback-font selection and positioned drawing remain later steps.
 - **M4d: base login strings and catalog preview.** Recheck native use sites,
   extract the login/help inventory into qualified base-pack IDs and replace
   M3's temporary developer text input. Check default English separately from

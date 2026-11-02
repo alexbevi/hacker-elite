@@ -69,11 +69,11 @@ Visual Studio Release build, pass `--config Release` to build/install and
 Sanitizer builds need the compiler's sanitizer runtime and are for development.
 
 Configure downloads SDL 3.4.18, miniz 3.1.2, libtiff 4.7.2, FreeType 2.15.0,
-nlohmann/json 3.12.0 and ICU4C 79.1 and verifies
+HarfBuzz 15.0.0, nlohmann/json 3.12.0 and ICU4C 79.1 and verifies
 the SHA-256 pins in [SDL.cmake](cmake/SDL.cmake),
 [Miniz.cmake](cmake/Miniz.cmake), [TIFF.cmake](cmake/TIFF.cmake),
-[FreeType.cmake](cmake/FreeType.cmake), [JSON.cmake](cmake/JSON.cmake) and
-[ICU.cmake](cmake/ICU.cmake). JSON is
+[FreeType.cmake](cmake/FreeType.cmake), [JSON.cmake](cmake/JSON.cmake),
+[ICU.cmake](cmake/ICU.cmake) and [HarfBuzz.cmake](cmake/HarfBuzz.cmake). JSON is
 header-only; the other dependencies are built
 statically; no system library fallback is selected. Build products, downloaded
 sources and installation trees stay under ignored `build/` and `out/` directories.
@@ -275,8 +275,8 @@ nonempty blank mask; ink bounds and advances are different quantities.
 `Font` accepts scalable horizontal outlines with a Unicode character map. The
 legacy layout stops at NUL and treats bytes as unsigned character values; it
 does not decode UTF-8 or shape text. Unicode scalar lookup is available, while
-catalog layout and shaping/fallback remain M4 work. SDL drawing is available
-in the text preview below.
+catalog paragraph layout and fallback remain M4 work. The shaping probe below
+measures uniform runs. SDL drawing is available in the text preview below.
 Input is capped at 64 MiB; points 1–256 and DPI 1–600 are supported. The font
 cache has 64 MiB of mask data and 65,536 entries; legacy runs allow 65,536 bytes.
 [Font evidence](docs/evidence/fonts.md) describes coordinate limits and native
@@ -477,6 +477,39 @@ only successful final results. [Unicode-text evidence](docs/evidence/unicode-tex
 records the Unicode 18 conformance checks and original edit fixtures. Grapheme
 boundaries alone do not supply font coverage, shaping, visual bidi movement,
 line wrapping or IME. Those UI/layout stages remain pending.
+
+## Shape one text run
+
+The installed shape probe measures one uniform horizontal script/direction run
+with the pinned HarfBuzz/FreeType stack. For a UTF-8 file containing exactly `fi`
+and the original test font:
+
+```sh
+out/dev/bin/hacker-elite-shape-probe tests/fixtures/shaping.ttf 12 ltr Latn en text.txt
+```
+
+The fixture substitutes one ligature, glyph ID 6, with cluster byte offset 0 and
+advance 640 units, or 10 pixels. JSON includes advances/offsets in 1/64 pixel
+units, glyph IDs, byte clusters, break-safety flags and indexed bitmap metrics/
+CRCs. `FONT_FILE POINTS ltr|rtl SCRIPT LANGUAGE UTF8_FILE` are all explicit.
+Windows uses `out/windows/bin/hacker-elite-shape-probe.exe`. This probe needs no
+ICU data file, SDL or retail input. It does not display text.
+
+Runs require strict UTF-8 without NUL, at most 65,536 bytes, canonical script-tag
+syntax such as `Latn`/`Arab`, and a lowercase language tag such as `en`/`ar`.
+Mixed strong scripts, line separators/tabs and bidi controls require paragraph
+itemization first. Missing required glyphs fail. Default ignorables follow the
+shaper's removal policy. No system-font fallback or host-locale inference occurs.
+Shaping clusters are distinct from grapheme cursor indices. Paragraph ordering,
+wrapping, fallback fonts and positioned UI drawing remain later work.
+
+HarfBuzz 15.0.0 uses its community-maintained CMake integration; upstream's primary
+build system is Meson. The adapter uses pinned FreeType; calls explicitly select
+the OpenType backend, with optional platform/rendering libraries disabled. No
+extra build tools or minimum-version changes are needed.
+The app bundle and shared install licenses include HarfBuzz and its shaping-data
+notices. [Run-shaping evidence](docs/evidence/run-shaping.md) records scope and
+validation; [the original fixture](tests/fixtures/README.md) explains regeneration.
 
 ## Working documents
 

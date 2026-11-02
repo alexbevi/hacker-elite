@@ -43,6 +43,13 @@ Installation includes its LICENSE.MIT as nlohmann-json-LICENSE.MIT with the
 shared project licenses and inside the macOS bundle. nlohmann-json-NOTICES.txt
 preserves the additional copyright notices from its included headers.
 
+Text shaping uses HarfBuzz 15.0.0 from the source pinned in cmake/HarfBuzz.cmake.
+Installation includes HarfBuzz-COPYING.txt and HarfBuzz-THIRD-PARTY.txt with the
+shared licenses and inside the macOS app bundle. The latter preserves Unicode
+License V3 and Microsoft Universal Shaping Engine data notices. Platform shaping
+backends and optional rendering libraries are disabled. The original synthetic
+shaping test font is GPL-3.0-or-later and is not installed as a game font.
+
 The message formatter and Unicode text buffer use ICU4C 79.1 and its locale data,
 from the source archive pinned in cmake/ICU.cmake. Copyright © 1991-2026 Unicode, Inc.
 Installation preserves the full Unicode License V3 and upstream third-party

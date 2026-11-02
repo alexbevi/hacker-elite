@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Regenerate the original test font with fonttools 4.68.0; no retail inputs."""
+
+import sys
+from pathlib import Path
+
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+from fontTools.fontBuilder import FontBuilder
+from fontTools.pens.ttGlyphPen import TTGlyphPen
+
+
+def make_font(path):
+    names = [
+        ".notdef",
+        "space",
+        "A",
+        "V",
+        "f",
+        "i",
+        "fi",
+        "acuteComb",
+        "beh",
+        "beh.init",
+        "beh.medi",
+        "beh.fina",
+    ]
+    font = FontBuilder(1024, isTTF=True)
+    font.setupGlyphOrder(names)
+    glyphs = {}
+    for i, name in enumerate(names):
+        pen = TTGlyphPen(None)
+        if name != "space":
+            width = 256 if name == "acuteComb" else 256 + 32 * i
+            height = 128 if name == "acuteComb" else 768
+            pen.moveTo((0, 0))
+            pen.lineTo((width, 0))
+            pen.lineTo((width, height))
+            pen.lineTo((0, height))
+            pen.closePath()
+        glyphs[name] = pen.glyph()
+    font.setupGlyf(glyphs)
+    metrics = {name: (640, 0) for name in names}
+    metrics.update(
+        space=(256, 0), f=(512, 0), i=(256, 0), fi=(640, 0), acuteComb=(0, 0)
+    )
+    font.setupHorizontalMetrics(metrics)
+    font.setupHorizontalHeader(ascent=1024, descent=-256)
+    font.setupCharacterMap(
+        {
+            32: "space",
+            65: "A",
+            86: "V",
+            102: "f",
+            105: "i",
+            0x301: "acuteComb",
+            0x391: "A",
+            0x410: "A",
+            0x628: "beh",
+        }
+    )
+    font.setupNameTable(
+        {
+            "familyName": "Hacker Elite Shaping Fixture",
+            "styleName": "Regular",
+            "uniqueFontIdentifier": "HackerEliteShapingFixture",
+            "fullName": "Hacker Elite Shaping Fixture Regular",
+            "psName": "HackerEliteShapingFixture-Regular",
+            "copyright": "Original synthetic test font, GPL-3.0-or-later",
+        }
+    )
+    font.setupOS2(
+        sTypoAscender=1024, sTypoDescender=-256, usWinAscent=1024, usWinDescent=256
+    )
+    font.setupPost()
+    addOpenTypeFeaturesFromString(
+        font.font,
+        """
+        languagesystem DFLT dflt;
+        languagesystem latn dflt;
+        languagesystem arab dflt;
+        feature liga { sub f i by fi; } liga;
+        feature locl { script latn; language TRK; sub i by V; } locl;
+        feature kern { pos A V -64; } kern;
+        markClass acuteComb <anchor 0 0> @TOP;
+        feature mark { pos base A <anchor 256 768> mark @TOP; } mark;
+        feature init { sub beh by beh.init; } init;
+        feature medi { sub beh by beh.medi; } medi;
+        feature fina { sub beh by beh.fina; } fina;
+    """,
+    )
+    font.font["head"].created = font.font["head"].modified = 0
+    font.font.recalcTimestamp = False
+    font.save(path)
+
+
+if __name__ == "__main__":
+    make_font(Path(sys.argv[1]))

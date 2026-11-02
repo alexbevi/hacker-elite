@@ -803,6 +803,17 @@ spec/API sources, conformance vectors and original edit/lifetime tests. This is
 new localization mechanism, not recovered native input or caption timing. M4c3b
 owns layout; native text extraction remains M4d and interactive dispatch/input M6.
 
+### Standalone M4c3b1 shaping boundary
+
+[Font](src/ui/font.cpp) now shapes explicit uniform runs with pinned HarfBuzz
+and loads output glyph IDs through its existing FreeType mask owner. Advances
+use the same monochrome load flags; returned positions own their data and reject
+missing glyphs. [Run-shaping evidence](docs/evidence/run-shaping.md) records the
+new localization mechanism, original fixtures and legacy interleaving checks.
+Native byte layout/drawing remains active and unchanged. Paragraph itemization,
+wrapping, font selection and UI integration still require later M4 slices; no
+native text/rule or original-font/OpenGL parity was recovered in this slice.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

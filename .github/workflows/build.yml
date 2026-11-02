@@ -104,4 +104,8 @@ jobs:
           text_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / text_name
           text_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "text_probe.py"
           subprocess.run([sys.executable, str(text_checks), str(text_probe), str(icu_data)], check=True, timeout=90)
+          shape_name = "hacker-elite-shape-probe.exe" if os.name == "nt" else "hacker-elite-shape-probe"
+          shape_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / shape_name
+          shaping = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "shape_probe.py"
+          subprocess.run([sys.executable, str(shaping), str(shape_probe)], check=True, timeout=30)
           PY

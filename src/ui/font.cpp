@@ -7,6 +7,8 @@
 #include FT_FREETYPE_H
 #include FT_OUTLINE_H
 
+#include <hb-ft.h>
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -51,6 +53,7 @@ struct Font::Impl {
     std::vector<std::uint8_t> bytes;
     std::unique_ptr<std::remove_pointer_t<FT_Library>, decltype(&FT_Done_FreeType)> library{nullptr, FT_Done_FreeType};
     std::unique_ptr<std::remove_pointer_t<FT_Face>, decltype(&FT_Done_Face)> face{nullptr, FT_Done_Face};
+    std::unique_ptr<hb_font_t, decltype(&hb_font_destroy)> shaper{nullptr, hb_font_destroy};
     FontMetrics metrics{};
     std::unordered_map<FT_UInt, Glyph> glyphs;
     std::size_t maskBytes = 0;
@@ -122,6 +125,95 @@ const FontMetrics &Font::metrics() const {
 const Glyph &Font::glyph(char32_t codepoint) const {
     validateCodepoint(codepoint);
     return _impl->loadGlyph(FT_Get_Char_Index(_impl->face.get(), codepoint));
+}
+
+const Glyph &Font::glyphByIndex(std::uint32_t index) const {
+    if (index >= static_cast<std::uint64_t>(_impl->face->num_glyphs))
+        throw std::invalid_argument("Font glyph index exceeds face glyph count");
+    return _impl->loadGlyph(index);
+}
+
+ShapedRun Font::shapeRun(std::string_view text, const RunProperties &properties) const {
+    if (text.size() > 65536 || text.find('\0') != text.npos)
+        throw std::invalid_argument("Shaped run requires at most 65536 UTF-8 bytes without NUL");
+    if (properties.direction != TextDirection::LeftToRight && properties.direction != TextDirection::RightToLeft)
+        throw std::invalid_argument("Shaped run requires a horizontal direction");
+    if (properties.script.size() != 4 || properties.script[0] < 'A' || properties.script[0] > 'Z'
+        || !std::all_of(properties.script.begin() + 1, properties.script.end(), [](char c) { return c >= 'a' && c <= 'z'; }))
+        throw std::invalid_argument("Shaped run requires a canonical four-letter script tag");
+    const auto &language = properties.language;
+    const auto languagePart = language.substr(0, language.find('-'));
+    if (language.empty() || language.size() > 32 || language.front() == '-' || language.back() == '-'
+        || languagePart.size() < 2 || languagePart.size() > 3
+        || !std::all_of(languagePart.begin(), languagePart.end(), [](char c) { return c >= 'a' && c <= 'z'; })
+        || language.find("--") != language.npos
+        || !std::all_of(language.begin(), language.end(), [](char c) {
+            return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
+        }))
+        throw std::invalid_argument("Shaped run requires an explicit lowercase language tag");
+    if (!FT_IS_SFNT(_impl->face))
+        throw std::runtime_error("Shaped run requires an SFNT font");
+    const auto script = hb_script_from_string(properties.script.data(), 4);
+    std::unique_ptr<hb_buffer_t, decltype(&hb_buffer_destroy)> buffer(hb_buffer_create(), hb_buffer_destroy);
+    hb_buffer_set_replacement_codepoint(buffer.get(), HB_CODEPOINT_INVALID);
+    hb_buffer_add_utf8(buffer.get(), text.data(), static_cast<int>(text.size()), 0, static_cast<int>(text.size()));
+    if (!hb_buffer_allocation_successful(buffer.get()))
+        throw std::runtime_error("Allocate shaping input");
+    unsigned count = 0;
+    const auto input = hb_buffer_get_glyph_infos(buffer.get(), &count);
+    for (unsigned i = 0; i < count; ++i) {
+        if (input[i].codepoint == HB_CODEPOINT_INVALID)
+            throw std::invalid_argument("Shaped run contains invalid UTF-8");
+        const auto actual = hb_unicode_script(hb_unicode_funcs_get_default(), input[i].codepoint);
+        if (actual != HB_SCRIPT_COMMON && actual != HB_SCRIPT_INHERITED && actual != HB_SCRIPT_UNKNOWN && actual != script)
+            throw std::invalid_argument("Shaped run contains another script; itemize the paragraph first");
+        if (input[i].codepoint == '\r' || input[i].codepoint == '\n' || input[i].codepoint == '\t'
+            || input[i].codepoint == 0xb || input[i].codepoint == 0xc || input[i].codepoint == 0x85
+            || input[i].codepoint == 0x2028 || input[i].codepoint == 0x2029)
+            throw std::invalid_argument("Shaped run contains a line separator or tab; layout must split it first");
+        if (input[i].codepoint == 0x61c || input[i].codepoint == 0x200e || input[i].codepoint == 0x200f
+            || (input[i].codepoint >= 0x202a && input[i].codepoint <= 0x202e)
+            || (input[i].codepoint >= 0x2066 && input[i].codepoint <= 0x2069))
+            throw std::invalid_argument("Shaped run contains bidi controls; resolve the paragraph first");
+    }
+    if (!_impl->shaper) {
+        _impl->shaper.reset(hb_ft_font_create_referenced(_impl->face.get()));
+        if (!_impl->shaper || hb_font_get_face(_impl->shaper.get()) == hb_face_get_empty())
+            throw std::runtime_error("Create font shaper");
+        // Keep advance loading consistent with the existing monochrome glyph cache.
+        hb_ft_font_set_load_flags(_impl->shaper.get(), FT_LOAD_TARGET_MONO);
+    }
+    hb_buffer_set_direction(buffer.get(), properties.direction == TextDirection::RightToLeft ? HB_DIRECTION_RTL : HB_DIRECTION_LTR);
+    hb_buffer_set_script(buffer.get(), script);
+    const auto selectedLanguage = hb_language_from_string(language.data(), static_cast<int>(language.size()));
+    if (!selectedLanguage)
+        throw std::runtime_error("Create shaping language");
+    hb_buffer_set_language(buffer.get(), selectedLanguage);
+    hb_buffer_set_cluster_level(buffer.get(), HB_BUFFER_CLUSTER_LEVEL_MONOTONE_GRAPHEMES);
+    hb_buffer_set_flags(buffer.get(), HB_BUFFER_FLAG_REMOVE_DEFAULT_IGNORABLES);
+    const char *shapers[] = {"ot", nullptr};
+    if (!hb_shape_full(_impl->shaper.get(), buffer.get(), nullptr, 0, shapers)
+        || !hb_buffer_allocation_successful(buffer.get()))
+        throw std::runtime_error("OpenType shaping failed");
+    const auto infos = hb_buffer_get_glyph_infos(buffer.get(), &count);
+    const auto positions = hb_buffer_get_glyph_positions(buffer.get(), nullptr);
+    if (count > 262144)
+        throw std::runtime_error("Shaped run exceeds 262144 glyphs");
+    ShapedRun result;
+    result.glyphs.reserve(count);
+    for (unsigned i = 0; i < count; ++i) {
+        if (!infos[i].codepoint)
+            throw std::runtime_error("Shaped run has a missing glyph in cluster at UTF-8 byte " + std::to_string(infos[i].cluster));
+        if (infos[i].codepoint >= static_cast<std::uint64_t>(_impl->face->num_glyphs))
+            throw std::runtime_error("Shaped run refers to a glyph outside the font face");
+        const auto &position = positions[i];
+        result.glyphs.push_back({infos[i].codepoint, infos[i].cluster,
+            position.x_advance, position.y_advance, position.x_offset, position.y_offset,
+            static_cast<bool>(hb_glyph_info_get_glyph_flags(&infos[i]) & HB_GLYPH_FLAG_UNSAFE_TO_BREAK)});
+        result.advanceX += position.x_advance;
+        result.advanceY += position.y_advance;
+    }
+    return result;
 }
 
 float Font::kerning(char32_t left, char32_t right) const {
