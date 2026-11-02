@@ -501,8 +501,8 @@ Mixed strong scripts, line separators/tabs and bidi controls require paragraph
 itemization first. Missing required glyphs fail. Default ignorables follow the
 shaper's removal policy. No system-font fallback or host-locale inference occurs.
 Shaping clusters are distinct from grapheme cursor indices. Paragraph ordering
-is available in the mode below; wrapping, fallback fonts and positioned UI
-drawing remain later work.
+and wrapping are available in the modes below, including explicit fallback fonts.
+Positioned UI drawing remains later work.
 
 HarfBuzz 15.0.0 uses its community-maintained CMake integration; upstream's primary
 build system is Meson. The adapter uses pinned FreeType; calls explicitly select
@@ -538,8 +538,8 @@ under `out/windows`. See [paragraph evidence](docs/evidence/paragraph-runs.md) f
 script-selection rules and exact verification scope.
 
 These results describe an unwrapped paragraph. Use the mode below for wrapped
-lines. Font fallback, positioned UI drawing, pseudo-locales, visual caret
-placement and IME remain later work.
+lines. Both modes accept explicit fallback fonts as described below. Positioned
+UI drawing, pseudo-locales, visual caret placement and IME remain later work.
 
 ## Measure wrapped lines
 
@@ -569,8 +569,37 @@ This mode accepts one block without hard separators/tabs. It inserts no hyphens,
 normalizes no source bytes and chooses no system fonts. Empty input produces one
 empty line. Missing glyphs or resource-limit failures produce stderr and exit 1
 without partial JSON. [Wrapping evidence](docs/evidence/text-wrapping.md) records
-byte/glyph/work limits and tests; fallback fonts and positioned UI drawing remain
-the next layout work.
+byte/glyph/work limits and tests; positioned UI drawing remains the next layout
+work.
+
+## Choose fallback fonts explicitly
+
+Paragraph and wrap modes accept repeated `--fallback FONT_FILE` pairs after
+`UTF8_FILE`. The primary file is slot zero; fallbacks follow in argument order.
+For a UTF-8 file containing exactly `AΑA` (Latin A, Greek alpha, Latin A):
+
+```sh
+out/dev/bin/hacker-elite-shape-probe --paragraph out/dev/share/hacker-elite/icu/icudt79l.dat tests/fixtures/primary.ttf 12 auto-ltr en text.txt --fallback tests/fixtures/fallback.ttf
+```
+
+JSON reports `font_count: 2` and runs with `font` slots 0/1/0, byte ranges
+`[0,1)`, `[1,3)`, `[3,4)` and advances 640/768/640 in 1/64 pixel units.
+These original rectangle fonts test selection and metrics; they are not game
+fonts. Supply appropriately licensed fonts for actual text. No host/system font
+is selected or shipped implicitly.
+
+Selection keeps a complete grapheme in one face, then shapes adjacent matching
+selections together. Missing glyphs exposed by substitution retry the complete
+cluster in a later face. Wrapping uses selected-font metrics; Arabic context
+survives font changes. Malformed fonts and other shaping failures do not silently
+try another font. Exhausted coverage fails without partial JSON.
+
+There are at most 16 faces and 64 MiB of combined font source bytes, all at the
+requested point size and 96 DPI in the probe. One operation permits 262,144
+shaping attempts and 64 MiB of active text across attempts; existing paragraph/
+wrap limits still apply. Run slots refer to that exact font list, not persistent
+identities. [Fallback evidence](docs/evidence/font-fallback.md) explains ownership
+and coverage limits. Pack font manifests and positioned drawing remain pending.
 
 ## Working documents
 

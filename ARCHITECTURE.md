@@ -9,6 +9,7 @@ M4c3a adds grapheme-safe text editing/reveal through a separate probe.
 M4c3b1 adds measured OpenType runs and indexed glyph masks.
 M4c3b2 adds paragraph bidi/script itemization and contextual shaping.
 M4c3b3 adds measured wrapping and line-specific bidi/reshaping.
+M4c3b4 adds explicit ordered fallback fonts to paragraph and line layout.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -25,7 +26,7 @@ and record the reason beside it.
 | SDL 3.4.18 | Shell implemented in M1 | Hash-pinned source archive, static linkage, SDL main entry point, window, renderer and events. Audio remains later work. |
 | miniz 3.1.2 | Implemented in M2a | Hash-pinned amalgamated release, static C target, ZIP reading without archive-writing APIs. Independent synthetic fixtures and retail byte/CRC comparisons validate the reader. |
 | libtiff 4.7.2 | Implemented in M3a | Hash-pinned static C library, raw/LZW/PackBits only. Native Image::LoadTIF uses the RGBA reader boundary. The wrapper selects supported layouts and retains associated samples. |
-| HarfBuzz 15.0.0 | Runs/context/wrapping implemented in M4c3b1/b2/b3 | Hash-pinned static build with existing FreeType; explicit OpenType backend, script/language/direction and missing-glyph errors. Fallback fonts and positioned UI drawing remain pending. |
+| HarfBuzz 15.0.0 | Runs/context/wrapping/fallback implemented through M4c3b4 | Hash-pinned static build with existing FreeType; explicit OpenType backend, script/language/direction and ordered caller-supplied fonts. Positioned UI drawing remains pending. |
 | nlohmann/json 3.12.0 | Implemented in M4a | Hash-pinned header-only parser for the catalog manifest/probe. Strict UTF-8, duplicate-key/depth checks and explicit schema validation. |
 | ICU4C 79.1, stable MessageFormat 1 | Formatter implemented in M4c1 | Typed named arguments, CLDR plurals and explicit locale/data ownership. Catalog formatting and signature compatibility are implemented in M4c2; grapheme editing/reveal is implemented in M4c3a; layout remains M4c3b. |
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
@@ -50,7 +51,7 @@ Other library choices remain to be demonstrated by their named slices.
 | Need | Starting point | Acceptance evidence |
 | --- | --- | --- |
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
-| Shaping and international layout | HarfBuzz/FreeType runs and ICU paragraph/line analysis implemented through M4c3b3 | Check explicit font selection and positioned drawing before GUI adoption. Synthetic shaping/order tests do not prove whole-language UI support. |
+| Shaping and international layout | HarfBuzz/FreeType fonts and ICU paragraph/line analysis implemented through M4c3b4 | Check positioned drawing before GUI adoption. Synthetic shaping/order tests do not prove whole-language UI support. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode UI integration remains pending. |
 | Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON and ICU | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
@@ -666,8 +667,57 @@ invented when input cannot be represented.
 The shape probe's `--wrap` mode takes an integer pixel width and explicit ICU data.
 No dependency pin, toolchain floor, pack schema, saved state or Lua API changed.
 [Wrapping evidence](docs/evidence/text-wrapping.md) records sources, algorithm,
-checks and limits. M4c3b4 must add explicit fallback-font selection; positioned
+checks and limits. Explicit fallback selection is implemented below; positioned
 drawing, pseudo-locale and native catalog/preview integration still follow.
+
+## M4c3b4 explicit fallback fonts
+
+[FontCascade](src/ui/font_cascade.h) owns an ordered list of 1..16 faces at one
+requested point size/DPI, with at most 64 MiB of combined source font bytes.
+Every face is validated before construction succeeds, including unused fallbacks.
+The caller supplies bytes and order; there is no system-font discovery, implicit
+file lookup or live reload. This is separate from M3's legacy FontSet roles.
+No dependency pin or minimum toolchain version changed.
+
+TextParagraph shape/wrap overloads accept either one Font or a FontCascade.
+The private resolver tries faces in order for each complete TextBuffer grapheme,
+including all its script/level parts. It then coalesces adjacent selections before
+shaping, preserving ligatures and kerning. FontCoverageError carries the missing
+shaping cluster's source byte range. Only that error permits trying another face;
+malformed fonts, invalid properties, allocation and work-limit failures propagate.
+No face covering the whole grapheme is an explicit failure, even if separate
+fonts could supply its base and mark.
+
+A substitution can expose a missing glyph only after graphemes coalesce. Move
+that whole shaping cluster, expanded to grapheme boundaries, to a later face
+that covers it. Recompute paragraph/line results until choices stop changing.
+Choices only advance through the ordered list and stay fixed across the resulting
+lines; narrowing a line does not demote a repaired cluster to the primary font.
+Wrap forecasts and final widths use the selected faces' actual advances. Arabic
+context remains bounded by paragraph level runs and can cross font boundaries.
+Visual ordering reverses font spans inside an RTL run as well as its glyph order.
+
+Each ShapedParagraphRun owns a font slot, numeric glyph positions and original
+UTF-8 byte ranges. Numeric results can outlive fonts, but glyph IDs/slots must be
+interpreted with the exact same cascade when loading masks. Font references and
+cached masks borrow that cascade; retain it through drawing. Each face retains
+its own cache and thread confinement. Unpainted trailing-space/control metadata
+can use slot zero with no glyphs. Equal point sizes do not imply equal ascents or
+ink bounds; positioned drawing must account for those separately.
+
+One shape/wrap operation permits 262,144 shaping attempts and 64 MiB of active
+text across font trials/retries. Existing input, glyph and wrapping limits still
+apply; failures publish no partial result. These bound repeated shaping, not all
+peak allocations. Coverage here means no required shaped glyph ID zero, under
+the existing default-ignorable policy. It does not prove every variation, color
+emoji presentation or language-specific typographic convention is supported.
+
+The shape probe accepts repeated `--fallback FONT_FILE` arguments after the input
+file in paragraph/wrap modes. JSON reports font count and each run's selected
+slot. [Fallback evidence](docs/evidence/font-fallback.md) records sources, original
+fixtures, checks and limits. Pack font declarations remain future work; neither
+catalog/provider fallback nor gameplay identity changed. M4c3b5 adds positioned
+Unicode drawing before pseudo-locales and native catalog/preview integration.
 
 ## Owners and execution
 

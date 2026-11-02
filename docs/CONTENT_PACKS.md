@@ -556,12 +556,37 @@ recomputes each line's glyph range. Context stays within resolved paragraph
 level runs, preserving Arabic joining across soft wraps. A failed candidate
 returns no partial layout and does not select another catalog or provider.
 
-Discretionary hyphen insertion, hard-block splitting, alignment, fallback fonts,
+Discretionary hyphen insertion, hard-block splitting, alignment,
 positioned UI drawing and visual caret/IME behavior are not supplied here.
 [Wrapping evidence](evidence/text-wrapping.md) specifies the greedy policy, resource
 limits, original fixtures and actual checks. Default/custom packs will share
 this mechanism when preview integration lands. No catalog field, pack font
 manifest, Lua operation or gameplay-save identity changed.
+
+## M4c3b4 font fallback boundary
+
+The C++ FontCascade now supplies explicitly ordered font bytes to paragraph/wrap
+layout. A whole grapheme uses one covering face; adjacent choices coalesce before
+shaping. Missing glyphs exposed by substitution can move the complete shaping
+cluster to a later face. Final lines use selected-font metrics and preserve
+paragraph shaping context. Exhausted coverage is an error; it never retries a
+different catalog, locale or behavior provider. Other font/shaping errors also
+remain errors. Language still comes from the selected catalog entry.
+
+This mechanism adds no pack font manifest, Lua binding or automatic retail/system
+font search. The C++ caller supplies files/order; pack-declared font ownership,
+licensed distribution and selection will need an explicit future schema. The
+existing catalog schema rejects undeclared fields. Default/custom packs will use
+the same resolver when UI integration lands.
+
+Results contain numeric positions and transient font slots, interpreted only
+with that exact retained cascade. Slots are never string IDs, behavior IDs or
+save keys. Future font-only presentation changes must remain independent of
+gameplay fingerprints, like translation-only changes; that persistence contract
+is still scheduled for M9. Equal point sizes do not establish equal ink bounds
+or usable typography. [Fallback evidence](evidence/font-fallback.md) records
+coverage/work limits and original fixture checks. Positioned drawing and the
+pseudo-locale are still required before claiming localized UI support.
 
 ## Selection and replacement
 
@@ -715,7 +740,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | Stage | Work and acceptance |
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
-| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. M4c1/M4c2 add typed formatting and translation signature checks; M4c3a adds grapheme editing/reveal, M4c3b1/b2 add shaping/paragraphs and M4c3b3 adds wrapping/line bidi. Fallback fonts, UI drawing and native-string extraction/integration remain pending. |
+| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. M4c1/M4c2 add typed formatting and translation signature checks; M4c3a adds grapheme editing/reveal, M4c3b1/b2 add shaping/paragraphs, M4c3b3 adds wrapping/line bidi and M4c3b4 adds explicit fallback fonts. UI drawing, pseudo-locales and native-string extraction/integration remain pending. |
 | M5 | Freeze the first versioned manifest/API contract, implement behavior registration/resolution and bounded execution, and document fingerprints. Run default login help, replace it with a small custom Lua/string pack, and check conflicts, missing dependencies, cancellation and failures. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |

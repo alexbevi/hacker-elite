@@ -43,7 +43,7 @@ else()
 endif()
 target_include_directories(hacker-elite-resources PUBLIC src)
 target_link_libraries(hacker-elite-resources PRIVATE miniz TIFF::tiff)
-add_library(hacker-elite-fonts STATIC src/ui/font.cpp src/ui/font_set.cpp)
+add_library(hacker-elite-fonts STATIC src/ui/font.cpp src/ui/font_set.cpp src/ui/font_cascade.cpp)
 target_include_directories(hacker-elite-fonts PUBLIC src)
 target_link_libraries(hacker-elite-fonts PRIVATE freetype harfbuzz)
 add_library(hacker-elite-ui STATIC src/ui/image_texture.cpp src/ui/text_renderer.cpp
@@ -73,7 +73,7 @@ add_library(hacker-elite-i18n STATIC src/i18n/icu_data.cpp src/i18n/message.cpp
 target_include_directories(hacker-elite-i18n PUBLIC src)
 target_compile_definitions(hacker-elite-i18n PRIVATE U_HIDE_DRAFT_API)
 target_link_libraries(hacker-elite-i18n PRIVATE he-icu-i18n hacker-elite-resources miniz)
-add_library(hacker-elite-layout STATIC src/ui/text_paragraph.cpp)
+add_library(hacker-elite-layout STATIC src/ui/text_paragraph.cpp src/ui/detail/font_resolver.cpp)
 target_include_directories(hacker-elite-layout PUBLIC src)
 target_compile_definitions(hacker-elite-layout PRIVATE U_HIDE_DRAFT_API)
 target_link_libraries(hacker-elite-layout PRIVATE hacker-elite-fonts hacker-elite-i18n he-icu-common)
@@ -133,6 +133,10 @@ if(BUILD_TESTING)
     target_link_libraries(wrapping-contract PRIVATE hacker-elite-layout hacker-elite-fonts
         hacker-elite-i18n hacker-elite-resources)
     list(APPEND project_targets wrapping-contract)
+    add_executable(font-fallback-contract tests/font_fallback.cpp)
+    target_link_libraries(font-fallback-contract PRIVATE hacker-elite-layout hacker-elite-fonts
+        hacker-elite-i18n hacker-elite-resources)
+    list(APPEND project_targets font-fallback-contract)
 endif()
 
 foreach(target IN LISTS project_targets)
@@ -296,4 +300,10 @@ if(BUILD_TESTING)
     add_test(NAME wrap-probe COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/wrap_probe.py"
         "$<TARGET_FILE:hacker-elite-shape-probe>" "${icu_data_file}")
     set_tests_properties(wrap-probe PROPERTIES TIMEOUT 45)
+    add_test(NAME font-fallback-contract COMMAND font-fallback-contract "${icu_data_file}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+    set_tests_properties(font-fallback-contract PROPERTIES TIMEOUT 30)
+    add_test(NAME fallback-probe COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fallback_probe.py"
+        "$<TARGET_FILE:hacker-elite-shape-probe>" "${icu_data_file}")
+    set_tests_properties(fallback-probe PROPERTIES TIMEOUT 45)
 endif()

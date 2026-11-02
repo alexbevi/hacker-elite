@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -56,6 +57,15 @@ struct ShapedRun {
 };
 
 struct ByteRange { std::size_t first, last; };
+
+class FontCoverageError : public std::runtime_error {
+public:
+    explicit FontCoverageError(ByteRange range);
+    ByteRange range() const { return _range; }
+
+private:
+    ByteRange _range;
+};
 
 class ShapingText {
 public:

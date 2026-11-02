@@ -27,12 +27,12 @@ nlohmann::json glyphs(const HackerElite::Font &font, const HackerElite::ShapedRu
     return result;
 }
 
-nlohmann::json runs(const HackerElite::Font &font, const std::vector<HackerElite::ShapedParagraphRun> &shaped) {
+nlohmann::json runs(const HackerElite::FontCascade &fonts, const std::vector<HackerElite::ShapedParagraphRun> &shaped) {
     auto result = nlohmann::json::array();
     for (const auto &run : shaped)
         result.push_back({{"bytes", {run.source.first, run.source.last}}, {"level", run.source.level},
             {"script", run.source.script}, {"advance", {run.shaped.advanceX, run.shaped.advanceY}},
-            {"glyphs", glyphs(font, run.shaped)}});
+            {"font", run.font}, {"glyphs", glyphs(fonts.get(run.font), run.shaped)}});
     return result;
 }
 
@@ -45,8 +45,8 @@ int main(int argc, char *argv[]) {
 #endif
     try {
         const auto argument = [&](int i) { return HackerElite::Detail::pathString(std::filesystem::path(argv[i])); };
-        const bool wrapping = argc == 9 && argument(1) == "--wrap";
-        if ((argc == 8 && argument(1) == "--paragraph") || wrapping) {
+        const bool wrapping = argc >= 9 && argument(1) == "--wrap";
+        if ((argc >= 8 && argument(1) == "--paragraph") || wrapping) {
             const auto base = argument(5);
             HackerElite::ParagraphDirection direction;
             if (base == "ltr") direction = HackerElite::ParagraphDirection::LeftToRight;
@@ -54,9 +54,22 @@ int main(int argc, char *argv[]) {
             else if (base == "auto-ltr") direction = HackerElite::ParagraphDirection::AutoLeftToRight;
             else if (base == "auto-rtl") direction = HackerElite::ParagraphDirection::AutoRightToLeft;
             else throw std::runtime_error("Base direction must be ltr, rtl, auto-ltr or auto-rtl");
+            std::vector<std::filesystem::path> paths{std::filesystem::path(argv[3])};
+            for (int i = wrapping ? 9 : 8; i < argc; i += 2) {
+                if (argument(i) != "--fallback" || i + 1 == argc)
+                    throw std::runtime_error("Expected --fallback FONT_FILE");
+                if (paths.size() == 16) throw std::runtime_error("Font cascade requires 1..16 explicit faces");
+                paths.emplace_back(argv[i + 1]);
+            }
+            std::vector<std::vector<std::uint8_t>> files;
+            std::size_t total = 0;
+            for (const auto &path : paths) {
+                auto file = HackerElite::Detail::readFile(path, HackerElite::Detail::maxResourceBytes - total);
+                total += file.size();
+                files.push_back(std::move(file));
+            }
             const HackerElite::IcuData data{std::filesystem::path(argv[2])};
-            HackerElite::Font font(HackerElite::Detail::readFile(std::filesystem::path(argv[3]), HackerElite::Detail::maxResourceBytes),
-                                  HackerElite::parseFontNumber(argument(4), 10));
+            HackerElite::FontCascade fonts(std::move(files), HackerElite::parseFontNumber(argument(4), 10));
             const auto bytes = HackerElite::Detail::readFile(std::filesystem::path(argv[wrapping ? 8 : 7]), 1024 * 1024);
             const HackerElite::TextParagraph paragraph(data, {bytes.begin(), bytes.end()}, direction);
             if (wrapping) {
@@ -66,21 +79,21 @@ int main(int argc, char *argv[]) {
                 if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size() || pixels <= 0 || pixels > 32767)
                     throw std::runtime_error("Wrap width requires an integer from 1..32767 pixels");
                 auto lines = nlohmann::json::array();
-                for (const auto &line : paragraph.wrap(font, argument(6), pixels * 64))
+                for (const auto &line : paragraph.wrap(fonts, argument(6), pixels * 64))
                     lines.push_back({{"bytes", {line.first, line.last}}, {"content_last", line.contentLast},
-                        {"advance", line.advanceX}, {"overflow", line.overflow}, {"runs", runs(font, line.runs)}});
+                        {"advance", line.advanceX}, {"overflow", line.overflow}, {"runs", runs(fonts, line.runs)}});
                 std::cout << nlohmann::json{{"base_level", paragraph.baseLevel()}, {"width", pixels * 64},
-                    {"line_breaks", paragraph.lineBreaks(argument(6))}, {"lines", std::move(lines)}}.dump(2) << '\n';
+                    {"font_count", fonts.size()}, {"line_breaks", paragraph.lineBreaks(argument(6))}, {"lines", std::move(lines)}}.dump(2) << '\n';
             } else {
                 std::cout << nlohmann::json{{"base_level", paragraph.baseLevel()},
-                    {"runs", runs(font, paragraph.shape(font, argument(6)))}}.dump(2) << '\n';
+                    {"font_count", fonts.size()}, {"runs", runs(fonts, paragraph.shape(fonts, argument(6)))}}.dump(2) << '\n';
             }
             return 0;
         }
         if (argc != 7) {
             std::cerr << "Usage: hacker-elite-shape-probe FONT_FILE POINTS ltr|rtl SCRIPT LANGUAGE UTF8_FILE\n"
-                         "       hacker-elite-shape-probe --paragraph ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE UTF8_FILE\n"
-                         "       hacker-elite-shape-probe --wrap ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE WIDTH_PIXELS UTF8_FILE\n";
+                         "       hacker-elite-shape-probe --paragraph ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE UTF8_FILE [--fallback FONT_FILE]...\n"
+                         "       hacker-elite-shape-probe --wrap ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE WIDTH_PIXELS UTF8_FILE [--fallback FONT_FILE]...\n";
             return 2;
         }
         const auto direction = argument(3);

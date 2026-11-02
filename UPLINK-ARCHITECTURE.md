@@ -836,6 +836,20 @@ limits. This is a new localization mechanism; no native string, rule, caption
 timing or input dispatch changed. Legacy preview drawing remains active. Fallback
 fonts, positioned drawing and native catalog integration remain later M4 work.
 
+### Standalone M4c3b4 fallback-font boundary
+
+[FontCascade](src/ui/font_cascade.h) owns caller-ordered faces for TextParagraph
+shape/wrap. Complete graphemes select one face, adjacent selections coalesce,
+and post-substitution missing clusters retry a later common face. Numeric results
+retain absolute source clusters and a transient font slot; masks must come from
+the same retained cascade. Wrapped widths use selected-font advances. Context
+can cross font changes within the existing paragraph level-run bounds.
+[Fallback evidence](docs/evidence/font-fallback.md) records original fixtures,
+coverage failures and resource limits. This is a new localization mechanism,
+not a recovered native font-selection rule. No native text, timing, input,
+gameplay or saved state changed. Legacy drawing remains active; positioned
+Unicode drawing, pseudo-locales and native catalog integration still follow.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

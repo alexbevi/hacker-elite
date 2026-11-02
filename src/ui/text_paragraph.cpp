@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/text_paragraph.h"
+#include "ui/detail/font_resolver.h"
 #include "i18n/text_buffer.h"
 #include "i18n/detail/locale.h"
 
@@ -127,6 +128,12 @@ std::vector<ByteRange> levelContexts(const std::vector<ParagraphRun> &runs) {
     return result;
 }
 
+std::vector<const Font *> fontView(const FontCascade &fonts) {
+    std::vector<const Font *> result;
+    for (std::size_t i = 0; i < fonts.size(); ++i) result.push_back(&fonts.get(i));
+    return result;
+}
+
 struct ScriptSpan {
     std::size_t last;
     UScriptCode script;
@@ -228,25 +235,37 @@ TextParagraph::TextParagraph(const IcuData &data, std::string text, ParagraphDir
 }
 
 std::vector<ShapedParagraphRun> TextParagraph::shape(const Font &font, std::string_view language) const {
+    return shape(std::vector<const Font *>{&font}, language);
+}
+
+std::vector<ShapedParagraphRun> TextParagraph::shape(const FontCascade &fonts, std::string_view language) const {
+    return shape(fontView(fonts), language);
+}
+
+std::vector<ShapedParagraphRun> TextParagraph::shape(const std::vector<const Font *> &fonts, std::string_view language) const {
     std::vector<ShapedParagraphRun> result;
     if (_runs.empty()) {
-        font.shapeRange(_text, 0, 0, {TextDirection::LeftToRight, "Zyyy", std::string(language)});
+        fonts[0]->shapeRange(_text, 0, 0, {TextDirection::LeftToRight, "Zyyy", std::string(language)});
         return result;
     }
     result.reserve(_runs.size());
     const auto contexts = levelContexts(_runs);
-    std::size_t glyphs = 0;
-    for (const auto index : _visualOrder) {
-        const auto &run = _runs[index];
-        const RunProperties properties{run.level & 1 ? TextDirection::RightToLeft : TextDirection::LeftToRight,
-                                       run.script, std::string(language)};
-        auto shaped = font.shapeRange(_text, {run.first, run.last}, properties, contexts[index]);
-        glyphs += shaped.glyphs.size();
-        if (glyphs > 262144)
-            throw std::runtime_error("Shaped paragraph exceeds 262144 glyphs");
-        result.push_back({run, std::move(shaped)});
+    const TextBuffer boundaries(_data, std::string(text()));
+    Detail::FontResolver resolver(fonts, _text, _runs, contexts, boundaries.byteOffsets(), language);
+    for (;;) {
+        const auto generation = resolver.generation();
+        result.clear();
+        std::size_t glyphs = 0;
+        for (const auto index : _visualOrder) {
+            const auto &run = _runs[index];
+            for (auto &part : resolver.shape(run, contexts[index])) {
+                glyphs += part.shaped.glyphs.size();
+                if (glyphs > 262144) throw std::runtime_error("Shaped paragraph exceeds 262144 glyphs");
+                result.push_back(std::move(part));
+            }
+        }
+        if (generation == resolver.generation()) return result;
     }
-    return result;
 }
 
 std::vector<std::size_t> TextParagraph::lineBreaks(std::string_view language) const {
@@ -277,126 +296,148 @@ std::vector<std::size_t> TextParagraph::lineBreaks(std::string_view language) co
 }
 
 std::vector<TextLine> TextParagraph::wrap(const Font &font, std::string_view language, std::int64_t width) const {
+    return wrap(std::vector<const Font *>{&font}, language, width);
+}
+
+std::vector<TextLine> TextParagraph::wrap(const FontCascade &fonts, std::string_view language, std::int64_t width) const {
+    return wrap(fontView(fonts), language, width);
+}
+
+std::vector<TextLine> TextParagraph::wrap(const std::vector<const Font *> &fonts, std::string_view language, std::int64_t width) const {
     if (width <= 0 || width > 32767 * 64)
         throw std::invalid_argument("Wrap width requires 1..2097088 units of 1/64 pixel");
     const auto breaks = lineBreaks(language);
     if (text().empty()) {
-        shape(font, language);
+        shape(fonts, language);
         return {{0, 0, 0, 0, false, {}}};
     }
     const TextBuffer boundaries(_data, std::string(text()));
     const auto &graphemes = boundaries.byteOffsets();
     const BidiText block(text(), _baseLevel);
     const auto contexts = levelContexts(_runs);
-    std::vector<std::int64_t> advance(graphemes.size(), 0);
-    std::size_t work = 0, measuredGlyphs = 0;
+    Detail::FontResolver resolver(fonts, _text, _runs, contexts, graphemes, language);
+    std::size_t work = 0, measurements = 0;
     const auto budget = [&](std::size_t bytes) {
         if (bytes > 64 * 1024 * 1024 - work)
             throw std::runtime_error("Wrap measurement exceeds 64 MiB of processed text");
         work += bytes;
     };
-    // Paragraph metrics predict a line end; selected lines are always reshaped.
-    for (std::size_t i = 0; i < _runs.size(); ++i) {
-        const auto &run = _runs[i];
-        const RunProperties properties{run.level & 1 ? TextDirection::RightToLeft : TextDirection::LeftToRight,
-                                       run.script, std::string(language)};
-        for (auto first = run.first; first < run.last;) {
-            auto last = run.last;
-            if (last - first > 65536)
-                last = *std::prev(std::upper_bound(graphemes.begin(), graphemes.end(), first + 65536));
-            if (last <= first) throw std::runtime_error("Paragraph grapheme exceeds the 65536-byte shaping limit");
-            budget(last - first);
-            const auto shaped = font.shapeRange(_text, {first, last}, properties, contexts[i]);
-            measuredGlyphs += shaped.glyphs.size();
-            if (measuredGlyphs > 262144) throw std::runtime_error("Wrap metrics exceed 262144 glyphs");
-            for (const auto &glyph : shaped.glyphs) {
-                const auto g = std::upper_bound(graphemes.begin(), graphemes.end(), glyph.cluster) - graphemes.begin() - 1;
-                advance[g] += glyph.xAdvance;
+    for (;;) {
+        const auto generation = resolver.generation();
+        std::vector<std::int64_t> advance(graphemes.size(), 0);
+        std::size_t measuredGlyphs = 0;
+        // Paragraph metrics predict a line end; selected lines are always reshaped.
+        for (std::size_t i = 0; i < _runs.size(); ++i) {
+            const auto &run = _runs[i];
+            for (auto first = run.first; first < run.last;) {
+                auto last = run.last;
+                if (last - first > 65536)
+                    last = *std::prev(std::upper_bound(graphemes.begin(), graphemes.end(), first + 65536));
+                if (last <= first) throw std::runtime_error("Paragraph grapheme exceeds the 65536-byte shaping limit");
+                budget(last - first);
+                for (const auto &part : resolver.shape({first, last, run.level, run.script}, contexts[i])) {
+                    measuredGlyphs += part.shaped.glyphs.size();
+                    if (measuredGlyphs > 262144) throw std::runtime_error("Wrap metrics exceed 262144 glyphs");
+                    for (const auto &glyph : part.shaped.glyphs) {
+                        const auto g = std::upper_bound(graphemes.begin(), graphemes.end(), glyph.cluster) - graphemes.begin() - 1;
+                        advance[g] += glyph.xAdvance;
+                    }
+                }
+                first = last;
             }
-            first = last;
         }
-    }
-    std::vector<std::int64_t> prefix(graphemes.size(), 0);
-    std::vector<std::size_t> nonIgnorableCount(graphemes.size(), 0);
-    std::vector<bool> hanging(graphemes.size() - 1, true);
-    std::size_t scalar = 0;
-    for (std::size_t g = 0; g + 1 < graphemes.size(); ++g) {
-        bool ignorable = true;
-        for (; scalar < block.scalars.size() && block.scalars[scalar].first < graphemes[g + 1]; ++scalar) {
-            const auto value = block.scalars[scalar].value;
-            hanging[g] = hanging[g] && (value == ' ' || u_hasBinaryProperty(value, UCHAR_BIDI_CONTROL));
-            ignorable = ignorable && u_hasBinaryProperty(value, UCHAR_DEFAULT_IGNORABLE_CODE_POINT);
-        }
-        prefix[g + 1] = prefix[g] + std::max<std::int64_t>(0, advance[g]);
-        nonIgnorableCount[g + 1] = nonIgnorableCount[g] + !ignorable;
-    }
-    std::size_t measurements = 0;
-    const auto measure = [&](std::size_t start, std::size_t end) {
-        if (++measurements > 65536) throw std::runtime_error("Wrap exceeds 65536 line measurements");
-        budget(graphemes[end] - graphemes[start]);
-        auto content = end;
-        while (content > start && hanging[content - 1]) --content;
-        TextLine line{graphemes[start], graphemes[end], graphemes[content], 0, false, {}};
-        const auto logical = block.line(line.first, line.last, _runs);
-        for (const auto index : HackerElite::visualOrder(logical)) {
-            const auto &run = logical[index];
-            ShapedRun shaped;
-            if (run.first < line.contentLast) {
-                const auto source = std::lower_bound(_runs.begin(), _runs.end(), run.first,
-                    [](const auto &value, auto byte) { return value.last <= byte; }) - _runs.begin();
-                const RunProperties properties{run.level & 1 ? TextDirection::RightToLeft : TextDirection::LeftToRight,
-                                               run.script, std::string(language)};
-                shaped = font.shapeRange(_text, {run.first, std::min(run.last, line.contentLast)}, properties, contexts[source]);
+        std::vector<std::int64_t> prefix(graphemes.size(), 0);
+        std::vector<std::size_t> nonIgnorableCount(graphemes.size(), 0);
+        std::vector<bool> hanging(graphemes.size() - 1, true);
+        std::size_t scalar = 0;
+        for (std::size_t g = 0; g + 1 < graphemes.size(); ++g) {
+            bool ignorable = true;
+            for (; scalar < block.scalars.size() && block.scalars[scalar].first < graphemes[g + 1]; ++scalar) {
+                const auto value = block.scalars[scalar].value;
+                hanging[g] = hanging[g] && (value == ' ' || u_hasBinaryProperty(value, UCHAR_BIDI_CONTROL));
+                ignorable = ignorable && u_hasBinaryProperty(value, UCHAR_DEFAULT_IGNORABLE_CODE_POINT);
             }
-            line.advanceX += shaped.advanceX;
-            line.runs.push_back({run, std::move(shaped)});
+            prefix[g + 1] = prefix[g] + std::max<std::int64_t>(0, advance[g]);
+            nonIgnorableCount[g + 1] = nonIgnorableCount[g] + !ignorable;
         }
-        if (line.advanceX < 0) throw std::runtime_error("Wrap requires nonnegative horizontal line advances");
-        line.overflow = line.advanceX > width;
-        return line;
-    };
-    std::vector<TextLine> result;
-    std::size_t glyphCount = 0;
-    for (std::size_t start = 0; start + 1 < graphemes.size();) {
-        const auto cap = static_cast<std::size_t>(std::upper_bound(graphemes.begin(), graphemes.end(), graphemes[start] + 65536)
-            - graphemes.begin() - 1);
-        if (cap == start) throw std::runtime_error("Paragraph grapheme exceeds the 65536-byte shaping limit");
-        auto end = static_cast<std::size_t>(std::upper_bound(prefix.begin() + start + 1, prefix.begin() + cap + 1,
-            prefix[start] + width) - prefix.begin() - 1);
-        end = std::max(end, start + 1);
-        while (end < cap && nonIgnorableCount[end] == nonIgnorableCount[start]) ++end;
-        while (end < cap && hanging[end]) ++end;
-        auto legal = std::upper_bound(breaks.begin(), breaks.end(), graphemes[end]);
-        bool preferred = legal != breaks.begin() && *std::prev(legal) > graphemes[start];
-        if (preferred)
-            end = static_cast<std::size_t>(std::lower_bound(graphemes.begin(), graphemes.end(), *std::prev(legal)) - graphemes.begin());
-        auto line = measure(start, end);
-        while (line.overflow && end > start + 1) {
-            const auto content = std::lower_bound(graphemes.begin(), graphemes.end(), line.contentLast) - graphemes.begin();
-            if (nonIgnorableCount[content] - nonIgnorableCount[start] <= 1) break;
-            legal = std::lower_bound(breaks.begin(), breaks.end(), graphemes[end]);
-            preferred = legal != breaks.begin() && *std::prev(legal) > graphemes[start];
+        const auto measure = [&](std::size_t start, std::size_t end) {
+            if (++measurements > 65536) throw std::runtime_error("Wrap exceeds 65536 line measurements");
+            budget(graphemes[end] - graphemes[start]);
+            auto content = end;
+            while (content > start && hanging[content - 1]) --content;
+            TextLine line{graphemes[start], graphemes[end], graphemes[content], 0, false, {}};
+            const auto logical = block.line(line.first, line.last, _runs);
+            for (const auto index : HackerElite::visualOrder(logical)) {
+                const auto &run = logical[index];
+                if (run.first < line.contentLast) {
+                    const auto source = std::lower_bound(_runs.begin(), _runs.end(), run.first,
+                        [](const auto &value, auto byte) { return value.last <= byte; }) - _runs.begin();
+                    const auto last = std::min(run.last, line.contentLast);
+                    auto parts = resolver.shape({run.first, last, run.level, run.script}, contexts[source]);
+                    if (last < run.last) {
+                        auto &adjacent = run.level & 1 ? parts.front() : parts.back();
+                        if (adjacent.font == 0) adjacent.source.last = run.last;
+                        else {
+                            ShapedParagraphRun empty{{last, run.last, run.level, run.script}, {}, 0};
+                            if (run.level & 1) parts.insert(parts.begin(), std::move(empty));
+                            else parts.push_back(std::move(empty));
+                        }
+                    }
+                    for (auto &part : parts) {
+                        line.advanceX += part.shaped.advanceX;
+                        line.runs.push_back(std::move(part));
+                    }
+                } else {
+                    line.runs.push_back({run, {}, 0});
+                }
+            }
+            if (line.advanceX < 0) throw std::runtime_error("Wrap requires nonnegative horizontal line advances");
+            line.overflow = line.advanceX > width;
+            return line;
+        };
+        std::vector<TextLine> result;
+        std::size_t glyphCount = 0;
+        for (std::size_t start = 0; start + 1 < graphemes.size();) {
+            const auto cap = static_cast<std::size_t>(std::upper_bound(graphemes.begin(), graphemes.end(), graphemes[start] + 65536)
+                - graphemes.begin() - 1);
+            if (cap == start) throw std::runtime_error("Paragraph grapheme exceeds the 65536-byte shaping limit");
+            auto end = static_cast<std::size_t>(std::upper_bound(prefix.begin() + start + 1, prefix.begin() + cap + 1,
+                prefix[start] + width) - prefix.begin() - 1);
+            end = std::max(end, start + 1);
+            while (end < cap && nonIgnorableCount[end] == nonIgnorableCount[start]) ++end;
+            while (end < cap && hanging[end]) ++end;
+            auto legal = std::upper_bound(breaks.begin(), breaks.end(), graphemes[end]);
+            bool preferred = legal != breaks.begin() && *std::prev(legal) > graphemes[start];
             if (preferred)
                 end = static_cast<std::size_t>(std::lower_bound(graphemes.begin(), graphemes.end(), *std::prev(legal)) - graphemes.begin());
-            else --end;
-            line = measure(start, end);
+            auto line = measure(start, end);
+            while (line.overflow && end > start + 1) {
+                const auto content = std::lower_bound(graphemes.begin(), graphemes.end(), line.contentLast) - graphemes.begin();
+                if (nonIgnorableCount[content] - nonIgnorableCount[start] <= 1) break;
+                legal = std::lower_bound(breaks.begin(), breaks.end(), graphemes[end]);
+                preferred = legal != breaks.begin() && *std::prev(legal) > graphemes[start];
+                if (preferred)
+                    end = static_cast<std::size_t>(std::lower_bound(graphemes.begin(), graphemes.end(), *std::prev(legal)) - graphemes.begin());
+                else --end;
+                line = measure(start, end);
+            }
+            // A paragraph ligature can overestimate the width of its first component.
+            while (!preferred && !line.overflow && end < cap) {
+                auto next = end + 1;
+                while (next < cap && hanging[next]) ++next;
+                auto candidate = measure(start, next);
+                if (candidate.overflow) break;
+                end = next;
+                line = std::move(candidate);
+                preferred = std::binary_search(breaks.begin(), breaks.end(), graphemes[end]);
+            }
+            for (const auto &run : line.runs) glyphCount += run.shaped.glyphs.size();
+            if (glyphCount > 262144) throw std::runtime_error("Wrapped paragraph exceeds 262144 glyphs");
+            result.push_back(std::move(line));
+            start = end;
         }
-        // A paragraph ligature can overestimate the width of its first component.
-        while (!preferred && !line.overflow && end < cap) {
-            auto next = end + 1;
-            while (next < cap && hanging[next]) ++next;
-            auto candidate = measure(start, next);
-            if (candidate.overflow) break;
-            end = next;
-            line = std::move(candidate);
-            preferred = std::binary_search(breaks.begin(), breaks.end(), graphemes[end]);
-        }
-        for (const auto &run : line.runs) glyphCount += run.shaped.glyphs.size();
-        if (glyphCount > 262144) throw std::runtime_error("Wrapped paragraph exceeds 262144 glyphs");
-        result.push_back(std::move(line));
-        start = end;
+        if (generation == resolver.generation()) return result;
     }
-    return result;
 }
 
 } // namespace HackerElite

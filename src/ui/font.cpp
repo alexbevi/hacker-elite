@@ -122,6 +122,10 @@ const FontMetrics &Font::metrics() const {
     return _impl->metrics;
 }
 
+FontCoverageError::FontCoverageError(ByteRange range)
+    : std::runtime_error("Shaped run has a missing glyph in cluster at UTF-8 byte " + std::to_string(range.first)),
+      _range(range) {}
+
 const Glyph &Font::glyph(char32_t codepoint) const {
     validateCodepoint(codepoint);
     return _impl->loadGlyph(FT_Get_Char_Index(_impl->face.get(), codepoint));
@@ -243,8 +247,12 @@ ShapedRun Font::shapeRangeImpl(const ShapingText &context, std::size_t first, st
     ShapedRun result;
     result.glyphs.reserve(count);
     for (unsigned i = 0; i < count; ++i) {
-        if (!infos[i].codepoint)
-            throw std::runtime_error("Shaped run has a missing glyph in cluster at UTF-8 byte " + std::to_string(infos[i].cluster + bounds.first));
+        if (!infos[i].codepoint) {
+            auto end = last - bounds.first;
+            for (unsigned j = 0; j < count; ++j)
+                if (infos[j].cluster > infos[i].cluster) end = std::min(end, static_cast<std::size_t>(infos[j].cluster));
+            throw FontCoverageError({infos[i].cluster + bounds.first, end + bounds.first});
+        }
         if (infos[i].codepoint >= static_cast<std::uint64_t>(_impl->face->num_glyphs))
             throw std::runtime_error("Shaped run refers to a glyph outside the font face");
         const auto &position = positions[i];
