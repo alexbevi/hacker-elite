@@ -5,8 +5,8 @@
 M0, M1 and M2 are complete locally. The standalone C++20/SDL3 shell opens a
 window, handles close/quit events and installs without retail assets. The asset
 probe reads single archives or an explicitly selected retail dataset with loose
-file priority. M3a TIFF decoding and an image probe are next. No UI resource
-integration, game systems or pack loader have migrated.
+file priority. M3a adds TIFF decoding and an image probe; M3b image presentation
+is next. No UI resource integration, game systems or pack loader have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
 scheduled for M4/M5 and persistence for M9.
@@ -16,7 +16,7 @@ scheduled for M4/M5 and persistence for M9.
 | M0 documentation and source baseline | Complete |
 | M1 application shell | Complete locally; cross-platform CI configured |
 | M2 resource loading | Complete locally; platform execution remains pending |
-| M3 images, theme and fonts | Next: M3a TIFF decoding and image probe |
+| M3 images, theme and fonts | In progress: M3a complete; M3b presentation next |
 | M4 pack-owned catalogs and Unicode text | Not started |
 | M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
@@ -267,6 +267,62 @@ M2 is complete locally. Next is **M3a: TIFF decoding and an image probe**.
 Recheck native/source image contracts, select the decoder, and verify synthetic
 pixels plus optional retail references before wiring images into the window.
 Keep fonts, game flows and pack loading for their own slices.
+
+## M3a TIFF decoder and image probe, 2026-11-02
+
+Added owned top-left RGBA8 images, bounded libtiff memory input and `--image`
+probe mode for archives/datasets. Associated samples remain premultiplied.
+Selected/pinned libtiff 4.7.2 after checking its official release/CMake/API docs
+and the native `Image::LoadTIF` RGBA-reader path. The static build enables only
+raw/LZW/PackBits and has no external codec dependencies. Toolchain floors are
+unchanged. [TIFF evidence](docs/evidence/tiff-images.md) records the native/source
+mapping, accepted layouts, allocation limits and error policy.
+
+The first corpus check found eleven formats rejected by the source subset:
+palette loading/Ambrosia images and the one-bit world-map mask. Both belong to
+the native library's conversion contract. Added explicit support and synthetic
+checks; the complete checked corpus now matches. No game rules, text catalogs,
+Lua, native layouts or ScummVM services were copied into the decoder.
+
+Local validation used macOS 26.7.1 x86-64, AppleClang 21.0.0, SDK 26.5, Ninja
+1.13.2 and CMake/CTest 3.28.4 through
+`uv run --no-project --with cmake==3.28.4`:
+
+- Configure/build/test passed for `dev`, `release` and `asan`, 5/5 CTest checks
+  each. Nine image groups cover byte orders, gray/RGB/RGBA, palette/bilevel,
+  raw/PackBits/LZW, prediction, partial strips, malformed/unsupported input,
+  limits and dataset overrides. Existing archive/mount/lifecycle tests passed.
+  The case-distinct-directory scenario still skips on this filesystem.
+- ASan/UBSan instrument the decoder and libtiff as well as the existing project
+  targets/miniz. Build logs contained no compiler warnings/errors. A populated
+  Debug tree reconfigured with `FETCHCONTENT_FULLY_DISCONNECTED=ON`.
+- Installation initially failed because the rule used `COPYRIGHT` rather than
+  this release's `LICENSE.md`. The corrected rule installs `libtiff-LICENSE.md`;
+  install and copied-prefix checks passed. All three Python probe suites ran
+  against the relocated executable in a path containing spaces/non-ASCII text.
+  The native Cocoa shell smoke mode passed; `otool -L` showed system libraries
+  only. The installed libtiff notice matched the pinned source byte for byte.
+- The optional `tools/check_images.py` matched dimensions/RGBA byte counts/CRCs
+  for all 556 TIFFs in the checked image archives: 280 Linux and 276 macOS,
+  both checked on this Mac. Seven archive-file hashes stayed unchanged.
+  References were tifffile 2026.10.15, imagecodecs 2026.10.10 and NumPy 2.5.4
+  under Python 3.13. The README gives the pinned command; these packages are
+  not build/runtime requirements.
+- `actionlint` 1.7.7 passed. The workflow now checks installed image probing.
+  Documentation links/anchors, tables, JSON, source-inventory preservation,
+  architecture fingerprint and staged whitespace/diff were checked.
+
+Native identity was reverified through MCP; no Ghidra annotations or state were
+changed. The source checkout advanced independently from `d3ccef7` to `46fdbe8`
+while its baseline file bytes, including TIFF/image sources, stayed unchanged.
+This slice made no writes or Git mutations there and adopted none of its UI
+work. The original manifest inventory remains intact.
+
+Linux/Windows CI, arm64 macOS and minimum toolchains remain unexecuted. Current
+checks prove CPU pixel conversion, not native OpenGL, blending, clipping,
+scaling, font metrics, window rendering or gameplay parity. M3 remains in
+progress. Next: **M3b image presentation**, then font metrics and theme/login
+preview in separate commits.
 
 ## Recording subsequent slices
 

@@ -641,6 +641,21 @@ blending, clipping, scaling and destination conversion to ManagedSurface. Decode
 failure offsets and image-load summaries are logged at this outer boundary,
 keeping TIFF decoding extractable.
 
+### Standalone M3a mapping
+
+[decodeTiff](src/resources/tiff.cpp) now uses pinned libtiff to produce an owned
+[Image](src/resources/image.h), with top-left RGBA8 bytes and preserved associated
+samples. This replaces the source's custom decompression at the native
+`Image::LoadTIF` boundary, rechecked at `0x08175900`. Palette loading images and
+the one-bit world-map mask extend the source decoder's subset; an independent
+retail corpus check exposed that gap and now covers those assets.
+
+[TIFF evidence](docs/evidence/tiff-images.md) records supported layouts, bounds,
+warning/error policy, native identity and validation. The asset probe accepts
+`--image` for single archives or explicit datasets. SDL drawing, alpha changes,
+scaling, clipping, theme loading and fonts remain separate M3 work. No script
+or pack behavior is introduced by this format mechanism.
+
 Theme loading reads `NAME:`, `AUTHOR:`, and `COMMENT:` metadata and named float
 RGB triples. Names are case-sensitive; duplicate rows replace earlier colours,
 and successful reloads merge colours while replacing metadata. Failure preserves

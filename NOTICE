@@ -19,6 +19,9 @@ The resource reader and asset probe use miniz 3.1.2 under the MIT license,
 from the source archive pinned in cmake/Miniz.cmake. Installation includes its
 LICENSE as share/licenses/hacker-elite/miniz-LICENSE.txt with project notices.
 
+TIFF image decoding uses libtiff 4.7.2 from the release pinned in cmake/TIFF.cmake.
+Installation includes its license as share/licenses/hacker-elite/libtiff-LICENSE.md.
+
 Original Uplink executables, archives, fonts, music, artwork and proprietary
 source material are not included. Recovered strings and scripts need provenance
 and a distribution decision before publication; local extraction does not grant

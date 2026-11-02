@@ -79,4 +79,6 @@ jobs:
           subprocess.run([sys.executable, str(fixtures), str(probe)], check=True, timeout=30)
           datasets = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "resources_probe.py"
           subprocess.run([sys.executable, str(datasets), str(probe)], check=True, timeout=30)
+          images = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "tiff_probe.py"
+          subprocess.run([sys.executable, str(images), str(probe)], check=True, timeout=30)
           PY

@@ -108,6 +108,23 @@ The byte-vector API is sufficient for the probe. Add streaming only when a
 real caller needs it; preserve ownership and seek/error behavior then.
 Cross-platform execution remains an M14 acceptance requirement.
 
+## M3 slices
+
+- **M3a: TIFF decoding and an image probe.** Select the decoder at the verified
+  native boundary, check synthetic pixels/errors and retail corpus CRCs before
+  presentation. Record supported formats and intentional extensions.
+- **M3b: image presentation.** Add SDL texture ownership and image preview through
+  the real window. Establish unblended/blended draws, clipping, alpha updates
+  and scaling from native/source evidence; keep decode tests independent.
+- **M3c: font loading and metrics.** Pin FreeType, preserve native English metric
+  rules and prove bounds, baseline and kerning with a font probe.
+- **M3d: theme and login preview.** Port theme colours and combine the login
+  background/text at 1024x768. Keep game text ownership explicit until M4 catalogs
+  land; do not add a second permanent English-string path.
+
+M3 remains in progress until rendering, theme and font acceptance conditions
+are covered. Decode checks alone do not establish window or text parity.
+
 ## Migration acceptance
 
 - The standalone installed application reproduces the source's supported login,

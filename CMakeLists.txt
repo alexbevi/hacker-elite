@@ -25,13 +25,14 @@ endif()
 
 include(cmake/SDL.cmake)
 include(cmake/Miniz.cmake)
+include(cmake/TIFF.cmake)
 include(CTest)
 
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp)
 add_library(hacker-elite-resources STATIC
-    src/resources/archive.cpp src/resources/detail.cpp src/resources/resources.cpp)
+    src/resources/archive.cpp src/resources/detail.cpp src/resources/resources.cpp src/resources/tiff.cpp)
 target_include_directories(hacker-elite-resources PUBLIC src)
-target_link_libraries(hacker-elite-resources PRIVATE miniz)
+target_link_libraries(hacker-elite-resources PRIVATE miniz TIFF::tiff)
 add_executable(hacker-elite-probe tools/asset_probe.cpp)
 target_link_libraries(hacker-elite-probe PRIVATE hacker-elite-resources miniz)
 
@@ -65,7 +66,7 @@ if(HACKER_ELITE_SANITIZERS)
     if(MSVC OR NOT CMAKE_CXX_COMPILER_ID MATCHES "^(AppleClang|Clang|GNU)$")
         message(FATAL_ERROR "Sanitizers require GCC or Clang")
     endif()
-    foreach(target IN ITEMS ${project_targets} miniz)
+    foreach(target IN ITEMS ${project_targets} miniz tiff)
         target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PRIVATE -fsanitize=address,undefined)
     endforeach()
@@ -83,6 +84,8 @@ install(FILES "${sdl3_SOURCE_DIR}/LICENSE.txt"
     DESTINATION "${license_directory}" RENAME SDL3-LICENSE.txt)
 install(FILES "${miniz_source_SOURCE_DIR}/LICENSE"
     DESTINATION share/licenses/hacker-elite RENAME miniz-LICENSE.txt)
+install(FILES "${libtiff_SOURCE_DIR}/LICENSE.md"
+    DESTINATION share/licenses/hacker-elite RENAME libtiff-LICENSE.md)
 if(APPLE)
     install(FILES COPYING NOTICE DESTINATION share/licenses/hacker-elite)
 endif()
@@ -102,6 +105,10 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/resources_probe.py"
             "$<TARGET_FILE:hacker-elite-probe>")
     set_tests_properties(resources-probe PROPERTIES TIMEOUT 30)
+    add_test(NAME tiff-probe
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/tiff_probe.py"
+            "$<TARGET_FILE:hacker-elite-probe>")
+    set_tests_properties(tiff-probe PROPERTIES TIMEOUT 30)
     add_test(NAME resources-lifecycle COMMAND resources-lifecycle "${CMAKE_CURRENT_BINARY_DIR}")
     set_tests_properties(resources-lifecycle PROPERTIES TIMEOUT 10)
 endif()

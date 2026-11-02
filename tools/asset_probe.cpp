@@ -2,6 +2,7 @@
 
 #include "resources/archive.h"
 #include "resources/resources.h"
+#include "resources/image.h"
 
 #include <miniz.h>
 
@@ -20,21 +21,29 @@ int main(int argc, char *argv[]) {
             const auto utf8 = std::filesystem::path(argv[index]).u8string();
             return std::string(utf8.begin(), utf8.end());
         };
+        const bool imageMode = argc > 1 && argument(1) == "--image";
+        const int first = imageMode ? 2 : 1;
+        const int count = argc - first;
         std::vector<std::uint8_t> bytes;
-        if (argc == 3) {
-            bytes = HackerElite::ResourceArchive(std::filesystem::path(argv[1])).read(argument(2));
-        } else if (argc == 5 && argument(1) == "--dataset"
-                   && (argument(2) == "windows-linux" || argument(2) == "macos")) {
+        if (count == 2) {
+            bytes = HackerElite::ResourceArchive(std::filesystem::path(argv[first])).read(argument(first + 1));
+        } else if (count == 4 && argument(first) == "--dataset"
+                   && (argument(first + 1) == "windows-linux" || argument(first + 1) == "macos")) {
             HackerElite::Resources resources;
-            const auto variant = argument(2) == "macos" ? HackerElite::ResourceVariant::MacOS
-                                                       : HackerElite::ResourceVariant::WindowsLinux;
-            resources.load(std::filesystem::path(argv[3]), variant);
-            bytes = resources.read(argument(4));
+            const auto variant = argument(first + 1) == "macos" ? HackerElite::ResourceVariant::MacOS
+                                                               : HackerElite::ResourceVariant::WindowsLinux;
+            resources.load(std::filesystem::path(argv[first + 2]), variant);
+            bytes = resources.read(argument(first + 3));
         } else {
-            std::cerr << "Usage: hacker-elite-probe ARCHIVE MEMBER\n"
-                         "       hacker-elite-probe --dataset windows-linux DIRECTORY MEMBER\n"
-                         "       hacker-elite-probe --dataset macos DIRECTORY MEMBER\n";
+            std::cerr << "Usage: hacker-elite-probe [--image] ARCHIVE MEMBER\n"
+                         "       hacker-elite-probe [--image] --dataset windows-linux DIRECTORY MEMBER\n"
+                         "       hacker-elite-probe [--image] --dataset macos DIRECTORY MEMBER\n";
             return 2;
+        }
+        if (imageMode) {
+            auto image = HackerElite::decodeTiff(bytes, argument(argc - 1));
+            std::cout << "width=" << image.width << "\nheight=" << image.height << '\n';
+            bytes = std::move(image.rgba);
         }
         std::cout << "bytes=" << bytes.size() << "\ncrc32=" << std::hex << std::setfill('0')
                   << std::setw(8) << mz_crc32(MZ_CRC32_INIT, bytes.data(), bytes.size()) << '\n';

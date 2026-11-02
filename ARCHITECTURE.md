@@ -1,7 +1,7 @@
 # Standalone architecture
 
 This file records Hacker Elite's design decisions. M1 implements the application
-shell; M2 adds archive reading, dataset mounts and an asset probe.
+shell; M2 adds dataset mounts; M3a adds TIFF decoding and an image probe.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -17,6 +17,7 @@ and record the reason beside it.
 | Ninja 1.11+ and a Visual Studio 2022 preset | Implemented in M1 | Shared dev/release/sanitizer paths plus a Windows multi-config build. CI pins Ninja 1.13.2. |
 | SDL 3.4.18 | Shell implemented in M1 | Hash-pinned source archive, static linkage, SDL main entry point, window, renderer and events. Audio remains later work. |
 | miniz 3.1.2 | Implemented in M2a | Hash-pinned amalgamated release, static C target, ZIP reading without archive-writing APIs. Independent synthetic fixtures and retail byte/CRC comparisons validate the reader. |
+| libtiff 4.7.2 | Implemented in M3a | Hash-pinned static C library, raw/LZW/PackBits only. Native Image::LoadTIF uses the RGBA reader boundary. The wrapper selects supported layouts and retains associated samples. |
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
 | Standard types instead of ScummVM Common/OSystem | Accepted | Port the required contracts without bringing over an engine framework. |
 | Lua embedded through its C API | Preferred, validate in M5 | Keep bindings small and game rules editable. Select and pin the Lua release then; the 5.4 manual is a design reference, not a version requirement. |
@@ -31,19 +32,18 @@ Official references checked for this bootstrap: [CMake presets](https://cmake.or
 [Lua embedding API](https://www.lua.org/manual/5.4/manual.html).
 M1 followed the pinned release's [CMake guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-cmake.md)
 and [entry-point guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-main-functions.md).
-SDL and miniz are the runtime dependencies selected so far. Other library choices
+SDL, miniz and libtiff are the runtime dependencies selected so far. Other library choices
 remain to be demonstrated by their named slices.
 
 ## Dependency choices still to prove
 
 | Need | Starting point | Acceptance evidence |
 | --- | --- | --- |
-| TIFF | Compare extracting the existing bounded decoder with libtiff | Supported retail tags, strips and PackBits, malformed-input rejection, identical decoded pixels for relevant fixtures. |
 | Fonts | FreeType, preserving the proven native metric rules | Bounds, baseline, kerning and clipping at the native English sizes. |
 | Shaping and international layout | Evaluate HarfBuzz with FreeType; choose bidi and line-break support when needed | Glyph coverage, combining sequences, direction, measured wrapping and cursor behavior for the languages actually tested. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
 | Catalogs | Compare gettext tooling with a small structured catalog | Translator context, named-argument checks, plurals, missing-key policy and independent deployment. Avoid writing a custom translation language. |
-| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL and miniz | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
+| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz and libtiff | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
 
 [HarfBuzz's manual](https://harfbuzz.github.io/what-does-harfbuzz-do.html) describes
@@ -111,7 +111,7 @@ SHA-256 and builds its static target. Dependency sources are build artifacts;
 there is no system-SDL fallback. A populated build directory supports
 `FETCHCONTENT_FULLY_DISCONNECTED=ON` for offline reconfiguration. The app and
 SDL use the static MSVC runtime. Sanitizers instrument the application, resource
-library, probe and miniz.
+library, probe, miniz and libtiff.
 Downloaded SDL sources remain uninstrumented.
 
 Install rules produce a macOS bundle or a `bin/` executable, with COPYING,
@@ -187,6 +187,36 @@ API without changing the SDL application. Python-generated fixtures check the
 lookup results; a small C++ test checks reload/lifetime contracts that require
 one process. No external C++ test framework is needed for those checks. Tests
 and resource code receive the same warnings, C++20 and sanitizer settings.
+
+## M3a CPU images
+
+[Image](src/resources/image.h) is an owned top-left RGBA8 value. `decodeTiff()`
+borrows input only for the call and returns a complete value or an exception.
+The [libtiff wrapper](src/resources/tiff.cpp) preserves associated samples,
+expands gray/palette channels and gives opaque inputs alpha 255. It accepts
+classic TIFF strips in either byte order, raw/LZW/PackBits, gray8/RGB8/RGBA8,
+eight-bit palettes and the observed one-bit mask format. Other layouts are
+explicitly rejected. It has no SDL or game-policy dependency.
+
+[TIFF.cmake](cmake/TIFF.cmake) selects the official 4.7.2 source archive with a
+fixed hash, builds its static C target and disables external codecs/tools/tests.
+This replaces a custom strip/compression implementation at the same boundary
+used by the native executable. Palette and bilevel support closes a source
+limitation found by the retail corpus check. The libtiff copyright notice ships
+with the probe. No minimum toolchain changes were needed.
+
+Per-handle callbacks confine reads to the byte span, capture errors/warnings
+without throwing through C, and avoid global handler state. Unknown metadata
+is ignored; other warnings and partial decodes fail. Input, RGBA output and
+libtiff allocations have explicit limits, described with native/source evidence
+in [tiff-images.md](docs/evidence/tiff-images.md). A separate temporary raster
+means the 64 MiB output limit is not a total-memory limit.
+
+The probe's `--image` mode reports dimensions and decoded RGBA CRC, through
+single-archive or dataset lookup. Synthetic fixtures require only Python's
+standard library. An optional tifffile/imagecodecs corpus checker stays separate
+from the build/runtime dependencies. GPU presentation, scaling, alpha updates,
+clipping, theme parsing and font metrics remain subsequent M3 slices.
 
 ## Owners and execution
 

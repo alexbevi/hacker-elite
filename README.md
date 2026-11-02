@@ -60,18 +60,19 @@ cmake --install build/windows --config Debug
 
 `release` selects an optimized Ninja build under `build/release`, installed to
 `out/release`. `asan` enables AddressSanitizer and UndefinedBehaviorSanitizer on
-the application, archive reader, probe and miniz with GCC/Clang, under
+the application, archive reader, probe, miniz and libtiff with GCC/Clang, under
 `build/asan` and `out/asan`. Use the matching configure/build/test preset and install directory for each. For a
 Visual Studio Release build, pass `--config Release` to build/install and
 `-C Release` to CTest instead of using the Debug build/test presets.
 Sanitizer builds need the compiler's sanitizer runtime and are for development.
 
-Configure downloads SDL 3.4.18 and miniz 3.1.2 release archives and verifies
-the SHA-256 pins in [SDL.cmake](cmake/SDL.cmake) and
-[Miniz.cmake](cmake/Miniz.cmake). Both libraries are built statically; no system
-library fallback is selected. Build products, downloaded sources and installation
-trees stay under ignored `build/` and `out/` directories. After both dependencies have been
-populated in a build directory, reconfigure it without network access using:
+Configure downloads SDL 3.4.18, miniz 3.1.2 and libtiff 4.7.2 releases and verifies
+the SHA-256 pins in [SDL.cmake](cmake/SDL.cmake),
+[Miniz.cmake](cmake/Miniz.cmake) and [TIFF.cmake](cmake/TIFF.cmake). All are built
+statically; no system library fallback is selected. Build products, downloaded
+sources and installation trees stay under ignored `build/` and `out/` directories.
+After the dependencies have been populated in a build directory, reconfigure
+it without network access using:
 
 ```sh
 cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON
@@ -95,7 +96,7 @@ It does not establish native visual or game behavior parity.
 Run the installed executable from a directory outside the checkout to check its
 independence. Pass `--smoke-test` for a bounded lifecycle check, or omit it to
 inspect the native window. Installation includes the application and project/SDL
-license notices. The probe and its miniz/project notices install under `bin/`
+license notices. The probe and its miniz/libtiff/project notices install under `bin/`
 and `share/licenses/hacker-elite/` on all platforms. macOS installs an `.app`;
 other platforms install into `bin/`.
 The MSVC runtime is linked statically. System display/graphics libraries remain
@@ -128,7 +129,7 @@ The reader accepts plain ZIP and `REDSHIRT\0`-wrapped ZIP, stored/deflated
 members, ASCII case-insensitive names and either slash direction. The earliest
 physical duplicate wins. Reads validate CRC; unsupported encryption, malformed
 archives and missing members report errors. Limits are 256 MiB per archive and
-64 MiB per expanded member. Image decoding and content packs remain later work.
+64 MiB per expanded member. Content packs remain later work.
 See the [archive evidence and differences](docs/evidence/archive-reader.md).
 
 Read through the ordered dataset and loose-file index with an explicit asset
@@ -156,8 +157,37 @@ its mounts on a failed reload. See the
 `ctest --preset dev` runs nine single-archive scenarios, ten dataset scenarios
 and a C++ reload/lifetime check through the public API. Filesystem-dependent
 cases skip explicitly when their required filenames or symlink privileges are
-unavailable. No test requires retail files. Sanitizers include miniz and the
+unavailable. No test requires retail files. Sanitizers include miniz, libtiff and the
 reader but exclude SDL sources; use the `asan` preset for those checks.
+
+## Probe decoded images
+
+Add `--image` before either probe form to report width, height, RGBA byte count
+and CRC-32. For example:
+
+```sh
+out/dev/bin/hacker-elite-probe --image /path/to/Uplink/graphics.dat graphics/mainmenu/uplinklogo.tif
+out/dev/bin/hacker-elite-probe --image --dataset macos /path/to/Uplink/Resources graphics/mainmenu/uplinklogo.tif
+```
+
+Output is top-left RGBA8. Associated colour channels remain premultiplied.
+Supported classic TIFF inputs include gray, RGB, associated RGBA, eight-bit
+palettes and one-bit black-is-zero masks, using raw/LZW/PackBits strips.
+[TIFF evidence](docs/evidence/tiff-images.md) records format/error limits and
+native differences. CTest includes nine independent synthetic image groups.
+No Python image package or retail file is needed for these tests.
+
+The optional read-only corpus check compares every TIFF in the image archives
+with tifffile/imagecodecs and verifies archive hashes. With Python 3.13 and
+`uv`, run this separately from the build:
+
+```sh
+uv run --no-project --python 3.13 --with tifffile==2026.10.15 --with imagecodecs==2026.10.10 --with numpy==2.5.4 python tools/check_images.py build/dev/hacker-elite-probe /path/to/Uplink --variant windows-linux
+```
+
+Use `--variant macos` for a macOS resource directory. These Python packages are
+validation tools only. The image probe does not display a window or extract
+files; SDL presentation and fonts are the next M3 work.
 
 ## Working documents
 
