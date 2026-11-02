@@ -773,6 +773,16 @@ API behavior, not a recovered native rule. [Selection evidence](docs/evidence/ca
 records synthetic checks, snapshot ownership and the remaining script/save/UI
 boundaries. No native text, game policy, script entry or saved state changed.
 
+### Standalone M4c1 formatting boundary
+
+[Message](src/i18n/message.cpp) adds ICU formatting for typed named arguments,
+locale-specific plurals and number/select branches. Its standalone probe uses
+original synthetic strings. [Formatting evidence](docs/evidence/message-formatting.md)
+records the pinned library/data, ownership and supported subset. This is a new
+localization mechanism, not recovered native policy or text. Catalog integration
+and signature compatibility remain M4c2; native login/help string extraction and
+qualified base-pack IDs remain M4d. No script entry or saved state changed.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

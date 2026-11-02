@@ -145,7 +145,9 @@ PROGRESS.md. No interactive flow or Lua provider has migrated yet.
   arguments/plurals; validate translated argument contracts. Add Unicode-safe
   editing/reveal/layout primitives and a pseudo-locale with explicit font,
   shaping and language limits. Split this work where those contracts are
-  independently testable.
+  independently testable. M4c1 supplies the standalone ICU formatter/probe.
+  M4c2 integrates it with catalogs and checks translated signatures/fallback.
+  M4c3 supplies Unicode editing/reveal/layout and the pseudo-locale checks.
 - **M4d: base login strings and catalog preview.** Recheck native use sites,
   extract the login/help inventory into qualified base-pack IDs and replace
   M3's temporary developer text input. Check default English separately from

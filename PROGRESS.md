@@ -11,6 +11,7 @@ CPU font loading, glyph masks and a font probe. M3d1 adds SDL text drawing and
 a developer text preview. M3d2 adds theme loading, a startup font set and a static
 login preview with supplied text. M4a adds a plain UTF-8 catalog pack and probe.
 M4b resolves explicitly enabled catalog packs and translation contributions.
+M4c1 adds an independent typed ICU formatter/probe; formatted catalogs remain next.
 No game flows or Lua have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
@@ -22,7 +23,7 @@ in progress through M4/M5, with persistence scheduled for M9.
 | M1 application shell | Complete locally; cross-platform CI configured |
 | M2 resource loading | Complete locally; platform execution remains pending |
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
-| M4 pack-owned catalogs and Unicode text | In progress: M4a/M4b plain catalogs and translation selection complete locally |
+| M4 pack-owned catalogs and Unicode text | In progress: plain catalogs, translation selection and independent formatter complete locally |
 | M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
 | M7 roster and profiles | Not started |
@@ -708,6 +709,55 @@ M4 remains in progress. Next is **M4c**, starting with a formatter integration
 for typed named arguments and plurals, then Unicode-safe editing/reveal/layout.
 Native base login-string extraction and GUI catalog integration remain M4d.
 Lua behavior resolution and gameplay/save compatibility remain M5/M9 work.
+
+## M4c1 typed formatter and plurals, 2026-11-02
+
+Added the independent Message API and installed message probe, with typed named
+arguments, select/cardinal/ordinal branches and locale-aware number formatting.
+ICU validates syntax; the adapter checks every branch against the declared
+signature and rejects wrong/missing/extra arguments. Strings remain literal,
+strict UTF-8. Shared messages retain aligned ICU data through cleanup and
+serialize formatting; copied/concurrent owners and reinitialization are checked.
+
+Pinned ICU4C 79.1 and its included little-endian locale data. Checked official
+release/API/build guidance and recorded our project-owned static CMake adapter,
+source lists, data ownership/integrity and full installed notices in
+[formatting evidence](docs/evidence/message-formatting.md). No compiler/CMake/
+macOS floor changed. Local compilation exposed floating-point `from_chars` as
+requiring macOS 26; the probe instead uses a classic-locale stream, preserving
+the macOS 13 deployment floor. Actual macOS 13 execution remains untested.
+
+Verification on Intel macOS 26.7.1, AppleClang 21, SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15.0:
+
+- Dev, Release and ASan/UBSan builds passed all sixteen CTest entries. Sanitizers
+  include ICU common/i18n and the wrapper. No compiler/sanitizer diagnostics
+  remained. Existing filesystem-conditional catalog skips remain unchanged.
+- Six probe groups cover named reordering, Unicode preservation, English/French/
+  Russian/Arabic plurals, ordinals, offsets, nesting, locale numbers, quoting,
+  argument failures and missing/corrupt data. The direct C++ contract also checks
+  invalid UTF-8/NUL, unselected branches, numeric/output limits, concurrent copies,
+  retained lifetime and cleanup/reinitialization.
+- Installed/copied probing passed all six groups outside the checkout from a
+  Unicode/spaces path. The data SHA-256 and full ICU license matched their
+  sources. The installed asset-free shell passed its headless lifecycle check;
+  `otool -L` showed only system libraries/frameworks for both executables.
+- A populated-cache offline configure passed. A fresh offline ICU-only configure
+  rejected the missing pinned source; normal fetch configuration was restored.
+  Ruff and actionlint 1.7.7 passed. CI includes installed formatter/data checks;
+  Linux/Windows jobs remain configured, not executed. Documentation links,
+  original source inventory/architecture hash and the staged diff were checked.
+
+The ScummVM checkout's HEAD/status and all 149 C++ source/test hashes stayed
+unchanged. This new localization mechanism needed no Ghidra session or retail
+assets and establishes no native/gameplay or Unicode-rendering parity.
+
+M4c1 is complete locally. Linux, Windows, arm64 macOS and minimum toolchains remain
+unexecuted, including the Windows static ICU adapter. Next is **M4c2**: formatted
+catalog capability/schema, owner-default signature compatibility and selected-entry
+locale/provider/fallback checks. Catalogs still accept plain text only. M4c3 owns
+Unicode editing/reveal/layout; native string extraction and UI integration remain
+M4d. No Lua provider or saved state changed.
 
 ## Recording subsequent slices
 

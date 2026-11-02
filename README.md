@@ -68,11 +68,12 @@ Visual Studio Release build, pass `--config Release` to build/install and
 `-C Release` to CTest instead of using the Debug build/test presets.
 Sanitizer builds need the compiler's sanitizer runtime and are for development.
 
-Configure downloads SDL 3.4.18, miniz 3.1.2, libtiff 4.7.2, FreeType 2.15.0 and
-nlohmann/json 3.12.0 and verifies
+Configure downloads SDL 3.4.18, miniz 3.1.2, libtiff 4.7.2, FreeType 2.15.0,
+nlohmann/json 3.12.0 and ICU4C 79.1 and verifies
 the SHA-256 pins in [SDL.cmake](cmake/SDL.cmake),
 [Miniz.cmake](cmake/Miniz.cmake), [TIFF.cmake](cmake/TIFF.cmake),
-[FreeType.cmake](cmake/FreeType.cmake) and [JSON.cmake](cmake/JSON.cmake). JSON is
+[FreeType.cmake](cmake/FreeType.cmake), [JSON.cmake](cmake/JSON.cmake) and
+[ICU.cmake](cmake/ICU.cmake). JSON is
 header-only; the other dependencies are built
 statically; no system library fallback is selected. Build products, downloaded
 sources and installation trees stay under ignored `build/` and `out/` directories.
@@ -391,6 +392,36 @@ fail instead of depending on directory order. All packs validate before a new
 snapshot becomes usable. The normal single-directory syntax remains available.
 [The translation example](docs/CONTENT_PACKS.md#implemented-m4b-translation-selection)
 includes the complete contributor manifest/catalog and current limits.
+
+## Try message formatting
+
+M4c1 provides a separate formatter probe with no retail inputs. After installing:
+
+```sh
+out/dev/bin/hacker-elite-message-probe out/dev/share/hacker-elite/icu/icudt79l.dat fr '{user} : {count,plural,one {# tâche} other {# tâches}}' --string user Zoë --integer count 2
+```
+
+This prints `Zoë : 2 tâches`. Windows uses `out/windows/bin/hacker-elite-message-probe.exe`
+and the data file under `out/windows/share/hacker-elite/icu/`. Paths are explicit
+and may be absolute; running from another directory needs no environment setup.
+The probe takes `ICU_DATA_FILE LOCALE PATTERN`, followed by zero or more typed
+triples, `--string NAME VALUE`, `--integer NAME VALUE` or `--number NAME VALUE`.
+Quote the complete pattern in your shell. Output is UTF-8 text followed by a
+newline. Errors use stderr and exit 1; invalid invocation shape exits 2.
+
+The engine uses ICU4C 79.1's stable MessageFormat 1 syntax, with named arguments,
+select/cardinal/ordinal branches and number formatting. The independent C++ API
+also accepts a separate signature and requires exact names/types on every call.
+[Formatting evidence](docs/evidence/message-formatting.md) records supported
+syntax and limits. Catalogs still accept `plain` only; this is a developer probe,
+not a second catalog format or a game-string source.
+
+The pinned archive includes the 32 MiB ICU data package. Our static CMake adapter
+builds its common/i18n source lists without Autoconf, MSBuild sub-builds or system
+ICU. No minimum toolchain changed. Full ICU notices install beside the probe's
+project notices. The asset-free application does not use this dependency yet.
+CTest runs the direct ownership/type contract and six public probe groups. The
+CI workflow also runs the installed probe; see PROGRESS for platforms executed.
 
 ## Working documents
 

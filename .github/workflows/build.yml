@@ -93,4 +93,9 @@ jobs:
           subprocess.run([sys.executable, str(catalogs), str(catalog_probe)], check=True, timeout=30)
           selection = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "catalog_selection.py"
           subprocess.run([sys.executable, str(selection), str(catalog_probe)], check=True, timeout=30)
+          message_name = "hacker-elite-message-probe.exe" if os.name == "nt" else "hacker-elite-message-probe"
+          message_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / message_name
+          icu_data = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "icu" / "icudt79l.dat"
+          messages = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "message_probe.py"
+          subprocess.run([sys.executable, str(messages), str(message_probe), str(icu_data)], check=True, timeout=120)
           PY

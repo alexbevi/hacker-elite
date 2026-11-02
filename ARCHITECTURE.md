@@ -4,6 +4,7 @@ This file records Hacker Elite's design decisions. M1 implements the application
 shell; M2 adds dataset mounts; M3 adds images, themes, fonts and a static login preview.
 M4a adds pack-owned plain catalogs through an independent probe.
 M4b resolves explicit catalog selections and translation providers.
+M4c1 adds an independent ICU formatter and probe; catalogs still accept plain text only.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -21,6 +22,7 @@ and record the reason beside it.
 | miniz 3.1.2 | Implemented in M2a | Hash-pinned amalgamated release, static C target, ZIP reading without archive-writing APIs. Independent synthetic fixtures and retail byte/CRC comparisons validate the reader. |
 | libtiff 4.7.2 | Implemented in M3a | Hash-pinned static C library, raw/LZW/PackBits only. Native Image::LoadTIF uses the RGBA reader boundary. The wrapper selects supported layouts and retains associated samples. |
 | nlohmann/json 3.12.0 | Implemented in M4a | Hash-pinned header-only parser for the catalog manifest/probe. Strict UTF-8, duplicate-key/depth checks and explicit schema validation. |
+| ICU4C 79.1, stable MessageFormat 1 | Formatter implemented in M4c1 | Typed named arguments, CLDR plurals and explicit locale/data ownership. Catalog integration is M4c2; Unicode editing/layout remains M4c3. |
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
 | Standard types instead of ScummVM Common/OSystem | Accepted | Port the required contracts without bringing over an engine framework. |
 | Lua embedded through its C API | Preferred, validate in M5 | Keep bindings small and game rules editable. Select and pin the Lua release then; the 5.4 manual is a design reference, not a version requirement. |
@@ -35,7 +37,7 @@ Official references checked for this bootstrap: [CMake presets](https://cmake.or
 [Lua embedding API](https://www.lua.org/manual/5.4/manual.html).
 M1 followed the pinned release's [CMake guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-cmake.md)
 and [entry-point guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-main-functions.md).
-SDL, miniz, libtiff, FreeType and nlohmann/json are the dependencies selected so far. Other library choices
+SDL, miniz, libtiff, FreeType, nlohmann/json and ICU are the dependencies selected so far. Other library choices
 remain to be demonstrated by their named slices.
 
 ## Dependency choices still to prove
@@ -45,8 +47,8 @@ remain to be demonstrated by their named slices.
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
 | Shaping and international layout | Evaluate HarfBuzz with FreeType; choose bidi and line-break support when needed | Glyph coverage, combining sequences, direction, measured wrapping and cursor behavior for the languages actually tested. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
-| Catalogs | Structured JSON plain catalogs implemented in M4a | Translator context, explicit owner-default fallback and missing-key errors are checked. Named arguments/plurals need a formatter integration in M4c; do not invent an interpolation language. |
-| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType and JSON | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
+| Catalogs | JSON plain catalogs plus a separate ICU formatter | M4c2 must validate translated signatures against owner defaults and format using the selected entry's locale. No ad hoc interpolation language. |
+| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, JSON and ICU | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
 
 [HarfBuzz's manual](https://harfbuzz.github.io/what-does-harfbuzz-do.html) describes
@@ -426,6 +428,44 @@ defines feature/schema extension, limits and probe syntax.
 [Selection evidence](docs/evidence/catalog-selection.md) records checks and
 remaining boundaries. M5 still owns behavior resolution; M9 must keep catalog
 selection out of gameplay save fingerprints.
+
+## M4c1 message formatting
+
+[Message](src/i18n/message.h) compiles stable ICU MessageFormat 1 patterns against
+an explicit language tag and typed named signature. It validates all branches,
+including unselected ones, before publication. Calls require the exact names and
+types. UTF-8 strings remain literal argument values; ICU supplies cardinal and
+ordinal plural rules, select branches and locale-aware numbers. Date/time,
+currency, choice and custom formats remain outside this initial contract.
+
+[IcuData](src/i18n/message.cpp) owns an aligned snapshot of the release's data.
+Messages/copies retain it, so cached ICU services are cleaned up before the last
+buffer is released. A second independent runtime is rejected while any owner or
+message remains alive. Share the owner instead. Shared messages serialize ICU
+formatting through their own mutex; public headers expose only standard types.
+No SDL, Lua, retail data, host default locale or pack-controlled data path is used.
+
+[ICU.cmake](cmake/ICU.cmake) pins ICU4C 79.1 and verifies its included little-endian
+data package. Our static CMake adapter consumes upstream common/i18n source lists
+and stub data. This differs from ICU's documented Autoconf/MSBuild builds, avoids
+an extra platform build toolchain and keeps the existing MSVC static CRT. It is
+project-maintained and must be checked on dependency upgrades and each target OS.
+ICU file access and dynamic loading are disabled. The wrapper loads only the
+explicit engine data file and checks size/CRC before giving ICU its pointer.
+The archive/data SHA-256 pins establish build inputs; runtime CRC detects damage
+and is not authentication for data supplied by an untrusted party.
+
+The installed formatter probe and data resource work outside the checkout.
+The application and plain catalog probe do not link ICU yet; the macOS bundle
+therefore needs neither ICU data nor its notices at this checkpoint. The separate
+probe installs full ICU notices under the shared license directory. No compiler,
+CMake or macOS floor changes. [Formatting evidence](docs/evidence/message-formatting.md)
+records API/build sources, supported syntax, tests and limits.
+
+M4c2 must connect this mechanism to immutable catalog selections, validate every
+translation's format/signature against its owner default and preserve provider/
+fallback reporting. M4c3 owns grapheme-safe editing/reveal and measured layout.
+Formatting UTF-8 does not supply shaping, bidi, glyph fallback or UI coverage.
 
 ## Owners and execution
 

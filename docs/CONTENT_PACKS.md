@@ -329,6 +329,48 @@ dependencies do not define the future saved-game compatibility policy. M5/M9
 must keep translation-only selection separate from gameplay identity.
 [Selection evidence](evidence/catalog-selection.md) records checks and limits.
 
+## M4c1 formatter boundary
+
+The independent [Message API](../src/i18n/message.h) and developer probe now
+implement stable ICU MessageFormat 1. The catalog schema remains unchanged:
+`format: "plain"` is still the only accepted kind, with literal braces and no
+arguments. Do not add formatter patterns to plain entries. M4c2 will introduce
+an explicit required capability and formatted-message schema; an older reader
+must reject it rather than display raw syntax.
+
+The formatter uses a named signature with `String`, `Integer` and `Number`
+arguments, supplied as UTF-8 strings, signed integers and finite doubles. Names
+start with an ASCII lowercase letter and continue with ASCII letters/digits or
+underscore, at most 64 bytes. Each declared name must occur in the pattern; each
+call must supply exactly the declared names/types. Integers/doubles are distinct,
+with no coercion. Numeric magnitudes are limited to 9,007,199,254,740,991 because
+ICU plural comparisons use doubles. String values are literal and never parsed
+as nested patterns.
+
+Supported syntax includes `{user}`, `{amount,number}`, number styles `integer`
+and `percent`, `select`, `plural` and `selectordinal`. ICU supplies quoting,
+`other` validation, explicit `=n` selectors, plural offsets and `#` substitution.
+Date/time, currency, choice, number skeletons and custom formats are unsupported.
+All branches validate eagerly, including arguments absent from the selected
+branch. Pattern/string inputs are strict UTF-8 without NUL, at most 65,536 bytes.
+Limits are 64 arguments, 256 references, 16 nested branches and 1 MiB output.
+The output limit applies after ICU formatting, not to peak allocation.
+
+A caller supplies an explicit lowercase ICU language tag; unknown languages
+fail. The formatter never chooses the host's default locale. This stand-alone
+probe does not implement catalog fallback. In M4c2 the resolver must select the
+entry first, then compile/format with that entry's locale. An English fallback
+must use English plural/number rules, even when French was requested. An external
+translation must match the owner's default format/argument signature before
+publication, while its pattern and branch choices remain translator-owned.
+
+ICU data is a trusted engine installation resource, separate from catalog paths.
+Packs cannot replace it or initialize their own ICU runtime. Compiled messages
+retain their data owner and copies share immutable pattern/signature storage;
+format calls serialize access to ICU's internal caches. Detailed sources and
+checks are in [formatting evidence](evidence/message-formatting.md). Unicode
+rendering, shaping/bidi, editing/reveal and the GUI remain later slices.
+
 ## Selection and replacement
 
 Resolve one explicit enabled-pack selection before starting a session:
@@ -408,7 +450,8 @@ Resolve the requested locale for that owner, then its declared default locale.
 Missing keys after that are content errors with pack/key diagnostics. Do not
 substitute unrelated default mission text for a missing custom string. M4a/M4b
 implement the exact/default fallback and catalog selection above; formatting
-and plurals remain M4c work.
+and plurals are available in the separate M4c1 formatter; catalog integration
+remains M4c2 work.
 
 A translation-only pack declares its target namespaces/dependencies and adds
 locale entries without requiring a Lua VM. Replacing an existing locale/key
@@ -481,7 +524,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | Stage | Work and acceptance |
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
-| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. Formatting/plurals, Unicode UI layout and native-string extraction/integration remain pending. |
+| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. M4c1 adds the independent formatter; formatted catalogs, Unicode UI layout and native-string extraction/integration remain pending. |
 | M5 | Freeze the first versioned manifest/API contract, implement behavior registration/resolution and bounded execution, and document fingerprints. Run default login help, replace it with a small custom Lua/string pack, and check conflicts, missing dependencies, cancellation and failures. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |

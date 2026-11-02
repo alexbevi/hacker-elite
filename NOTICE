@@ -43,6 +43,13 @@ Installation includes its LICENSE.MIT as nlohmann-json-LICENSE.MIT with the
 shared project licenses and inside the macOS bundle. nlohmann-json-NOTICES.txt
 preserves the additional copyright notices from its included headers.
 
+The message formatter uses ICU4C 79.1 and its included locale data, from the
+source archive pinned in cmake/ICU.cmake. Copyright © 1991-2026 Unicode, Inc.
+Installation preserves the full Unicode License V3 and upstream third-party
+notices as share/licenses/hacker-elite/ICU-LICENSE.txt. The engine's CMake adapter
+builds unchanged upstream common/i18n sources; the application does not link ICU
+yet. The data package installs under share/hacker-elite/icu.
+
 Original Uplink executables, archives, fonts, music, artwork and proprietary
 source material are not included. Recovered strings and scripts need provenance
 and a distribution decision before publication; local extraction does not grant
