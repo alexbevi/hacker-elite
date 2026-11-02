@@ -1,0 +1,17 @@
+Hacker Elite is an independent reimplementation of Uplink.
+
+The initial UPLINK-ARCHITECTURE.md was copied and adapted from the local ScummVM
+Uplink checkout. docs/migration-source.md and docs/source-manifest.json record
+its provenance. No engine source code or retail game assets were imported in
+the documentation bootstrap.
+
+This project uses GPL-3.0-or-later, matching the notices in the ScummVM Uplink
+code planned for migration. COPYING contains the GNU GPL version 3 text copied
+from that checkout. Retain original authorship and license notices in copied
+files and record the source revision when importing code or tests. Third-party
+components keep their own licenses and notices.
+
+Original Uplink executables, archives, fonts, music, artwork and proprietary
+source material are not included. Recovered strings and scripts need provenance
+and a distribution decision before publication; local extraction does not grant
+redistribution rights.

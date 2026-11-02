@@ -1,0 +1,11 @@
+/build/
+/out/
+/CMakeUserPresets.json
+/compile_commands.json
+/.cache/
+.DS_Store
+
+# Local retail inputs and investigation output.
+/game-data/
+/local/
+/evidence-local/

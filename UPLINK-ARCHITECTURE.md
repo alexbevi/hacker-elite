@@ -1,0 +1,4962 @@
+> Imported ScummVM reference, captured 2026-11-01. The implementation and
+> verification described below belong to the source checkout, not Hacker Elite.
+> See [migration source](docs/migration-source.md) for revision, pending work and
+> limits, and [the manifest](docs/source-manifest.json) for the original hashes.
+> Source links point to the sibling `scummvm-uplink` checkout. Rebind each source
+> mapping here when its standalone slice lands. Historical `/tmp` artifacts may
+> no longer exist. The imported mail verification section ends mid-sentence.
+> Standalone design decisions belong in `ARCHITECTURE.md`.
+
+# Uplink architecture
+
+The engine loads the detected resource set, theme, Dungeon fonts, menu images,
+and native cursor. It presents the Linux login layout at 1024x768, draws through
+ButtonManager, and forwards ScummVM mouse and keyboard events. Name/Code fields
+accept native byte input, Tab traversal, Backspace and Escape. The Name field
+draws the native blinking underscore. Help text and hover tooltips reveal byte
+prefixes through the caption animation service. Agent filenames from the
+configured ScummVM save folder populate the roster; selecting a row animates
+the name and literal PASSWORD into the fields. Each menu screen owns a lazy
+message box with native panel, message animation and response controls.
+MainMenu owns the login screen, whose registered buttons are removed on
+destruction. Retirement uses native confirmation/error boxes, copies profiles
+to the retired namespace and refreshes the roster. Quit and return-to-launcher
+events and the Exit controls stop the engine. Proceed/Return reload supported
+onboarding profiles; Options remains a pending request. Startup uses a persistent per-target first-time flag, seeded from the
+roster only when absent. New User replaces login with the first-time loading
+status screen, waits two seconds, then reveals its connection caption over
+1500 ms. It reveals the local computer/key, waits 800 ms, then moves the public
+server/lock left over 500 ms. A timed keypad dials the public server, plays its
+connection effects and enters the public-server About us page after acknowledgement.
+Its OK/Return routes lead to an animated menu; About Us reopens the message and
+Register as an Agent opens the membership explanation. Cancel returns to the
+menu; Continue/Return opens the registration form. Name, password and confirmation
+use the existing byte editor, with clipped plain/masked drawing. Done and Return
+reach the same validation callback. Errors preserve the editable form; success
+retains bounded registration data and opens the gateway map. Its eight locations
+use the selected map's coordinates, native labels and hover tooltips. Choosing
+one writes a versioned onboarding profile, retains its index/map variant and
+opens the gateway explanation. Done/Return reconstructs the connection scene,
+disconnects from the public server, moves it out and moves the gateway in, then
+dials 127.0.0.1 through the existing widget. A 700-ms acknowledgement caption
+precedes a 3500-ms wait. Successful persistence of a completion companion clears
+the scene and emits the gateway handoff once. Storage errors retain the scene
+with a Retry action. MenuController then loads or creates/persists an engine-owned desktop session.
+Failed promotion offers an explicit Retry without replaying connection animation.
+An unfinished session runs the Uplink OS download and fourteen boot checks.
+Successful boot persistence enters the desktop and its native OS-started and
+setup/tutorial-choice pages. Gateway links now support saved-link ordering,
+protected deletion, map-display cycling and conditional filtering/scrolling.
+Quick links and map routes dial the gateway/public-server destinations, update
+connection state and return through the native gateway disconnection notice. The
+finance pane dials the current account bank and opens its account-management
+menu and read-only balance/loan page.
+Other destination screens and tutorial execution remain explicit unavailable boundaries. A top-right Return
+to login control is available throughout onboarding. Proceed resumes selected
+profiles at the gateway explanation and completed profiles through their saved
+boot state, without reseeding; original saves remain opaque
+and produce a load error. Ordinary completed-agent login opens Gateway / Log on
+complete with the top bar, current-host address, stepped game clock, speed selection,
+pause dialog and save-before-logoff. The compact world map shows localhost or
+connected-route markers. The expanded map supports zoom/pan, clipped location labels and ordered route editing with
+Save/Load and Cancel/Close. The toolbar selects hardware, memory, status and
+finance and mail panes. Hardware inspection includes the gateway layout. Mail
+notifications open a scrolling reader with Close/Delete/Reply; the retained
+composer supports native field editing and contact/file pickers. Sending and
+attachment transfer, mission presentation and task execution remain later work.
+The software launcher presents
+installed starting programs and their versions; selection reaches an explicit
+unsupported task boundary.
+Default button mouse-down callbacks play the retail click through the shared
+WAV decoder and mixer. The main music playlist starts bluevalley, repeats the
+selected UN05 track through the shared tracker stream and respects ScummVM music
+volume, music-only disable and global mute. Simulation and native save
+decoding/writing remain separate work.
+
+## Contents
+
+- [Binary and resource identities](#binary-and-resource-identities)
+- [Native anchors](#native-anchors)
+- [Ownership and source map](#ownership-and-source-map)
+- [Interface hierarchy](#interface-hierarchy)
+- [Startup and execution order](#startup-and-execution-order)
+- [Resource contracts](#resource-contracts)
+- [Fonts and text](#fonts-and-text)
+- [Images and rendering](#images-and-rendering)
+- [Buttons and input](#buttons-and-input)
+- [Caption animations and tooltips](#caption-animations-and-tooltips)
+- [Agent profiles](#agent-profiles)
+- [Login screen](#login-screen)
+- [Message boxes](#message-boxes)
+- [Login action requests](#login-action-requests)
+- [First-time loading](#first-time-loading)
+- [Phone dialler](#phone-dialler)
+- [Public-server pages](#public-server-pages)
+- [Agent registration form](#agent-registration-form)
+- [Registration submission](#registration-submission)
+- [Gateway location selection](#gateway-location-selection)
+- [Gateway connection](#gateway-connection)
+- [Startup policy and onboarding resume](#startup-policy-and-onboarding-resume)
+- [Desktop ownership and gateway entry](#desktop-ownership-and-gateway-entry)
+- [Agent status and account overviews](#agent-status-and-account-overviews)
+- [Installed-software launcher](#installed-software-launcher)
+- [Gateway mail and retained drafts](#gateway-mail-and-retained-drafts)
+- [Gateway OS download and boot](#gateway-os-download-and-boot)
+- [Sound effects](#sound-effects)
+- [Tracker music](#tracker-music)
+- [Menu music policy](#menu-music-policy)
+- [Interactive login milestone](#interactive-login-milestone)
+- [New User milestone plan](#new-user-milestone-plan)
+- [Initial game experience milestone](#initial-game-experience-milestone)
+- [Diagnostics](#diagnostics)
+- [Verification boundaries](#verification-boundaries)
+
+## Binary and resource identities
+
+Ghidra project: `/Users/alex/Uplink.gpr`. The behavior reference is the unstripped
+Linux x86 executable. All addresses below are loaded addresses in that exact
+program, not file offsets. Its language is `x86:LE:32:default`, compiler `gcc`,
+and image base `0x08048000`. `RunUplink` reports version `1.55` for `-v`.
+
+| Label | Ghidra program | Imported-file SHA-256 | Scope |
+| --- | --- | --- | --- |
+| Linux x86 | `/Linux/uplink.bin.x86` | `ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d` | Primary behavior reference |
+| macOS | `/macOS/Uplink` | `05d9fbee1da9aa4690354ceee20fc9c1d1df7a5103dab9568be6a7931994386c` | Binary identity recorded; no behavior mappings asserted here |
+
+These imported hashes match the local files as checked on 2026-10-25. The macOS
+program uses `x86:LE:64:default` with image base `0x100000000`; do not apply Linux
+addresses to it. The available Linux x86_64 binary and Windows executable are
+not behavior references for this document.
+
+| Resource set | Local root |
+| --- | --- |
+| Linux GOG | `/Users/alex/Downloads/gog_uplink_hacker_elite_2.0.0.4-extracted/data/noarch/game` |
+| Windows GOG | `/Users/alex/.wine/drive_c/GOG Games/Uplink` |
+| macOS GOG | `/Users/alex/Downloads/uplink/package.pkg/payload/Contents/Resources` |
+
+Windows and Linux have byte-identical game archives, including `world.dat`.
+Windows also has an installer-owned `unins000.dat`; it is not a game archive.
+Detection deliberately groups Windows/Linux as `Common::kPlatformUnknown`.
+macOS is detected separately from its different `graphics.dat`. The detection
+hashes in [detection_tables.h](../scummvm-uplink/engines/uplink/detection_tables.h) are MD5 values
+of the first 5000 bytes plus full file sizes, not whole-file MD5 values.
+
+| Dataset | Archive | Bytes | Whole-file SHA-256 |
+| --- | --- | ---: | --- |
+| All three | `data.dat` | 34911 | `569e52f3b4c997f40e9d612cc748506172dcb3928635adbdf276ee3c639b83f8` |
+| Windows/Linux | `graphics.dat` | 5645148 | `9def1f3f0df72979bb7395a8f73e1321f5d4c92457a4d384c97dd2b764b71197` |
+| macOS | `graphics.dat` | 6551080 | `8103c82c716489acae0dde87f171a1f9ed40f0713e25c788182f3d9a9f280fc9` |
+
+The current startup resources resolve as follows without loose overrides:
+
+| Resource | Windows/Linux archive | macOS archive | Unpacked identity |
+| --- | --- | --- | --- |
+| `graphics/mainmenu/uplinklogo.tif` | `graphics.dat` | `graphics.dat` | 61500 bytes, SHA-256 `2d0108e173ed64589eb01eb292d834fea472d51664a2dd4ea4ad787cddce3f89` |
+| `graphics/theme.txt` | `patch.dat` | `graphics.dat` | 1242 bytes, SHA-256 `182d09a638e5100129ccb00f068b387e84c712f7606d9c2313a88695906a07a9` |
+| `fonts/dungeon.ttf` | `fonts.dat` | `fonts.dat` | Windows/Linux: 67904 bytes, SHA-256 `d7e85a2fd061f44f1df8fa909d1a6c44ec0dde242ad5447d926c78206ba64228`; macOS: 59544 bytes, SHA-256 `db57a78f35390010241f6148d70e3014b0836ee5a4a976e1354863dbe5380d6a` |
+
+Matching archive/member names do not imply matching bytes or executable behavior.
+
+## Native anchors
+
+Every row belongs to `/Linux/uplink.bin.x86`. Function entries and their current
+symbol identities were rechecked in Ghidra on 2026-10-25. The contracts below
+come from the corresponding control/data flow; a matching address alone is not
+a behavioral comparison with another release.
+
+| Native function | Address | Contract or implementation correspondence |
+| --- | --- | --- |
+| `_start` | `0x0804cb10` | Calls the C runtime with `main` |
+| `main` | `0x080ff260` | Installs native signal handlers, calls `RunUplink` |
+| `RunUplink` | `0x080ff050` | Application startup sequence and version string |
+| `Run_MainMenu` | `0x080fda70` | Chooses login or first-time loading from version/first-time options |
+| `App::Initialise` | `0x0804ebd0` | Creates Options, Network, MainMenu |
+| `Game::NewGame` | `0x0805b6f0` | Creates World, View, gameplay Interface |
+| `Load_Data` | `0x080fe310` | Ordered nine-archive Linux manifest |
+| `RsLoadArchive` | `0x0817d9b0` | Opens an archive through REDSHIRT and BGL |
+| `decryptBuffer` | `0x0817ce00` | Adds 0x80 to each byte, equivalent to XOR 0x80 |
+| `RsArchiveFileOpen(char *)` | `0x0817d2a0` | Loose file takes precedence over an archive member |
+| `BglOpenZipFile(FILE *, char *, char *)` | `0x0817e840` | Inserts members into the archive path tree |
+| `BTree<LocalFileHeader *>::PutData` | `0x0817f1e0` | Retains the earlier tree entry when duplicate keys are inserted |
+| `Init_Fonts` | `0x080fdd70` | Dungeon font IDs 5/6/7, nominal sizes 9/11/16 |
+| `GciLoadTrueTypeFont` | `0x08174640` | Nominal size to integer points at 96 DPI |
+| `GciTextWidth(char *, int)` | `0x08174780` | Rounds FTFont bounding-box width |
+| `FTFont::BBox(char const *, ...)` | `0x0818b4a0` | Byte-string outline bounds and advances |
+| `FTGlyphContainer::Advance` | `0x0818bdc0` | Adds kerning to the glyph advance |
+| `GciDrawText(int, int, char *, int)` | `0x081742c0` | Raster baseline followed by FTGL rendering |
+| `wordwraptext` | `0x08054760` | Alphabet-width character budget and hard-break behavior |
+| `Options::SetThemeName` | `0x080fc480` | Theme metadata, colour insertion/replacement |
+| `Options::GetColour` | `0x080fadd0` | Named lookup and missing-colour warning/default |
+| `MainMenu::RunScreen` | `0x080ec430` | Destroys the prior screen before constructing its replacement |
+| `MainMenuScreen::Create` | `0x080ecae0` | Menu logo position and image-only button registration |
+| `MainMenuScreen::RegisterButton(int, int, int, int, char *, char *)` | `0x080ec980` | Forwards geometry unchanged to ECL and retains the button name |
+| `MainMenuScreen::RegisterButton(int, int, int, int, char *, char *, char *)` | `0x080eca00` | Tooltip overload also retains the registered name |
+| `MainMenuScreen::Remove` | `0x080eca80` | Removes its recorded button names without clearing unrelated controls |
+| `MainMenuScreen::~MainMenuScreen` | `0x080ecbc0` | Frees recorded names after the caller removes the screen controls |
+| `button_assignbitmap(char *, char *)` | `0x08053020` | Loads the standard image, sets alpha 0.85, installs image drawing |
+| `button_assignbitmaps(char *, char *, char *, char *)` | `0x08053400` | Loads all three opaque state images and sets alpha 0.85 on each |
+| `Options::ThemeFilename` | `0x080fb4a0` | Default graphics prefix; optional loose custom-theme override |
+| `Init_Options` | `0x080fe410` | Stores float window scales from width/640 and height/480 |
+| `SetWindowScaleFactor` | `0x08052090` | Stores the two single-precision scales |
+| `GetScaledXPosition` / `GetScaledYPosition` | `0x080520b0`, `0x080520e0` | Extended-precision multiplication of the stored float scale, truncated to integer |
+| `imagebutton_draw(Button *, bool, bool)` | `0x08055b00` | Image selection and button scissor; no caption/background |
+| `imagebutton_draw_blend` | `0x080558f0` | Same state-image selection with DrawBlend |
+| `Image::Draw` | `0x08175530` | Unscaled RGBA pixels with blending disabled |
+| `Image::SetAlpha` | `0x08174dd0` | Pixel alpha truncates alpha * 255 |
+| `display` | `0x080517d0` | Top-left projection, 0.375 translation, ECL drawing |
+| `GciMainLoop` | `0x08176200` | Display, queued events, timers, idle callback |
+| `button_draw` | `0x08054490` | State palettes, colour quad, caption baseline and clipping |
+| `border_draw` | `0x080529a0` | Current-colour line loop at inclusive button edges; a 1x1 loop has no segment |
+| `clear_draw` | `0x08052ae0` | Fills the complete rectangle with Background |
+| `Button::Draw` | `0x08176fb0` | Invokes the registered drawing callback without adding a scissor |
+| `EclRegisterButton` | `0x08179710` | Unique names; newest button inserted at the front |
+| `EclRegisterButtonCallbacks` | `0x08179580` | Draw/up/down/move callback order; null callbacks permitted |
+| `EclGetButtonAtCoord` | `0x08177820` | Frontmost hit with inclusive right/bottom edges |
+| `EclDrawAllButtons` | `0x08179480` | Back-to-front drawing; negative origins skipped |
+| `EclDrawButton(int)` | `0x08179350` | Pressed buttons receive highlighted=false, pressed=true |
+| `EclRemoveButton` | `0x081790e0` | Clears selection/click state for a removed button |
+| `mouse` | `0x08051640` | Left down/up dispatch at event coordinates |
+| `passivemouse` | `0x08051150` | Hover dispatch and native software-cursor position |
+| `mousemove` | `0x08051490` | Drag update path and software-cursor position |
+| `mousedraw` | `0x08051350` | White line cursor geometry |
+
+## Ownership and source map
+
+| Component | Ownership/lifetime | Source and shared facilities |
+| --- | --- | --- |
+| `UplinkEngine` | Engine owns Resources, AudioManager and GameSession; run() owns theme, fonts, shared logo/HUD/map images, graphics screen, ButtonManager, Profiles, MainMenu, Desktop and MenuController | [uplink.h](../scummvm-uplink/engines/uplink/uplink.h), [uplink.cpp](../scummvm-uplink/engines/uplink/uplink.cpp); `Engine`, `Graphics::Screen`, `FrameLimiter` |
+| `MainMenu` | Front-end flow owns one polymorphic Interface through ScopedPtr and optionally borrows AudioManager; routes transitions, Return-to-login controls and onboarding profile snapshots | [main_menu.h](../scummvm-uplink/engines/uplink/main_menu.h), [main_menu.cpp](../scummvm-uplink/engines/uplink/main_menu.cpp); `Common::ScopedPtr` |
+| `Interface` | Abstract noncopyable UI owner borrows ButtonManager, retains registered names and owns a lazy MessageBox; destruction removes only its controls and their animations | [interface.h](../scummvm-uplink/engines/uplink/interfaces/interface.h), [interface.cpp](../scummvm-uplink/engines/uplink/interfaces/interface.cpp); Common::StringArray, existing manager and image loader |
+| `MainMenuInterface` | Interface subclass owns the shared logo and login's native scaling policy; LoginInterface derives from it | [main_menu.h](../scummvm-uplink/engines/uplink/interfaces/main_menu.h), [main_menu.cpp](../scummvm-uplink/engines/uplink/interfaces/main_menu.cpp); inherited control lifetime |
+| `RemoteInterface` | Abstract Interface subclass centralizes passive remote heading styles and fixed native title/subtitle geometry; implemented remote-style pages derive from it | [remote.h](../scummvm-uplink/engines/uplink/interfaces/remote.h), [remote.cpp](../scummvm-uplink/engines/uplink/interfaces/remote.cpp); inherited static text registration |
+| `MenuController` | run() owns the controller; it borrows Resources/Profiles/GameSession/Desktop, retains logo/HUD images/target/platform, chooses startup and consumes screen requests after dispatch/update; it does not own controls or timers | [menu_controller.h](../scummvm-uplink/engines/uplink/menu_controller.h), [menu_controller.cpp](../scummvm-uplink/engines/uplink/menu_controller.cpp); ConfigManager and existing screen/image loaders |
+| `Desktop` / `DesktopImages` | run() owns the compositor separately from MainMenu; it owns remote/local slots, persistent HUD, optional gameplay dialler and destination/error box; it borrows GameSession and retains shared link/keypad/menu/gateway images and definitions; owns the independent gateway-layout overlay and transient memory-view state | [desktop.h](../scummvm-uplink/engines/uplink/desktop.h), [desktop.cpp](../scummvm-uplink/engines/uplink/desktop.cpp); Interface, ScopedPtr, PhoneDialler and shared image/event services |
+| `HUDInterface` / `HUDImages` | Desktop owns the HUD; it borrows GameSession/Desktop, retains shared images and owns header/CPU/toolbar controls, the pause dialog and SoftwareInterface; startup preloads 15 header, 18 toolbar and three mail-notification images plus both compact/large map variants before graphics/screen installation | [hud.h](../scummvm-uplink/engines/uplink/interfaces/hud.h), [hud.cpp](../scummvm-uplink/engines/uplink/interfaces/hud.cpp); Interface, image states, ButtonManager and MessageBox |
+| `SoftwareInterface` | HUD owns the launcher independently of local/remote views; it borrows GameSession/Desktop and owns category/program/version controls, entry snapshots, hover deadline, caption surface and task-boundary dialog | [software.h](../scummvm-uplink/engines/uplink/interfaces/software.h), [software.cpp](../scummvm-uplink/engines/uplink/interfaces/software.cpp); Interface, ButtonManager hover/hit testing, Fonts, ManagedSurface and AudioManager |
+| `LocalInterface` | Desktop owns one typed local view; the base shares panel layout, section headings, title-close routing and virtual state-storage/HUD-selection hooks | [local.h](../scummvm-uplink/engines/uplink/interfaces/local.h), [local.cpp](../scummvm-uplink/engines/uplink/interfaces/local.cpp); Interface scoped controls and Button panel rendering |
+| `EmailInterface` / `SendMailInterface` | Desktop's local slot owns the reader or composer; both borrow GameSession and own a ScrollText. Reader owns a message snapshot and index/id identity; composer stores visible fields on pane changes and before logoff, with session-owned draft/attachment metadata | [email.h](../scummvm-uplink/engines/uplink/interfaces/email.h), [email.cpp](../scummvm-uplink/engines/uplink/interfaces/email.cpp); LocalInterface, ButtonManager animations/editing and shared ScrollBar images |
+| `ScrollText` | Borrowed owner and manager outlive the widget; it registers one clipped text control and owns a ScrollBar, cached wrapped text and range | [scroll_text.h](../scummvm-uplink/engines/uplink/scroll_text.h), [scroll_text.cpp](../scummvm-uplink/engines/uplink/scroll_text.cpp); Fonts wrapping/drawing, Button themed gradient, ManagedSurface clipping and existing ScrollBar |
+| `GatewayDefinitions` / `GatewayImages` | DesktopImages owns the parsed retail catalogue and fifteen diagram/item images; views borrow definitions and retain or borrow image handles through Desktop | [gateway_defs.h](../scummvm-uplink/engines/uplink/gateway_defs.h), [gateway_defs.cpp](../scummvm-uplink/engines/uplink/gateway_defs.cpp), [gateway_layout.h](../scummvm-uplink/engines/uplink/interfaces/gateway_layout.h); Common streams/tokenizer/arrays and the existing image loader |
+| `HardwareInterface` | Desktop's local slot owns the view; it borrows GameSession and the selected definition, and owns its caption animations and View Gateway action | [hardware.h](../scummvm-uplink/engines/uplink/interfaces/hardware.h), [hardware.cpp](../scummvm-uplink/engines/uplink/interfaces/hardware.cpp); LocalInterface, ButtonManager and Fonts |
+| `StatusInterface` | Desktop's local slot owns the ratings/legal view and its reveals; it borrows GameSession and reads verified rating-label tables | [status.h](../scummvm-uplink/engines/uplink/interfaces/status.h), [status.cpp](../scummvm-uplink/engines/uplink/interfaces/status.cpp); LocalInterface section headings, text and caption animations |
+| `FinanceInterface` / `BankInterface` | Desktop owns the finance local pane and independent bank remote page; both borrow GameSession, keep only polling/display state and route through Desktop | [finance.h](../scummvm-uplink/engines/uplink/interfaces/finance.h), [finance.cpp](../scummvm-uplink/engines/uplink/interfaces/finance.cpp); shared fonts/buttons, ManagedSurface blending, menu layout and PhoneDialler |
+| `MenuImages` | DesktopImages and onboarding public-server pages retain the three shared menu-option images; RemoteInterface supplies the native option layout/animation | [remote.h](../scummvm-uplink/engines/uplink/interfaces/remote.h), [remote.cpp](../scummvm-uplink/engines/uplink/interfaces/remote.cpp); existing image loader and ButtonManager movement animations |
+| `MemoryInterface` / `MemoryViewState` | Desktop owns transient offset/hover state; its local view owns rows, scrollbar and cached alpha surfaces, borrowing the session inventory | [memory.h](../scummvm-uplink/engines/uplink/interfaces/memory.h), [memory.cpp](../scummvm-uplink/engines/uplink/interfaces/memory.cpp); LocalInterface, ScrollBar, Fonts and ManagedSurface blending |
+| `GatewayLayoutInterface` | Desktop owns the overview independently of local/remote views; it borrows session/definitions/images, hides the map and restores compact mode on explicit close | [gateway_layout.cpp](../scummvm-uplink/engines/uplink/interfaces/gateway_layout.cpp); Interface, image buttons and shared clipped drawing |
+| `WorldMapInterface` / `WorldMapImages` | HUD owns both map modes; the map borrows GameSession/Desktop, retains four map images/shared close images and owns controls, route edits, viewport cache and layout; connection actions call Desktop | [world_map.h](../scummvm-uplink/engines/uplink/interfaces/world_map.h), [world_map.cpp](../scummvm-uplink/engines/uplink/interfaces/world_map.cpp); Interface, Button render hooks, ManagedSurface, bilinear scaler and Graphics::Primitives |
+| `WorldMapLayout` | WorldMapInterface owns measured label positions, candidates and overlap occupancy; Common::RandomSource is independent of session randomness | [world_map_layout.h](../scummvm-uplink/engines/uplink/interfaces/world_map_layout.h), [world_map_layout.cpp](../scummvm-uplink/engines/uplink/interfaces/world_map_layout.cpp); Common containers/rectangles and native annealing contracts |
+| `GameDate` | Value type over native-calendar serial seconds, independent of UI/resources; used by initialization, persistence migration and HUD formatting | [game_date.h](../scummvm-uplink/engines/uplink/game_date.h), [game_date.cpp](../scummvm-uplink/engines/uplink/game_date.cpp); Common::String and TimeDate fields |
+| `LinksInterface` / `LinksImages` | Desktop owns page 0 as its remote view; it borrows GameSession/Desktop, retains row/display/scroll images, owns full/filtered snapshots, filter/scroll state and delegates connection requests | [links.h](../scummvm-uplink/engines/uplink/interfaces/links.h), [links.cpp](../scummvm-uplink/engines/uplink/interfaces/links.cpp); RemoteInterface, existing editor/fonts/images and session state |
+| `ScrollBar` / `ScrollBarImages` | LinksInterface owns the widget; it borrows its owning Interface registrar, retains shared arrow images and a change callback, owns current/count/window/grab state, and removes only its three registered controls on destruction | [scroll_bar.h](../scummvm-uplink/engines/uplink/scroll_bar.h), [scroll_bar.cpp](../scummvm-uplink/engines/uplink/scroll_bar.cpp); Button renderer/gradient, Common::Event and OSystem EventManager mouse position |
+| `GatewayRemoteInterface` | Desktop owns the current gateway page; page changes destroy only remote controls and retain local/UI siblings | [gateway.h](../scummvm-uplink/engines/uplink/interfaces/gateway.h), [gateway.cpp](../scummvm-uplink/engines/uplink/interfaces/gateway.cpp); RemoteInterface and existing text/themed button drawing |
+| `GatewayBootInterface` | MainMenu owns the temporary remote view, timer phase and scoped download/check/retry controls; it borrows GameSession and Profiles, saves boot completion and emits a desktop-entry request | [gateway_boot.h](../scummvm-uplink/engines/uplink/interfaces/gateway_boot.h), [gateway_boot.cpp](../scummvm-uplink/engines/uplink/interfaces/gateway_boot.cpp); RemoteInterface, existing text/buttons, resize animation and AudioManager |
+| `SessionErrorInterface` | MainMenu owns only a failed-promotion view; it borrows MainMenu and owns the error value, Retry/Exit/navigation and lazy error box | [session_error.h](../scummvm-uplink/engines/uplink/interfaces/session_error.h), [session_error.cpp](../scummvm-uplink/engines/uplink/interfaces/session_error.cpp); existing remote headings, text/buttons and error rendering |
+| `LoginInterface` | Menu owns the screen; it preloads 16 images and attaches shared handles to registered controls | [login.h](../scummvm-uplink/engines/uplink/interfaces/login.h), [login.cpp](../scummvm-uplink/engines/uplink/interfaces/login.cpp); existing text/image button modes |
+| `FirstTimeLoadingInterface` / `FirstTimeLoadingImages` | Menu owns the screen, phase timestamp/state and scene images and an owned PhoneDialler; images load before screen installation; base teardown removes its controls and all their animations; its dialler is destroyed first | [first_time_loading.h](../scummvm-uplink/engines/uplink/interfaces/first_time_loading.h), [first_time_loading.cpp](../scummvm-uplink/engines/uplink/interfaces/first_time_loading.cpp); Interface, loadInterfaceImage, ButtonManager and OSystem clock |
+| `PhoneDialler` / `PhoneDiallerImages` | An onboarding screen or Desktop owns the widget; it owns eleven controls, eighteen shared image handles and number/timing state, borrowing ButtonManager and optional AudioManager | [phone_dialler.h](../scummvm-uplink/engines/uplink/phone_dialler.h), [phone_dialler.cpp](../scummvm-uplink/engines/uplink/phone_dialler.cpp); existing buttons, panel renderer, image helpers and audio service |
+| `PublicServerPage` / `PublicServerInterface` / `PublicServerRemoteInterface` | The abstract page owns shared About/Menu/Membership rendering and images; concrete subclasses route through MainMenu for onboarding or Desktop for gameplay | [public_server.h](../scummvm-uplink/engines/uplink/interfaces/public_server.h), [public_server.cpp](../scummvm-uplink/engines/uplink/interfaces/public_server.cpp); RemoteInterface, existing buttons and caption/movement animations |
+| `RegistrationInterface` | MainMenu owns the form; the base screen owns its form/navigation controls, three editable captions and error MessageBox; it borrows ButtonManager, MainMenu and Profiles and loads no assets | [registration.h](../scummvm-uplink/engines/uplink/interfaces/registration.h), [registration.cpp](../scummvm-uplink/engines/uplink/interfaces/registration.cpp); existing title/text/password modes and editor |
+| `AgentRegistration` | MainMenu owns an optional accepted name/password snapshot through ScopedPtr; getRegistration borrows it until New User, Return to login, profile restoration or menu destruction; it survives screen replacement and request consumption | [profiles.h](../scummvm-uplink/engines/uplink/profiles.h), [main_menu.cpp](../scummvm-uplink/engines/uplink/main_menu.cpp); Common::String and existing menu request slot |
+| `NearestGatewayInterface` / `GatewayMap` | MainMenu owns the screen; it retains a map bundle with bounds, variant and shared scaled image and borrows Profiles; base teardown removes its map/navigation controls and help animation | [nearest_gateway.h](../scummvm-uplink/engines/uplink/interfaces/nearest_gateway.h), [nearest_gateway.cpp](../scummvm-uplink/engines/uplink/interfaces/nearest_gateway.cpp); Interface, image loading/scaling, existing input, fonts and caption animation |
+| `GatewayConnectionInterface` / `GatewayConnectionImages` | MainMenu owns explanation/connection phases, deadlines, shared images and PhoneDialler; the screen borrows Profiles/MainMenu; dialler teardown precedes base control/animation removal | [gateway_connection.h](../scummvm-uplink/engines/uplink/interfaces/gateway_connection.h), [gateway_connection.cpp](../scummvm-uplink/engines/uplink/interfaces/gateway_connection.cpp); existing FirstTimeLoadingImages, fonts, buttons, movement/caption animation, audio and profile service |
+| `GatewaySelection` / `OnboardingProfile` | MainMenu owns the live index/map-variant pair; Profiles reads independent registration/gateway/stage values into caller-owned records; New User and Return to login reset live state without deleting a saved profile | [profiles.h](../scummvm-uplink/engines/uplink/profiles.h), [main_menu.cpp](../scummvm-uplink/engines/uplink/main_menu.cpp); Common::ScopedPtr, Serializer, CRC32 and SaveFileManager |
+| Interface image loading | Caller receives a read-only shared image after successful resource read/decode, optional size conversion and alpha preparation; failure preserves the output handle | [loadInterfaceImage](../scummvm-uplink/engines/uplink/interfaces/interface.cpp); private Resources lookup, owned stream, existing Image decoder and ManagedSurface scaling |
+| Detection/meta-engine | Describes resource datasets, debug channels, creates engine with detected platform | [detection.cpp](../scummvm-uplink/engines/uplink/detection.cpp), [detection_tables.h](../scummvm-uplink/engines/uplink/detection_tables.h), [metaengine.cpp](../scummvm-uplink/engines/uplink/metaengine.cpp) |
+| `Resources` | Owns a private `Common::SearchSet`; caller owns each opened stream | [resources.h](../scummvm-uplink/engines/uplink/resources.h), [resources.cpp](../scummvm-uplink/engines/uplink/resources.cpp); ZIP, FSDirectory, streams |
+| `AudioManager` | Engine owns a named WAV cache, 15 shared SFX voices, music handle and playlist state; voices retain their immutable sample bytes; teardown stops music then effects; UI borrows the service | [audio.h](../scummvm-uplink/engines/uplink/audio.h), [audio.cpp](../scummvm-uplink/engines/uplink/audio.cpp); shared WAV/tracker decoders, Audio::Mixer, Common::SharedPtr and MemoryReadStream |
+| UN05 stream factory | Caller owns the returned shared tracker stream; optional input ownership transfers to it, including on decode failure; only one MikMod module may exist at a time | [audio.h](../scummvm-uplink/engines/uplink/audio.h), [audio.cpp](../scummvm-uplink/engines/uplink/audio.cpp); Audio::makeUniversalTrackerStream, libmikmod loaders/player |
+| `Fonts` / internal `Font` | Owns three TTFFont subclasses, their metrics and missing-glyph bitmap | [fonts.h](../scummvm-uplink/engines/uplink/fonts.h), [fonts.cpp](../scummvm-uplink/engines/uplink/fonts.cpp); shared TTFFont/BdfFont drawing |
+| Text wrapping / `TextCursor` | Wrapping returns independent strings; ButtonManager owns one shared text-cursor deadline | [text.h](../scummvm-uplink/engines/uplink/text.h), [text.cpp](../scummvm-uplink/engines/uplink/text.cpp); `Common::StringArray`, `Common::DateTime::getTime` |
+| `Theme` | Owns metadata and colour map; returned references are borrowed | [theme.h](../scummvm-uplink/engines/uplink/theme.h), [theme.cpp](../scummvm-uplink/engines/uplink/theme.cpp) |
+| `TIFFDecoder` / `Image` | Decoder owns RGB24 or associated RGBA32 pixels; Image owns converted/scaled RGBA pixels | [tiff.h](../scummvm-uplink/engines/uplink/tiff.h), [tiff.cpp](../scummvm-uplink/engines/uplink/tiff.cpp), [image.h](../scummvm-uplink/engines/uplink/image.h), [image.cpp](../scummvm-uplink/engines/uplink/image.cpp); `Image::ImageDecoder`, BitStream8MSB, PackBits, ManagedSurface |
+| `Button` / `ButtonManager` | Manager owns buttons, editable-name registration order, last-hovered control name, TextCursor and caption/movement/resize animations; buttons retain shared functors and read-only image handles; selected pointers are borrowed | [button.h](../scummvm-uplink/engines/uplink/button.h), [button.cpp](../scummvm-uplink/engines/uplink/button.cpp), [button_manager.h](../scummvm-uplink/engines/uplink/button_manager.h), [button_manager.cpp](../scummvm-uplink/engines/uplink/button_manager.cpp) |
+| `MainMenuRequest` | MainMenu owns one pending action and username copy independently of its screen; takeRequest returns owned data and clears the slot | [main_menu.h](../scummvm-uplink/engines/uplink/main_menu.h), [main_menu.cpp](../scummvm-uplink/engines/uplink/main_menu.cpp); `Common::String` |
+| `MessageBox` | Each Interface owns the component; it owns its named registrations and borrows ButtonManager; buttons retain response functors | [message_box.h](../scummvm-uplink/engines/uplink/message_box.h), [message_box.cpp](../scummvm-uplink/engines/uplink/message_box.cpp); existing buttons, caption animations and ManagedSurface drawing |
+| `GameSession` / `SessionState` | Engine owns the active state independently of screens; open validates/loads or creates and saves before replacing it; no widget pointers | [game_session.h](../scummvm-uplink/engines/uplink/game_session.h), [game_session.cpp](../scummvm-uplink/engines/uplink/game_session.cpp); Common::RandomSource, GameDate, private Resources and Image |
+| `Profiles` | Borrows Engine's SaveFileManager, owns the target key, creates/reads onboarding and session records and copies raw profile streams on retirement; login, registration and map screens borrow it; login owns the roster snapshot | [profiles.h](../scummvm-uplink/engines/uplink/profiles.h), [profiles.cpp](../scummvm-uplink/engines/uplink/profiles.cpp), [session_save.cpp](../scummvm-uplink/engines/uplink/session_save.cpp); SaveFileManager, Serializer, memory streams and CRC32 |
+| `ButtonAnimation` | Manager retains shared caption/movement/resize slots; each owns its button name, timing, caption or position/size data and completion functor; manager resolves the live button by name | [button_animation.h](../scummvm-uplink/engines/uplink/button_animation.h), [button_animation.cpp](../scummvm-uplink/engines/uplink/button_animation.cpp), [animation_manager.cpp](../scummvm-uplink/engines/uplink/animation_manager.cpp); `Common::SharedPtr`, `Common::Array`, `OSystem::getMillis` |
+| Cursor | CursorMan copies setup bitmap; Engine's dummy cursor stack entry owns its lifetime | [cursor.cpp](../scummvm-uplink/engines/uplink/cursor.cpp), [cursor.h](../scummvm-uplink/engines/uplink/cursor.h), [Engine cursor lifetime](../scummvm-uplink/engines/engine.cpp) |
+| Diagnostics | Detection registers stable channel IDs; callers choose level and useful context | [debug.h](../scummvm-uplink/engines/uplink/debug.h), [debug channel registration](../scummvm-uplink/engines/uplink/detection.cpp) |
+
+The native `App` owns Options, Network, and MainMenu; gameplay `Game` creates
+World, View, and Interface. Generic ECL buttons serve the menu too. The current
+ScummVM components do not implement those gameplay classes or copy the native
+application's global ownership model.
+
+## Interface hierarchy
+
+Implemented UI classes live in engines/uplink/interfaces with domain filenames.
+The root [main_menu.h](../scummvm-uplink/engines/uplink/main_menu.h) is the front-end flow owner;
+[interfaces/main_menu.h](../scummvm-uplink/engines/uplink/interfaces/main_menu.h) is its menu view
+base. Their names distinguish controller state from UI inheritance.
+
+```mermaid
+classDiagram
+ Interface <|-- MainMenuInterface
+ MainMenuInterface <|-- LoginInterface
+ Interface <|-- RemoteInterface
+ RemoteInterface <|-- PublicServerPage
+ PublicServerPage <|-- PublicServerInterface
+ PublicServerPage <|-- PublicServerRemoteInterface
+ Desktop *-- PhoneDialler : pending connection
+ RemoteInterface <|-- RegistrationInterface
+ RemoteInterface <|-- GatewayConnectionInterface
+ RemoteInterface <|-- SessionErrorInterface
+ RemoteInterface <|-- GatewayRemoteInterface
+ Interface <|-- Desktop
+ Interface <|-- HUDInterface
+ Desktop *-- HUDInterface : persistent header
+ Interface <|-- WorldMapInterface
+ HUDInterface *-- WorldMapInterface : compact and expanded map
+ Interface <|-- SoftwareInterface
+ HUDInterface *-- SoftwareInterface : installed software launcher
+ WorldMapInterface *-- WorldMapLayout : label placement
+ RemoteInterface <|-- LinksInterface
+ LinksInterface *-- ScrollBar : filtered list navigation
+ Desktop *-- RemoteInterface : remote page
+ Interface <|-- LocalInterface
+ LocalInterface <|-- HardwareInterface
+ LocalInterface <|-- MemoryInterface
+ LocalInterface <|-- StatusInterface
+ LocalInterface <|-- FinanceInterface
+ LocalInterface <|-- EmailInterface
+ LocalInterface <|-- SendMailInterface
+ EmailInterface *-- ScrollText
+ SendMailInterface *-- ScrollText
+ ScrollText *-- ScrollBar
+ Desktop *-- LocalInterface : local pane
+ RemoteInterface <|-- BankInterface
+ RemoteInterface <|-- GatewayBootInterface
+ Interface <|-- FirstTimeLoadingInterface
+ Interface <|-- NearestGatewayInterface
+```
+
+Interface is abstract, has a virtual destructor, and is noncopyable. It borrows
+ButtonManager and the full-screen width/height. Constructors register nothing;
+create() is the required view hook. update() defaults to no work;
+returnKeyPressed() and escapeKeyPressed() default to declining the key. Its lazy
+MessageBox closes only controls owned by that instance, allowing sibling UI
+owners to coexist.
+
+registerButton accepts explicit absolute Common::Rect geometry and the existing
+caption/tooltip, records one ownership entry and preserves the manager's default
+callbacks. Re-registering the same owned name returns that control without
+changing its bounds/caption, and updates the tooltip as before. Registering a
+name owned elsewhere is a programming error checked by assertion. Global button
+names remain unique; an owner and its controls must not outlive ButtonManager.
+removeButton checks ownership before removing a control, so sibling interfaces
+cannot remove each other's controls. Manager removal retains existing selection,
+editable-field and animation cleanup. Destruction closes the owned MessageBox
+before removing remaining registered names. Callback/button lifetime during
+screen replacement is still retained by ButtonManager dispatch.
+
+The protected registerText helper selects an existing text draw style and clears
+mouse callbacks for passive labels. Login uses it instead of its duplicated
+registerLabel helper, without changing its separately bound sidebar actions. RemoteInterface uses it for title geometry
+(80,60)-(430,85), kRemoteTitle, and subtitle (80,80)-(430,100), kRemoteSubtitle.
+Public-server, registration, gateway explanation, session-error and desktop gateway views use these
+helpers rather than duplicate heading creation. Their captions, IDs, drawing,
+clip rectangles and registration order are preserved. Common layout mechanics
+stay with Interface; domain positions stay with the appropriate subclass.
+MainMenuInterface alone owns the logo and the native stored-float login scaling.
+Neither generic nor remote interfaces inherit a logo or menu navigation policy.
+
+MainMenu owns ScopedPtr<Interface>, allowing heterogeneous view replacement.
+Its addReturnToLogin explicitly registers navigation with the target interface;
+the view owns the resulting button, while the flow owner handles its callback.
+The base has no MainMenu, session, profile, audio or world reference. The free
+loadInterfaceImage helper replaces the old menu-named loader with unchanged
+private resource lookup, TIFF/image conversion, optional scaling, alpha and
+failure-output semantics. PhoneDialler now depends on that generic UI helper
+instead of the front-end flow header.
+
+The engine-local RemoteInterface currently represents shared remote-page view
+behavior. It does not claim the native RemoteInterface controller's complete
+world/computer routing. WorldMapInterface now owns both map modes under this
+directory. LocalInterface in local.h/.cpp derives from Interface and supplies
+shared local-panel geometry, background and title-close behavior. Desktop owns
+one LocalInterface subclass independently of the remote view. Compose independent
+HUD/map/remote/local owners rather than making one UI region inherit another
+region's gameplay state. GameSession construction,
+profile promotion and desktop state ownership are implemented by GameSession.
+
+Native scoped registration/removal and remote title drawing were rechecked in
+retail Linux /Linux/uplink.bin.x86 at MainMenuScreen::RegisterButton 0x080ec980,
+MainMenuScreen::Remove 0x080eca80, MainMenu::RunScreen 0x080ec430 and
+DialogScreenInterface::Create 0x08097a80 and
+RemoteInterfaceScreen::DrawMainTitle/DrawSubTitle 0x080af550/0x080af4a0.
+The generic base and tightened sibling ownership are engine design decisions,
+not a claim that the original has this inheritance tree. No shared code or
+new routine diagnostics are added.
+
+## Startup and execution order
+
+Native startup is `_start` -> `main` -> `RunUplink`. After application/options
+and resource checks, `RunUplink` invokes game, graphics, OpenGL, font, sound and
+music initialization, then the main menu and game loop. `GciMainLoop` draws
+before polling events and subsequently services timers and idle callbacks.
+Its Linux SDL motion case calls both motion and passive-motion handlers.
+Run_MainMenu selects login or first-time loading using version/first-time options.
+The current controller chooses login or automatic first-time loading from the
+per-target flag and also handles explicit New User entry. The native global
+script scheduler remains unimplemented.
+
+UplinkEngine registers graphics_defaultworldmap=false, matching the native
+DEFCON-map default. It constructs one AudioManager after its Resources member.
+The audio manager borrows the shared mixer without opening assets and receives Resources
+only when loading or updating playback; it stores no resource reference. run()
+synchronizes sound settings, loads resources -> theme -> fonts -> logo -> HUD/compact-map and links/scroll images, initializes
+1024x768 graphics, rejects CLUT8 and installs the cursor. AudioManager preloads eighteen effects, including the click, onboarding, close,
+add-link and software-menu WAVs, through
+Resources. A single load summary reports unavailable effects; missing effects
+do not stop the menu or animation.
+run() creates ButtonManager, Profiles, MainMenu, Desktop and MenuController in that order.
+The controller chooses first-time loading or login using the per-target policy
+described under startup policy and onboarding resume. MainMenu borrows
+AudioManager, which outlives the local controls and profiles.
+LoginInterface borrows Profiles and its owning MainMenu and loads its images
+before installation. A failure returns Common::Error and destroys the uninstalled
+screen without registering controls.
+MainMenu::setScreen takes ownership and calls LoginInterface::create(), which
+requests main music after its duplicate-create guard. The engine services that
+request after screen creation and before the first draw. Its base
+screen registers `mainmenu_background` at `(scaledX(320) - 170, 75)` with 425x60
+bounds and the shared logo. Its mouse callbacks are null. Login then registers
+the sidebar, authorization panel, fields, Proceed, help, roster heading,
+agent rows and footer. CreateExistingGames lists names when registering rows,
+matching the native discovery point. Confirmation rereads the current Name
+caption and refreshes the roster after a nonempty retirement attempt.
+The loop starts the limiter, clears to `Background`, draws the manager, waits
+before the swap, updates the screen, and polls ScummVM events. Quit/return-to-
+launcher return without a menu transition. An active Desktop routes Return and
+Escape to its remote page after event observation and the pause gate. MainMenu
+forwards the event to its active screen before Return routing; unconsumed events go to ButtonManager for mouse dispatch
+or generic editable-button input. After each dispatch, Engine checks for the
+Exit request, calls Engine::quitGame and returns before later queued input or
+caption updates. New User preloads four scene images and eighteen keypad images
+through loadInterfaceImage after its callback returns. Failure returns Common::Error without installing a partial
+screen; success consumes the request and replaces login before later queued
+input is dispatched. Membership Continue/Return similarly consumes kRegisterAgent
+and installs RegistrationInterface before later queued input. Accepted registration
+loads the chosen map and replaces the form with NearestGatewayInterface through
+the same boundary. Selecting a gateway saves its first-stage profile; the engine
+then preloads the connection images and consumes kGatewaySelected to replace
+the map with the explanation. kGatewayConnected opens/promotes the session and
+starts unfinished boot, with an error-only view on promotion failure. kGatewayBooted
+closes MainMenu and enters desktop page 6; a boot-complete kLoadGame enters
+page 3. Gateway page 0 now creates LinksInterface, independently of the gateway
+dialog presenter. kReturnToLogin preloads login, clears Desktop and resets the active
+session after installation, then refreshes the roster. Desktop uses kLogoff:
+it preloads login, saves disconnected session state and then clears desktop/model
+before installing login. Failure consumes the request once and shows a desktop
+error, preserving the live state for explicit retry.
+Options remains pending. These transitions share MenuController::handleRequest, called
+after each input dispatch and after the active-screen update. Assets load before
+request consumption and screen replacement; failure returns Common::Error.
+After polling, MainMenu forwards one OSystem millisecond timestamp to the active
+screen's update(). A kPublicServer request then loads three menu-option images
+and replaces the connection scene with About us. ButtonManager subsequently
+services caption/movement/resize animations with the same timestamp. This places screen
+timing before animations, following the native timer pass before the idle callback
+and next draw. AudioManager::updateMusic runs
+immediately
+after caption animations, matching native idle's EclUpdateAllAnimations -> SgUpdate
+order. Desktop::update then updates the session clock/HUD, followed by local and remote
+when speed is nonzero. Pause leaves animations/music running. The clock occupies
+the native World::Update position before interface updates; there is no task or
+full-world update yet. A music-load error returns
+Common::Error. Quit skips these updates.
+
+Replacing or clearing a menu screen destroys the prior screen before calling
+the replacement's create(). Constructors must not register controls. Each screen
+records names through registerButton(); its base destructor closes its message
+box before removing those names through ButtonManager, preserving unrelated
+buttons and invalidating only its
+own highlighted/pressed selections and cancelling their pending caption changes.
+The lazily registered tooltip belongs to the manager and survives screen
+removal. The native caller explicitly calls Remove before deleting the screen;
+this implementation combines removal with RAII destruction. ButtonManager's dispatch references retain the active button and
+functor through a callback that destroys its screen. Such a callback must not
+access its screen members after requesting replacement. MainMenu::update makes
+no screen accesses after the virtual call. New User, public-server entry,
+registration-form entry, gateway-map entry and gateway explanation entry have
+controller consumers. Engine handles Exit directly. Login resume and explicit return/completion screens
+use the same boundary. General native screen-ID routing and gameplay loading
+remain separate work.
+
+Fonts can load before graphics here because shared FreeType glyph loading does
+not depend on an OpenGL context. This startup is a subset of the native flow.
+
+The build is opt-in with `--enable-engines=uplink` and depends on `16bit`,
+`highres`, `freetype2`, and `mikmod`, as declared in
+[configure.engine](../scummvm-uplink/engines/uplink/configure.engine). The same file registers the
+MikMod feature against configure's existing _libmikmod setting and selects the
+universaltracker component. This keeps build integration in the engine directory
+without editing shared code. The current build detects installed libmikmod
+3.3.14 automatically. Without MikMod, configure disables Uplink with an unmet
+MikMod dependency message. Configure prefers OpenMPT when both libraries are
+installed; use --enable-mikmod --disable-openmpt to select the required backend.
+The project generator already defines the mikmod feature; its generated projects
+have not been built in this checkout.
+
+## Resource contracts
+
+The mount order is `data.dat`, `graphics.dat`, `loading.dat`, `sounds.dat`,
+`music.dat`, `fonts.dat`, then `patch.dat`, `patch2.dat`, `patch3.dat` for the
+Windows/Linux dataset. macOS mounts the six base archives only. `world.dat`
+is present in the Windows/Linux installations but is not mounted by `Load_Data`
+or by this implementation.
+
+Loose files use FSDirectory with depth 4 and priority 1. Archives use priority 0;
+earlier archives win duplicate paths. `Resources::open()` normalizes backslashes
+to slashes; shared archive lookup supplies case-insensitive paths. No global
+SearchMan entries or extracted temporary files are required. The returned
+stream is caller-owned. A failed `load()` clears the mount set.
+
+A `REDSHIRT\0` prefix occupies nine bytes. XOR 0x80 transforms the remaining
+bytes into a ZIP stream; plain ZIP archives are also accepted. Common supplies
+ZIP parsing and decompression. The native loader extracts members to temporary
+files, whereas this engine reads shared streams directly.
+
+## Fonts and text
+
+Font IDs 5, 6, and 7 map to Dungeon small, medium, and large. Nominal sizes
+9/11/16 become 7/8/12 integer points at 96 DPI. FreeType rasterization is
+monochrome. The loader owns a font stream after success; failed font-set reloads
+preserve the prior set. Borrowed font references expire after a successful
+reload or destruction.
+
+`Font` extends [Graphics::TTFFont](graphics/fonts/ttf_font.h) within Uplink. It caches 256 byte-glyph outline
+control bounds and advances, uses unfitted kerning, and rounds the resulting
+bounding-box width with `+0.5`. This differs from summing shared character
+advances. Byte strings stop at NUL; this path is not UTF-8 decoding.
+
+Drawing accepts a native baseline. The pen starts at `x + 0.375`, glyph X is
+floored, and the shared font top is `baselineY + 1 - ascent`. Missing characters
+retain glyph-zero metrics and use a one-glyph BdfFont backed by the owned
+monochrome `.notdef` bitmap. Shared font drawing handles clipping and pixel
+packing. No new shared-font hooks are required.
+
+Wrapping measures the 52-character lowercase/uppercase alphabet. The budget is
+`max(1, max(0, width) * 52 / alphabetWidth)` using wide integer arithmetic.
+Explicit newlines survive. Overlong text breaks at the last space in the
+first `budget - 1` bytes; if absent, the boundary byte is discarded. Empty text
+returns one empty row, and nonempty text has a trailing empty row. For nonnegative widths, these rules follow native character-budget wrapping
+rather than shared pixel-perfect wrapping. Negative widths are clamped by the
+ScummVM implementation.
+
+Button::style selects the themed button, five text drawing modes, a panel or
+an invisible drawing mode. Invisible buttons draw nothing. For other styles,
+image assignment takes priority and suppresses text/background rendering.
+The text modes reuse Fonts, the existing native wrapping function, and
+ManagedSurface drawing/clipping:
+
+| Draw style | Background and state border | Text placement |
+| --- | --- | --- |
+| kTitle | Neither background nor border; clips only to the target, not the button bounds | TitleText, font 7, left, top + 5 + height/2 |
+| kText | Leaves the underlying pixels; no state border | DefaultText, font 5, left + 10, top + 10, wrapped at the full button width, 15-pixel line spacing |
+| kTextButton | Clears Background; highlighted/pressed border uses TextBorder | Same wrapped text and button clipping as kText |
+| kNameField | PasswordBoxBackground leaves the rightmost column untouched; highlighted/pressed border uses DefaultText | Same wrapped text and button clipping as kText |
+| kCodeField | Same background and state border as kNameField | DefaultText, one asterisk per caption byte before NUL, left + 10, top + 10, no wrapping |
+| kPasswordField | Clears the entire rectangle to Background; highlighted/pressed border is white | White, font 5, one asterisk per caption byte before NUL, left + 10, top + 10, no wrapping or cursor |
+| kPanel | Existing opposed-corner gradient with PanelBackgroundA/B and a PanelBorder outline independent of hover/press | None |
+| kInvisible | Does not touch pixels; still participates in manager hit testing | None |
+
+Code uses small font 5 explicitly because native requested font 2 is unloaded
+and GciFallbackDrawText selects default font 5. The mask is temporary and does
+not modify the stored caption. Title drawing preserves native overflow beyond
+the button's hit rectangle. Other text clips to the button/target intersection;
+clipping the border preserves its original edges instead of moving them to the
+viewport edge. Shared frameRect supplies the native border pixels, with 1x1
+borders skipped because the corresponding GL_LINE_LOOP has no line segment.
+
+Wrapped drawing uses an integer baseline and stops once remaining rows are
+below the clipping surface plus the font height. This prevents long captions
+from wrapping a 16-bit Common::Point back into the visible area. ButtonManager
+supplies the cursor draw flag only for highlighted, unpressed, registered
+editable buttons whose mode draws wrapped text. The renderer appends an
+underscore to a temporary caption before wrapping, including an empty caption.
+The stored text stays unchanged. Code, registration passwords, title, themed and
+image modes do not draw this cursor. Code and registration passwords mask only
+the stored caption.
+
+## Images and rendering
+
+`TIFFDecoder` is an ImageDecoder with no Resources, UI, OSystem, or engine-debug
+channel dependencies. It reads byte-order/header/IFD/tag/strip structure and
+uses Common::PackBitsReadStream for compression 32773. It supports black-is-zero
+gray with one unsigned 8-bit sample, RGB with three, or RGBA with four and
+ExtraSamples=1. These formats use
+chunky planar configuration, top-left orientation and normal fill order, with
+raw, TIFF LZW or PackBits strips. Predictor=2 is supported for LZW and restores
+each component from the previous pixel, resetting at each row. Output is RGB24
+or associated RGBA32; gray expands to RGB24 and premultiplied colour components
+remain premultiplied.
+Unassociated/unspecified alpha and other formats are rejected. Malformed or
+unsupported input returns false. The parser checks field/strip sizes and offsets
+before reading and clears any partially decoded surface on failure.
+
+The engine-local LZW helper uses Common::BitStream8MSB for TIFF's 9-to-12-bit
+codes, Clear/EOI markers and early width changes. It bounds dictionary traversal
+and decoded output and requires an EOI with the expected output size. There is
+no shared generic TIFF-LZW decoder in this checkout; engine-specific LZW variants
+have different format/ownership contracts. No new library dependency was added.
+The format reference is [TIFF 6.0](https://www.itu.int/itudoc/itu-t/com16/tiff-fx/docs/tiff6.pdf),
+sections 2, 6, 9, 13, 14 and 18.
+
+`Image` converts decoded pixels to RGBA and delegates copying, alpha updates,
+blending, clipping, scaling and destination conversion to ManagedSurface. Decode
+failure offsets and image-load summaries are logged at this outer boundary,
+keeping TIFF decoding extractable.
+
+Theme loading reads `NAME:`, `AUTHOR:`, and `COMMENT:` metadata and named float
+RGB triples. Names are case-sensitive; duplicate rows replace earlier colours,
+and successful reloads merge colours while replacing metadata. Failure preserves
+the old theme. Missing colour lookup warns and returns black. Channels are
+clamped to [0,1] and rounded to bytes when packed into the destination format.
+
+Buttons select clicked colours before highlighted colours, then normal colours.
+Their four-corner background interpolates the A/B vertices along the
+top-left/bottom-right diagonal. The implementation matches the sampled AMD
+OpenGL quad triangulation; GL_QUADS does not establish one universal diagonal
+for every driver. Pixel-centre interpolation accounts for the native 0.375
+projection translation. Captions use `left + width/2 - textWidth/2` and
+`top + height/2 + 2` with clipping to the button and target.
+
+Image buttons retain a required standard image and optional highlighted/pressed
+images through shared read-only handles. They choose an available pressed image,
+then an available highlighted image, then the standard image. Drawing is
+unscaled and clipped to the button/target intersection, with no themed background
+or caption. The blend flag selects the existing Image::drawBlend path; opaque
+mode uses Image::draw and ignores source alpha. Shared blitting supplies pixel
+conversion, clipping and dirty rectangles.
+
+The manager clears the highlighted draw flag for pressed buttons, so a missing
+pressed image falls back to the standard image even while the pointer hovers.
+The direct drawing API can accept both flags, matching the native image callback's
+pressed-to-highlighted fallback when called that way. Shared image handles keep
+pixels alive after a caller releases its reference; replacing images or removing
+a button releases its references.
+
+`mainmenu_background` retains the native 425x60 hit bounds while the logo itself
+is 340x60, with no scaling to fill the bounds. Its loaded pixel alpha is 216,
+from truncating 0.85 * 255; opaque drawing leaves visible RGB unchanged.
+loadInterfaceImage resolves `graphics/<filename>`, reads through Resources, and prepares
+alpha 216 for the logo and menu images. Optional dimensions scale the decoded
+image once with ManagedSurface's bilinear scaler before publication; invalid
+sizes fail without replacing the output handle. The normal/highlight/pressed sets
+use the native .tif, _h.tif and _c.tif filenames. Custom-theme path selection is
+not implemented. Native alpha-border flood filling belongs to blend-assignment
+helpers; the opaque login helpers do not call it.
+Shared blitting clips partial images even when the native GL raster position
+would have fallen outside the viewport; no GL raster-invalid suppression is added.
+
+The native cursor is three white GL lines on an 8x8 button positioned one pixel
+right/below the mouse. ScummVM uses an 8x8 RGBA cursor, transparent first row and
+column, hotspot (0,0), diagonal (1,1)-(7,7), and arms ending at coordinate 5.
+Shared line drawing builds the bitmap once. CursorMan handles cursor movement,
+visibility, scaling, GUI restoration, and backend presentation; the engine
+creates no cursor button or separate mouse-state cache.
+
+## Buttons and input
+
+New names append to the manager's array and are searched from the back; the
+newest button is frontmost. Duplicate names return the existing button unchanged.
+Names are case-sensitive. Drawing runs from oldest to newest and skips negative
+origins. Hit tests include the right/bottom edges, even for zero-size bounds;
+Common::Rect::contains excludes those edges and cannot replace them unchanged.
+
+Default down/move callbacks set pressed/highlighted visual selection. Mouse-up
+clears pressed selection before dispatch and invokes the callback of the button
+under the release position, even without a prior press. There is no mouse-down
+capture. Null callbacks still block buttons behind them. Moving over a button
+with a null move callback leaves prior highlight intact; moving outside all
+buttons clears highlight. Removal/clear invalidates the affected selections.
+The dispatcher handles move, left down/up and key-down. It ignores key-up;
+keyboard repetition remains with ScummVM's existing event source.
+
+Dispatch holds shared references to both the selected button and callback, so
+a callback may clear the manager or replace itself without invalidating its
+active objects. Programmatic activation retains the same references and does
+not change pressed/highlighted state. The manager makes no button/state accesses
+after calling out.
+
+Editable registration stores button names in registration order, independently
+of drawing order. Removing a button removes its first editable registration;
+clear removes the full list. Membership also requires a live named button.
+Tab selects the first editable when highlight is absent/noneditable, otherwise
+the next registration with wraparound. Shift-Tab still moves forward. Registering
+an editable does not focus it. Mouse-down changes pressed state without changing
+highlight, so keyboard input continues to follow highlight during a drag.
+
+getKeyCharacter adapts Common::KeyState: control/keypad keys use native byte
+values, ordinary text uses the low eight bits of layout-adjusted kbd.ascii,
+and synthetic navigation/function-key values are excluded. A zero byte does
+not append. The generic editor removes the last byte on Backspace, clears on
+Escape, turns Return into a newline, and otherwise appends one byte without a
+field-width limit. Delete has no editing command; a supplied DEL byte appends
+as in native textbutton_keypress. Arrow/selection/clipboard editing is absent.
+Backtick stays reserved and is not inserted; native screenshot/F-key commands
+are not implemented here, and ScummVM's global bindings remain in effect.
+
+TextCursor uses whole seconds from Common::DateTime::getTime through OSystem.
+The native shared curserflash global is at 0x08206564; its only read/write
+references are in Linux text_draw.
+It follows native text_draw's comparison/update order: hide when now is less
+than deadline - 1; otherwise show, then advance deadline to now + 2 only when
+now has reached it. This includes a visible first draw before the following
+same-second draws hide the cursor. One deadline is shared across eligible
+buttons and survives focus, typing and screen/control removal. Pressed buttons
+and Code drawing do not advance it. There are no cursor or per-keystroke logs.
+
+Common EventManager already provides input and virtual game coordinates. The
+inherited MetaEngine keymap supplies remappable mouse clicks and controller
+clicks. Shared GUI::Dialog/ButtonWidget uses press capture and activation rules
+that differ from Uplink's release-position dispatch. Native scrollbars,
+super-highlights, general textured image drawing, and the remaining menu screens
+are not yet implemented here.
+
+## Caption animations and tooltips
+
+ButtonAnimation implements caption changes, straight-line movement and resizing from Linux
+ECL animations in one ordered slot array.
+ButtonManager receives the screen height at construction; a zero height leaves
+tooltips disabled for offscreen component use.
+Registration snapshots a target byte string and optional completion functor,
+replaces prior caption changes for that button, and leaves its existing caption
+untouched until update. Missing buttons reject the request. The default duration
+is 50 ms per destination byte; explicit durations are clamped to at least 1 ms.
+Alternative movement paths, super-highlight and Options configuration remain
+unimplemented.
+Native defaults enable animations at normal speed. The update API accepts a
+disabled state, which completes pending requests on that update; native faster
+animation settings remain for the Options work.
+
+Each caption update resolves its button by name. While running, a nonempty target
+replaces the current caption with a prefix. The byte rate is stored as a float;
+the clock is rounded to float before subtracting the integer start and
+multiplying by that rate. The result truncates to a byte count. For a four-byte
+caption with the default 200 ms duration, the first byte appears at 51 ms,
+not 50 ms. On completion the full nonempty target is assigned before the
+callback. An empty target has zero rate and never assigns a caption, including
+at completion. It still completes and invokes its callback after the requested
+duration, with a minimum of 1 ms. Editing during an animation does not cancel it;
+its next update replaces the edited text.
+
+The manager keeps reusable array slots and scans them in index order. A new
+higher slot created by a callback can update in the same pass; an earlier or
+current slot waits for the next pass. Button removal and clear cancel animations
+without calling completion. Dispatch retains the current animation and callback
+across screen removal or array replacement, and never accesses a button after
+calling out. Cleanup resets a slot only if it still holds that animation. This
+preserves a callback's replacement request; native unconditional index removal
+can delete that replacement. No native stale-pointer behavior is reproduced.
+
+Timing uses OSystem's unsigned integer millisecond clock, with one timestamp per
+update pass. Native EclGetAccurateTime uses fractional gettimeofday milliseconds,
+reads the clock separately for start, end and updates, and stores signed integer
+endpoints. Submillisecond scheduling and process-clock origins therefore differ.
+The engine waits for requests started after an update's captured timestamp and
+supports clock wrap for durations below 2^31 ms. Default login durations are a
+few seconds; no wall-clock calls or platform timer implementation are duplicated.
+
+Movement registration snapshots the current left/top and destination, storing
+each coordinate's velocity as a float. On update, elapsed integer milliseconds
+multiply that stored velocity in double precision; the displacement truncates
+toward zero before adding the original coordinate. The native x87 instructions
+set the rounding control to truncation before FISTP; truncating the resulting
+absolute position instead would differ for negative displacements. Movement does
+not round the current clock to float as caption progress does. Rect::moveTo
+preserves the live dimensions, matching native writes to x/y only. Completion
+snaps to the exact destination before the callback; a zero-distance move leaves
+the live position unchanged, including at completion. Disabled animations snap
+on update, and duration zero takes at least 1 ms.
+
+Caption, movement and resize entries use the same reusable slots, callback lifetime and
+scan order. Registering a caption cancels only older caption entries for that
+name. Movement entries coexist, matching EclRegisterMovement's registration path;
+later slots can overwrite positions assigned by earlier ones in the same pass.
+Button removal cancels every animation type. Removing and reusing a name cannot
+inherit a prior movement or resize. Alternate movement paths and generic script
+timers are not added for this sequence.
+
+The tooltip is a lazy manager-owned textbutton at (0, height - 15), size 500x15,
+sent behind other buttons with all mouse callbacks null. Its tooltip member
+stores the last requested string. Equal requests do not restart an animation;
+a different request cancels the prior one. Exactly one space sets the caption
+immediately without an animation. An empty request uses the zero-rate behavior
+above and preserves the visible prefix. Default mouse-move handling highlights
+the hovered button and requests its tooltip. Moving outside all buttons clears
+highlight and requests one space; moving over a null-move control leaves both
+unchanged. Tab and direct highlight calls change focus without requesting a
+tooltip. Removing the source control does not cancel the bar's copied text or
+animation. Screens remove their own caption targets; the tooltip persists until
+manager teardown or a later request.
+
+Resize registration snapshots width/height and reuses the movement interpolation
+and shared queue. It truncates each size displacement before adding the original
+dimension and snaps to the target at completion or when animations are disabled.
+It preserves the live origin, while movement preserves live dimensions, so
+concurrent movement and resizing coexist. Removing a view cancels its resize
+through the same scoped button teardown as caption and movement animation.
+Native EclRegisterResize delegates to EclRegisterAnimation with unchanged x/y;
+EclUpdateAllAnimations handles size at 0x08178b97..0x08178bf6. Disassembly confirms
+x87 truncation before adding the original width/height. This engine exposes
+separate movement/resize requests rather than every native combined path mode.
+
+## Agent profiles
+
+Profiles adapts native App::ListExistingGames to ScummVM's save-file namespace.
+It borrows Common::SaveFileManager from Engine. Listing uses filenames without
+opening or validating profile contents; retirement copies their raw bytes.
+Registration checks name availability; the gateway screen creates an identified
+onboarding record through the same service. Reading that format is explicit and
+does not change listing or retirement of opaque native files.
+The configured savepath and backend own persistence. Resources remains limited to game assets.
+There is no host HOME lookup, direct POSIX directory access, or game-directory
+write path in the engine.
+
+| Profile role | ScummVM filename | Current operation |
+| --- | --- | --- |
+| Active profile | `<target>.user.<agent>.usr` | Onboarding records created/read; all filenames enumerated; raw bytes copied and removed on retirement |
+| Active companion | `<target>.user.<agent>.tmp` | Identified onboarding completion record when created by this engine; optional raw retirement copy for all profile types |
+| Active desktop session slots | `<target>.user.<agent>.state0` / `<target>.user.<agent>.state1` | Versioned alternating session records; raw copies required before retirement |
+| Retired session slots | `<target>.retired.<agent>.state0` / `<target>.retired.<agent>.state1` | Raw copy destinations, excluded from active enumeration |
+| Retired profile/companion | `<target>.retired.<agent>.usr` / `<target>.retired.<agent>.tmp` | Copy destinations; excluded from active enumeration |
+
+The target is Engine's configured target name. For target uplink and agent
+alex, the active filename is uplink.user.alex.usr in the configured save folder.
+No native-profile import or migration is performed. Native Linux App::Set uses
+HOME/.uplink for active profiles, with userstmp and usersold below it; without
+HOME it uses users, userstmp and usersold beside the executable. These native
+paths establish the active/retired separation, not ScummVM's storage location.
+The user selected ScummVM save-folder ownership for this milestone.
+
+The query is `<target>.user.*.usr*`. The namespace prefix compares without case
+because SaveFileManager filenames are case-insensitive. Within the remaining
+filename, the first lowercase .usr terminates the agent name, matching Linux
+strstr semantics. Uppercase .USR alone does not qualify. Backup suffixes,
+duplicate displayed names and empty names are retained; no sorting or content
+inspection is added. A .usr in the target prefix does not truncate the name.
+The returned SaveFileManager order is preserved. That API does not promise
+native readdir order, and its flat, case-insensitive namespace cannot represent
+the native filesystem's directories or case-only filename distinctions.
+
+A failed native opendir returns an empty list. A failed backend listing also
+produces an empty roster here; the current operation's error remains available
+and its existing diagnostics are not duplicated. One default-off UI level-2 message
+reports the resulting profile count without names or filenames. Profiles keeps
+no name cache. Each listAgents call asks the backend again; backend cache and
+cloud-lock behavior remain with SaveFileManager. Each independent operation
+clears stale save-manager errors before beginning, so an optional-file failure
+does not prevent later mandatory work or a fresh listing.
+
+Profiles::retireAgent builds active and retired basenames from the target key
+and current agent name. Empty names or path separators are rejected before
+backend calls because SaveFileManager supports flat filenames. It first copies
+any existing .state0/.state1 records; a copy/existence error stops retirement
+before active-file deletion. It then attempts the .tmp copy and required .usr copy. Only .usr copy success permits
+removing active .tmp and then active .usr. A failed/missing companion copy does
+not gate removal, following App::RetireGame. A missing companion removal also
+does not prevent the .usr removal. Existing retired files are overwritten when
+the corresponding source opens successfully. After .usr removal succeeds it removes active session slots. The return value
+requires profile and session-slot removal; the login caller refreshes after an
+attempt regardless of it. Failed session unlink can leave a retired agent
+absent from the roster with an active orphan slot that still reserves its name.
+
+Copying uses openRawFile, openForSaving with compression disabled, and the
+shared WriteStream::writeStream chunked copier. Scoped pointers own both streams.
+The engine compares the byte count with the source size and checks read, write
+and finalize errors before allowing deletion. This preserves bytes even when a
+profile begins with a compressed-stream signature. SaveFileManager::copySavefile
+uses decoded reads and whole-file buffering, so it is not substituted for the
+native raw copy. No codec or byte-copy loop is duplicated in Uplink.
+
+Native CopyFilePlain opens both paths even when the source open fails, and does
+not check read/write/close errors. The engine opens the source before its
+destination and verifies the stream result. Failed required copies preserve
+active files; a retired companion or partial destination can already exist.
+There is no transaction or rollback across the profile, companion and session slots. Removal failures leave
+the verified retired copy intact and are reported in the sparse result log.
+SaveFileManager remains authoritative for failure/cache behavior. In the current
+default backend, removeSavefile erases its cache entry before unlink; an unlink
+failure can therefore hide a still-existing active file until the backend
+refreshes its cache. Uplink does not reset cloud-lock lists or bypass that cache.
+The copy guard protects active files from copy errors; it does not claim atomic
+retirement or recovery from backend cache failures.
+
+### Onboarding profile format
+
+The user approved a versioned engine-owned onboarding record for this milestone.
+It records accepted registration, gateway index/map variant and stage 1, gateway
+selected, or stage 2, gateway connected. It contains no generated world, account, mail, mission or gameplay
+state. Proceed resumes the supported stage through MenuController; a record is
+not a playable native save. The value types live in profiles.h, independent of
+menu classes.
+
+The uncompressed version-1 payload is exactly 116 bytes. SaveFileManager applies
+its default compression on write and openForLoading supplies decoded bytes.
+Retirement continues to copy raw bytes, preserving that compression unchanged.
+
+| Offset | Bytes | Encoding |
+| --- | ---: | --- |
+| 0 | 8 | UPLKONBD, two big-endian MKTAG checks |
+| 8 | 4 | Version 1, little endian through Common::Serializer |
+| 12 | 1 | Stage 1, gateway selected, or stage 2, gateway connected; other stages rejected |
+| 13 | 1 | Gateway index 0 through 7 |
+| 14 | 1 | Map flag, 0 original / 1 DEFCON |
+| 15 | 64 | Name, at most 63 bytes plus NUL; writer zero-fills padding |
+| 79 | 33 | Password, at most 32 bytes plus NUL; writer zero-fills padding |
+| 112 | 4 | Little-endian Common::CRC32 over bytes 0 through 111 |
+
+Readers check the identifier before interpreting the body. Size, full read,
+checksum, version, stage, index, map flag, final string terminators, bounded
+nonempty values and case-insensitive filename/name agreement must all pass.
+Loading uses a temporary record and assigns the caller's result only on success.
+Opaque/native saves receive an unsupported-format error and remain unchanged.
+Unknown versions/stages, truncated or oversized records and malformed fields
+are errors, with no fallback to filename-only agent state. Compression and CRC
+provide storage/integrity handling; the credential bytes are not encrypted.
+
+checkNewAgent lists backend files and compares literal, case-insensitive
+`<target>.user.<name>.usr` prefixes and exact .tmp/.state0/.state1 companions. This reserves backup
+variants too, since listAgents exposes them as the same agent. Listing all files
+avoids treating an allowed # byte as the backend's digit wildcard. Exact exists
+checks also reserve cloud-locked profiles/companions and orphan session slots
+omitted from listings.
+Listing/existence errors block creation. Retired files and other targets do not
+reserve an active name. Creation never replaces an existing active file, even
+if it is a valid onboarding record.
+
+The form runs native validation first, then this storage preflight. A collision
+or listing error keeps the editable fields and accepted-result state unchanged.
+Unlike native Script33, the storage boundary rejects an empty name, because the
+existing retirement path cannot manage it. Other native-accepted punctuation,
+high bytes and bounded byte lengths remain unchanged. SaveFileManager and its
+backend decide whether a filename is representable on the host filesystem.
+
+The map repeats availability checks at creation, encodes the complete record in
+memory, opens only its new destination, checks the write count, finalizes and
+checks the stream error before accepting the selected gateway or emitting its
+forward request. Open/write/finalize errors use the screen's existing Error
+message box and leave registration available for retry. Failed writes close the
+stream before attempting to remove only the newly created file. Failed cleanup
+is reported explicitly; the remaining name stays reserved for manual recovery.
+No selection/handoff is committed on a failed operation. Successful creation
+does not save again on later map clicks or frame updates.
+
+completeOnboarding rereads and validates the current profile and compares its
+exact registration/password/index/map values with the connection being completed.
+The selected-stage .usr stays unchanged. Completion writes the same identified,
+compressed format with stage 2 into a new .tmp companion, using the existing
+write-count/finalize/cleanup checks. A valid matching completed record makes a
+repeat completion succeed without writing again. An opaque, malformed, locked
+or mismatched companion is an error and is never overwritten.
+
+loadOnboarding validates the base .usr first and then probes its companion.
+When present, the companion must decode successfully, contain stage 2 and match
+the base registration/password/index/map exactly. Only then does the caller
+receive stage 2. A missing companion leaves the base stage unchanged; an unreadable or invalid
+companion returns an error without changing the caller's output. There is no
+silent fallback from a broken completion record. Retirement preserves/removes
+both files through its existing raw-copy contract. This companion is an
+engine-owned completion record, not native temporary-world serialization.
+
+A completion write/finalize failure with successful cleanup leaves .usr usable
+at stage 1. Failed cleanup can leave a malformed companion that blocks reading
+until repaired or removed; the original selected-stage bytes remain intact.
+No existing profile or companion is rewritten to roll back a failure. The
+reader validates any complete surviving companion before accepting completion.
+
+These are synchronous SaveFileManager operations, not an atomic filesystem
+transaction or exclusive cross-process create. The API's renameSavefile is a
+copy/remove operation; it is not substituted as an atomic publish step. Backend
+cache/cloud-lock behavior remains authoritative. A crash or concurrent external
+writer can leave a partial file; the reader's size/checksum checks detect
+incomplete/corrupt data, while listing remains filename-based.
+
+Native Linux App::SaveGame 0x0804d880 writes Game::Save through .tmp, REDSHIRT
+encryption and copying to .usr, excluding the literal NEWAGENT handle.
+Game::Save 0x0805acd0 serializes world/interface/view and further game state.
+Script33 and ClickLocation do not call it. The five recovered direct callers
+are Game::Update 0x0805ab80, App::Update 0x0804dad0, HUDInterface::CloseGame
+0x0806c7a0, specialkeyboard 0x08050d70 and ScriptLibrary::Script51 0x0805e770.
+Game::Update tests elapsed wall time greater than 60 seconds before autosaving;
+the others cover end/close/F12/save-and-return paths. No fixed immediate
+post-registration save point is inferred. Saving the onboarding record after
+map selection is the agreed ScummVM milestone boundary, not native serialization
+or a claim to reproduce the native autosave schedule.
+
+## Login screen
+
+LoginInterface implements the normal single-player layout from Linux
+LoginInterface::Create. It registers 17 base controls plus one row per agent
+in native order, retaining the logo's null callbacks, interactive default
+down/move callbacks on icons, sidebar labels, panel and fields, and null input callbacks on the help, message, roster
+heading and version controls. Name is registered editable before Code, without
+initial focus. Return and keypad Enter are intercepted before generic editing
+and activate userid_proceed through its retained mouse-up callback. Proceed
+queues the current username for loading. Every sidebar image/text pair shares
+one action functor; Retire performs its local action, while New User, Options
+and Exit submit requests to MainMenu.
+Tooltip strings are owned by Button and requested by the default mouse-move
+callback. Help starts empty with an active caption change.
+
+Menu anchors use single-precision width/640 and height/480 scales followed by
+extended-precision multiplication and integer truncation. Scaled anchors are
+combined with fixed offsets and image/control sizes. For example, 896x672 gives
+scaledX(600)=839 and scaledY(270)=377, rather than rounding either result up.
+The base screen shares these rules so the logo uses the same native X anchor.
+
+Each sidebar icon and caption has its own control and state. New User's label
+overlaps the icon's first five pixels; the later-registered label wins that hit
+test and does not highlight the icon. Retire uses the loadgame image family.
+Read-only text uses the native drawing modes; help reveals its target at the
+default 50 ms per byte. Name and Code start empty. First-time/onboarding
+selection remains outside this milestone.
+
+Rows are registered after usernames_title and before login_int_version. Names
+username 0, username 1, and so on identify controls independently of captions,
+so duplicate/empty agent names still have distinct rows. At 1024x768 each row
+starts at X 56, Y 480 + index * 18, width 272 and height 15. The X anchor,
+width and initial Y are scaled from 35, 170 and 300; row height and spacing are
+fixed pixels. At 896x672 float-scale truncation gives X 48, width 237 and Y 419.
+There is no roster sorting, scrolling, initial selection or editable registration.
+Each row uses the existing textbutton drawing path and default down/move
+callbacks, with tooltip Log in as this Agent. Hovered and pressed rows use
+the same TextBorder outline, as in native textbutton_draw.
+
+Mouse-up uses the row under the release position, even when another row received
+the press or no press occurred. selectAgent schedules the clicked caption for
+userid_name and literal PASSWORD for userid_code, using one OSystem timestamp
+and the default 50 ms per byte. It does not change focus, press state or the
+stored captions immediately. Field editing/masking and animation replacement
+stay with the existing components. Repeating selection restarts both requests.
+An empty-name row follows the zero-rate animation behavior and leaves the prior
+Name caption visible. Base screen destruction removes the rows and fields and
+cancels their pending changes; row callbacks do not own the screen.
+
+The footer is the Linux reference's 1.55 even with macOS resources. No macOS
+executable behavior mapping is implied. The dumb-client COMMS/STATUS branch,
+custom-theme asset selection, destination actions and audio remain unimplemented.
+
+## Message boxes
+
+Every Interface owns a MessageBox component that borrows its ButtonManager
+and screen dimensions. Construction registers nothing. show and showYesNo
+ignore requests while msgbox_background exists, preserving the current title,
+message animation and callbacks. The component records whether it registered
+the controls, so destroying an unused/uninstalled screen does not close another
+screen's box. Closing removes only the fixed msgbox names; it cancels the text
+animation through normal button removal. Screen teardown closes the box before
+removing the underlying screen controls. The component destructor also closes
+any registrations still owned by it.
+
+Let center be integer width/2 and top be integer height/3. A Close box has
+width 200; a Yes/No box has width 300. The remaining dimensions are fixed pixels,
+independent of the login float scales.
+
+| Control | Bounds relative to panel left/top | Drawing and input |
+| --- | --- | --- |
+| msgbox_background | Whole screen | Invisible; null mouse callbacks block older controls without dimming |
+| msgbox_box | (0, 0), panel width x 140 | PanelBackgroundA/B quad and PanelBorder; null mouse callbacks |
+| msgbox_title | (2, 2), panel width - 5 x 15 | Ordinary centered themed button; tooltip Close the message box; always dismisses on release |
+| msgbox_text | (2, 20), panel width - 5 x 80 | kText leaves the panel visible, uses existing wrapping/clipping; null mouse callbacks; starts empty and animates |
+| msgbox_close | (50, 110), 100x15 in the Close box | Ordinary button; caption Close and tooltip Close the message box |
+| msgbox_yes | (34, 110), 100x15 in the Yes/No box | Ordinary button; caption/tooltip Yes |
+| msgbox_no | (166, 110), 100x15 in the Yes/No box | Ordinary button; caption/tooltip No |
+
+Panel left is center - panel width/2. At 1024x768 the Close panel is
+(412,256)-(612,396), and the Yes/No panel is (362,256)-(662,396). Registration
+order is background, panel, title, text, then response buttons, so the existing
+back-to-front renderer and newest-first hit tests provide stacking. The panel
+reuses the existing colour-gradient function and shared rectangle outline.
+Message text reuses Fonts, native byte wrapping and ButtonAnimation. Default
+caption duration remains 50 ms per byte. No assets or shared GUI dialog code
+are duplicated.
+
+Response buttons use native default down/move behavior. A missing callback
+binds dismissal; a supplied callback replaces dismissal and must close the box
+itself when needed. The title always closes independently of response callbacks.
+The dispatcher retains both button and functor across a callback that destroys
+its box/screen or closes it and opens another. No message-box state is accessed
+after invoking a supplied callback, because the response functor is installed
+directly on the button.
+
+Blocking is mouse-only. Passive background, panel and text controls preserve
+the preceding highlight and tooltip. Keyboard characters and Escape still reach
+a highlighted editable field; Tab still traverses the screen's editable list.
+Escape does not dismiss a box. MainMenu Return handling also continues through
+the active screen. No focus capture, keyboard filter, automatic default response
+or focus restoration is added. This follows Linux keyboard and the message-box
+creation functions rather than shared GUI::Dialog modal semantics.
+
+The component is available to screen actions through the protected _messageBox
+member. Retire opens the native confirmation/error requests; the component
+itself owns no profile service and performs no file operation. UI level-2
+logs report open width and close boundaries without title/message text; drawing,
+animation ticks and passive mouse blocking add no logs.
+
+### Agent retirement flow
+
+Both Retire controls call LoginInterface::retireAgent. The prompt takes up to
+255 bytes before NUL from the current Name caption, matching the native bounded
+copy, and checks exact case-sensitive membership in a fresh Profiles listing.
+An empty or missing name opens the Close box titled Retire with
+`Impossible to remove '<name>' from the roster.` A matching name opens Yes/No
+with `Are you sure you want to remove '<name>' from the roster?` Message strings
+use the existing caption animation and wrapping paths.
+
+No and the title use default dismissal without file work. Yes closes the box
+before reading the current Name caption again. It does not freeze the prompted
+name or repeat the membership test. Keyboard editing and field animations can
+therefore change the name acted on while the confirmation is visible. If that
+caption is empty, Yes returns without file work or roster refresh. Otherwise it
+calls Profiles::retireAgent, removes the old rows and lists/registers current
+rows even when the attempt fails. Native file-operation failure produces no
+new message box; the engine preserves that UI behavior and logs the operation
+stage/result without names. Name/Code captions and their animations are not
+cleared by retirement.
+
+Interface::removeButton removes only a control in its ownership list and removes
+that list entry; it cannot remove another interface's controls.
+Roster refresh uses this for every prior row before updating the snapshot, so
+repeated confirmations/failures do not accumulate historical registrations.
+New rows join the front of hit testing after the existing footer, as in native
+RemoveExistingGames/CreateExistingGames. Their geometry, callback binding and
+captions use the same registration path as initial creation.
+
+## Login action requests
+
+LoginInterface holds a non-owning reference to its owning MainMenu. Each sidebar
+icon/label pair shares one callback, and Proceed/Return share the same retained
+userid_proceed mouse-up callback. Proceed snapshots the current Name caption
+before requesting a load. It does not read Code, look up a profile, complete a
+field animation or reject an empty name. There is no credential validation at
+this screen. The request owns the byte string up to NUL, so later field edits,
+screen removal and request consumption cannot leave a borrowed caption pointer.
+Native ProceedClick asserts above 255 bytes before copying its fixed buffer;
+ScummVM retains the full name in Common::String instead of reproducing that
+assertion or silently truncating the request. Profiles validates the supported
+onboarding record before restoration; full native loading remains later work.
+
+MainMenuRequest has engine-local actions, not native screen IDs. A new request
+replaces the single pending slot, and only kLoadGame retains a username.
+getRequest borrows the current slot; takeRequest
+returns a value and resets it to kNone with an empty name. Replacing/clearing a
+screen does not discard a pending request. The pending data outlives the screen
+member during MainMenu teardown. Request methods emit one UI level-2 action ID
+per submission, without usernames, Code values or per-frame polling logs.
+
+| Request | Current behavior | Confirmed Linux destination work |
+| --- | --- | --- |
+| kLoadGame | Owns the current Name; Code is ignored. Controller reloads a supported profile, restores owned state and installs explanation/completion; load errors consume the request and show Error on the existing login screen | RunScreen(2) removes the old screen and creates LoadingInterface, then SetNextLoadGame copies the name and script 91 is scheduled after 1 ms |
+| kNewUser | Discards the previous accepted registration and gateway selection, clears the global tooltip with one space; Controller preloads assets, consumes the request, replaces login with FirstTimeLoadingInterface and persists game_firsttime=true | Set game_firsttime to 1, RunScreen(3) creates FirstTimeLoadingInterface, then script 30 is scheduled after 2000 ms |
+| kPublicServer | First-time loading emits it once after acknowledgement; Controller loads three menu-option images, consumes the request and replaces the scene with public-server About us | Script32 creates the game world, plays phonepickup.wav and removes first-time menu controls before the generated server UI takes over |
+| kRegisterAgent | Membership Continue/Return emits a request without a username; Controller consumes it after dispatch and installs RegistrationInterface | Native DialogScreenInterface runs public-server page 3, the registration form |
+| kSelectGateway | Accepted registration emits this once without a username payload; Controller loads/scales the selected map before consuming it and replacing the form; MainMenu retains the bounded name/password | Script33 changes the player handle, creates records/mail/mission data and runs screen 4 |
+| kGatewaySelected | Emitted once after writing selected-gateway state; Controller preloads the scene/dialler/gateway images, consumes it and replaces the map with GatewayConnectionInterface | ClickLocation sets the player's physical location and runs code-card page 9; the verified flag-false branch forwards to page 5 |
+| kGatewayConnected | Emitted once after acknowledgement and successful completion persistence; no username payload; scene controls are removed; controller consumes the request, opens/promotes GameSession, enters boot when unfinished, and persists game_firsttime=false | Script36 resets the player's connection, enters the gateway's page 5 and schedules Script40 after 100 ms |
+| kReturnToLogin | Engine-owned navigation clears live registration/gateway, preloads login, consumes the request, installs a fresh roster and persists game_firsttime=false; saved records remain unchanged | No native onboarding button inferred; the original continues into gateway OS/gameplay |
+| kOptions | Keeps the tooltip state; no username payload | RunScreen(4) creates OptionsInterface |
+| kExit | Engine::quitGame followed by successful run return; screen/resources unwind through RAII | App::Close sets closed, resets ECL and shuts down game, fonts, resources and sound |
+
+The engine handles Exit immediately after the triggering input callback returns.
+It does not process later queued menu input first, and does not call OSystem::quit
+or the host exit function. Keyboard Return still reaches Proceed while a message
+box is visible, following native keyboard routing. Existing ScummVM quit and
+return-to-launcher events retain their prior paths.
+
+Options remains pending with the login view visible. Load, New User and return
+requests have controller consumers after dispatch. Native options import, general
+script execution and world loading remain later work. Proceed/New User
+re-request the main playlist through the borrowed AudioManager service; the active playlist is preserved. The owned request remains
+available for other destination consumers without a global script scheduler.
+
+## First-time loading
+
+FirstTimeLoadingInterface implements the initial New User status phase from the
+Linux binary. Its constructor registers nothing. create() guards against an
+existing firsttimeloading_text control, re-requests main music and registers the
+blank textbutton at (width - 370, height - 30), size 370x20. All status mouse callbacks
+are null. The engine-owned Return to login control is added separately.
+It derives directly from Interface, so no menu-logo behavior is inherited. The
+global tooltip survives removal of login, including the single-space caption
+set by its New User callback. Login input fields, selections, help animation,
+images and any message box disappear with their owning screen.
+
+The screen stores a phase timestamp and an enum for waiting, connecting, local
+computer, public server, dialling, acknowledgement and completed handoff. Its
+update(now) starts the public-server connection caption once elapsed time is
+greater than 2000 ms. GciTimerFunc stores SDL_GetTicks + delay, and GciMainLoop
+dispatches when deadline < current ticks; equality does not dispatch. The
+engine's unsigned elapsed subtraction also handles clock wrap, unlike the native
+absolute comparison. A delayed pass starts the caption at dispatch time rather
+than backdating its reveal. The existing ButtonManager::animateCaption overload
+provides the explicit 1500-ms duration. Removing/replacing the screen discards
+its pending delay and removes/cancels any active caption without a timer-thread
+callback or retained screen pointer. Interface's default update does
+nothing; only the active screen receives updates.
+
+After the caption's 1500-ms timer, Script31's first stage registers local-computer
+art at (230,200), size 64x78, the nonsecure key at (330,220), size 32x32, and its
+horizontal link at (287,235), size 42x4. After another 800-ms timer the server
+appears at (690,320), size 100x100, the lock at (650,340), size 32x32, and its
+link at (682,355), size 31x4. Their three 500-ms movement entries finish at
+(490,320), (450,340) and (482,355), preserving their dimensions. A final 800-ms
+timer starts the phone dialler at (400,170) for 234.773.0.666. Every timer uses the strict comparison
+above, starts from its actual dispatch time and advances at most one phase per
+update. Delayed frames do not skip these reveals. Positions are fixed native
+coordinates, independent of login's scaled anchors.
+
+FirstTimeLoadingImages preloads the local computer, nonsecure key, public server
+and lock through the existing Resources/Image/TIFF path and native 0.85 alpha
+preparation. The screen retains shared handles. macOS data uses
+start/localhost_mac.tif; the Windows/Linux dataset uses the Linux behavior
+reference's start/localhost_linux.tif. The other three paths are shared. Asset
+selection does not establish macOS executable layout parity. Image buttons
+retain their native default down/move handlers; connection-line controls have
+all mouse callbacks null. The server arrival plays newmail.wav once through the
+borrowed AudioManager; missing audio does not delay the scene.
+
+Button::kConnection renders the native clipped, two-pixel blue line segments.
+It uses ManagedSurface sub-surfaces and shared drawThickLine, with endpoints and
+pen offsets adjusted for the native 0.375 projection shift and GL_LINES endpoint
+exclusion. Height 4 selects horizontal drawing before the width-4 vertical case;
+the generated diagonal links are square and slope down-right. A local OpenGL
+reference verifies these covered pixels, including clipping and endpoints.
+Colour uses the existing Colour::toPixel conversion: the 8-bit red channel is
+77, versus 76 in the local OpenGL reference, with green 128 and blue 255 in both.
+This one-level quantization difference is renderer evidence, not a native Linux
+runtime comparison. ScummVM's manager still skips buttons with negative origins
+under its existing native drawing policy; direct Button drawing clips them.
+
+Dialler completion creates the central link at (354,244), size 104x104, and
+starts the acknowledgement caption over 800 ms while ringout.wav plays once.
+The dialler controls are removed after that callback-equivalent stage, following
+the native script-before-unregister order. After a strict 900-ms timer,
+phonepickup.wav plays and MainMenu receives kPublicServer once. The engine consumes
+that request after the active-screen update, loads the public-server menu images
+and replaces the acknowledged scene before the button-animation update. Native
+Script32 generates the world before removing the old UI; this implementation
+opens its About us page directly. World generation, its additional ringout call
+in Game::NewGame and profile creation remain deferred. No empty world or profile
+file is created at this handoff.
+There is no new navigation button or persistent first-time option. Existing quit
+and return-to-launcher events unwind the screen before subsequent updates.
+Each phase transition emits one UI level-2 numeric phase ID. It contains no
+caption or entered text, and movement updates emit no trace.
+
+Native anchors are Linux FirstTimeLoadingInterface::Create/IsVisible/Remove at
+0x080e90f0/0x080e90a0/0x080e90c0, LoginInterface::NewGameClick at 0x080ec110,
+ScriptLibrary::Script30 at 0x0805cc30, GciTimerFunc at 0x08176570 and GciMainLoop
+at 0x08176200. The active-screen clock is engine-local lifetime management, not
+a port of the global native script/timer registry.
+Scene/movement anchors are ScriptLibrary::Script31 at 0x080609d0,
+ScriptLibrary::DrawConnection at 0x08061560, button_assignbitmap at 0x08053020,
+EclRegisterAnimation at 0x08178450, EclRegisterMovement at 0x08178870 and
+EclUpdateAllAnimations at 0x08178a20. Movement-rate storage and negative-displacement
+conversion were checked in disassembly as well as the decompiler.
+
+## Phone dialler
+
+PhoneDialler is an engine-local widget shared by connection flows. It owns its
+number, index, last-update timestamp, visibility state and bitmap handles, and
+borrows ButtonManager plus an optional AudioManager. FirstTimeLoadingInterface
+owns it as a member; its destructor removes dialler controls before the base
+screen removes the scene. The widget uses existing buttons, the panel renderer,
+loadInterfaceImage, shared clipping and the audio service. It does not own a mixer,
+resource search set, timer thread or font renderer.
+
+PhoneDiallerImages loads nine normal and nine highlighted TIFFs. Pressed and
+highlighted states share the same read-only image because native assigns the
+same _h.tif filename to both. Dialling at (400,170) creates a 120x140 panel at
+(390,160), nine 29x29 keys with 36-pixel spacing, and a 101x15 number control at
+(400,278). The panel has null mouse callbacks; keys and number keep the native
+six-argument EclRegisterButton defaults. Keys accept hover/press and normal
+mouse-click audio, but have no action that changes the dialled number. The
+number control uses ordinary button drawing and is not editable. No special
+input capture or separate keyboard routing is added.
+
+Dial resets the index to zero and the last-update timestamp to zero. Existing
+controls keep their original geometry and caption on redial until the next
+eligible update, matching the visible-screen guard. The first digit can run in
+the same idle pass as creation when uptime already exceeds 109 ms. Later updates
+advance only when unsigned elapsed milliseconds exceed 109; disassembly confirms
+native truncates the fractional interval before comparing against 109. Each
+eligible pass consumes bytes until it finds '1' through '9' or reaches the end.
+A valid digit highlights its key, displays the original prefix including skipped
+zeroes/punctuation, and requests that digit's WAV. Repeated digits still request
+a sound. A delayed frame advances once rather than catching up in a burst.
+
+After the last valid digit, completion occurs on the next eligible pass. Trailing
+invalid bytes consume a pass without replacing the displayed prefix, so they
+require another pass to complete. An empty number completes on its first eligible
+pass. Missing number controls complete without dereferencing removed UI. update
+returns completion to the owner, which runs its acknowledgement stage before
+removing the controls, following native callback/unregister order. Removal cancels
+only the widget's eleven named controls and resets the index. Common::String
+owns the complete number rather than reproducing native's 64-byte prefix-copy
+assertion; normal game addresses retain the verified byte behavior.
+
+Native Linux anchors are PhoneDialler::DialNumber 0x0807d460, Create 0x0807d0a0,
+UpdateDisplay 0x0807cc60, UpdateSpecial 0x0807cfa0, Remove 0x0807cff0,
+LocalInterfaceScreen::BackgroundDraw 0x0807a570 and six-argument EclRegisterButton
+0x08179710. App::RegisterPhoneDialler/UnRegisterPhoneDialler at
+0x0804cea0/0x0804cda0 establish the original single-active-dialler ownership;
+an onboarding screen or Desktop owns one widget instead of using App globals.
+
+## Public-server pages
+
+PublicServerPage implements the shared About us, Public server Main Menu and
+Registration membership pages. Each instance represents one page. MainMenu owns
+PublicServerInterface before agent entry; Desktop owns PublicServerRemoteInterface
+after a supported gameplay connection. Constructors register nothing. All pages
+use fixed native coordinates. The onboarding version omits the gameplay HUD and
+adds Return to login; the desktop version retains the HUD and omits that control.
+This does not implement a generated World/Computer screen model.
+The RemoteInterface base supplies heading layout and its Interface base owns the
+page's registrations and removes them and their pending animations on replacement
+or quit. Navigation constructs the replacement with shared image handles before
+the owner destroys the old instance. Existing dispatch retains the active button
+and callback through that destruction.
+
+MenuImages preloads menuscreenoption.tif, menuscreenoption_h.tif and
+menuscreenoption_c.tif through loadInterfaceImage, retaining native 0.85 alpha. Both
+menu options share those read-only handles. Load failure returns Common::Error
+before replacing the first-time loading screen. Navigation requires no new
+resource reads or audio owner; mouse-down uses the existing click service and
+page changes leave the main music handle alone.
+
+All three pages register Uplink at (80,60), size 350x25, and their subtitle at
+(80,80), size 350x20. Button::kRemoteTitle clips to its rectangle and draws with
+MenuText and font 7 at x/y+5+height/2; kRemoteSubtitle has the same baseline rule
+with DefaultText and font 6. They are separate from login's unclipped TitleText
+style. Both ignore hover/press and have null mouse callbacks. kMenuOption draws
+unclipped MenuText/font 7 at x/y+20, without a border or state-dependent colour.
+It retains the ordinary down/move handlers and click sound. These styles reuse
+Fonts and ManagedSurface clipping; no new font, text-wrap or image decoder exists.
+
+About us uses the exact generated server message. The (50,120), 400x245
+textbutton starts empty and reveals over 2000 ms through animateCaption. Its
+mouse callbacks are null. OK at (300,370), size 40x20, has tooltip OK and ordinary
+button rendering. Mouse-up or Return opens the menu immediately, including while
+the message is still revealing. Removing About cancels its caption animation.
+No mail-to-self control is enabled for this generated message page.
+
+The menu offers About Us and Register as an Agent. For row i=0/1, the 16x16 icon
+starts at (-350,120+30i) and the 300x32 text starts at (-300,115+30i). They move
+to (100,130+30i) and (140,125+30i) over (i+1)*500 ms. Both movements begin at
+page creation, giving overlapping 500/1000-ms arrivals. Existing movement
+interpolation, clipping and negative-origin drawing policy apply. Icon states
+use the three bitmaps; text stays visually unchanged on hover/press. Both icon
+and text route to the same destination and retain the exact native tooltip.
+Return has no menu action. Security filtering is absent because both examined
+public-server options have security 10 and are accessible to the new agent.
+Other computer menus and dimmed options are outside this component.
+
+Membership displays its exact package description, including the 3000-credit
+loan, immediately in a textbutton at (100,110), size 380x270. Cancel at (160,380)
+and Continue at (270,380), both 100x20, use ordinary button rendering and native
+tooltips. Cancel returns to the menu, restarting its movement entries. Return
+activates Continue's retained mouse-up callback without synthesizing a mouse-down
+or sound. Escape has no action because this generated dialog sets no Escape
+button. Continue/Return emits kRegisterAgent; Controller consumes it after dispatch
+and replaces membership with RegistrationInterface. No validation, save or roster
+entry is created by this transition. Page controls use engine-local names rather
+than embedding native page numbers and the server IP in callback names;
+destinations are explicit.
+
+Native Linux anchors are WorldGenerator::GenerateUplinkPublicAccessServer
+0x08161640, MessageScreenInterface::Create/ReturnKeyPressed/Click
+0x080a5400/0x080a5890/0x080a59e0, MenuScreenInterface::Create/DrawMenuOption/
+ClickMenuScreenOption 0x080a4830/0x080a5170/0x080a5060, and
+DialogScreenInterface::Create/ReturnKeyPressed/NextPageClick/EscapeKeyPressed
+0x08097a80/0x080985d0/0x08098940/0x08098380. Menu creation disassembly and
+EclRegisterMovement's five-argument overload at 0x081788e0 confirm the movement
+durations and delegation to existing ECL animation semantics. Remote title
+callbacks are 0x080af550/0x080af4a0. Game::NewGame 0x0805b6f0 establishes the
+world-generation work and additional ringout that this UI-only handoff defers.
+
+## Agent registration form
+
+RegistrationInterface derives from RemoteInterface with no asset bundle or
+extra editor.
+MenuController consumes kRegisterAgent after Membership's callback returns and installs
+the form before dispatching later queued input. The old page and its controls
+are removed first. The form owns its ten named registrations through the base
+screen; each field owns its caption in ButtonManager. Removal clears editable
+registrations, selected/pressed pointers and any field animations while leaving
+unrelated controls and the manager-owned tooltip intact. No World, profile file
+or roster entry is created.
+
+The form reuses kRemoteTitle/kRemoteSubtitle at the existing (80,60), 350x25 and
+(80,80), 350x20 rectangles, with Uplink Registration and Create your agent profile.
+Three ordinary themed-button labels occupy (80,140/170/200), size 170x20. They
+retain their exact native captions/tooltips but have all mouse callbacks null.
+The corresponding fields occupy (270,140/170/200), size 170x20. Name initially
+contains Fill this in and uses kTextButton, including its blinking underscore,
+full-width wrapping and clipping. Both passwords start empty and use the new
+kPasswordField. The exact explanatory text is an immediate textbutton at
+(80,270), size 360x100. Done is an ordinary button at (270,400), size 100x20,
+with tooltip Click here when finished. All positions are native fixed coordinates;
+there is no login logo or additional Cancel button.
+
+Fields register as editable in name/password/confirmation order and do not take
+initial focus. Existing ButtonManager input supplies Tab traversal, hover-based
+editing, byte insertion, Backspace, Escape and the usual mouse click/tooltip path.
+Input remains unbounded by the drawing width or the later 63/32-byte submission
+copies. Escape clears only the highlighted field and does not cancel the form.
+Return and keypad Enter activate Done's retained mouse-up callback and are
+consumed, so they do not enter a newline or synthesize a click sound. Done's
+submission callback validates bounded snapshots and stores the accepted result
+in MainMenu. Other editor/selection rules are unchanged.
+
+kPasswordField shares the existing mask path with login Code: one star per byte
+before NUL, one line at x+10/y+10, clipped to the field, without scrolling,
+wrapping or an underscore. It clears every column to Background, draws white,
+and uses white for the highlighted/pressed border. Login Code retains its
+PasswordBoxBackground and DefaultText policy. Native PasswordBoxDraw requests
+font 2, but Init_Fonts loads only 5/6/7 and selects 5 as default; GciDrawText and
+GciFallbackDrawText therefore resolve it to the existing small Dungeon font.
+Native glColor4f sets white with alpha 0.85; opengl_initialise disables GL_BLEND
+and the password callback does not enable it, so its RGB pixels remain opaque
+white. No additional blending, glyph rasterizer or Common changes are needed.
+
+Native Linux anchors are WorldGenerator::GenerateUplinkPublicAccessServer
+0x08161640, DialogScreenInterface::Create/PasswordBoxDraw/ReturnKeyPressed
+0x08097a80/0x08098a50/0x080985d0, clear_draw/border_draw 0x08052ae0/0x080529a0,
+Init_Fonts/GciSetDefaultFont 0x080fdd70/0x08174180,
+GciDrawText/GciFallbackDrawText 0x081742c0/0x08176630, and opengl_initialise
+0x08051970. These establish the widget types/order, password mask/background/
+border, font fallback and disabled blend state. Submission and its remaining
+gameplay boundary are described below.
+
+## Registration submission
+
+Done's mouse-up callback and Return/keypad Enter invoke RegistrationInterface's
+submit method. It copies the name and both passwords up to NUL, then takes at
+most 63/32/32 bytes, matching Script33's 64/33/33-byte copies and explicit final
+terminators. These are submission bounds; displayed captions and editing limits
+are unchanged. Validation operates on those bounded values, so a forbidden name
+byte after position 63 is ignored and differences after password byte 32 do not
+cause a mismatch. High bytes remain bytes, without trimming, UTF-8 decoding,
+normalization or case folding. Confirmation is temporary and is not retained.
+
+The first error wins in this order:
+
+1. An accepted registration already exists for this New User flow.
+2. Name is exactly Fill this in.
+3. Name contains any of : / \ ? . , " < > | *.
+4. Name is exactly admin, readwrite or readonly, case-sensitive.
+5. Password is empty.
+6. Bounded password and confirmation differ.
+
+Each failure calls the screen's existing MessageBox with title Error and the
+exact native message, including line breaks, trailing newline/space where
+present. It leaves captions, editable registrations, selection and any prior
+accepted result unchanged. Existing message-box behavior blocks underlying mouse
+input and retains the first visible box instead of replacing it. Keyboard Return
+still reaches the form's callback while the box is visible. Other existing editor
+routing is preserved. There is no explicit empty-name or duplicate-filename check
+in Script33. After these native checks, Profiles::checkNewAgent performs the
+engine's storage preflight. Empty or disallowed profile names, existing
+active names and backend-listing errors keep the form editable and show the
+returned Common::Error through the same message box. Successful preflight writes
+nothing; profile creation happens at gateway selection.
+
+MainMenu::acceptRegistration owns a copy of the validated name/password and emits
+kSelectGateway. It asserts its single-acceptance precondition. The form checks
+that state first on every subsequent submission, preventing a second acceptance
+or handoff even after takeRequest or form removal/recreation. The result remains
+owned by MainMenu through screen replacement; getRegistration returns a const
+borrowed pointer. Explicit kNewUser discards it and any selected gateway and
+begins a fresh flow. The main playlist continues. MenuController consumes kSelectGateway
+after loading the map successfully and replaces the form before later queued
+input. No success dialog, save, roster refresh or gameplay account is produced.
+
+Native Script33 checks that the player handle is NEWAGENT before validation,
+then changes the handle and creates bank/record data, rating, welcome mail and a
+test mission before running screen 4. This engine has no generated player yet;
+accepted-result presence supplies the already-registered guard. It also guards
+an accepted literal NEWAGENT name, where the native handle comparison would
+allow repeat registration. That one-acceptance rule follows the agreed milestone
+contract. The native pre-validation GenerateAccessCode call is deferred with its
+mail consumer; no second credential representation is stored for it.
+
+Native Linux anchors are ScriptLibrary::Script33 0x08060ea0,
+DialogScreenInterface::ScriptButtonClick/ReturnKeyPressed
+0x08098820/0x080985d0, create_msgbox 0x08052570,
+Computer::GenerateAccessCode 0x08109bd0 and Agent::SetHandle 0x081007f0.
+Script33 disassembly confirms the three copy sizes and terminator offsets;
+its caller runs script 33 before any configured next-page action, and this
+form's next-page value is -1. The gateway transition is Script33's success path.
+Diagnostics reuse message-box lifecycle and menu action IDs, with no name,
+password, validation-caption or per-key trace.
+
+## Gateway location selection
+
+NearestGatewayInterface implements generated public-server page 4. It does not
+create a world or mutate a VLocation. Engine reads graphics_defaultworldmap;
+false selects worldmaplarge_defcon.tif, true selects worldmaplarge.tif. The map
+bundle loads and scales before the request is consumed or form removed. The
+screen retains the image through shared ownership and borrows MainMenu. Its
+base destructor removes its controls and their animation; MainMenu retains
+registration and any selected location independently.
+
+The Linux NearestGatewayScreenInterface::Create contract registers these controls
+in order. Coordinates here use the engine's 1024x768 logical viewport.
+
+| Control | Bounds or drawing | Input |
+| --- | --- | --- |
+| nearestgateway_maintitle | (40,10), 350x25; Local gateway selection, existing kRemoteTitle style | Null mouse callbacks |
+| nearestgateway_black | (470,280), 140x140; existing empty kTextButton clears Background before map drawing | Null mouse callbacks |
+| nearestgateway_largemap | (23,50), 978x519; kGatewayMap draws the pre-scaled image, then RGB(81,138,215) frame | Null mouse callbacks |
+| nearestgateway_location 0 through 7 | 7x7 white square; white default small-font caption at left-10, top+20, without clipping to marker bounds | Default move/down, bound mouse-up selection |
+| nearestgateway_helptext | (50,589), 400x70; existing kTextButton starts with one space and reveals native help over 2000 ms | Null mouse callbacks |
+
+Hover uses the existing tooltip and caption `Select <city> as your local Gateway`.
+The square and label stay white in every hover/press state. Default
+mouse-down uses the existing click sound. ButtonManager retains its native
+release-position routing and inclusive right/bottom hit edges. Return has no
+map action. The title, map and help are not custom widget/input owners.
+
+Native map width is screenWidth-46; height truncates width/595*316. Each point
+projects from a 594x315 coordinate range into the map rectangle. Disassembly
+retains division/product in x87 precision before truncating the result; the
+implementation uses long double. The verified coordinates at the fixed 1024
+viewport are below. Platforms without extended long double precision may differ
+at exact-ratio boundaries at other sizes; alternate viewport support is not
+claimed.
+
+| Index / city | Original physical coordinate | DEFCON physical coordinate | Original 1024 screen point | DEFCON 1024 screen point |
+| --- | --- | --- | --- | --- |
+| 0 London | (282,69) | (295,75) | (487,163) | (508,173) |
+| 1 Tokyo | (514,104) | (527,103) | (869,221) | (890,219) |
+| 2 Los Angeles | (91,125) | (99,106) | (172,255) | (186,224) |
+| 3 New York | (171,98) | (175,94) | (304,211) | (311,204) |
+| 4 Chicago | (138,88) | (151,91) | (250,194) | (271,199) |
+| 5 Moscow | (331,70) | (356,65) | (567,165) | (609,157) |
+| 6 Hong Kong | (485,133) | (483,126) | (821,269) | (818,257) |
+| 7 Sydney | (547,244) | (545,226) | (923,452) | (920,422) |
+
+The map saves an OnboardingProfile containing the accepted registration and
+chosen index/map variant before MainMenu::selectGateway stores that live choice
+and emits kGatewaySelected once. Storage errors show an Error box and leave the
+registration available without committing a choice or request. The screen
+ignores later choices after success, even after request consumption. New User
+clears live registration/location without deleting the saved record. The record
+is onboarding state, not a completed native agent or playable save. The engine
+loads the explanation's image bundle before consuming the request and removing
+the map. A resource failure returns Common::Error before replacement.
+
+Native ClickLocation uses the chosen table to call VLocation::SetPLocation and
+runs page 9. App initializes its code-card flag to false; the examined GOG path
+does not set it true, and CodeCardScreenInterface::Create forwards directly to
+its next page when false. The generated page 9 forwards to gateway explanation
+page 5. The engine therefore emits an explanation handoff without showing a
+code-card challenge. GatewayConnectionInterface consumes that handoff.
+
+Both resource sets supply the same 512x512 default DEFCON image, an LZW RGBA8
+TIFF with horizontal prediction, associated alpha and eight 64-row strips. Its
+alpha values are all 255. Linux resolves it from patch3.dat, macOS from
+graphics.dat. Image::LoadTIF in the reference binary uses libtiff's RGBA reader;
+imagebutton_drawtextured uploads RGB and uses the initialized GL_LINEAR filter.
+The engine reuses ManagedSurface bilinear scaling once on load and opaque image
+drawing. This preserves the source RGB and avoids a second rasterizer, but has
+not been compared pixel for pixel with the native textured quad's sampling and
+0.375 projection translation. Border/marker rendering uses the existing shared
+rectangle/font drawing. Diagnostics reuse image loads, button IDs and menu action
+IDs, with no new per-frame or entered-text logs.
+
+## Gateway connection
+
+GatewayConnectionInterface owns the generated public-server explanation page 5
+and connection/status page 6 as successive phases. Engine loads its image bundle
+before consuming kGatewaySelected. The bundle reuses FirstTimeLoadingImages for
+the platform-specific local computer, key, public server, lock and eighteen
+dialler images, adding graphics/start/gateway.tif. No renderer, editor, mixer,
+decoder or animation implementation is added. Profiles and MainMenu are borrowed
+and outlive the screen. Its PhoneDialler is destroyed before the base screen
+removes its own controls and animations.
+
+The explanation uses fixed native coordinates, independent of window scale.
+Main title Uplink Registration is at (80,60), 350x25 with kRemoteTitle; subtitle
+Your Gateway computer is at (80,80), 350x20 with kRemoteSubtitle. The complete
+static allocation/rental text is a kTextButton at (100,130), 380x270. Done is an
+ordinary themed button at (270,380), 100x20 with Click here when finished.
+Return/keypad Enter activates that same callback; Escape has no page route.
+Public-server artwork at (490,320), 100x100 sits behind these controls.
+
+Native Script32 removes local/link/lock art but leaves start_target. MainMenu's
+Remove calls FirstTimeLoadingInterface::Remove, which removes only its status
+caption. That server survives the native public-server pages. The engine's
+earlier connection screen instead removes all its owned controls on replacement;
+this screen reloads and registers the server at its verified final position.
+The earlier engine About/Menu/Membership/Form pages still omit this persistent
+server art. This group restores it for the explanation/connection, without
+claiming full earlier-page or native-executable rendering parity.
+
+Done reconstructs the local computer/key/keylink and lock/locklink/central link,
+then removes explanation/Done and clears the title/subtitle. Its status button
+is (width-370,height-30), 370x20, with kTextButton and null mouse callbacks.
+ScriptButtonClick invokes Script34 before RunScreen(6), while the status control
+belongs to page 6. EclRegisterCaptionChange returns -1 when its button is absent.
+The recovered caller/existence order therefore implies a blank first status,
+despite Script34's disconnect-text request. The engine preserves this result.
+This is control-flow evidence, not a native runtime capture.
+
+| Phase | Deadline and behavior |
+| --- | --- |
+| Disconnecting | Local computer (230,200), 64x78; key (330,220), 32x32; keylink (287,235), 42x4; lock (450,340), 32x32; locklink (482,355), 31x4; central link (354,244), 104x104. After strictly more than 800 ms remove the central link. |
+| Disconnected | Wait strictly more than 600 ms, then begin departure. |
+| Departing | Move server/lock/locklink right by 200 over 500 ms to x=690/650/682. Reveal Establishing connection to your GATEWAY computer... over 600 ms; play newmailreverse.wav once per departure dispatch. After strictly more than 1000 ms, Script35 rechecks server x: below 640 repeats departure, above 640 replaces the server, exactly 640 schedules no followup. |
+| Arriving | Remove start_target; add start_target2 at (706,320), 64x80 and send it behind all controls. Move it, lock and locklink left by 200 over 500 ms to x=506/450/482. Play newmail.wav once. Wait strictly more than 1000 ms before dialling. |
+| Dialling | Existing PhoneDialler at (400,170), number 127.0.0.1. Its existing filtering produces visible prefixes 1, 12, 127, 127.0.0.1 with digit sounds 1/2/7/1. The first digit is immediate here; subsequent updates use 110-ms boundaries. On completion add the central link and remove the dialler. |
+| Acknowledging | Reveal Awaiting connection acknowledgment from GATEWAY... over 700 ms. Wait strictly more than 3500 ms before saving completion. Script93 and Script36 add no ringout/pickup request. |
+| Save failed | Keep connection art/status and stage 1; show the existing Error box and a screen-owned Retry button at the Done position. Dismissing the box still leaves Retry available. Retry or Return attempts persistence again without replaying movement, dialling or effects. No automatic per-frame write retries. |
+| Complete | After completion persistence succeeds, remove all connection/status/retry controls and emit kGatewayConnected once. Subsequent updates do no work; the controller opens the session and chooses its boot/desktop entry before the next draw. |
+
+connect(now) makes the explanation-to-connection transition explicit; the Done
+callback supplies OSystem time. Updates use unsigned elapsed milliseconds and
+start each subsequent phase at dispatch time, as the earlier connection screen
+does. One update dispatches one scheduled step; it does not fast-forward through
+all missed scenes. Script35's position branch can repeat departure after a long
+stall. The exact-x=640 branch stops timer work even if movement later finishes,
+matching its absent reschedule. Engine updates the screen before button animations, retaining
+the native timer/idle order. Quit and return-to-launcher follow the existing
+engine path. Removing the screen cancels active movement, caption and dialler
+work without writing completion or emitting a stale request.
+
+Completion is an engine-owned persistence boundary after the recovered Script93
+wait. It does not claim Script36 writes a native save. The native next actions
+reset the player's Connection, enter the gateway's screen 5 and schedule
+Script40 after 100 ms. GameSession supplies the initial disconnected origin;
+GatewayBootInterface implements the following download/check presentation. Full
+native world/connection mutation and desktop construction remain later work.
+MenuController supplies login resume and the explicit return/completion controls.
+
+Linux anchors are WorldGenerator::GenerateUplinkPublicAccessServer 0x08161640,
+ScriptLibrary::Script32/34/35/93/36 at
+0x0805fce0/0x0805f940/0x08060610/0x0805cac0/0x08060500,
+DialogScreenInterface::ScriptButtonClick 0x08098820,
+EclRegisterCaptionChange(char *, char *, int, void (*)()) 0x08178710,
+MainMenu::Remove 0x080ec2b0 and FirstTimeLoadingInterface::Remove 0x080e90c0.
+Caller and Script34 disassembly confirm script-before-page order; the caption
+wrapper's code confirms the missing-button guard. All belong to the verified
+Linux x86 program, not the demo currently selected in the Ghidra GUI.
+
+## Startup policy and onboarding resume
+
+MenuController owns startup policy and request consumption, separate from the
+engine's event/audio/render loop and the screens' controls/timers. It receives
+the current target explicitly. Its game_firsttime key is read and written in
+that target's ConfigManager domain, so global or other-target values do not
+choose this target's startup screen. If absent, listAgents seeds true for an
+empty active roster and false otherwise. Profiles optionally returns the listing
+error immediately after SaveFileManager discovery; a bootstrap error returns
+Common::Error without choosing a screen or persisting a flag. Existing roster
+callers retain filename-only discovery and their prior listing-error behavior.
+Once present, the flag controls startup regardless of later roster changes.
+Retiring the final agent therefore does not repeat first-time onboarding.
+
+New User and automatic first-time entry persist true after their images load
+and their screen is installed. Explicit Return to login, successful profile
+resume and the completion boundary persist false after installation. Changes
+use ConfMan.flushToDisk; its void API provides no verified-write result. There
+is no claim of atomic disk persistence or recovery after a failed config write.
+Quitting during New User preserves true; returning through the visible control
+then exposes saved agents. Startup assumes the detected current GOG version.
+Native options-file import, version migration and the older patch/Script45 path
+are not implemented.
+
+Native Linux Options::CreateDefaultOptions seeds game_firsttime from the roster
+only if the option is absent. Run_MainMenu then chooses first-time loading for
+version 155 with that flag set; NewGameClick sets it. Script42 clears it after
+OS boot checks and HUD construction. This milestone clears it earlier, at its
+completion boundary, explicit return or successful resume. These are deliberate
+engine policy differences. Boot now persists a separate per-agent flag at the
+Script42 boundary; desktop entry creates the top-bar HUD, while full world state
+remains later work.
+
+Proceed reads the request's owned Name, using Profiles::loadOnboarding. Code is
+ignored: native LoginInterface::ProceedClick passes only Name to the loading
+screen and Script91/App::LoadGame. Stage 1 restores registration and saved
+gateway index/map, and resumes at the explanation; no partially elapsed
+animation is stored. Stage 2 opens/promotes GameSession, then installs
+GatewayBootInterface when bootComplete is false, or closes MainMenu and enters
+Desktop page 3 when it is true. A completed boot never repeats on an ordinary reload.
+Promotion writes only the first session slot; the onboarding records remain
+unchanged. Existing slots reload without writes or image access. Images load and
+the next screen is constructed before restoring owned state, consuming the
+request or replacing the current screen. Constructors register no controls.
+Asset errors return Common::Error through the engine. Missing, opaque, corrupt
+or mismatched profiles consume the load request once and use the current
+screen's Error box, preserving fields for correction without per-frame retries.
+Return and exit write no profile records. Returning to login or starting New
+User resets active GameSession only after assets load and the next screen is
+installed. Completion persistence remains the gateway screen's responsibility;
+MenuController then opens/promotes the session. Failure shows an engine-only
+Retry action at the completion boundary, retaining accepted registration and
+gateway values. Retry/Return queues kGatewayConnected; it never retries per
+frame. Retirement also preserves both raw session slots when present.
+
+Each onboarding screen adds onboarding_return at (width - 160,10), size 150x20,
+with caption Return to login and tooltip Return to the agent list. The helper
+uses standard themed buttons, default down/hover behavior and click audio. It
+queues kReturnToLogin, clearing live registration/gateway but preserving saved
+records; login preloads its images and rereads the roster on installation.
+Base teardown removes the control alongside captions, movement and dialler work.
+Native membership Cancel still returns to the public-server menu; Escape keeps
+its existing per-screen behavior. These top-right controls are engine navigation,
+not recovered native UI.
+
+SessionErrorInterface replaces the obsolete completion placeholder. It is used
+only when gateway promotion fails, retains the accepted onboarding snapshot,
+and offers Retry, Exit and Return to login with the existing error box. Normal
+boot/login proceeds into the independent Desktop owner. MainMenu::close destroys
+its screen, accepted registration/gateway snapshots and pending request. Desktop
+views do not borrow MainMenu's profile data; persistent data belongs to GameSession.
+
+## Desktop ownership and gateway entry
+
+[Desktop](../scummvm-uplink/engines/uplink/desktop.cpp) is an engine-local compositor derived from
+Interface and owned by run(), separately from MainMenu. MenuController borrows it
+and hands off after successful session open/boot. Desktop borrows GameSession
+and retains DesktopImages for shared links, dialler, menu and gateway assets.
+Its remote slot owns a RemoteInterface subclass, and its local slot owns a LocalInterface subclass. Setters
+take ownership, destroy the old view before create(), and leave the sibling
+untouched. All views reuse Interface's scoped button removal and lazy MessageBox.
+LocalInterface supplies panel layout, title-close routing, state storage and
+HUD-selection hooks. Hardware, memory, status, finance, mail reader and composer
+use domain subclasses. Selection comes from
+the owned pane, without a separate cached ID.
+
+Desktop::clear stores an active local draft, closes its message and releases local, remote and HUD views without
+clearing unrelated manager controls. The native upper-left HUD logoff replaces
+the temporary desktop_return control. MenuController preloads a replacement
+login or New User screen before clearing Desktop and resetting GameSession.
+Failed preload retains the desktop/session. Failed profile/session loads and
+logoff consume their request once and show the error through Desktop if active,
+otherwise MainMenu. These views retain GameSession, not raw SessionState pointers.
+
+Front-end timers remain before ButtonManager animations/music. Desktop updates
+the session clock and HUD after those services; when paused it skips local/remote
+updates and remote Return/Escape dispatch. Remote/local/HUD event observation
+runs before this pause gate for scrollbar grabs and launcher blank-release handling. Native Interface::Update updates local
+(HUD then pane), remote and tasks; task and full World simulation are absent.
+Native keyboard has an IRC-only local Return exception; IRC is outside this
+milestone. Gateway pages leave Escape unassigned; the bank account overview
+uses it to return to its account-management menu. A highlighted editable control
+gets Escape first and clears its caption, as in the native global keyboard path.
+ButtonManager owns mouse
+state, release-position routing,
+inclusive hit edges, click sounds and retained callback lifetime. A gateway
+callback does not access its removed view after routing.
+
+### Desktop toolbar and local panes
+
+[HUDInterface](../scummvm-uplink/engines/uplink/interfaces/hud.cpp) owns the software button and
+five local-pane toolbar buttons. HUDImages preloads their eighteen TIFFs through
+the existing resource/image loader before graphics initialization. Construction
+registers the map first, toolbar second and header last, matching the native HUD.
+Software is at (3,height-70), 53x53. Hardware, Memory, Status, Finances and New Mail
+are 24x24 at y=height-42, initially stacked at x60. Existing ButtonManager movement
+animations send them to x60/87/114/141/168 over 200/300/400/500/600 ms. These UI
+animations continue while game speed is zero and finish immediately when the
+existing animation setting is disabled.
+
+HUD's Button::Renderer draws only the images, with no caption. An unselected
+icon uses its normal/highlight/clicked images. Native HighlightToolbarButton
+replaces normal and highlighted with clicked, and clicked with the old normal.
+A selected icon therefore shows clicked while idle/hovered and normal while
+physically pressed. The renderer derives selection from Desktop::getLocalScreen
+and reuses Button::drawImages, including clipping and pixel conversion; it does
+not force Button::selected or retain another selection cache. Existing mouse
+callbacks supply press/hover state, release-position routing and click audio.
+
+[LocalInterface](../scummvm-uplink/engines/uplink/interfaces/local.cpp) is an abstract view base
+with native screen IDs 0/3/6/7/8/9/11 for none/hardware/memory/status/mail/finance/send
+mail. It borrows Desktop and reuses Interface's scoped control ownership. Its
+common panel uses rawWidth=screenWidth*the stored double 0.29, width=trunc(rawWidth),
+x=screenWidth-width-3 and y=trunc(rawWidth/188*100+30). The y calculation retains
+the untruncated product. Default height truncates 300 times the stored float
+screenHeight/480 scale. Native x87 disassembly sets truncation for FISTP despite
+the decompiler's ROUND notation. The passive localint_background uses the
+existing panel gradient/border. Title bounds are (x+3,y+3), width-7 by 15.
+At 1024x768, background is (725,187), 296x480 and title (728,190), 289x15.
+
+Desktop::runLocal replaces only the local owner. Clicking its selected toolbar
+icon or title routes to none; none plays close.wav once, including when no pane
+was open. World-map expansion uses the same close route before expansion.
+Hardware/memory/status/finance/send-mail requests do not collapse the expanded
+map; only native local IDs 16/17 do so, outside this milestone. Remote replacement
+preserves the local pane and selected icon. Pending diallers remain Desktop-owned
+and survive local replacement. Desktop::clear removes all owners and selection;
+no pane selection is serialized. Local Return remains unassigned.
+
+HardwareInterface and MemoryInterface supply the GATEWAY and MEMORY BANKS panes.
+StatusInterface and FinanceInterface supply STATUS and FINANCIAL.
+EmailInterface and SendMailInterface supply EMAIL and SEND MAIL, including
+their text controls and shared scrolling body. Both panel heights are
+height-(y+88)+41. HUD owns the independent
+SoftwareInterface launcher; toggling it preserves the local pane.
+
+UI level 2 logs explicit local-screen requests with a numeric ID. No motion,
+redraw, selection-render or animation-step diagnostics were added.
+
+| Native anchor, retail Linux /Linux/uplink.bin.x86 | Address | Examined contract |
+| --- | --- | --- |
+| HUDInterface::Create / ToolbarButtonDraw | 0x0806b010 / 0x0806c660 | Button order, geometry, assets, durations and image-only draw |
+| HUDInterface::HighlightToolbarButton / UnHighlightToolbarButton | 0x0806b8e0 / 0x0806b840 | Selected normal/highlight/click image swap and restoration |
+| HUDInterface::HardwareClick / MemoryClick / StatusClick / FinanceClick / SendMailClick | 0x0806c490 / 0x0806c3f0 / 0x0806c350 / 0x0806c2b0 / 0x0806c210 | Same-button close and local IDs 3/6/7/9/11 |
+| HUDInterface::SoftwareClick / SWInterface::ToggleSoftwareMenu | 0x0806c780 / 0x08080760 | Independent software-menu ownership |
+| LocalInterface::RunScreen | 0x08079ad0 | Pane replacement, selection, close effect and large-map exceptions |
+| LocalInterfaceScreen::CreateHeight / BackgroundDraw | 0x0807a350 / 0x0807a570 | Panel geometry, truncation, passive callbacks and themed background |
+| HWInterface::CreateHWInterface / MemoryInterface::Create / StatusInterface::Create / FinanceInterface::Create / SendMailInterface::Create | 0x0806cea0 / 0x0807ac30 / 0x0807ed80 / 0x08068430 / 0x0807da30 | Titles and panel heights; later contents excluded |
+| HWInterface::TitleClick / MemoryInterface::TitleClick / StatusInterface::TitleClick / FinanceInterface::TitleClick / SendMailInterface::TitleClick | 0x0806d820 / 0x0807b8b0 / 0x0807f5a0 / 0x08069050 / 0x0807e050 | Unconditional local-none route |
+
+### Gateway hardware, layout and memory
+
+[GatewayDefinitions](../scummvm-uplink/engines/uplink/gateway_defs.cpp) reads data/gatewaydefs.txt
+through Resources' owned streams. World::World loads this catalogue before the
+initial gateway lookup. The parser preserves padded names and file order,
+which selects gateway/gatewayN.tif. It reads bandwidth, dimensions and CPU/memory/
+security/modem/power coordinates with Common::StringTokenizer, Common strings,
+arrays and streams. Failed parsing preserves the previous catalogue. Counts and
+numeric fields are bounded before allocation and coordinate conversion. The
+current parser accepts the retail unsigned metadata and coordinate format; native
+negative-cost clamping and dynamic data/gateways/*.txt additions are outside this
+initial-gateway implementation. Cost, description and upgrade-capacity metadata
+are consumed but not presented by these views.
+
+GatewayImages belongs to DesktopImages and preloads all ten retail diagrams and
+five CPU/memory/security/modem/power images before graphics initialization. Close
+images and scrollbar arrows reuse the already loaded HUD/link handles. The
+parsed catalogue is separate from image lookup. Hardware and layout views borrow
+the catalogue from Desktop, whose lifetime exceeds theirs. Missing selected
+metadata/layout reports an error through Desktop while preserving the current pane.
+
+[HardwareInterface](../scummvm-uplink/engines/uplink/interfaces/hardware.cpp) derives from
+LocalInterface. It reads the saved CPU sum, modem capped by definition bandwidth,
+and memory capacity. At 1024x768, the common panel is (725,187), 296x480. Hardware
+mini-title is (768,227), 80x20; its TitleText baseline is offset (10,10), using
+large font 7. The three hardware lines are at (728,257/272/287), 286x15 and use
+the existing default caption reveal. DEVICES at (728,317), 286x240 reveals over
+1000 ms. The HUD Upgrades title at (748,477), 80x20 is registered after that text
+area so it remains visible over the overlapping background. Upgrade text is
+(728,497), 286x60. View Gateway is (728,649), 289x15. Stored security/upgrade labels
+are shown verbatim; the initial lists are empty and show None. Native HUD upgrade
+bitfield conversion and hardware purchases are not modeled by this slice.
+
+[GatewayLayoutInterface](../scummvm-uplink/engines/uplink/interfaces/gateway_layout.cpp) derives
+from Interface and belongs to Desktop's independent overlay slot, corresponding
+to native HUD-owned GatewayInterface. View Gateway first closes the local pane
+and its selection with close.wav, then removes the map and creates the overview.
+Its background is (20,50), width=scaledX(600), height=scaledY(350), using the stored
+float screen-width/640 and screen-height/480 scales with truncating extended
+products. At 1024x768 this is 960x560. The unscaled diagram is centered with
+separate integer halves, giving ALPHA (400,230), 200x200. GATEWAY uses large font
+at (25,75). The close image is (965,52), 13x13.
+
+Slots use the definition coordinates relative to the diagram: CPU/security
+32x32, memory 10x25, modem 50x20 and power 40x30. Installed CPU/security counts
+select occupied slots; memory occupies memoryCapacity/8 slots. ALPHA starts with
+one CPU and three of four memory slots. Occupied items draw their existing TIFF
+and a white border while hovered or pressed. Empty slots draw nothing but retain
+native hover/down callbacks and tooltips. Releases perform no purchase/action.
+Closing removes only overlay controls, plays close.wav and creates the compact
+map, leaving any remote/local view intact. Remote replacement preserves the
+overview and hidden map. Desktop teardown removes it without restoring controls.
+WorldMapInterface::setVisible shares mode cleanup and skips hidden-map refresh,
+input polling and drawing; remote setExpanded(false) leaves a hidden map hidden.
+
+[MemoryInterface](../scummvm-uplink/engines/uplink/interfaces/memory.cpp) derives from LocalInterface
+and reads SessionGateway::findSoftwareAt for each memory slot. At 1024x768 its
+48 ten-pixel rows start at (733,237), width 264. The panel is 533 high; capacity
+text is (728,210), 289x15. The shared scrollbar covers (1002,237), 15x480, including
+arrows. All rows are registered, but rows outside memory capacity draw nothing
+apart from the recovered native memoryCapacity*5 caption. Indices use white text
+at row baseline +9. Bars start at x+30, with empty colour (0.3,0.3,0.5), software
+colour (0.8,0.2,0.2), and right colour (0.3,0.3,0.8), changing to (0.6,0.6,0.8)
+for the directly hovered row. Alpha 0.85 is represented by byte 217. Cached RGBA
+bars/white strokes and ManagedSurface::simpleBlitFrom supply blending and pixel
+conversion. Fonts draws first-block titles/version at baseline +8 into a reused
+alpha surface; no font or blending implementation is duplicated.
+
+Hovering a program outlines all its visible blocks, with top/bottom strokes only
+at its actual first/last slot. A scrolled-in continuation does not repeat its
+title. MemoryViewState retains row offset and hovered software across local-pane
+replacement. Desktop owns and clears it at teardown; native presentation globals
+survive view lifetimes more broadly. Neither is serialized into engine saves.
+ScrollBar's existing clamping/index callback is now public so the view can restore
+its offset. Desktop forwards local mouse observation before the pause gate, as it
+already does for remote scrollbars; Return remains remote-only. Row release has
+no task effect here: native TaskManager::SetProgramTarget calls a task only when
+one is waiting for a target. Tasks and file transfers remain later work.
+
+UI level 2 adds layout-open with definition index and layout-close boundaries.
+There are no new frame, mouse-motion, redraw or per-row logs.
+
+| Native anchor, retail Linux /Linux/uplink.bin.x86 | Address | Examined contract |
+| --- | --- | --- |
+| World::World / GatewayDef::LoadGatewayDefinition | 0x08171c30 / 0x081174f0 | Reachable base-catalogue load, padded names, numeric fields and slot coordinates |
+| WorldGenerator::LoadDynamicsGatewayDefs | 0x08155180 | Separate dynamic definitions, outside current scope |
+| Gateway::GetCPUSpeed / GetBandwidth / GiveStartingHardware | 0x08113ee0 / 0x08113700 / 0x08114c00 | Installed CPU sum, definition/modem cap and initial CPU label/memory |
+| HWInterface::CreateHWInterface / MiniTitleDraw / ShowGatewayClick | 0x0806cea0 / 0x0806d7a0 / 0x0806d7f0 | Text, geometry, animation, overlapping registration order and overview request |
+| GatewayInterface::Create / Remove / CloseClick | 0x080695a0 / 0x08069240 / 0x08069570 | Local/map removal, scaled overview, component slots, compact-map restoration |
+| GatewayInterface::DrawMainTitle / DrawGatewayBackground / DrawPopulatedItem / DrawUnPopulatedItem | 0x0806a0c0 / 0x0806a140 / 0x0806a190 / 0x08069180 | Font baseline, themed clear/border, image-only items and hover/press border |
+| MemoryInterface::Create / Update / ScrollChange / Remove | 0x0807ac30 / 0x0807a720 / 0x0807a990 / 0x0807aad0 | Row count, capacity, persistent offset, scrollbar and scoped teardown |
+| MemoryInterface::MemoryBlockDraw / MemoryBlockHighlight / MemoryBlockClick | 0x0807b2a0 / 0x0807afa0 / 0x0807af10 | Slot colours, grouped outlines, first-block caption and task targeting |
+| DataBank::GetData / GetDataIndex / TaskManager::SetProgramTarget | 0x08112640 / 0x081125c0 / 0x080dbce0 | Slot-to-file lookup and waiting-task dispatch |
+
+### Gateway top bar and game clock
+
+HUDInterface registers the native controls before creating the remote page.
+Its cached images are shared with buttons; changing a remote/local view preserves
+the HUD, compact map and selected speed. Button::selected chooses the pressed image without
+altering ButtonManager's physical press/highlight state. Clock and CPU drawing
+add no per-frame diagnostics. The only new diagnostic reports changed speed at
+UI level 2. Existing image-load and persistence summaries supply failure context.
+
+| Control | Native bounds at every resolution | Behavior |
+| --- | --- | --- |
+| hud_mainmenu | (3,4), 13x13 | close.tif / close_h.tif / close_c.tif; requests logoff without confirmation |
+| hud_topleftclick | (0,0), 3x3 | Invisible alternate logoff target, ordinary press/hover callbacks |
+| hud_date | (20,3), 147x15 | Passive themed button, centered/clipped small-font date string |
+| hud_location | (170,3), 90x15 | Passive themed button; connected route endpoint or disconnected origin |
+| hud_speed 0..3 | (263/280/297/314,3), 15x15 | Pause, normal, fast and very fast; each has normal/highlighted/pressed retail images |
+| svb_mask | (332,11), 106x11 | Invisible passive native mask |
+| svb_titlebar | (335,0), 100x12 | CPU usage in white small font, baseline (x+2,y+1+h/2) |
+| svb_scalebar | (335,15), 100x5 | 0...........50...........100 in white with native blue gradient and same baseline rule |
+
+CPU text is not clipped to its nominal bounds; the 5-pixel scale therefore still
+shows its glyphs. Svb_textbutton_draw issues vertices without glBegin, so its
+attempted black rectangle does not clear pixels. kCPUText preserves the target;
+kCPUScale reuses the existing opposed-corner gradient without a border. No tasks
+are implemented, so only the native title/scale appear, with no invented load.
+
+Pause sets speed 0 and opens Message / Uplink is paused / Click Close to continue.
+Both Close and the title remove the dialog and resume speed 1. The modal backdrop
+blocks other mouse targets. Return does not dismiss it. UI caption/movement
+animation and music continue while game time and interface updates stop. Other
+message boxes do not implicitly pause the clock. Loading a saved speed-0 session
+retains that value; the visible speed controls can resume it.
+
+GameSession owns the transient last-update millisecond value, initialized to zero
+on successful open and reset; it is not persisted. A normal-speed step occurs
+only after more than 1000 ms and adds one second. Speeds 2/3/4 step only after
+more than 150 ms and add 303/3903/86583 seconds respectively. Speed 4 is retained
+for supported records but has no header button. A delayed update performs one
+step, with no catch-up loop. Pausing or changing speed does not reset the clock
+boundary; resuming after a long pause can immediately perform one step.
+
+GameDate uses twelve 30-day months, including February, and formats English full
+month names with the native HH:MM.SS, D Month YYYY layout. Its uint32 serial counts
+seconds since logical 1 January 1970; this epoch is engine storage policy, not a
+native file layout. Advancement saturates at UINT32_MAX instead of wrapping.
+Native next-event clamping and forced world updates require a future event/world
+model; this implementation follows the verified no-next-event branch only.
+
+GameSession::logoff stages a copy, disconnects and resets its current route to
+127.0.0.1 while preserving savedRoute/date/speed. It commits that copy only after
+Profiles saves successfully. MenuController preloads login before saving; success
+plays close.wav once through AudioManager, removes the desktop and active model,
+then installs login. Failure preserves the desktop and active route/speed, opens
+an error and requires explicit retry. This intentionally differs from the native
+unchecked-save path. A normal re-entry uses the persisted speed and date. Quit,
+launcher-return, F12 and autosave persistence remain group 16 work.
+
+Additional verified retail Linux anchors for this domain:
+
+| Native anchor | Linux address | Contract |
+| --- | --- | --- |
+| HUDInterface::Create / Update | 0x0806b010 / 0x0806a710 | Header geometry, bitmaps, passive labels, host/date refresh and CPU service |
+| HUDInterface::PauseButtonClick / UnPauseClick | 0x0806bb50 / 0x0806bbe0 | Speed zero, modal caption, both dismissal callbacks and resume speed one |
+| HUDInterface::SpeedButtonClick / SpeedButtonDraw | 0x0806bc40 / 0x0806bcb0 | Speed selection and forced pressed rendering |
+| HUDInterface::MainMenuClick / CloseGame | 0x0806c910 / 0x0806c7a0 | Immediate close sound, disconnect/reset, save then speed zero/menu |
+| Date::Update / constructor / Load | 0x08121e00 / 0x08121da0 / 0x08121850 | Strict stepped timing, next-event branch and transient last-tick value |
+| Date::AdvanceDay / AdvanceHour / AdvanceMinute / AdvanceSecond | 0x08121130 / 0x08121210 / 0x081212d0 / 0x081213b0 | 30-day month carry and lower-unit carries |
+| Date::GetLongString / GetMonthName | 0x08121a00 / 0x081215b0 | Clock/date punctuation, English full month names |
+| World::Update / Game::Update / Interface::Update | 0x081702f0 / 0x0805ab80 / 0x08062ef0 | Date before interface, pause gate, local then remote then tasks |
+| Person::GetRemoteHost / Connection::Reset | 0x08164380 / 0x08120a40 | Current remote-host lookup and disconnected localhost origin |
+| SvbCreateInterface / Svb_textbutton_draw / Svb_button_draw | 0x0817b9f0 / 0x0817ccd0 / 0x0817c9b0 | CPU controls, unclipped baselines, absent glBegin and fixed gradient colours |
+| Game::Load / LoadGame / SetGameSpeed | 0x0805af20 / 0x0805b270 / 0x0805a570 | Saved speed retention and speed assignment without last-tick reset |
+| keyboard / Game::IsRunning | 0x08050e80 / 0x0805a590 | Paused speed zero bypasses remote Return routing |
+
+### Compact world map
+
+[WorldMapInterface](../scummvm-uplink/engines/uplink/interfaces/world_map.cpp) derives from Interface
+and implements Button::ImageOverlay. HUD owns it by value, creates its controls
+before header/remote controls and updates it after the clock/date/address pass.
+The map borrows GameSession and reads the current state when drawing; it retains
+no SessionState pointer. A route snapshot drives temporary-control reconciliation,
+and measured labels/pixels are render caches. Remote replacement collapses the
+expanded map; ordinary local replacement preserves it. HUD destruction removes the map's
+controls and its own modal, independently of sibling interfaces.
+
+WorldMapImages loads worldmapsmall.tif and worldmapsmall_defcon.tif through the
+private Resources loader and existing Image/TIFF support, scaled before screen
+installation. It also loads both large-map images and shares the three close
+images among HUDImages' 15 header images. The map selects the completed profile's saved gateway-map variant;
+this corresponds to the supported session's map type, rather than reevaluating
+the current global onboarding preference on each login. No resource manager,
+TIFF decoder, scaler or input manager is duplicated.
+
+The compact rectangle uses width = trunc(screenWidth * stored-double 0.29),
+height = trunc(width / 188 * 100), x = screenWidth - width - 3, y = 3. The native
+x87 operations retain the division/product until conversion toward zero; the
+engine follows the existing long-double convention where supported. At 1024x768
+this is (725,3), 296x157. Alternate floating-point implementations have not been
+validated for every resolution; the engine currently initializes at 1024x768.
+
+| Control | Bounds | Behavior |
+| --- | --- | --- |
+| worldmap_smallmap | Compact rectangle | Global Communications tooltip; normal image, live markers/routes and state-dependent border; release requests expansion |
+| worldmap_connect | x=map.left, y=map.bottom+1, map.width x15 | Invisible and no press/hover/action while disconnected; connected state displays Disconnect and the native break-connection tooltip |
+| worldmap_toprightclick | (screenWidth-3,0), 3x3 | Invisible alternate expansion target with ordinary press/hover behavior |
+
+Coordinate conversion truncates location.x / 594 * map.width and location.y / 315
+* map.height with native intermediate precision. Disconnected rendering draws
+only a white 3x3 marker around localhost, even if a longer route is planned.
+Connected rendering draws a white stippled two-pixel polyline through the current
+route, followed by a white 3x3 marker at every hop. Known links alone do not add
+compact-map markers. The compact draw does not scissor markers to the image;
+ordinary target clipping still applies. Border drawing comes last and uses
+RGB 81/138/215 normally or 102/102/204 when highlighted/pressed. Native border
+vertices end at x+width-1/y+height-1, matching ManagedSurface::frameRect, while
+mouse hit testing still includes the extra right/bottom event edge.
+
+The image overlay is an optional borrowed draw interface on an image button.
+Button first draws its existing image, then delegates the foreground to the
+owning interface. It contains no map/session/resource policy. Its lifetime follows
+the same synchronous interface-owned control lifetime as input callbacks; removed
+buttons are not retained for later rendering. WorldMapInterface keeps the map
+foreground and border together rather than adding domain cases to Button's text
+or image rendering switch.
+
+Route rendering subclasses Graphics::Primitives for a per-point stipple writer,
+reusing its line traversal. The writer excludes each segment's final endpoint,
+retains phase across the strip and expands a covered sample across its minor
+axis for width two. It does not copy Bresenham's algorithm. The native low-bit-first
+patterns are 1111/1111/2222/2222/4444/4444/8888/8888 in hexadecimal. A running map
+advances one pattern after strictly more than 100 wall-clock ms, with no catch-up.
+HUD's pause gate freezes this phase while shared UI animations continue. Map
+animation state starts at zero for each HUD instance; native globals can retain
+phase across logins. No stipple/redraw/mouse-motion logs are added.
+
+Expansion clears the local pane and replaces compact controls with the expanded
+map described below. Connect/Disconnect delegates supported connection routing
+to Desktop as described in the connection section.
+Trace/revelation colouring and HUD upgrades require later world state.
+
+The engine uses the existing shared bilinear image scaler and line primitives.
+Runtime/fixture pixel comparisons verify this implementation; native OpenGL/GLU
+filtering and diagonal aliased/stippled line rasterization were not run as a
+pixel oracle, so full native raster parity is not established.
+
+Verified retail Linux anchors for the compact map:
+
+| Native anchor | Linux address | Contract |
+| --- | --- | --- |
+| HUDInterface::Create / Update | 0x0806b010 / 0x0806a710 | Map construction before header and map update after HUD labels |
+| WorldMapInterface::CreateWorldMapInterface_Small | 0x08085060 | Geometry, variant bitmap/scale, connect strip and hidden corner callbacks |
+| WorldMapInterface::GetScaledX / GetScaledY | 0x08082700 / 0x08082860 | 594x315 virtual coordinates, x87 division/product and truncating FISTP |
+| WorldMapInterface::DrawWorldMapSmall | 0x08085ae0 | Disconnected localhost, connected line strip/hop markers and border order/colour |
+| WorldMapInterface::Update / CycleStipplePattern | 0x08084b30 / 0x08081a00 | Strict 100-ms small-map step and eight-pattern cycle |
+| ::__static_initialization_and_destruction_0(int,int), world-map translation unit / STIPPLE | 0x08081a70 / 0x0819a140 | Initial 0x1111 and eight 32-bit table entries |
+| WorldMapInterface::FullScreenClick / CreateWorldMapInterface / RemoveWorldMapInterface | 0x08087170 / 0x08085290 / 0x08082130 | Local-pane clear, mode replacement and removal of only owned map controls |
+| WorldMapInterface::ConnectDraw / ConnectMouseDown / ConnectMouseMove / ConnectClick | 0x08086d00 / 0x08082340 / 0x08086de0 / 0x08086ed0 | Disconnected compact strip is inert; connected caption/tooltip and native disconnect routing |
+| border_draw | 0x080529a0 | Current-colour line loop at x+width-1/y+height-1 |
+
+### Expanded world map and route editing
+
+WorldMapInterface owns both map modes and borrows Desktop for local-pane teardown
+and AudioManager access. Interface::removeButtons clears only the view's registered
+controls. Expanding clears the local pane, plays close.wav and replaces the compact
+map. Desktop::setRemote removes the old remote view, collapses an expanded map,
+then creates the replacement remote view. Saved-link connect/delete/show callbacks
+return while worldmap_largemap exists. Other controls keep their verified input
+semantics; this map is not a modal screen.
+
+WorldMapImages preloads worldmaplarge.tif and worldmaplarge_defcon.tif with the
+existing Resources/Image loader and shares HUDImages' three close images. Its
+four map images belong to the completed profile's saved map variant. The large
+rectangle is (23,50), width=screenWidth-46, height=trunc(width/595*316).
+At 1024x768 it is 978x519. Native FISTP conversions truncate, despite Ghidra's
+ROUND spelling. Controls retain fixed native coordinates below that rectangle.
+
+| Control | Bounds at 1024x768 | Action |
+| --- | --- | --- |
+| worldmap_saveconnection / worldmap_loadconnection | (20,574), 50x15 / (75,574), 50x15 | Copy current route to savedRoute / restore that snapshot after resetting to localhost |
+| worldmap_zoomout / worldmap_zoom / worldmap_zoomin | (150,574), 15x15 / (170,574), 50x15 / (225,574), 15x15 | Subtract/add 0.1; slider release chooses 1+3*relativeX/width |
+| worldmap_texthelp | (235,572), 340x25 | Passive animated status/error text |
+| worldmap_cancel / worldmap_connect | (455,574), 70x15 / (530,574), 70x15 | Reset/close rules below / Desktop map-route dial or disconnect |
+| worldmap_close | (605,575), 13x13 | Return to compact map and play close.wav |
+| worldmap address / worldmaptempcon index | Transformed host point minus (3,3), 7x7 | Hover IP/owner panel; non-localhost release edits route |
+
+Zoom clamps to [1,4], shifts both scroll fractions by half the change in visible
+fraction and clamps them to [0,1-1/zoom]. Zoom/scroll survive map-mode switches
+within a HUD instance. Pan reads EventManager's current pointer, requires strictly
+more than 20 ms and includes the map's right/bottom event edges. Horizontal/vertical
+thresholds truncate width*0.42 and height*0.4; excess displacement divided by 3500
+changes the corresponding scroll fraction once, with no elapsed-time multiplier.
+The native zoom/scroll loops reposition saved-link and temporary buttons, leaving
+the separately registered localhost hover target fixed. Reopening calculates its
+position again. Marker/label base coordinates and node-button transforms follow
+their distinct native calculations; their rounding and three-pixel origin offsets
+are not collapsed into one transform.
+
+The large image uses Graphics::scaleBlitBilinear and a cached ManagedSurface,
+rebuilt only when zoom changes. Pan blits a viewport from that surface. The source
+RGB is opaque, matching native GL_RGB texture upload; ordinary button image alpha
+does not dim this map. The border is drawn before map foreground. Labels, 7x7
+markers, planned/connected route strips and hover panels use borrowed surfaces
+clipped to map bounds. Referenced message/mission locations are green, then display
+mode 2 is orange, otherwise white. The large route uses the compact stipple writer
+with factor two and advances once after strictly more than 200 ms. Pause freezes
+map updates through the existing HUD gate.
+
+WorldMapLayout owns label candidates and collision occupancy, without resource,
+input or session ownership. First rendering supplies measured native font widths;
+the layout caches eight native 13-pixel-high label positions that fit the map.
+Location names and owner captions use the native 63-byte payload limit.
+It uses the native weighted-overlap objective, 7x7 markers plus 21x21 exclusion
+rectangles, simulated-annealing temperature/acceptance and bounded 20-attempt
+updates. Initial layout runs to completion or 1500 ms, then continues through
+map update. Temporary route labels do not restart known-label placement. The
+engine keeps their occupancy bookkeeping consistent when adding/removing them.
+It uses Common::RandomSource independently of the gameplay seed; the original
+uses libc rand, so final collision choices and random consumption differ.
+A name with no fitting candidate is omitted rather than indexing an empty native
+candidate array. Font measurement and scaled-image caches are render data only.
+
+Clicking a disconnected non-localhost location appends it or removes that single
+existing hop from index 1 onward, preserving other hop order and localhost.
+It plays addlink.wav after either edit. Hidden or unsaved route hops remain drawn
+and receive temporary controls while included; they disappear when removed.
+The engine uses one temporary-control representation for these hops, avoiding
+duplicate/stale fixed controls for hidden saved links. This differs from native
+creation/rebuild-dependent control names while retaining supported route editing.
+
+Save copies route to the separate savedRoute snapshot and animates Connection saved,
+including while connected. Load resets to localhost then appends the saved hops;
+an empty snapshot leaves localhost only. Connected edit/Load attempts animate
+the native disconnect-first message and retain state. Close preserves the route.
+While disconnected at the gateway, Cancel clears a planned multi-hop route and
+keeps the map open; a subsequent Cancel on localhost closes it. Connected Cancel
+closes without disconnecting or resetting the route. Remote-host-specific Cancel
+logic beyond the supported gateway experience belongs with later destination
+state. Save/Load here do not write profile files; existing session save/logoff
+persists savedRoute. Connect/Disconnect delegates to Desktop.
+
+Native account/security-level outlines, tracing, revelation, task overlays and
+later local-screen map-collapse rules need their own world/UI state. This group
+does not infer account access from cached credentials. ScummVM bilinear sampling
+and integer viewport offsets differ from native repeat/linear OpenGL texture
+coordinates, and line/triangle rasterization is not an original-renderer oracle.
+Map zoom/layout state starts anew with each HUD; native globals may survive logins.
+
+UI level 2 logs map mode, edited/reset hop counts and snapshot Save/Load counts.
+No pan, zoom-step, layout, redraw, per-frame or hover-caption traces are added.
+
+Verified retail Linux anchors for expanded-map behavior:
+
+| Native anchor | Linux address | Contract |
+| --- | --- | --- |
+| WorldMapInterface::CreateWorldMapInterface_Large / GetLargeMapRect / GetLargeMapHeight | 0x08083520 / 0x08082960 / 0x08082800 | Registration order, controls, dimensions and truncation |
+| WorldMapInterface::SetZoom / ScrollX / ScrollY / Update | 0x080829b0 / 0x08083220 / 0x08082f20 / 0x08084b30 | View limits, node repositioning, pointer/time thresholds and stipple cadence |
+| WorldMapInterface::ZoomButtonClick / ZoomInClick / ZoomOutClick / ZoomButtonDraw | 0x08082e80 / 0x08082e00 / 0x08082d80 / 0x08084e90 | Slider release, 0.1 steps and triangle/indicator |
+| WorldMapInterface::DrawWorldMapLarge / DrawAllObjects / DrawLocation | 0x08086400 / 0x08086270 / 0x08085390 | Opaque texture, scissor/order, label transforms, marker colours and IP/owner popup |
+| WorldMapInterface::ProgramLayoutEngine / ProgramLayoutEnginePartial / CheckLinksChanged | 0x08084220 / 0x08083dc0 / 0x08084880 | Route-first location setup, hidden/unsaved temporary hops and rebuild conditions |
+| WorldMapLayout::AddLocation / StartLayout / PartialLayoutLabels / FullLayoutLabels | 0x080883d0 / 0x080888e0 / 0x08088a60 / 0x08088c60 | Candidate/object ownership, occupancy, annealing and 1500-ms initial limit |
+| WorldMapInterfaceLabel::SetLabelPosition / CalculatePossibleLabelPositions / Draw | 0x08087510 / 0x08087700 / 0x08087e60 | Eight candidates, map containment and baseline transform |
+| WorldMapObjectiveFunction::AddRect / SubRect | 0x08088790 / 0x08088560 | Weighted per-pixel overlap accounting |
+| WorldMapInterface::LocationClick / SaveCurrentConnection / LoadConnection / CancelClick / CloseClick | 0x08087060 / 0x08082500 / 0x08082390 / 0x08086be0 / 0x08086ba0 | Route edits, sounds, snapshot and Cancel/Close contracts |
+| Connection::AddOrRemoveVLocation / AddVLocation / Reset / GetTarget | 0x08120a90 / 0x08120950 / 0x08120a40 / 0x0811fac0 | Single-hop removal, duplicate rejection, localhost origin and last-hop target |
+| WorldMapInterfaceObject::CheckIP / Agent::HasAccount | 0x08088270 / 0x08101b70 | Message/mission colour priority; access outlines require verified remote account records |
+| WorldMapInterface::FullScreenClick / RemoteInterface::RunScreen / LocalInterface::RunScreen | 0x08087170 / 0x080ae120 / 0x08079ad0 | Local-pane clear, remote-transition collapse and later local 16/17 collapse rules |
+| LinksScreenInterface::LinkClick / DeleteLinkClick / ShowLinkClick | 0x080a1300 / 0x080a0c10 / 0x080a05e0 | Block these actions while expanded |
+
+
+### Desktop dialling and connection routing
+
+Desktop owns one optional PhoneDialler independently of the active remote and
+local pages. DesktopImages preloads LinksImages, eighteen shared keypad images
+and three MenuImages before graphics/screen installation. It shares HUD
+close images with links. PhoneDialler, Resources, Image/TIFF, fonts, input, click
+audio and music ownership remain unchanged. No Common code or save-format fields
+are added.
+
+Desktop copies a saved-link release's selected address before resetting route.
+The existing expanded-map guard still blocks quick-link/delete/show actions.
+Supported quick-connect immediately disconnects the engine's current remote host,
+resets route to localhost and creates a fresh keypad at (100,100). It retains the
+old remote page until dial completion. On completion it resets again, appends the
+original selected address once, connects and routes the destination. Intervening
+route edits do not turn a quick-link request into a bounce route.
+
+Map Connect while disconnected preserves the planned route, collapses the large
+map without a close sound and dials the last hop at (100,100). Its completion uses
+the live route at that moment, matching native AfterPhoneDialler's lack of a number
+argument dependency. It can therefore return to localhost if the route was cleared
+during dialling. A localhost-only route still runs the keypad and finishes
+disconnected on gateway links. The original Connection::Connected compares remote
+and physical addresses; the engine's connected flag remains false for localhost.
+
+A new supported request destroys the old keypad before registering the next,
+matching App's single-active-dialler replacement. Ordinary remote/local page
+replacement leaves pending dialling alive. Desktop::clear, successful logoff and
+teardown cancel the widget and remove its controls without a late completion.
+The update order is HUD/clock/map, local, remote, then dialler; simulation pause
+stops dial progression. Native App updates the dialler after Game and only while
+Game::IsRunning is true, which checks speed > 0. The existing strictly-more-than-
+109-ms, one-valid-digit-per-update cadence, skipped zeroes/punctuation, highlights
+and digit audio are reused. The destination callback runs before keypad removal.
+Gameplay callbacks do not add onboarding's ringout/pickup/acknowledgement stages.
+
+The supported final destinations are localhost and the known public-server
+address 234.773.0.666. Other hosts can be intermediate route hops. An unsupported
+final destination reports Destination unavailable before disconnecting/resetting
+or replacing a pending dialler. If a live map route acquires an unsupported final
+hop during dialling, completion leaves it disconnected and reports that boundary.
+This is an engine implementation limit; native would route to that host's computer
+screens. No missing destination is presented as a successful connection, host
+failure, guessed authentication screen or native Error 404.
+
+Connecting the public server sets connected/route state and creates
+PublicServerRemoteInterface on About us. Gateway links, map overlays and the
+HUD address observe the same SessionState. HUD::refresh updates address/map
+controls after completion without advancing time again. PublicServerPage owns
+the shared About/Menu/Membership rendering and actions; PublicServerInterface
+implements onboarding navigation through MainMenu, while
+PublicServerRemoteInterface implements navigation through Desktop. Gameplay
+pages retain the HUD and omit onboarding_return. Membership Continue reports
+Registration unavailable rather than replacing the active agent with a new
+onboarding flow. The existing onboarding behavior and page geometry are shared.
+
+Connected map Disconnect clears connected, resets route to localhost and replaces
+the remote view with gateway page 1. The blank headings, (50,120), 400x30 message
+Connection terminated by Gateway, 2000-ms reveal and OK at (270,380), 100x20 come
+from the native DisconnectedScreen. OK/Return opens links page 0. If disconnection
+began on the large map, it restores large mode after remote replacement; OK/Return
+then collapses it through normal remote navigation. savedRoute is retained.
+Native creates and immediately removes page 0 on the way to page 1; the engine
+creates the notice directly, without adding transient links controls.
+Compact-map disconnection retains compact mode. No extra disconnection sound is
+added beyond the ordinary mouse press.
+
+Desktop owns destination/load errors independently of the current remote page.
+Replacing that page does not dismiss an unacknowledged desktop error; clear/logoff
+does. Public-page registration-boundary messages belong to that page. Pending
+dial UI state is transient, and ordinary connection/navigation actions do not
+write save files. Successful logoff persists the existing disconnected copy and
+savedRoute before destroying the desktop. Failed logoff keeps the live desktop
+and its pending widget under the existing error/retry behavior.
+
+Connection effects currently cover route/connected state and destination UI.
+Native access logs, trace/security/LAN monitors, unavailable/private-computer
+flags and account-revocation messages require their later world models.
+Engine-owned persistence is unchanged; original saves remain unsupported.
+UI level 2 logs one dial start with mode/address, one completion with hop count/
+connected state, and explicit disconnection. No digit, frame, redraw or music
+playback traces are added.
+
+Verified retail Linux anchors for this group:
+
+| Native anchor | Linux address | Contract |
+| --- | --- | --- |
+| LinksScreenInterface::LinkClick / AfterPhoneDialler | 0x080a1300 / 0x080a1200 | Expanded-map guard, reset before dialing and reset/add/connect on completion |
+| WorldMapInterface::ConnectClick / AfterPhoneDialler | 0x08086ed0 / 0x08086e80 | Preserve live map route, localhost target, disconnect page 1 and restore large mode |
+| App::RegisterPhoneDialler / UnRegisterPhoneDialler / Update | 0x0804cea0 / 0x0804cda0 / 0x0804dad0 | Singleton replacement, completion before removal and game-before-dialler order |
+| PhoneDialler::DialNumber / UpdateSpecial / UpdateDisplay / Remove | 0x0807d460 / 0x0807cfa0 / 0x0807cc60 / 0x0807cff0 | Position/number ownership, 109-ms threshold, callback modes 3/5 and control teardown |
+| Connection::Connect / Disconnect / Connected / Reset | 0x08120520 / 0x0811fff0 / 0x0811ffa0 / 0x08120a40 | Remote-host assignment, connected predicate and localhost origin; world side effects remain outside the starting model |
+| Person::SetRemoteHost / GetRemoteHost / Game::IsRunning | 0x08164b50 / 0x08164380 / 0x0805a590 | Remote lookup and speed-positive update gate |
+| RemoteInterface::RunNewLocation / Create / RunScreen | 0x080aed20 / 0x080aea40 / 0x080ae120 | Reset guest/security/page state, run page 0 and collapse expanded map on screen changes |
+| WorldGenerator::GenerateLocalMachine / GenerateUplinkPublicAccessServer | 0x081557a0 / 0x08161640 | Gateway links/disconnection pages and supported public-server pages |
+| DisconnectedScreenInterface::Create / ReturnKeyPressed / Click | 0x08098e60 / 0x08099370 / 0x080993e0 | Notice text/layout, reveal and page-0 acknowledgement |
+
+
+### Gateway saved links
+
+[LinksInterface](../scummvm-uplink/engines/uplink/interfaces/links.cpp) derives from RemoteInterface
+and presents gateway page 0. WorldGenerator::GenerateLocalMachine creates this
+page as LinksScreen type 2 with no Close target. Desktop selects this presenter
+for page 0; GatewayRemoteInterface remains the startup/setup/login dialog domain.
+The initial five rows follow SessionState::links exactly: test machine, Internal
+Services, bank, InterNIC and public server. Hosts and link ordering are shared
+session state; full/filtered address lists, filter text, row offset and scroll
+position are transient presentation state and reset on a fresh page entry.
+
+At screen height H, row capacity is trunc((H-265)/15). Row width is native
+GetScaledYPosition(375), using the stored float H/480 scale and extended-precision
+product until truncation. This intentionally depends on height. At 1024x768,
+capacity is 33 and row width is 600. Every slot is registered up front, even when
+its filtered row is absent; drawing clears absent rows to Background.
+
+| Control | Native bounds at 1024x768 | Contract |
+| --- | --- | --- |
+| linksscreen_link i | (30,145+15*i), 600x14 | Address at x+10 and computer name at x+120, both baseline y+10; alternating DarkPanelA/B gradients use filtered absolute index; only highlighted rows receive PanelHighlightBorder |
+| linksscreen_deletelink i | (15,145+15*i), 13x13 | Shared close images; immediate saved-link removal, except protected InterNIC 458.615.48.651 |
+| linksscreen_showlink i | (634,145+15*i), 13x13 | Normal display uses link images, coloured display uses add images, hidden display clears the icon; blank icon remains clickable |
+| linksscreen_iptitle | (15,125), 135x15 | IP Address, ordinary button rendering |
+| linksscreen_comptitle | (155,125), 493x15 | Location name, ordinary button rendering |
+| linksscreen_topright | (650,125), 15x15 | Blank ordinary corner control |
+| linksscreen_filter | (15,645), 135x15 | Apply the current filter caption |
+| linksscreen_filtertext | (155,645), 510x15 | Existing byte editor/text-button drawing with an unconditional white border |
+| scrollup linksscreen_scroll | (650,145), 15x15 | Shared up/up_h/up_c images; one row per release |
+| scrollbar linksscreen_scroll | (650,160), 15x465 | Native gradient track/thumb and PanelBorder |
+| scrolldown linksscreen_scroll | (650,625), 15x15 | Shared down/down_h/down_c images; one row per release |
+
+Headers, filter and scrollbar are created only once the full list has at least
+row-capacity entries, including the equal-count case. Thus the initial five-link
+screen has no headers, filter or scrollbar. These controls remain after filtering
+or deleting below the threshold until the view is removed. Link-row press/hover
+callbacks act only on valid filtered indices. Delete/show controls retain native
+ordinary press/hover behavior even in reserved slots; their actions guard absent
+rows. The displayed name is capped at 63 bytes, matching the native draw buffer's
+capacity, while the supported host record can retain its longer name.
+
+Deletion removes only the saved-link address. It preserves the host record,
+map-display flag, routes and access codes; there is no confirmation or implicit
+save. InterNIC still renders its delete icon, but its callback does nothing.
+Display cycles hidden 0 -> normal 1 -> coloured 2 -> hidden 0 and immediately
+updates the native tooltip. These mutations use existing session fields and are
+persisted by the supported logoff/save route without a schema change. The compact
+map continues to show only localhost/connected-route state; expanded-map known
+locations consume these display flags in the expanded-map renderer.
+
+Filtering is a case-insensitive literal substring of computer name, preserving
+full-list order. It does not match addresses or interpret wildcards. Typing alone
+does not filter. Filter or Return applies the current caption; Return applies it
+whenever the field exists, regardless of which control is highlighted. With no
+filter field, Return has no links-screen action. Empty filter restores all links.
+The existing text editor supplies Tab, Backspace, Escape, byte limits, cursor and
+clipping rather than adding a second input implementation.
+
+Native filtering resets row baseoffset to zero, then SetNumItems can clamp the
+scrollbar index and invoke ScrollChange. A repeated filter can therefore leave
+rows at zero while an already valid thumb index remains unchanged. Deletion
+refreshes the full list, reapplies the caption and restores the old row offset
+when the filter control exists, even if the scrollbar index was clamped. The
+engine preserves this ordering and keeps the two native values separate rather
+than silently normalizing the last page.
+
+[ScrollBar](../scummvm-uplink/engines/uplink/scroll_bar.cpp) is reusable engine-local UI policy.
+It borrows the owning Interface's registration/removal API, so it has no second
+button registry and can be used by later panes. Existing ScummVM GUI ScrollBarWidget
+was checked: its GUI ownership/theme, press/repeat and relative-grab behavior do
+not match Uplink's event routing and centered drag rule. Common events, mouse
+position, containers and drawing remain shared services.
+
+The thumb height is trunc((totalHeight-30)*window/numItems), capped at track height;
+its top is trunc(index/numItems*(totalHeight-30)+top+15). Arrow releases step once
+within max(0,numItems-window). A release above/below the thumb pages by window;
+the exact thumb bottom does not page. Pressing the track uses the existing press
+callback and starts a grab. Subsequent mouse motion, including outside the track,
+uses native centered-thumb positioning over the full scrollbar height. Release
+clears the grab before normal release-position dispatch, including another
+control under the pointer. No global mouse cache, input capture service, wheel
+policy or arrow-repeat timer was added. Empty results use a full-track thumb to
+avoid the native renderer's division by zero; this is an explicit safe edge-case
+policy, not simulated content.
+
+Interface now has an optional event handler. MainMenu/Desktop forward events to
+the current view before Return routing; LinksInterface observes scrollbar motion
+and release without consuming them. This matches native mousemove's grab update
+and mouse's ungrab-before-callback order, including during pause. ScrollBar change
+callbacks retain a shared callback handle during dispatch and do not access owned
+state after calling out. View destruction removes its rows, editable filter,
+scroll controls, animations/selections and owned modal while preserving siblings.
+
+Button::Renderer delegates domain drawing while drawDefault remains available
+for image buttons and the filter's existing text drawing. drawImages reuses the
+existing clipped state-image selection for icons whose asset set comes from live
+host display state; no selected-image cache can disagree with another view. The opposed-corner
+quad gradient is now Button::drawBackground and is reused for rows and scrollbar
+track/thumb. WorldMapInterface's image-overlay hook is unchanged. No native row,
+font, image or gradient code moved into Common. Root preload shares HUD close
+images with LinksImages and loads twelve additional link/add/up/down images;
+resources are ready before screen/model replacement.
+
+Quick-connect calls Desktop, which copies the selected address before mutation. Native LinkClick
+first disconnects/resets, then opens the dialler; supported routes now implement
+that sequence and unsupported final screens preserve the current state. This presenter
+supports the player's type-2 saved links only; public-directory and LAN listing
+modes remain outside this group. No per-frame, redraw, scroll-position, filter-text
+or row-rebinding logs were added. Explicit deletion/display changes use UI level 2;
+the old routine setImages binding log was removed to avoid per-control image-binding
+noise when creating or replacing long lists.
+
+Verified retail Linux anchors for saved links and scrollbar:
+
+| Native anchor | Linux address | Contract |
+| --- | --- | --- |
+| WorldGenerator::GenerateLocalMachine / LinksScreen constructor | 0x081557a0 / 0x0810f3b0 | Page 0 uses type 2, -1 Close target and native headings |
+| LinksScreenInterface::Create / NumLinksOnScreen / CreateScrollBarAndFilter | 0x0809f8e0 / 0x0809e890 / 0x0809eb90 | Slot geometry, height-based width/count and conditional persistent controls |
+| LinksScreenInterface::SetFullList overloads / ApplyFilter | 0x0809f670 / 0x0809f780 / 0x0809f080 | Address snapshots, case-insensitive name matching, offset reset and scrollbar callback ordering |
+| LinksScreenInterface::FilterClick / ReturnKeyPressed / FilterDraw | 0x080a01f0 / 0x0809f610 / 0x080a02d0 | Explicit application, Return field-presence check and white border over text-button drawing |
+| LinksScreenInterface::LinkDraw / LinkMouseDown / LinkMouseMove | 0x080a0e20 / 0x080a0410 / 0x080a0360 | Gradients/columns/highlight and valid-row-only input callbacks |
+| LinksScreenInterface::ShowLinkClick / ShowLinkDraw / ShowLinkMouseMove / ::UpdateTooltip | 0x080a05e0 / 0x080a0740 / 0x080a0510 / 0x080a04c0 | Display cycle, mode images, blank active target and tooltip text |
+| LinksScreenInterface::DeleteLinkClick / Agent::RemoveLink | 0x080a0c10 / 0x080ff9c0 | InterNIC protection, saved-address-only deletion and filter/offset restoration |
+| LinksScreenInterface::LinkClick / Remove | 0x080a1300 / 0x0809e8d0 | Future connection handoff and scoped view teardown |
+| ScrollBox::CreateInterface / DrawScrollBar | 0x080b9370 / 0x080b9fd0 | Native names, images, track/thumb geometry and gradient colours |
+| ScrollBox::ScrollUp / ScrollDown / SetNumItems / SetCurrentIndex | 0x080b92a0 / 0x080b9250 / 0x080b9320 / 0x080b92e0 | Step bounds, conditional clamp callback and independent index |
+| ScrollBox::ClickScrollBar / MouseDownScrollBar / UpdateGrabScroll | 0x080b9dd0 / 0x080b9d80 / 0x080b98c0 | Release paging, grab and centered drag arithmetic |
+| mousemove / mouse / GetScaledYPosition | 0x08051490 / 0x08051640 / 0x080520e0 | Motion observation, release ordering and truncating stored-scale product |
+
+[GatewayRemoteInterface](../scummvm-uplink/engines/uplink/interfaces/gateway.cpp) groups the initial
+Gateway startup/setup/login pages, reusing RemoteInterface headings, passive text
+and themed buttons. LinksInterface owns the saved-links domain. It does not represent native GatewayInterface, the hardware visualizer.
+The implemented widget geometry comes from GenerateLocalMachine:
+
+| Entry/page | Headings | Widgets and route |
+| --- | --- | --- |
+| First boot, 6 | Space-valued main/subtitle inherited from ComputerScreen defaults | UPLINK Operating System successfully started on Gateway at (100,210), 340x15; OK at (300,350), 50x20 opens page 7 |
+| Setup, 7 | Gateway / Set up complete | Recovered setup text at (50,120), 400x280; Yes at (300,350), 50x20 requests Tutorial then page 0; No at (200,350), 50x20 opens page 0 |
+| Ordinary login, 3 | Gateway / Log on complete | Welcome back to your Gateway at (170,210), 270x15; OK at (300,350), 50x20 opens page 0 |
+| Saved links, 0 | Gateway / Click on a link to quick-connect to that site | LinksInterface supplies saved rows, delete/show/filter/scroll; Desktop handles supported quick-connect |
+| Disconnected, 1 | Empty headings | Gateway termination notice at (50,120), 400x30; 2000-ms reveal and OK at (270,380), 100x20; OK/Return opens links |
+
+Native DialogScreen construction leaves the Return/Escape widget assignments
+null, and AddWidget does not set them. Thus Return does not click OK, Yes or No.
+Widget type 2 is passive text; types 5 and 8 retain ordinary button press/hover
+rendering and mouse callbacks. Full native widget IDs include page/script data
+and localhost where appropriate. Page changes remove the old dialog marker,
+headings and widgets before creating the new remote view, preserving local panes.
+
+Script43 invokes TaskManager::RunSoftware("Tutorial",1.0), followed by the
+ScriptButtonClick page change to links. The task/tutorial is not implemented:
+Yes opens saved links and shows Tutorial unavailable with no task or
+fabricated success. No simply opens links. The unavailable message belongs to
+Desktop and outlives remote-page replacement until dismissed/cleared. No profile,
+mail, mission, inventory or first-boot field changes are made by these page
+choices. Ordinary reload opens page 3 even if the previous process left setup.
+
+| Native anchor, retail Linux /Linux/uplink.bin.x86 | Address | Examined contract |
+| --- | --- | --- |
+| WorldGenerator::GenerateLocalMachine | 0x081557a0 | Pages 0/3/6/7 definitions, exact text, widget data and geometry |
+| DialogScreen::DialogScreen / DialogScreenWidget constructor / AddWidget overloads | 0x0810e0b0 / 0x0810d9e0 / 0x0810de50 / 0x0810dd50 | Null keyboard bindings, zero default widget data and explicit callback data |
+| DialogScreenInterface::Create / ReturnKeyPressed | 0x08097a80 / 0x080985d0 | Passive/active widget registration and assigned-Return-only routing |
+| DialogScreenInterface::NextPageClick / ScriptButtonClick | 0x08098940 / 0x08098820 | Page routing and script-before-page order |
+| ScriptLibrary::Script43 | 0x0805f430 | Tutorial software request at version 1.0 |
+| App::LoadGame(char*) | 0x0804de90 | Ordinary gateway page-3 entry after restored connection reset |
+| Interface::Update / LocalInterface::Update / RunScreen | 0x08062ef0 / 0x080798f0 / 0x08079ad0 | Local-before-remote updates, HUD/pane separation and replacing only the active local pane |
+| keyboard | 0x08050e80 | Remote Return and explicit IRC exception |
+| LinksScreenInterface::Create | 0x0809f8e0 | Page-0 heading and saved-link control registration, implemented by LinksInterface |
+
+## Agent status and account overviews
+
+[StatusInterface](../scummvm-uplink/engines/uplink/interfaces/status.cpp) is local pane 7. It shares
+LocalInterface's panel/title-close route and the section-heading renderer now
+used by HardwareInterface. Rating strings are compiled native tables rather than
+archive content. Uplink indices 0..16 and Neuromancer indices 0..10 map directly
+to those labels; the grade is 17 minus the Uplink index. The native spelling
+Veteren is retained. Desktop rejects an out-of-range index before replacing the
+current pane. Native getters assert on those values; the engine reports an error
+instead. Ratings and legal text use the existing default caption reveals and
+passive kText drawing, leaving the panel gradient visible. Bank values use
+kTextButton and clear their backgrounds. The pane snapshots on creation, matching
+the native no-op Status update.
+
+At 1024x768, Ratings is (778,227), 80x20, with its font-7 baseline at (788,237).
+The Uplink text is (728,257), 291x30 and Neuromancer is (728,307), 291x30.
+Criminal is (778,377), 80x20; its body is (733,407), 281x60. The native legal
+body reads PLAYER's Convictions field and falls back to None when absent.
+Initial sessions have no convictions or special-mission awards. The current
+engine presents that initial state; criminal records, plot awards and rating
+progression are not simulated and have no new persistence fields here.
+
+[FinanceInterface](../scummvm-uplink/engines/uplink/interfaces/finance.cpp) is local pane 9. The
+balance body is (728,237), 289x15, the column heading (728,267), 289x15 and
+current-account row (728,287), 289x15. The row initially says Logging on...;
+the first update replaces it with account number, bank address and balance in
+credits, separated into native columns at x+10/65/160/230. The header underline
+uses TitleText. The current row reuses Button's opposite-corner gradient in a
+cached RGBA surface, grey 0.6/0.4 at alpha 0.85, and ManagedSurface's blending.
+Hover/press adds the white border. No new font or pixel blender is introduced.
+The columns use the shared native word-wrap rule with width 256 and 15-pixel
+line spacing; they are not clipped to an individual column or pane.
+
+Native Finance and AccountScreen updates poll when integer wall time exceeds
+the preceding poll by five seconds. Both engine views use the supplied OSystem
+UI milliseconds divided by 1000, then the same strict greater-than-five check.
+They update immediately the first time and subsequently at least six integral
+second boundaries apart. This clock is relative to engine startup rather than
+native epoch time; it is independent of game speed and paused updates are
+suppressed by Desktop. Finance shows the signed balance change for one poll,
+then drops it when unchanged. The native previous-balance sentinel -1 suppresses
+a delta for that value. Finance's total is the single modeled account's balance.
+Additional accounts, account selection, transactions and interest accrual remain
+outside this milestone.
+
+Clicking the current finance row disconnects/resets the active route and starts
+Desktop's existing PhoneDialler at (100,100). Desktop owns this account-dial mode
+and the copied destination, so the source pane may close or be replaced while
+it runs. Completion resets the route, adds/connects the bank and opens native
+bank page 3, Manage Existing Account. The original callback looks up the dialled
+account number and establishes remote Name/security before opening that page.
+The engine has one account and no remote-security model; only this account-dial
+path grants access to its overview. Ordinary bank quick links/map destinations
+still report unavailable without changing the current connection. Desktop checks
+the connected bank before replacing a bank page. The shared HUD address/map
+refresh reflects the connection; remote changes preserve the local pane.
+
+[BankInterface](../scummvm-uplink/engines/uplink/interfaces/finance.h) owns the remote bank menu and
+View Account page. The menu shares MenuImages and RemoteInterface's option
+layout with PublicServerPage. Five icon/text pairs slide from x=-350/-300 to
+x=100/140, with 30-pixel row spacing and durations 200/400/600/800/1000 ms.
+Both icon and text activate the same route. Main title is the bank's owner
+Uplink, not its full host name. The native choices are View Account, View
+Statement, Transfer money, Loans and Done. View Account opens native page 12;
+the other destinations 11/7/10/0 report an unavailable page, preserve balances
+and retain the menu. Done's native destination is the bank's main menu, which
+is outside this account-overview slice. No action claims a transfer, loan change
+or account operation succeeded.
+
+View Account shows Account Name, Account No., Balance and Loan on rows
+150/175/200/225. Labels are standard themed buttons at x70, width100, height15,
+with hover/down callbacks and no release action. Values use passive textbutton
+drawing at x190, width200 for the name and 100 otherwise. Account owner is the
+accepted registration name, established by Script33 through Person and
+BankComputer account construction, not the internal Person name PLAYER.
+Loan APR at (300,225), 80x15 is 20% through 3000, 40% through 7000, 70% through
+10000 and 100% above 10000; zero loan still shows 20%. This is presentation only.
+The OK control at (150,300), 100x15 and Escape return to page 3. Return remains
+unassigned. Escape dispatch runs after Desktop's pause gate and declines while
+a message box is visible. Both pages are removed on remote replacement/logoff;
+read-only navigation writes no profile/session records.
+
+Group 12 adds only the existing UI level-2 bank-page transition log. Local pane
+and dial mode/target/completion logs reuse existing diagnostics; account values,
+agent text, polling, gradients and redraws are not logged.
+
+All anchors below are retail Linux /Linux/uplink.bin.x86, with project, hash,
+language and image base rechecked before this investigation.
+
+| Native anchor | Linux address | Contract |
+| --- | --- | --- |
+| StatusInterface::Create / Update / MiniTitleDraw / TitleClick | 0x0807ed80 / 0x0807ebe0 / 0x0807f550 / 0x0807f5a0 | Rating/legal/award layout, snapshot/no-op update, heading baseline and close |
+| Rating::GetUplinkRatingString(int) / GetNeuromancerRatingString(int) | 0x08166800 / 0x08166790 | Bounds assertions and direct label tables |
+| UPLINKRATING / NEUROMANCERRATING | 0x0818fac0 / 0x0818fb60 | Native label pointer/score entries, indices 0..16 and 0..10 |
+| FinanceInterface::Create / Update | 0x08068430 / 0x08067af0 | Panel/row registration, integral-second cadence and transient deltas |
+| FinanceInterface::DrawAccountButton / DrawAccountsTitle / FinanceInterfaceTextDrawSplit | 0x08068e10 / 0x08068fe0 / 0x08068cf0 | Selected gradient, hover border, underline and column positions |
+| FinanceInterface::ClickAccountButton / AfterPhoneDialler | 0x08068aa0 / 0x080687c0 | Current-account dial mode 4, account authentication and page 3 |
+| WorldGenerator::GeneratePublicBankServer | 0x08157500 | Company heading, bank pages/options, View Account and next-page 3 |
+| AccountScreenInterface::Create / Update / CloseClick / EscapeKeyPressed | 0x0808a4a0 / 0x0808a0a0 / 0x0808ab00 / 0x0808ab70 | Fields/callbacks, polling, APR thresholds and OK/Escape return |
+| ScriptLibrary::Script33 / Person::CreateNewAccount / BankComputer::CreateBankAccount | 0x08060ea0 / 0x08164460 / 0x08109500 | Accepted username is the bank-account owner |
+| text_draw(int,int,char*,int) | 0x080555c0 | Finance token wrapping and baseline/line spacing |
+| text_draw(Button*,bool,bool) / textbutton_draw | 0x08054f10 / 0x080554b0 | Status/finance text preserves the background; account values clear it |
+
+## Installed-software launcher
+
+[SoftwareInterface](../scummvm-uplink/engines/uplink/interfaces/software.cpp) derives from Interface
+and belongs to HUD, independently of Desktop's local pane and remote page. HUD's
+software button toggles its controls. The component borrows GameSession/Desktop,
+owns copied program/version entries and its hover deadline, and uses the existing
+lazy MessageBox for unsupported tasks. Local/remote replacement keeps it open;
+HUD teardown removes all launcher controls, animations and owned messages.
+HUD updates it after the world map and skips that update while paused. Existing
+ButtonManager animations continue during pause. Desktop forwards events to the
+HUD observer before its pause gate, preserving global release handling.
+
+The native menu has seven rows with category IDs 1/2/3/4/5/6/10: File Utilities,
+Hardware Drivers, Security, Crackers, Bypassers, LAN tools and Other. Each starts
+at (3,H-90), size100x15, then moves to y=H-192+17*row over
+498/415/332/249/166/83/0 ms. At 1024x768 the final top/bottom rows are y576/678.
+Category mouse-up is null. Unavailable rows retain normal button drawing and
+hover feedback, without a down callback or submenu. Available File Utilities also
+has no down callback in this binary; other available categories use the default
+click callback. The active category forces highlighted drawing through the
+existing themed button renderer. Availability does not use invented grey text.
+
+The native program's Data object stores application type 2 and category at
++0x58. The engine's SessionSoftware contains applications only and does not yet
+store arbitrary catalogue metadata. This slice derives categories for the
+verified starting titles: File_Copier/File_Deleter are category 1, Tutorial is
+category 10. Other categories are empty. An unknown installed title reports
+Software catalogue unavailable before registering a partial menu. The mapping is
+explicitly bounded to the starting inventory; this group adds no catalogue
+loader, purchases or save-format migration. Versions of those titles are read
+from the session rather than hardcoded to 1.0.
+
+Hovering an available category immediately opens its program rows at the
+category's right edge +2, same y. Rows are 140x15. Inventory is read in ascending
+memory-slot order, matching the native sparse DataBank scan. Each title keeps
+its first encountered position and highest installed version, retaining the first
+copy on ties. Rows initially stack at the anchor; row i moves upward by 17*i
+pixels over i*trunc(500/count) ms. The caption is title plus v%1.1f. Hovering
+another category replaces these rows; an empty category removes open submenus.
+No sorting by title or version is introduced.
+
+Hovering a different program closes the version menu, records that row and
+starts a UI-clock deadline. Native x87 FISTP truncates the accurate-time value
+to integer milliseconds. Update checks strictly more than 1000 ms, verifies
+getcurrentbutton still resolves that row, then opens versions only when at least
+two copies of its title are installed. The check is one-shot. Revisiting the
+same row does not restart it; another program/category hover is needed.
+Versions retain every matching copy in slot order, including duplicates, rather
+than sorting or deduplicating by numeric version. They are 120x15, anchored two
+pixels to the right of the program row, with the same upward movement rule.
+Moving among version rows uses ordinary hover and keeps that menu open.
+
+ButtonManager now distinguishes visible highlight from the native current
+control name set by button_highlight. Its public hover helper updates that name,
+highlight and tooltip; getCurrentButton resolves the retained name on demand.
+Blank-space motion clears visible highlight but leaves the name intact, as does
+motion over a passive control. Consequently a pending version menu can open
+after such motion. Removing a control makes the lookup null; clear resets the
+name. Programmatic highlight, including memory blocks and dialler key animation,
+does not change this identity. Native link-row/display and map-connect hover
+callbacks delegate to button_highlight; their engine counterparts now reuse
+hover instead of duplicating highlight/tooltip work. No platform mouse position
+or button-state cache was added.
+
+Native mouse-up over no control closes the launcher. SoftwareInterface reuses
+the manager's existing frontmost/inclusive findAt lookup to observe this blank
+release, then leaves normal dispatch to clear pressed state. Release over any
+registered control, including passive labels, keeps the menu unless that
+control's action closes it. There is no new Escape, outside-down or generic
+click-outside dismissal. Remote keyboard bindings retain their own behavior.
+
+Program drawing reuses Button::drawBackground and the theme's normal/hover/
+clicked palette. Title baseline is (x+5,y+3+h/2). Version text, including its
+leading space, starts at (x+w-30,same baseline). The native renderer adds no row
+scissor, so text is clipped to the screen, not the button. Existing Fonts draw
+into a reusable RGBA surface; ManagedSurface applies 0.85 opacity, or full opacity
+for hovered/pressed rows and the retained program anchor. Only the text stays
+opaque for the retained anchor; its background uses actual hover/press state.
+Category drawing uses the existing centered themed-button path.
+
+Opening the main, program or version menu plays sounds/softwaremenu.wav through
+the existing AudioManager cache/WAV decoder/mixer. Repeated hover within the
+same category does not reopen it or replay the effect. Closing does not play
+that sound. The asset joins startup's existing effect preload, now 18 entries.
+No new decoder, mixer voice pool, font, gradient or platform-input service exists.
+
+Selection parses the displayed one-decimal version and checks it against a live
+installed title/version, matching the native equality check. A removed or
+nonmatching rounded version closes the launcher without starting a task. For a
+match the native calls TaskManager::RunSoftware, plays runsoftware.wav and closes
+the menu. Task execution is outside this milestone: the engine closes the menu
+and shows Software unavailable with the selected title/version. It does not
+create a task, modify inventory or play the post-run sound. Browsing and
+selection write no profile/session records. Explicit logoff remains the save
+boundary. UI level 2 logs opening/closing, category ID and entry counts only;
+there are no per-frame, timer-step, draw or caption-value diagnostics.
+
+All anchors below are retail Linux /Linux/uplink.bin.x86. Before analysis the
+Uplink project, selected program, x86:LE:32:default/gcc, 0x08048000 image base and
+imported SHA-256 were rechecked against the reference identity above.
+
+| Native anchor | Linux address | Contract |
+| --- | --- | --- |
+| HUDInterface::SoftwareClick / Update | 0x0806c780 / 0x0806a710 | Launcher toggle and update after world map |
+| SWInterface::Create / Remove / ToggleSoftwareMenu | 0x08080ee0 / 0x08080eb0 / 0x08080760 | Scoped visibility, categories, callbacks, slide timing and open sound |
+| SWInterface::HasSoftwareType / HasVersionMenu | 0x0807f810 / 0x0807f770 | Category membership and matching-copy count |
+| SWInterface::ToggleSubMenu / ToggleVersionMenu | 0x08080000 / 0x0807f8a0 | Slot scan, highest-version grouping, duplicate versions and row geometry/motion |
+| SWInterface::StartMenuItemHighlight / StartMenuItemHighlightUnavailable | 0x08080690 / 0x08080610 | Immediate category transitions and unavailable-row removal |
+| SWInterface::SoftwareHighlight / Update | 0x0807fef0 / 0x0807fda0 | Different-row timer, x87 truncation, strict deadline and current-control check |
+| SWInterface::StartMenuItemDraw / StartMenuItemDrawUnavailable / SoftwareDraw | 0x08080f30 / 0x08080f10 / 0x08080fb0 | Category selection, palettes, text opacity, baselines and leading-space version pointer |
+| SWInterface::SoftwareClick | 0x080812f0 | Displayed-version parse/live equality, task call, run sound and menu close |
+| Gateway::GiveStartingSoftware / Data::SetDetails | 0x08113b20 / 0x08111960 | Initial application titles, categories, versions and field assignments |
+| mouse / passivemouse / button_highlight / getcurrentbutton | 0x08051640 / 0x08051150 / 0x080538b0 / 0x080521a0 | Blank release, retained current-name semantics and live lookup |
+| PhoneDialler::UpdateDisplay | 0x0807cc60 | Programmatic key highlight leaves current control name unchanged |
+| MemoryInterface::MemoryBlockHighlight / WorldMapInterface::ConnectMouseMove | 0x0807afa0 / 0x08086de0 | Highlight-only memory behavior versus default map hover |
+| LinksScreenInterface::LinkMouseMove / ShowLinkMouseMove | 0x080a0360 / 0x080a0510 | Shared default hover after row/display checks |
+
+## Gateway mail and retained drafts
+
+[EmailInterface and SendMailInterface](../scummvm-uplink/engines/uplink/interfaces/email.cpp)
+share Desktop's local-pane slot as native IDs 8 and 11. Desktop::readMail(index)
+rejects an absent entry before constructing a reader. EmailInterface owns a
+message snapshot and compares its index plus persistent message ID against the
+live list before deletion/reply. Update checks that identity immediately and
+then at integral UI-second boundaries satisfying last+1<now. These monotonic
+OSystem seconds replace native host time() seconds. A shifted/replaced entry
+closes the reader. Invalid reply returns after closing instead of continuing
+through the native removed-pointer path. No borrowed vector element survives
+callback dispatch.
+
+HUD owns one hud_message index control for each session message, including
+previously opened mail; there is no read/unread model. Icons start at (222,H-41),
+24x24, moving over 1000ms to (W-30-index*30,H-41). New icons request
+sounds/newmail.wav through the existing AudioManager. Existing slots do not
+move after deletion; excess trailing controls are removed. Hover formats the
+native subject/sender tooltip and uses the shared hover handler. Clicking the
+selected icon closes the local pane; another opens its reader. A stale
+notification warns once and removes its control. The reader's virtual
+selectsHUDButton identifies its slot, allowing HUD's existing normal/clicked
+image swap to render selection without another cached selector state. HUD
+refreshes notifications with its normal unpaused updates and initial create.
+
+At 1024x768 both mail panels are (725,187), 296x534. EMAIL title is (728,190),
+289x15. Passive From/Date/Subject boxes are (728,210),289x30;
+(728,245),289x15; and (728,265),289x30. Their captions reveal over 100ms.
+GameDate::getShortString formats HH:MM, D-M-Y with two-digit time and unpadded
+day/month. Body outer bounds are (728,300),289x398. Text occupies the left
+273 pixels and the existing scrollbar occupies the rightmost 15, separated
+by one pixel. Close/Reply/Delete are 95x15 at x728/825/922,y703.
+Close/title preserves mail; valid Delete removes only the captured entry.
+Body text appends native Links included and Codes included sections. Links
+retain list order, codes sort by address like native BTree traversal. Host
+names come from SessionHost::name, matching Computer::SetName's +0x14 field.
+Unknown addresses are marked (Invalid). For an invalid code the engine uses
+that code's address, avoiding native code that indexes the separate links list.
+Incoming data attachments are not in the current session schema and are not
+fabricated.
+
+Reply opens the composer, animates To to the sender over 1ms, Subject to
+RE your email at the existing 50ms/byte default, and body to
+RE your email followed by the quoted subject and two newlines over 1000ms.
+The existing attachment selection is retained. Body contents are copied before
+the callback replaces the reader; only retained manager/Desktop references
+are used afterwards. Closing during a reveal stores the visible prefix,
+matching native Remove's caption snapshot.
+
+SEND MAIL uses the same title/panel. To/Subject labels are (728,210),50x15 and
+(728,230),50x40; fields are (780,210),237x15 and (780,230),237x40. To label opens
+the address book; Subject label is passive. Body outer bounds are
+(728,275),289x403; file control is (728,683),289x15. Close/Clear/Send use the
+reader's footer positions. Text fields have hover focus, byte append/backspace,
+Escape clear and Tab cycling in To/Subject/body order. Return first offers the
+remote page its binding and appends newline when declined; there is no local
+Return-to-Send binding. To/Subject use native textbox_draw's gradient, shared
+wrapped/clipped text drawing and DefaultText hover border with the existing
+blinking underscore. ScrollText intentionally has no underscore, like native
+draw_stextbox. The new Button::kTextBox and themed-background helper are
+engine-local and reuse the established gradient/font/pixel conversion paths.
+
+SessionState::draft owns retained text and selected attachment slot. The local
+storeState hook snapshots visible fields before pane replacement/clear;
+MenuController calls Desktop::storeState before saving a successful logoff.
+Failed logoff leaves the composer and draft live. A freshly empty engine draft
+uses empty strings rather than native Message's initial single spaces; Clear
+sets all three visible fields to native single spaces, cancels their reveals
+and removes the attachment. Draft text remains session-backed after later close
+and serialization. Editing is bounded to the existing save-format limits of
+127 bytes for To/Subject and 32768 for body; the original editor is unbounded.
+No schema or version change is needed.
+
+To toggles 140x15 contact rows at (To.x-150,To.y), moving down 20 pixels per
+mission index over index*trunc(500/count)ms. Mission order and duplicates are
+retained. Choosing a contact animates To with the default byte delay and closes
+the list. File toggles 120x15 rows at (file.x-130,file.y), moving up 17 pixels
+per file over the same duration rule. Gateway inventory is sorted by slot for
+this view; duplicate titles/versions remain. Choosing a title selects the first
+matching current file in slot order, matching native DataBank lookup by title,
+then closes the list and refreshes File: <title>. Both pickers may coexist;
+view destruction removes their controls/animations. Empty lists show No contacts
+or No files. This stores attachment metadata only; no Data copy/transfer or
+software task runs. Send presents an explicit unavailable dialog and keeps the
+current fields and selection. No mail/world outcome or success sound is invented.
+
+[ScrollText](../scummvm-uplink/engines/uplink/scroll_text.cpp) composes the existing ScrollBar,
+borrowing Interface for scoped registration. It wraps through Fonts, caches
+caption/lines, and draws into a ManagedSurface restricted to the text rectangle.
+Baselines start at left+10,top+10, then advance 15 pixels; the inclusive final
+line follows draw_stextbox and is clipped. Hover/press border uses the selected
+button palette's B colour. Scrollbar window size is outer height/15. Read-only
+range uses native wrapping at outer width plus two lines when text exceeds four
+bytes and that count exceeds three, otherwise 15. Initial wrapping occurs at first draw when fonts are
+available, before the later-registered scrollbar draws. Editable range follows
+current text wrapping at actual text width plus two lines, recalculated only on
+caption changes, so long typed drafts remain accessible. Native create_stextbox
+fixes its range at creation; this dynamic editable range is an engine policy
+difference. Shrinking text clamps through the existing scrollbar. ScrollText
+forwards drag/release observation; hit edges, press/hover, release callbacks,
+button sounds and cursor state remain shared services. No Common changes.
+
+UI level 2 logs only opened message indices and deleted index/IDs. Message
+captions, sender/recipient contents and entered text are never logged.
+
+| Native anchor, retail Linux /Linux/uplink.bin.x86 | Address | Examined contract |
+| --- | --- | --- |
+| HUDInterface::Update / EmailClick / EmailHighlight / MoveSelecter | 0x0806a710 / 0x0806bf90 / 0x0806c530 / 0x0806b990 | Notification slots, movement, sound, tooltip and selected-icon routing |
+| EmailInterface::Create / SetMessage / Update | 0x08065af0 / 0x08065a60 / 0x080658a0 | Reader geometry, body sections, pointer snapshot and strict integral-second poll |
+| EmailInterface::EmailClose / TitleClick / EmailDelete / EmailReply | 0x08065950 / 0x08065990 / 0x08066670 / 0x080667c0 | Store/delete distinction, identity guards, reply text/durations and retained draft attachment |
+| SendMailInterface::Create / Update / Remove | 0x0807da30 / 0x0807d880 / 0x0807e7d0 | Composer geometry, global Message refresh and visible-caption snapshot |
+| SendMailInterface::ClearClick / SendClick / TitleClick | 0x0807d7b0 / 0x0807dee0 / 0x0807e050 | Single-space defaults, native dispatch boundary and close |
+| SendMailInterface::ToggleAddressBook / AddressClick / ToClick | 0x0807e090 / 0x0807e370 / 0x0807e3b0 | Mission-order contact rows, movement and animated To |
+| SendMailInterface::ToggleFileList / FileClick / AttachFileClick | 0x0807e3e0 / 0x0807e960 / 0x0807e990 | Slot-order file rows, title lookup, retained fields/attachment and dismissal |
+| create_stextbox / draw_stextbox / stextbox_scroll / remove_stextbox | 0x08054d30 / 0x08054920 / 0x08052b70 / 0x08052c00 | Body/scrollbar split, text clipping/gradient/border, fixed range and teardown |
+| textbox_draw / textbutton_keypress / keyboard | 0x080551e0 / 0x08054280 / 0x08050e80 | Header/field visuals, byte edits, hover focus, Tab and remote Return/Escape priority |
+| Date::GetShortString / Computer::SetName | 0x08121b40 / 0x0810b400 | Date format and full host-name field used by body sections |
+
+## Gateway OS download and boot
+
+[GatewayBootInterface](../scummvm-uplink/engines/uplink/interfaces/gateway_boot.cpp) derives from
+RemoteInterface. It owns only the temporary view and borrows MainMenu, GameSession
+and Profiles. Creation registers the blank dialog-screen marker and space-valued
+native title/subtitle, plus the existing engine-only Return to login navigation.
+A 100-ms timer starts the download; timer callbacks run only after their deadline,
+matching GciMainLoop's strict comparison. Each update executes one due step and
+schedules the next relative to the current UI time, without catch-up loops or
+world-speed dependence. Native timers precede idle animation updates; MainMenu
+update likewise precedes ButtonManager update in the existing engine loop.
+
+The download uses these native controls:
+
+| Control | Rectangle | Presentation |
+| --- | --- | --- |
+| downloadingUOS_title | (180,180), 300x20 | Downloading UPLINK Operating System..., passive text |
+| downloadingUOS | (190,210), initially 0x15 | Standard themed button, resized to 200x15 over 5000 ms |
+| downloadingUOS_prog | (150,210), 40x15 | Initially empty caption and 0 % tooltip, passive text |
+| downloadingUOS_current | (190,230), 300x15 | Initially a space, passive package caption |
+
+Every 100 ms Script40 samples the previously updated integer bar width. Percent
+truncates width*100/200, equivalent here to width/2. The eighteen recovered
+package captions follow native thresholds; Global communications spans 60..74%,
+and reaching 100% retains the last sampled package caption. Sampling
+100% schedules the first check 500 ms later. Progress polling does not resize the
+bar itself, and a late frame may skip package captions just as the native timer
+and animation order permits. Source disassembly at 0x0805ff83..0x0805ffad confirms
+the float expression and truncating x87 conversion.
+
+The first check removes all four download controls. Fourteen lines then appear
+one at a time at (20,130 + 20*i), size 400x15. Each subsequent line adds [OK] for
+the previous line at (450,130 + 20*(i-1)), size 30x15. Original capitalization,
+spelling and the literal CPU/modem/memory claims are retained; they do not alter
+the actual session hardware. Each new line plays done.wav once through the
+existing WAV cache/mixer. Native SgPlaySound's third boolean is unused and does
+not request a loop. Check callbacks use 250 ms; after line 13, one callback only
+schedules Script42 for another 250 ms. There is no syscheckUOS_OK_13.
+
+At that entry boundary the view sets bootComplete, saves through GameSession,
+removes check controls and emits kGatewayBooted once. MenuController consumes
+that request by closing MainMenu and entering Desktop gateway page 6. Native
+HUD construction at desktop entry creates the map, toolbar and then header;
+local-pane selection is transient and clears with Desktop. Failed saves roll the
+live flag back, retain the check rows and show the existing Error box with engine-only Retry at
+(300,430), size 100x20. Retry/Return repeats only persistence, without replaying
+checks or sounds; there is no per-frame retry. The alternating-record contract
+still applies if finalize and cleanup both fail: reload may recover valid new
+bytes even though the caller received an error. Native boot has no save-error UI;
+this is the engine-owned persistence boundary.
+
+Return does nothing during ordinary download/check phases. Return to login,
+New User, quit and teardown cancel pending timers/resizes through view ownership.
+No elapsed boot phase is serialized. An unfinished agent restarts the sequence
+on selection, while a saved bootComplete agent skips it. Initial session values
+and onboarding records are not reconstructed or changed by boot. Main music is
+left with the existing AudioManager policy. Boot plays done.wav; map route edits
+play addlink.wav. The shared cache contains seventeen startup effects.
+No additional decoder or audio owner exists.
+
+| Native anchor, retail Linux /Linux/uplink.bin.x86 | Address | Contract |
+| --- | --- | --- |
+| ScriptLibrary::Script36 / Script40 | 0x08060500 / 0x0805ff50 | Blank page 5, initial delay, progress and package polling |
+| ScriptLibrary::Script41 / Script42 | 0x0805f470 / 0x0805fd80 | Check/OK ordering, sound, two final delays and local/page-6 handoff |
+| WorldGenerator::GenerateLocalMachine / ComputerScreen constructor | 0x081557a0 / 0x0810c9e0 | Empty page-5 widgets and space-valued default headings |
+| DialogScreenInterface::Create | 0x08097a80 | Marker and passive heading registration |
+| EclRegisterResize / EclRegisterAnimation | 0x08178810 / 0x08178450 | Size snapshot, velocities and unchanged origin |
+| EclUpdateAllAnimations | 0x08178a20 | Shared queue, size truncation and completion/cancellation behavior |
+| GciTimerFunc / GciMainLoop / idle | 0x08176570 / 0x08176200 / 0x08050d10 | Current-time deadlines, strict dispatch before animation/audio/game updates |
+| SgPlaySound | 0x08173680 | Cached one-shot sound, unused third boolean |
+
+## Sound effects
+
+ButtonManager borrows AudioManager and requests sounds/mouseclick.wav from
+press(), after setting pressed state. Repeated presses still play. Hover,
+release, Tab, Return and typing add no mouse-click sounds. Programmatic dialler
+highlights request the digit sound explicitly and do not synthesize presses.
+Existing default mouse-down handlers on dialler keys still play the mouse click.
+
+AudioManager preloads sixteen named WAVs through Resources: mouseclick,
+newmail, newmailreverse, ringout, phonepickup, done, close and digits 1 through 9. One summary reports loaded
+and unavailable counts. Missing effects do not stop animation or produce a
+per-frame retry loop. loadSound(name, stream) copies bytes into an owned shared
+array, validates them through Audio::makeWAVStream and replaces a cache entry
+only after success. Invalid replacements leave the existing entry and voices
+unchanged. playSound creates a shared-decoder stream with its own cursor over
+those immutable bytes and transfers that stream to the mixer. The cache holds
+WAV bytes and parses the header per play; native SgPlaySound caches decoded
+Mix_Chunk data. No WAV parser, resampler or mixing implementation is duplicated.
+
+Clicks, dial tones and connection effects use one pool of fifteen voices. Each
+voice retains its sample array, keeping borrowed MemoryReadStream bytes alive
+through cache growth. A successful replacement stops only voices retaining that
+entry's previous array; unrelated effects and music continue. Pool exhaustion
+skips the new effect. Natural completion frees the stream through the mixer;
+the voice can retain its shared data until reuse or teardown. Destruction stops
+music and then all owned effect handles before releasing voice/cache references.
+Native allocates sixteen SFX channels and reserves one; no extra pool is added
+for onboarding or individual assets.
+
+All effects use kSFXSoundType, independent cursors, no unique sound ID, balance
+zero and channel volume 64/255, the nearest API representation of native
+Mix_VolumeChunk's 32/128. ScummVM's SFX volume/mute applies to every active effect;
+music volume remains separate. An unready mixer or uncached effect skips playback.
+The existing backend owns the audio device. Native SgPlaySound's bool argument is
+unused in this binary, and all examined calls play once, including ringout.wav.
+
+The retail mouse click is 1028 bytes, with 834 unsigned 8-bit mono samples at
+22050 Hz and SHA-256
+58ed9e9cb6ae82404c5e66ccea8060394e67a4877edfedf728b7a8d4fe8c9737
+in both resource sets. The thirteen onboarding effects are also 22050-Hz mono; newmail, newmailreverse
+and digit WAVs use signed 16-bit samples, ringout and phonepickup use 8-bit PCM.
+Retail files 1/7, 2/8 and 3/9 are byte-identical within both sets. Cache keys remain
+separate, matching native filename lookup; runtime validation uses key and buffer
+identity as well as hashes rather than assuming each digit has unique bytes.
+newmailreverse.wav is 40702 bytes, mono signed 16-bit PCM at 22050 Hz and has
+SHA-256 51a0a9899c8adfd508ca397b1efd6a7f1f81e4caee71ea34f5f83b3f285e61b8
+in both resource sets.
+
+Native evidence is Linux button_click 0x08053840, SgPlaySound 0x08173680,
+SgInitialise 0x081737a0 and SgShutdown 0x08173770. They establish press-triggered
+clicks, filename caching, quarter sample volume, zero loops and the shared channel
+budget. Script31/Script92/Script32 at 0x080609d0/0x0805cc80/0x0805fce0 place the
+server-arrival, ringout and pickup effects. PhoneDialler::UpdateDisplay at
+0x0807cc60 selects sounds/1.wav through sounds/9.wav.
+
+## Tracker music
+
+makeUN05Stream checks the UN05 signature with a big-endian stream read and MKTAG,
+rewinds the owned or borrowed input to zero, and delegates decoding and sample
+rendering to Audio::makeUniversalTrackerStream. Rejected headers, seek failures
+and stream errors dispose input only when requested. The shared player retains
+the resource stream and frees owned input on destruction or decode failure.
+The UN05 factory shares audio.cpp with AudioManager and remains independent of
+playlist state. No UNI header/instrument/pattern/sample parser, tracker effects,
+resampler or second mixer is implemented in the engine. The factory is independent of resource
+lookup and requires the running OSystem's mixer for the shared player output rate.
+
+The MikMod branch of ScummVM's shared player registers only IT. The engine
+queries MikMod_InfoLoader, registering IT for an empty loader list and appending
+UNI when its identifier is absent. This also handles a prior shared-player
+session that registered only IT. The library's registrations survive engine
+reloads and MikMod_Exit, so an engine-local static flag cannot represent their
+lifetime. UNI remains after IT in the registration list. In libmikmod 3.3.14,
+MikMod_RegisterLoader only skips a loader when its next pointer is set; the shared
+player attempts IT registration on every stream construction. Leaving IT last
+would link it to itself on a later load. MikMod_RegisterAllLoaders appends entries
+without duplicate checks, so using it after a prior IT-only session would also
+create a cycle. The factory uses the individual loader API and the library's
+reported UNI identifier without changing the shared player or MikMod. The UNI
+loader supports the retail UN05 format; details are in the upstream [UNI loader](https://raw.githubusercontent.com/sezero/mikmod/libmikmod-3.3.14/libmikmod/loaders/load_uni.c)
+and [loader registration](https://raw.githubusercontent.com/sezero/mikmod/libmikmod-3.3.14/libmikmod/playercode/mloader.c).
+
+AudioManager::playMusic explicitly stops its old music channel before opening or
+decoding a replacement, matching SgPlayMod. MikMod uses global player state;
+constructing two module streams concurrently would replace that state. A failed
+open/decode leaves the old music stopped and returns Common::Error. An unready
+mixer also returns an error. The shared player uses its no-sound software driver;
+PCM reaches ScummVM's kMusicSoundType through the existing mixer. The service
+transfers the decoded stream into Audio::makeLoopingAudioStream with loop count
+zero, which repeats indefinitely, matching native Mix_PlayMusic's -1 loop count.
+The caller supplies the channel volume. ScummVM music volume/mute remains applied
+by the mixer. AudioManager supplies the native menu gain and playlist requests.
+stopMusic stops only the owned music handle; manager destruction also stops owned
+effect voices. Mixer stream destruction releases the shared module and its input
+before another module loads.
+Click/effect channels remain independent. Login now requests automatic main
+playlist playback through AudioManager.
+
+Linux and macOS music.dat members are byte-identical for all six tracks, with no
+patch overrides. Current MikMod loads the following module geometry:
+
+| Member | Bytes | Channels | Patterns | Instruments/samples |
+| --- | ---: | ---: | ---: | ---: |
+| music/a94final.uni | 353825 | 9 | 33 | 33/33 |
+| music/bluevalley.uni | 500992 | 16 | 99 | 31/31 |
+| music/myst2.uni | 643297 | 12 | 54 | 38/38 |
+| music/mystique.uni | 411652 | 10 | 26 | 32/32 |
+| music/serenity.uni | 249963 | 14 | 12 | 36/36 |
+| music/symphonic.uni | 110951 | 4 | 25 | 31/31 |
+
+Linux x86 anchors rechecked for this slice are SgPlayMod 0x08173630, which stops,
+loads, sets musicVol and requests indefinite playback, and SgStopMod 0x081735c0,
+which halts and frees the current module. Init_Music 0x080fdff0 registers the six
+main tracks and sets playerVolume to 20. ScummVM's low-level stream is now
+used by AudioManager for the main playlist request/update behavior below.
+
+## Menu music policy
+
+AudioManager implements the main login playlist only through requestMainMusic,
+setMusicEnabled and updateMusic. Its fixed order is bluevalley,
+serenity, mystique, a94final, symphonic and myst2, all under music/ with the .uni
+extension. Native Init_Music adds these in that order; LList<char*>::PutData calls
+PutDataAtEnd. The first request starts index zero. Re-requesting main while it is
+already selected preserves both the current index and the mixer handle, including
+after an abnormal stop has advanced to a later song. MainMenu forwards requests
+from LoginInterface::create, Proceed/Return and New User. Options and retirement
+do not request a playlist.
+
+Requests record intent; update starts a track before the first draw and later
+runs after caption updates. AudioManager::isMusicFinished matches the native initialized
+check: an unready mixer returns false, so the pending request waits without
+attempting a load. With a ready mixer it reports whether the owned handle is
+inactive. A finished or externally stopped track advances to the next entry and
+wraps after the sixth. Normal module endings rewind inside the shared infinite
+looping stream, so they preserve the playlist index and handle. Re-requesting
+main does not restart a stopped track immediately; the idle update advances it,
+matching the native current-playlist identity guard.
+
+The native player volume is 20. musicVol 0x081734b0 loads that integer into x87,
+divides by float 20, multiplies by double 85.33333333333333 and converts with x87
+round-toward-zero enabled. The result is 85 on SDL_mixer's 0..128 scale. The engine
+uses channel volume 170, giving the same 85/128 effective gain at full shared
+mixer volume. ScummVM music_volume then scales the channel through the mixer;
+SFX volume is independent. There is no separate engine volume slider or copied
+volume algorithm for unused fade states.
+
+UplinkEngine::syncSoundSettings calls Engine::syncSoundSettings first, preserving
+shared volume and global mute handling, then applies music_mute to the music type
+and AudioManager's enabled state. The existing music_mute key maps to the native
+sound_musicenabled switch; false enables music. Disabling stops music immediately
+and resets the song index. Enabling a requested login playlist starts bluevalley
+on the next update. Repeated settings synchronization while enabled preserves
+playback. Global mute and a zero music slider keep the channel and playlist
+running silently; they do not toggle the native music-enabled state. Music-only
+disable leaves click playback and SFX mute/volume unchanged.
+
+AudioManager retains login playlist intent while disabled so re-enabling can service
+it without recreating the view. This intent is separate from the native string
+currentplaylist, which SgPlaylist_Stop clears; the observable disable/enable
+sequence still restarts main at its first track. Engine-owned AudioManager
+stops its music stream and then its effect voices before releasing cached WAV
+bytes. Resources outlives the audio manager, and local MainMenu and controls have
+already unwound. Playlist state, click playback and tracker setup share this one
+owner in audio.cpp/audio.h; there is no separate menu music controller.
+
+The native SgPlaylist_Play/SgUpdate machinery also supports switching to a
+different playlist through a four-second fade. That branch is unreachable in
+this login-only milestone and is not modeled with a generic registry or timer.
+Future destination/gameplay work must add it from the native contract. Native
+failed loads can be retried on later idle passes; this engine instead propagates
+the existing Common::Error to stop the run, preventing a frame-by-frame decoder
+failure loop. An unready mixer remains a pending, silent request rather than an
+error. No native options or original save files are modified.
+
+## Interactive login milestone
+
+The user-scoped milestone is the interactive login view for existing agents.
+New User, Options, and Proceed expose requests to their destination screens;
+onboarding, Options contents, saved-game loading, and gameplay are separate
+work. Native Proceed does not authenticate the Code caption in LoginInterface.
+Do not add credential validation to this screen without evidence from the loader.
+
+The following 12 slices define the milestone. All 12 are implemented. Numbering
+starts after the existing image-button work. Completed: 12 of 12. Keep these
+identifiers stable; agree scope changes with the user before splitting or
+renumbering them.
+After each slice, report changes, verification and limits, suggest the commit
+with the required attribution. For slices 1 through 11, ask
+`Proceed with X of 12 (next slice)?`. Slice 12 closes this milestone and pauses
+for review; do not invent a thirteenth slice.
+Humans review and commit. Update this section and the implemented contracts in
+the same slice. Check the affected native caller again before implementation.
+
+| Slice | Scope and completion boundary | Suggested commit subject |
+| --- | --- | --- |
+| 1 | Menu screen ownership and lifetime. Move existing logo registration into the menu screen lifetime; remove owned buttons when replacing a screen, including during callback dispatch. | `UPLINK: manage menu screen lifetime` |
+| 2 | Native text drawing modes. Add title labels, wrapped text, and Name/Code field drawing through shared fonts and clipping. Preserve per-mode offsets, colours, password masking, and state borders. Keyboard editing follows in slice 4. | `UPLINK: render menu text and login fields` |
+| 3 | Login layout and image assignment. Register panel, help, fields, Proceed, sidebar icons and labels, roster heading, and version using native geometry and assets. Prepare normal/highlight/pressed images through engine resource helpers. | `UPLINK: lay out the login screen` |
+| 4 | Editable buttons. Route byte input to the highlighted editable field, with native Tab, Backspace, Escape, Return and blinking cursor behavior. Verify wrapped/clipped overflow and masked Code input. | `UPLINK: handle login text input` |
+| 5 | Caption animations and tooltips. Service native caption changes for help, fields and the bottom tooltip; cancel pending work when buttons/screens disappear. Keep callbacks safe when they remove their owner. | `UPLINK: animate captions and display tooltips` |
+| 6 | Existing-agent roster. Enumerate profile filenames without parsing saves, place rows in native order/spacing, and animate the selected name and literal PASSWORD into the fields. Define active/retired storage ownership using ScummVM filesystem/save services. | `UPLINK: list and select existing agents` |
+| 7 | Menu message boxes. Render the native blocking background, title, wrapped animated message, and Yes/No or Close buttons. Verify stacking, input blocking and dismissal before file operations. | `UPLINK: add menu message boxes` |
+| 8 | Agent retirement. Check roster membership, show native confirmation/error text, copy active profile files to the retirement destination, remove active files only after the required profile copy succeeds, and refresh the roster. Verify on copied fixtures. | `UPLINK: retire agents from the roster` |
+| 9 | Login actions. Wire Proceed and Return to the username load request, New User and Options to explicit destination requests, and Exit to engine shutdown. Destination screen implementations remain outside this milestone. | `UPLINK: route login menu actions` |
+| 10 | Mouse click audio. Load sounds/mouseclick.wav through Resources and the shared WAV decoder, and play through Audio::Mixer on native mouse-down paths. Preserve overlapping playback and avoid adding hover sounds. | `UPLINK: play menu mouse click sounds` |
+| 11 | UN05 music playback. Verify existing shared tracker APIs against the six retail tracks; implement only the missing engine-local format adaptation if required. Establish decoding, sample playback and stream lifetime before playlist policy. | `UPLINK: play Uplink UN05 music` |
+| 12 | Menu music policy and final wiring. Implement the main playlist's native start/repeat, enabled state, volume and teardown through the mixer. Exercise the assembled login view, audio and local actions against native/reference evidence. | `UPLINK: wire the menu music playlist` |
+
+Shared input, cursor, fonts, image blitting, streams, WAV decoding and mixing
+remain the reuse points. No Common or other shared-code changes are authorized.
+UN05 uses the existing MikMod-backed UniversalTracker stream with engine-local
+loader registration. The build requires MikMod and enables universaltracker.
+AudioManager connects the service to login requests, enabled state, native gain and
+finished-track handling. Loading, onboarding and Options contents remain outside
+the completed milestone.
+
+### Confirmed login behavior
+
+These findings belong to Linux x86. The supplied macOS screenshot has version
+1.6; the Linux login footer is 1.55. Use the screenshot as a visual reference
+without transferring its release string or assuming executable parity.
+
+LoginInterface::Create uses scaled anchor positions followed by fixed pixel
+offsets and dimensions. Sidebar icons are 32x32, spaced 40 pixels apart; their
+text labels are separate buttons with independent hit regions and callbacks.
+Retire uses the loadgame image family. The central userid image is 220x120;
+Name and Code fields are 147x15. The logo retains its existing geometry.
+
+Title labels use TitleText, font 7 and a baseline of top + 5 + height/2.
+Wrapped text starts at left + 10, top + 10 with 15-pixel line spacing and clips
+to the button. Name uses this wrapping path over PasswordBoxBackground. Code
+draws one asterisk per stored byte over the same background; its requested
+font 2 follows the native fallback to default font 5. Native overflow does not
+introduce horizontal scrolling or a text-width limit.
+
+Keyboard editing follows the highlighted editable button. Tab cycles the
+editable registration order; Backspace removes the final byte and Escape clears
+the field. Login Return invokes Proceed before generic newline insertion.
+The Name cursor is a blinking appended underscore, participating in wrapping
+and clipping; the Code renderer draws only the mask. Do not invent selection,
+arrow-key editing, or sticky click focus.
+
+App::ListExistingGames derives names from directory entries containing .usr,
+stripping at the first occurrence and preserving enumeration order. Roster rows
+start at scaled Y 300 and advance by 18 pixels. UserNameClick requests caption
+changes for the chosen name and literal PASSWORD. Default caption-change
+duration is 50 ms times the destination byte count. The tooltip occupies a
+500x15 button at the bottom left and also uses caption changes.
+
+Proceed reads the username caption, switches to the loading screen, records
+the next profile name, and schedules script 91. It does not read the Code field.
+Retire checks exact roster membership before opening its confirmation. Native
+App::RetireGame attempts to copy both .tmp and .usr to its retirement destination;
+only successful .usr copying permits removal of both active files.
+
+button_click plays sounds/mouseclick.wav on mouse down at native sample volume
+32/128. button_highlight updates highlight/tooltip state without a sound.
+Init_Music adds bluevalley, serenity, mystique, a94final, symphonic and myst2,
+in that order, to main. All six retail .uni headers are UN05. Login starts main
+when music is enabled; requesting the current playlist does not restart it.
+SgPlayMod passes -1 to Mix_PlayMusic, so playlist order alone does not imply
+that a finished track will advance rather than repeat. The low-level service
+uses an infinite shared looping stream; menu playlist selection remains separate.
+
+### Login evidence anchors
+
+All addresses are in `/Linux/uplink.bin.x86`, checked on 2026-10-25. These
+extend the earlier native anchor table; the milestone section identifies which
+contracts are implemented and which remain pending.
+
+| Native function | Address | Contract |
+| --- | --- | --- |
+| LoginInterface::Create | 0x080eb6f0 | Layout, assets, help text, editable registration, version and music request |
+| LoginInterface::IsVisible | 0x080ea980 | Presence of newgame guards duplicate screen creation |
+| LoginInterface::Remove | 0x080eb1d0 | Removes login controls, roster and message box |
+| LoginInterface::LargeTextBoxDraw | 0x080eab70 | Title text placement and font |
+| LoginInterface::UserIDButtonDraw | 0x080ead80 | Name field background, text, clipping and border |
+| LoginInterface::CodeButtonDraw | 0x080eabc0 | Code field background, masking, clipping and border |
+| text_draw | 0x08054f10 | Wrapped text baseline, spacing and blinking Name cursor |
+| textbutton_draw | 0x080554b0 | Background, scissor and state border |
+| textbutton_keypress | 0x08054280 | Byte editing behavior |
+| keyboard | 0x08050e80 | Return interception, Tab and highlighted editable routing |
+| EclMakeButtonEditable | 0x08178130 | Editable registration |
+| EclIsButtonEditable | 0x08178340 | Live button plus editable-name membership |
+| EclMakeButtonUnEditable | 0x081783c0 | Removes the first matching editable registration |
+| EclHighlightNextEditableButton | 0x08178270 | Tab traversal and wrap |
+| MainMenuScreen::ReturnKeyPressed | 0x080ec8d0 | Default screen declines Return interception |
+| GciFallbackDrawText | 0x08176630 | Missing requested font falls back to default font |
+| EclRegisterCaptionChange overloads | 0x08178710, 0x08178780 | Caption animation requests and default duration |
+| EclRegisterAnimation | 0x08178450 | Target copy, replacement, minimum duration and float byte rate |
+| EclUpdateAllAnimations | 0x08178a20 | Prefix count, completion callback order and slot traversal |
+| EclRemoveAnimation / EclIsCaptionChangeActive | 0x08177c30, 0x08177d80 | Cancellation without callback and name-based activity |
+| EclGetAccurateTime | 0x08177bb0 | Fractional native millisecond clock |
+| EclButtonSendToBack | 0x08178190 | Tooltip stacking behind existing controls |
+| tooltip_update / tooltip_callback | 0x08052c90, 0x08052070 | Bottom tooltip placement, cached requests and animation replacement |
+| idle | 0x08050d10 | Animation update after event polling |
+| Options::CreateDefaultOptions | 0x080fb980 | Animations enabled and faster animations disabled by default |
+| App::Set | 0x0804e4d0 | Linux HOME-based active, temporary and retired profile roots |
+| App::ListExistingGames | 0x0804d160 | First lowercase .usr marker, enumeration order, duplicates and empty-on-open-failure |
+| LoginInterface::CreateExistingGames | 0x080eb560 | Roster row geometry and callbacks |
+| LoginInterface::UserNameClick | 0x080ea9a0 | Name/PASSWORD caption changes without a focus change |
+| LoginInterface::RemoveExistingGames | 0x080eb0c0 | Removes sequentially named roster controls |
+| LoginInterface::ProceedClick | 0x080eaf30 | Username-only loading request and script 91 |
+| LoginInterface::ReturnKeyPressed | 0x080eb0a0 | Return invokes Proceed |
+| LoginInterface::NewGameClick | 0x080ec110 | Onboarding transition and script 30 |
+| LoginInterface::OptionsClick | 0x080eaf00 | Options screen request |
+| LoginInterface::ExitGameClick | 0x080eaee0 | App::Close request |
+| MainMenu::RunScreen | 0x080ec430 | Removes/deletes the old screen before creating the selected destination |
+| App::SetNextLoadGame | 0x0804d750 | Owns a copy of the next profile name |
+| App::Close | 0x0804d5b0 | Closed flag, ECL reset and application teardown |
+| create_yesnomsgbox / create_msgbox | 0x08052280, 0x08052570 | Visibility guard, fixed geometry, registration order and callback defaults |
+| isvisible_msgbox / remove_msgbox / closeclick_msgbox | 0x08052180, 0x080521d0, 0x08052270 | Presence-based visibility, fixed-name removal and default dismissal |
+| draw_msgboxbackground / draw_msgboxbox | 0x08052080, 0x08052a20 | Invisible mouse blocker; opposed-corner panel quad with PanelBorder |
+| EclRegisterDefaultButtonCallbacks / opengl_initialise | 0x081776f0, 0x08051970 | Ordinary buttons use button_draw, null mouse-up, button_click and button_highlight |
+| LoginInterface::RetireAgentClick | 0x080eb300 | Roster membership check and confirmation/error choice |
+| LoginInterface::RetireAgentMsgboxClick | 0x080ec090 | Retire selected name and refresh roster |
+| App::RetireGame | 0x0804d2f0 | Optional .tmp then required .usr copy; .usr success gates both removal attempts |
+| CopyFilePlain / RemoveFile | 0x08050390, 0x08050370 | Raw file copying without stream error checks; unlink result |
+| button_click / button_highlight | 0x08053840, 0x080538b0 | Click sound on down; highlight/tooltip without hover sound |
+| SgPlaySound | 0x08173680 | Cached WAV, volume 32 and one-shot overlapping playback |
+| SgInitialise / SgShutdown | 0x081737a0, 0x08173770 | 16 channels with one reserved; halt effects before audio close |
+| Init_Music | 0x080fdff0 | Six-track main playlist |
+| SgPlaylist_Play / SgPlaylist_NextSong | 0x08173040, 0x08172ea0 | Playlist requests and ordered track selection |
+| SgUpdate / idle | 0x08172f40, 0x08050d10 | Finished-track handling after caption animations; other-playlist fade branch |
+| musicVol | 0x081734b0 | x87 truncation of playerVolume/20 * double 85.33333333333333; 20 maps to 85/128 |
+| SgPlaylist_Stop / GenericOptionsInterface::ChangeOptionValue | 0x08172d80, 0x080e9ca0 | Stop/reset when sound_musicenabled is zero; otherwise request main |
+| LList<char*>::PutData | 0x08055eb0 | Appends playlist entries through PutDataAtEnd |
+| SgPlayMod / SgStopMod | 0x08173630, 0x081735c0 | Stop prior module, load/set volume/repeat; halt and free current module |
+
+## New User milestone plan
+
+Completed: 10 of 10. This milestone is closed. Its numbering is separate from
+the completed 12-group login milestone. The approved boundary is registration,
+gateway connection, an engine-owned onboarding profile, resume of supported
+stages, and return to a refreshed login roster with selection and retirement.
+At the New User checkpoint, the completion screen identified the next unimplemented gameplay
+boundary. Full world generation, native save compatibility and playable saves
+require a new scope; there is no group 11 in this plan.
+
+After each completed group, report its changes, verification and remaining
+limits, suggest an `UPLINK:` commit subject with the required attribution, and
+pause with `Proceed with group X of 10 (next group's scope)?`. Humans review,
+stage and commit. Group 10 closes this milestone; do not add an eleventh group
+without agreeing a new scope. Maintain current contracts elsewhere in this
+document as each group lands, and recheck its native callers before editing.
+
+### Confirmed New User flow
+
+The findings below are from `/Linux/uplink.bin.x86`, x86:LE:32:default, gcc,
+base 0x08048000, SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Project/program identity was checked through MCP for this investigation. Source
+symbols from that same imported binary locate the qualified methods. Resource
+availability was checked separately in the installed Linux and macOS archives;
+macOS executable behavior has not been investigated for these screens.
+
+1. LoginInterface::NewGameClick clears the tooltip, sets game_firsttime, runs
+   FirstTimeLoadingInterface, and schedules script 30 after 2000 ms. This screen
+   initially registers only a blank status caption at (width - 370, height - 30),
+   size 370x20; it does not call the menu-logo creation method.
+2. Script 30 reveals the public-server connection caption over 1500 ms, then
+   schedules script 31. Repeated script 31 calls add the local computer and key,
+   wait 800 ms, add the server/lock at the right and move them left over 500 ms,
+   wait another 800 ms, then start the dialler for 234.773.0.666.
+3. PhoneDialler has nine image keys with default mouse handlers and a number
+   caption. UpdateSpecial advances it after an elapsed interval greater than
+   109 ms. UpdateDisplay skips bytes outside '1' through '9', highlights the next
+   eligible digit, updates the prefix and plays its WAV. Zeroes and punctuation
+   are not dialled as individual keys. Completion invokes script 92 for this
+   connection, adds the link, reveals the acknowledgement caption over 800 ms,
+   plays ringout.wav once, and schedules script 32 after 900 ms.
+4. Script 32 calls Game::NewGame before removing the connection controls and
+   menu screen. Game::NewGame generates the world, NEWAGENT player, gateway
+   starting equipment, initial events, View and Interface. The new player's
+   connection targets the public server; RemoteInterface starts on screen 0.
+   Interface::Create suppresses the local HUD while game_firsttime is enabled.
+5. GenerateUplinkPublicAccessServer defines the server's pages: About us (0),
+   public-server menu (1), membership explanation (2), name/password/confirmation
+   form (3), gateway-location map (4), gateway explanation (5), connection status
+   (6), code-card branch (9), and a later gateway-failure recovery page (10).
+   About us has OK -> menu; the menu offers About Us or Register as an Agent.
+   Membership has Cancel -> menu and Continue -> form, with Return selecting
+   Continue. Registration has Done and Return, without a separate Cancel button.
+6. The form title is Uplink Registration, subtitle Create your agent profile.
+   Label rows begin at (80,140), (80,170), (80,200); inputs are at x=270 with
+   size 170x20. The name initially contains Fill this in; passwords are empty.
+   Explanatory text is at (80,270), size 360x100, and Done at (270,400), size
+   100x20. These are fixed native coordinates, not login-screen scaled geometry.
+   DialogScreenInterface registers plain text editing for the name and its own
+   PasswordBoxDraw for passwords. That draw callback clips to the field, clears
+   it, draws stars at x+10/y+10 with font 2 and alpha 0.85, then draws the border
+   only while highlighted or pressed. Reusing the login Code draw mode unchanged
+   would lose this contract.
+7. Script 33 copies the name into 64 bytes and each password into 33 bytes,
+   explicitly terminating their final bytes. Disassembly confirms these copy
+   sizes and terminators: submitted values are at most 63 and 32 bytes. These
+   are submission bounds, not editor length limits. Validation first checks the
+   current player is NEWAGENT, then the unchanged name placeholder, prohibited
+   name characters, reserved names admin/readwrite/readonly, empty password,
+   and password equality. Errors use native message boxes. Script 33 has no
+   explicit empty-name or existing-profile-filename check; engine storage policy
+   must not be described as native validation. Success changes the player handle,
+   creates account/record data, starting rating, welcome mail and test mission,
+   then runs screen 4. Main-menu Code authentication remains outside this path.
+8. NearestGatewayScreenInterface renders the map and eight location controls.
+   The binary contains separate ordinary/DEFCON coordinate tables; the chosen
+   map controls their positions. Location click updates the player's local-host
+   physical location and advances to screen 9. App's code-card flag starts false;
+   CodeCardScreenInterface forwards directly to screen 5 when it remains false.
+   Model this observed GOG path, rather than presenting a code-card challenge
+   solely because its screen definition exists. Options defaults select DEFCON
+   unless graphics_defaultworldmap is nonzero, which selects the original map.
+9. The gateway explanation describes allocation and the 300-credit monthly
+   rental. Done invokes Script34 before switching to status page 6. Script34
+   reconstructs the public-server connection and requests a 700-ms disconnect
+   caption before its control exists. The caption-registration guard rejects
+   that request on this path. It waits 800 ms, removes the link, then waits
+   600 ms. Script35 moves
+   the server out over 500 ms, reveals the gateway-connection caption over 600 ms,
+   waits 1000 ms, replaces the server with gateway art and moves it left over
+   500 ms, waits another 1000 ms, then dials 127.0.0.1. Script 93 adds the link,
+   reveals the gateway acknowledgement over 700 ms, and waits 3500 ms for script
+   36. Script 36 clears these controls, resets the player's connection and enters
+   gateway screen 5, then schedules script 40 after 100 ms. Script 40 begins the
+   Uplink OS download; scripts 41 onward run boot checks and later desktop work.
+10. Registration success does not directly write a small agent-index entry.
+    Native App::SaveGame serializes Game, including World, Interface and View,
+    encrypts a temporary file, and copies it into the active .usr file. It skips
+    NEWAGENT. Five direct callers cover autosave, close, end-game, F12 and
+    save-and-return paths, as recorded under onboarding persistence. No immediate
+    save is asserted for Script33 or location selection. Run_MainMenu uses version
+    and game_firsttime options for startup entry, rather than testing whether
+    the roster is empty.
+
+### Proposed implementation groups
+
+These are implementation boundaries, not a requirement to recreate the native
+class tree. Keep flow state and its deadlines with the active onboarding owner;
+keep reusable button movement with ButtonManager, audio with AudioManager, and
+profile streams with Profiles. Reuse existing captions, tooltips, message boxes,
+fonts, images, input, clocks, WAV decoding and mixing. Shared-code edits are not
+authorized. Each group includes its focused checks and documentation update.
+
+| Group | Scope and completion boundary | Suggested commit subject |
+| --- | --- | --- |
+| 1 | Complete. Consume New User requests, replace the login screen with the native initial status view, and service screen-owned elapsed-time updates. Preserve safe replacement, quit/launcher handling and teardown of pending work. Only the initial status phase is enabled at this checkpoint. | `UPLINK: enter the New User connection screen` |
+| 2 | Complete. Add engine-local button movement and clipped connection-line drawing from Ecl animation semantics. Wire the local computer, key, server and lock reveal/movement stages with explicit caption durations. Verify interpolation, delayed frames, ordering and removal during animation. | `UPLINK: animate the public server connection` |
+| 3 | Complete. Implement the visual PhoneDialler, digit filtering, cadence, highlights and completion callback. Extend the existing audio.cpp/audio.h owner to play onboarding WAV effects, sharing its mixer voice limit and lifetime rules with clicks. Wire the public-server acknowledgement and ready-to-show-server handoff. | `UPLINK: dial onboarding connections and play their sounds` |
+| 4 | Complete. Add the native About us page, public-server menu and membership explanation with their text, titles, tooltips, button placement, OK/Cancel/Continue and Return routes. Build only the dialog/menu behavior exercised here, using existing buttons and message boxes. | `UPLINK: present the public server registration pages` |
+| 5 | Complete. Add the agent form's labels, name, password, confirmation, explanatory text and Done control. Implement the distinct password draw style and required title styles through existing fonts/clipping; reuse byte editing, traversal and tooltip handling. Verify long names and masked overflow. | `UPLINK: render and edit the agent registration form` |
+| 6 | Complete. Route Done and Return through native submission bounds and validation order/messages. Keep an owned registration result for later stages; errors preserve editable state and success cannot register twice. Gameplay account/mail/mission creation remains a documented handoff. | `UPLINK: validate new agent registration` |
+| 7 | Complete. Add the native gateway-location map, eight points and labels, help animation, hover/click behavior, selected-location state and forward request. Use each map's native coordinate table and the verified GOG code-card bypass. Decode the default map's LZW/predicted RGBA TIFF and reuse shared bilinear scaling. | `UPLINK: select a new agent gateway location` |
+| 8 | Complete. Create/read a versioned engine-owned onboarding profile through SaveFileManager in the agreed target namespace. Preserve registration, selected gateway and stage; distinguish onboarding records from opaque native saves, reject collisions before writes, and report failures with retry/cleanup behavior. Verify round trips and failed writes without modifying original profiles. | `UPLINK: persist new agent onboarding profiles` |
+| 9 | Complete. Render the gateway explanation, wire Done/Return through disconnection, server departure, gateway arrival, dialler and acknowledgement, and preserve the recovered blank initial status. Save completion as a validated companion, allow storage retries and emit one gateway/gameplay handoff. Uplink OS download, boot checks and desktop gameplay are separate work. | `UPLINK: connect registered agents to their gateway` |
+| 10 | Complete. Integrate first-run policy, return to login and refresh of newly created agents. Make Proceed reload an onboarding profile and resume its implemented stage/handoff, while preserving retirement and opaque-profile handling. Exercise registration, errors, reopen/restart, selection, retirement, repeated screen changes, exit and audio cleanup using Linux/macOS assets. | `UPLINK: resume registered agents from the login roster` |
+
+### Profile and acceptance boundary
+
+Profiles creates and reads the approved versioned ScummVM onboarding record,
+with format identification before reading. It stores registration, selected
+gateway and stage; listing and retirement still work on opaque files. There is
+no gameplay load path. Proceed resumes supported onboarding state without
+claiming a playable native save.
+Original .usr import, native serialization, initial world simulation, bank and
+mission execution require their own implementation work. Full playable saves
+remain outside this persistence group.
+
+The added return control and original completion screen are engine-owned milestone
+navigation. No return-to-login screen/button is inferred from native registration
+success; the original proceeds toward the gateway desktop. First-run policy uses
+persistent per-target state; an empty roster alone is not the startup condition.
+Cancelling the membership page follows its public-server-menu route.
+
+Both resource sets contain the dialler images, gateway/public-server images,
+lock/key art, ordinary/DEFCON maps and connection WAVs. Linux has
+start/localhost_linux.tif and macOS has start/localhost_mac.tif; the installed
+macOS archive does not provide the Linux artwork. Select available data-set
+artwork without claiming the Linux binary establishes native macOS behavior.
+Linux patch3.dat supplies DEFCON map art; the macOS graphics archive includes it.
+The group-7 checks establish decoding/rendering of both maps with both resource
+sets; availability of the remaining unused assets does not establish rendering.
+
+At each group, add focused tests for meaningful state/timing/input/storage
+contracts and perform a resource-backed runtime check of the newly wired path.
+Use disposable profile fixtures and controllable time for animation checks;
+capture intermediate and final views. Keep diagnostics to lifecycle boundaries,
+significant stages and failures, with no new per-frame, per-digit, caption or
+entered-credential traces. Existing level-3 selection-change logs also cover
+programmatic dialler highlights. Build/tests, resource decoding, runtime screen checks and
+comparison against original execution remain separate validation claims. This
+milestone has not been compared against original onboarding execution. Group 1
+checks are recorded in the verification section below.
+
+### New User evidence anchors
+
+All addresses in this table belong to Linux x86 `/Linux/uplink.bin.x86`.
+
+| Native function | Address | Contract examined |
+| --- | --- | --- |
+| LoginInterface::NewGameClick / MainMenu::RunScreen | 0x080ec110 / 0x080ec430 | First-time flag, entry delay and screen replacement |
+| FirstTimeLoadingInterface::Create | 0x080e90f0 | Initial blank status view, music request and geometry |
+| FirstTimeLoadingInterface::IsVisible / Remove / GciTimerFunc / GciMainLoop | 0x080e90a0 / 0x080e90c0 / 0x08176570 / 0x08176200 | Visibility guard, status removal, timer registration, strict deadline and event/timer/idle ordering |
+| ScriptLibrary::Script30 / Script31 / Script92 / Script32 | 0x0805cc30 / 0x080609d0 / 0x0805cc80 / 0x0805fce0 | Public-server connection stages and new-world boundary |
+| PhoneDialler::Create / UpdateSpecial / UpdateDisplay | 0x0807d0a0 / 0x0807cfa0 / 0x0807cc60 | Dialler controls, cadence, filtering, SFX and next scene |
+| Game::NewGame / WorldGenerator::GenerateAll / GeneratePlayer | 0x0805b6f0 / 0x08162650 / 0x08155e70 | Generated-world and NEWAGENT dependencies |
+| Interface::Create / RemoteInterface::RemoteInterface | 0x080630a0 / 0x080af1c0 | Initial public-server page and suppressed local HUD |
+| WorldGenerator::GenerateUplinkPublicAccessServer | 0x08161640 | Page definitions, text, widget layout and transitions |
+| DialogScreenInterface::Create / PasswordBoxDraw / ReturnKeyPressed / ScriptButtonClick | 0x08097a80 / 0x08098a50 / 0x080985d0 / 0x08098820 | Form modes, masked drawing, Return and script-before-page ordering |
+| MessageScreenInterface::Create / ReturnKeyPressed / Click | 0x080a5400 / 0x080a5890 / 0x080a59e0 | About layout, 2000-ms reveal and OK/Return route |
+| MenuScreenInterface::Create / DrawMenuOption / ClickMenuScreenOption | 0x080a4830 / 0x080a5170 / 0x080a5060 | Option movement, image/text states, geometry and page routes |
+| DialogScreenInterface::NextPageClick / EscapeKeyPressed | 0x08098940 / 0x08098380 | Membership page change and absent Escape assignment |
+| Init_Fonts / GciSetDefaultFont / GciDrawText / GciFallbackDrawText | 0x080fdd70 / 0x08174180 / 0x081742c0 / 0x08176630 | Loaded font IDs and password font 2 fallback to 5 |
+| opengl_initialise / clear_draw / border_draw | 0x08051970 / 0x08052ae0 / 0x080529a0 | Disabled blending, themed clear and current-colour outline |
+| RemoteInterfaceScreen::DrawMainTitle / DrawSubTitle | 0x080af550 / 0x080af4a0 | Title fonts, colours, baseline and clipping |
+| ScriptLibrary::Script33 | 0x08060ea0 | Submission copies/terminators, exact errors, validation order, already-registered handle check and world updates |
+| DialogScreenInterface::ScriptButtonClick / create_msgbox / Computer::GenerateAccessCode / Agent::SetHandle | 0x08098820 / 0x08052570 / 0x08109bd0 / 0x081007f0 | Script-before-page routing, visible-box guard, deferred access-code consumer and handle storage |
+| NearestGatewayScreenInterface::Create / ClickLocation / DrawLocation | 0x080a5cf0 / 0x080a61c0 / 0x080a6440 | Map geometry, eight locations, white markers/labels, tooltip and selection |
+| NearestGatewayScreenInterface::DrawMainMap / DrawBlack / imagebutton_drawtextured | 0x080a63a0 / 0x080a65e0 / 0x08055690 | RGB texture draw, fixed border and Background clear |
+| Options::CreateDefaultOptions / Game::NewGame | 0x080fb980 / 0x0805b6f0 | graphics_defaultworldmap=0 selects DEFCON; nonzero selects original map |
+| GciDrawText(int, int, char *) / Image::LoadTIF | 0x08174420 / 0x08175900 | Default font overload and libtiff RGBA image loading |
+| PHYSICALGATEWAYLOCATIONS / PHYSICALGATEWAYLOCATIONS_DEFCON | 0x0818fc00 / 0x0818fc80 | Separate native coordinate tables |
+| App::App / VerifyLegitAndCodeCardCheck / CodeCardScreenInterface::Create | 0x0804ed90 / 0x080fe6a0 / 0x0808e370 | Code-card flag initialization and direct-forward branch |
+| ScriptLibrary::Script34 / Script35 / Script93 / Script36 | 0x0805f940 / 0x08060610 / 0x0805cac0 / 0x08060500 | Disconnection, gateway arrival/dialling and handoff |
+| ScriptLibrary::DrawConnection / EclRegisterMovement / EclRegisterAnimation | 0x08061560 / 0x08178870 / 0x08178450 | Clipped connection segments and movement setup |
+| SgPlaySound | 0x08173680 | Cached WAV, quarter chunk volume and one-shot playback; bool parameter unused in this binary |
+| App::SaveGame / Game::Save / ScriptLibrary::Script51 | 0x0804d880 / 0x0805acd0 / 0x0805e770 | Native world save, NEWAGENT exclusion and save/return path |
+| Game::Update / App::Update / HUDInterface::CloseGame / specialkeyboard | 0x0805ab80 / 0x0804dad0 / 0x0806c7a0 / 0x08050d70 | Remaining direct SaveGame callers, autosave timing and close/end/F12 paths |
+| Run_MainMenu / Options::CreateDefaultOptions | 0x080fda70 / 0x080fb980 | Persistent flag/version selection and missing-option roster bootstrap |
+| LoginInterface::ProceedClick / ScriptLibrary::Script91 / App::LoadGame() / App::LoadGame(char*) | 0x080eaf30 / 0x0805ce10 / 0x0804e450 / 0x0804de90 | Name-only routing and native world loader, with no Code authentication |
+| ScriptLibrary::Script40 / Script41 / Script42 | 0x0805ff50 / 0x0805f470 / 0x0805fd80 | Later OS download/boot checks and first-time flag clear after HUD creation |
+
+## Initial game experience milestone
+
+Status: 14 of 16 implementation groups complete. Next: group 15. This is a new
+milestone after the completed ten-group New User flow. The interface hierarchy
+is implemented and existing screens use it. Engine-owned session construction
+and versioned persistence are implemented. Download/boot checks run for
+unbooted agents and save their completion. Desktop independently owns its remote
+page and local pane slot, presents native gateway startup/setup/login pages, and
+routes tutorial execution to an explicit unsupported boundary and presents saved links. The HUD
+now supplies the top bar, game clock, pause/speed controls, static CPU scale and
+saved logoff. Its compact map renders the selected map variant, localhost and
+connected routes. Expanded-map editing, hardware/memory inspection and
+status/account overviews, installed-software menus and mail notifications,
+reader and retained drafts are implemented. Missions are the next domain.
+
+### Scope and acceptance
+
+The target is the initial gateway desktop after creating/selecting an agent:
+first-entry OS download/boot and gateway setup, subsequent login welcome, top
+bar, small/large world map, gateway links, local toolbar/panes, installed-software
+menus, welcome mail and test-mission presentation. These views must read shared
+session values and preserve supported changes across logoff/restart. A newly
+promoted onboarding profile needs a stored first-desktop/boot state; the current
+per-target game_firsttime option alone cannot identify each agent's boot progress.
+
+This is a bounded desktop milestone, not full Uplink simulation. Campaign/world
+population, arbitrary remote-server pages, security/tracing/hacking, file-tool
+execution, purchases/upgrades, bank transactions, arbitrary mail dispatch,
+attachment transfers, test-mission completion/failure evaluation, the full guided
+tutorial and native save import remain later work. Connection presentation in
+this milestone is restricted to the gateway, implemented public-server
+views and the agent's own bank account-management/overview pages. Other host
+destinations must have an explicit unsupported boundary;
+showing a known link does not establish a working server. Unsupported task,
+mail-send, mission-abandon or tutorial actions must not report fabricated success.
+Native action availability needs review in the group that exposes each control.
+
+The provided screenshot is a reference for the reloaded gateway welcome. Native
+first entry follows a different setup route. Its date/time is world state, not
+host wall time or a value to copy from the screenshot. Exact projection,
+float-to-integer rounding, event deadlines and per-page keyboard bindings must
+be checked in the implementing group before making pixel/timing parity claims.
+Linux behavior and macOS resource compatibility remain separate evidence.
+
+### Native desktop ownership and entry
+
+All addresses in this section belong to retail Linux /Linux/uplink.bin.x86,
+project Uplink, x86:LE:32:default, gcc, image base 0x08048000. Executable import:
+/Users/alex/Downloads/gog_uplink_hacker_elite_2.0.0.4-extracted/data/noarch/game/uplink.bin.x86.
+SHA-256: ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d.
+The GUI's selected demo is not the behavior reference. Program identity and
+qualified retail function bodies were verified through MCP for this plan.
+
+Interface owns LocalInterface, RemoteInterface and TaskManager. LocalInterface
+owns a persistent HUD and one replaceable local pane. HUD owns the world map,
+software menu and hardware-layout visualizer. RemoteInterface independently
+owns the current computer page. Replacing a local pane leaves the remote page
+and HUD intact. A remote page change closes the large map where the native
+caller does so; opening the large map clears the active local pane.
+
+| Screenshot area | Native owner / implementation | Contract |
+| --- | --- | --- |
+| Date, host address, speeds, logoff | HUDInterface | Address is the current remote host, not always localhost. Pause opens a message box; dismissal resumes speed 1. |
+| CPU label/scale | Svb/VanBakel task UI and TaskManager | Initially no task columns; do not invent a changing utilization value. |
+| Top-right map and expanded map | WorldMapInterface | Small/large modes share known locations, route and connection state. |
+| Center Gateway welcome/setup/links | RemoteInterface, generated Gateway computer pages, DialogScreenInterface / LinksScreenInterface | This is not GatewayInterface, the hardware-layout visualizer. |
+| Bottom-left controls | HUDInterface and SWInterface | Hardware, memory, status, finance and compose select/toggle a local pane; software opens a separate menu. |
+| Right-side pane below the map | LocalInterface and LocalInterfaceScreen | One active pane, independent of the central remote page. |
+| Bottom-right envelopes/mission icons | HUDInterface | One icon per message/mission, not a separate inbox-list window. |
+| Mail, contract and draft details | EmailInterface, MissionInterface, SendMailInterface | Local-pane IDs 8, 10 and 11. EventQueueInterface is a different view and outside this milestone. |
+
+The first-created path continues Script36 -> Script40 -> Script41 -> Script42.
+Script40 grows a download progress bar over 5000 ms and updates its package text.
+Script41 presents fourteen system-check lines with 250-ms scheduling and done.wav.
+Only rows 0..12 gain [OK]; row 13 remains unmarked. A further Script41 call
+schedules Script42 for another 250 ms, keeping the last row visible for two steps.
+Script42 removes the checks, resets/creates the local UI if absent, clears the
+native first-time option and opens gateway page 6. Page 6 leads to page 7, setup
+and tutorial choice; declining leads to gateway links page 0. The boot strings
+are native presentation, not a source for actual hardware inventory values.
+
+Ordinary App::LoadGame restores Game, loads dynamic definitions, disconnects and
+resets the player's connection, refreshes the remote location and opens gateway
+page 3. That is Gateway / Log on complete with Welcome back to your Gateway at
+(170,210), size 270x15, and OK at (300,350), size 50x20, leading to links page 0.
+No Return widget is assigned by the examined page generator/AddWidget calls;
+do not assume Return activates this OK from its caption or the login convention.
+Other native death, gateway-exchange and recovery branches are not initial UI.
+
+HUD registers date at (20,3), host at (170,3), speed icons at x263/280/297/314,
+y3, size 15x15; logoff is (3,4), size 13x13. Its software icon is (3,H-70),
+size 53x53. Five 24x24 toolbar icons move from x60 to x60/87/114/141/168 at
+H-42 over 200/300/400/500/600 ms. Local panes and small-map bounds use 29% of
+screen width; they are not login-screen scaling rules. Date::Update advances
+world time with speed-specific steps and event-boundary clamping. Game::Update
+skips World/View/Interface updates when paused but checks autosave outside that
+gate. UI animations and boot timers must not inherit the world-clock speed.
+
+Gateway links page 0 reads the saved-link list. It owns quick-connect, map-display
+cycling, deletion, filtering and scrolling; InterNIC link 458.615.48.651
+is protected against deletion. Large-map markers come from displayed known
+locations and route membership. Selection changes the disconnected route;
+Save/Load copies/restores a route snapshot, not a profile. Zoom/pan and node
+hover belong to this domain; connection/dialling is a distinct state transition.
+
+### Initial session data and persistence dependencies
+
+GeneratePlayer sets localhost 127.0.0.1, initial ratings, hardware and software,
+and grants public-server 234.773.0.666 plus InterNIC 458.615.48.651.
+Starting software is File_Copier, File_Deleter and Tutorial. GiveStartingHardware
+supplies the actual initial CPU/modem and 24-unit memory; gateway-definition data
+must remain authoritative for the visualizer and slot layout.
+
+Script33 adds Welcome to Uplink and the Uplink Test Mission. Their attachments
+add Internal Services 128.185.0.8 and test server 128.185.0.4. Delivery copies links
+and access codes immediately; reading is not the trigger. GiveLink inserts new
+links at the front and sets their map-display flag. Preserve ordering and avoid
+duplicating content during reload. No read/unread mutation was found in the
+examined Email Create/SetMessage/Close methods.
+
+Registration also creates an Uplink International Bank account with 3000 cash
+and 3000 loan. Script33's virtual call arguments were checked in disassembly;
+the bank IP is generated-world data, not a hardcoded registration constant.
+The engine must establish and persist the supported account/host identities;
+seeded data must not regenerate under existing views or change on every login.
+The current 116-byte onboarding record stores none of these desktop fields.
+
+Native message icons animate from (222,H-41) to the right edge over 1000 ms,
+playing newmail.wav once when registered. Email details have From/Date/Subject,
+scrollable body and attached-link/code text; Close, Reply and Delete affect
+separate session/draft state. Draft captions survive close/reopen. Mission details
+have employer/payment/description and scrollable text; Reply opens a completion
+claim draft. Sending or abandoning invokes world/mission effects and must not be
+implemented as a cosmetic acknowledgement.
+
+### Implemented desktop session contract
+
+[GameSession](../scummvm-uplink/engines/uplink/game_session.h) belongs to UplinkEngine and owns one
+SessionState through ScopedPtr. The state contains the completed profile,
+first-boot flag, native-calendar world date, speed, ratings, gateway inventory, account,
+hosts/known links/access codes, current and saved routes, mail, missions and a
+retained draft. Desktop widgets borrow this shared session; MainMenu retains only
+the accepted onboarding snapshot. UI animations and controls are not serialized.
+Session opening reads into a temporary and installs it only after loading or
+successful initial persistence. Failed opens preserve the previous active model.
+
+Creation uses the accepted gateway's shared coordinate table, with six hosts:
+localhost, public access, InterNIC, Internal Services, the test machine and the
+Uplink bank. The bank's generated address and account number persist. Initial
+known-link order is test, Internal Services, bank, InterNIC, public. Ratings are
+Uplink 1 after registration, Neuromancer 5 and credit 10; age is 21. Starting
+hardware is a 60-GHz CPU, 1-GHz modem and 24 memory units. Gateway ALPHA's padded
+identifier is retained and resolves against the parsed retail catalogue for
+hardware/layout presentation.
+Software is File_Copier at 14, File_Deleter at 15, Tutorial at 17, with sizes
+1/1/4 and version 1.0. The bank starts with 3000 cash and 3000 loan. Welcome mail
+and the test contract copy recovered Script33 text, links and access codes;
+stable engine-local IDs identify them. Opening existing state never redelivers
+or recreates deleted content. There is no mail-read flag in this model.
+
+Creation loads the selected retail graphics/worldmaplarge_mask_defcon.tif or
+worldmaplarge_mask_new.tif through Resources and Image and scales to 594x315.
+The latter is gray8 black-is-zero LZW, now supported by the isolated TIFFDecoder.
+Host positions sample nonzero-red land in native x=0..592/y=0..313 bounds and
+avoid a one-pixel neighbourhood until 32 failed candidates. Native libtiff
+loads bottom-up and Initialise flips the mask vertically; the engine decoder
+already returns top-left rows. No additional flip is applied here.
+
+This initializes the supported desktop data, not the native World. The engine
+samples a precomputed land list rather than the native rejection loop, generates
+only these hosts and one account, and uses Common::RandomSource. It retains the
+resulting seed, not native RNG sequence parity. Starting date advances from
+24 February 2010 with native daily/hour/minute bounds until at least 24 March.
+Full native world updates, mission creation and their intervening RNG draws are
+absent; the exact native startup timestamp and random identities are not reproduced.
+Existing date fields/state are loaded without reseeding; version-1 timestamps
+are migrated in memory to preserve their displayed date fields. Boot remains false until the
+boot view marks and saves completion at the Script42 entry boundary. Gateway success/setup/login pages are implemented. The top-bar HUD is implemented; local panes remain later groups.
+
+[session_save.cpp](../scummvm-uplink/engines/uplink/session_save.cpp) implements Profiles session
+persistence using SaveFileManager, Serializer, bounded memory streams and CRC32.
+Session slots are compressed by the backend. The decoded envelope is:
+
+| Offset | Encoding |
+| --- | --- |
+| 0 | UPLKSESS, two big-endian MKTAG values |
+| 8 | Version 2, little-endian Serializer version; readers also accept version 1 |
+| 12 | Nonzero little-endian generation |
+| 16 | Profile name/password as NUL-terminated strings, gateway index/variant, boot flag, seed/date/speed/age/ratings |
+| Variable | Gateway/software/account, hosts, links/codes, current/saved routes and connected flag, mail, missions, draft |
+| Final 4 bytes | Little-endian CRC32 over all preceding decoded bytes |
+
+Arrays use a little-endian 32-bit count, bounded to 256; strings have at most
+32768 bytes, with narrower field limits in SessionState::isValid. Records are
+at most 1 MiB. Readers validate envelope, checksum, version, generation, boolean
+bytes, exact consumption, completed-profile identity, host references, duplicate
+IDs/addresses and inventory bounds/overlap before returning state. Existing
+onboarding credentials are storage data and remain unencrypted, as before.
+
+Version 2 stores world/mail dates as GameDate serial seconds. Version 1 used
+Gregorian UTC timestamps; readers convert those to fields with Common::DateTime
+and then encode those same fields in the native 30-day calendar. Load does not
+rewrite the record; the next regular save writes version 2 and preserves the
+previous slot. Day 31 and dates outside the serial range cannot be represented
+and fail record validation; they are never silently normalized or reseeded.
+This is engine-owned schema migration, not original Uplink save support.
+
+No slots means an existing completed onboarding profile may be promoted once.
+If slots exist but neither validates, opening fails rather than reseeding. With
+one usable slot, load selects it; with two, load chooses the highest generation.
+Equal generations are a conflict. A corrupt/unreadable alternate permits recovery
+from the valid record with one level-1 UI log. Unknown schema fails validation;
+a valid alternate still provides recovery. Backend locks/existence errors are
+handled through SaveFileManager, without cache resets or direct filesystem access.
+
+Saving requires the loaded generation still to match the latest valid on-disk
+record and rejects generation overflow. It encodes the next generation, writes
+and finalizes the inactive slot, checks byte count/errors, then updates the
+caller's generation. A failed write removes that destination when possible and
+leaves the previously selected slot untouched. If finalize and cleanup both
+fail, valid new bytes may exist despite the reported failure; reload is required
+before a subsequent save. The generation guard prevents overwriting that record
+with stale state. This is an alternating-record recovery contract, not an atomic
+multi-file/cloud transaction or a power-loss durability guarantee. Original
+Uplink saves remain unsupported; promotion does not modify .usr/.tmp records.
+
+Additional retail Linux anchors checked for this contract:
+
+| Native anchor | Linux address | Contract |
+| --- | --- | --- |
+| WorldGenerator::GenerateInterNIC | 0x0815cb20 | InterNIC identity and fixed address, correcting the earlier planning label |
+| WorldGenerator::Initialise / GenerateValidMapPos / GenerateLocation | 0x08162680 / 0x08155fd0 / 0x081564c0 | Mask selection, coordinate bounds and game-address generation |
+| Gateway::SetGatewayStart | 0x08114af0 | Padded Gateway ALPHA definition identifier |
+| BankComputer constructor / GenerateUniqueAccountNumber | 0x081096f0 / 0x081091b0 | Generated initial account counter and account increment |
+| NumberGenerator::RandomNumber | 0x08143e80 | Exclusive upper bound, unlike Common::RandomSource |
+| World constructor / Game::NewGame | 0x08171c30 / 0x0805b6f0 | Initial date and warmup loop |
+| Data::SetDetails / Connection::Reset | 0x08111960 / 0x08120a40 | Software fields/version and localhost route origin |
+
+### Proposed engine ownership and reuse
+
+GameSession owns agent identity, world time, gateway inventory, known hosts/links,
+connection/route, account overview, messages, missions and retained draft. Widget
+pointers and captions stay out of that model. Desktop currently owns one remote
+page, independent local pane slot and persistent HUD with compact/expanded map;
+HUD also owns the installed-software launcher. MenuController remains front-end/onboarding routing and
+hands a validated session to desktop entry; it must not grow into a holder for
+every game widget. Entry/load failure must leave the previous screen/model usable.
+
+The shared Interface base now owns scoped registration/removal and message-box
+lifetime; MainMenuInterface and RemoteInterface supply view-specific layout.
+WorldMapInterface and the domain local panes use that hierarchy. Menu logo/return
+policy remains in the front-end. Move onboarding's accepted profile
+snapshot across a clear session boundary instead of extending MainMenu ownership
+through gameplay. Reuse title/text/password rendering, image states, TIFF/fonts,
+input, caption/movement animation, PhoneDialler and the existing AudioManager.
+Gateway/public-server pages can share a small engine-local remote-page presenter
+when it removes actual duplicated layout/routing, without recreating the full
+native computer-screen inheritance tree. Add a bounded engine-local scrollable
+text widget for mail/mission/draft panes and reuse it across those views.
+
+Do not recreate native View solely for its empty Update implementation. Do not
+split cohesive domains to satisfy class/function length metrics. Consolidation
+and refactoring belong in the group that benefits from them, with behavior
+checks for existing menu/onboarding users. No Common edits or Aislop rule/config
+changes are planned; other error/security/ownership findings still require review.
+Preserve native ordering when adding desktop updates: menu/boot timer behavior
+and gameplay world/interface updates occupy different points relative to button
+animations and music in the native timer/idle path.
+
+### Initial game implementation groups
+
+Each row is independently reviewable. Recover its exact callbacks, layout and
+state effects again before implementation. Build and test the affected state
+contracts; exercise newly wired paths with disposable Linux/macOS resource-backed
+sessions and distinguish engine runtime checks from original-executable parity.
+Keep debugC default-off and limited to lifecycle, transition and failure context;
+no per-frame clock/CPU, caption, message-body or credential logs.
+
+| Group | Domain and completion boundary | Suggested commit subject |
+| --- | --- | --- |
+| 1 | Complete. Move implemented views into interfaces/, extract Interface for scoped controls/text/lifetime and MainMenuInterface/RemoteInterface for domain layout, and retain front-end routing outside the base. Preserve existing menu/onboarding behavior; local/world-map subclasses arrive with their domains. | UPLINK: organize screens under shared interfaces |
+| 2 | Complete. Establish engine-owned GameSession state; seed and persist supported starting player/gateway, known hosts/links, account, welcome mail and test mission once. Version engine-owned desktop state, promote existing onboarding records safely and retain first-boot state; native save import remains unsupported. | UPLINK: persist initial desktop sessions |
+| 3 | Complete. Implement OS download and fourteen boot checks with native text, resize/timing, effects, cancellation and next-entry request. | UPLINK: boot the gateway operating system |
+| 4 | Complete. Compose the desktop's independent remote/local owners and implement gateway OS-started/setup and ordinary Log on complete pages, OK routes and tutorial-offer boundary. | UPLINK: enter the gateway desktop |
+| 5 | Complete. Add native top bar, current-host address, 30-day game clock, selected speeds, pause modal and CPU title/scale (no tasks yet); persist successful logoff and retain state on failure. | UPLINK: display and control gateway time |
+| 6 | Complete. Render the compact ordinary/DEFCON map, localhost and connected-route markers, stipple animation and native bounds; remove only owned controls. Expanded-map behavior is supplied by group 8. | UPLINK: display the gateway world map |
+| 7 | Complete. Implement gateway saved links, protected deletion, display cycling, conditional filter/scroll and session-backed ordering. Share host display state with the expanded map; group 9 supplies supported quick-connect. | UPLINK: manage gateway quick links |
+| 8 | Complete. Add expanded-map rendering, zoom/pan, clipped hover labels, route editing and route-snapshot Save/Load, Cancel/Close. | UPLINK: edit connections on the world map |
+| 9 | Complete. Wire quick-link/map connection requests through the existing dialler, connect/disconnect state and address/map updates. Present gateway/public-server pages and native disconnect notice; other final screens remain explicit boundaries. | UPLINK: connect initial desktop destinations |
+| 10 | Complete. Add bottom-left toolbar movement/selection and one replaceable local-pane host, preserving the remote page and persistent HUD/map. | UPLINK: route the desktop toolbar |
+| 11 | Complete. Present initial gateway hardware, memory and hardware-layout inspection from shared inventory/definitions, with close/selection behavior. Purchases, upgrades and file-tool execution remain outside scope. | UPLINK: inspect the initial gateway |
+| 12 | Complete. Present agent status and account/loan overviews from session values, including native finance-account dialling, bank account-management menu and View Account. Bank transactions and progression simulation remain outside scope. | UPLINK: show initial agent and account details |
+| 13 | Complete. Add installed-software categories/version menus, availability, hover timing, selection and menu sound. Keep task-execution boundaries explicit instead of fabricating program results. | UPLINK: browse installed gateway software |
+| 14 | Complete. Add mail notifications, scrollable reader, close/delete/reply and retained editable draft, using shared bounded text scrolling. Contact/file pickers retain mission-list and slot order. Sending and attachment transfers require later message/world handlers. | UPLINK: read and draft gateway mail |
+| 15 | Add mission notifications and initial test-contract detail, scrolling and reply-draft routing. Execution, completion evaluation and abandon effects remain later work. | UPLINK: inspect the initial test mission |
+| 16 | Complete supported logoff/save/login/reopen, error recovery, per-agent isolation and teardown; verify both first-entry and reload routes across supported components with Linux/macOS assets. | UPLINK: preserve the initial desktop across logins |
+
+After each implemented group, summarize its behavior, validation and remaining
+limits, suggest the group's human-reviewed commit message with
+Assisted-by: Codex:gpt-6, then pause with
+Proceed with group X of 16 (next group's summary)?
+Groups 1 and 2 provide interface ownership and persisted starting state.
+Groups 3 and 4 supply persisted OS boot completion and desktop gateway pages.
+Group 5 adds the top bar, clock/speed controls and logoff route. Group 6 adds
+the compact map and route rendering. Group 7 adds saved-link management and
+reusable scrollbar behavior. Group 8 adds expanded-map route editing and label
+layout. Group 9 adds supported destination dialling, disconnection and shared
+public-server pages within the desktop. Group 10 supplies toolbar selection and
+local-pane ownership/chrome. Group 11 supplies initial hardware, memory banks
+and the gateway layout using the retail definition catalogue. Group 12 supplies
+status and finance panes plus the current bank account overview. Group 13 supplies
+the installed-software launcher and task boundary. Group 14 supplies the mail
+reader, notifications and retained draft. Missions remain group 15. The count
+remains sixteen.
+Do not start another milestone after group 16 without a new agreed scope.
+
+### Initial game evidence anchors and open checks
+
+| Native anchor | Linux address | Examined contract |
+| --- | --- | --- |
+| Interface constructor / Create / Update | 0x08063250 / 0x080630a0 / 0x08062ef0 | Local, remote and task ownership; first-time suppression and update order |
+| LocalInterface constructor / Create / RunScreen / Update | 0x0807a0e0 / 0x08079f80 / 0x08079ad0 / 0x080798f0 | Persistent HUD, selected local pane and replacement |
+| HUDInterface Create / Update | 0x0806b010 / 0x0806a710 | Top/bottom controls, current host, notification registration, map/task services |
+| HUD PauseButtonClick / UnPauseClick / CloseGame | 0x0806bb50 / 0x0806bbe0 / 0x0806c7a0 | Pause modal/resume and save/logoff routing |
+| SvbCreateInterface | 0x0817b9f0 | CPU scale and task columns |
+| Date Update / Game Update / idle | 0x08121e00 / 0x0805ab80 / 0x08050d10 | World-clock step/event constraints, pause/save gate and animation/music/game order |
+| Script40 / Script41 / Script42 | 0x0805ff50 / 0x0805f470 / 0x0805fd80 | OS download, boot checks and local UI entry |
+| App LoadGame(char*) / GenerateLocalMachine | 0x0804de90 / 0x081557a0 | Reload route and generated gateway page definitions |
+| RemoteInterface RunScreen / RunNewLocation | 0x080ae120 / 0x080aed20 | Remote page replacement and host-entry reset |
+| LinksScreenInterface Create / LinkClick / ShowLinkClick / DeleteLinkClick | 0x0809f8e0 / 0x080a1300 / 0x080a05e0 / 0x080a0c10 | Session-backed links, dialler handoff, map flags and protected deletion |
+| WorldMap small/large Create / Draw | 0x08085060 / 0x08083520 / 0x08085ae0 / 0x08086400 | Map bounds, images, modes and route/location rendering |
+| WorldMap LocationClick / SaveCurrentConnection / LoadConnection / ConnectClick | 0x08087060 / 0x08082500 / 0x08082390 / 0x08086ed0 | Disconnected route edits, separate route snapshot and dialler request |
+| GeneratePlayer / GiveStartingHardware / GiveStartingSoftware | 0x08155e70 / 0x08114c00 / 0x08113b20 | Starting player, links and gateway inventory |
+| Script33 / Agent GiveMessage / GiveMission / GiveLink | 0x08060ea0 / 0x081019e0 / 0x08101cf0 / 0x08100cf0 | Starting account/content, delivery-time link/code effects and ordering |
+| Script33 call / Person CreateNewAccount / BankAccount SetBalance | 0x08061244 / 0x08164460 / 0x08107980 | Disassembly confirms initial balance and loan 3000 each |
+| HW Create / Gateway visualizer Create / Memory Create | 0x0806cea0 / 0x080695a0 / 0x0807ac30 | Gateway inspection and separate visualizer ownership |
+| Status Create / Finance Create / SW ToggleSoftwareMenu | 0x0807ed80 / 0x08068430 / 0x08080760 | Initial local-pane/launcher entry points; full behavior recovered in its group |
+| Email Create / Mission Create / SendMail Create | 0x08065af0 / 0x0807bbf0 / 0x0807da30 | Independent local detail/draft panes |
+| create_stextbox / draw_stextbox / Message Send | 0x08054d30 / 0x08054920 / 0x08163620 | Reusable scrolling and separate world mail-dispatch dependency |
+
+Evidence artifacts, metadata, native symbol inventory and a separate architecture
+review diff are under /tmp/uplink-initial-game-plan. No original save files were
+read or changed. The planning pass changed no executable code. Subsequent group-1 validation
+is recorded below; no actual desktop gameplay is claimed at that checkpoint. Asset presence
+was checked for both map variants and the link/close/addlink resources in Linux
+and macOS archives; this is not evidence that every planned desktop resource or
+callback has been rendered/exercised. The group-2 session contract below covers
+the six initial hosts and engine-owned persistence; full world population is
+not implemented. Exact map
+projection/rounding, account/slot/draft layout and downstream task/server handlers
+must be traced before their individual groups; this plan is not a claim that
+those systems are fully reconstructed.
+
+## Diagnostics
+
+Channels are registered by detection and defined in
+[debug.h](../scummvm-uplink/engines/uplink/debug.h):
+
+| Channel | Level 1 | Level 2 | Level 3 |
+| --- | --- | --- | --- |
+| `general` | Startup dataset, ready screen format, exit reason including menu Exit | First main request and enabled-state changes | None |
+| `resources` | Archive count/root, unavailable effect count | Mounted archive names, effect cache counts, decoded music path/bytes/rate | Individual requested paths and open result |
+| `graphics` | TIFF decode failure offset | Image size and cursor installation | None |
+| `fonts` | Existing Common::Error messages report failures | Loaded font ID, point size, height | None |
+| `ui` | Theme parse/read failure context, retirement copy/removal stage, invalid flat name, profile cleanup result, session slot recovery/write cleanup | Theme summary, image assignment, menu screen creation/clear, first-time/gateway phase transitions, boot entry/check-start boundaries, desktop gateway page IDs, public-server page creation ID, pressed state, nonempty button clear, profile listing count, message-box open/close, retirement result flags, menu request action ID, profile stage/index/map summaries, session generation/boot/counts and save byte count | Registration/removal, hover selection changes, left down/up dispatch |
+
+Existing Common::Error and warning paths remain authoritative. The channels do
+not add duplicate failure dumps. Routine frames, draws, mouse-motion events,
+glyphs, pixels, and strips emit no trace. Hover logs require a changed selection;
+level 3 records internal button IDs, not captions or entered text.
+Editable registration logs each internal button ID at level 3. Input characters,
+caption changes from typing or animations, and blink updates emit no trace.
+Effects add one loaded/unavailable count summary. Playback and channel
+exhaustion emit no additional effect or digit logs; existing input dispatch
+and pressed-state logs identify the triggering path. Explicit music loads add
+one resource summary. Tracker reads, samples, ticks, loops and rewinds add no
+engine trace. Open/decode failures return Common::Error alongside any existing
+shared decoder warning. Playlist update/finish polling emits no trace; re-requesting
+main and repeated enabled-state synchronization do not add logs.
+Profile creation and successful explicit reads emit one UI level-2 summary with
+stage, location index and map flag. A failed write emits one level-1 cleanup
+result. Preflight failures use the returned Common::Error; there are no filename,
+name, password, serialized-buffer or per-frame profile logs.
+Gateway connection logs only phase dispatches at UI level 2. Completion uses its
+existing profile summary and menu request ID. Retry does not create a frame-time
+poll, and no dial digit, sample, animation pixel or entered text is logged.
+
+List available channels:
+
+```sh
+./build-uplink/scummvm --list-debugflags=uplink
+```
+
+For a targeted resource investigation, replace `TARGET` with a configured
+launcher target:
+
+```sh
+./build-uplink/scummvm --debuglevel=2 --debugflags=resources --debug-channels-only TARGET
+```
+
+Use level 1 with `general` for startup/exit, or level 3 with only the relevant
+channel when investigating a lookup or dispatch. Keep normal diagnostics off.
+
+## Verification boundaries
+
+The static-engine unit suite is discovered from
+[test/engines/uplink](../scummvm-uplink/test/engines/uplink) by [test/module.mk](../scummvm-uplink/test/module.mk).
+It covers TIFF rejection/strips, image conversion/clipping, wrapping, theme
+reloads, themed/image/text button rendering, and dispatcher/image lifetime behavior.
+Text-control tests cover background preservation, the fields' untouched final
+column, both state-border paths, borrowed-surface clipping, RGB565 packing and
+the degenerate 1x1 border.
+Menu lifetime tests cover owned-button/image release, preservation of unrelated
+controls and selection, and replacement during mouse-down callback dispatch.
+They verify old-screen destruction and control removal before replacement
+registration, including reuse of the same button name.
+The existing local build uses a Python compatibility wrapper for the CxxTest
+generator:
+
+```sh
+make -C build-uplink -j12 scummvm
+cd build-uplink
+PATH="$PWD/test-python:$PATH" make -j12 test
+```
+
+Offscreen reference checks established font geometry, text wrapping, button
+rendering, and cursor masks against the corresponding native algorithms and
+retail assets. OpenGL comparisons used the local AMD Radeon Pro 5300M renderer;
+they do not establish Linux GPU behavior or universal driver parity. ScummVM SDL
+startup checks reached the first engine frame and quit through Engine::quitGame.
+Text-style reference comparisons cover 6192 cases with each of the Windows/Linux
+and macOS retail fonts, including title overflow, wrapped baselines, masking,
+normal/highlighted/pressed borders, cursor flags, exact wrap-budget boundaries,
+narrow/degenerate bounds and borrowed targets.
+The reference reconstructs the native GL drawing and FTGL bitmap placement,
+reusing the separately verified wrapping component. Maximum RGB channel delta
+is 1 on the same local AMD renderer. A 500100-byte Name caption also preserves
+the first visible row without coordinate wraparound. These are offscreen
+component checks; they do not exercise editing or screen transitions.
+The headless SDL driver can fail in backend startup before engine creation.
+Filesystem detection can also stall before engine creation; a temporary copy
+of the same identified archives permits a separate engine check. Inspect the
+stack rather than treating these pre-engine failures as engine regressions.
+
+The image-button wiring check forwards move/down/up through EventManager,
+checks the logo's 425x60 bounds and null callbacks, and compares the captured
+1024x768 frame against the prior direct-logo path. The menu-lifetime wiring
+check repeats EventManager input forwarding, verifies the same logo bounds/null
+callbacks, compares the complete captured frame with the prior image-button
+frame, and observes logo removal on engine shutdown. The current static test
+suite passes 547 tests. Menu tests cover the float-scale truncation boundary,
+failed image-load handle preservation, and failed login preload without controls.
+Base-layout runtime checks with Linux and macOS resource copies verify 17 base
+controls, registration order, bounds, callback availability, icon hover/press/release, and
+the overlapping label hit region. The Linux normal, highlighted and pressed
+1024x768 frames match an assembled native-layout reference pixel for pixel. That
+reference uses independent layout constants with the previously verified shared
+font/image drawing components; it is not a native executable replay. Shutdown
+removes all 17 base controls. Editable-button tests also cover hover/press routing,
+Tab order, byte/control input, repeat events without width truncation, removal,
+Return interception and callback destruction, and deadline timing. Linux and
+macOS resource runs verify live editing, 2048-byte Name overflow, Code masking,
+Return without newline insertion, and visible/hidden Name cursor captures. The
+cursor changes pixels only within the Name field; Code does not advance the
+shared deadline. Runtime checks force deadline values for deterministic frame
+captures; the scalar deadline sequence is tested separately. These checks do
+not establish retirement/destination actions, audio, simulation, saves, or
+gameplay parity.
+Caption and tooltip tests cover the 50/51 ms boundary, explicit/minimum durations,
+empty targets, disabled completion, replacement, typing during animation,
+callback-owned object destruction, clear/removal, slot reuse and clock wrap.
+The live SDL checks with both resource sets exercise empty/partial/settled help,
+hover/repeated-hover caching, tooltip replacement, passive controls, Tab without
+tooltip changes, outside clearing and screen cleanup with a retained tooltip.
+Captured frames use the running engine; debugger calls force the final completion
+time for settled captures. Intermediate prefixes use the live OSystem clock.
+The settled Linux frame matches the previous settled login capture byte for
+byte. These checks establish engine wiring, not a replay of native timing.
+A scalar comparison covers 108540 integer timestamp cases against x87
+long-double prefix arithmetic, including float-clock rounding boundaries.
+Profile unit tests cover backend order, first-marker filtering, duplicate/empty
+names, namespace isolation, uppercase extension handling, relisting and backend
+error preservation, with no stream opens or writes. A retail-resource component
+check exercises 1024x768 and 896x672 row geometry with both resource sets,
+including duplicate/empty captions, selection routing, replacement and teardown.
+Live SDL runs use synthetic filename-only fixtures in a temporary save folder.
+They verify three roster rows, hover/pressed rendering, release-position
+selection, field targets/durations, reselection, Tab and screen cleanup with
+Linux and macOS resources. Hovered/pressed row captures have identical pixels,
+matching the shared TextBorder state path. All seven fixture filenames and
+contents remain unchanged. Completion times are forced through debugger calls
+for settled captures; intermediate frames use the live clock. The fixtures are
+not valid saves, so these checks establish filename/UI behavior only, with no
+profile decoding or gameplay claim.
+Message-box unit tests cover both layouts, integer center anchors, ignored
+replacement, caption lifetime beyond caller-owned heap strings, passive mouse
+blocking, default/custom callbacks, callback destruction/reopening, keyboard
+routing and screen teardown. A native OpenGL reconstruction of the panel quad
+and border matches six engine rectangle cases within one RGB channel level on
+the local AMD renderer, including clipped/degenerate rectangles. This checks
+panel rasterization only and reuses the existing shared font/button paths.
+Live SDL checks with Linux and macOS resources explicitly invoke the screen's
+MessageBox API through the debugger. Retirement checks exercise the live login
+action bindings separately.
+They cover both layouts, long animated/clipped text, duplicate-show rejection,
+passive mouse blocking, keyboard/Tab/Return/Escape routing, response palettes,
+Close/No/title dismissal and screen cleanup. Outside-panel pixels match the
+underlying frame, excluding the independently blinking Name cursor. Debugger
+calls force completion for settled captures; intermediate prefixes use the live
+clock. Four open/close pairs in each run produce no title/message content logs.
+The synthetic profile fixtures remain unchanged. These checks exercise engine
+wiring and component rendering, not native executable replay or retirement.
+Retirement unit tests use the shared in-memory save-manager
+[fixture](../scummvm-uplink/test/engines/uplink/profile_files.h) to verify raw
+140000-byte copying, overwrite order, zero-byte .usr files, missing companions,
+and source-open/read/short-read, destination-open/write/finalize failures. They
+check that required-copy failures preserve both active files, optional-copy
+failures do not gate mandatory work, removal failures preserve the retired copy,
+and invalid flat names never reach the backend. UI-dependent tests retain the
+profile service for the login screen lifetime.
+Live Linux/macOS resource runs use separate temporary profile fixtures, including
+valid gzip bytes, all-byte payloads, empty .usr data, and a directory at a
+required destination to force a real open failure. They check icon/label prompts,
+case-sensitive membership, No/empty-Yes cancellation, current-name reread,
+byte-identical retired copies, active-file removal, missing optional data,
+copy-failure preservation, row refresh and ownership counts, and teardown with
+an open confirmation. These checks use synthetic file data and do not exercise native profile
+decoding or simulation. The removal-failure unit fixture does not reproduce the
+default backend's unlink/cache behavior described above.
+Menu request tests cover payload lifetime across field mutation, screen removal,
+consumption and MainMenu destruction, replacement of pending actions, empty load
+names and removal of non-load payloads. Live runs with Linux/macOS resources
+exercise Proceed, Return and keypad Enter, Code-independent requests, empty
+names and a 512-byte name, snapshots surviving subsequent edits, both New User
+and Options image/text callbacks, and their different tooltip rules. They retain
+the login view with a pending destination request and consume requests explicitly
+through debugger calls. Exit is exercised through the Linux icon and macOS label;
+a later queued Options release is not dispatched. Both exit through the real
+Engine::quitGame path with status 0. Profile fixture hashes remain unchanged.
+These establish input/request wiring and shutdown, not loading, onboarding or
+Options contents. Native script timers remain outside this milestone; playlist
+re-requests are covered by the assembled menu checks below.
+Click-audio tests use the real shared WAV decoder and MixerImpl under the null
+OSystem. They cover source/cache lifetime, quarter-volume one-shot output,
+independent overlapping positions, SFX volume/mute, 15-voice exhaustion, teardown
+without stopping unrelated audio, failed/successful cache replacement, an unready
+mixer, repeated down events and silent hover/up/Return/null/replacement callbacks.
+The click tests pass with the configured build. Live SDL software runs with both
+Linux and macOS resources forward input through EventManager and verify the
+sidebar icon/label, fields, authorization panel, Proceed and roster mouse-down
+paths, passive controls and modal blocking/title paths. Both runs check repeated
+press overlap, 15-channel exhaustion and Exit with active audio, exiting with
+status 0. At 22050-Hz stereo mixer output, all 834 mono source samples duplicated
+to both output channels match the retail WAV exactly after click gain and the
+configured SFX volume. These runs use SFX volume 192/256 and channel volume 64/255,
+which the shared mixer reduces to effective gain 48/256. Output after the one-shot
+is silent. SDL uses dummy audio, paused during deterministic mixer capture; these
+checks establish decoded PCM, mixing, input routing and teardown, not audible
+playback or a comparison with a running native executable. Those click-focused
+checks do not exercise menu music policy.
+UN05 boundary tests cover rejected/truncated signatures, owned versus borrowed
+input on rejection, and seek/read failures. Sound-service tests check unready
+mixer and missing-resource errors. The stream tests pass with the configured build.
+The existing configure invocation detects MikMod and enables Uplink plus the
+universaltracker component. A separate configure run with MikMod and OpenMPT
+disabled excludes Uplink with the unmet MikMod dependency diagnostic.
+Live SDL software checks use the current libmikmod 3.3.14 and Linux/macOS resource
+sets. Each retail module is decoded through its natural end and rewound. For each
+track, the first 49152 stereo frames at 22050 Hz match a standalone direct-MikMod
+reference exactly, both from the decoder and through the mixer at full gain.
+The reference follows the same load/end/rewind/replacement sequence: MikMod's
+noise-reduction history survives module replacement and can affect the first
+stereo frame. Fresh-process prefixes are not interchangeable with that sequence.
+The checks also drive symphonic through a natural mixer repeat, exercise music
+mute/zero volume/unmute, stop/replace and missing-file behavior, recover after a
+truncated UN05 decode failure, preserve an active click when stopping music, and
+exit with music active. The macOS-resource run starts with IT already registered,
+matching a prior shared-player session, and additionally verifies that a borrowed
+resource stream survives decoder destruction and can be read and released by
+its caller. Caller deletion uses a compiled external probe because LLDB's direct
+virtual delete expression faults on this stream; the compiled caller passes.
+The reference and probes remain outside tracked source in /tmp/uplink-un05.
+These are decoder/resource/mixer/lifetime checks, not audible playback or native
+SDL_mixer parity. SDL uses dummy audio paused for deterministic mixing. The
+reference uses the same installed MikMod library; it does not independently
+validate MikMod's tracker effects or compare with the retail Linux library.
+Those stream-focused checks do not exercise main-playlist startup or menu policy;
+the assembled menu checks below cover that integration.
+Menu playlist tests cover no request, disabled and unready-mixer states, the
+six-entry native order and wrap, repeated main requests, disable/reset/re-enable,
+and which login handoff actions request music. Missing resources drive the
+finished-track selection branch without requiring copyrighted assets in tests.
+The existing build and all 563 tests pass. Format checks pass.
+Assembled SDL software runs with Linux and macOS resources check startup playback
+of bluevalley at channel volume 170. At full mixer gain, output after the first
+stereo frame matches the direct-MikMod reference scaled by 170/256; the excluded
+frame is affected by retained filter history as noted above. The Linux run drives
+bluevalley through a natural repeat without changing its playlist index or mixer
+handle. Explicit low-level stops drive the ordered advance through all six songs
+and wrap. Proceed/Return, keypad Enter and both New User controls preserve the
+active channel, including when a later song is selected. Options also preserves
+playback without making a music request.
+Both full runs select a roster row, settle its animations, type 512-byte Name and
+Code captions, and assert that all changed pixels stay inside the corresponding
+field. Different 512-byte Code values produce identical masked frames. Captures
+include normal, highlighted and pressed sidebar states, the login view and the
+retirement confirmation. The retirement check cancels one prompt, opens another
+for alex, edits Name to zoe using Tab while the modal box blocks mouse input, and
+confirms that zoe's raw profile is retired and the refreshed roster retains alex.
+The remaining profile bytes and long Code caption stay unchanged. Synthetic
+profiles live only under /tmp/uplink-menu-playlist, not the original game folders.
+Live configuration changes call the engine's real syncSoundSettings: music and
+SFX slider levels remain separate, global mute preserves the active channel,
+music-only disable stops and resets it while leaving click sound enabled; re-enable
+starts bluevalley. Separate startup runs cover music_mute=true and mute=true.
+Exit routing checks queue another Options release after Exit; all four assembled
+runs exit with status zero. After audio consolidation, focused Linux/macOS runs
+stop at AudioManager's destructor and its compiled stopClicks entry, confirming
+that music stops before the final click and that both streams are owned by the
+same manager. Those runs also verify playlist requests, ordered advance,
+settings synchronization, music-only disable/re-enable and nonzero mixed PCM.
+The tests pause SDL dummy audio for deterministic mixing. They establish input,
+render clipping, profile-operation, resource, settings and stream-lifetime wiring;
+they do not establish audible playback or full equivalence to a running native
+executable. Visual inspection covered the captured Linux login frame; earlier
+component oracles remain the rendering comparison evidence. Onboarding, Options
+contents, original-profile import, saved-game decoding and gameplay remain outside
+the completed 12-slice milestone. Multi-playlist transitions and their fades are
+also outside this single-playlist menu contract. Runtime logs, captures and the
+separate architecture diff are under /tmp/uplink-menu-playlist.
+The audio consolidation preserves the same 563 tests in focused stream, click
+and playlist suites, now all using audio.h. The engine archive contains audio.o
+and none of the removed music.o, menu_music.o or sounds.o objects. A single
+AudioManager replaces the previous sound and playlist objects; shared decoder,
+mixer and native behavior contracts remain the same. Consolidation check logs
+and its separate architecture review diff are in /tmp/uplink-audio-consolidation.
+Aislop reports no new findings: six existing SidebarEntry initialization warnings
+are false positives for fully populated aggregate rows, and three existing
+nonfixable test complexity warnings remain in untouched helpers.
+
+New User group 1 builds through the existing build-uplink configuration and all
+569 tests pass. Its six additional tests cover the passive blank view and fixed
+geometry, strict entry deadline, 1500-ms reveal without replay, a late update,
+removal before dispatch, replacement during a reveal, and clock wrap. They
+exercise MainMenu's active-screen update path through ButtonManager's existing
+caption service. Aislop has no new engine or test findings; the same six aggregate
+and three test-helper warnings remain.
+
+Resource-backed Linux/macOS runs under LLDB activate the actual New User icon
+or caption, queue Return after the transition, and verify request consumption,
+removal of login controls/selections/animations, preservation of the tooltip and
+music handle, status bounds, completed caption and screen removal. These runs
+use controlled update timestamps for the reveal and SDL dummy audio; captures
+of the initial blank view and final status text were inspected. Linux exits via
+Quit; macOS returns to the ScummVM launcher, which receives a subsequent Quit
+event to end the test process. Neither run opens or changes original profiles.
+A separate Linux run quits with the live status screen's entry delay pending;
+stopping through its base destructor verifies that the status control is removed
+and no caption animation remains before the process exits with status zero.
+SDL dummy video requires SDL_RENDER_DRIVER=software in this environment; the
+default renderer could not initialize, and the Cocoa renderer waited for a
+display swap during shared graphics initialization. Those attempts did not reach
+the new screen. Successful run logs and captures are under
+/tmp/uplink-new-user-1/linux and /tmp/uplink-new-user-1/mac; the ignored document's
+review diff is /tmp/uplink-new-user-1/architecture.diff. These checks establish
+the entry/status phase only, not the connection artwork, later registration,
+audible playback or equivalence to native onboarding execution.
+
+New User group 2 builds and all 582 tests pass. Thirteen additional tests cover
+negative-displacement truncation and preserved sizes, long clock values,
+caption/movement slot order, overlapping movement, disable/zero duration/wrap,
+removal and callback-driven replacement, native connection-line pixel coverage,
+clipping/degeneracy, timed scene geometry, synchronized movement, delayed stages
+and unavailable assets. The existing caption callback/slot regressions still
+pass after renaming the caption-only record to ButtonAnimation. The engine
+archive contains animation_manager.o and button_animation.o, with neither of the
+former caption objects. Aislop has no new findings; the same six aggregate false
+positives and three untouched test-helper complexity warnings remain.
+
+Linux/macOS resource runs activate the real New User icon/caption and check the
+blank view, local reveal, server arrival, movement midpoint and final positions.
+They verify resource loading, preserved menu music, absence of a premature
+dialler/central link, and cancellation when removing the screen during a new
+movement. Controlled timestamps establish the three server components' exact
+250-ms midpoint and 500-ms destination. A separate Linux run uses normal frame
+updates and the real OSystem clock, confirms the rendered key/link through the
+reveals and the final server position, then quits with the live screen installed.
+The macOS run also exercises return-to-launcher, followed by a queued launcher
+Quit. All successful runs exit with status zero and use isolated save folders.
+Captured raw pixels confirm complete scene images and matching key/link regions;
+representative local and final PNGs were inspected. A local CGL/OpenGL reference
+establishes horizontal, vertical and square-diagonal coverage, not full native
+game execution. Logs, raw/PNG frames and the separate architecture review diff
+are under /tmp/uplink-new-user-2. Dialling, connection-specific audio, server
+pages, profile creation and native onboarding runtime comparison remain outside
+this group.
+
+New User group 3 builds and all 595 tests pass. Thirteen added tests cover
+native keypad geometry/input handlers, nine prefix/highlight updates and the
+110-ms boundary, immediate first digits, late frames, skipped zeroes/punctuation,
+trailing-invalid and empty numbers, redial, removal/destruction, missing images,
+acknowledgement timing and a single server-page request. Audio regressions now
+exercise the generic named API as well as mixed click/effect voice exhaustion,
+cache growth during playback, and replacement of one effect while another plays.
+Existing quarter-gain, independent cursor, mute, unavailable-device and teardown
+checks still pass. Aislop reports the same six aggregate false positives and
+three untouched test-helper complexity warnings, with no new findings.
+
+Linux/macOS resource-backed runs load all thirteen effects and eighteen keypad
+images, exercise the complete dialler sequence, and compare every caption and
+highlight with the native prefixes. Each voice's buffer pointer is matched to its
+cache key and retail-file hash, verifying one newmail, nine digit requests, one
+ringout and one pickup alongside the initiating mouse click. This avoids treating
+the duplicated digit WAVs as unique assets. With music muted for the measurement,
+shared-mixer output contains nonzero effects PCM. The music handle otherwise stays
+unchanged through acknowledgement and the single kPublicServer request. Removing
+the screen clears its controls; Linux Quit and macOS return-to-launcher followed
+by launcher Quit both end with status zero. A separate Linux run uses the normal
+OSystem clock, reaches the first digit, then quits during dialling; stepping
+through PhoneDialler's destructor verifies that its controls and selected key are
+removed before parent-screen teardown completes. These runs use dummy audio and
+isolated save folders. They verify playback requests, decoding/mixing and lifetime,
+not audible output or native full-game execution. Captured dialler/acknowledgement
+frames, runtime logs and the architecture review diff are in
+/tmp/uplink-new-user-3. The public-server page remains the next milestone slice;
+world generation, profile creation and import are not implemented here.
+
+New User group 4 builds and all 602 tests pass. Seven added tests cover the
+fixed About geometry and caption reveal, Return during reveal, the menu's
+500/1000-ms arrivals, icon and text destinations, static membership content,
+Return versus mouse-up handling, the absent Escape route, release-position
+Cancel, removal during movement, image lifetime and unavailable-asset errors.
+Formatting and git diff --check pass. Aislop retains the six existing login
+aggregate false positives and three untouched test-helper complexity warnings;
+this group adds no findings.
+
+Resource-backed Linux and macOS runs exercise New User through dialling and the
+engine's kPublicServer consumer into About us. They compare the full About text
+with the recovered native string, capture partial/complete reveal, verify menu
+movement timings and coordinates, capture normal/highlighted/pressed icons, and
+exercise both icon/text navigation plus OK, Cancel, Continue and Return. Escape
+leaves membership unchanged. Continue and Return both leave kRegisterAgent with
+membership visible; the existing main music handle remains unchanged. Three
+new text modes match direct native-contract font/colour/baseline draws pixel for
+pixel in RGB565 under all four highlighted/pressed combinations, including a
+narrow title rectangle to check clipping and unclipped menu text. This is a
+software rendering reference using the recovered calls, not original OpenGL or
+native-game execution. Page teardown removes its controls, and Linux Quit and
+macOS return-to-launcher followed by launcher Quit both exit with status zero.
+Captures, native function output, isolated configurations/save folders and logs
+are in /tmp/uplink-new-user-4; no original profiles are read or changed. Audible
+output, full world generation, the registration form and profile persistence
+remain outside this group's verification.
+
+New User group 5 builds and all 608 tests pass. Six added tests cover the
+form's fixed layout, styles and initial values, three-field traversal and byte
+editing, 512-byte input without drawing/submission limits, Return without a
+newline, Done callback lifetime during screen removal, white password borders
+independent of DefaultText, full-background clearing and clipped RGB565 edges.
+Formatting and git diff --check pass. Aislop has no new findings, retaining the
+six existing login aggregate false positives and three untouched test-helper
+complexity warnings. UplinkEngine::handleMenuRequest groups the three screen
+transitions while preserving input/timer replacement and load-failure order.
+
+Linux/macOS resource-backed runs reach the form from Membership through Return
+and Continue respectively. They verify the initial controls, exact native
+explanatory text, three-field Tab traversal, hover versus pressed-field editing,
+Backspace/Escape, tooltip text, 256-byte names/passwords, and Return/Done leaving
+the form intact without submitting. Initial, focused, overflow and edited
+captures are retained. Static title, label, explanation and Done pixels remain
+identical through those captures in both resource sets. For 256-byte, five-byte
+and embedded-NUL password captions, all four highlighted/pressed combinations
+match direct recovered-contract font-5/white/baseline/clipping/border draws pixel
+for pixel in RGB565. The references use the engine's existing font service;
+they do not establish original OpenGL or native executable runtime parity.
+Music retains its original handle. Clearing the form removes its editable
+controls and selection state; Linux Quit and macOS return-to-launcher followed
+by launcher Quit both exit with status zero. Logs contain control IDs, not the
+entered fixture credentials. Configurations/save folders are isolated under
+/tmp/uplink-new-user-5 alongside captures, native output and the architecture
+review diff. No original profiles are changed. Native submission validation,
+profile writing, audible output and later onboarding remain unverified here.
+
+New User group 6 builds and all 618 tests pass. Ten added tests exercise error
+precedence and exact messages, all prohibited name bytes, case-sensitive reserved
+names, native acceptance of empty/other-punctuation names, byte 63/32 cutoffs,
+NUL/high-byte handling, preservation of field/selection state and visible-box
+contents, result ownership across field changes/request consumption/form removal,
+repeat submission including literal NEWAGENT, and reset on a new flow. The prior
+long-input test now also verifies bounded accepted values without modifying the
+512-byte editor contents. Formatting and git diff --check pass. Aislop retains
+the same six existing login aggregate false positives and three untouched test
+helper complexity warnings, with no new findings.
+
+Linux/macOS resource-backed runs reach the form through the implemented pages,
+compare all six error texts with live Script33 decompilation, and exercise their
+precedence. They verify message-box mouse cover, Return reaching validation while
+a box remains visible, preservation of the first box, closing it and correcting
+passwords through ordinary mouse/keyboard input, then accepting Done once.
+The accepted result and music handle remain unchanged through repeated Return,
+field edits and form removal/recreation. The gateway request appears once;
+consuming it does not discard registration. A fresh New User request in the Linux
+run clears the result and error box. Linux Quit during that new connection and
+macOS return-to-launcher with an already-registered error open both exit with
+status zero. Captures include username/character/mismatch errors, acceptance and
+the repeat-submission error. Isolated configurations, empty save folders, native
+function/disassembly output and runtime logs are in /tmp/uplink-new-user-6.
+Logs contain no submitted credentials. These runs establish engine flow and
+lifetime with both resource sets; original executable parity, gameplay account/
+record/mail/mission generation, profile writes, gateway selection and audible
+output remain outside this group's verification.
+
+New User group 7 builds and all 632 tests pass. Fourteen added tests cover map
+variants and recovered coordinates, help timing, all eight choices and once-only
+handoff, hover/release-position routing and inclusive edges, removal/lifetime,
+registration/selection reset, unavailable assets, state-independent white markers,
+owned image scaling and invalid sizes, TIFF RGBA/predictor byte order and row
+reset, LZW dictionary references, Clear/EOI, early width changes through 12 bits,
+full dictionaries and malformed/truncated input. Formatting and git diff --check
+pass. Aislop retains six existing aggregate-initialization false positives in
+login.cpp and three existing test-helper complexity warnings, with no new
+findings. No shared-code or library dependency changes were made.
+
+Four resource-backed runs exercise Linux/macOS assets with DEFCON and original
+maps, through registration and the engine's map consumer. They verify the chosen
+asset and scaled size, map/marker/help geometry, completed help, all eight
+tooltips, Return without selection, unchanged map pixels during hover/press,
+release over Sydney after pressing London, inclusive edges, retained index/map
+state and exactly one forward request. Marker/label draws match direct recovered
+font/white/baseline calls in all four visual states in RGB565. The main music
+handle is unchanged, and teardown removes map controls, animations and selection
+without discarding the owned choice. Linux New User resets both results; Quit
+and macOS return-to-launcher followed by launcher Quit exit with status zero.
+An independent libtiff 4.7.2 RGBA oracle matches every decoded default-map pixel
+byte before scaling and menu-alpha preparation, 512x512x4 bytes. LibTIFF was used
+only for this temporary comparison, not linked into the engine.
+
+The runs use dummy audio and isolated configurations/save folders under
+/tmp/uplink-new-user-7. No profile writes or original-profile changes occur.
+Captures, logs, native output, the coordinate oracle, decoded-pixel comparison
+and separate architecture review diff are retained there. These checks establish
+engine input, resource decoding and lifetime; they do not establish original
+executable onboarding parity, exact textured-quad sampling, audible output,
+profile persistence or the later explanation/connection stages.
+
+New User group 8 builds and all 642 tests pass. Ten added tests cover all sixteen
+index/map combinations, bounded high-byte credentials, reopening and target
+isolation, case/backup/companion/cloud-lock collisions, listing failure,
+invalid values before writes, short writes/finalize errors, cleanup failure,
+every truncation length, identifier/checksum/version/stage/index/map/terminator
+checks, filename/body mismatch, unchanged failed-load output, and retirement.
+Form tests establish native-error precedence before storage errors, retained
+fields and correction. Map tests establish no choice/request on failure, retry,
+one successful write/handoff and a collision appearing after form submission.
+Formatting and git diff --check pass. Aislop retains six existing login aggregate
+initialization false positives and three existing test-helper complexity warnings,
+with no new findings. Engine changes remain within engines/uplink and its tests.
+
+Linux/DEFCON and macOS/original resource-backed runs reach the form and reject
+an existing opaque case-colliding profile without changing it. After correction,
+a directory occupying the new profile path causes a real save-opening failure;
+the map shows its error box without selecting a location or requesting the next
+page. Removing that obstruction and retrying succeeds. Python independently
+decompresses the resulting file and checks the identifier, version, all fields,
+exact length and CRC32. The engine's explicit reader also accepts it and rejects
+the opaque fixture. Further map clicks and screen removal do not rewrite the
+saved bytes. Music retains its
+handle. Linux Quit and macOS return-to-launcher/launcher Quit exit with status zero.
+
+Fresh processes reopen each resource set with the saved record, read its
+registration/gateway/stage through Profiles, and find it alongside the opaque
+fixture in the login roster. Selecting its row fills Name and literal PASSWORD
+through existing caption animations. Retirement confirmation copies its complete
+compressed bytes into the retired namespace, removes the active file and
+refreshes the roster, leaving the opaque fixture unchanged. Both fresh-process
+runs exit with status zero. These checks exercise existing roster/retirement
+behavior; they do not add a Continue or gameplay consumer.
+
+The runtime checks use dummy audio and isolated save/config folders under
+/tmp/uplink-new-user-8. Native decompilation, unit/build output, captures, runtime
+logs and a separate architecture review diff are retained there. No original
+user profiles are read or changed. This verifies engine-owned onboarding
+persistence, not native save compatibility, world generation, Continue/resume,
+later gateway connection, audible output or original-executable runtime parity.
+
+New User group 9 builds and all 657 tests pass. Fifteen added tests cover
+explanation layout and Return routing, blank initial status from native caller
+order, strict disconnect/departure/arrival/dialler/acknowledgement deadlines,
+midpoint/destination geometry, digit filtering, single handoff, delayed updates,
+removal during movement/dialling, missing platform assets and save-error retry
+without repeating the connection. The departure test also verifies position
+rechecks and no timer reschedule at the exact x=640 branch. Persistence tests
+cover completion round trips,
+unchanged selected-stage bytes, idempotence, both-file retirement, open/write/
+finalize failures and retry, mismatched values, opaque or malformed companions,
+and failed cleanup without overwriting the base or partial companion.
+
+Formatting and git diff --check pass. Aislop retains six existing login aggregate
+initialization false positives and three existing test-helper complexity warnings.
+Its additional hardcoded-secret finding is a false positive at the synthetic
+changed-password literal in the profile mismatch test. That fixture contains no
+real credential; no rule or configuration is disabled. Engine changes remain in
+engines/uplink and test/engines/uplink; no Common changes were made.
+
+Linux/DEFCON and macOS/original runs reach the explanation through the real menu
+request consumer, compare its complete text against the recovered generator
+string, and verify title/body/button/server geometry. Mouse Done and Return
+both start the connection. Controlled updates exercise exact timer boundaries,
+movement midpoints/destinations, all four dialler prefixes, 700-ms acknowledgement
+and the strictly-greater-than-3500-ms completion boundary. The fourteen cached
+sample keys map to voice buffers with one reverse-mail, one newmail and digit
+1/2/7/1 requests, with no gateway ringout/pickup. Muting music for a shared-mixer
+measurement produces nonzero effects PCM. The original music handle otherwise
+remains unchanged. Captures include explanation, disconnect, departure/arrival
+midpoints, dialling, acknowledgement, storage error and the cleared handoff view.
+
+A directory at the completion path produces a real open failure in each run.
+No handoff or automatic retry occurs, the selected-stage file stays byte-identical,
+and dismissal plus mouse Retry or Return succeeds after removing the obstruction.
+Python independently decompresses the companion and verifies stage, identity,
+index/map, length and CRC32; the engine reader reports stage 2. Later updates do
+not rewrite either record or emit another handoff. Linux Quit and macOS
+return-to-launcher/launcher Quit exit with status zero. Fresh-process runs read
+stage 2 and retire both complete compressed files byte for byte through existing
+login controls, leaving the opaque fixture unchanged. A separate Linux run uses
+normal frame updates and OSystem time for the entire gateway sequence, reaches
+acknowledgement, persists completion, emits one handoff and exits with status zero.
+
+Configurations, saves, native code/disassembly, captures, PCM, unit/build output
+and a separate architecture review diff are under /tmp/uplink-new-user-9. Runtime
+checks use dummy audio and isolated profiles. No original user profiles are
+read or changed. These checks establish engine flow, resource decoding, audio
+requests/mixing and persistence, not audible output or original-executable
+onboarding/rendering parity. Continue/resume, first-run policy, explicit return
+controls, native save compatibility, generated-world mutations and gateway OS/
+desktop gameplay remain outside this group's verification.
+
+New User group 10 completes all ten groups. The build and all 664 tests pass.
+Seven added controller tests cover missing/saved first-time flags, listing
+failure, no config writes on asset failure, owned restoration, preserved state
+on stage-1 asset failure, one-time load error handling, completion return/Exit
+and navigation teardown. Formatting and git diff --check pass. Aislop adds no
+findings: six existing login aggregate-initialization false positives, three
+existing test-helper complexity warnings, and the existing synthetic-password
+false positive remain. No shared-code or Aislop configuration changes were made.
+
+Linux/DEFCON and macOS/original resource-backed runs exercise the full
+registration sequence, storage-error correction/retry, gateway completion and
+the new completion screen. Its complete text explicitly identifies the next
+unimplemented part of the game. Return/keypad Enter and mouse navigation
+reconstruct login, reread both new and opaque roster entries and remove prior
+controls, animations and diallers. Repeated cancellation before and during live
+dialling preserves saved bytes and the original music handle. Unsupported,
+missing and corrupt-companion loads show correctable login errors, consume the
+request once and preserve editable fields; restoration of the isolated companion
+allows another load. Successful completed loads ignore Code as the native
+caller does. No return, resume or exit rewrites a profile.
+
+Fresh Linux and macOS processes reopen completed profiles through Proceed.
+Linux verifies the completion screen's Exit before later queued input; macOS
+returns to login, retires both complete compressed files byte for byte and
+refreshes the roster while preserving the opaque fixture. Both exit with status
+zero. Quit and return-to-launcher/launcher Quit also pass in the full-flow runs.
+Captures were inspected for completion text/navigation, the refreshed login
+roster and the initial automatic-loading view.
+
+Four sequential processes share an isolated policy configuration. A target
+without a flag or agents starts onboarding despite a global false value and
+persists its own true flag. Return persists false; explicit New User persists
+true, which survives quitting. The next process starts onboarding even with an
+unfinished profile present, returns to login and resumes that profile at the
+explanation with its saved index and original-map flag despite the current
+DEFCON default. Cancellation preserves its selected record; resuming again and
+finishing creates the companion and completion screen. Return and retirement
+remove both active files and preserve their raw retired copies. A third process
+with no active agents retains login because its saved flag is false; Exit stops
+before later queued New User input. A fourth target with an opaque roster and
+no flag seeds its own false value without changing the first target or fixture.
+All four processes exit with status zero. The runtime flags are checked from
+the actual persisted INI, independently of the engine's in-memory state.
+
+Native startup/default-option, Name-only loader and Script42 flag callers were
+rechecked through the qualified Linux x86 program. Configurations, profile
+fixtures, decompilation, logs, framebuffer captures and a separate architecture
+review diff are under /tmp/uplink-new-user-10. Tests use dummy audio and isolated
+save folders; no original user profiles are read or changed. These results
+verify supported engine onboarding/resume, target policy, profile persistence
+and teardown. They do not establish native executable onboarding/rendering
+parity, audible output, native save compatibility, world generation, OS boot,
+Options or desktop gameplay. Those paths require a separately agreed scope.
+
+Initial game group 1 builds through build-uplink and all 668 tests pass. Four
+new tests establish idempotent scoped registration, rejection of sibling control
+removal, owned animation/selection teardown without affecting a sibling, replacing
+remote/generic views through Interface, and per-owner message-box destruction.
+Existing tests retain login scaling, images, keyboard/mouse routing, screen
+replacement callbacks, registration validation, map selection, dialling, profile
+errors and resume behavior. Formatting and git diff --check pass. Aislop adds
+no findings: six aggregate-initialization false positives now appear in
+interfaces/login.cpp; the existing three test-helper complexity warnings and
+synthetic-password false positive remain. No rules/configuration or Common code
+were changed.
+
+Linux/DEFCON and macOS/original isolated resource-backed runs exercise registration,
+collision correction, map selection, real profile-write failure/retry, gateway
+explanation and connection, completion, return to the refreshed login roster,
+opaque/missing/corrupt load errors and cancellation before/during dialling. Both
+exit successfully with their original music handle retained. Fresh processes
+reload completed records through the generic base; Linux uses completion Exit,
+and macOS returns to login, retires both raw compressed records without changing
+the opaque fixture, then returns to the launcher and quits successfully.
+
+For each resource set, all 63 captured frames match the prior checkpoint above
+the bottom tooltip rows. Complete map/completion captures are byte-identical;
+the few full-frame differences are confined to animated tooltip prefixes. Remote
+title/subtitle pixels also match. This establishes engine rendering/input and
+ownership regressions, not original-executable rendering/onboarding parity or
+audible output. Dummy audio and disposable profiles were used; no original
+profiles were read or changed. Logs, captures, frame comparison, native evidence,
+unit/build output and the separate architecture review diff are retained under
+/tmp/uplink-desktop-1. Session construction, persistence extension and new desktop
+regions remain the later groups in the sixteen-group plan.
+
+Initial game group 2 builds through build-uplink and all 686 tests pass.
+Eighteen additional tests cover shared gateway choices and starting values,
+seeding failures, immutable onboarding promotion, alternating generations,
+changed-state round trips, failed writes/finalization/cleanup, truncated/corrupt
+records, stale/conflicting/overflowing generations, profile/target/stage
+isolation, invalid references/text/inventory, recovery, orphan/locked names,
+raw session retirement and explicit controller Retry/error ownership. Gray8 TIFF
+checks cover raw/LZW prediction, row reset, both byte orders and rejection of
+white-is-zero interpretation. No Common files changed.
+
+Disposable full engine flows passed with Linux DEFCON and macOS original-map
+resources at 1024x768. A real directory obstruction prevented the first session
+write after gateway completion; the completion error retained registration,
+waited without per-frame requests and succeeded only after explicit Retry.
+Both flows created generation 1 and retained its bytes while saving generation 2.
+Debugger-injected boot/speed/balance/message-subject/draft changes survived
+Return to login, selection and a fresh process restart without rewriting either
+slot or onboarding file. An independent Python reader verified headers, CRC,
+exact record consumption, initial values/ordering and retained changes. Mail
+and mission deletion persistence is verified by the compiled tests, not by
+this runtime injection. Engine gameplay/boot UI does not expose these mutations yet.
+
+The Linux real-backend recovery check loaded generation 1 after generation 2
+was damaged, reported an error with both slots damaged without reseeding or
+writing, and loaded generation 2 after restoring the files. Retirement then
+preserved the raw compressed .usr/.tmp/.state0/.state1 bytes in the retired
+namespace and removed their active counterparts. The opaque fixture remained
+unchanged. Native/original profiles were neither read nor modified.
+
+The default SDL presentation stalled inside Cocoa_GL_SwapWindow while
+initGraphics initialized GUI rendering. Runtime checks used SDL_RENDER_DRIVER=software,
+SDL_RENDER_VSYNC=0 and disposable INI vsync=false/gui_theme=builtin; no engine
+or backend change was made for that environment issue. SDL audio ran during
+these checks, but audible output was not assessed. Map and login captures match
+the previous group byte-for-byte for both resource sets. macOS completion and
+explanation captures also match; Linux differences are confined to animated
+bottom tooltip rows 757..765. This verifies engine regressions, not original
+executable rendering, RNG/world-simulation parity or interactive desktop gameplay.
+
+Changed-file Aislop scan ran with clang-format on PATH: no new formatting, lint,
+security or prose findings. GameSession::create and MenuController::handleRequest
+retain function-length warnings under the user's domain-grouping exception.
+The separate tests scan retains three existing test-helper size warnings and
+the existing synthetic password-mismatch fixture false positive at
+test/engines/uplink/profiles.h:404. That literal is test data, not a credential.
+No Aislop configuration changed. Native evidence, build/test logs, runtime
+scripts/captures/records, checks and the separate ignored-document review diff
+are under /tmp/uplink-desktop-2. Group 3 remains the next implementation boundary.
+
+Initial game group 3 builds through build-uplink and all 698 tests pass.
+Twelve added tests cover initial wait/control registration, prior-frame width
+sampling, package boundaries, fourteen-row/preceding-OK order, both final timer
+steps, late updates without catch-up, wrap, failed boot saves with explicit
+Retry, cancellation, resize/movement coexistence and shared animation lifetimes.
+A compiled mixer test uses the existing synthetic WAV fixture to verify one
+non-looping done sound per check at the existing quarter-volume setting; no
+sound plays for the extra scheduling step. Controller checks verify unbooted
+entry, boot-complete handoff and reload without replay or writes.
+
+The Linux resource-backed full New User flow reaches boot after the original
+onboarding/promotion error-retry regression. The macOS original-map flow resumes
+a disposable unbooted profile, cancels a live download and selects it again to
+restart from the initial wait. Both resource sets pass all eighteen package
+caption and fourteen check-string/position checks against text extracted from
+retail Linux Ghidra output. Each run tests strict timer boundaries, retains the
+unmarked last row, obstructs .state1 with a directory, retains generation 1 and
+live bootComplete=false after failure, and persists generation 2 only after
+explicit Retry. Existing main music handle stays unchanged. Fresh processes
+reload bootComplete=true into the desktop boundary without replay or writes.
+No original profiles were read or modified; the copied profile bytes came from
+our earlier disposable fixtures.
+
+Download, complete-check and save-error render captures were inspected at
+1024x768 using SDL's software renderer with vsync disabled, as in group 2.
+Repeated offscreen draws match. Native executable rendering, fractional x87
+clock origins, audible output, full world simulation and the actual desktop/HUD
+remain outside this validation. The current final view is still the explicit
+desktop placeholder; group 4 implements the independent owners and gateway
+startup/setup and login pages.
+
+Changed-source Aislop scan reports no formatting, lint, security or prose findings.
+It retains the domain-cohesive MenuController::handleRequest length warning and
+two seven-argument constructor warnings. The constructors explicitly inject the
+view/services/clock and animation target/mode; no context wrapper was added just
+to lower a parameter count. The separate tests scan retains the three existing
+helper-size warnings and synthetic password-mismatch false positive. No Common
+code or Aislop configuration changed. Native metadata/decompiler/disassembly,
+text comparison, build/tests, runtime scripts/logs and captures are under
+/tmp/uplink-desktop-3 with separate source and ignored-architecture review diffs.
+
+Initial game group 4 builds through build-uplink and all 706 tests pass.
+Eight added tests exercise startup/setup/login widget placement and routes,
+absence of Return activation, tutorial decline and explicit unavailable handling,
+release-position/inclusive-edge activation, remote/local independence, retained
+local selection/animation, local-before-remote updates, remote-only Return and
+teardown across both domains plus a modal. Controller coverage now verifies
+MainMenu snapshot cleanup at desktop entry and desktop/model preservation when
+load or return-preload fails. Existing completion tests were updated to cover
+the new first-entry and ordinary-login destinations and error-only view.
+
+Retail Linux metadata, executable hash and exact program identity were rechecked.
+GenerateLocalMachine, widget constructors/AddWidget/Create, page callbacks,
+Script43, App::LoadGame, keyboard and local/interface update callers were
+examined live. The complete setup caption compares exactly with extracted native
+text; native widget data defaults are zero and Return/Escape bindings remain null.
+
+Disposable Linux DEFCON and macOS original-map engine flows pass boot into
+page 6, mouse-down rendering on OK, page 7, and links-boundary routing. Linux
+exercises No; macOS exercises Yes plus the explicit tutorial-unavailable box.
+Both test that Return leaves the startup/setup/welcome pages unchanged, that
+MainMenu releases its screen/registration/gateway snapshots, and that return to
+login clears Desktop/session before ordinary page-3 re-entry. The new pages
+leave profile/companion and session-slot bytes unchanged. Existing boot failure,
+explicit Retry, generation-1 preservation and generation-2 persistence checks
+also pass before the desktop handoff. Fresh processes enter the ordinary welcome
+without replaying boot, preserve the same active view/model after a missing-agent
+load error, and return/reload without changing session records.
+
+1024x768 startup/setup/welcome captures were inspected. Repeated draws are
+identical; Linux/macOS captures match byte-for-byte except ordinary-welcome bottom
+tooltip rows 759..763. Runtime used SDL software rendering and disabled vsync,
+as in groups 2 and 3. This is engine rendering/input/ownership verification;
+native executable execution, audible output, HUD/map/pane rendering and actual
+tutorial/hacking gameplay remain unverified or unimplemented. All profile files
+were prior engine-generated disposable fixtures; original saves were not accessed.
+Local-pane independence uses compiled probe views; no production local pane is
+presented until its planned domain group.
+
+Changed-source Aislop scan has no formatting/lint/security/prose findings. It
+retains MenuController's seven-argument constructor and domain switch length
+warnings; the explicit Desktop dependency preserves separate lifetimes instead
+of hiding them in a context wrapper. The separate tests scan retains three
+existing helper-size warnings and the synthetic password-mismatch fixture false
+positive. No Common code or Aislop configuration changed. Native evidence,
+text comparison, build/tests, runtime scripts/logs, inspected captures and
+separate source/ignored-architecture review diffs are under /tmp/uplink-desktop-4.
+
+Initial game group 5 builds through build-uplink and all 715 tests pass. Nine new
+tests cover the 30-day calendar across all months/year carry and storage range,
+native date formatting, strict clock thresholds/speed steps/no catch-up/pause,
+logoff failure/retry/disconnected-route persistence, version-1 world/mail-date
+migration without writes on load and rejection of day 31, header layout and
+address selection, selected art independent of physical press, pause modal/input/
+animation behavior and unrelated-modal clock progression. Controller tests use
+injected shared HUD images and verify failure consumes logoff once while retaining
+the desktop/model; real image loading and save-success routing use runtime checks.
+
+The exact retail Linux program identity/hash was rechecked; HUD, Date carry and
+update, CPU draw, connection reset/remote-host, Game load/speed/update and keyboard
+callers were inspected, with disassembly for elapsed comparisons and date carry.
+Date::AdvanceDay establishes 30-day months; Common Gregorian timestamp arithmetic
+therefore remains only in legacy migration. The native next-event branch is
+recorded as an implementation limit, not simulated by a fabricated event list.
+
+Disposable Linux DEFCON and macOS original-map sessions pass header geometry and
+caption checks, speed 1/2/3 selection/rendering, pause via Close and title,
+blocked underlying logoff and no Return dismissal, current-host changes, blocked
+inactive-slot save, retained active connection/view, absence of automatic retries,
+explicit retry, generation-3/version-2 persistence, login teardown and reload.
+Both fresh processes restore saved date/speed/disconnected route without rewriting
+slots or replaying boot. A separate Linux first-boot run passes all 18 package
+captions and 14 checks, failed boot-save/Retry, version-1-to-2 persistence, selected
+speed-3 HUD construction, pause/resume and the gateway setup route.
+
+1024x768 top-bar, speed, pause and logoff-error captures were inspected. Repeated
+draws match. A suspected missing-glyph capture did not reproduce in direct pixel
+comparison: gateway text pixels and decoded PNG rows match the previous checkpoint
+exactly. Runtime uses SDL software rendering and disabled vsync. All sixteen WAVs
+load in both resource sets and close.wav is routed through the existing cache/
+mixer on successful logoff; audible output was not verified. This is engine
+render/input/save/lifetime verification, not native executable or gameplay parity.
+Only disposable engine-generated profiles were accessed.
+
+Changed-source Aislop reports no formatting/lint/security/prose findings. It
+retains domain-length warnings for GameSession::create and the controller switch,
+plus the now eight-argument controller constructor. Explicit shared asset/service
+injection is retained; no context wrapper was added to satisfy parameter counts.
+The full-engine scan includes the new engine files and has no errors; it retains
+other constructor-arity warnings plus six unchanged SidebarEntry member warnings
+in login.cpp. Its const aggregate rows explicitly initialize every member. The
+tests scan retains the three existing helper-size warnings and the existing
+profiles.h synthetic password-mismatch false positive; no new error findings.
+No Common code or Aislop configuration changed. Native evidence, builds/tests,
+runtime scripts/logs/captures and separate source/ignored-architecture review
+diffs are under /tmp/uplink-desktop-5.
+
+Initial game group 6 builds through build-uplink and all 722 tests pass. Seven
+new map tests cover native compact/control bounds at three resolutions, borrowed
+image overlay rendering, 3x3 markers, planned-route suppression while disconnected,
+background/target clipping, border order/hover/pressed colours, connected hop and
+two-pixel stipple rendering, phase across segments, strict step timing, inclusive
+release/hidden-corner routing, retained sibling controls/animations, inert hidden
+connect strip, explicit connected-operation boundary and map/modal-only teardown.
+HUD fixtures now supply map image handles; existing boot/controller tests also
+exercise map construction and destruction through their existing desktop routes.
+
+Retail Linux project/program identity, language, image base and imported-file
+SHA-256 were rechecked before analysis. Compact creation/draw/update, coordinate
+conversion, map mode replacement/removal, border and connection-strip callers
+were examined live. Coordinate and size casts were checked against x87 assembly;
+pattern initialization/table/cycle were verified in native bytes and assembly.
+
+Disposable Linux DEFCON and macOS ordinary-map sessions pass actual image loading
+and selection, initial map placement, disconnected/planned and three-hop connected
+rendering, hover/press captures, release at the inclusive far edge, hidden-corner
+expansion boundary, retained remote/header controls, paused stipple frame equality,
+next-phase change, connected-operation boundary without state mutation, map
+retention across gateway-page replacement, unchanged save files before explicit
+logoff, owned-control teardown and logoff/reload back to a disconnected map.
+The connected route is a disposable fixture injection, not a claim that connecting
+is implemented. Captures were inspected at 1024x768 with SDL software rendering
+and vsync disabled. No native executable, audible-output or full gameplay parity
+claim follows from these engine runs.
+
+Full-engine Aislop has no errors or new findings. It retains the existing
+constructor-arity/domain-length warnings and six unchanged SidebarEntry aggregate
+member warnings, whose const rows initialize every field. The tests scan retains
+its three existing helper-size warnings and profiles.h synthetic password-mismatch
+false positive. No Common code or Aislop configuration changed. Native evidence,
+build/test output, runtime scripts/logs/captures and separate source/ignored-doc
+review diffs are under /tmp/uplink-desktop-6.
+
+Initial game group 7 builds through build-uplink and all 735 tests pass. Thirteen
+new tests cover the initial five-link geometry/order and absent scroll/filter
+controls, reserved/valid-row input and release edges, display cycling/tooltips,
+immediate deletion with InterNIC protection and retained host/code data, the
+exact scroll threshold, explicit literal name filtering through Return/Filter,
+filtered deletion and row-offset retention, persisted link/display changes,
+view-scoped teardown, scrollbar arrow bounds/callbacks, native thumb ratios,
+empty/short lists, out-of-track dragging, release ungrab and owned-button removal.
+Existing gateway/HUD/controller tests now construct Desktop with the required
+session and shared links images. The test null backend has no EventManager;
+release-position paging is therefore validated through real runtime input rather
+than adding production fallbacks or changing the shared test backend.
+
+The exact retail Linux project/program, architecture/image base and imported
+file hash were rechecked. GenerateLocalMachine and LinksScreen construction
+confirm type 2 with Close target -1. Link creation/draw/filter/delete/display,
+scrollbox construction/draw/index/callback behavior and mouse routing were
+examined live. x87 assembly confirms stored-scale truncation and scrollbar
+thumb/drag conversion order. Native evidence is separate from fixture rendering.
+
+Disposable Linux DEFCON and macOS ordinary-map runs pass initial row/image
+presentation, hover/pressed captures, InterNIC no-op deletion, all display modes,
+immediate deletion without confirmation, unchanged files until logoff, ordinary
+save/reload, long-list header/filter/scroll creation, arrow steps, page releases
+and the exact thumb-bottom edge, dragging outside the track, release ungrab,
+filter/clamp callback ordering and stale-thumb behavior, case-insensitive name
+matching, address nonmatching, empty results, shared byte editing/Escape/Return,
+filtered deletion, owned-control teardown and long-list logoff/reload. Connected
+operations remain explicit unavailable boundaries without route mutation.
+
+Both fresh processes reopen 43 saved links and 46 retained fixture hosts, preserve
+display modes on deleted and retained host records, verify live normal/colour/hidden
+icon changes without rebuilding the view, reset presentation filter/
+offset state, and leave save-slot/profile bytes unchanged on read. The longer
+list is an engine-generated disposable fixture, not full-world generation.
+Rendered initial/long/filtered/empty views were inspected at 1024x768 with SDL
+software rendering and vsync disabled. Native OpenGL pixel parity and audible
+output remain unverified. Only disposable engine-owned profiles were accessed.
+
+Full-engine Aislop reports no errors or fixable findings. In addition to existing
+constructor/domain-length warnings and six initialized SidebarEntry aggregate
+false positives, it flags the seven-argument custom renderer implementations and
+the longer startup function. The render callbacks preserve button/theme/font/
+input state explicitly; no context wrapper or function split was introduced solely
+to satisfy these style limits. The tests retain the three existing helper-size
+warnings and synthetic password-mismatch fixture false positive. No Common code
+or Aislop configuration changed. Native evidence, final build/tests, runtime and
+fresh-restart scripts/logs/captures and separate source/ignored-architecture review
+diffs are under /tmp/uplink-desktop-7.
+
+Initial game group 8 builds through build-uplink and all 744 tests pass. Nine
+added tests cover ordered route append/single-hop removal, protected localhost,
+route snapshots and persistence, empty Load, two-stage disconnected Cancel,
+connected Save/edit/Load/Cancel guards, hidden/unsaved temporary-hop lifetime,
+zoom limits/reopening and native fixed localhost target, candidate containment,
+local-pane cleanup, quick-link guards and remote-transition map collapse.
+Existing small-map pixel/stipple, input, controller and ownership regressions pass.
+
+The retail Linux project, imported hash, language and base were rechecked before
+map analysis. Decompiled callers, x87 instructions and constants establish the
+layout, zoom/scroll, route and transition contracts documented above. The macOS
+executable was not used to transfer behavior or addresses.
+
+Disposable Linux DEFCON and macOS ordinary-map runs pass expansion by both
+targets, actual map/close image loading, location hover/press panels, ordered route
+edits, Save/Load, Cancel/Close, slider/step limits, edge pan and inclusive right-edge
+input. They also pass connection-boundary preservation, connected-mode guards,
+quick-link blocking, remote-transition collapse, logoff/reload and route-snapshot
+restoration. Connected guards use an injected engine-state fixture; real dialling
+and disconnection are group 9. Captures outside both vertical map edges remain
+unchanged through hover and panning. Screens were inspected at 1024x768 RGB565
+with SDL software rendering and vsync disabled.
+
+Both fresh processes reopen the saved agent, retain savedRoute, reset the active
+route to localhost, restore the route snapshot and zoom the large map. The native
+localhost hover target stays fixed. Agent .usr/.tmp/.state0/.state1 bytes remain
+unchanged through read-only loading, map actions and process exit. Only disposable
+engine-owned profiles were used. Native OpenGL pixel parity, audible output and
+unsupported task/account/trace state remain unverified.
+
+Full-engine Aislop reports zero errors/fixable findings and fifteen nonfixable
+warnings. The new finding is the required seven-argument Button::Renderer callback;
+the remaining constructor/domain-length warnings and initialized SidebarEntry
+aggregate false positives predate this group. Tests retain three helper-size
+warnings and the existing synthetic password-mismatch hardcoded-secret false
+positive at test/engines/uplink/profiles.h:404. No Common code or Aislop
+configuration changed. Source/native evidence, build/test/lint results, runtime
+and fresh-process scripts/logs/captures, plus separate source/ignored-architecture
+review diffs are under /tmp/uplink-desktop-8.
+
+Initial game group 9 builds through build-uplink and all 754 tests pass. Ten new
+tests exercise quick-link reset/completion cadence, map bounce routes, replacement
+and localhost dialling, live-route versus selected-address completion, unsupported
+destination state preservation, expanded disconnection/acknowledgement, pause,
+remote replacement/teardown, retained desktop errors and shared public-page
+navigation. Existing onboarding public-server, keypad, profile/session, map and
+UI ownership tests pass. Test fixtures now compose DesktopImages with shared image
+handles instead of supplying LinksImages directly.
+
+The retail Linux project/program identity, imported SHA-256, x86 language and base
+were rechecked before reading callers, dialler completion, App ownership/order,
+connection predicates and generated destination/disconnection pages. No macOS
+addresses or executable behavior were inferred from matching resources.
+
+Disposable Linux DEFCON and macOS ordinary-map runtime flows pass supported
+quick-connect, native keypad placement/digit prefixes, pause/resume, replacement,
+public About/Menu/Membership navigation, registration/destination boundaries,
+map bounce routes through an unsupported intermediate host, compact/expanded
+disconnection, OK/Return, localhost dialling and immediate HUD/map synchronization.
+They pass connected logoff/reload, restored route snapshots and logoff during an
+active dial with no late callback. Read-only navigation/connection actions leave
+profile/session files unchanged until the explicit logoff boundary.
+
+Both fresh processes reopen a three-hop savedRoute and disconnected localhost,
+Load/dial it to the public server, disconnect through the compact notice, use
+the inclusive OK right/bottom event edge and quick-connect directly while retaining
+the snapshot. The .usr/.tmp/.state0/.state1 bytes remain unchanged through these
+actions and process exit. Only disposable engine-owned profiles were accessed.
+Runtime scripts drive queued input and the existing update clocks; compiled tests
+establish precise cadence separately. Public menus, keypad/paused-keypad, bounce
+routes and gateway notices were inspected at 1024x768 RGB565 using SDL software
+rendering with vsync disabled. Native OpenGL pixel parity and audible output
+remain unverified, as do later access-log/trace/security effects.
+
+Aislop findings are unchanged from group 8: no engine errors/fixable findings,
+fifteen nonfixable engine warnings, three test helper-size warnings and the
+synthetic password-mismatch hardcoded-secret false positive in profiles.h:404.
+No Common code or Aislop configuration changed. Native evidence, build/test/lint
+results, runtime/fresh-process scripts/logs/captures and separate source/ignored-
+architecture review diffs are under /tmp/uplink-desktop-9.
+
+Initial game group 10 builds through build-uplink and all 761 tests pass. Seven
+new toolbar/local-pane tests cover extended-product geometry, passive panels,
+replacement/toggle/title-close, inclusive release edges, map independence,
+animations during pause, software boundaries, pending diallers and teardown.
+The local owner now accepts LocalInterface subclasses; older ownership fixtures
+use that contract and failed preload/logoff checks retain a real local pane.
+
+Both disposable Linux DEFCON and macOS ordinary-map runtime runs pass queued
+mouse routing, toolbar motion keyframes, native panel bounds/titles, pane toggle
+and title close, map expansion and pane-over-map order, software boundary,
+pending-dialler preservation, remote-page replacement, logoff and in-process
+reload with cleared selection. All five toolbar icons match their loaded assets
+pixel-for-pixel at RGB565 in normal/hover/pressed and selected idle/hover/pressed
+states. Repeated full redraws are stable. Captures were inspected at 1024x768
+with SDL software rendering and vsync disabled. This verifies the engine with
+both resource sets, not native OpenGL output or macOS executable behavior.
+Audible output and the later pane contents/software menu remain unverified.
+
+Aislop reports no engine errors/fixable findings and twenty nonfixable warnings.
+Four new uninitialized-member reports are false positives on the fully initialized
+const ToolbarEntry table; the new renderer uses the existing seven-argument
+Button::Renderer contract. Other engine warnings are unchanged. Tests retain
+three helper-size warnings and the synthetic password-mismatch hardcoded-secret
+false positive at profiles.h:404. No Common code or Aislop configuration changed.
+Native evidence, build/test/lint output, runtime scripts/logs/captures and separate
+source/ignored-architecture review diffs are under /tmp/uplink-desktop-10.
+
+Initial game group 11 builds through build-uplink and all 769 tests pass. Eight
+new tests cover padded catalogue names/order, multiline slots, malformed input
+and transactional replacement, live inventory/capped bandwidth, native pane and
+overview geometry, independent ownership/map restoration, missing definitions,
+slot-to-program hover, retained scrolling and teardown. The earlier fixture
+crash came from an incorrect scrollbar control name; the final suite passes
+with the existing scrollup/scrollbar/scrolldown naming contract.
+
+Both final resource-backed runtime runs pass with Linux DEFCON and macOS ordinary
+maps. They exercise queued pointer input, caption values, populated/empty slot
+hover, gateway layout placement, compact-map restoration, memory rows and grouped
+program outlines, scroll offset across reopen, drag observation while speed is
+zero, layout preservation through supported dial completion/remote replacement,
+read-only profile records before logoff, and logoff teardown with cleared transient
+memory state. The pause/scroll test injects capacity 100 and speed zero, then
+restores initial values; the ordinary-map capture temporarily selects that map
+variant and restores the accepted profile flag before logoff. Loading copied
+profiles directly through MenuController leaves credential validation outside
+this group's runtime assertions. Original save files remain byte-for-byte intact.
+
+Captures were inspected at 1024x768 RGB565 using SDL software rendering with
+vsync disabled. Full redraws are stable. The HUD Upgrades heading is checked
+against Fonts' rendered glyph pixels; this caught and corrected registration
+order relative to the overlapping hardware text area. Both resource sets show
+the heading after the fix. These are engine runtime checks using native-informed
+contracts, not native OpenGL pixel comparisons or audible-output validation.
+Native save import, dynamic gateway mods, hardware purchases and task execution
+remain outside scope. The architecture/source evidence uses only verified retail
+Linux addresses; macOS resources do not establish macOS executable parity.
+
+Final Aislop scans report no engine errors/fixable findings and 23 nonfixable
+warnings. The three additions are the existing seven-argument Button::Renderer
+contract implemented by these views. Other engine findings are unchanged. Tests
+retain three helper-size warnings and the pre-existing synthetic password-mismatch
+hardcoded-secret false positive at profiles.h:404. No Common code, Aislop rules or
+configuration changed. Native evidence, build/test/lint output, runtime scripts,
+logs and captures, plus separate source/ignored-architecture review diffs are
+under /tmp/uplink-desktop-11. Final test/build output is build-final.log and each
+resource set's successful runtime is runtime-final.log with hardware-passed.
+
+Initial game group 12 builds through build-uplink and all 778 tests pass. Nine
+new tests cover rating-table bounds and failed replacement, passive text and
+caption lifetime, finance polling/deltas, pending-account dial ownership,
+shared menu movement/routing, read-only account identity/balances, loan APR
+thresholds, pause/keyboard dispatch, unsupported destinations and disconnect.
+Existing public-server/onboarding, toolbar, hardware/memory, profile/session and
+connection tests pass with the shared MenuImages and section-heading renderer.
+
+Final disposable Linux DEFCON and macOS ordinary-map runtime runs pass status
+and finance toolbar routing, native bounds/captions, selected account hover,
+queued account dialling, source-pane/remote replacement during the dial, bank
+menu icon/text actions, unsupported page preservation, View Account identity,
+balance/loan/APR, label hover, unassigned Return, Escape/OK return, independent
+local-pane lifetime, disconnection and saved logoff teardown. Loading a copied
+profile directly through MenuController leaves login credential handling outside
+these assertions. Read-only actions leave .usr/.tmp/.state0/.state1 bytes unchanged
+until logoff. Original profiles still match their recorded hashes. The macOS run
+temporarily selects the ordinary map, recreates its controls and restores the
+accepted profile flag before logoff; no macOS executable behavior is inferred.
+
+Captures were inspected at 1024x768 RGB565 using SDL software rendering and
+vsync disabled. Repeated full redraws are stable. Status and finance-total
+pixels outside glyphs match the underlying panel, exercising native text_draw's
+background-preserving behavior. Section-heading glyph checks cover both Status
+and the reused Hardware renderer, including its overlapping HUD Upgrades text.
+These are engine runtime checks against native-informed contracts. Original
+OpenGL pixels and audible output remain unverified. Multiple accounts, bank main
+menu/statement/transfer/loan-management pages, account transactions, interest
+accrual, criminal/award progression and original-save import remain outside scope.
+
+Final Aislop scans report no engine errors/fixable findings and 25 nonfixable
+warnings. Finance's required seven-argument Button::Renderer and BankInterface's
+explicit constructor dependencies add two warnings; the moved section-heading
+renderer replaces the earlier Hardware renderer warning. The constructor follows
+the existing desktop view API; no context wrapper was added solely for the lint
+threshold. Tests retain three helper-size warnings and the existing synthetic
+password-mismatch hardcoded-secret false positive at profiles.h:404. No Common
+code, Aislop rules or configuration changed. Native evidence, final build/test/lint
+output and runtime scripts/logs/captures are under /tmp/uplink-desktop-12, with
+separate source.diff and architecture.diff review files. The successful runtime
+logs are runtime-final.log and each resource set has a finance-passed marker.
+
+Initial game group 13 builds through build-uplink and all 788 tests pass. Ten
+new tests cover category timing/availability, immediate submenus, slot order and
+highest versions, duplicate version rows, strict hover deadlines, retained current
+control versus visible/programmatic highlight, non-rearming hover, exact displayed
+version matching, unavailable tasks, blank-release dismissal, pause and teardown.
+The toolbar regression now expects launcher controls instead of its removed
+unavailable placeholder. Existing input, links/map, hardware/memory, account,
+profile/session and onboarding tests pass with the shared hover helper.
+
+Final disposable Linux DEFCON and macOS ordinary-map runs pass queued category
+and program navigation, unavailable categories, highest-version display, version
+rows, pause/resume with fresh hover, retained pane/remote controls, passive versus
+blank releases, task-boundary messages and logoff cleanup. A second File_Copier
+copy at version 2.0 is injected into a free slot for the version-menu checks and
+removed before saving. The macOS map flag is also restored before logoff.
+Read-only actions leave copied .usr/.tmp/.state0/.state1 files unchanged until
+logoff, and the original profile hashes remain unchanged. Loading copied profiles
+directly through MenuController leaves credential handling outside this run.
+
+Both actual sound caches contain the decoded softwaremenu.wav. Each run records
+six menu-effect requests from queued input and no runsoftware.wav request.
+Debugger expressions advance the version deadline; effect calls made inside
+expressions are not included in that request count. Existing mixer tests cover
+shared WAV lifetime, voices and volume. Audible output remains unverified.
+
+Captures were inspected at 1024x768 RGB565 with SDL software rendering and vsync
+disabled. Repeated redraws are stable. Font-pixel checks verify idle 0.85 text
+opacity and full opacity for the retained program anchor while hovering versions.
+Ghidra/disassembly establishes native menu geometry, callback order, timing and
+version-pointer spacing separately from these engine rendering checks. Native
+OpenGL pixel parity, arbitrary software catalogue metadata, purchases, task
+execution and original-save import remain outside this group.
+
+Final Aislop scans report no engine errors/fixable findings and 26 nonfixable
+warnings. The addition is SoftwareInterface's required seven-argument renderer
+callback. Tests retain three helper-size warnings and the existing synthetic
+password-mismatch hardcoded-secret false positive at profiles.h:404. No Common
+code, Aislop rules or configuration changed. Native evidence, build/test/lint
+results and runtime scripts/logs/captures are under /tmp/uplink-desktop-13, with
+separate source.diff and architecture.diff review files. Successful runtime logs
+are runtime-final.log and each resource set has a software-passed marker.
+
+Initial game group 14 builds through build-uplink and all 798 tests pass. Ten
+new tests cover mail notification movement/toggle and repopulated stale slots,
+reader layout/passive fields/body sections, stale message identity before
+Delete/Reply, integral polling/removal, reply reveals and retained attachment,
+field bounds/Tab/Escape priority, draft save/logoff/reopen, duplicate contacts,
+slot-order file selection and Clear. Existing onboarding, profile/session,
+button/font/scrollbar, map/links, hardware/memory, status/finance and software
+launcher tests pass. clang-format --dry-run --Werror and git diff --check pass.
+
+Final disposable Linux DEFCON and macOS ordinary-map runs pass native-informed
+mail icon/reader/composer geometry, hover tooltip/selection, close/reply/delete,
+queued text edits/Tab/newline/Escape over the bank account remote view, contact
+and file pickers, attachment metadata, pane replacement, unavailable Send,
+open-draft logoff and subsequent session reopen. Message deletion and the last
+queued edit persist; the attachment remains until Clear. An injected second
+message records exactly one queued newmail.wav request, moves to the next slot
+and is removed before saving. Read-only actions and in-memory edits leave copied
+.usr/.tmp/.state0/.state1 bytes unchanged until logoff. Original profiles still
+match their recorded hashes. The macOS run selects the ordinary map and restores
+the accepted profile flag before logoff. Profiles load through MenuController;
+credential-entry validation is outside these runtime assertions.
+
+Captures were inspected at 1024x768 RGB565 with SDL software rendering and vsync
+disabled. Repeated redraws are stable. Pixel checks compare empty and long body
+renders outside the entire body/scrollbar rectangle, and scrolling changes the
+visible text while staying clipped. A 100-line draft grows its range and reaches
+its bottom. Short read-only text exercises both the four-item wrapped range
+including the shared wrapper's final blank line, and native's default 15-item
+range for text of four bytes or fewer. These engine runtime checks are separate
+from Ghidra evidence. Native OpenGL pixel parity and audible output remain
+unverified. Mail dispatch, data copy/transfer, incoming attached-data persistence,
+mission execution and native-save import remain outside this group.
+
+Final Aislop scans report no engine errors/fixable findings and 28 nonfixable
+warnings. The two added warnings cover EmailInterface's explicit constructor
+dependencies and ScrollText's required seven-argument Button::Renderer callback.
+No context wrapper was introduced solely for the parameter threshold. Tests
+retain three helper-size warnings and the pre-existing synthetic password-
+mismatch hardcoded-secret false positive at profiles.h:404. No Common code,
+Aislop rules or configuration changed. AGENTS.override.md is unchanged.
+Evidence, final build/test/lint output, runtime scripts/logs/captures and separate
+source.diff/architecture.diff review files are under /tmp/uplink-desktop-14.
+Each resource set's runtime-final.log ends in MAIL_RUNTIME_PASS and has a fresh
+mail-passed marker.
+
+Update this boundary when the remaining paths are implemented and exercised.
+Keep temporary oracle programs and test logs outside tracked source; the
+architecture document records contracts and reproducible entry points.

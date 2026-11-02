@@ -1,0 +1,69 @@
+# Migration source
+
+Captured on 2026-11-01 from `/Users/alex/Workspace/scummvm-uplink`, branch
+`uplink`, at `156591e135ce2a5c840f91b4398f46c16b8bbb80`.
+The source checkout is a read-only migration input. It remains the place to
+inspect the ScummVM implementation; building Hacker Elite must never require it.
+
+[source-manifest.json](source-manifest.json) records the inspected files, hashes
+and Git status. Hashes describe working-tree bytes, including pending changes.
+They do not preserve the source itself. Before a later import, compare the
+affected files with this inventory and inspect any changes. Keep the original
+inventory and add a dated revision record if the migration adopts newer work.
+
+## What exists
+
+The copied [Uplink architecture](../UPLINK-ARCHITECTURE.md) records native
+anchors, resource identities, ownership, execution order and historical checks.
+Its source links resolve against the sibling checkout. Its behavior claims and
+test counts describe ScummVM work, not standalone results.
+
+| Area | Source implementation | Migration boundary |
+| --- | --- | --- |
+| Resources | `resources.*`, `tiff.*`, `image.*`, `fonts.*`, `theme.*` | Replace Common streams/archives, graphics surfaces and font services; retain archive precedence and native metrics. |
+| UI | `button*`, `text.*`, `scroll_bar.*`, `scroll_text.*`, `message_box.*`, `phone_dialler.*` | Preserve dispatch order, cancellation and callback lifetime. Move display text to catalogs. |
+| Login and onboarding | `main_menu.*`, `menu_controller.*`, `interfaces/login.*`, registration and connection screens | Replace Engine/OSystem lifecycle, input, settings and storage. Extract verified flow into scripts incrementally. |
+| Session and desktop | `game_session.*`, `session_save.cpp`, `profiles.*`, `desktop.*`, `interfaces/*` | Retain implemented state/save contracts and explicitly unavailable operations. Separate native rules from engine-created state formats. |
+| Audio | `audio.*`, ScummVM WAV and UniversalTracker services | Replace mixer/stream ownership; verify UN05 through MikMod before choosing another tracker backend. |
+| Tests | `test/engines/uplink` | Port tests for observable contracts; replace ScummVM fixtures without importing its test infrastructure. |
+
+All implementation filenames above are relative to `engines/uplink` in the
+source checkout. Detection/plugin files and `module.mk` identify integration
+requirements, but will not become standalone runtime components.
+
+## Pending work and limits
+
+The source has 15 modified tracked files and five untracked files. Pending work
+includes email views, scrolling text, mail notifications, date formatting and
+their UI/test integration. The manifest lists every pending path. Inspect the
+tracked diff and read the untracked files before migrating that work; `git show
+HEAD` alone omits it. Do not commit, discard or stash those source changes.
+
+The architecture's final mail-verification paragraph is incomplete. Treat mail
+as pending validation until its implementation and tests are inspected and run.
+The source has explicit gaps in task execution, mail sending/attachment transfer,
+mission execution, tutorial execution, full simulation and original save import.
+Migrating the existing implementation does not mean reimplementing those gaps.
+
+No build, test suite, native execution or gameplay comparison was run for this
+documentation import. Earlier checks and `/tmp` captures are historical evidence
+and may no longer be available. Reproduce only the checks relevant to each slice.
+
+## Native reference
+
+The imported document identifies `/Users/alex/Uplink.gpr` and program
+`/Linux/uplink.bin.x86`, language `x86:LE:32:default`, compiler `gcc`, image base
+`0x08048000`, imported-file SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+These are reference identities copied from source notes. This import did not
+connect to Ghidra or reverify the executable. Check live identity before using
+its addresses. Host operating system and game-resource variant are independent.
+
+## Provenance
+
+The architecture import adds a provenance preface and rebases 141 source links;
+the remaining body is unchanged, including its unfinished final paragraph.
+`AGENTS.md` will adapt the source's Uplink-specific working conventions for an
+independent project. ScummVM's contribution workflow does not govern commits in
+this repository. Preserve upstream copyright/license notices on migrated code.
+See [NOTICE](../NOTICE) and [COPYING](../COPYING).
