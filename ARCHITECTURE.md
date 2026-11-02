@@ -8,6 +8,7 @@ M4c1 adds the ICU formatter; M4c2 integrates typed catalog formatting.
 M4c3a adds grapheme-safe text editing/reveal through a separate probe.
 M4c3b1 adds measured OpenType runs and indexed glyph masks.
 M4c3b2 adds paragraph bidi/script itemization and contextual shaping.
+M4c3b3 adds measured wrapping and line-specific bidi/reshaping.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -24,7 +25,7 @@ and record the reason beside it.
 | SDL 3.4.18 | Shell implemented in M1 | Hash-pinned source archive, static linkage, SDL main entry point, window, renderer and events. Audio remains later work. |
 | miniz 3.1.2 | Implemented in M2a | Hash-pinned amalgamated release, static C target, ZIP reading without archive-writing APIs. Independent synthetic fixtures and retail byte/CRC comparisons validate the reader. |
 | libtiff 4.7.2 | Implemented in M3a | Hash-pinned static C library, raw/LZW/PackBits only. Native Image::LoadTIF uses the RGBA reader boundary. The wrapper selects supported layouts and retains associated samples. |
-| HarfBuzz 15.0.0 | Runs/context implemented in M4c3b1/b2 | Hash-pinned static build with existing FreeType; explicit OpenType backend, script/language/direction and missing-glyph errors. Line/UI layout remains pending. |
+| HarfBuzz 15.0.0 | Runs/context/wrapping implemented in M4c3b1/b2/b3 | Hash-pinned static build with existing FreeType; explicit OpenType backend, script/language/direction and missing-glyph errors. Fallback fonts and positioned UI drawing remain pending. |
 | nlohmann/json 3.12.0 | Implemented in M4a | Hash-pinned header-only parser for the catalog manifest/probe. Strict UTF-8, duplicate-key/depth checks and explicit schema validation. |
 | ICU4C 79.1, stable MessageFormat 1 | Formatter implemented in M4c1 | Typed named arguments, CLDR plurals and explicit locale/data ownership. Catalog formatting and signature compatibility are implemented in M4c2; grapheme editing/reveal is implemented in M4c3a; layout remains M4c3b. |
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
@@ -49,7 +50,7 @@ Other library choices remain to be demonstrated by their named slices.
 | Need | Starting point | Acceptance evidence |
 | --- | --- | --- |
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
-| Shaping and international layout | HarfBuzz/FreeType uniform runs and ICU paragraph itemization implemented in M4c3b1/b2 | Check line-specific bidi/wrapping, font selection and drawing before GUI adoption. Synthetic shaping/order tests do not prove whole-language UI support. |
+| Shaping and international layout | HarfBuzz/FreeType runs and ICU paragraph/line analysis implemented through M4c3b3 | Check explicit font selection and positioned drawing before GUI adoption. Synthetic shaping/order tests do not prove whole-language UI support. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode UI integration remains pending. |
 | Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON and ICU | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
@@ -616,11 +617,57 @@ paragraph to 262,144 glyphs. Long runs need splitting during later line layout.
 No dependency pin, toolchain floor, pack schema or script API changed.
 
 [Paragraph evidence](docs/evidence/paragraph-runs.md) records Unicode/API sources,
-ordering vectors, script rules and original shaping checks. M4c3b3 must wrap by
-measured width, use paragraph-derived line bidi with whitespace resets and reshape
-line ranges with the correct context. Unwrapped run order must not be reused as
-each line's order. Explicit fallback fonts, positioned drawing, pseudo-locales,
+ordering vectors, script rules and original shaping checks. M4c3b3 supplies the
+line boundary below. Explicit fallback fonts, positioned drawing, pseudo-locales,
 visual carets and IME remain later work.
+
+## M4c3b3 measured wrapping
+
+TextParagraph::lineBreaks uses an ICU line BreakIterator for the supplied catalog
+language, with the same pinned-data language validation as Message. A private
+[locale helper](src/i18n/detail/locale.h) now holds that unchanged validation.
+If ICU reports using the process default, retry with root rules instead. No host
+locale is selected implicitly. Intersect break opportunities with grapheme
+boundaries and omit discretionary soft-hyphen breaks because hyphen insertion
+is not enabled. The returned UTF-8 byte offsets include zero and the block end.
+
+TextParagraph::wrap accepts a positive width in 1/64 pixel units. Paragraph glyph
+advances predict a candidate end; prefer the last ICU opportunity there, then
+use whole-grapheme emergency breaks for an otherwise unbreakable word. Reshape
+each candidate, back off if it no longer fits and refine an emergency break when
+partial ligatures leave room. This is a greedy metric-based policy, not global
+line balancing. An over-wide atomic grapheme remains whole and reports overflow.
+Width uses horizontal advances, not ink bounds; bearings can extend beyond it.
+
+Each TextLine owns source first/last/contentLast byte offsets, measured advance,
+overflow and visual-order run/glyph results. The source ranges partition the
+original block. Trailing graphemes made only of U+0020 spaces or bidi controls
+remain in the source/line metadata but are not painted or counted in width.
+Their runs can have no glyphs. Leading spaces remain measurable; nothing is
+collapsed in the stored text. An empty block produces one empty line.
+
+Wrap reconstructs full paragraph bidi with the original resolved base. ICU
+ubidi_setLine derives each line and resets trailing whitespace levels before
+visual reordering. It does not rebase a substring or slice unwrapped visual order.
+Temporary line objects die before their parent and UTF-16 storage. Script spans
+remain paragraph-derived. Font's bounded-context overload clips shaping context
+at ICU-resolved paragraph level-run boundaries; adjacent script runs within that
+context can still join. Soft breaks retain Arabic joining context, while selected
+glyph ranges reshape ligatures/kerning at each line boundary. Plain paragraph
+shaping now uses those same level bounds.
+
+Input remains one strict UTF-8 block without NUL, tabs or hard separators, at most
+1 MiB. Lines are capped at 65,536 source bytes; a larger single grapheme fails.
+Metrics/results each allow 262,144 glyphs. Wrapping permits 65,536 candidate line
+measurements and 64 MiB of processed text, then fails without partial output.
+These bounds cap repeated reshaping work. No fallback font or hyphen is
+invented when input cannot be represented.
+
+The shape probe's `--wrap` mode takes an integer pixel width and explicit ICU data.
+No dependency pin, toolchain floor, pack schema, saved state or Lua API changed.
+[Wrapping evidence](docs/evidence/text-wrapping.md) records sources, algorithm,
+checks and limits. M4c3b4 must add explicit fallback-font selection; positioned
+drawing, pseudo-locale and native catalog/preview integration still follow.
 
 ## Owners and execution
 

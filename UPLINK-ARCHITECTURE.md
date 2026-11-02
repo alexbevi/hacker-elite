@@ -825,6 +825,17 @@ mechanism; no native display string, game rule or input behavior was recovered.
 Legacy preview drawing remains active. Wrapping, line bidi/reshaping, fallback
 fonts and UI integration remain later M4 slices.
 
+### Standalone M4c3b3 wrapping boundary
+
+[TextParagraph](src/ui/text_paragraph.cpp) now wraps by shaped advances, derives
+line bidi from the full paragraph and reshapes selected ranges. Source line ranges
+partition original UTF-8; glyph clusters remain absolute byte offsets. Shaping
+context is bounded by ICU-resolved paragraph level runs. [Wrapping evidence](docs/evidence/text-wrapping.md)
+records greedy break/overflow policy, locale selection, original fixtures and
+limits. This is a new localization mechanism; no native string, rule, caption
+timing or input dispatch changed. Legacy preview drawing remains active. Fallback
+fonts, positioned drawing and native catalog integration remain later M4 work.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

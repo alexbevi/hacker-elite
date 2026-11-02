@@ -537,9 +537,40 @@ glyphs fail without output. Windows uses the `.exe` probe and installed data pat
 under `out/windows`. See [paragraph evidence](docs/evidence/paragraph-runs.md) for
 script-selection rules and exact verification scope.
 
-These results describe an unwrapped paragraph. Measured wrapping must reset bidi
-whitespace/order per line and reshape line ranges. Font fallback, positioned UI
-drawing, pseudo-locales, visual caret placement and IME remain later work.
+These results describe an unwrapped paragraph. Use the mode below for wrapped
+lines. Font fallback, positioned UI drawing, pseudo-locales, visual caret
+placement and IME remain later work.
+
+## Measure wrapped lines
+
+For a UTF-8 file containing exactly `AV AV`, the original test font and a
+19-pixel width:
+
+```sh
+out/dev/bin/hacker-elite-shape-probe --wrap out/dev/share/hacker-elite/icu/icudt79l.dat tests/fixtures/shaping.ttf 12 auto-ltr en 19 text.txt
+```
+
+The two lines cover source bytes `[0,3)` and `[3,5)`. Both have measured advance
+1,216 units, or 19 pixels; the first has `content_last: 2` because its trailing
+space is retained but not painted. JSON includes `line_breaks`, each line's byte
+range, advance, `overflow` and visual runs/glyphs. The final input arguments are
+`LANGUAGE WIDTH_PIXELS UTF8_FILE`; width is an integer from 1 to 32,767. The C++ API
+accepts widths in 1/64 pixel units. Windows uses the `.exe` probe and data paths
+under `out/windows`.
+
+ICU chooses locale-specific break opportunities, constrained to graphemes.
+Words that cannot fit use emergency grapheme breaks; an over-wide grapheme stays
+whole and reports overflow. Each line is reshaped, with bidi levels inherited
+from the paragraph and trailing whitespace reset for that line. Soft breaks keep
+Arabic joining context. Trailing ASCII spaces/bidi controls are not counted in
+painted width. Advances measure text flow; ink can extend past the advance.
+
+This mode accepts one block without hard separators/tabs. It inserts no hyphens,
+normalizes no source bytes and chooses no system fonts. Empty input produces one
+empty line. Missing glyphs or resource-limit failures produce stderr and exit 1
+without partial JSON. [Wrapping evidence](docs/evidence/text-wrapping.md) records
+byte/glyph/work limits and tests; fallback fonts and positioned UI drawing remain
+the next layout work.
 
 ## Working documents
 

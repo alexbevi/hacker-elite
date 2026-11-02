@@ -537,9 +537,31 @@ silently retrying the owner default or using system fonts. Default/custom packs
 will share this mechanism when preview integration lands. No pack field, font
 manifest, Lua operation or saved gameplay identity was added.
 
-These are unwrapped paragraph results, not UI lines or caret stops. M4c3b3 must
-resolve line-specific bidi/whitespace and reshape after wrapping. Font fallback,
-positioned drawing and pseudo-locale checks remain pending.
+These are unwrapped paragraph results, not caret stops. M4c3b3 adds the line
+mechanism below. Font fallback, positioned drawing and pseudo-locale checks
+remain pending.
+
+## M4c3b3 wrapped text boundary
+
+TextParagraph can now find locale-specific ICU break opportunities and wrap by
+shaped advance width. It uses the selected entry's language, not the host locale.
+Line opportunities stay on complete graphemes. If a word cannot fit, emergency
+breaks may override word/glue restrictions but never split a grapheme. A single
+over-wide grapheme reports overflow; missing glyphs remain errors.
+
+Lines retain source byte ranges and absolute glyph clusters. Trailing ASCII
+spaces/bidi controls remain in line metadata while contributing no painted width.
+ICU derives line bidi/whitespace levels from the full paragraph; the font shaper
+recomputes each line's glyph range. Context stays within resolved paragraph
+level runs, preserving Arabic joining across soft wraps. A failed candidate
+returns no partial layout and does not select another catalog or provider.
+
+Discretionary hyphen insertion, hard-block splitting, alignment, fallback fonts,
+positioned UI drawing and visual caret/IME behavior are not supplied here.
+[Wrapping evidence](evidence/text-wrapping.md) specifies the greedy policy, resource
+limits, original fixtures and actual checks. Default/custom packs will share
+this mechanism when preview integration lands. No catalog field, pack font
+manifest, Lua operation or gameplay-save identity changed.
 
 ## Selection and replacement
 
@@ -693,7 +715,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | Stage | Work and acceptance |
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
-| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. M4c1/M4c2 add typed formatting and translation signature checks; M4c3a adds grapheme editing/reveal, M4c3b1 measures uniform runs and M4c3b2 itemizes/shapes paragraphs. Wrapping/UI layout and native-string extraction/integration remain pending. |
+| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. M4c1/M4c2 add typed formatting and translation signature checks; M4c3a adds grapheme editing/reveal, M4c3b1/b2 add shaping/paragraphs and M4c3b3 adds wrapping/line bidi. Fallback fonts, UI drawing and native-string extraction/integration remain pending. |
 | M5 | Freeze the first versioned manifest/API contract, implement behavior registration/resolution and bounded execution, and document fingerprints. Run default login help, replace it with a small custom Lua/string pack, and check conflicts, missing dependencies, cancellation and failures. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |

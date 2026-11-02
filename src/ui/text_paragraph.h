@@ -20,6 +20,13 @@ struct ShapedParagraphRun {
     ShapedRun shaped;
 };
 
+struct TextLine {
+    std::size_t first, last, contentLast; // Original bytes, including unpainted trailing spaces/controls.
+    std::int64_t advanceX;
+    bool overflow; // A single grapheme can exceed the requested width.
+    std::vector<ShapedParagraphRun> runs; // Visual order; source spans include hanging whitespace.
+};
+
 class TextParagraph {
 public:
     TextParagraph(const IcuData &data, std::string text, ParagraphDirection direction);
@@ -29,6 +36,10 @@ public:
     // Indices into logical runs, ordered left to right for this unwrapped paragraph.
     const std::vector<std::size_t> &visualOrder() const { return _visualOrder; }
     std::vector<ShapedParagraphRun> shape(const Font &font, std::string_view language) const;
+    // Usable line ends, including 0/end, filtered to whole graphemes. No hyphen insertion.
+    std::vector<std::size_t> lineBreaks(std::string_view language) const;
+    // Positive 26.6-pixel width. Prefer ICU opportunities, then whole-grapheme emergency breaks.
+    std::vector<TextLine> wrap(const Font &font, std::string_view language, std::int64_t width) const;
 
 private:
     IcuData _data;

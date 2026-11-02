@@ -55,6 +55,8 @@ struct ShapedRun {
     std::int64_t advanceX = 0, advanceY = 0; // 26.6 pixel units.
 };
 
+struct ByteRange { std::size_t first, last; };
+
 class ShapingText {
 public:
     // Validate context once, then reuse it across runs. Views require this owner.
@@ -83,13 +85,16 @@ public:
     // Clusters remain offsets in the full text. Bidi controls are not drawn.
     ShapedRun shapeRange(const ShapingText &context, std::size_t first, std::size_t last,
                          const RunProperties &properties) const;
+    // Bound surrounding context at a paragraph level-run boundary, preserving byte clusters.
+    ShapedRun shapeRange(const ShapingText &text, ByteRange range, const RunProperties &properties,
+                         ByteRange context) const;
     float kerning(char32_t left, char32_t right) const;
     // Recovered unsigned-byte/NUL contract; this deliberately does not decode UTF-8.
     LegacyTextLayout layoutLegacy(std::string_view bytes) const;
 
 private:
     ShapedRun shapeRangeImpl(const ShapingText &context, std::size_t first, std::size_t last,
-                            const RunProperties &properties, bool resolved) const;
+                            const RunProperties &properties, bool resolved, ByteRange bounds) const;
     struct Impl;
     std::unique_ptr<Impl> _impl;
 };

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "i18n/message.h"
+#include "i18n/detail/locale.h"
 
 #include <unicode/locid.h>
 #include <unicode/messagepattern.h>
@@ -50,24 +51,6 @@ bool argumentName(std::string_view name) {
             return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
                 || (c >= '0' && c <= '9') || c == '_';
         });
-}
-
-icu::Locale messageLocale(std::string_view tag) {
-    if (tag.empty() || tag.size() > 32 || !std::all_of(tag.begin(), tag.end(), [](char c) {
-            return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
-        }))
-        throw std::runtime_error("Message locale: Expected a lowercase language tag of at most 32 bytes");
-    UErrorCode status = U_ZERO_ERROR;
-    auto locale = icu::Locale::forLanguageTag(icu::StringPiece(tag.data(), static_cast<int32_t>(tag.size())), status);
-    checked(status, "Message locale");
-    int32_t count = 0;
-    const auto *available = icu::Locale::getAvailableLocales(count);
-    const bool supported = std::any_of(available, available + count, [&](const auto &entry) {
-        return std::strcmp(entry.getLanguage(), locale.getLanguage()) == 0;
-    });
-    if (locale.isBogus() || !*locale.getLanguage() || !supported)
-        throw std::runtime_error("Message locale: Language is absent from the pinned ICU data");
-    return locale;
 }
 
 void validatePattern(const icu::UnicodeString &pattern, const MessageSignature &signature) {
@@ -151,7 +134,7 @@ Message::Message(const IcuData &data, std::string_view locale, std::string_view 
     const auto text = unicode(pattern, "Message pattern");
     validatePattern(text, signature);
     UErrorCode status = U_ZERO_ERROR;
-    auto candidate = std::make_shared<Impl>(data._impl, messageLocale(locale), text, std::move(signature), status);
+    auto candidate = std::make_shared<Impl>(data._impl, Detail::textLocale(locale, "Message locale"), text, std::move(signature), status);
     checked(status, "Message compilation");
     _impl = std::move(candidate);
 }

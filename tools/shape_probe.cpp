@@ -9,6 +9,7 @@
 #include <miniz.h>
 
 #include <iostream>
+#include <charconv>
 #include <stdexcept>
 
 namespace {
@@ -26,6 +27,15 @@ nlohmann::json glyphs(const HackerElite::Font &font, const HackerElite::ShapedRu
     return result;
 }
 
+nlohmann::json runs(const HackerElite::Font &font, const std::vector<HackerElite::ShapedParagraphRun> &shaped) {
+    auto result = nlohmann::json::array();
+    for (const auto &run : shaped)
+        result.push_back({{"bytes", {run.source.first, run.source.last}}, {"level", run.source.level},
+            {"script", run.source.script}, {"advance", {run.shaped.advanceX, run.shaped.advanceY}},
+            {"glyphs", glyphs(font, run.shaped)}});
+    return result;
+}
+
 } // namespace
 
 #ifdef _WIN32
@@ -35,7 +45,8 @@ int main(int argc, char *argv[]) {
 #endif
     try {
         const auto argument = [&](int i) { return HackerElite::Detail::pathString(std::filesystem::path(argv[i])); };
-        if (argc == 8 && argument(1) == "--paragraph") {
+        const bool wrapping = argc == 9 && argument(1) == "--wrap";
+        if ((argc == 8 && argument(1) == "--paragraph") || wrapping) {
             const auto base = argument(5);
             HackerElite::ParagraphDirection direction;
             if (base == "ltr") direction = HackerElite::ParagraphDirection::LeftToRight;
@@ -46,19 +57,30 @@ int main(int argc, char *argv[]) {
             const HackerElite::IcuData data{std::filesystem::path(argv[2])};
             HackerElite::Font font(HackerElite::Detail::readFile(std::filesystem::path(argv[3]), HackerElite::Detail::maxResourceBytes),
                                   HackerElite::parseFontNumber(argument(4), 10));
-            const auto bytes = HackerElite::Detail::readFile(std::filesystem::path(argv[7]), 1024 * 1024);
+            const auto bytes = HackerElite::Detail::readFile(std::filesystem::path(argv[wrapping ? 8 : 7]), 1024 * 1024);
             const HackerElite::TextParagraph paragraph(data, {bytes.begin(), bytes.end()}, direction);
-            auto runs = nlohmann::json::array();
-            for (const auto &run : paragraph.shape(font, argument(6)))
-                runs.push_back({{"bytes", {run.source.first, run.source.last}}, {"level", run.source.level},
-                    {"script", run.source.script}, {"advance", {run.shaped.advanceX, run.shaped.advanceY}},
-                    {"glyphs", glyphs(font, run.shaped)}});
-            std::cout << nlohmann::json{{"base_level", paragraph.baseLevel()}, {"runs", std::move(runs)}}.dump(2) << '\n';
+            if (wrapping) {
+                const auto value = argument(7);
+                std::int64_t pixels = 0;
+                const auto parsed = std::from_chars(value.data(), value.data() + value.size(), pixels);
+                if (parsed.ec != std::errc{} || parsed.ptr != value.data() + value.size() || pixels <= 0 || pixels > 32767)
+                    throw std::runtime_error("Wrap width requires an integer from 1..32767 pixels");
+                auto lines = nlohmann::json::array();
+                for (const auto &line : paragraph.wrap(font, argument(6), pixels * 64))
+                    lines.push_back({{"bytes", {line.first, line.last}}, {"content_last", line.contentLast},
+                        {"advance", line.advanceX}, {"overflow", line.overflow}, {"runs", runs(font, line.runs)}});
+                std::cout << nlohmann::json{{"base_level", paragraph.baseLevel()}, {"width", pixels * 64},
+                    {"line_breaks", paragraph.lineBreaks(argument(6))}, {"lines", std::move(lines)}}.dump(2) << '\n';
+            } else {
+                std::cout << nlohmann::json{{"base_level", paragraph.baseLevel()},
+                    {"runs", runs(font, paragraph.shape(font, argument(6)))}}.dump(2) << '\n';
+            }
             return 0;
         }
         if (argc != 7) {
             std::cerr << "Usage: hacker-elite-shape-probe FONT_FILE POINTS ltr|rtl SCRIPT LANGUAGE UTF8_FILE\n"
-                         "       hacker-elite-shape-probe --paragraph ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE UTF8_FILE\n";
+                         "       hacker-elite-shape-probe --paragraph ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE UTF8_FILE\n"
+                         "       hacker-elite-shape-probe --wrap ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE WIDTH_PIXELS UTF8_FILE\n";
             return 2;
         }
         const auto direction = argument(3);

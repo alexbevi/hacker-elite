@@ -129,6 +129,10 @@ if(BUILD_TESTING)
     target_link_libraries(paragraph-contract PRIVATE hacker-elite-layout hacker-elite-fonts
         hacker-elite-i18n hacker-elite-resources)
     list(APPEND project_targets paragraph-contract)
+    add_executable(wrapping-contract tests/wrapping.cpp)
+    target_link_libraries(wrapping-contract PRIVATE hacker-elite-layout hacker-elite-fonts
+        hacker-elite-i18n hacker-elite-resources)
+    list(APPEND project_targets wrapping-contract)
 endif()
 
 foreach(target IN LISTS project_targets)
@@ -286,4 +290,10 @@ if(BUILD_TESTING)
     add_test(NAME paragraph-probe COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/paragraph_probe.py"
         "$<TARGET_FILE:hacker-elite-shape-probe>" "${icu_data_file}")
     set_tests_properties(paragraph-probe PROPERTIES TIMEOUT 30)
+    add_test(NAME wrapping-contract COMMAND wrapping-contract "${icu_data_file}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/shaping.ttf")
+    set_tests_properties(wrapping-contract PROPERTIES TIMEOUT 60)
+    add_test(NAME wrap-probe COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/wrap_probe.py"
+        "$<TARGET_FILE:hacker-elite-shape-probe>" "${icu_data_file}")
+    set_tests_properties(wrap-probe PROPERTIES TIMEOUT 45)
 endif()

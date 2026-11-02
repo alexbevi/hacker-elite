@@ -136,7 +136,7 @@ const Glyph &Font::glyphByIndex(std::uint32_t index) const {
 ShapedRun Font::shapeRun(std::string_view text, const RunProperties &properties) const {
     if (text.size() > 65536 || text.find('\0') != text.npos)
         throw std::invalid_argument("Shaped run requires at most 65536 UTF-8 bytes without NUL");
-    return shapeRangeImpl(ShapingText(std::string(text)), 0, text.size(), properties, false);
+    return shapeRangeImpl(ShapingText(std::string(text)), 0, text.size(), properties, false, {0, text.size()});
 }
 
 ShapingText::ShapingText(std::string text) : _text(std::move(text)) {
@@ -156,16 +156,22 @@ ShapingText::ShapingText(std::string text) : _text(std::move(text)) {
 
 ShapedRun Font::shapeRange(const ShapingText &context, std::size_t first, std::size_t last,
                           const RunProperties &properties) const {
-    return shapeRangeImpl(context, first, last, properties, true);
+    return shapeRangeImpl(context, first, last, properties, true, {0, context.text().size()});
+}
+
+ShapedRun Font::shapeRange(const ShapingText &text, ByteRange range, const RunProperties &properties,
+                          ByteRange context) const {
+    return shapeRangeImpl(text, range.first, range.last, properties, true, context);
 }
 
 ShapedRun Font::shapeRangeImpl(const ShapingText &context, std::size_t first, std::size_t last,
-                              const RunProperties &properties, bool resolved) const {
+                              const RunProperties &properties, bool resolved, ByteRange bounds) const {
     const auto text = context.text();
     const auto boundary = [&](std::size_t offset) {
         return offset == text.size() || (static_cast<unsigned char>(text[offset]) & 0xc0) != 0x80;
     };
-    if (first > last || last > text.size() || !boundary(first) || !boundary(last))
+    if (bounds.first > first || first > last || last > bounds.last || bounds.last > text.size()
+        || !boundary(bounds.first) || !boundary(bounds.last) || !boundary(first) || !boundary(last))
         throw std::invalid_argument("Shaping range requires scalar-aligned UTF-8 byte boundaries");
     if (last - first > 65536)
         throw std::invalid_argument("Shaping range exceeds 65536 UTF-8 bytes; split during layout");
@@ -189,7 +195,8 @@ ShapedRun Font::shapeRangeImpl(const ShapingText &context, std::size_t first, st
     const auto script = hb_script_from_string(properties.script.data(), 4);
     std::unique_ptr<hb_buffer_t, decltype(&hb_buffer_destroy)> buffer(hb_buffer_create(), hb_buffer_destroy);
     hb_buffer_set_replacement_codepoint(buffer.get(), HB_CODEPOINT_INVALID);
-    hb_buffer_add_utf8(buffer.get(), text.data(), static_cast<int>(text.size()), static_cast<unsigned>(first),
+    hb_buffer_add_utf8(buffer.get(), text.data() + bounds.first, static_cast<int>(bounds.last - bounds.first),
+                       static_cast<unsigned>(first - bounds.first),
                        static_cast<int>(last - first));
     if (!hb_buffer_allocation_successful(buffer.get()))
         throw std::runtime_error("Allocate shaping input");
@@ -237,11 +244,11 @@ ShapedRun Font::shapeRangeImpl(const ShapingText &context, std::size_t first, st
     result.glyphs.reserve(count);
     for (unsigned i = 0; i < count; ++i) {
         if (!infos[i].codepoint)
-            throw std::runtime_error("Shaped run has a missing glyph in cluster at UTF-8 byte " + std::to_string(infos[i].cluster));
+            throw std::runtime_error("Shaped run has a missing glyph in cluster at UTF-8 byte " + std::to_string(infos[i].cluster + bounds.first));
         if (infos[i].codepoint >= static_cast<std::uint64_t>(_impl->face->num_glyphs))
             throw std::runtime_error("Shaped run refers to a glyph outside the font face");
         const auto &position = positions[i];
-        result.glyphs.push_back({infos[i].codepoint, infos[i].cluster,
+        result.glyphs.push_back({infos[i].codepoint, static_cast<std::uint32_t>(infos[i].cluster + bounds.first),
             position.x_advance, position.y_advance, position.x_offset, position.y_offset,
             static_cast<bool>(hb_glyph_info_get_glyph_flags(&infos[i]) & HB_GLYPH_FLAG_UNSAFE_TO_BREAK)});
         result.advanceX += position.x_advance;

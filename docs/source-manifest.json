@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "a22d5c1d9f9d896940feff8097d8f669dab10be7d5c656508f450b47d03d2966",
+    "sha256": "bc8b54b2e9ae4b0316ccb086d039dd6d4b1ef4578800eb9028d40c08d383e084",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -814,7 +814,8 @@
       "Added standalone M4c2 formatted catalog, signature and selected-locale boundary",
       "Added standalone M4c3a Unicode grapheme editing/reveal mechanism boundary",
       "Added standalone M4c3b1 measured shaping, glyph-index and coverage boundary",
-      "Added standalone M4c3b2 paragraph bidi/script and contextual shaping boundary"
+      "Added standalone M4c3b2 paragraph bidi/script and contextual shaping boundary",
+      "Added standalone M4c3b3 measured wrapping and line-bidi/context boundary"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

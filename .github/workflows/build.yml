@@ -110,4 +110,6 @@ jobs:
           subprocess.run([sys.executable, str(shaping), str(shape_probe)], check=True, timeout=30)
           paragraphs = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "paragraph_probe.py"
           subprocess.run([sys.executable, str(paragraphs), str(shape_probe), str(icu_data)], check=True, timeout=30)
+          wrapping = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "wrap_probe.py"
+          subprocess.run([sys.executable, str(wrapping), str(shape_probe), str(icu_data)], check=True, timeout=45)
           PY
