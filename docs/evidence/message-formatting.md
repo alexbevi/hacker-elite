@@ -49,7 +49,8 @@ separate macOS bundle does not acquire an ICU runtime/data requirement.
 
 ## Ownership and supported contract
 
-[IcuData and Message](../../src/i18n/message.h) expose standard C++ types only.
+[IcuData](../../src/i18n/icu_data.h) and [Message](../../src/i18n/message.h) expose
+standard C++ types only.
 Data is copied into 16-byte-aligned storage. Messages retain its owner; ICU
 cleanup runs before the final buffer is destroyed. Only one independent runtime
 may be active. Owner/message copies share it. Each compiled message serializes

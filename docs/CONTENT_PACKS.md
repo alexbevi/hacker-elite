@@ -461,6 +461,39 @@ checks. No retail strings, Lua providers, saved gameplay identity or GUI layout
 were added. M4c3 supplies Unicode editing/reveal/layout; M4d integrates native
 base strings with the preview.
 
+## M4c3a Unicode text boundaries
+
+Catalog/formatter output remains UTF-8. The C++ TextBuffer now supplies extended
+grapheme boundaries, editing and reveal for that output. This adds no catalog
+field, required capability, Lua binding or pack-selected Unicode data. Default
+and custom content will use this same mechanism when the UI integration lands.
+
+A buffer owns its text and logical caret, retains the pinned IcuData runtime and
+preserves bytes without normalization. All caret/edit/reveal positions are
+**grapheme indices**, not byte/code-point counts or visual bidi positions.
+Replace uses a half-open grapheme range, validates/segments a complete candidate
+and commits only on success. Joining combining marks, emoji or regional indicators
+can change boundaries outside the replaced range. The new caret goes to the first
+boundary at or after the inserted bytes, including after a joined cluster when
+its former boundary disappears. Backspace/delete each remove a whole adjacent
+cluster. Previous/next movement saturates at the ends. Reveal returns an owned
+prefix, clamps excess counts and does not move the caret.
+
+Inputs are strict UTF-8 without NUL, at most 1 MiB. Views into text/boundaries
+expire on mutation/destruction; copied buffers own independent text/caret state.
+The probe and focused tests exercise combining/emoji/flag/Indic/Hangul/CRLF cases,
+malformed input, failed edits and retained runtime ownership. The ICU release's
+Unicode 18 grapheme test vectors provide boundary expectations; NUL vectors
+are rejected under the engine's existing text-input policy. See
+[Unicode-text evidence](evidence/unicode-text.md) for counts and exact coverage.
+
+This is a logical text mechanism. Grapheme clusters are not shaped glyphs, word
+or line boundaries. M4c3b must establish measured layout, shaping/direction and
+font coverage, then pseudo-locale checks. Native caption timing is separate from
+choosing safe reveal boundaries. M6 must integrate SDL input/IME and visual caret
+mapping, and recover credential/profile/file encoding limits. A localized label
+must never become a resource path, protocol value, behavior/save key or identity.
+
 ## Selection and replacement
 
 Resolve one explicit enabled-pack selection before starting a session:
@@ -613,7 +646,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | Stage | Work and acceptance |
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
-| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. M4c1/M4c2 add typed formatting and translation signature checks. Unicode UI layout and native-string extraction/integration remain pending. |
+| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. M4c1/M4c2 add typed formatting and translation signature checks; M4c3a adds grapheme editing/reveal. Measured UI layout and native-string extraction/integration remain pending. |
 | M5 | Freeze the first versioned manifest/API contract, implement behavior registration/resolution and bounded execution, and document fingerprints. Run default login help, replace it with a small custom Lua/string pack, and check conflicts, missing dependencies, cancellation and failures. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |

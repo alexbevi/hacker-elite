@@ -100,4 +100,8 @@ jobs:
           subprocess.run([sys.executable, str(messages), str(message_probe), str(icu_data)], check=True, timeout=120)
           formatted = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "catalog_format.py"
           subprocess.run([sys.executable, str(formatted), str(catalog_probe), str(icu_data)], check=True, timeout=180)
+          text_name = "hacker-elite-text-probe.exe" if os.name == "nt" else "hacker-elite-text-probe"
+          text_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / text_name
+          text_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "text_probe.py"
+          subprocess.run([sys.executable, str(text_checks), str(text_probe), str(icu_data)], check=True, timeout=90)
           PY

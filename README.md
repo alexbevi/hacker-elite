@@ -448,6 +448,36 @@ minimum toolchain changed. Its data/ICU notices use the same install paths as th
 standalone message probe. The application still uses its developer text file;
 Unicode layout and native base-string integration remain M4c3/M4d work.
 
+## Inspect Unicode text edits and reveal
+
+The installed `hacker-elite-text-probe` exercises logical grapheme editing without
+SDL or retail inputs. Given a UTF-8 `text.txt` containing exactly `Aé👩🏽‍💻`, with
+no trailing newline:
+
+```sh
+out/dev/bin/hacker-elite-text-probe out/dev/share/hacker-elite/icu/icudt79l.dat text.txt --caret 1 --delete --reveal 2
+```
+
+This removes the whole accented `e` cluster, leaving `A👩🏽‍💻`. JSON reports text,
+grapheme count, UTF-8 byte boundaries, logical caret/index and requested reveals.
+Windows uses `out/windows/bin/hacker-elite-text-probe.exe` with its installed data.
+Explicit paths work from other directories. This probe does not display text.
+
+Operations are `--caret INDEX`, `--previous`, `--next`, `--backspace`, `--delete`,
+`--insert UTF8_FILE`, `--replace FIRST LAST UTF8_FILE` and `--reveal COUNT`.
+Indices/ranges/counts use graphemes; replacement excludes `LAST`. Each insertion
+re-segments the result so combining marks, emoji joins and flag pairs cannot
+leave the caret inside a cluster. Reveal clamps at the end and leaves the caret
+unchanged. The probe allows at most sixteen reveal queries. Errors use stderr
+and exit 1; missing initial operands exit 2.
+
+Inputs are strict UTF-8 without NUL, up to 1 MiB, with no normalization. The
+library supports rollback and independent copies; the installed probe prints
+only successful final results. [Unicode-text evidence](docs/evidence/unicode-text.md)
+records the Unicode 18 conformance checks and original edit fixtures. Grapheme
+boundaries alone do not supply font coverage, shaping, visual bidi movement,
+line wrapping or IME. Those UI/layout stages remain pending.
+
 ## Working documents
 
 | Document | Purpose |

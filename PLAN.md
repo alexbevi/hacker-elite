@@ -149,6 +149,9 @@ PROGRESS.md. No interactive flow or Lua provider has migrated yet.
   M4c2 integrates it with catalogs and checks translated signatures/fallback,
   complete locally.
   M4c3 supplies Unicode editing/reveal/layout and the pseudo-locale checks.
+  M4c3a implements the grapheme text buffer/editing/reveal contract. M4c3b must
+  add measured layout, line breaking, shaping/direction and glyph-coverage policy;
+  pseudo-locale and real preview checks remain required before M4 is complete.
 - **M4d: base login strings and catalog preview.** Recheck native use sites,
   extract the login/help inventory into qualified base-pack IDs and replace
   M3's temporary developer text input. Check default English separately from

@@ -4,7 +4,8 @@ This file records Hacker Elite's design decisions. M1 implements the application
 shell; M2 adds dataset mounts; M3 adds images, themes, fonts and a static login preview.
 M4a adds pack-owned plain catalogs through an independent probe.
 M4b resolves explicit catalog selections and translation providers.
-M4c1 adds the ICU formatter; M4c2 integrates typed formatting with catalog selections.
+M4c1 adds the ICU formatter; M4c2 integrates typed catalog formatting.
+M4c3a adds grapheme-safe text editing/reveal through a separate probe.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -22,7 +23,7 @@ and record the reason beside it.
 | miniz 3.1.2 | Implemented in M2a | Hash-pinned amalgamated release, static C target, ZIP reading without archive-writing APIs. Independent synthetic fixtures and retail byte/CRC comparisons validate the reader. |
 | libtiff 4.7.2 | Implemented in M3a | Hash-pinned static C library, raw/LZW/PackBits only. Native Image::LoadTIF uses the RGBA reader boundary. The wrapper selects supported layouts and retains associated samples. |
 | nlohmann/json 3.12.0 | Implemented in M4a | Hash-pinned header-only parser for the catalog manifest/probe. Strict UTF-8, duplicate-key/depth checks and explicit schema validation. |
-| ICU4C 79.1, stable MessageFormat 1 | Formatter implemented in M4c1 | Typed named arguments, CLDR plurals and explicit locale/data ownership. Catalog formatting and signature compatibility are implemented in M4c2; Unicode editing/layout remains M4c3. |
+| ICU4C 79.1, stable MessageFormat 1 | Formatter implemented in M4c1 | Typed named arguments, CLDR plurals and explicit locale/data ownership. Catalog formatting and signature compatibility are implemented in M4c2; grapheme editing/reveal is implemented in M4c3a; layout remains M4c3b. |
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
 | Standard types instead of ScummVM Common/OSystem | Accepted | Port the required contracts without bringing over an engine framework. |
 | Lua embedded through its C API | Preferred, validate in M5 | Keep bindings small and game rules editable. Select and pin the Lua release then; the 5.4 manual is a design reference, not a version requirement. |
@@ -438,7 +439,7 @@ types. UTF-8 strings remain literal argument values; ICU supplies cardinal and
 ordinal plural rules, select branches and locale-aware numbers. Date/time,
 currency, choice and custom formats remain outside this initial contract.
 
-[IcuData](src/i18n/message.cpp) owns an aligned snapshot of the release's data.
+[IcuData](src/i18n/icu_data.h) owns an aligned snapshot of the release's data.
 Messages/copies retain it, so cached ICU services are cleaned up before the last
 buffer is released. A second independent runtime is rejected while any owner or
 message remains alive. Share the owner instead. Shared messages serialize ICU
@@ -463,7 +464,7 @@ CMake or macOS floor changes. [Formatting evidence](docs/evidence/message-format
 records API/build sources, supported syntax, tests and limits.
 
 M4c2 connects this mechanism to immutable catalog selections below.
-M4c3 owns grapheme-safe editing/reveal and measured layout.
+M4c3a adds grapheme-safe editing/reveal below; measured layout remains M4c3b.
 Formatting UTF-8 does not supply shaping, bidi, glyph fallback or UI coverage.
 
 ## M4c2 formatted catalogs
@@ -495,6 +496,40 @@ schema, authoring examples, limits and probe syntax. The catalog reader and prob
 share an internal strict JSON parser; JSON/ICU types stay out of public APIs.
 [Catalog-format evidence](docs/evidence/catalog-formatting.md) records checks
 and remaining UI/native boundaries. No new dependency or toolchain floor.
+
+## M4c3a grapheme text buffer
+
+[TextBuffer](src/i18n/text_buffer.h) owns strict UTF-8, extended grapheme boundary
+byte offsets and a logical caret. All edit/caret/reveal positions are grapheme
+indices. It uses the pinned ICU 79.1/Unicode 18 root character BreakIterator,
+with UText supplying native UTF-8 byte positions. ICU UText replaces malformed
+bytes, so the adapter validates UTF-8 first. It rejects NUL and text above 1 MiB,
+matching the engine's text policy and maximum formatted output. It preserves
+original bytes and performs no normalization.
+
+Replace builds and segments the complete candidate before swapping text/boundaries
+and caret. Failure preserves the old value; input may alias the old text. Full
+resegmentation handles contextual joins, including flags and combining marks.
+The new caret is the first resulting boundary at or after the inserted bytes.
+If deletion joins adjacent clusters across the old caret, it advances to the
+joined cluster's end. Prefix reveal clamps to a whole-grapheme boundary and
+returns owned text without moving the caret. Previous/next movement is logical;
+visual arrow movement needs the later bidi/layout mapping.
+
+TextBuffer retains a shared IcuData value. ICU views/iterators are local to one
+segmentation call and die before its input bytes change. Copies have independent
+text/caret/boundaries; concurrent mutation of one buffer is not supported. The
+ICU data owner now has its own header/source because formatting and text are
+separate callers. [The text probe](tools/text_probe.cpp) exercises edits/reveal
+from explicit UTF-8 files, with no SDL, retail data or new pack capability.
+
+[Unicode-text evidence](docs/evidence/unicode-text.md) records primary API/spec
+sources, pinned conformance vectors, editing/lifetime checks and limitations.
+This implements a new localization mechanism, not native control dispatch or
+caption timing. M4c3b still needs measured layout, line breaking, shaping/bidi,
+font coverage and pseudo-locale checks. M4d integrates native catalogs with the
+preview; M6 integrates SDL text input, IME, selection/visual caret and field policy.
+Credential/profile/file encodings require their own native contract then.
 
 ## Owners and execution
 

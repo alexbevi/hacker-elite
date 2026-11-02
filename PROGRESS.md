@@ -12,6 +12,7 @@ a developer text preview. M3d2 adds theme loading, a startup font set and a stat
 login preview with supplied text. M4a adds a plain UTF-8 catalog pack and probe.
 M4b resolves explicitly enabled catalog packs and translation contributions.
 M4c1 adds the typed ICU formatter; M4c2 integrates formatted catalog selections.
+M4c3a adds logical grapheme editing/reveal with an independent text probe.
 No game flows or Lua have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
@@ -23,7 +24,7 @@ in progress through M4/M5, with persistence scheduled for M9.
 | M1 application shell | Complete locally; cross-platform CI configured |
 | M2 resource loading | Complete locally; platform execution remains pending |
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
-| M4 pack-owned catalogs and Unicode text | In progress: catalogs, translation selection and typed formatting complete locally |
+| M4 pack-owned catalogs and Unicode text | In progress: catalogs, typed formatting and logical grapheme editing/reveal complete locally |
 | M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
 | M7 roster and profiles | Not started |
@@ -812,6 +813,61 @@ M4c2 is complete locally. Next is **M4c3**, beginning with Unicode-safe editing
 and reveal boundaries, then measured layout and a pseudo-locale with explicit
 font/shaping/language limits. Native base strings and preview integration remain
 M4d; Lua providers and saved gameplay compatibility remain M5/M9.
+
+## M4c3a Unicode grapheme text buffer, 2026-11-02
+
+Added TextBuffer with strict UTF-8, extended grapheme boundary byte offsets,
+logical caret movement, whole-cluster insert/replace/backspace/delete and reveal.
+Edits build/segment the complete candidate before committing; failures preserve
+state. Full resegmentation handles contextual joins. The caret moves to the first
+resulting boundary at or after the inserted bytes, including after a joined
+cluster if deletion removed its old boundary. Reveal clamps at a whole cluster
+and returns owned text. No normalization occurs.
+
+ICU root character BreakIterator supplies native UTF-8 offsets through UText.
+Because UText replaces malformed input, strict validation precedes segmentation.
+The buffer retains the shared ICU runtime; temporary views/iterators cannot
+outlive their source bytes. IcuData now has its own header/source for formatting
+and text callers, preserving existing pin/integrity/cleanup behavior. The installed
+text probe exercises the mechanism without SDL, retail data or pack-schema/Lua
+API changes.
+[Unicode-text evidence](docs/evidence/unicode-text.md) records official sources,
+input policy, indices, conformance data and remaining boundaries.
+
+Verification on Intel macOS 26.7.1, AppleClang 21, SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15.0:
+
+- Dev, Release and ASan/UBSan builds passed all nineteen CTest entries, using the
+  matching build/test presets with the pinned CMake/CTest wrapper. Focused checks
+  also passed after adding the final shared formatter/text lifetime case. No
+  compiler or sanitizer diagnostics remained.
+- All 775 non-NUL vectors in the pinned ICU source's Unicode 18 grapheme test file
+  matched expected byte boundaries. Its 78 NUL vectors were rejected under the
+  engine text-input policy; this is not unrestricted conformance for NUL text.
+- Direct checks cover combining/emoji/flag/prepend/CRLF joins, aliasing, copied
+  state, input/range/size failures, rollback, shared Message/TextBuffer ownership
+  after original owners are destroyed and runtime cleanup/reinitialization.
+  Three CLI groups add Hangul/Indic/keycap/variation sequences, reveals, logical
+  movement, whole-cluster edits and malformed/truncated/overlong/surrogate UTF-8.
+- Installed/copied probing passed all three groups from a Unicode/spaces path
+  outside the checkout. The README edit/reveal example matched; data SHA-256 and
+  full ICU notices matched source. The installed asset-free shell passed its
+  headless lifecycle, and `otool -L` found only system libraries for the copied
+  text probe.
+- Ruff, actionlint 1.7.7, local doc targets/anchors, original source inventory/
+  architecture hash and complete staged diff/whitespace checks passed. CI includes
+  installed text probing; Linux/Windows remain configured rather than executed.
+
+The source checkout's HEAD/status and all 149 C++ source/test hashes stayed
+unchanged. No native input/timing behavior, retail string, Lua provider, saved
+state or original-frame parity was established or changed. No toolchain floor
+or dependency version changed.
+
+M4c3a is complete locally. Next is **M4c3b**: measured text layout, line breaking,
+shaping/direction and glyph-coverage policy, followed by pseudo-locale checks.
+Visual bidi movement, IME and field-specific credential/profile/file encodings
+remain later UI/native work. M4 stays in progress until layout and M4d's native
+catalog/preview integration pass; unexecuted platforms remain acceptance limits.
 
 ## Recording subsequent slices
 

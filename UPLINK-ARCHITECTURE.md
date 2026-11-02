@@ -793,6 +793,16 @@ records synthetic checks and retained snapshot/runtime ownership. This is new
 content mechanism, not recovered native text or policy. Native base IDs remain
 M4d, scripted policy M5, and persisted gameplay compatibility M9.
 
+### Standalone M4c3a Unicode boundary mechanism
+
+[TextBuffer](src/i18n/text_buffer.cpp) now supplies strict UTF-8 grapheme edits,
+logical cursor indices and whole-cluster reveal. The pinned ICU root character
+iterator supplies boundaries; edits re-segment before publication and retain the
+engine data owner. [Unicode-text evidence](docs/evidence/unicode-text.md) records
+spec/API sources, conformance vectors and original edit/lifetime tests. This is
+new localization mechanism, not recovered native input or caption timing. M4c3b
+owns layout; native text extraction remains M4d and interactive dispatch/input M6.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

@@ -2,8 +2,9 @@
 
 #pragma once
 
+#include "i18n/icu_data.h"
+
 #include <cstdint>
-#include <filesystem>
 #include <map>
 #include <memory>
 #include <string>
@@ -16,17 +17,6 @@ enum class ArgumentType { String, Integer, Number };
 using MessageSignature = std::map<std::string, ArgumentType, std::less<>>;
 using MessageArgument = std::variant<std::string, std::int64_t, double>;
 using MessageArguments = std::map<std::string, MessageArgument, std::less<>>;
-
-class IcuData {
-public:
-    // Engine-owned data, never a content-pack path. Copies/messages share its lifetime.
-    explicit IcuData(const std::filesystem::path &file);
-
-private:
-    friend class Message;
-    struct Impl;
-    std::shared_ptr<const Impl> _impl;
-};
 
 class Message {
 public:
