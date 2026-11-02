@@ -29,6 +29,13 @@ LICENSES/SGI-B-2.0.txt preserves the notice and is included in installations.
 docs/evidence/image-transforms.md records the source archive/hash and adaptation.
 No GLU runtime library is required.
 
+The font probe uses FreeType 2.15.0 under the FreeType License (FTL), from the
+source archive pinned in cmake/FreeType.cmake. Portions of this software are
+copyright (C) 2026 The FreeType Project (https://freetype.org). All rights reserved.
+Installation includes FreeType-FTL.txt, FreeType-LICENSE.txt and the collected
+FreeType-THIRD-PARTY.txt under share/licenses/hacker-elite. The latter preserves
+BDF/PCF/hash, bundled zlib and adapted HarfBuzz notices from this release.
+
 Original Uplink executables, archives, fonts, music, artwork and proprietary
 source material are not included. Recovered strings and scripts need provenance
 and a distribution decision before publication; local extraction does not grant

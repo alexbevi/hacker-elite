@@ -81,6 +81,10 @@ jobs:
           subprocess.run([sys.executable, str(datasets), str(probe)], check=True, timeout=30)
           images = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "tiff_probe.py"
           subprocess.run([sys.executable, str(images), str(probe)], check=True, timeout=30)
+          font_name = "hacker-elite-font-probe.exe" if os.name == "nt" else "hacker-elite-font-probe"
+          font_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / font_name
+          fonts = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "font_probe.py"
+          subprocess.run([sys.executable, str(fonts), str(font_probe)], check=True, timeout=30)
           preview = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "preview.py"
           subprocess.run([sys.executable, str(preview), str(executable)], check=True, timeout=30)
           PY

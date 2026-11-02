@@ -6,8 +6,9 @@ M0, M1 and M2 are complete locally. The standalone C++20/SDL3 shell opens a
 window, handles close/quit events and installs without retail assets. The asset
 probe reads single archives or an explicitly selected retail dataset with loose
 file priority. M3a adds TIFF decoding; M3b1 adds copied SDL textures and an image
-preview in the real window. M3b2 adds alpha overwrite and CPU scaling. No game
-flows, fonts, catalogs, Lua or pack loader have migrated.
+preview in the real window. M3b2 adds alpha overwrite and CPU scaling. M3c adds
+CPU font loading, glyph masks and a font probe. No game flows, UI text drawing,
+catalogs, Lua or pack loader have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
 scheduled for M4/M5 and persistence for M9.
@@ -17,7 +18,7 @@ scheduled for M4/M5 and persistence for M9.
 | M0 documentation and source baseline | Complete |
 | M1 application shell | Complete locally; cross-platform CI configured |
 | M2 resource loading | Complete locally; platform execution remains pending |
-| M3 images, theme and fonts | In progress: M3a/M3b complete; M3c fonts next |
+| M3 images, theme and fonts | In progress: M3a/M3b/M3c complete; drawing/theme/login next |
 | M4 pack-owned catalogs and Unicode text | Not started |
 | M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
@@ -435,6 +436,62 @@ are 1–19 pixels per axis; no claim covers every ratio or native graphics conte
 M3b is complete locally. M3 still needs **M3c font loading/metrics**, followed by
 M3d theme/login composition. Next: pin FreeType and recover font metric/baseline
 contracts before implementing the font probe.
+
+## M3c font loading and metrics, 2026-11-02
+
+Added the SDL-independent `Font` owner and installed `hacker-elite-font-probe`.
+It reads an explicit font or dataset, reports glyph masks/CRCs, outline bounds,
+kerning and baseline-relative positions. The font owns its input/library/face
+and copies cached masks before FreeType reuses its slot. Scalar lookup supports
+Unicode; the explicitly named legacy layout retains the recovered unsigned-byte
+and NUL contract. It is not the future catalog layout path.
+
+Pinned FreeType 2.15.0 from the official source with SHA-256 and disabled optional
+host dependencies, including Apple HVF. Selected FTL and installed its notices
+plus the release's embedded third-party notices. Native Ghidra checks reverified
+font sizes, load/render flags, outline bounds, unfitted kerning and width rounding.
+Disassembly resolved a misleading zero-kerning decompilation. [Font evidence](docs/evidence/fonts.md)
+records anchors, ownership, limits and the default-pack boundary. No source
+implementation file, retail font, game rule or text catalog was imported.
+
+Verification on Intel macOS 26.7.1, AppleClang 21, SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15.0, with default FreeType properties:
+
+- Dev, Release and ASan/UBSan builds passed all nine CTest entries. Focused
+  `ctest --preset PRESET -R font-contract` checks also passed after the final
+  font changes. Four Python groups use an original generated TrueType font;
+  the C++ check covers owned bytes/masks, slot/cache lifetime, scalar aliases,
+  missing glyphs, outline versus advance width, fractional kerning, baseline,
+  byte/NUL semantics and invalid inputs. No compiler/sanitizer diagnostics remained.
+- Optional `tools/check_font_layout.py` matched 330 original FTGL BBox layouts
+  per font for the synthetic fixture and each retail variant (990 total), using
+  Python 3.13, Unicorn 2.1.4 and pyelftools 0.33. It runs original layout arithmetic
+  with probe-supplied glyph/kerning metrics. This does not compare native FreeType
+  loading/hinting/rasterization. Executable/font hashes stayed unchanged.
+- Retail Dungeon inputs matched the recorded hashes: Windows/Linux 67,904 bytes,
+  `d7e85a2fd061f44f1df8fa909d1a6c44ec0dde242ad5447d926c78206ba64228`;
+  macOS 59,544 bytes, `db57a78f35390010241f6148d70e3014b0836ee5a4a976e1354863dbe5380d6a`.
+  Source font archives were hash-checked after read-only extraction to temporary
+  validation storage. Installed probes loaded both datasets at 7/8/12 points.
+- Installed into a prefix with Unicode/spaces and ran four synthetic probe
+  groups from an unrelated directory. Installed FreeType notices matched their
+  sources; `otool -L` showed only libc++/libSystem. The GUI remains asset-independent
+  and has not acquired a FreeType dependency yet.
+- A fresh configure with missing FreeType and a deliberately offline cache
+  failed with the pinned-source diagnostic, preventing system-library fallback.
+  `actionlint` 1.7.7 passed the installed-font workflow; its three OS jobs remain
+  configured rather than executed. Python formatting/lint, doc targets, source
+  provenance and the full staged diff/whitespace were checked before commit.
+
+The ScummVM checkout stayed at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`
+with unchanged status and 149 C++ source/test hashes during this slice. Ghidra
+inspection was read-only. The original source inventory remains intact.
+
+M3c is complete locally. Linux/Windows, arm64 macOS and minimum toolchains remain
+unexecuted. UI drawing/clipping, text wrapping, font-set reload, shaping/fallback,
+full original rasterization and localized layouts remain separate work. Next is
+**M3d**, starting with text drawing and baseline/clipping checks, then theme/login
+preview at 1024x768. M3 remains in progress until those contracts pass.
 
 ## Recording subsequent slices
 

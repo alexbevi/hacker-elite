@@ -1,7 +1,7 @@
 # Standalone architecture
 
 This file records Hacker Elite's design decisions. M1 implements the application
-shell; M2 adds dataset mounts; M3 adds TIFF decoding and SDL image presentation.
+shell; M2 adds dataset mounts; M3 adds images and CPU font loading/metrics.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -39,7 +39,7 @@ remain to be demonstrated by their named slices.
 
 | Need | Starting point | Acceptance evidence |
 | --- | --- | --- |
-| Fonts | FreeType, preserving the proven native metric rules | Bounds, baseline, kerning and clipping at the native English sizes. |
+| Fonts | FreeType 2.15.0, implemented CPU loading/metrics in M3c | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. UI composition and clipping follow in M3d. |
 | Shaping and international layout | Evaluate HarfBuzz with FreeType; choose bidi and line-break support when needed | Glyph coverage, combining sequences, direction, measured wrapping and cursor behavior for the languages actually tested. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
 | Catalogs | Compare gettext tooling with a small structured catalog | Translator context, named-argument checks, plurals, missing-key policy and independent deployment. Avoid writing a custom translation language. |
@@ -216,7 +216,7 @@ The probe's `--image` mode reports dimensions and decoded RGBA CRC, through
 single-archive or dataset lookup. Synthetic fixtures require only Python's
 standard library. An optional tifffile/imagecodecs corpus checker stays separate
 from the build/runtime dependencies. M3b adds GPU presentation and CPU image
-preparation below. Theme parsing and font metrics remain subsequent M3 work.
+preparation below. M3c adds font metrics; theme and UI text composition remain M3d.
 
 ## M3b1 image presentation
 
@@ -268,6 +268,43 @@ sizes and opacity at the recovered call sites.
 the native comparison method, numeric limits and deliberate differences. Public
 tests use synthetic inputs and recorded pixel expectations; optional emulation
 checks remain outside the build and default test dependencies.
+
+## M3c font loading and metrics
+
+[Font](src/ui/font.h) owns an immutable byte buffer, a FreeType library/face and
+cached monochrome glyphs. Its cache uses glyph indices, so missing scalars share
+`.notdef` and Unicode aliases share one bitmap. Copied mask rows outlive slot
+reuse; references remain valid until the Font is destroyed. Confine a Font to
+one thread. Constructor failure unwinds the face before the library and bytes.
+The class has no SDL, Resources, game-rule or script dependency; the font probe
+composes resource lookup and font creation.
+
+[FreeType.cmake](cmake/FreeType.cmake) pins 2.15.0 from the official release
+archive with SHA-256. It builds static C code and disables external zlib, bzip2,
+PNG, HarfBuzz, Brotli and Apple HVF discovery. This keeps the selected build
+independent of host packages. FreeType's bundled gzip/LZW helpers remain.
+FTL and the release's third-party notices ship with the installed font probe.
+A missing source in an offline cache fails configuration instead of silently
+linking a system FreeType. No minimum toolchain changes were needed.
+
+The constructor accepts integer points/DPI; the native Dungeon profiles are
+7/8/12 points at 96 DPI. Glyph lookup accepts Unicode scalar values, loads
+horizontal outlines with `FT_LOAD_TARGET_MONO`, reads outline control bounds
+before `FT_RENDER_MODE_MONO`, and retains the hinted advance and bitmap bearing.
+Kerning is unfitted. Size, coordinate, input and cache limits are explicit in
+[font evidence](docs/evidence/fonts.md). Unsupported formats fail explicitly.
+
+`layoutLegacy()` is the recovered unsigned-byte, NUL-terminated layout contract.
+It rounds the outline bounding width rather than summing advances, and provides
+bitmap positions relative to a baseline with the native 0.375/one-pixel offsets.
+The method does not decode UTF-8. It is a compatibility/reference path; M4 must
+supply Unicode layout for catalogs, including shaping/fallback decisions. Unicode
+glyph lookup alone does not implement localized text layout.
+
+The generic font instance does not select Dungeon, a locale or a game screen.
+The developer probe selects the resource and point size explicitly. M3d will
+compose font owners and drawing; M4 owns catalog and locale/fallback decisions.
+No gameplay behavior ID, script API, pack provider or persisted state changes.
 
 ## Owners and execution
 

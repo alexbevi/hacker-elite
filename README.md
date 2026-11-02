@@ -66,9 +66,10 @@ Visual Studio Release build, pass `--config Release` to build/install and
 `-C Release` to CTest instead of using the Debug build/test presets.
 Sanitizer builds need the compiler's sanitizer runtime and are for development.
 
-Configure downloads SDL 3.4.18, miniz 3.1.2 and libtiff 4.7.2 releases and verifies
+Configure downloads SDL 3.4.18, miniz 3.1.2, libtiff 4.7.2 and FreeType 2.15.0 and verifies
 the SHA-256 pins in [SDL.cmake](cmake/SDL.cmake),
-[Miniz.cmake](cmake/Miniz.cmake) and [TIFF.cmake](cmake/TIFF.cmake). All are built
+[Miniz.cmake](cmake/Miniz.cmake), [TIFF.cmake](cmake/TIFF.cmake) and
+[FreeType.cmake](cmake/FreeType.cmake). All are built
 statically; no system library fallback is selected. Build products, downloaded
 sources and installation trees stay under ignored `build/` and `out/` directories.
 After the dependencies have been populated in a build directory, reconfigure
@@ -187,8 +188,8 @@ uv run --no-project --python 3.13 --with tifffile==2026.10.15 --with imagecodecs
 
 Use `--variant macos` for a macOS resource directory. These Python packages are
 validation tools only. The image probe does not display a window or extract
-files. Use the application preview below for window presentation. Fonts and
-theme/login composition remain later M3 work.
+files. Use the application preview below for window presentation and the font
+probe for CPU metrics. Theme/login text composition remains M3d work.
 
 ## Preview a resource in the window
 
@@ -246,6 +247,52 @@ Add `--samples 5000` for the expanded generated set (the default is 250, plus
 eight fixed geometries). This is a bounded CPU-function comparison, not native
 graphics or gameplay execution. Other native variants and platform builds need
 separate checks.
+
+## Probe font metrics
+
+The installed `hacker-elite-font-probe` uses owned, in-memory FreeType faces and
+requires no window. Supply a font file or a retail dataset, integer points and
+hexadecimal **legacy bytes** to measure. Native profiles use 7, 8 and 12 points,
+all at 96 DPI. For example, `4156` measures `AV`:
+
+```sh
+out/dev/bin/hacker-elite-font-probe /path/to/font.ttf 12 4156
+out/dev/bin/hacker-elite-font-probe --dataset macos /path/to/Uplink/Resources 7 4156
+```
+
+Use `out/windows/bin/hacker-elite-font-probe.exe` on Windows. Output includes
+point/DPI/ppem, face metrics, outline bounds, rounded width and total advance.
+Each `glyph=` row reports code point, glyph index, baseline-relative bitmap X/Y,
+mask width/height, mask CRC-32, outline xMin/yMin/xMax/yMax, advance and kerning
+to the next byte. Masks use top-left rows of 0/255 bytes. A glyph may have a
+nonempty blank mask; ink bounds and advances are different quantities.
+
+`Font` accepts scalable horizontal outlines with a Unicode character map. The
+legacy layout stops at NUL and treats bytes as unsigned character values; it
+does not decode UTF-8 or shape text. Unicode scalar lookup is available, while
+catalog layout, shaping/fallback and actual UI drawing remain M4/M3d work.
+Input is capped at 64 MiB; points 1–256 and DPI 1–600 are supported. The font
+cache has 64 MiB of mask data and 65,536 entries; legacy runs allow 65,536 bytes.
+[Font evidence](docs/evidence/fonts.md) describes coordinate limits and native
+versus selected FreeType behavior.
+
+FreeType 2.15.0 is a hash-pinned static build. No system FreeType is required.
+Configure downloads it on first use; if an existing cache was deliberately
+configured offline, rerun `cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=OFF`
+to acquire the newly pinned source. The FTL and third-party notices install
+with the probe. CTest builds a small original TrueType fixture using Python's
+standard library; it needs no retail or system fonts.
+
+The optional original-BBox check takes the exact Linux executable and a font
+file. It checks native layout arithmetic with the probe's glyph/kerning metrics,
+not the original FreeType rasterizer:
+
+```sh
+uv run --no-project --python 3.13 --with unicorn==2.1.4 --with pyelftools==0.33 python tools/check_font_layout.py build/dev/hacker-elite-font-probe /path/to/Linux/Uplink/uplink.bin.x86 /path/to/font.ttf
+```
+
+The GUI still previews images only. Font-set ownership, text rendering and
+clipping will join the theme/login preview in M3d.
 
 ## Working documents
 

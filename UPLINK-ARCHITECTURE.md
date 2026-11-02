@@ -569,6 +569,27 @@ retain glyph-zero metrics and use a one-glyph BdfFont backed by the owned
 monochrome `.notdef` bitmap. Shared font drawing handles clipping and pixel
 packing. No new shared-font hooks are required.
 
+### Standalone M3c mapping
+
+The preceding TTFFont/BdfFont description belongs to ScummVM. The standalone
+[Font](src/ui/font.cpp) owns FreeType faces and copied CPU masks directly,
+without those adapters. Its generic point/DPI constructor does not choose a
+screen/locale; the font probe loads an explicit file or dataset font. Native
+font profiles remain 7/8/12 points at 96 DPI. `layoutLegacy` retains unsigned
+byte/NUL semantics, outline bounds, unfitted kerning and baseline-relative bitmap
+placement. Scalar glyph lookup is available for later Unicode layout; legacy
+measurement is not UTF-8 decoding.
+
+[Font evidence](docs/evidence/fonts.md) records rechecked Gci/FTGL anchors,
+FreeType pin/options, lifetime/input limits and validation scope. In particular,
+`FTFace::KernAdvance` at `0x0818d270` returns nonzero unfitted kerning on the
+success branch; its decompiler output incorrectly collapses that x87 result to
+zero. Disassembly verifies the actual branch and mode. Optional original-BBox
+execution checks use probe-supplied metrics; they do not establish native
+FreeType rasterization. UI drawing/theme composition remains M3d; recovered
+wrapping and localized layout are separate contracts. These font mechanisms
+introduce no game rule, catalog string, script entry or saved state.
+
 Wrapping measures the 52-character lowercase/uppercase alphabet. The budget is
 `max(1, max(0, width) * 52 / alphabetWidth)` using wide integer arithmetic.
 Explicit newlines survive. Overlong text breaks at the last space in the
