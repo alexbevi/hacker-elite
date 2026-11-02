@@ -11,6 +11,10 @@ from that checkout. Retain original authorship and license notices in copied
 files and record the source revision when importing code or tests. Third-party
 components keep their own licenses and notices.
 
+SDL 3.4.18 is built from the source archive pinned in cmake/SDL.cmake under
+the zlib license. Installation includes its LICENSE.txt as SDL3-LICENSE.txt
+alongside this notice and COPYING.
+
 Original Uplink executables, archives, fonts, music, artwork and proprietary
 source material are not included. Recovered strings and scripts need provenance
 and a distribution decision before publication; local extraction does not grant

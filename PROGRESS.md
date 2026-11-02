@@ -2,9 +2,9 @@
 
 ## Current checkpoint
 
-M0 is complete. M1 is next and has not started. This is a documentation-only
-repository with no standalone executable, CMake project or runtime dependencies.
-Use [the kickoff prompt](docs/migration-kickoff.md) to begin the application shell.
+M0 and M1 are complete. The standalone C++20/SDL3 shell opens a window, handles
+close/quit events and installs without retail assets. M2 resource loading is
+next; no game systems or pack loader have been migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
 scheduled for M4/M5 and persistence for M9.
@@ -12,8 +12,8 @@ scheduled for M4/M5 and persistence for M9.
 | Stage | Status |
 | --- | --- |
 | M0 documentation and source baseline | Complete |
-| M1 application shell | Next |
-| M2 resource loading | Not started |
+| M1 application shell | Complete locally; cross-platform CI configured |
+| M2 resource loading | Next |
 | M3 images, theme and fonts | Not started |
 | M4 pack-owned catalogs and Unicode text | Not started |
 | M5 scripted flow and custom replacement | Not started |
@@ -84,6 +84,62 @@ guides, kickoff prompt and imported reference. Preserved native contracts,
 runtime evidence locations and the original import fingerprint; updated the
 working-copy fingerprint and provenance. Documentation/skill checks and staged
 diff review remain the validation for this slice. M1 is still next.
+
+## M1 application shell, 2026-11-02
+
+Added the standalone C++20 entry point, SDL window/renderer ownership, blocking
+event loop, close/quit handling and startup/presentation error reporting.
+The smoke mode presents a frame and queues a window-close request through the
+same event loop. No retail resources, ScummVM code, game rules or pack loading
+are involved.
+
+CMake FetchContent pins SDL 3.4.18 by release URL and SHA-256. SDL's official
+release/CMake/entry-point guidance was checked before integration. Static SDL
+linkage and install rules produce an independent macOS bundle or a `bin/`
+executable with project/SDL notices. Shared dev/release/asan presets and a
+Visual Studio multi-config preset define the build paths. Compiler floors and
+setup are documented in the README and enforced during configuration.
+
+Local checks ran on macOS 26.7.1, x86-64, AppleClang 21.0.0, macOS SDK 26.5 and
+Ninja 1.13.2. The initial Debug build used CMake 4.4.4. Subsequent checks used
+CMake/CTest 3.28.4 through `uv run --no-project --with cmake==3.28.4`:
+
+- `cmake --preset dev`, `cmake --build --preset dev --parallel 8` and
+  `ctest --preset dev` passed. The application compile command uses `-std=c++20`.
+- The corresponding configure/build/test commands for `release` and `asan`
+  passed. Each configuration runs the one headless window-lifecycle test with
+  dummy video/software rendering and a ten-second timeout. Sanitizers instrument
+  the application, not downloaded SDL sources.
+- A populated Debug directory reconfigured with
+  `cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON`; the wrapper also used
+  `uv run --offline`. No dependency update/download was needed.
+- `cmake --install build/dev` passed. A copied installed bundle ran
+  `--smoke-test` with native Cocoa from an unrelated temporary working directory.
+  Project/SDL notices matched their source files. `plutil -lint` accepted the
+  bundle metadata; `otool -L` found only system libraries/frameworks, and Mach-O
+  metadata records deployment target 13.0.
+- A native process without smoke mode created an on-screen Cocoa window. An
+  AppKit probe addressed only that process and requested OS quit; it exited 0.
+  Smoke runs separately exercised the queued window-close path. An invalid
+  `SDL_VIDEO_DRIVER` produced the expected initialization error and exit 1.
+- `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+  .github/workflows/build.yml` passed. Preset JSON, documentation links and the
+  staged diff were checked.
+
+Linux/GCC 12, Windows/MSVC and macOS 15/AppleClang CI jobs are configured to
+build, test, install and run from outside the checkout. They have not executed.
+Windows, Linux, arm64 macOS, minimum compiler versions and macOS 13 runtime
+behavior remain unverified. These checks establish the shell lifecycle and local
+installation, not visual, audio or gameplay parity. No Ghidra session was needed.
+
+The ScummVM checkout received unrelated mission edits during this run. Its HEAD
+remained unchanged, but its pending files differ from the initial read-only
+snapshot. This slice made no writes or Git mutations there and did not import
+that work. Recheck source drift before M2; keep the original manifest intact.
+
+Next is the first M2 resource slice: select the ZIP dependency and build a small
+asset probe around verified REDSHIRT/archive lookup contracts. Keep UI and pack
+loading out of that slice unless a demonstrated dependency requires them.
 
 ## Recording subsequent slices
 

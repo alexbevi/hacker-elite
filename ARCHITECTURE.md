@@ -1,7 +1,7 @@
 # Standalone architecture
 
-This file records Hacker Elite's design decisions. The runtime has not been
-implemented. [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
+This file records Hacker Elite's design decisions. M1 implements only the
+application shell. [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
 and record the reason beside it.
@@ -12,9 +12,9 @@ and record the reason beside it.
 | --- | --- | --- |
 | Standalone C++20 application, GPL-3.0-or-later | Accepted | Keep ownership explicit and use standard library facilities. Preserve the source license/notices during imports. |
 | Linux, Windows and macOS are first-class targets | Accepted | Platform differences belong in adapters and packaging. Validate each claimed target with its own build and runtime evidence. |
-| CMake, shared presets and CTest | Selected for the first build slice | One target graph for local builds and CI; use target-scoped flags. Select the minimum stable CMake version and preset schema together in M1. |
-| Ninja for the common developer path | Proposed for M1 | Works with GCC, Clang and MSVC toolchains. Support multi-config generators without hardcoded executable paths. |
-| SDL3 for window, input, rendering and audio device access | Proposed for M1 | Covers the three target OS families. Start with SDL rendering; measure native clipping, alpha and scaling before adding a graphics backend. |
+| CMake 3.28+, presets schema 6 and CTest | Implemented in M1 | One target graph with target-scoped flags. CI pins CMake 3.28.4; the lifecycle test needs no retail data. |
+| Ninja 1.11+ and a Visual Studio 2022 preset | Implemented in M1 | Shared dev/release/sanitizer paths plus a Windows multi-config build. CI pins Ninja 1.13.2. |
+| SDL 3.4.18 | Shell implemented in M1 | Hash-pinned source archive, static linkage, SDL main entry point, window, renderer and events. Audio remains later work. |
 | Standard types instead of ScummVM Common/OSystem | Accepted | Port the required contracts without bringing over an engine framework. |
 | Lua embedded through its C API | Preferred, validate in M5 | Keep bindings small and game rules editable. Select and pin the Lua release then; the 5.4 manual is a design reference, not a version requirement. |
 | External UTF-8 catalogs addressed by semantic IDs | Accepted | Translations must be editable without recompiling C++. Choose the catalog format and formatting/plural rules in M4. |
@@ -26,8 +26,10 @@ and record the reason beside it.
 Official references checked for this bootstrap: [CMake presets](https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html),
 [SDL3 CMake support](https://wiki.libsdl.org/SDL3/README-cmake),
 [Lua embedding API](https://www.lua.org/manual/5.4/manual.html).
-Library suitability for this engine remains to be demonstrated by the named
-slices. No dependencies have been downloaded or pinned yet.
+M1 followed the pinned release's [CMake guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-cmake.md)
+and [entry-point guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-main-functions.md).
+SDL is the only runtime dependency selected so far. Other library choices
+remain to be demonstrated by their named slices.
 
 ## Dependency choices still to prove
 
@@ -39,7 +41,7 @@ slices. No dependencies have been downloaded or pinned yet.
 | Shaping and international layout | Evaluate HarfBuzz with FreeType; choose bidi and line-break support when needed | Glyph coverage, combining sequences, direction, measured wrapping and cursor behavior for the languages actually tested. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
 | Catalogs | Compare gettext tooling with a small structured catalog | Translator context, named-argument checks, plurals, missing-key policy and independent deployment. Avoid writing a custom translation language. |
-| Dependencies | Choose one pinned acquisition path in M1 | Clean setup on all three OS families, immutable revisions/checksums and license notices; no dependence on the author's machine. |
+| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest with a small C++ test runner selected on first real tests | Clear failures, focused filters, no runtime dependency on game assets or ScummVM. |
 
 [HarfBuzz's manual](https://harfbuzz.github.io/what-does-harfbuzz-do.html) describes
@@ -83,6 +85,39 @@ do not scaffold a general plugin framework. The maintained contract is
 Build targets should follow demonstrated dependency boundaries, not require one
 library per directory. Keep headers private unless another target uses them.
 Avoid a global service locator or an engine-wide `Context` passed everywhere.
+
+## M1 application shell
+
+[main.cpp](src/app/main.cpp) owns SDL initialization, one window and one renderer.
+Scoped ownership destroys the renderer before its window and calls `SDL_Quit`
+last, including on startup/presentation errors. The shell presents a plain
+frame, waits for events and redraws after event batches. A matching window-close
+request or global quit ends the loop. It does not poll continuously while idle.
+
+The `--smoke-test` mode queues a close request after the first successful frame.
+CTest uses dummy video/software rendering with a timeout. Native window checks
+and headless lifecycle checks establish different things; record them separately.
+
+[CMakeLists.txt](CMakeLists.txt) creates the sole application target and enforces
+C++20 without extensions. Compiler floors are GCC 12, Clang/AppleClang 15 and
+MSVC 19.36. The default macOS deployment target is 13.0. These are selected build
+requirements, not claims that every minimum OS/compiler combination was tested.
+[PROGRESS.md](PROGRESS.md) records actual toolchains and execution results.
+
+[SDL.cmake](cmake/SDL.cmake) downloads the official 3.4.18 archive with a fixed
+SHA-256 and builds its static target. Dependency sources are build artifacts;
+there is no system-SDL fallback. A populated build directory supports
+`FETCHCONTENT_FULLY_DISCONNECTED=ON` for offline reconfiguration. The app and
+SDL use the static MSVC runtime. Sanitizer flags are scoped to the application
+target, not the downloaded SDL sources.
+
+Install rules produce a macOS bundle or a `bin/` executable, with COPYING,
+NOTICE and SDL3-LICENSE.txt. Static SDL linkage avoids an SDL runtime-library
+search path. Installed runs must work outside the source/build directories.
+The [CI workflow](.github/workflows/build.yml) has Linux/GCC, Windows/MSVC and
+macOS/AppleClang jobs, including installed-binary lifecycle checks. Runner images
+and platform SDKs remain external inputs; pinning SDL/tools does not imply
+byte-identical builds across machines. Release signing/packaging is deferred.
 
 ## Owners and execution
 
