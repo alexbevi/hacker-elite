@@ -1,0 +1,45 @@
+---
+name: migration-slice
+description: Implement and locally commit one Hacker Elite migration slice with source provenance, focused checks and an updated progress checkpoint.
+---
+
+# Complete one migration slice
+
+Read [AGENTS.md](../../../AGENTS.md), [ARCHITECTURE.md](../../../ARCHITECTURE.md)
+and the active `PLAN.md`/`PROGRESS.md` at repository root. State one observable
+acceptance condition. A milestone may need several slices; choose the smallest
+one with an outcome the user can review.
+
+Inspect Git status here and in the source checkout. Use
+[migration-source.md](../../../docs/migration-source.md) and its manifest to
+detect source drift. Read pending source files as well as committed code. Keep
+the original checkout unchanged and preserve copied-file notices/provenance.
+
+Before changing native behavior, use
+[ghidra-uplink](../ghidra-uplink/SKILL.md) to establish its contract. A build-only
+slice needs toolchain validation, not an unrelated Ghidra investigation.
+
+Implement the behavior, its docs and tests that check meaningful outcomes.
+Replace ScummVM services at their actual boundaries; do not build a general
+Common compatibility layer or import unrelated subsystems. Extract rule/text
+ownership according to the architecture rather than adding a second English
+literal or duplicate C++/script implementation.
+
+Run the relevant checks and inspect the complete diff, including untracked
+files. Resolve errors and fixable warnings from Aislop. Report demonstrated
+false positives and nonfixable warnings that need design work. Do not change
+scanner rules or claim a score when the project is not scoreable.
+
+Update `PROGRESS.md` with status, result, exact checks, evidence location, limits
+and the next slice. Update architecture decisions or native mappings when they
+changed. Record durable findings in tracked docs; temporary debugger output can
+stay local, but must not be the only explanation of the behavior.
+
+Stage only this slice and inspect `git diff --cached --check` and the staged
+diff. Auto-commit locally using a short Conventional Commit subject. A body is
+optional and explains only a non-obvious reason. Do not include a commit's own
+hash in its progress entry; the Git history identifies that checkpoint.
+
+Report the commit, outcome, checks and limits, then stop unless more slices were
+requested. If a relevant check still fails, leave the slice incomplete and
+record the failure without committing it as finished.

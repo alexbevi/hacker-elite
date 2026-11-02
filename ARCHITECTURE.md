@@ -1,0 +1,189 @@
+# Standalone architecture
+
+This file records Hacker Elite's design decisions. The runtime has not been
+implemented. [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
+native findings and ScummVM implementation mappings; those are separate from
+the decisions here. Change a decision when a working slice provides a reason,
+and record the reason beside it.
+
+## Initial decisions
+
+| Decision | Status | Reason and next check |
+| --- | --- | --- |
+| Standalone C++20 application, GPL-3.0-or-later | Accepted | Keep ownership explicit and use standard library facilities. Preserve the source license/notices during imports. |
+| Linux, Windows and macOS are first-class targets | Accepted | Platform differences belong in adapters and packaging. Validate each claimed target with its own build and runtime evidence. |
+| CMake, shared presets and CTest | Selected for the first build slice | One target graph for local builds and CI; use target-scoped flags. Select the minimum stable CMake version and preset schema together in M1. |
+| Ninja for the common developer path | Proposed for M1 | Works with GCC, Clang and MSVC toolchains. Support multi-config generators without hardcoded executable paths. |
+| SDL3 for window, input, rendering and audio device access | Proposed for M1 | Covers the three target OS families. Start with SDL rendering; measure native clipping, alpha and scaling before adding a graphics backend. |
+| Standard types instead of ScummVM Common/OSystem | Accepted | Port the required contracts without bringing over an engine framework. |
+| Lua embedded through its C API | Preferred, validate in M5 | Keep bindings small and game rules editable. Select and pin the Lua release then; the 5.4 manual is a design reference, not a version requirement. |
+| External UTF-8 catalogs addressed by semantic IDs | Accepted | Translations must be editable without recompiling C++. Choose the catalog format and formatting/plural rules in M4. |
+| Incremental extraction of game rules | Accepted | A behavior must first have a bounded native contract. Preserve state transitions and explicit unsupported boundaries during migration. |
+
+Official references checked for this bootstrap: [CMake presets](https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html),
+[SDL3 CMake support](https://wiki.libsdl.org/SDL3/README-cmake),
+[Lua embedding API](https://www.lua.org/manual/5.4/manual.html).
+Library suitability for this engine remains to be demonstrated by the named
+slices. No dependencies have been downloaded or pinned yet.
+
+## Dependency choices still to prove
+
+| Need | Starting point | Acceptance evidence |
+| --- | --- | --- |
+| ZIP/deflate | Evaluate a maintained ZIP library with CMake support | In-memory REDSHIRT-decoded archives, member lookup, CRC/error reporting and native first-entry precedence. |
+| TIFF | Compare extracting the existing bounded decoder with libtiff | Supported retail tags, strips and PackBits, malformed-input rejection, identical decoded pixels for relevant fixtures. |
+| Fonts | FreeType, preserving the proven native metric rules | Bounds, baseline, kerning and clipping at the native English sizes. |
+| Shaping and international layout | Evaluate HarfBuzz with FreeType; choose bidi and line-break support when needed | Glyph coverage, combining sequences, direction, measured wrapping and cursor behavior for the languages actually tested. |
+| Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
+| Catalogs | Compare gettext tooling with a small structured catalog | Translator context, named-argument checks, plurals, missing-key policy and independent deployment. Avoid writing a custom translation language. |
+| Dependencies | Choose one pinned acquisition path in M1 | Clean setup on all three OS families, immutable revisions/checksums and license notices; no dependence on the author's machine. |
+| Tests | CTest with a small C++ test runner selected on first real tests | Clear failures, focused filters, no runtime dependency on game assets or ScummVM. |
+
+[HarfBuzz's manual](https://harfbuzz.github.io/what-does-harfbuzz-do.html) describes
+its shaping role and FreeType integration. Shaping alone does not define the
+engine's bidi, line-breaking, editing or font-fallback policy. M4 must record
+the supported language scope and remaining limits rather than claim universal
+localization from UTF-8 storage alone.
+
+## Layout and dependency direction
+
+Create directories when their first implementation lands. This is the intended
+layout, not a set of empty modules to generate now.
+
+| Path | Responsibility |
+| --- | --- |
+| `src/app/` | Startup, settings, paths, error presentation and composition of runtime owners. |
+| `src/platform/` | SDL devices/events, OS paths, monotonic time and native packaging integration. |
+| `src/resources/` | Resource identity, archive mounting, stream ownership and format decoding. |
+| `src/ui/` | Rendering, text layout, controls, focus, screen lifetime and input dispatch. |
+| `src/game/` | Session state, validated game operations, serialization and deterministic time/RNG. |
+| `src/script/` | Lua runtime, narrow C++ bindings, script error/cancellation handling. |
+| `src/i18n/` | Catalog lookup, formatting and locale selection. |
+| `content/scripts/` | Recovered game flows and rules, versioned independently of save data. |
+| `content/locales/` | Separately editable string catalogs and translator context. |
+| `tests/` | Contract tests and small synthetic fixtures. |
+| `tools/` | Extraction and validation tools with documented inputs and outputs. |
+| `docs/` | Durable evidence, provenance and decision details too large for this file. |
+
+`app` composes the modules. Platform, resource and i18n code do not depend on
+game rules. The game model does not depend on SDL, screens or Lua. The script
+host calls game operations and UI commands; it owns translation between Lua
+values and C++ types. UI obtains text through i18n and reports semantic input
+actions. Introduce a shared interface only when an actual caller needs it.
+
+Build targets should follow demonstrated dependency boundaries, not require one
+library per directory. Keep headers private unless another target uses them.
+Avoid a global service locator or an engine-wide `Context` passed everywhere.
+
+## Owners and execution
+
+The following roles are design contracts, not implemented class declarations.
+Retain source class names when their responsibility still fits.
+
+- The application owns platform services, resources, the script runtime and the
+  current session. Shutdown releases views and script callbacks before their
+  resources and devices.
+- `Resources` owns its mounts and returns owned readers. Preserve loose-file
+  priority, ordered archive lookup and first-entry behavior. Keep host filesystem
+  normalization separate from the native resource-name rules.
+- `GameSession` owns persistent game state and its RNG. `SessionStore` owns file
+  I/O and validates into temporary state before replacing the live session.
+- The active menu or desktop owns its screens and controls. A callback can
+  remove a control or replace a screen; dispatch retains only what it needs and
+  stops using removed state. Cancel scheduled script work when its owner closes.
+- `ScriptRuntime` owns the VM. Scripts refer to stable IDs or checked handles,
+  never raw C++ object addresses. `StringCatalog` owns locale data, while text
+  layout owns measured glyph runs.
+- An audio owner controls voices and decoded-buffer lifetime. Game flows request
+  sounds and playlist changes without owning device callbacks.
+
+Keep the first runtime single-threaded except library/device internals. A frame
+collects input, dispatches actions, advances due work and renders. This outline
+does not replace native ordering: verify whether a screen observes input,
+timers or drawing first before wiring it. Separate monotonic UI time from the
+stepped game clock, pause/speed policy and saved session date. Make clocks and
+RNG inputs replaceable where deterministic checks need them.
+
+## Scripts and state
+
+C++ owns decoding, rendering, input dispatch, persistence and state integrity.
+Scripts should eventually own recovered onboarding, mission/progression rules,
+mail generation and other game policy. Static button drawing and binary file
+parsers stay in C++. Existing verified policy may remain in C++ until its script
+slice lands; record that debt rather than maintain two selectable copies.
+
+Recover one behavior's inputs, branches, mutations, timing, strings and error
+paths before translating it. Preserve native integer widths, truncation,
+floating-point behavior and random draw order where they affect results. A
+modernization or intentional localization difference needs an explicit record.
+Never infer executable rules from `.dat` contents or symbol names alone.
+
+Expose commands such as selecting a destination or adding a message, not a
+writable pointer to all session state. Use a protected call boundary and report
+script filename/function and failure context. A failed command must leave a
+defined state; stage compound mutations where partial effects would corrupt it.
+Avoid standard `io`, `os`, debug and dynamic-module access in gameplay scripts;
+resource access, time and randomness come through the host.
+
+Save explicit state and script/content version identifiers, not Lua stacks,
+closures or C++ pointers. Reconstruct active flows from stable state on load.
+Define migrations before changing a persisted schema or script state contract.
+
+## Localizable text
+
+Use IDs such as `login.error.missing_name`; IDs do not contain source addresses
+or English wording. Keep a provenance mapping from IDs to native functions,
+addresses, context and original encoding. Extract strings by their use, not by
+dumping every printable byte in the executable.
+
+Recover rules and their text together, but store text in catalogs. Scripts pass
+IDs and typed named arguments, not concatenated English sentences. Record
+placeholder types and translator context; validate key/argument consistency.
+Declare the behavior for missing entries and malformed catalogs. Any English
+fallback must be explicit and diagnostic rather than hide incomplete extraction.
+
+Persist game identities and parameters independently of locale where possible.
+Keep player-authored text as text. Existing saved mail may need materialized
+strings for compatibility; choose that conversion explicitly in its slice.
+Changing locale must not change addresses, resource names, task identities or
+rule execution. Validate dates/numbers and plural variants through the catalog
+formatter, while keeping protocol/save formatting locale-independent.
+
+Match English rendering against the known native layout, then test expansion
+and non-ASCII text with a separate pseudo-locale. Use Unicode-aware editing,
+caption reveal and wrapping; UTF-8 bytes are not cursor positions. Document
+font coverage/fallback and constraints on credential/file encodings separately.
+Full RTL and complex-script support needs layout and input checks, not just a
+successful catalog lookup. Translations and recovered content require their own
+provenance and distribution review before publication.
+
+## Toolchains and delivery
+
+M1 must establish an out-of-tree CMake build, install rules, developer presets
+and CI jobs for Linux/GCC, Windows/MSVC and macOS/AppleClang. Use C++20 without
+compiler extensions, target-scoped warnings and a documented minimum compiler
+set. Add sanitizers for supported development configurations when executable
+code exists. Select pinned stable dependency versions and hashes in the same
+slice that first uses them; do not rely on `latest`, a moving branch or a local
+Homebrew path. Explain initial downloads and support an offline rebuild after
+dependencies are available.
+
+Use `std::filesystem` paths and explicit UTF-8/native-path conversion at OS
+boundaries. Keep bundled scripts/catalogs read-only and user saves/config in
+per-user writable locations. Support a separate data directory for original
+game assets. Do not write beside retail files or use the working directory as
+an installation contract. Keep reference-save checks isolated from personal saves.
+
+Choose minimum OS versions, CPU architectures and packaging in their delivery
+slices. Aim first for x86-64 Linux/Windows and arm64/x86-64 macOS, but claim only
+combinations actually checked. Test an installed build independently of the
+source tree. Runtime packages must include their libraries, scripts, catalogs
+and notices while excluding original Uplink assets and the Ghidra environment.
+
+## Changing decisions
+
+For each material change, update the relevant entry with its status, reason,
+affected slice and validation. Add a short dated note only when the old choice
+explains a current tradeoff. Keep source/native contracts in the Uplink file
+and migration status in `PROGRESS.md`. After migration, the two architecture
+files and durable evidence records must be enough to continue development.
