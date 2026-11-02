@@ -187,7 +187,33 @@ uv run --no-project --python 3.13 --with tifffile==2026.10.15 --with imagecodecs
 
 Use `--variant macos` for a macOS resource directory. These Python packages are
 validation tools only. The image probe does not display a window or extract
-files; SDL presentation and fonts are the next M3 work.
+files. Use the application preview below for window presentation; alpha/scaling
+and fonts remain later M3 work.
+
+## Preview a resource in the window
+
+```sh
+out/dev/hacker-elite.app/Contents/MacOS/hacker-elite --preview macos /path/to/Uplink/Resources graphics/mainmenu/uplinklogo.tif
+```
+
+On Linux use `out/dev/bin/hacker-elite`; on Windows use
+`out/windows/bin/hacker-elite.exe` and select the asset variant explicitly.
+Preview draws the image at the top-left of a 1024x768 logical canvas and
+letterboxes resized windows. Close the window to exit. Prefix `--smoke-test`
+for a bounded upload/present/close check. The no-argument shell still needs no
+retail assets. This preview does not implement the login screen yet.
+
+CTest also checks rendered RGB/clipping with an in-memory software renderer and
+runs the preview lifecycle against generated fixtures. To repeat the pixel
+checks through the platform's window renderer on a machine with a display:
+
+```sh
+build/dev/image-rendering --native
+```
+
+The command reports the renderer it actually tested. This differs from headless
+CI coverage. Native alpha changes and CPU scaling remain the next M3b slice;
+see [presentation contracts](docs/evidence/image-presentation.md).
 
 ## Working documents
 

@@ -81,4 +81,6 @@ jobs:
           subprocess.run([sys.executable, str(datasets), str(probe)], check=True, timeout=30)
           images = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "tiff_probe.py"
           subprocess.run([sys.executable, str(images), str(probe)], check=True, timeout=30)
+          preview = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "preview.py"
+          subprocess.run([sys.executable, str(preview), str(executable)], check=True, timeout=30)
           PY

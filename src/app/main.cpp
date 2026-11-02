@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "resources/image.h"
+#include "resources/resources.h"
+#include "ui/image_texture.h"
+
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
 #include <cstdio>
+#include <exception>
 #include <memory>
+#include <optional>
+#include <string>
 #include <string_view>
 
 namespace {
@@ -18,13 +25,25 @@ int fail(const char *operation) {
     return 1;
 }
 
-} // namespace
-
-int main(int argc, char *argv[]) {
-    const bool smokeTest = argc == 2 && std::string_view(argv[1]) == "--smoke-test";
-    if (argc > 1 && !smokeTest) {
-        std::fputs("Usage: hacker-elite [--smoke-test]\n", stderr);
+int runApp(int argc, char *argv[]) {
+    const bool smokeTest = argc > 1 && std::string_view(argv[1]) == "--smoke-test";
+    const int first = smokeTest ? 2 : 1;
+    const int remaining = argc - first;
+    const bool previewMode = remaining == 4 && std::string_view(argv[first]) == "--preview"
+        && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
+    if (remaining != 0 && !previewMode) {
+        std::fputs("Usage: hacker-elite [--smoke-test] [--preview windows-linux|macos DIRECTORY MEMBER]\n", stderr);
         return 2;
+    }
+
+    std::optional<HackerElite::Image> preview;
+    if (previewMode) {
+        HackerElite::Resources resources;
+        const auto variant = std::string_view(argv[first + 1]) == "macos"
+            ? HackerElite::ResourceVariant::MacOS : HackerElite::ResourceVariant::WindowsLinux;
+        const std::string_view directory(argv[first + 2]);
+        resources.load(std::filesystem::path(std::u8string(directory.begin(), directory.end())), variant);
+        preview = HackerElite::decodeTiff(resources.read(argv[first + 3]), argv[first + 3]);
     }
 
     const SdlLifetime sdl;
@@ -40,12 +59,23 @@ int main(int argc, char *argv[]) {
         SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
     if (!renderer)
         return fail("Create renderer");
+    std::optional<HackerElite::ImageTexture> texture;
+    if (preview) {
+        if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
+            return fail("Set preview canvas");
+        texture.emplace(*renderer, *preview);
+        preview.reset();
+    }
 
     bool closeRequested = false;
     bool running = true;
     while (running) {
         if (!SDL_SetRenderDrawColor(renderer.get(), 12, 18, 28, 255)
-            || !SDL_RenderClear(renderer.get()) || !SDL_RenderPresent(renderer.get()))
+            || !SDL_RenderClear(renderer.get()))
+            return fail("Clear frame");
+        if (texture)
+            texture->draw(0, 0, HackerElite::ImageDrawMode::Opaque);
+        if (!SDL_RenderPresent(renderer.get()))
             return fail("Present frame");
 
         if (smokeTest && !closeRequested) {
@@ -69,4 +99,15 @@ int main(int argc, char *argv[]) {
     }
 
     return 0;
+}
+
+} // namespace
+
+int main(int argc, char *argv[]) {
+    try {
+        return runApp(argc, argv);
+    } catch (const std::exception &error) {
+        std::fprintf(stderr, "Hacker Elite: %s\n", error.what());
+        return 1;
+    }
 }

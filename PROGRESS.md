@@ -5,8 +5,9 @@
 M0, M1 and M2 are complete locally. The standalone C++20/SDL3 shell opens a
 window, handles close/quit events and installs without retail assets. The asset
 probe reads single archives or an explicitly selected retail dataset with loose
-file priority. M3a adds TIFF decoding and an image probe; M3b image presentation
-is next. No UI resource integration, game systems or pack loader have migrated.
+file priority. M3a adds TIFF decoding; M3b1 adds copied SDL textures and an image
+preview in the real window. M3b2 alpha updates/CPU scaling are next. No game
+flows, fonts, catalogs, Lua or pack loader have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
 scheduled for M4/M5 and persistence for M9.
@@ -16,7 +17,7 @@ scheduled for M4/M5 and persistence for M9.
 | M0 documentation and source baseline | Complete |
 | M1 application shell | Complete locally; cross-platform CI configured |
 | M2 resource loading | Complete locally; platform execution remains pending |
-| M3 images, theme and fonts | In progress: M3a complete; M3b presentation next |
+| M3 images, theme and fonts | In progress: M3a/M3b1 complete; M3b2 transforms next |
 | M4 pack-owned catalogs and Unicode text | Not started |
 | M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
@@ -323,6 +324,60 @@ checks prove CPU pixel conversion, not native OpenGL, blending, clipping,
 scaling, font metrics, window rendering or gameplay parity. M3 remains in
 progress. Next: **M3b image presentation**, then font metrics and theme/login
 preview in separate commits.
+
+## M3b1 image textures and preview, 2026-11-02
+
+Added an SDL image-texture owner, opaque/source-alpha RGB draws, caller clipping
+and `--preview` mode in the real application. Texture upload copies pixel data;
+the CPU image is then released. Renderer/window lifetime stays explicit, with
+textures destroyed first. The new UI target composes resources and SDL without
+adding SDL to the resource library or console probe. The application now ships
+miniz/libtiff notices inside its standalone macOS bundle.
+
+[Presentation evidence](docs/evidence/image-presentation.md) records native
+Draw/DrawBlend anchors and the source surface contracts. Native source-alpha
+RGB factors are retained for associated samples. SDL destination-alpha state
+and partial clipping of invalid OpenGL raster positions are explicit differences.
+Preview uses a letterboxed 1024x768 logical canvas; this is not the login layout
+or native CPU scaling implementation. Alpha overwrites and scaling are M3b2.
+
+Local checks used the existing macOS x86-64/AppleClang 21 host and minimum
+CMake/CTest 3.28.4 wrapper:
+
+- Dev, Release and ASan/UBSan builds/tests passed, 7/7 CTest checks each, without
+  compiler warnings/errors. Existing tests still pass; the case-distinct-directory
+  fixture remains skipped on this filesystem. The new software-renderer test
+  reads pixels and checks top-left order, alpha-zero opaque drawing, source-alpha
+  blending, mixed modes, clip/negative bounds, invalid payload rejection and
+  drawing after CPU data was overwritten and released.
+- `build/dev/image-rendering --native` passed the same pixel checks through
+  **Metal**. Blended RGB permits one byte of rounding difference. These results
+  distinguish software contracts from a native renderer actually exercised.
+- `tests/preview.py` creates its own dataset/TIFF, presents a real first frame,
+  queues close through the normal loop, and checks malformed-image failure.
+  It passed in every build configuration with dummy video/software rendering.
+- Native Cocoa previews of `graphics/loading/bluedive.tif` loaded both Linux
+  and macOS retail datasets. A process-specific AppKit probe observed each
+  on-screen window and requested quit; both exited 0. Actual outer bounds were
+  922x721 on this display. The old M1 probe's physical-size assumption failed;
+  recording positive actual bounds avoids confusing physical window size with
+  the fixed logical preview canvas.
+- `cmake --install build/dev` passed. A copied standalone `.app`, outside the
+  checkout in a path with spaces/non-ASCII text, passed the synthetic preview
+  lifecycle and native Cocoa shell smoke mode. miniz/libtiff notices matched
+  their sources. `otool -L` showed only system libraries/frameworks.
+- `actionlint` 1.7.7 passed the extended installed-preview workflow. Documentation
+  links/anchors, tables, JSON, preserved source inventory, architecture hash and
+  the complete staged diff/whitespace were checked before commit.
+
+The ScummVM checkout remained at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`,
+with unchanged status and baseline file hashes during this slice. No files or
+Git state were changed there. Ghidra inspection was read-only.
+
+Linux/Windows CI, arm64 macOS and minimum toolchains remain unexecuted. No
+full native OpenGL, destination-alpha, CPU resampling, font/layout, gameplay or
+pack parity is established. M3b is still in progress. Next: **M3b2 alpha updates
+and CPU scaling**, followed by fonts and theme/login preview.
 
 ## Recording subsequent slices
 

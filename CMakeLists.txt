@@ -33,14 +33,20 @@ add_library(hacker-elite-resources STATIC
     src/resources/archive.cpp src/resources/detail.cpp src/resources/resources.cpp src/resources/tiff.cpp)
 target_include_directories(hacker-elite-resources PUBLIC src)
 target_link_libraries(hacker-elite-resources PRIVATE miniz TIFF::tiff)
+add_library(hacker-elite-ui STATIC src/ui/image_texture.cpp)
+target_include_directories(hacker-elite-ui PUBLIC src)
+target_link_libraries(hacker-elite-ui PUBLIC hacker-elite-resources SDL3::SDL3-static)
 add_executable(hacker-elite-probe tools/asset_probe.cpp)
 target_link_libraries(hacker-elite-probe PRIVATE hacker-elite-resources miniz)
 
-set(project_targets hacker-elite hacker-elite-resources hacker-elite-probe)
+set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-elite-probe)
 if(BUILD_TESTING)
     add_executable(resources-lifecycle tests/resources_lifecycle.cpp)
     target_link_libraries(resources-lifecycle PRIVATE hacker-elite-resources)
     list(APPEND project_targets resources-lifecycle)
+    add_executable(image-rendering tests/image_rendering.cpp)
+    target_link_libraries(image-rendering PRIVATE hacker-elite-ui)
+    list(APPEND project_targets image-rendering)
 endif()
 
 foreach(target IN LISTS project_targets)
@@ -59,7 +65,7 @@ set_target_properties(hacker-elite PROPERTIES
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
 )
-target_link_libraries(hacker-elite PRIVATE SDL3::SDL3-static)
+target_link_libraries(hacker-elite PRIVATE hacker-elite-ui)
 
 option(HACKER_ELITE_SANITIZERS "Enable address and undefined-behavior sanitizers" OFF)
 if(HACKER_ELITE_SANITIZERS)
@@ -87,6 +93,8 @@ install(FILES "${miniz_source_SOURCE_DIR}/LICENSE"
 install(FILES "${libtiff_SOURCE_DIR}/LICENSE.md"
     DESTINATION share/licenses/hacker-elite RENAME libtiff-LICENSE.md)
 if(APPLE)
+    install(FILES "${libtiff_SOURCE_DIR}/LICENSE.md" DESTINATION "${license_directory}" RENAME libtiff-LICENSE.md)
+    install(FILES "${miniz_source_SOURCE_DIR}/LICENSE" DESTINATION "${license_directory}" RENAME miniz-LICENSE.txt)
     install(FILES COPYING NOTICE DESTINATION share/licenses/hacker-elite)
 endif()
 
@@ -111,4 +119,11 @@ if(BUILD_TESTING)
     set_tests_properties(tiff-probe PROPERTIES TIMEOUT 30)
     add_test(NAME resources-lifecycle COMMAND resources-lifecycle "${CMAKE_CURRENT_BINARY_DIR}")
     set_tests_properties(resources-lifecycle PROPERTIES TIMEOUT 10)
+    add_test(NAME image-rendering COMMAND image-rendering)
+    set_tests_properties(image-rendering PROPERTIES TIMEOUT 10)
+    add_test(NAME preview-lifecycle
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/preview.py"
+            "$<TARGET_FILE:hacker-elite>")
+    set_tests_properties(preview-lifecycle PROPERTIES TIMEOUT 30
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
 endif()

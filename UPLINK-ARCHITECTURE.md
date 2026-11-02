@@ -656,6 +656,19 @@ warning/error policy, native identity and validation. The asset probe accepts
 scaling, clipping, theme loading and fonts remain separate M3 work. No script
 or pack behavior is introduced by this format mechanism.
 
+### Standalone M3b1 mapping
+
+[ImageTexture](src/ui/image_texture.h) now owns copied SDL textures and preserves
+native opaque/source-alpha RGB draw modes. `Image::DrawBlend` was rechecked at
+`0x08175480`. Source surface-style clipping, integer logical positions and CPU
+pixel lifetime are covered by rendered readback tests. SDL destination-alpha
+and invalid OpenGL raster-position behavior remain explicit differences.
+
+The standalone application previews a selected retail member through its real
+window/event loop. [Presentation evidence](docs/evidence/image-presentation.md)
+records lifetime, backend checks and the pending alpha/scaling slice. This is
+an image preview, not migrated login/gameplay or pack behavior.
+
 Theme loading reads `NAME:`, `AUTHOR:`, and `COMMENT:` metadata and named float
 RGB triples. Names are case-sensitive; duplicate rows replace earlier colours,
 and successful reloads merge colours while replacing metadata. Failure preserves

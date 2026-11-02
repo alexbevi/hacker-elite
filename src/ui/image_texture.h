@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+
+#include "resources/image.h"
+
+#include <SDL3/SDL.h>
+#include <memory>
+
+namespace HackerElite {
+
+enum class ImageDrawMode { Opaque, Blend };
+
+class ImageTexture {
+public:
+    // Use on the SDL main thread; the renderer must outlive this texture.
+    // CPU image data is copied on construction.
+    ImageTexture(SDL_Renderer &renderer, const Image &image);
+    ImageTexture(const ImageTexture &) = delete;
+    ImageTexture &operator=(const ImageTexture &) = delete;
+
+    void draw(int x, int y, ImageDrawMode mode) const;
+
+private:
+    SDL_Renderer *_renderer;
+    std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)> _texture;
+    int _width;
+    int _height;
+};
+
+} // namespace HackerElite

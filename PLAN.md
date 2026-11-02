@@ -116,6 +116,8 @@ Cross-platform execution remains an M14 acceptance requirement.
 - **M3b: image presentation.** Add SDL texture ownership and image preview through
   the real window. Establish unblended/blended draws, clipping, alpha updates
   and scaling from native/source evidence; keep decode tests independent.
+  M3b1 covers copied textures, RGB draw modes, clipping and window preview.
+  M3b2 covers alpha overwrites and CPU scaling. Both are required for M3b.
 - **M3c: font loading and metrics.** Pin FreeType, preserve native English metric
   rules and prove bounds, baseline and kerning with a font probe.
 - **M3d: theme and login preview.** Port theme colours and combine the login

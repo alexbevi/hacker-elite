@@ -1,7 +1,7 @@
 # Standalone architecture
 
 This file records Hacker Elite's design decisions. M1 implements the application
-shell; M2 adds dataset mounts; M3a adds TIFF decoding and an image probe.
+shell; M2 adds dataset mounts; M3 adds TIFF decoding and SDL image presentation.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -215,8 +215,29 @@ means the 64 MiB output limit is not a total-memory limit.
 The probe's `--image` mode reports dimensions and decoded RGBA CRC, through
 single-archive or dataset lookup. Synthetic fixtures require only Python's
 standard library. An optional tifffile/imagecodecs corpus checker stays separate
-from the build/runtime dependencies. GPU presentation, scaling, alpha updates,
-clipping, theme parsing and font metrics remain subsequent M3 slices.
+from the build/runtime dependencies. M3b1 adds GPU presentation/clipping below. Scaling, alpha updates, theme
+parsing and font metrics remain subsequent M3 work.
+
+## M3b1 image presentation
+
+[ImageTexture](src/ui/image_texture.h) is an SDL owner in `src/ui/`. It copies
+an RGBA image at construction and borrows the renderer for its lifetime.
+Opaque draws ignore source alpha; blended RGB uses the native source-alpha
+factors, including for associated samples. The adapter respects the caller's
+clip and checks all SDL errors. Texture state belongs to that image, rather
+than a global rendering mode.
+
+The application composes resources, decoding and this UI target through an
+explicit `--preview` mode. CPU pixels are released after upload. The texture
+is destroyed before the renderer/window. The no-argument shell remains asset
+independent. Preview uses a fixed 1024x768 logical canvas with letterboxing;
+final login layout/scaling belongs to its own slice.
+
+The [presentation evidence](docs/evidence/image-presentation.md) separates RGB
+fidelity from SDL destination-alpha and OpenGL raster-position differences.
+Software readback tests and an optional native-renderer run check pixels,
+clipping and copied ownership. A separate synthetic application check exercises
+upload/present/close. Alpha overwrites and CPU scaling remain M3b2.
 
 ## Owners and execution
 
