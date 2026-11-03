@@ -38,7 +38,7 @@ struct NearestGateway::State {
     std::optional<GatewaySelection> request;
     std::optional<std::string> error;
     std::uint32_t now = 0;
-    bool invoking = false, starting = false, failed = false, cancelled = false, returning = false, selected = false;
+    bool invoking = false, starting = false, failed = false, cancelled = false, returning = false, selected = false, retryExplanation = false;
     State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, const Resources *mount,
         std::string language, bool force, GatewayMapVariant selected, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token)
         : data(runtime), content(&packs), fonts(&faces), resources(mount), locale(std::move(language)),
@@ -199,7 +199,7 @@ void NearestGateway::update(std::uint32_t now) {
 }
 void NearestGateway::cancel() {
     _state->cancelled=true; _state->caption.cancel(); if (_state->instance) _state->instance->cancel();
-    _state->request.reset(); _state->returning=false; messages.close(); buttons.clear();
+    _state->request.reset(); _state->returning=false; _state->retryExplanation=false; messages.close(); buttons.clear();
 }
 bool NearestGateway::animating() const { return !_state->stopped() && (_state->caption.active() || messages.animating() || buttons.tooltipAnimating()); }
 bool NearestGateway::takeReturnRequest() { return std::exchange(_state->returning,false) && !_state->stopped(); }
@@ -208,6 +208,15 @@ std::optional<std::string> NearestGateway::takeError() { return std::exchange(_s
 const std::string &NearestGateway::provider() const { return _state->instance->provider(); }
 const std::string &NearestGateway::text() const { return _state->shown.text; }
 void NearestGateway::commitSelection() { _state->selected=true; _state->request.reset(); }
+bool NearestGateway::takeExplanationRetry() { return std::exchange(_state->retryExplanation,false) && !_state->stopped(); }
+void NearestGateway::reportExplanationFailure(std::uint32_t now) {
+    if (_state->stopped()) return;
+    const std::weak_ptr<State> weak=_state;
+    messages.showYesNo(_state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:ui.action.failed.title"),
+        _state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:gateway.explanation.failed"),now,
+        [weak] { if (auto state=weak.lock();state && !state->stopped()) { state->messages->close(); state->retryExplanation=true; } },
+        [weak] { if (auto state=weak.lock();state && !state->stopped()) { state->messages->close(); state->returning=true; } });
+}
 NearestGatewayView::NearestGatewayView(SDL_Renderer &renderer,const FontSet &fonts,const Theme &theme,const NearestGateway &page)
     : _renderer(&renderer), _fonts(&fonts), _background(theme.color("Background").rgb()),
       _image(page._state->page?page._state->page->image:nullptr), _map(_image?std::make_unique<ImageTexture>(renderer,*_image,ImageSampling::Linear):nullptr),

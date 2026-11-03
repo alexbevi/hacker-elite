@@ -116,8 +116,6 @@
     "gateway.city.hong-kong": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
     "gateway.city.sydney": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
     "gateway.location-tooltip": "Native Select %s as your local Gateway; city is the selected localized location label.",
-    "gateway.selection.saved.title": "Authored successful checkpoint title.",
-    "gateway.selection.saved": "Authored checkpoint boundary; no gateway connection or world creation has occurred.",
     "gateway.save.unavailable": "Authored missing explicit storage configuration.",
     "gateway.save.duplicate": "Authored fresh reservation failure; no existing profile was replaced.",
     "gateway.save.failed": "Authored recoverable storage failure; registration and map remain available.",
@@ -129,7 +127,7 @@
     "Linear SDL texture scaling follows native GL_LINEAR; GL_REPEAT edges/projection offset and native raster parity remain unverified.",
     "Localized labels/tooltips and help use validated Unicode layout and whole-grapheme reveal.",
     "Return and retry-on-message-dismissal are standalone lifecycle mechanisms.",
-    "M8b5b publishes a standalone identity-bearing checkpoint before committing one gateway choice. No VLocation mutation or connection handoff is implemented."
+    "M8b5b publishes an identity-bearing checkpoint before committing one choice; M8b6 opens the selected explanation. No VLocation/world or connection sequence is implemented."
   ],
   "checked_resources": [
     {
@@ -155,5 +153,6 @@
       "rgba_crc32": "dad36599"
     }
   ],
-  "checkpoint_evidence": "docs/evidence/gateway-publication.md"
+  "checkpoint_evidence": "docs/evidence/gateway-publication.md",
+  "explanation_evidence": "docs/evidence/gateway-explanation.md"
 }

@@ -6,6 +6,9 @@ successful write locks further marker activations, independently of consumed
 requests. Return clears live ownership and keeps the checkpoint. Explanation,
 connection, native world state and playable restoration remain unfinished.
 
+[M8b6](gateway-explanation.md) subsequently replaces saved-choice feedback with
+the selected explanation destination; the record/publication contract remains.
+
 ## Native and source boundary
 
 Read-only manager status/instances, exact-path metadata/options/decompilation and

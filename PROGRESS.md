@@ -51,6 +51,7 @@ M8b4a supplies the shared three-field registration input mechanism.
 M8b4b adds the live form, selected validation and read-only draft acceptance.
 M8b5a opens the selected gateway map and emits location intents.
 M8b5b publishes identity-bearing checkpoints before committing one gateway choice.
+M8b6 opens the selected gateway explanation with retained server artwork and checked retry.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding identity is persisted;
@@ -66,7 +67,7 @@ full session persistence/restoration remains M9.
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
-| M8 onboarding | In progress: loading, public-server pages, registration and checked gateway choice complete locally; connection/startup and restoration remain |
+| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice and explanation complete locally; connection/startup and restoration remain |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
@@ -3188,6 +3189,79 @@ filesystems, short writes/close errors and cleanup failures were not fault-injec
 There is no power-loss durability or multi-writer case-alias guarantee. Linux,
 Windows, arm64 macOS, minimum compilers, native runtime save/raster parity and full
 language support were not tested. No personal profiles or retail data were changed.
+
+## M8b6 gateway explanation, 2026-11-03
+
+Successful gateway publication now opens the selected explanation, with immediate
+native text and the public-server image. Frontend prepares its model and uploads
+requested artwork before releasing the locked map. A failed destination retains
+map/checkpoint; Yes retries without a second write, No returns to fresh login.
+Successful Return clears live onboarding while preserving the file. Done/Enter
+requests the still-pending connection sequence and never writes completion.
+
+[Evidence](docs/evidence/gateway-explanation.md) records fresh exact-path Ghidra
+identity, generated page 5, dialog/keyboard dispatch, Script34-before-page-6 order
+and retained-server removal. The native reconstructed body matches 601 bytes/
+SHA-256 exactly, including descriptive rent 300. The eight-path
+[source record](docs/source-revisions/2026-11-03-gateway-explanation.json) reviews
+composition and handoff; newer controller autosave/session work and later connection
+phases are excluded. Doctor retains the known basename/path mismatch; exact-path
+queries and PID 9614's Uplink.rep handles establish identity. No Ghidra mutation.
+
+Base 0.16.0/runtime v16 add gateway-explanation-v1 and start/activate() -> nil.
+Default Lua owns five native catalog IDs, the server-art choice and connection
+intent. C++ supplies fixed geometry, validated staged effects, images/controls and
+ownership through the same selected API as custom providers. Custom pages can
+omit artwork or suppress presentation without resources. Only requested explanation
+art loads here; the source's eager full connection bundle is deferred to consumers.
+Earlier public-server pages still omit the native persistent image. Two temporary
+saved-choice messages are removed; authored failure/pending-connection messages
+make the current boundary explicit. Current examples/fixtures pin base 0.16.0.
+
+HEONBD01's format stays fixed. Runtime/gameplay identity changes from v15, with no
+automatic checkpoint conversion or playable restoration. M7c3/M9 must validate
+identity and implement supported migration/state transport. Lua 5.5.1/numeric
+patches, script API 1, dependencies and toolchain pins remain unchanged.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Pinned uv/CMake --parallel 2 builds passed for Dev, Release and ASan.
+  `ctest --preset dev` passed **76/76**. Selected Release/ASan passed **10/10 each**
+  with `-R '^(gateway-(explanation|selection)|registration|public-server-(membership|menu|about)|initial-loading|login-screen)-contract$|^onboarding-profile-(contract|probe)$'`.
+  The final explanation contract passed **1/1 in all three presets** after its
+  readback assertion correction. Final compiler/linker logs had no warnings; the
+  existing HarfBuzz configure advisory remains. Full Release/ASan suites were not run.
+- Contracts check native text/hash/geometry, immediate/passive body, opaque server
+  RGB, visible text, Done/Enter/keypad/foreign-window/Escape routing, accepted image
+  retention and scoped teardown. Custom French/no-art, suppression, frozen VM/source,
+  cancellation, staged rollback and type/metadata/budget/glyph/layout/scope cases pass.
+  Frontend checks publication-before-page, failed candidate retention, Yes retry,
+  No/Return, old-map release and no fabricated connected stage/companion.
+- Installed under `/tmp/hacker élite M8b6 install`. From /tmp, installed ICU/base
+  passed gateway contracts on Cocoa/Metal with Linux DEFCON and macOS original-map
+  retail resources. The new synthetic explanation contract also passed Cocoa/Metal.
+  Registration, asset-free app and both retail login smokes passed. Explanation
+  captures were inspected; both resource routes produce identical BMP bytes.
+  Installed base bytes, four examples and three NOTICE copies match source.
+- The first native synthetic pixel check expected window alpha 255 universally.
+  Metal returned ARGB8888/source alpha 216, while the software RGB-only target
+  reports 255; RGB matched in both. Pinned SDL source and official NONE/readback
+  guidance confirmed the target-format distinction. The test now checks alpha by
+  format; the renderer is unchanged. The full installed run passed after correction.
+- Source HEAD/status, 149 captured hashes and eight consulted hashes remain
+  unchanged; the retail executable matches Ghidra SHA-256. Documentation links,
+  preserved inventory/architecture checksum, JSON/Python syntax, workflow YAML/
+  embedded Python, affected-driver Ruff/format and staged whitespace/byte checks
+  passed. Version-only catalog-login/message-box edits retain the same four
+  pre-existing Ruff diagnostics. CI now configures 76 entries plus installed
+  explanation checks; remote jobs were not run.
+
+M8b6 is complete locally. Next: **M8b7 gateway connection**, beginning with the
+recovered disconnect/departure/arrival contract and existing movement/image services.
+Dialling, completion persistence, startup, M7c3 restoration, M9 sessions and M10 audio
+remain pending. Native runtime/raster parity, whole-language support, Linux,
+Windows, arm64 macOS and minimum compilers were not tested. No personal profiles
+or retail data were changed.
 
 ## Recording subsequent slices
 

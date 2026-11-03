@@ -33,6 +33,8 @@ public:
     // The owner calls this only after publishing the checkpoint. Further marker
     // activations stay inert even after the request has been consumed.
     void commitSelection();
+    void reportExplanationFailure(std::uint32_t now);
+    bool takeExplanationRetry();
     ButtonManager buttons;
     MessageBox messages;
 private:

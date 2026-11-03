@@ -93,6 +93,23 @@ def fixtures(root, base):
                 "context": "Original custom location tooltip; keep the city argument.",
             }
             write_json(path, catalog)
+    target = root / "explanation-failed-start"
+    pack(
+        target,
+        'return {start=function() error("unavailable") end,activate=function() return nil end}',
+    )
+    path = target / "manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["requires"] = [
+        "catalogs-v1",
+        "messageformat-v1",
+        "behaviors-v1",
+        "gateway-explanation-v1",
+    ]
+    manifest["replacements"] = {
+        "org.hackerelite.base:onboarding.gateway-explanation": "page"
+    }
+    write_json(path, manifest)
     target = root / "gateway-publication"
     shutil.copytree(root / "gateway-custom", target)
     path = target / "manifest.json"

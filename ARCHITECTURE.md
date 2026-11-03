@@ -1808,6 +1808,37 @@ integrity through the same consumer for default and custom providers.
 [Publication evidence](docs/evidence/gateway-publication.md) records the format,
 native/source boundary, checks and storage limits.
 
+## M8b6 gateway explanation and saved-choice handoff
+
+Successful publication now prepares GatewayExplanation and its uploaded server
+image before replacing the locked map. Frontend retains the checkpoint/draft across
+that replacement. Failure preserves the map and record, with a scoped Yes/No box:
+Yes retries the destination without another write; No returns to fresh login. No
+automatic error-dialog loop is introduced. Return preserves the file and clears
+live onboarding owners only after login is ready.
+
+The selected onboarding.gateway-explanation provider owns native text IDs, whether
+to display server art and Done's connection intent. C++ supplies fixed geometry,
+checked start-only presentation, passive text, the retained Done keyboard callback,
+scoped dialogs and image lifetime. The view uploads requested art before replacement.
+A custom provider can omit the art or suppress the page without retail resources.
+The existing native-style opaque image and RemoteText paths are reused.
+
+The source preloads the entire connection bundle here. Standalone loads only the
+server image used by this page; connection assets remain at their future consumer.
+Restoring the server at 490,320 follows the source explanation. Earlier standalone
+public-server pages still omit the native persistent art. Full native raster
+parity is not established by this resource/geometry mapping.
+
+Base 0.16.0/runtime v16 add gateway-explanation-v1 through the same public selected
+API as custom providers. Lua/numeric patches, API 1 and dependency/toolchain pins
+stay fixed. HEONBD01's format is unchanged; new gameplay identity differs from v15
+and no checkpoint converter or playable restore is supplied. M7c3/M9 must validate
+identity and define supported migrations. Done currently reports pending connection
+without changing the selected stage or writing completion. M8b7 begins that sequence.
+[Evidence](docs/evidence/gateway-explanation.md) records native/source contracts,
+text identity, host boundaries, checks and limits.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

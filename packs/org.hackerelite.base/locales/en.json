@@ -521,16 +521,6 @@
         "city": "string"
       }
     },
-    "gateway.selection.saved.title": {
-      "format": "plain",
-      "text": "Gateway saved",
-      "context": "Authored successful checkpoint title."
-    },
-    "gateway.selection.saved": {
-      "format": "plain",
-      "text": "Your gateway choice has been saved. The connection flow is not available yet.",
-      "context": "Authored checkpoint boundary; no gateway connection or world creation has occurred."
-    },
     "gateway.save.unavailable": {
       "format": "plain",
       "text": "Choose an existing profile directory before saving a gateway.",
@@ -550,6 +540,41 @@
       "format": "plain",
       "text": "Could not save or clear temporary data. Check the profile folder before retrying.",
       "context": "Authored write failure whose staging cleanup also failed."
+    },
+    "gateway.explanation.title": {
+      "format": "plain",
+      "text": "Uplink Registration",
+      "context": "Native generated public-server page 5 main heading."
+    },
+    "gateway.explanation.subtitle": {
+      "format": "plain",
+      "text": "Your Gateway computer",
+      "context": "Native generated page 5 subtitle."
+    },
+    "gateway.explanation.body": {
+      "format": "plain",
+      "text": "Registration is now taking place.\n\nAs part of your membership, we will assign you a Gateway computer system in your chosen server room.  This will act as your jumping off point to the rest of the Net.  When you next log in you will connect directly from your home computer to this gateway machine, and from there to the rest of the world.\n\nShould any of your actions be traced back to your Gateway, Uplink Corporation will disavow any knowledge of your actions and will destroy your account.  Your Gateway machine will also be destroyed.\n\nRental of your Gateway computer will cost 300 credits a month.",
+      "context": "Native page 5 gateway allocation/risk/rental description; 300 is descriptive text, with no charge operation here."
+    },
+    "gateway.explanation.done": {
+      "format": "plain",
+      "text": "Done",
+      "context": "Native page 5 button; Return/keypad Enter activates the same callback."
+    },
+    "gateway.explanation.done-tooltip": {
+      "format": "plain",
+      "text": "Click here when finished",
+      "context": "Native page 5 Done tooltip."
+    },
+    "gateway.explanation.failed": {
+      "format": "plain",
+      "text": "Your choice was saved, but the gateway page could not open. Restore resources; changed packs need a restart. Try again? No returns to login.",
+      "context": "Authored destination failure: Yes retries the saved choice, No returns to login without removing it."
+    },
+    "gateway.connection.unavailable": {
+      "format": "plain",
+      "text": "The gateway connection sequence is not available yet. Your saved choice is unchanged.",
+      "context": "Authored pending connection boundary; no connected checkpoint or world state is written."
     }
   }
 }

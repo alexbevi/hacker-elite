@@ -141,9 +141,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         fill(*frontend.registration(),"Draft","pw","pw");click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,104);
         require(frontend.registrationDraft()==AgentRegistration{"Draft","pw"} && frontend.gateway() && !frontend.registration(),"Frontend did not transfer the accepted draft to gateway selection");
         click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds,105);
-        require(frontend.gateway()->messages.visible() && frontend.onboardingProfile(),"Gateway publication did not commit its checkpoint");
-        click(frontend,frontend.gateway()->buttons.get("msgbox_close")->bounds,106);
-        click(frontend,frontend.gateway()->buttons.get("onboarding_return")->bounds,107);require(frontend.login() && !frontend.registrationDraft(),"Return retained the registration draft");
+        require(frontend.explanation() && frontend.onboardingProfile() && !frontend.gateway(),"Gateway publication did not open explanation");
+        click(frontend,frontend.explanation()->buttons.get("onboarding_return")->bounds,107);require(frontend.login() && !frontend.registrationDraft(),"Return retained the registration draft");
         require(!frontend.failed(),"Default registration reported a provider failure");
         OnboardingProfile saved;require(shared->onboarding->load("Draft",saved).succeeded(),"Registration/gateway flow did not publish a readable record");
         fs::remove(root/"active/Draft.usr");

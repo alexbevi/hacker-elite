@@ -163,6 +163,9 @@ jobs:
           registration_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "registration.py"
           subprocess.run([sys.executable, str(registration_checks), str(registration_contract), str(icu_data), str(base_pack)], check=True, timeout=120)
           gateway_contract = contract_dir / ("gateway-selection-contract.exe" if os.name == "nt" else "gateway-selection-contract")
+          explanation_contract = contract_dir / ("gateway-explanation-contract.exe" if os.name == "nt" else "gateway-explanation-contract")
+          explanation_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_explanation.py"
+          subprocess.run([sys.executable, str(explanation_checks), str(explanation_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
           gateway_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_selection.py"
           subprocess.run([sys.executable, str(gateway_checks), str(gateway_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
           PY

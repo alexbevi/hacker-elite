@@ -137,7 +137,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(frontend.registration()!=nullptr,"Membership did not open registration");
         auto input=frontend.registration()->input();require(input->replace("registration_name","Draft") && input->replace("registration_password","pw") && input->replace("registration_password2","pw"),"Could not set disposable registration");
     };
-    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff"},&shared->data));
+    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff",root/"explanation-failed-start"},&shared->data));
     {
         Frontend frontend(*window,*renderer,*shared,0);registration(frontend);
         const auto map=root/"graphics/worldmaplarge_defcon.tif",parked=root/"parked-map.tif";fs::rename(map,parked);
@@ -169,7 +169,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         OnboardingProfile saved;require(shared->onboarding->load("Draft",saved).succeeded() && saved==*frontend.onboardingProfile(),"Live choice differs from the published record");
         require(saved.identity && saved.identity->canonical==shared->content->canonical() && saved.identity->sha256==shared->content->sha256(),"Saved checkpoint lost the resolved custom gameplay identity");
         const auto compatibility=[&](const fs::path &selectedBase, bool custom) {
-            const auto selection=ContentSet::load(custom?std::vector<fs::path>{selectedBase,root/"handoff"}:std::vector<fs::path>{selectedBase},&shared->data);
+            const auto selection=ContentSet::load(custom?std::vector<fs::path>{selectedBase,root/"handoff",root/"explanation-failed-start"}:std::vector<fs::path>{selectedBase},&shared->data);
             auto expected=*saved.identity;expected.canonical=selection.canonical();expected.sha256=selection.sha256();
             return onboardingCompatibility(saved,expected);
         };
@@ -177,10 +177,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(compatibility(root/"changed-base",true)==OnboardingCompatibility::GameplayMismatch
             && compatibility(base,false)==OnboardingCompatibility::GameplayMismatch,"Changed or missing gameplay providers matched a published checkpoint");
         const auto published=Detail::readFile(active/"Draft.usr",256*1024);
-        click(frontend,frontend.gateway()->buttons.get("msgbox_close")->bounds,1112);
-        click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds,1113);
+        frontend.gateway()->buttons.activate("nearestgateway_location 0");frontend.update(1113);
         require(!frontend.gateway()->takeRequest() && frontend.onboardingProfile()->gateway.index==7 && Detail::readFile(active/"Draft.usr",256*1024)==published,"Repeated marker activation changed the committed choice");
-        click(frontend,frontend.gateway()->buttons.get("onboarding_return")->bounds,1114);
+        click(frontend,frontend.gateway()->buttons.get("msgbox_no")->bounds,1114);
         require(frontend.login() && !frontend.gateway() && !frontend.registrationDraft() && !frontend.onboardingProfile(),"Return retained map or draft ownership");
         require(shared->onboarding->load("Draft",saved).succeeded() && saved.gateway.index==7,"Return erased the published checkpoint");
         fs::remove(active/"Draft.usr");
@@ -195,14 +194,14 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff",root/"gateway-publication"},&shared->data));
         Frontend frontend(*window,*renderer,*shared,0);registration(frontend);
         click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);
-        const auto marker=frontend.gateway()->buttons.get("nearestgateway_location 3");
+        const auto marker=frontend.gateway()->buttons.get("nearestgateway_location 3");const auto selectedProvider=frontend.gateway()->provider();
         click(frontend,marker->bounds,1106);require(!frontend.onboardingProfile() && !fs::exists(root/"active/Draft.usr"),"Custom message-only activation called the default choice rule");
         click(frontend,frontend.gateway()->buttons.get("msgbox_close")->bounds,1107);click(frontend,marker->bounds,1108);
         require(frontend.onboardingProfile() && frontend.onboardingProfile()->gateway.index==3
-            && frontend.onboardingProfile()->identity->stateSchemas.at(frontend.gateway()->provider())==3,"Custom checkpoint lost its slot or provider schema metadata");
+            && frontend.onboardingProfile()->identity->stateSchemas.at(selectedProvider)==3,"Custom checkpoint lost its slot or provider schema metadata");
         OnboardingProfile saved;require(shared->onboarding->load("Draft",saved).succeeded() && saved==*frontend.onboardingProfile(),"Custom choice bypassed the common writer");
-        click(frontend,frontend.gateway()->buttons.get("msgbox_close")->bounds,1109);
-        click(frontend,frontend.gateway()->buttons.get("onboarding_return")->bounds,1110);fs::remove(root/"active/Draft.usr");
+        require(frontend.explanation() && !frontend.gateway(),"Published custom choice did not open explanation");
+        click(frontend,frontend.explanation()->buttons.get("onboarding_return")->bounds,1110);fs::remove(root/"active/Draft.usr");
     }
     {
         shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff"},&shared->data));
@@ -211,9 +210,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);
         require(frontend.gateway()!=nullptr,"Pseudo-locale flow did not prepare the gateway");
         click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds,1106);frontend.update(100000);frontend.draw(0);
-        require(frontend.onboardingProfile() && !frontend.failed() && frontend.gateway()->messages.text().starts_with("\xe2\x9f\xa6"),"Localized storage feedback failed or used unrelated text");
-        click(frontend,frontend.gateway()->buttons.get("msgbox_close")->bounds,100001);
-        click(frontend,frontend.gateway()->buttons.get("onboarding_return")->bounds,100002);fs::remove(root/"active/Draft.usr");
+        require(frontend.onboardingProfile() && !frontend.failed() && frontend.explanation() && frontend.explanation()->text().starts_with("\xe2\x9f\xa6"),"Localized explanation failed or used unrelated text");
+        click(frontend,frontend.explanation()->buttons.get("onboarding_return")->bounds,100002);fs::remove(root/"active/Draft.usr");
         shared->locale="en";shared->localized=false;
     }
     if(!retail.empty()) {
@@ -228,9 +226,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(frontend.onboardingProfile() && frontend.onboardingProfile()->gateway==GatewaySelection{2,actual.defconMap},"Retail route did not publish its selected map variant");
         OnboardingProfile saved;require(actual.onboarding->load("Draft",saved).succeeded() && saved==*frontend.onboardingProfile(),"Retail publication did not match live checkpoint");
         frontend.update(20000);frontend.draw(0);
-        if(const auto directory=std::getenv("HACKER_ELITE_CAPTURE_DIR")) {std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> image(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);check(bool(image));check(SDL_SaveBMP(image.get(),(fs::path(directory)/"gateway-saved.bmp").string().c_str()));}
-        check(SDL_RenderPresent(renderer.get()));click(frontend,frontend.gateway()->buttons.get("msgbox_close")->bounds,20001);
-        click(frontend,frontend.gateway()->buttons.get("onboarding_return")->bounds,20002);require(frontend.login(),"Retail map Return failed");
+        if(const auto directory=std::getenv("HACKER_ELITE_CAPTURE_DIR")) {std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> image(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);check(bool(image));check(SDL_SaveBMP(image.get(),(fs::path(directory)/"gateway-explanation.bmp").string().c_str()));}
+        require(frontend.explanation() && !frontend.gateway(),"Retail choice did not open explanation");
+        check(SDL_RenderPresent(renderer.get()));
+        click(frontend,frontend.explanation()->buttons.get("onboarding_return")->bounds,20002);require(frontend.login(),"Retail map Return failed");
         fs::remove(root/"active/Draft.usr");
     }
     require(Detail::readFile(root/"active/Agent.usr",1024)==original && shared->profiles->list().entries.size()==1,"Gateway page changed profile storage");

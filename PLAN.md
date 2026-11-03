@@ -323,9 +323,13 @@ those destinations and compatibility checks exist.
   reads remain explicit and do not authorize restore.
 - **M8b6: gateway explanation.** Consume the published choice with the source's
   prepare-before-replace destination. Recover generated page 5 wording/geometry,
-  Done/Enter routing and retained server art; keep policy/text selected. Follow
-  with connection/startup in bounded slices. Effects/music remain M10 dependencies
-  rather than invented audio success.
+  Done/Enter routing and retained server art; keep policy/text selected. Complete
+  locally, including failed-destination Yes/No retry without another profile write.
+- **M8b7: gateway connection.** Recover Script34/35 and implement disconnect,
+  departure/arrival movement and status through selected Lua with existing image/
+  animation services. Follow with dialling, acknowledgement, checked completion
+  and startup in bounded slices. Effects/music remain M10 dependencies rather
+  than invented audio success.
 
 M8 remains in progress. Initial loading, About, menu, membership and registration
 are implemented locally, with no `game_firsttime` writes or complete onboarding.

@@ -2256,6 +2256,23 @@ publication locks further city activations. Return retains the file. No native
 VLocation/world, page 5 handoff or connection is implemented by this checkpoint.
 The subsequent source-derived destination starts in M8b6.
 
+## Standalone M8b6 gateway explanation mapping
+
+[Explanation evidence](docs/evidence/gateway-explanation.md) maps generated page 5
+and Done/Return to selected Lua/catalogs. The 601-byte body matches native string
+concatenation around descriptive rent 300. GatewayExplanation uses shared native
+text/heading/ordinary-button rendering and restores start_target at 490,320.
+Default Enter invokes the retained Done callback; Escape has no page route.
+
+Frontend prepares the page and uploads its requested server art before replacing
+the published-choice map. Failure retains map/checkpoint; Yes retries without a
+second write and No returns to login. Later connection assets are deferred to
+their consumer, unlike the source's eager full-bundle load. There is no new world,
+financial operation, status sequence or completion write. Native ScriptButtonClick
+runs Script34 before page 6; that sequence starts in M8b7. Runtime v16/base 0.16.0
+version the new host surface; legacy and v15 checkpoint restoration remain explicit
+unsupported migration boundaries.
+
 ## Gateway connection
 
 GatewayConnectionInterface owns the generated public-server explanation page 5

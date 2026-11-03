@@ -332,6 +332,17 @@ No ScummVM save backend, native world save, controller autosave or session promo
 is copied. Native ClickLocation was reverified separately: its physical-location
 mutation/navigation does not establish the source-owned save boundary.
 
+### M8b6 source check, 2026-11-03
+
+Source HEAD/status and 149 captured hashes remain unchanged. The eight-path
+[explanation record](source-revisions/2026-11-03-gateway-explanation.json) compares
+page composition, immediate text, server art, keyboard intent and prepare-before-
+replace ownership against the original inventory. New standalone hosts/selected
+policy reuse existing UI/image services. The source's eager connection-bundle load,
+movement/dialling/audio, completion writer and newer controller autosave/session
+work are excluded. Native generated page 5, dialog dispatch and retained-server
+removal order were independently reverified in the exact Linux program.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

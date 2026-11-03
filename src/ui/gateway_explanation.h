@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+
+#include "ui/message_box.h"
+#include "ui/remote_text.h"
+#include "ui/tooltip.h"
+#include "ui/image_texture.h"
+#include "resources/resources.h"
+
+namespace HackerElite {
+class GatewayExplanation {
+public:
+    // Owner thread. Content, fonts and resources outlive this scoped page.
+    GatewayExplanation(const IcuData &data, const ContentSet &content, std::string locale,
+        const FontSet &fonts, bool forceLocalized, const Resources *resources,
+        std::uint32_t now, ScriptCancellation cancellation = {});
+    ~GatewayExplanation();
+    GatewayExplanation(const GatewayExplanation &) = delete;
+    GatewayExplanation &operator=(const GatewayExplanation &) = delete;
+    void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
+    void update(std::uint32_t now);
+    void cancel();
+    bool animating() const;
+    bool takeReturnRequest();
+    bool takeConnectionRequest();
+    std::optional<std::string> takeError();
+    const std::string &provider() const;
+    const std::string &text() const;
+    void reportConnectionUnavailable(std::uint32_t now);
+    ButtonManager buttons;
+    MessageBox messages;
+private:
+    friend class GatewayExplanationView;
+    struct State;
+    std::shared_ptr<State> _state;
+};
+class GatewayExplanationView {
+public:
+    // Upload accepted artwork before replacing the preceding screen.
+    GatewayExplanationView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const GatewayExplanation &page);
+    void draw(const GatewayExplanation &page);
+private:
+    SDL_Renderer *_renderer;
+    const FontSet *_fonts;
+    Rgb _background;
+    std::shared_ptr<const Image> _image;
+    std::unique_ptr<ImageTexture> _server;
+    RemoteTextPainter _text;
+    ButtonBackgrounds _buttons;
+    TooltipView _tooltips;
+    MessageBoxView _messages;
+};
+} // namespace HackerElite

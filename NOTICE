@@ -186,3 +186,10 @@ retry and one-choice ownership contract at the same revision. The standalone
 HEONBD01 format, resolved content identity and standard-filesystem staging/link
 publication are original project code. No ScummVM save backend is copied. See
 docs/evidence/gateway-publication.md and its dated source revision record.
+
+Gateway explanation composition and handoff follow ScummVM Uplink
+interfaces/gateway_connection.cpp and menu_controller.cpp at the same revision.
+The page wording is native Introversion Software text and is not re-licensed.
+Standalone Lua policy, scoped host bindings, retry ownership and tests use the
+existing migrated UI/resource services. See docs/evidence/gateway-explanation.md
+and base provenance/gateway-explanation.json.

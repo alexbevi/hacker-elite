@@ -6,6 +6,7 @@
 #include "app/registration_screen.h"
 #include "ui/first_loading.h"
 #include "ui/nearest_gateway.h"
+#include "ui/gateway_explanation.h"
 #include "ui/public_server_about.h"
 #include "ui/public_server_menu.h"
 #include "ui/public_server_membership.h"
@@ -28,12 +29,15 @@ public:
     PublicServerMenu *publicMenu() const { return _menu.get(); }
     PublicServerMembership *membership() const { return _membership.get(); }
     NearestGateway *gateway() const { return _gateway.get(); }
+    GatewayExplanation *explanation() const { return _explanation.get(); }
     RegistrationScreen *registration() const { return _registration.get(); }
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
     const std::optional<OnboardingProfile> &onboardingProfile() const { return _onboardingProfile; }
 private:
     void enterGateway(std::uint32_t now);
     void consumeGateway(std::uint32_t now);
+    void enterExplanation(std::uint32_t now);
+    void consumeExplanation(std::uint32_t now);
     void enterRegistration(std::uint32_t now);
     void consumeRegistration(std::uint32_t now);
     void enterLoading(std::uint32_t now);
@@ -55,6 +59,8 @@ private:
     bool _gatewayPending = false;
     std::optional<AgentRegistration> _registrationDraft;
     std::optional<OnboardingProfile> _onboardingProfile;
+    std::unique_ptr<GatewayExplanation> _explanation;
+    std::unique_ptr<GatewayExplanationView> _explanationView;
     std::unique_ptr<FirstLoading> _loading;
     std::unique_ptr<FirstLoadingView> _loadingView;
     std::unique_ptr<PublicServerAbout> _about;
