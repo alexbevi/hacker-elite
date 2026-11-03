@@ -1049,6 +1049,36 @@ M6 remains in progress. M6b adds editing/focus; later M6 work supplies tooltip a
 action contracts. M7 still owns profiles/retirement. Toolchains/dependencies and
 content fingerprints do not change in this mechanism slice.
 
+## M6b1 committed login editing
+
+[LoginInput](src/ui/login_input.h) is a scoped window input session, declared after
+SDL devices and destroyed before them. It borrows the screen manager/fonts, owns
+validated TextBuffers and prepared field presentation, and pairs SDL text start/
+stop. A callback may destroy the session; pointer dispatch checks a retained
+lifetime flag before synchronizing again. Return dispatch performs no owner access
+after calling out.
+
+Focus follows highlighted editable controls. Name registers before Code; Tab
+advances even with Shift, while press is independent of focus. Printable key-down
+does not insert bytes. SDL committed text edits at the logical end; Backspace
+removes a whole grapheme and Code masks by grapheme count while retaining UTF-8.
+These are explicit extensions to native byte editing. Escape and Return retain
+native routing, including keyboard access behind mouse-only message boxes.
+
+Edits stage coverage/layout before publishing value and caption. Rejection preserves
+the previous frame and exposes a technical controller diagnostic without logging
+entered text. Use replace() for programmatic updates; direct caption mutation would
+bypass preparation. There is no pixel-width input limit. The existing 65,536-byte
+rendering ceiling remains, and oversized/missing Unicode glyphs reject the edit.
+Reference ASCII reuses legacy wrapping/baselines; Unicode/localized input uses
+measured single-line bidi/fallback drawing with clipping.
+
+No library/toolchain, script API, runtime tag, pack version or saved schema changes.
+[Evidence](docs/evidence/login-input.md) records native key/focus rules, SDL guidance,
+registration/callback lifetimes, deliberate differences and tests. M6b2 must still
+supply composition presentation, caret/IME positioning and localized rejection
+feedback before M6b is complete. Game-action policy remains later M6/M7 work.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

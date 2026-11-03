@@ -54,6 +54,8 @@ LoginControls::LoginControls(const IcuData &data, const FontSet &fonts, const Ca
     proceed->caption = text("login.proceed.label"); proceed->tooltip = text("login.proceed.tooltip");
     passive("texthelp", native ? SDL_Rect{402, 320, 240, 80} : scene.boxes()[5].bounds);
     passive("usernames_title", native ? SDL_Rect{56, 432, 272, 32} : scene.boxes()[4].bounds);
+    buttons.makeEditable("userid_name");
+    buttons.makeEditable("userid_code");
     passive("login_int_version", {984, 753, 40, 15});
 }
 

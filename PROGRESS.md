@@ -28,6 +28,7 @@ M5c1 supplies recovered caption timing with whole-grapheme reveal.
 M5c2 runs the first base/custom Lua flow: initial login help.
 M5c3 supplies shared Close/YesNo boxes with localized text and safe responses.
 M6a connects shared controls and SDL pointer input to live login feedback.
+M6b1 adds committed Unicode field edits, focus and clipped field rendering.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -40,7 +41,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
-| M6 interactive login | In progress: pointer controls and state-image feedback complete locally; editing/focus, tooltips and actions remain |
+| M6 interactive login | In progress: pointer controls and committed field edits complete locally; composition/caret, rejection feedback, tooltips and actions remain |
 | M7 roster and profiles | Not started |
 | M8 onboarding | Not started |
 | M9 session, saves and boot | Not started |
@@ -1685,6 +1686,55 @@ installed lifecycle checks do not prove OS input injection or native interactive
 parity. Keyboard/IME, tooltip presentation, game actions and profiles remain later
 work. Next: **M6b**, Unicode editing/focus through SDL, with native key ordering and
 explicit extensions for Unicode input.
+
+## M6b1 committed field input, 2026-11-03
+
+Live Name/Code fields now accept committed UTF-8 through SDL text events, with
+hover/Tab focus, whole-grapheme Backspace, Escape clearing and masked Code drawing.
+Return/keypad Enter uses the retained Proceed callback, which remains unbound in
+the application. Edits prepare coverage/layout before publishing; rejection keeps
+the old value/frame and returns a technical diagnostic without logging entered
+text. Long values clip rather than acquire a pixel-width input limit. Reference
+ASCII retains native wrapping/baselines; Unicode/localized fields use an unwrapped
+measured line. Programmatic updates use LoginInput::replace.
+
+[Evidence](docs/evidence/login-input.md) records the live Linux reference identity,
+editable registration, keyboard ordering, field drawing and explicit Unicode
+extensions. [The source record](docs/source-revisions/2026-11-03-login-input.json)
+compares five consulted files with the initial inventory. Later reset/text-limit
+source changes remain excluded. No Lua API, rule, runtime tag, dependency or pack
+version changes were needed.
+
+Checks on Intel macOS with AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Shared Dev/Release/ASan presets configured and built with populated, disconnected
+  dependencies. CMake/CTest used `uv run --no-project --with cmake==3.28.4`.
+  Eight affected CTest entries passed across these presets: `window-lifecycle`,
+  `text-buffer-contract`, `catalog-login-rendering`, `login-help-contract`,
+  `login-help-window`, `login-input-contract`, `login-pointer-contract` and
+  `message-box-contract`. Final input/lifecycle reruns passed on all three after
+  the rendering-limit/preflight review. The unrelated full suite was not repeated.
+- Synthetic input checks cover registration/removal, key/text separation,
+  combining commits, grapheme deletion/masks, native clipped pixels, exact rendering
+  byte ceiling, rejection rollback, modal keyboard routing, focus/foreign-window
+  rejection, resize coordinates and callback destruction. CTest uses dummy video
+  and software rendering; the final installed-data input contract also passed on
+  Cocoa/Metal outside the checkout.
+- Installed under `/tmp/hacker élite M6b1 install`. Outside the checkout, all three
+  native-window live-help tests passed with installed ICU/base content, including
+  custom/pseudo help and failure paths. The installed asset-free shell and live
+  login using Linux retail resources presented and closed successfully. Installed
+  NOTICE matched its source. These are lifecycle checks, not gameplay acceptance.
+- Source HEAD/status and all 149 captured C++/test hashes remained unchanged.
+  Documentation links, original inventory/import checksum and staged whitespace/
+  diff review passed. No retail assets were added.
+
+M6b1 is complete locally; M6b and M6 remain in progress. All 47 CTest entries are
+configured for CI, but remote jobs, Linux, Windows, arm64 macOS and minimum
+toolchains remain unexecuted. Queued SDL text events do not establish OS keyboard
+injection, live IME or native interactive parity. Rejection feedback is not yet
+visible. Composition, caret and exact IME positioning remain **M6b2**, the next
+slice before tooltip/actions, profiles or saved state.
 
 ## Recording subsequent slices
 

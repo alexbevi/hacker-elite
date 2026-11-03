@@ -11,8 +11,10 @@ images, text or a static login screen with pack-owned catalog text. A catalog
 probe loads pack manifests and resolves plain or typed formatted UTF-8 selections.
 Live `--login` runs base/custom Lua help through the selected content provider.
 Live login also provides mouse hover/press feedback through shared controls and
-message boxes. Keyboard editing, tooltip animation, login actions and profile
-policy remain later migration work. The migration starts from the
+message boxes. Name/Code accept committed UTF-8 text, with hover/Tab focus,
+grapheme Backspace and a masked Code value. IME composition presentation, the
+blinking caret, rejection feedback, tooltips, login actions and profiles remain
+later migration work. The migration starts from the
 ScummVM Uplink implementation, including its pending work. Original game data is
 not included.
 
@@ -43,6 +45,22 @@ python3 tests/login_pointer.py build/dev/login-pointer-contract \
 Live `--login` additionally needs each native sidebar/Proceed `_h.tif` and
 `_c.tif` resource. `--login-preview` still needs only normal images. See
 [pointer evidence](docs/evidence/login-pointer.md) for ownership and check limits.
+
+Run `ctest --preset dev -R '^login-input-contract$'` for field input checks, or:
+
+```sh
+python3 tests/login_pointer.py build/dev/login-input-contract \
+  build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat \
+  packs/org.hackerelite.base --native
+```
+
+In live login, hover Name/Code or press Tab to select a field. Shift-Tab also moves
+forward, Escape clears, and Enter/keypad Enter reaches Proceed. There is no action
+rule bound to Proceed yet. Code retains UTF-8 and draws one asterisk per grapheme.
+Long values clip without shortening; unsupported glyphs, vertical overflow,
+reserved/control text and values over the rendering byte limit are rejected while
+retaining the old value. Rejection presentation and full IME/caret support remain
+M6b2. See [input evidence](docs/evidence/login-input.md).
 
 ## Build requirements
 

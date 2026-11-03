@@ -52,6 +52,10 @@ public:
     void clear();
     bool pointer(PointerAction action, int x, int y);
     void activate(std::string_view id);
+    void makeEditable(std::string_view id);
+    bool editable(std::string_view id) const;
+    void highlightNextEditable();
+    std::shared_ptr<Button> highlighted() const { return _highlighted.lock(); }
     // Copies the event before SDL conversion. Only this renderer's window and left-button
     // input participate. Motion still updates hover while a button is held.
     bool event(SDL_Renderer &renderer, SDL_Event event);
@@ -61,6 +65,7 @@ public:
 
 private:
     std::vector<std::shared_ptr<Button>> _buttons;
+    std::vector<std::string> _editable;
     std::weak_ptr<Button> _highlighted, _pressed;
     std::string _tooltip;
 };

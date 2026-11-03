@@ -99,3 +99,8 @@ Standalone pointer/control ownership and login registration adapt the ScummVM
 Uplink button_manager and interfaces/login/main_menu sources at the same revision.
 Their notices remain in src/ui/button_manager.cpp and src/ui/login_controls.cpp;
 docs/evidence/login-pointer.md records the native checks and excluded policy.
+
+The shared legacy wrapping helper in src/ui/legacy_text.cpp retains the ScummVM
+source notice previously carried in message_box.cpp. Login editing adapts the
+verified manager/login field contracts with standalone Unicode preparation;
+docs/evidence/login-input.md records provenance and deliberate extensions.

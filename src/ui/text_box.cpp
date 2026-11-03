@@ -38,17 +38,26 @@ std::vector<TextPart> splitTextLines(std::string_view text) {
     return result;
 }
 
-TextBox prepareTextBox(const IcuData &data, std::string text, std::string locale, std::string id,
-                     const FontSet &fonts, SDL_Rect bounds, FontRole role, TextAlignment alignment) {
+namespace {
+
+TextBox prepare(const IcuData &data, std::string text, std::string locale, std::string id,
+                     const FontSet &fonts, SDL_Rect bounds, FontRole role, TextAlignment alignment, bool singleLine) {
     const TextBuffer validated(data, text);
     const auto parts = splitTextLines(text);
+    if (singleLine && parts.size() != 1) throw std::invalid_argument("Single-line text contains a line break");
     TextBox box{std::move(id), text, locale, bounds, role, alignment, {}, 0, 0, 1, {}};
     const auto &cascade = fonts.cascade(role);
     std::vector<bool> used(cascade.size(), false);
     std::size_t glyphs = 0;
     for (const auto &part : parts) {
         const TextParagraph paragraph(data, text.substr(part.first, part.last - part.first), ParagraphDirection::AutoLeftToRight);
-        auto lines = paragraph.wrap(cascade, locale, (bounds.w - 4) * 64);
+        std::vector<TextLine> lines;
+        if (singleLine) {
+            auto runs = paragraph.shape(cascade, locale);
+            std::int64_t advance = 0;
+            for (const auto &run : runs) advance += run.shaped.advanceX;
+            lines.push_back({0, text.size(), text.size(), advance, false, std::move(runs)});
+        } else lines = paragraph.wrap(cascade, locale, (bounds.w - 4) * 64);
         if (lines.size() > 4096 - box.lines.size()) throw std::runtime_error("Caption exceeds 4096 wrapped lines");
         for (auto &line : lines) {
             std::int64_t x = 0, y = 0, left = 0, right = (line.advanceX + 63) / 64;
@@ -89,6 +98,17 @@ TextBox prepareTextBox(const IcuData &data, std::string text, std::string locale
     }
     box.lineHeight = std::max(box.lineHeight, pixel(std::int64_t{box.above} + box.below));
     return box;
+}
+
+} // namespace
+
+TextBox prepareTextBox(const IcuData &data, std::string text, std::string locale, std::string id,
+                       const FontSet &fonts, SDL_Rect bounds, FontRole role, TextAlignment alignment) {
+    return prepare(data, std::move(text), std::move(locale), std::move(id), fonts, bounds, role, alignment, false);
+}
+TextBox prepareTextLine(const IcuData &data, std::string text, std::string locale, std::string id,
+                        const FontSet &fonts, SDL_Rect bounds, FontRole role) {
+    return prepare(data, std::move(text), std::move(locale), std::move(id), fonts, bounds, role, TextAlignment::Start, true);
 }
 
 bool textFits(const TextBox &box) {

@@ -1025,6 +1025,13 @@ active objects. Programmatic activation retains the same references and does
 not change pressed/highlighted state. The manager makes no button/state accesses
 after calling out.
 
+Standalone M6b1 now implements editable registration and committed UTF-8 login
+input in [LoginInput](src/ui/login_input.h), using the shared manager and validated
+field updates. [Evidence](docs/evidence/login-input.md) records reverified native
+Tab/hover focus, Return interception, Escape and masking, with explicit grapheme
+extensions. Composition presentation, blinking caret and localized rejection
+feedback remain M6b2. The following byte/key description is the source reference.
+
 Editable registration stores button names in registration order, independently
 of drawing order. Removing a button removes its first editable registration;
 clear removes the full list. Membership also requires a live named button.

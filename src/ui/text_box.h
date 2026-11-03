@@ -34,6 +34,9 @@ std::vector<TextPart> splitTextLines(std::string_view text);
 // Strict UTF-8, retained source offsets and measured ink. Fonts outlive the result.
 TextBox prepareTextBox(const IcuData &data, std::string text, std::string locale, std::string id,
                        const FontSet &fonts, SDL_Rect bounds, FontRole role, TextAlignment alignment);
+// One unwrapped line; the owner clips horizontal overflow without shortening the value.
+TextBox prepareTextLine(const IcuData &data, std::string text, std::string locale, std::string id,
+                       const FontSet &fonts, SDL_Rect bounds, FontRole role);
 bool textFits(const TextBox &box);
 
 } // namespace HackerElite

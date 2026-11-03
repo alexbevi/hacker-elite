@@ -210,6 +210,9 @@ scripted help/provider boundary; the static preview contains no help rule.
 - **M6b: editing and focus.** Integrate SDL text/IME input with the existing
   grapheme editor, native focus/Tab/Escape/Return ordering, Code masking and field
   captions/caret. Record deliberate Unicode extensions to native byte behavior.
+  M6b1 first supplies committed input, grapheme edits, masks and field rendering.
+  M6b2 then supplies composition presentation, caret/IME positioning and localized
+  rejection feedback. M6b1 is complete locally; M6b2 remains before M6b can finish.
 - **M6c: tooltips and actions.** Connect tooltip timing and selected-provider
   login actions through a documented Lua/host contract. Keep profile/retirement
   policy in M7 and New User flow in M8; report unsupported operations explicitly.

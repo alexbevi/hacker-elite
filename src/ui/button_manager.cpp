@@ -50,11 +50,29 @@ bool ButtonManager::contains(const std::shared_ptr<Button> &button) const { retu
 void ButtonManager::remove(std::string_view id) { remove(get(id)); }
 void ButtonManager::remove(const std::shared_ptr<Button> &button) {
     if (!button) return;
+    if (contains(button)) {
+        const auto found = std::find(_editable.begin(), _editable.end(), button->id());
+        if (found != _editable.end()) _editable.erase(found);
+    }
     if (_highlighted.lock() == button) _highlighted.reset();
     if (_pressed.lock() == button) _pressed.reset();
     std::erase(_buttons, button);
 }
-void ButtonManager::clear() { _highlighted.reset(); _pressed.reset(); _tooltip.clear(); _buttons.clear(); }
+void ButtonManager::clear() { _highlighted.reset(); _pressed.reset(); _tooltip.clear(); _editable.clear(); _buttons.clear(); }
+
+void ButtonManager::makeEditable(std::string_view id) { if (get(id)) _editable.emplace_back(id); }
+bool ButtonManager::editable(std::string_view id) const {
+    return get(id) && std::find(_editable.begin(), _editable.end(), id) != _editable.end();
+}
+void ButtonManager::highlightNextEditable() {
+    if (_editable.empty()) return;
+    std::size_t next = 0;
+    if (const auto current = _highlighted.lock()) {
+        const auto found = std::find(_editable.begin(), _editable.end(), current->id());
+        if (found != _editable.end()) next = (static_cast<std::size_t>(found - _editable.begin()) + 1) % _editable.size();
+    }
+    _highlighted = get(_editable[next]);
+}
 
 void ButtonManager::activate(std::string_view id) {
     const auto button = get(id);

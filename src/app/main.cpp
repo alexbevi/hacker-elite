@@ -8,6 +8,7 @@
 #include "app/unicode_preview.h"
 #include "app/catalog_login_options.h"
 #include "ui/text_renderer.h"
+#include "ui/login_input.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -98,6 +99,7 @@ int runApp(int argc, char *argv[]) {
     std::optional<HackerElite::TextRenderer> textRenderer;
     std::optional<HackerElite::CatalogLoginPreview> loginPreview;
     std::optional<HackerElite::MessageBoxView> messageView;
+    std::optional<HackerElite::LoginInput> loginInput;
     if (preview || previewFont || login || unicode) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set preview canvas");
@@ -114,6 +116,8 @@ int runApp(int argc, char *argv[]) {
                 login->controls = std::make_unique<HackerElite::LoginControls>(login->data, login->assets->fonts,
                     login->content->catalogs(), login->locale, login->help->scene());
                 messageView.emplace(*renderer, login->assets->fonts, login->assets->theme);
+                loginInput.emplace(*window, *renderer, login->data, login->assets->fonts, login->controls->buttons,
+                    login->assets->theme, login->locale, login->help->scene().referenceEnglish());
             } else loginPreview.emplace(*renderer, *login->assets, *login->scene);
         } else {
             textRenderer.emplace(*renderer, unicode->fonts);
@@ -125,6 +129,7 @@ int runApp(int argc, char *argv[]) {
     while (running) {
         if (loginPreview) {
             loginPreview->draw(login->controls ? &login->controls->buttons : nullptr);
+            if (loginInput) loginInput->draw();
             if (messageView) messageView->draw(login->controls->messages);
         } else {
             if (!SDL_SetRenderDrawColor(renderer.get(), 12, 18, 28, 255)
@@ -174,7 +179,7 @@ int runApp(int argc, char *argv[]) {
                 || (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED
                     && event.window.windowID == SDL_GetWindowID(window.get())))
                 running = false;
-            else if (login && login->controls) login->controls->buttons.event(*renderer, event);
+            else if (loginInput) loginInput->event(event);
             received = SDL_PollEvent(&event);
         }
         if (login && login->help) {

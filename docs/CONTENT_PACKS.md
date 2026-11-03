@@ -1014,6 +1014,26 @@ versioned host contract; do not add a parallel C++ default action. Retirement
 and profile operations remain M7. [Evidence](evidence/login-pointer.md) records
 native mappings, queued SDL checks and the remaining keyboard/tooltip/action work.
 
+## Implemented M6b1 field input
+
+Live Name/Code editing is a C++ mechanism. Display labels/tooltips keep the existing
+base catalog IDs; entered values are UTF-8 data, not translation keys. The editor
+preserves bytes, edits whole graphemes and masks Code by grapheme count. It does
+not decide whether an agent exists, authenticate a Code, load or retire a profile.
+Return activates the existing Proceed callback; no new rule is bound in this slice.
+
+Programmatic field updates must use LoginInput::replace or a later validated host
+operation, so preparation/rejection stays atomic. Future recovered row/animation
+rules must route through selected content providers and this preparation boundary;
+do not write field captions behind the editor or add a C++ default action. Input
+errors currently remain technical controller results; localized feedback,
+composition and caret handling are M6b2. [Evidence](evidence/login-input.md) records
+limits and native/Unicode differences.
+
+There is no new Lua entry point, feature, signature, runtime-contract tag, persistent
+state schema or pack-version change. Initial help still uses the same selected
+provider. Existing gameplay identity/fingerprints remain unchanged.
+
 ## Strings and translation packs
 
 Scripts use qualified string IDs and typed named arguments. Catalogs belong to

@@ -102,6 +102,15 @@ Login/menu files are unchanged. Only pointer/registration/lifetime mechanisms
 are adapted; later editing/reset, save-error and game-policy helpers are excluded.
 Native GciMainLoop was also inspected to establish hover updates during dragging.
 
+### M6b1 source check, 2026-11-03
+
+The source remains clean at the M6a revision. The
+[input revision record](source-revisions/2026-11-03-login-input.json) compares
+editable dispatch, login, fields and wrapping against the initial inventory.
+Later reset/text-limit additions remain excluded. Native editable registration,
+keyboard routing and drawing were checked independently in Ghidra. Committed
+UTF-8 editing/masking is an explicit extension, with composition/caret work pending.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

@@ -20,6 +20,7 @@
  */
 
 #include "ui/message_box.h"
+#include "ui/legacy_text.h"
 
 #include <algorithm>
 #include <cmath>
@@ -43,30 +44,6 @@ bool reference(const CatalogSelection &text) {
         && std::all_of(text.message.text.begin(), text.message.text.end(), [](unsigned char c) { return c < 128; });
 }
 
-// Adapted from Uplink::wrapText; native hard breaks discard the last byte of a budget.
-// This path is restricted to reference ASCII. Unicode uses measured paragraph wrapping.
-std::vector<std::string> legacyLines(std::string_view text, int width, const Font &font) {
-    if (text.empty()) return {""};
-    const auto alphabet = font.layoutLegacy("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ").width;
-    if (alphabet <= 0) throw std::runtime_error("Message font has no alphabet width");
-    const auto budget = static_cast<std::size_t>(std::max(1, width * 52 / alphabet));
-    std::string source(text); source += '\n';
-    std::vector<std::string> lines;
-    for (std::size_t start = 0; start < source.size();) {
-        auto end = source.find('\n', start);
-        auto next = end + 1;
-        if (end - start > budget) {
-            end = start + budget - 1;
-            next = end + 1;
-            const auto space = source.rfind(' ', end ? end - 1 : 0);
-            if (end > start && space != std::string::npos && space >= start) { end = space; next = space + 1; }
-        }
-        lines.push_back(source.substr(start, end - start));
-        start = next;
-    }
-    lines.emplace_back();
-    return lines;
-}
 
 TextBox localized(const IcuData &data, const FontSet &fonts, const CatalogSelection &selected,
                   SDL_Rect bounds, bool body) {
@@ -159,7 +136,7 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
         add("msgbox_no", {center + 16, top + 110, 100, 15}, _labels[3], _labels[3].message.text, std::move(second));
     } else add("msgbox_close", {center - 50, top + 110, 100, 15}, _labels[0], _labels[1].message.text, std::move(first));
     if (state->legacy) {
-        for (const auto &line : legacyLines(body.message.text, state->bodyBounds.w, _fonts->get(FontRole::Small)))
+        for (const auto &line : wrapLegacyText(body.message.text, state->bodyBounds.w, _fonts->get(FontRole::Small)))
             _fonts->get(FontRole::Small).shapeRun(line, {TextDirection::LeftToRight, "Latn", "en"});
     } else {
         auto full = localized(_data, *_fonts, body, state->textBounds, true);
@@ -276,7 +253,7 @@ void MessageBoxView::draw(const MessageBox &box) {
     if (state.shapedBody) shaped(*state.shapedBody);
     else {
         int baseline = state.bodyBounds.y + 10;
-        for (const auto &line : legacyLines(state.caption.text(), state.bodyBounds.w, _fonts->get(FontRole::Small))) {
+        for (const auto &line : wrapLegacyText(state.caption.text(), state.bodyBounds.w, _fonts->get(FontRole::Small))) {
             _text.drawLegacy(line, state.bodyBounds.x + 10, baseline, _textColor);
             baseline += 15;
         }
