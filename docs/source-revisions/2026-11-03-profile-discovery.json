@@ -1,0 +1,27 @@
+{
+  "date": "2026-11-03",
+  "scope": "M7a1 standalone read-only profile directory and probe",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/profiles.cpp",
+      "baseline_sha256": "f7ef0f20dcc1b48bc491d11c4558ba443a2a8c35be5d2750280652430dde52bc",
+      "inspected_sha256": "f7ef0f20dcc1b48bc491d11c4558ba443a2a8c35be5d2750280652430dde52bc",
+      "review": "Consulted listing/file-role boundaries. Native directory matching replaces the ScummVM flat namespace; no onboarding/session codec or write/retire operation imported."
+    },
+    {
+      "path": "engines/uplink/profiles.h",
+      "baseline_sha256": "1b3733a3cc94d07b8053c17f9ae813843a900f274050767502b73f7440e15735",
+      "inspected_sha256": "1b3733a3cc94d07b8053c17f9ae813843a900f274050767502b73f7440e15735",
+      "review": "Consulted owned profile service roles. This slice supplies discovery only, with no saved schema or restoration API."
+    },
+    {
+      "path": "engines/uplink/interfaces/login.cpp",
+      "baseline_sha256": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
+      "inspected_sha256": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
+      "review": "Consulted roster snapshot/row ordering and caption selection dependencies. UI and rule implementation remains the next slice."
+    }
+  ]
+}

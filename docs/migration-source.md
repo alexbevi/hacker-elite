@@ -147,6 +147,15 @@ Create/Return/Proceed/NewGame/Options checks establish routing and destination
 ordering. Only selected request publication/consumption is adopted here. Profile,
 onboarding, options-screen and audio implementations remain later work.
 
+### M7a1 source check, 2026-11-03
+
+The source remains clean at the same revision. The
+[profile-discovery record](source-revisions/2026-11-03-profile-discovery.json)
+compares Profiles/login inputs with the original inventory. Native directory
+matching and storage roles were reverified in Ghidra. Standalone discovery uses
+an explicit directory rather than the ScummVM flat target namespace. No codecs,
+profile contents, copy/remove logic or roster UI are imported in this slice.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

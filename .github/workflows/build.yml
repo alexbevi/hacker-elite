@@ -75,6 +75,10 @@ jobs:
           subprocess.run([str(executable), "--smoke-test"], check=True, timeout=10)
           probe_name = "hacker-elite-probe.exe" if os.name == "nt" else "hacker-elite-probe"
           probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / probe_name
+          profile_name = "hacker-elite-profile-probe.exe" if os.name == "nt" else "hacker-elite-profile-probe"
+          profile_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / profile_name
+          profile_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "profile_directory.py"
+          subprocess.run([sys.executable, str(profile_checks), str(profile_probe)], check=True, timeout=40)
           fixtures = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "archive_probe.py"
           subprocess.run([sys.executable, str(fixtures), str(probe)], check=True, timeout=30)
           datasets = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "resources_probe.py"

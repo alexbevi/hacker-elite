@@ -1155,6 +1155,23 @@ work; Options remains an explicit unsupported destination. Automatic failure log
 use provider identity because arbitrary script diagnostics can echo Name.
 [Evidence](evidence/login-navigation.md) records native/default/custom boundaries.
 
+## Implemented M7a1 profile discovery boundary
+
+The engine-owned ProfileDirectory reads only active-directory names, retaining
+owned filenames and the native first-`.usr` name bytes. Filesystem/filename-format
+interpretation stays in C++; listing does not inspect content or validate a save.
+Its probe preserves invalid UTF-8 as hex bytes with null readable text. Discovery
+does not create a Lua context or grant path/I/O access to a pack.
+
+M7a2 will expose an owned roster snapshot and checked caption/field operations
+through the selected behavior path. Default/custom rules will share that API.
+Names are user profile data, with an explicit legacy-to-UTF-8 boundary before UI;
+they are not catalog entries. Tooltip and failure text belong in catalogs.
+Selection must preserve native caption timing and what Proceed observes during
+reveal. No new behavior/host feature, catalog, pack version, runtime tag or saved
+schema is introduced by discovery. [Evidence](evidence/profile-discovery.md)
+records the mechanism/policy split and the remaining work.
+
 ## Strings and translation packs
 
 Scripts use qualified string IDs and typed named arguments. Catalogs belong to

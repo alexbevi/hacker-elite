@@ -1165,6 +1165,28 @@ contain provider identity, since script diagnostics can echo Name.
 [Navigation evidence](docs/evidence/login-navigation.md) records native ordering,
 the typed host contract and the temporary destination consumer.
 
+## M7a1 profile discovery
+
+[ProfileDirectory](src/profiles/profile_directory.h) owns an explicitly selected
+active directory and returns a fresh owned filename/name snapshot in host order.
+It follows native first-lowercase-`.usr` matching without opening contents,
+sorting, deduplicating or filtering file types. Failed scans return an error and
+no partial roster. This is filename-format and filesystem mechanism in C++;
+selection/retirement policy will use the content-pack path in subsequent slices.
+
+The directory is independent of retail resources. No implicit HOME path,
+directory creation, ScummVM target-prefix import or write operation is added.
+Keep original files opaque. POSIX filename bytes remain bytes; Windows console
+arguments/paths are wide and filename conversion uses UTF-8. The installed
+profile probe emits readable UTF-8 or null plus complete hex bytes, so invalid
+legacy text is not silently replaced. UI text conversion remains a separate
+explicit boundary. The library has no SDL/ICU/JSON dependency; only its probe
+adapter uses the existing pinned JSON library. No dependency, pack/runtime
+contract or toolchain floor changes.
+
+[Evidence](docs/evidence/profile-discovery.md) records native/source differences,
+error behavior, installed tooling and host-specific verification limits.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

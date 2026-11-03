@@ -1169,6 +1169,15 @@ separate movement/resize requests rather than every native combined path mode.
 
 ## Agent profiles
 
+Standalone M7a1 supplies [ProfileDirectory](src/profiles/profile_directory.h) and
+a read-only installed probe. It scans an explicitly selected active directory,
+preserves native first-marker/order/duplicate/empty-name behavior and returns
+owned filesystem identities alongside names. No profile contents are opened or
+changed. [Evidence](docs/evidence/profile-discovery.md) records the explicit error
+and legacy-byte boundaries. Roster UI, selection animation, retirement and load
+support remain later M7 slices. The following SaveFileManager/target namespace
+description remains the ScummVM reference.
+
 Profiles adapts native App::ListExistingGames to ScummVM's save-file namespace.
 It borrows Common::SaveFileManager from Engine. Listing uses filenames without
 opening or validating profile contents; retirement copies their raw bytes.

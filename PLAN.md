@@ -232,6 +232,28 @@ M6 is complete locally for shared input, animation and selected action requests.
 Other platform execution and actual destination/profile/onboarding flows remain
 pending. M7 next supplies roster/storage and supported load/retirement consumers.
 
+## M7 slices
+
+- **M7a1: read-only discovery.** Establish explicit active-directory ownership,
+  native filename matching/order, owned results and useful scan errors. An
+  installed probe preserves filesystem bytes without opening profile contents.
+  This is complete locally. It precedes UI because legacy filename bytes and
+  selected-policy ownership need distinct boundaries from filesystem discovery.
+- **M7a2: roster and selection.** Register/remove ordered rows from a directory
+  snapshot. Connect selected default/custom Lua selection to Name/PASSWORD caption
+  changes, preserving timing, prefix observation, focus and cancellation. Define
+  explicit handling of legacy names at the UTF-8 boundary. Keep storage identity
+  separate from duplicate/empty displayed names and localized tooltips.
+- **M7b: retirement.** Recover confirmation/current-Name reread and raw-copy/remove
+  ordering. Use disposable storage, validate file identities and test failures;
+  preserve opaque original bytes and explicit default/custom policy dispatch.
+- **M7c: supported load/errors.** Validate supported profile records into owned
+  state and report unsupported/corrupt data without rewriting it. Preserve Code
+  independence and connect restoration to the M8/M9 destination dependencies.
+
+M7 remains in progress. Discovery alone does not establish a valid save, roster
+interaction, retirement or successful restoration.
+
 ## Migration acceptance
 
 - The standalone installed application reproduces the source's supported login,

@@ -15,8 +15,8 @@ message boxes. Name/Code accept committed UTF-8 text, with hover/Tab focus,
 grapheme Backspace, masked Code/preedit, composition marks and a Name cursor.
 Rejected input shows catalog-owned feedback. Hover tooltips reveal along the
 bottom of the screen. Exit and navigation requests run through selected Lua
-providers. Profiles, retirement and destination screens remain later migration
-work. The migration starts from the
+providers. Profile discovery has a read-only probe; roster interaction,
+retirement and destination screens remain later migration work. The migration starts from the
 ScummVM Uplink implementation, including its pending work. Original game data is
 not included.
 
@@ -247,6 +247,32 @@ and a C++ reload/lifetime check through the public API. Filesystem-dependent
 cases skip explicitly when their required filenames or symlink privileges are
 unavailable. No test requires retail files. Sanitizers include miniz, libtiff and the
 reader but exclude SDL sources; use the `asan` preset for those checks.
+
+## Inspect profile names
+
+After installing, scan an explicitly selected active profile directory:
+
+```sh
+out/dev/bin/hacker-elite-profile-probe /path/to/disposable/active-profiles
+```
+
+Windows uses `out/windows/bin/hacker-elite-profile-probe.exe`. The tool needs no
+retail assets, SDL window or ICU data. It does not create the directory or open
+profile contents. It preserves host order, duplicates and empty names, using the
+first lowercase `.usr` marker anywhere in a direct entry's filename. Directory
+and symlink names also qualify, following the Linux reference.
+
+JSON `entries` contains `name`, `filename` and their complete `_hex` byte forms.
+Readable fields are null for invalid UTF-8; no legacy encoding is guessed.
+`error` is null on success or a diagnostic object, with no partial entries, on
+failure. Exit statuses are 0 for success, 1 for failure and 2 for wrong arguments.
+An empty directory differs from a missing/unreadable directory.
+
+Run `ctest --preset dev -R '^profile-directory-(contract|probe)$'` for focused
+checks. [Discovery evidence](docs/evidence/profile-discovery.md) records source/
+native mappings and filesystem limits. Roster rendering, selected Lua policy,
+retirement and profile decoding remain later M7 slices. Listing is not save
+validation, and no native or ScummVM profile is imported automatically.
 
 ## Probe decoded images
 

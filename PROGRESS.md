@@ -33,6 +33,7 @@ M6b2 adds composition marks/candidate anchors, Name blinking and localized rejec
 M6c1 supplies shared hover tooltips with native caching and localized bar layout.
 M6c2a binds selected-provider Exit with staged effects and recoverable failure feedback.
 M6c2b adds selected navigation requests with explicit unavailable destinations.
+M7a1 adds read-only native profile discovery and an installed filename probe.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -46,7 +47,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
-| M7 roster and profiles | Not started |
+| M7 roster and profiles | In progress: read-only discovery complete locally; roster interaction, retirement and load remain |
 | M8 onboarding | Not started |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
@@ -1996,6 +1997,62 @@ remains explicitly unsupported, as in the source controller. These checks do not
 establish OS input injection, gameplay/native interactive parity or other-platform
 execution. Remote CI, Linux, Windows, arm64 macOS and minimum toolchains remain
 unexecuted.
+
+## M7a1 read-only profile discovery, 2026-11-03
+
+ProfileDirectory now scans an explicitly selected active directory into owned
+filename/name values. It preserves host order and native first-lowercase-`.usr`
+matching, including backup suffixes, duplicate/empty names and non-file entries.
+Every call scans again. Errors return no partial roster. It does not create a
+directory, inspect HOME, open profile contents or write data. No ScummVM target
+prefix is stripped and no original data is imported.
+
+The installed profile probe emits readable UTF-8 or null, plus complete hex bytes.
+The library has no JSON/SDL/ICU/asset/script dependency; its probe adapter uses
+the existing JSON pin. Filename interpretation/I/O stays in C++; the next roster
+slice will expose a snapshot and checked caption operations to selected Lua.
+No pack/runtime version, host feature, catalog or saved schema changes.
+
+[Evidence](docs/evidence/profile-discovery.md) records reverified native List/
+Set/CreateExistingGames/UserNameClick and deliberate error/byte boundaries.
+[Source review](docs/source-revisions/2026-11-03-profile-discovery.json) compares
+three inputs with the original inventory. Codecs, retirement and roster UI remain
+excluded. PLAN now splits M7 discovery, roster/selection, retirement and supported
+load/error contracts; M7 remains in progress.
+
+Checks on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Shared Dev/Release/ASan presets configured/built with populated, disconnected
+  dependencies using `uv run --no-project --with cmake==3.28.4`. Each passed
+  `profile-directory-contract`, `profile-directory-probe` and `window-lifecycle`.
+  The new isolated library does not change application or pack behavior; the
+  unrelated full suite was not repeated. Final builds had no compiler/linker
+  warnings. No dependency release or minimum toolchain changed.
+- Directory checks cover fresh scans, owned snapshots and missing-root recovery.
+  Probe cases cover exact marker/case behavior, order, duplicate/empty/Unicode
+  names, opaque contents, no recursion, directories, broken links and mode-locked
+  files. File hashes/mtime stayed unchanged. The first run exposed APFS refusing
+  an invalid UTF-8 filename at creation. That filesystem case now skips explicitly
+  here; direct invalid-byte JSON serialization passes. Four of five probe cases
+  execute locally, with the raw-filename case configured for capable hosts.
+- Final profile contract/probe reruns passed all three presets after adding active
+  directory permission denial and explicit UTF-8 subprocess decoding. Expected
+  names use fixed native examples. Python lint/format checks passed.
+- Installed under `/tmp/hacker élite M7a1 install` and ran outside the checkout.
+  The exact added CI profile-probe block passed locally, with usage/status checks
+  and installed native-window shell lifecycle. Installed NOTICE matched source.
+  Workflow YAML and embedded Python syntax passed. All 53 CTest entries and the
+  installed probe checks are configured for the existing three CI platforms;
+  remote jobs were not run.
+- Source HEAD/status and all 149 captured hashes remained unchanged; the retail
+  executable hash matched imported Ghidra metadata. Documentation links, JSON,
+  original inventory/architecture checksum and staged diff/whitespace checks
+  passed. No retail profiles or assets were added or changed.
+
+Next: **M7a2**, roster rows and selected-policy caption changes. Storage mutation,
+retirement, profile decoding/resume, UI rendering and concurrent-scan behavior
+remain outside this slice. Linux, Windows, arm64 macOS, remote CI and minimum
+toolchain execution remain unverified.
 
 ## Recording subsequent slices
 
