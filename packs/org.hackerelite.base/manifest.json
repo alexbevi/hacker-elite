@@ -6,10 +6,11 @@
     "behaviors-v1",
     "login-help-v1",
     "login-exit-v1",
-    "login-navigation-v1"
+    "login-navigation-v1",
+    "login-roster-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -78,6 +79,19 @@
         "activate": {
           "function": "activate",
           "arguments": [],
+          "result": "nil"
+        }
+      },
+      "state_schema": null
+    },
+    "login.select-agent": {
+      "script": "scripts/login_select_agent.lua",
+      "exports": {
+        "select": {
+          "function": "select",
+          "arguments": [
+            "string"
+          ],
           "result": "nil"
         }
       },

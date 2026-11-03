@@ -5,6 +5,7 @@
 #include "ui/catalog_login.h"
 #include "ui/login_help.h"
 #include "ui/login_controls.h"
+#include "profiles/profile_directory.h"
 
 namespace HackerElite {
 
@@ -17,6 +18,7 @@ struct CatalogLoginData {
     std::unique_ptr<CatalogLogin> scene;
     std::unique_ptr<LoginHelp> help;
     std::unique_ptr<LoginControls> controls;
+    std::optional<ProfileDirectory> profiles;
 };
 
 std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first, bool live);

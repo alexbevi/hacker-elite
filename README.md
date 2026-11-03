@@ -15,8 +15,9 @@ message boxes. Name/Code accept committed UTF-8 text, with hover/Tab focus,
 grapheme Backspace, masked Code/preedit, composition marks and a Name cursor.
 Rejected input shows catalog-owned feedback. Hover tooltips reveal along the
 bottom of the screen. Exit and navigation requests run through selected Lua
-providers. Profile discovery has a read-only probe; roster interaction,
-retirement and destination screens remain later migration work. The migration starts from the
+providers. An explicit profile directory supplies ordered roster rows; their
+selected Lua rule animates Name/Code or shows custom text. Retirement and
+destination screens remain later migration work. The migration starts from the
 ScummVM Uplink implementation, including its pending work. Original game data is
 not included.
 
@@ -57,8 +58,8 @@ python3 tests/login_pointer.py build/dev/login-input-contract \
 ```
 
 In live login, hover Name/Code or press Tab to select a field. Shift-Tab also moves
-forward, Escape clears, and Enter/keypad Enter reaches Proceed. There is no action
-rule bound to Proceed yet. Code retains UTF-8 and draws one asterisk per grapheme.
+forward, Escape clears, and Enter/keypad Enter reaches the selected Proceed rule.
+Code retains UTF-8 and draws one asterisk per grapheme.
 Long values clip without shortening; unsupported glyphs, vertical overflow,
 reserved/control text and values over the rendering byte limit are rejected while
 retaining the old value and showing a localized Close box. During composition,
@@ -94,10 +95,10 @@ show their own scoped catalog message. See the
 [pack contract](docs/CONTENT_PACKS.md#implemented-m6c2b-navigation-requests).
 Run `ctest --preset dev -R '^login-actions-contract$'` for focused checks.
 
-The pending roster selection path now has guarded Name/Code caption animation.
+Roster selection uses guarded Name/Code caption animation.
 Run `ctest --preset dev -R '^field-captions-contract$'` for native timing, live
 editing/Proceed prefixes, Unicode masks and owner-lifetime checks through SDL.
-Roster rows and the selected Lua selection trigger are the next slice.
+Use `--profiles` as described below to populate rows; no profile is loaded yet.
 [Field evidence](docs/evidence/field-captions.md) describes that boundary.
 
 ## Build requirements
@@ -276,9 +277,39 @@ An empty directory differs from a missing/unreadable directory.
 
 Run `ctest --preset dev -R '^profile-directory-(contract|probe)$'` for focused
 checks. [Discovery evidence](docs/evidence/profile-discovery.md) records source/
-native mappings and filesystem limits. Roster rendering, selected Lua policy,
-retirement and profile decoding remain later M7 slices. Listing is not save
+native mappings and filesystem limits. Retirement and profile decoding remain
+later M7 slices. Listing is not save
 validation, and no native or ScummVM profile is imported automatically.
+
+To populate live login rows, append `--profiles` to the usual login command:
+
+```sh
+out/dev/bin/hacker-elite --login windows-linux /path/to/game \
+  /path/to/icudt79l.dat out/dev/share/hacker-elite/packs/org.hackerelite.base \
+  --profiles /path/to/disposable/active-profiles
+```
+
+Without that option, rows are empty; no default directory is scanned or created.
+Selection reads only the current row caption and animates Name/PASSWORD at the
+default 50-ms pace. Names must be valid UTF-8 with configured glyph coverage;
+otherwise the roster shows fixed feedback. Legacy conversion remains pending.
+Add `--fallback /path/to/font.ttf` explicitly where needed. To replace the rule,
+append `--pack out/dev/share/hacker-elite/examples/packs/org.example.roster`.
+Its first selection shows its own message; dismiss and select again for a CUSTOM
+Code at 30 ms. `--locale fr` selects the example's French text.
+
+Run `ctest --preset dev -R '^login-roster-(contract|window)$'` for focused checks,
+or use the host window/renderer with synthetic resources:
+
+```sh
+python3 tests/login_roster.py build/dev/hacker-elite.app/Contents/MacOS/hacker-elite \
+  build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat \
+  packs/org.hackerelite.base --contract build/dev/login-roster-contract --native
+```
+
+Use the platform's application path outside macOS; the contract executable has
+an `.exe` suffix on Windows. [Roster evidence](docs/evidence/login-roster.md)
+records native/default/custom behavior, ownership, input and validation limits.
 
 ## Probe decoded images
 
@@ -785,10 +816,10 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.4.0` includes scripted
-navigation requests, Exit, initial help, 23 English login/dialog messages checked against the Linux native
-executable and three
-authorization labels transcribed from retail art. An authored `en-xa` catalog
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.5.0` includes scripted
+roster selection, navigation requests, Exit, initial help, 23 English login/dialog
+messages checked against the Linux native executable and three authorization
+labels transcribed from retail art. An authored `en-xa` catalog
 checks expansion through the static login preview.
 
 After installing, create an `arguments.json` containing `{}` and inspect the help:

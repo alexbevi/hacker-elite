@@ -177,6 +177,16 @@
       "format": "plain",
       "text": "Options are not implemented yet.",
       "context": "Authored temporary destination feedback; not native Uplink wording. No entered value is interpolated."
+    },
+    "ui.roster.failed.title": {
+      "format": "plain",
+      "text": "Roster unavailable",
+      "context": "Authored standalone roster feedback; no filename, name or technical diagnostic is interpolated."
+    },
+    "ui.roster.failed.body": {
+      "format": "plain",
+      "text": "Check the profile directory and font settings.",
+      "context": "Authored standalone roster feedback; no filename, name or technical diagnostic is interpolated."
     }
   }
 }

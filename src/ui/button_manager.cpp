@@ -120,16 +120,19 @@ bool ButtonManager::pointer(PointerAction action, int x, int y) {
         if (x >= b.x && std::int64_t{x} <= std::int64_t{b.x} + b.w
             && y >= b.y && std::int64_t{y} <= std::int64_t{b.y} + b.h) { selected = *i; break; }
     }
-    if (!selected) {
-        if (action == PointerAction::Move) {
-            _highlighted.reset();
-            requestTooltip(" ", static_cast<std::uint32_t>(SDL_GetTicks()));
-        }
-        return false;
-    }
+    if (!selected) return pointerOutside(action);
     const auto callback = selected->_callbacks.at(static_cast<std::size_t>(action));
     if (callback) (*callback)(*selected);
     return true;
+}
+
+bool ButtonManager::pointerOutside(PointerAction action) {
+    if (action == PointerAction::Up) _pressed.reset();
+    if (action == PointerAction::Move) {
+        _highlighted.reset();
+        requestTooltip(" ", static_cast<std::uint32_t>(SDL_GetTicks()));
+    }
+    return false;
 }
 
 bool ButtonManager::event(SDL_Renderer &renderer, SDL_Event event) {
@@ -152,7 +155,13 @@ bool ButtonManager::event(SDL_Renderer &renderer, SDL_Event event) {
     };
     const float x = action == PointerAction::Move ? event.motion.x : event.button.x;
     const float y = action == PointerAction::Move ? event.motion.y : event.button.y;
-    return pointer(action, coordinate(x), coordinate(y));
+    const int pixelX = coordinate(x), pixelY = coordinate(y);
+    int width = 0, height = 0;
+    SDL_RendererLogicalPresentation mode;
+    if (!SDL_GetRenderLogicalPresentation(&renderer, &width, &height, &mode)) throw std::runtime_error(SDL_GetError());
+    if (mode != SDL_LOGICAL_PRESENTATION_DISABLED
+        && (pixelX < 0 || pixelY < 0 || pixelX >= width || pixelY >= height)) return pointerOutside(action);
+    return pointer(action, pixelX, pixelY);
 }
 ButtonState ButtonManager::state(const std::shared_ptr<Button> &button) const {
     if (button && _pressed.lock() == button) return ButtonState::Pressed;

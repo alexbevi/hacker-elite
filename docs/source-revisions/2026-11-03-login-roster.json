@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-03",
+  "scope": "M7a2b ordered roster, selected Lua fields/messages and explicit profile directory",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/login.cpp",
+      "baseline_sha256": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
+      "inspected_sha256": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
+      "review": "Consulted ordered row registration, live-caption selection, refresh and non-owning profile/menu boundaries. No retirement or load policy imported."
+    },
+    {
+      "path": "engines/uplink/button_manager.cpp",
+      "baseline_sha256": "720b96a68e6b843eb503df0a5627518e97ade90fe1948df0c1519d0b04ff18a0",
+      "inspected_sha256": "018bbc29f0becd533648aabbaae01937f8baccb6980105b2620dbd97eff2fb6e",
+      "review": "Consulted registration/removal identity and native input ordering; standalone also clips converted events to its logical canvas."
+    },
+    {
+      "path": "engines/uplink/button.cpp",
+      "baseline_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "inspected_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "review": "Consulted text-button rendering/style boundaries. No generic Common/UI compatibility layer imported."
+    },
+    {
+      "path": "engines/uplink/text.cpp",
+      "baseline_sha256": "ae85fff0f7d398b384861316f13dc7a3486eff07d272525c12ff668379277e3c",
+      "inspected_sha256": "ae85fff0f7d398b384861316f13dc7a3486eff07d272525c12ff668379277e3c",
+      "review": "Consulted native text wrapping and baselines; standalone reuses the existing legacy helper and Unicode text-line mechanism."
+    }
+  ]
+}

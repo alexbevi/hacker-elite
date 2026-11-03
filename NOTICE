@@ -109,3 +109,9 @@ Tooltip registration/caching adapts the source animation_manager and button_mana
 contracts at that revision, with independent native checks recorded in
 docs/evidence/tooltips.md. The shared legacy helper keeps its original notice;
 Unicode layout and the scoped tooltip service are standalone adaptations.
+
+Ordered roster controls and selection policy follow the independently recovered
+native contract and the ScummVM login/text-button source at that revision.
+docs/evidence/login-roster.md and the installed provenance/login-roster.json
+record the source comparison, native anchors and authored Lua/UI adaptations.
+The roster example and scan/text error messages are original project content.

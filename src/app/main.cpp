@@ -11,6 +11,7 @@
 #include "ui/login_input.h"
 #include "ui/login_exit.h"
 #include "ui/login_actions.h"
+#include "ui/login_roster.h"
 #include "ui/tooltip.h"
 
 #include <SDL3/SDL.h>
@@ -58,7 +59,7 @@ int runApp(int argc, char *argv[]) {
                    "                    [--preview windows-linux|macos DIRECTORY MEMBER]\n"
                    "       hacker-elite [--smoke-test] --text-preview windows-linux|macos DIRECTORY POINTS HEX_BYTES\n"
                    "       hacker-elite [--smoke-test] --login-preview windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized]\n"
-                   "       hacker-elite [--smoke-test] --login windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized]\n"
+                   "       hacker-elite [--smoke-test] --login windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized] [--profiles ACTIVE_DIRECTORY]\n"
                    "       hacker-elite [--smoke-test] --unicode-preview ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE WIDTH_PIXELS UTF8_FILE [--fallback FONT_FILE]...\n", stderr);
         return 2;
     }
@@ -109,6 +110,8 @@ int runApp(int argc, char *argv[]) {
     std::optional<HackerElite::TooltipView> tooltipView;
     std::optional<HackerElite::LoginExit> loginExit;
     std::optional<HackerElite::LoginActions> loginActions;
+    std::optional<HackerElite::LoginRoster> loginRoster;
+    std::optional<HackerElite::LoginRosterView> rosterView;
     if (preview || previewFont || login || unicode) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set preview canvas");
@@ -130,6 +133,10 @@ int runApp(int argc, char *argv[]) {
                     login->assets->theme, login->locale, login->help->scene().referenceEnglish());
                 loginExit.emplace(*login->content, login->locale, login->controls->buttons, login->controls->messages);
                 loginActions.emplace(login->data, *login->content, login->locale, login->controls->buttons, login->controls->messages);
+                loginRoster.emplace(login->data, login->assets->fonts, *login->content, login->locale,
+                    login->controls->buttons, login->controls->messages, *loginInput,
+                    login->profiles ? login->profiles->list() : HackerElite::ProfileListing{}, login->help->scene().referenceEnglish());
+                rosterView.emplace(*renderer, login->assets->fonts, login->assets->theme);
             } else loginPreview.emplace(*renderer, *login->assets, *login->scene);
         } else {
             textRenderer.emplace(*renderer, unicode->fonts);
@@ -138,12 +145,14 @@ int runApp(int argc, char *argv[]) {
 
     bool closeRequested = false;
     bool smokeExitSent = false;
+    bool smokeRosterSent = false;
     bool exitErrorLogged = false;
     bool navigationFailed = false;
     bool running = true;
     while (running) {
         if (loginPreview) {
             loginPreview->draw(login->controls ? &login->controls->buttons : nullptr, tooltipView ? &*tooltipView : nullptr);
+            if (rosterView) rosterView->draw(*loginRoster);
             if (loginInput) loginInput->draw(static_cast<std::int64_t>(std::time(nullptr)));
             if (messageView) messageView->draw(login->controls->messages);
         } else {
@@ -169,15 +178,23 @@ int runApp(int argc, char *argv[]) {
             return fail("Present frame");
 
         if (smokeTest && !closeRequested && (!login || !login->help || !login->help->active())
-            && (!login || !login->controls || !login->controls->messages.animating())) {
-            if (loginExit && !smokeExitSent) {
-                const auto &bounds = login->controls->buttons.get("exitgame")->bounds;
+            && (!login || !login->controls || !login->controls->messages.animating())
+            && (!loginRoster || !loginRoster->animating())) {
+            const auto releases = [&](const char *control, int count) {
+                const auto &bounds = login->controls->buttons.get(control)->bounds;
                 SDL_Event release{}; release.type = SDL_EVENT_MOUSE_BUTTON_UP;
                 release.button.windowID = SDL_GetWindowID(window.get()); release.button.button = SDL_BUTTON_LEFT;
                 if (!SDL_RenderCoordinatesToWindow(renderer.get(), bounds.x + bounds.w / 2.0f, bounds.y + bounds.h / 2.0f,
-                                                   &release.button.x, &release.button.y)) return fail("Convert smoke exit position");
+                                                   &release.button.x, &release.button.y)) return false;
+                for (int i = 0; i < count; ++i) if (!SDL_PushEvent(&release)) return false;
+                return true;
+            };
+            if (loginRoster && !smokeRosterSent && login->controls->buttons.get("username 0")) {
+                if (!releases("username 0", 1)) return fail("Queue smoke roster selection");
+                smokeRosterSent = true;
+            } else if (loginExit && !smokeExitSent) {
                 // An accepted Exit must stop dispatch before the second release.
-                if (!SDL_PushEvent(&release) || !SDL_PushEvent(&release)) return fail("Queue smoke exit");
+                if (!releases("exitgame", 2)) return fail("Queue smoke exit");
                 smokeExitSent = true;
             } else {
                 SDL_Event close{}; close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
@@ -205,6 +222,10 @@ int runApp(int argc, char *argv[]) {
                     && event.window.windowID == SDL_GetWindowID(window.get())))
                 running = false;
             else if (loginInput) loginInput->event(event);
+            if (loginRoster && loginRoster->takeError()) {
+                std::fprintf(stderr, "Hacker Elite: Roster unavailable for provider '%s'\n", loginRoster->provider().c_str());
+                navigationFailed = true;
+            }
             if (loginActions) {
                 if (auto error = loginActions->takeError()) {
                     std::fprintf(stderr, "Hacker Elite: Login navigation provider '%s' failed\n", error->provider.c_str());

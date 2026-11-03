@@ -8,7 +8,8 @@ to the static login preview. M5a provides isolated bounded Lua contexts through
 a separate probe. M5b1 retains declared source; M5b2 resolves providers and
 activates typed instances. M5c2 runs base/custom help through the real window.
 M6 supplies shared input/animation and selected Exit/navigation requests;
-profile/retirement and destination work remains M7/M8.
+M7a adds read-only discovery and selected roster animation; retirement, loading
+and destination work remains M7/M8.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -965,7 +966,7 @@ stay frozen until a new selection. M9 still owns save compatibility.
 The installed original [example](../examples/packs/org.example.help/manifest.json)
 provides its own `custom.help` declaration, `help.body` catalogs in English/French
 and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
-base `0.4.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
+base `0.5.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
 C++ need not be rebuilt. Keep every declared file and provenance/license notice.
 ZIP/online packaging and mission mechanics remain later work.
 
@@ -1097,7 +1098,7 @@ This host addition advances `scriptRuntimeContract` to
 `org.hackerelite.lua-5.5.1.v3`. Lua release/numeric patches are unchanged. Base
 version/declarations/scripts/features and the tag change gameplay fingerprints;
 no saved schema is introduced. The help example and fixtures now depend exactly
-on base `0.4.0`. Existing older exact dependencies need an explicit update.
+on base `0.5.0`. Existing older exact dependencies need an explicit update.
 Navigation requests are described below; retirement remains M7.
 [Evidence](evidence/login-exit.md) records native mapping and validation limits.
 
@@ -1122,8 +1123,9 @@ Each call stages zero or one message/navigation effect. Explicit `return nil`
 publishes it; zero effects suppress the action. Failed calls discard staged work,
 disable only their own instance and show common action-error feedback without
 fallback. Cancellation shows no error. All selected modules initialize before
-bindings change; retained callbacks use weak owner state. Runtime contract is
-`org.hackerelite.lua-5.5.1.v4`; Lua release/patches and script API 1 are unchanged.
+bindings change; retained callbacks use weak owner state. This slice introduced
+`org.hackerelite.lua-5.5.1.v4`; M7a2b below advances it to v5. Lua release/patches
+and script API 1 are unchanged.
 Gameplay fingerprints change; no saved schema is introduced.
 
 For example, a compatible custom Proceed export can require a nonempty Name:
@@ -1139,7 +1141,7 @@ return { activate = function(name)
 end }
 ```
 
-Declare the two plain catalog entries, the feature, dependency on base `0.4.0`
+Declare the two plain catalog entries, the feature, dependency on base `0.5.0`
 and explicit replacement of `org.hackerelite.base:login.proceed`. Declare exactly
 `activate` with one string argument and nil result. Native default Proceed has
 no empty-name check; this example deliberately changes policy.
@@ -1163,8 +1165,8 @@ interpretation stays in C++; listing does not inspect content or validate a save
 Its probe preserves invalid UTF-8 as hex bytes with null readable text. Discovery
 does not create a Lua context or grant path/I/O access to a pack.
 
-M7a2 will expose an owned roster snapshot and checked caption/field operations
-through the selected behavior path. Default/custom rules will share that API.
+M7a2 below exposes ordered rows and checked caption/field operations
+through the selected behavior path. Default/custom rules share that API.
 Names are user profile data, with an explicit legacy-to-UTF-8 boundary before UI;
 they are not catalog entries. Tooltip and failure text belong in catalogs.
 Selection must preserve native caption timing and what Proceed observes during
@@ -1180,13 +1182,68 @@ affect a replacement. Full targets validate before pending work changes. Updates
 follow queued input, preserve live edits until the next prefix write and keep
 empty targets from overwriting values. Existing input catalogs own rejection text.
 
-This is UI mechanism only. M7a2b must create the selected roster behavior through
-ContentSet and stage a checked field request until a successful return. The
-default Lua rule will choose Name, PASSWORD and pace 50; custom rules use the same
-host API. Retain its animation guard with that game-owned instance and cancel on
-screen replacement. No Lua export/host feature, pack/runtime version, catalog or
-saved schema is introduced in M7a2a. [Evidence](evidence/field-captions.md) records
+This is UI mechanism only. M7a2b below creates the selected roster behavior through
+ContentSet and retains its animation guard. No Lua export/host feature,
+pack/runtime version, catalog or saved schema was introduced in M7a2a.
+[Evidence](evidence/field-captions.md) records
 native timing, edit ordering, Unicode/IME extensions and checks.
+
+## Implemented M7a2b roster selection
+
+Base `0.5.0` adds `org.hackerelite.base:login.select-agent`. Providers require
+`catalogs-v1`, `behaviors-v1` and `login-roster-v1`, script API 1/Lua 5.5 and exactly
+`select(name: string) -> nil`. The base declaration has null state schema; schemas
+remain identity metadata, with no persistence transport yet. A replacement declares its
+own behavior and maps this qualified base ID through `replacements`, as in the
+[English/French example](../examples/packs/org.example.roster/README.md). Current
+examples depend exactly on base `0.5.0`; update older exact dependencies explicitly.
+The runtime tag is now `org.hackerelite.lua-5.5.1.v5`, with unchanged Lua/numeric
+patches and script API. New features, declarations/scripts and runtime tag affect
+gameplay fingerprints; catalogs alone remain outside them.
+
+One game-owned VM is activated before row binding, including an empty roster.
+Selection passes the clicked row's current caption, never Code or a path. Host
+operations return nil:
+
+| Operation | Contract |
+| --- | --- |
+| `animate_fields(name: string, code: string, pace: integer)` | Stage a checked Name/Code reveal pair; pace is milliseconds per grapheme, with existing field timing/range/empty-target behavior. |
+| `show_message(title_id: string, body_id: string)` | Stage a plain catalog message; IDs must belong to the selected provider or its direct dependencies. |
+
+Each `select` must return one explicit nil and may request zero or one effect.
+Effects publish only after successful return. Zero requests suppress selection.
+The default rule requests the supplied Name, literal PASSWORD and pace 50;
+these choices live only in Lua. Custom content may change fields/pace or present
+its own text. Module-time host calls, wrong exports/features, duplicate effects,
+bad results/fields/pace, scope violations and budget errors fail explicitly.
+Runtime failure discards the new effect and disables that context, with common
+authored `ui.action.failed.title`/`.body`; the default never runs as fallback.
+Cancellation produces no error box. Earlier accepted animation survives a later
+suppressed or failed call. Owner cancellation/destruction stops its own guard.
+
+Refresh retains transient Lua state and accepted animation, replaces owned row
+registrations and preserves host listing order, duplicate and empty names. This
+is not saved state or hot reload. Existing message boxes block mouse input and
+are preserved on failure. Automatic diagnostics identify only the provider;
+technical detail may contain a Name echoed by a script and is available only
+through the explicit owned error result.
+
+Live `--profiles ACTIVE_DIRECTORY` supplies an explicit read-only snapshot.
+Absent option means empty rows with no implicit scan/create. Files stay opaque;
+selection neither validates credentials nor loads a profile. Filename identity
+is retained separately from Name. UTF-8 and font coverage validate before rows
+bind; failure clears rows and shows authored `ui.roster.failed.title`/`.body`
+without profile values. No legacy transcoding, normalization or partial omission
+is guessed. A later valid refresh recovers. Names are user data, not catalog IDs.
+Native ASCII wrapping/geometry is preserved; other text uses measured shaping,
+RTL start alignment and explicit fallbacks within fixed-height clipped rows.
+
+Copy/share the example's manifest, scripts, catalogs and license/provenance
+notices as a directory; enable with `--pack` and restart to load edits. Its first
+selection shows a localized message; after dismissal, another selection requests
+CUSTOM Code and 30-ms pace. There is no ZIP/network distribution, persistent
+example state or mission API yet. [Evidence](evidence/login-roster.md) maps the
+recovered policy and default/custom checks. Retirement and loading remain M7b/M7c.
 
 ## Strings and translation packs
 

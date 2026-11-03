@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "requires": [
+    "catalogs-v1",
+    "behaviors-v1",
+    "login-roster-v1"
+  ],
+  "id": "org.example.roster",
+  "version": "1.0.0",
+  "title": "Roster selection reminder",
+  "default_locale": "en",
+  "catalogs": {
+    "en": "locales/en.json",
+    "fr": "locales/fr.json"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "dependencies": {
+    "org.hackerelite.base": "0.5.0"
+  },
+  "behaviors": {
+    "selection": {
+      "script": "scripts/select.lua",
+      "exports": {
+        "select": {
+          "function": "select",
+          "arguments": [
+            "string"
+          ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null
+    }
+  },
+  "replacements": {
+    "org.hackerelite.base:login.select-agent": "selection"
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original example; no retail assets or recovered game wording."
+  }
+}

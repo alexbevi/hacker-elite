@@ -85,9 +85,9 @@ add_library(hacker-elite-layout STATIC src/ui/text_paragraph.cpp src/ui/detail/f
 target_include_directories(hacker-elite-layout PUBLIC src)
 target_compile_definitions(hacker-elite-layout PRIVATE U_HIDE_DRAFT_API)
 target_link_libraries(hacker-elite-layout PRIVATE hacker-elite-fonts hacker-elite-i18n he-icu-common)
-add_library(hacker-elite-login STATIC src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/login_actions.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
+add_library(hacker-elite-login STATIC src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/login_actions.cpp src/ui/login_roster.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
 target_include_directories(hacker-elite-login PUBLIC src)
-target_link_libraries(hacker-elite-login PUBLIC hacker-elite-content hacker-elite-layout hacker-elite-ui)
+target_link_libraries(hacker-elite-login PUBLIC hacker-elite-profiles hacker-elite-content hacker-elite-layout hacker-elite-ui)
 target_link_libraries(hacker-elite-login PRIVATE hacker-elite-content-runtime)
 add_library(hacker-elite-scripts STATIC src/scripts/program.cpp src/scripts/detail/context.c)
 target_include_directories(hacker-elite-scripts PUBLIC src)
@@ -111,6 +111,9 @@ set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-e
 list(APPEND project_targets hacker-elite-content-runtime)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe)
 if(BUILD_TESTING)
+    add_executable(login-roster-contract tests/login_roster.cpp)
+    target_link_libraries(login-roster-contract PRIVATE hacker-elite-login)
+    list(APPEND project_targets login-roster-contract)
     add_executable(field-captions-contract tests/field_captions.cpp)
     target_link_libraries(field-captions-contract PRIVATE hacker-elite-login)
     list(APPEND project_targets field-captions-contract)
@@ -257,6 +260,7 @@ install(DIRECTORY packs/org.hackerelite.base DESTINATION share/hacker-elite/pack
 install(DIRECTORY examples/packs DESTINATION share/hacker-elite/examples)
 install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.help/licenses)
 install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.exit/licenses)
+install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.roster/licenses)
 install(FILES docs/evidence/login-strings.json
     DESTINATION share/hacker-elite/packs/org.hackerelite.base/provenance)
 install(FILES docs/source-revisions/2026-11-02-login-strings.json
@@ -460,6 +464,12 @@ if(BUILD_TESTING)
     add_test(NAME login-help-window COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_help.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(login-help-window PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
+    add_test(NAME login-roster-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_roster.py"
+        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        --contract "$<TARGET_FILE:login-roster-contract>")
+    add_test(NAME login-roster-window COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_roster.py"
+        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(login-roster-contract login-roster-window PROPERTIES TIMEOUT 120 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME field-captions-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_pointer.py"
         "$<TARGET_FILE:field-captions-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(field-captions-contract PROPERTIES TIMEOUT 90 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")

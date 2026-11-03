@@ -247,8 +247,9 @@ pending. M7 next supplies roster/storage and supported load/retirement consumers
   M7a2a first supplies owned field-caption animation, preserving edits and Proceed
   snapshots during reveal. M7a2b then binds roster rows and selected Lua policy.
   This split follows the recovered queued-input/update ordering; immediate field
-  assignment would lose native prefix behavior. M7a2a is complete locally;
-  M7a2b remains before roster/selection acceptance.
+  assignment would lose native prefix behavior. Both are complete locally.
+  Live login uses explicit `--profiles`; invalid UTF-8 or unsupported glyphs
+  produce fixed feedback rather than guessed transcoding or partial rows.
 - **M7b: retirement.** Recover confirmation/current-Name reread and raw-copy/remove
   ordering. Use disposable storage, validate file identities and test failures;
   preserve opaque original bytes and explicit default/custom policy dispatch.
@@ -256,8 +257,8 @@ pending. M7 next supplies roster/storage and supported load/retirement consumers
   state and report unsupported/corrupt data without rewriting it. Preserve Code
   independence and connect restoration to the M8/M9 destination dependencies.
 
-M7 remains in progress. Discovery alone does not establish a valid save, roster
-interaction, retirement or successful restoration.
+M7 remains in progress. Discovery and roster interaction do not establish a
+valid save, retirement or successful restoration. M7b is next.
 
 ## Migration acceptance
 

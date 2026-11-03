@@ -1,0 +1,16 @@
+{
+  "format_version": 1,
+  "locale": "fr",
+  "messages": {
+    "select.title": {
+      "format": "plain",
+      "text": "Choisir un agent",
+      "context": "Original roster selection reminder example."
+    },
+    "select.body": {
+      "format": "plain",
+      "text": "Fermez ce message, puis choisissez encore un agent.",
+      "context": "Original roster selection reminder example."
+    }
+  }
+}

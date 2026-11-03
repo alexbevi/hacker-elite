@@ -165,6 +165,16 @@ caption registration/update, keyboard setter and Proceed ordering were reverifie
 Standalone input reuses CaptionReveal and owns field validation/lifetime;
 the source's generic animation queue and default selection policy remain excluded.
 
+### M7a2b source check, 2026-11-03
+
+The source remains clean at the same revision. The
+[roster record](source-revisions/2026-11-03-login-roster.json) compares login,
+manager and text-button drawing/wrapping inputs with the original inventory.
+Native row registration, live-caption selection and text-button drawing were
+reverified in Ghidra. Standalone code reuses existing input/text mechanisms;
+default selection policy is authored in base Lua from that evidence. Profile
+codecs, retirement and ScummVM's target namespace remain excluded.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

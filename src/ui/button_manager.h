@@ -82,6 +82,7 @@ public:
 private:
     friend class Tooltip;
     friend class TooltipView;
+    bool pointerOutside(PointerAction action);
     std::vector<std::shared_ptr<Button>> _buttons;
     std::vector<std::string> _editable;
     std::int64_t _cursorDeadline = 0;

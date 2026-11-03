@@ -1,0 +1,29 @@
+{
+  "behavior": "org.hackerelite.base:login.select-agent",
+  "script": "scripts/login_select_agent.lua",
+  "export": "select(string) -> nil",
+  "feature": "login-roster-v1",
+  "base_version": "0.5.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v5",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "rows": "LoginInterface::CreateExistingGames 0x080eb560",
+    "selection": "LoginInterface::UserNameClick 0x080ea9a0",
+    "drawing": "textbutton_draw 0x080554b0"
+  },
+  "default": {
+    "code": "PASSWORD",
+    "milliseconds_per_grapheme": 50
+  },
+  "adaptations": "Owned directory snapshot, validated UTF-8 display, scoped staged effects and guarded input animation. Unicode pacing/masks use graphemes; no file content is read.",
+  "authored_error_ids": [
+    "ui.roster.failed.title",
+    "ui.roster.failed.body"
+  ],
+  "error_origin": "Original standalone feedback; no names or diagnostics interpolated.",
+  "state_schema": null,
+  "source_revision": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "verified_date": "2026-11-03",
+  "limits": "No original save decoding, retirement or legacy filename transcoding."
+}

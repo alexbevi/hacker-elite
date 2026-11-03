@@ -1,6 +1,6 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.4.0` includes recovered help/Exit/navigation
+`org.hackerelite.base` version `0.5.0` includes recovered help/Exit/navigation/selection
 Lua providers and login/dialog catalogs. Defaults and custom packs use the same
 provider, scoped catalog and host APIs. `scripts/login_help.lua` owns the help
 string ID and 50-ms pace; C++ owns validation, Unicode reveal and rendering.
@@ -21,6 +21,14 @@ exposed. [Navigation provenance](provenance/login-navigation.json) records the
 native callbacks; destination work remains pending, with authored unavailable
 feedback until real consumers migrate. No profile, timer or first-time state is
 fabricated by these requests.
+
+`scripts/login_select_agent.lua` requests Name, PASSWORD and 50-ms field reveal
+through `login-roster-v1` and `select(string) -> nil`. The host stages a field pair
+or scoped plain message until successful return. Current runtime contract v5
+marks that surface; Code and paths are not exposed to Lua.
+[Roster provenance](provenance/login-roster.json) records native row/selection
+and text-button anchors. Authored `ui.roster.failed.title`/`.body` report scan or
+text-preparation failure without names. No profile contents are read or written.
 
 The English catalog has 23 messages recovered from the Linux retail login,
 retirement dialogs and shared message-box responses. Those also appear in the

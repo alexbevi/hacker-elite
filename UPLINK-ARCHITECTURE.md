@@ -1174,9 +1174,17 @@ a read-only installed probe. It scans an explicitly selected active directory,
 preserves native first-marker/order/duplicate/empty-name behavior and returns
 owned filesystem identities alongside names. No profile contents are opened or
 changed. [Evidence](docs/evidence/profile-discovery.md) records the explicit error
-and legacy-byte boundaries. Roster UI, selection animation, retirement and load
-support remain later M7 slices. The following SaveFileManager/target namespace
-description remains the ScummVM reference.
+and legacy-byte boundaries. Standalone M7a2b adds ordered rows through
+[LoginRoster](src/ui/login_roster.h) and explicit live `--profiles` selection.
+Numeric row identity stays separate from filename and displayed Name. Invalid
+UTF-8 or unavailable glyphs clear rows with fixed feedback; no conversion is
+guessed. Current row captions reach selected base/custom Lua; native Name,
+PASSWORD and 50-ms policy lives in the default pack. Refresh keeps VM state and
+accepted animation; stale callbacks/owners cannot affect replacements.
+[Roster evidence](docs/evidence/login-roster.md) records geometry, drawing,
+logical-canvas input, scoped effects and failure checks. Retirement and loading
+remain later M7 work. The following SaveFileManager/target namespace description
+remains the ScummVM reference.
 
 Profiles adapts native App::ListExistingGames to ScummVM's save-file namespace.
 It borrows Common::SaveFileManager from Engine. Listing uses filenames without
@@ -1514,9 +1522,13 @@ Standalone M7a2a adds guarded Name/Code animation to
 [LoginInput](src/ui/login_input.h), reusing CaptionReveal. It leaves current
 captions untouched until update, preserves pending work through keyboard edits
 and lets Proceed observe the current prefix. Empty targets do not write; removed
-controls and old guards cannot mutate replacement owners. The selected roster
-rule/trigger remains M7a2b. [Field evidence](docs/evidence/field-captions.md) records
-native setter/keypress checks, Unicode/IME adaptations and the future pack boundary.
+controls and old guards cannot mutate replacement owners.
+[Field evidence](docs/evidence/field-captions.md) records native setter/keypress
+checks and Unicode/IME adaptations. M7a2b now binds selected
+`org.hackerelite.base:login.select-agent`, staging a field pair or scoped message
+until successful nil return. Default Lua supplies Name/PASSWORD/50; Code and
+paths never enter the selection VM. Suppression/error does not cancel an earlier
+accepted reveal, while owner cancellation does. No default fallback runs.
 
 Standalone M6c2a binds Exit through `org.hackerelite.base:login.exit` and the
 selected [LoginExit](src/ui/login_exit.h) adapter. The default rule requests close;

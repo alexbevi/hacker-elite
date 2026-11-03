@@ -34,7 +34,8 @@ M6c1 supplies shared hover tooltips with native caching and localized bar layout
 M6c2a binds selected-provider Exit with staged effects and recoverable failure feedback.
 M6c2b adds selected navigation requests with explicit unavailable destinations.
 M7a1 adds read-only native profile discovery and an installed filename probe.
-M7a2a supplies guarded Name/Code caption animation before roster policy binding.
+M7a2a supplies guarded Name/Code caption animation.
+M7a2b binds ordered roster rows and selected Lua fields/messages to explicit profiles.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -48,7 +49,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
-| M7 roster and profiles | In progress: discovery and field-caption mechanism complete locally; roster binding, retirement and load remain |
+| M7 roster and profiles | In progress: discovery, roster/selection and field-caption mechanism complete locally; retirement and load remain |
 | M8 onboarding | Not started |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
@@ -2113,6 +2114,83 @@ retirement, legacy filename conversion and complete language/font coverage remai
 pending. The checks use controlled clocks/queued SDL input; they do not prove OS
 input injection, native interactive parity, faster-animation settings, Linux,
 Windows, arm64 macOS, remote CI or minimum-toolchain execution.
+
+## M7a2b ordered roster and selected agent rule, 2026-11-03
+
+Live login now accepts one explicit `--profiles ACTIVE_DIRECTORY`, scans names
+without opening contents and registers ordered numeric rows. Empty/duplicate
+names and native geometry/wrapping remain intact. Filename identity stays separate
+from displayed text. Without the option, no directory is inferred or created.
+Invalid UTF-8, missing glyphs or scan failure clear rows with fixed catalog
+feedback; later refresh can recover without resetting the selected VM or accepted
+animation. There is no guessed legacy conversion or partial omission.
+
+LoginRoster owns weak callback identities, its VM and accepted field guard;
+destruction/cancellation removes its rows and stops its own work. The view clips
+text/background/borders and restores prior clipping. Converted SDL events outside
+an enabled logical canvas cannot select invisible rows in letterbox bars; release
+still clears pressed state and motion clears hover/tooltips. This fixes the long
+roster case found during final input review, using the pinned SDL 3.4.18 APIs and
+official conversion/logical-presentation guidance.
+
+Base `0.5.0` adds selected `login.select-agent`/`login-roster-v1`. Default Lua owns
+Name/PASSWORD/50-ms choices. Custom providers use the same `select(string) -> nil`
+contract and scoped `animate_fields`/`show_message` operations, with zero or one
+effect staged until successful return. Failure discards new work, disables the
+context and shows common feedback without fallback or entered-value logging.
+Earlier accepted animation survives a later suppressed/failed invocation. The
+English/French example and project license install for directory sharing. Existing
+examples/fixtures now pin base `0.5.0`; runtime contract advances to v5, with
+unchanged Lua/numeric patches, API 1, dependencies and toolchain floors.
+
+[Evidence](docs/evidence/login-roster.md) records reverified Ghidra identity,
+CreateExistingGames/UserNameClick/textbutton_draw anchors and the policy/mechanism/
+text mapping. Manager doctor still reports its basename/path mismatch; exact-path
+MCP queries verified the correct program. The
+[source record](docs/source-revisions/2026-11-03-login-roster.json) compares four
+inputs with the original inventory. No profile codecs or retirement are imported.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Before the boundary fix, full Dev passed 56/56 and affected Release/ASan each
+  passed 23/23. After it, the focused five Dev input/roster/tooltip entries passed.
+  Final Dev/Release/ASan each passed 23/23 via `ctest --preset PRESET -R PATTERN`
+  after `cmake --build --preset PRESET --parallel 2`. The selection covered
+  profile-directory contract/probe; behavior selection/lifecycle; gameplay-pack
+  probe/contract; script probe/program; window lifecycle; catalog-login rendering;
+  login help/Exit/roster contract/window; login-actions, field-captions, tooltip,
+  login-input, login-pointer, message-box and base-catalog contracts. Final builds
+  had no compiler/linker warnings. Unaffected Dev entries were not repeated.
+- The contract checks default Lua choices, ordered/empty/duplicate rows, rendered
+  text/hover/clipping, message blocking, refresh, frozen scripts, transient VM
+  state, cancellation/stale owners, staging rollback and prior accepted effects.
+  Scan/encoding/glyph/module/feature/scope/budget/result/field failures are explicit.
+  A 20-row resized letterbox regression covers invisible rows and state clearing.
+  The first localized fixture run failed for missing Arabic glyphs; supplying the
+  explicit existing synthetic Arabic-capable fallback fixed the fixture while
+  preserving the missing-glyph negative case. Synthetic RTL checks prove geometry
+  and exact Name preservation, not readable typography.
+- Installed under `/tmp/hacker élite M7a2b install`, then ran outside the checkout.
+  The final roster contract passed on Cocoa/Metal using installed ICU/base data;
+  seven real app cases passed there and again through the added installed CI block
+  with dummy/software. Actual installed English/French example message lifecycles,
+  asset-free shell and retail-resource login/Exit passed. Opaque disposable profile
+  bytes/files were unchanged. Installed NOTICE, roster provenance and example
+  COPYING matched source.
+- Source HEAD/status and 149 captured hashes remained unchanged. The retail
+  executable hash matched Ghidra metadata. All staged JSON parsed; workflow YAML
+  and embedded Python parsed; the new/affected action drivers passed Ruff and
+  the new driver passed its format check. All 770 documentation targets and the
+  original inventory/architecture checksum passed. The complete staged diff,
+  staged/working byte equality and whitespace checks passed.
+
+M7 remains in progress. Next: **M7b**, recover retirement confirmation/current-Name
+reread and raw-copy/remove ordering, then implement default/custom dispatch with
+disposable storage and failure checks. No check proves profile decoding/loading,
+retirement, native interactive parity, OS input injection, arbitrary legacy
+encodings or complete font/language coverage. Linux, Windows, arm64 macOS, remote
+CI and minimum-toolchain execution remain unverified; 56 entries are configured
+in CI. No retail assets or personal profiles were added or changed.
 
 ## Recording subsequent slices
 

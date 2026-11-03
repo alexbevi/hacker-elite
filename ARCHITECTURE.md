@@ -1203,10 +1203,52 @@ the previous values and uses existing input feedback. IME preedit is discarded
 when a new request or prefix replaces it, while focus stays with the manager.
 
 The mechanism takes an explicit pace and contains no default Name/PASSWORD rule.
-M7a2b will supply roster rows and the selected Lua rule/host request. No Lua API,
-pack/runtime version, catalog, dependency or saved schema changes here.
+The roster binding below supplies the selected Lua rule/host request. M7a2a
+itself changed no Lua API, pack/runtime version, catalog, dependency or saved schema.
 [Evidence](docs/evidence/field-captions.md) records native edit/reveal ordering,
 numeric boundaries and validation limits.
+
+## M7a2b roster and selected fields
+
+[LoginRoster](src/ui/login_roster.h) owns an ordered ProfileListing snapshot,
+numeric row controls, one selected behavior instance and its accepted field guard.
+Filenames stay separate from displayed names. Weak state/control identities keep
+old callbacks from following refreshed rows or removing newer registrations.
+Refresh preserves VM state and accepted animation; owner cancellation stops its
+own guard and removes its rows. Fonts, content, controls, messages and input
+outlive the roster. Its SDL view draws before boxes and restores clipping.
+
+Live login accepts one explicit `--profiles` directory, independent of assets.
+Without it, rows are empty; no directory is inferred or created. Discovery opens
+no contents. UI preparation requires valid UTF-8 and font coverage before binding
+all rows. Failure clears the snapshot and uses authored catalog feedback without
+changing fields. A later valid refresh can recover. Legacy byte transcoding is
+pending; the filename probe still preserves those bytes.
+
+Native row order, duplicates, empty names, geometry and reference ASCII wrapping
+are preserved. Unicode uses existing measured shaping with RTL start alignment
+and explicit fallback fonts. Fixed row height can reject taller glyphs. Converted
+SDL events outside an enabled logical canvas clear pointer state without hitting
+off-canvas controls, preventing letterbox-bar selection of long rosters. This
+uses the application's default viewport/scale; it is not custom viewport clipping.
+
+Base `0.5.0` adds `login.select-agent` with `login-roster-v1`, exactly
+`select(string) -> nil` and null state schema. ContentSet selects/activates it
+before row binding. Lua receives the current row caption, never paths or Code.
+The default requests Name/PASSWORD/50-ms animation; custom providers share
+`animate_fields(name, code, pace)` and scoped plain `show_message(title_id, body_id)`.
+Zero or one request stages until successful explicit nil return. Suppression,
+rollback or a failed later call leaves earlier accepted work intact; failures
+disable that context with generic feedback and never invoke the default. Logs
+contain provider identity only because Lua diagnostics can echo Name.
+
+The runtime tag advances to `org.hackerelite.lua-5.5.1.v5`; Lua release, numeric
+patches, script API and dependency/toolchain pins are unchanged. The installed
+English/French roster example demonstrates message/field replacement with transient
+VM state. No save schema, loading or retirement is added. The
+[evidence](docs/evidence/login-roster.md) records native/source mappings, lifecycle,
+privacy and check limits; [pack documentation](docs/CONTENT_PACKS.md#implemented-m7a2b-roster-selection)
+defines the extension contract.
 
 ## Owners and execution
 
