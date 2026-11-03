@@ -264,13 +264,16 @@ pending. M7 next supplies roster/storage and supported load/retirement consumers
   independence and connect restoration to the M8/M9 destination dependencies.
   M7c1 supplies the read-only source-owned onboarding codec and installed probe,
   including compression and completion validation. It is complete locally.
-  M7c2 connects selected load requests to explicit load errors and owned routing;
-  actual restoration waits for M8/M9 destinations and a content-identity decision.
+  M7c2 connects selected load requests to fresh validation and selected status/stage
+  feedback, complete locally. M7c3 must connect owned restored state to the M8/M9
+  destinations after an explicit legacy/content-identity transition is defined.
   This split keeps record decoding separate from UI policy and save compatibility.
 
 M7 remains in progress. Discovery and roster interaction do not establish a
-valid save or successful restoration. M7b and M7c1 are complete locally; M7c2
-load errors/routing remain before M7 acceptance.
+valid save or successful restoration. M7b and M7c1/M7c2 are complete locally;
+M7c3 restoration remains before M7 acceptance and depends on M8/M9. Proceed with
+the first M8 entry/loading slice next, then return to the resume acceptance when
+those destinations and compatibility checks exist.
 
 ## Migration acceptance
 

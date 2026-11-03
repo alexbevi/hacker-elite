@@ -9,8 +9,8 @@ a separate probe. M5b1 retains declared source; M5b2 resolves providers and
 activates typed instances. M5c2 runs base/custom help through the real window.
 M6 supplies shared input/animation and selected Exit/navigation requests;
 M7a adds read-only discovery and selected roster animation; M7b adds selected
-retirement. M7c1 reads source-owned onboarding records through a probe; load UI
-and destination work remain M7c2/M8/M9.
+retirement. M7c1 reads source-owned onboarding records through a probe; M7c2 adds selected
+load feedback. Restoration and destination work remain M7c3/M8/M9.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -967,7 +967,7 @@ stay frozen until a new selection. M9 still owns save compatibility.
 The installed original [example](../examples/packs/org.example.help/manifest.json)
 provides its own `custom.help` declaration, `help.body` catalogs in English/French
 and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
-base `0.6.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
+base `0.7.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
 C++ need not be rebuilt. Keep every declared file and provenance/license notice.
 ZIP/online packaging and mission mechanics remain later work.
 
@@ -1099,7 +1099,7 @@ This host addition advances `scriptRuntimeContract` to
 `org.hackerelite.lua-5.5.1.v3`. Lua release/numeric patches are unchanged. Base
 version/declarations/scripts/features and the tag change gameplay fingerprints;
 no saved schema is introduced. The help example and fixtures now depend exactly
-on base `0.6.0`. Existing older exact dependencies need an explicit update.
+on base `0.7.0`. Existing older exact dependencies need an explicit update.
 Navigation requests are described below; retirement remains M7.
 [Evidence](evidence/login-exit.md) records native mapping and validation limits.
 
@@ -1142,7 +1142,7 @@ return { activate = function(name)
 end }
 ```
 
-Declare the two plain catalog entries, the feature, dependency on base `0.6.0`
+Declare the two plain catalog entries, the feature, dependency on base `0.7.0`
 and explicit replacement of `org.hackerelite.base:login.proceed`. Declare exactly
 `activate` with one string argument and nil result. Native default Proceed has
 no empty-name check; this example deliberately changes policy.
@@ -1151,10 +1151,9 @@ Only Load carries an owned Name. New User's committed request clears the tooltip
 onboarding flags/timers and enabled music await M8/M10. The latest committed
 navigation replaces one pending slot. Consumption after dispatch returns an
 owned value and clears that slot. Suppression, messages and errors do not erase
-an earlier accepted request. Until destinations migrate, the application consumes
-requests into authored `ui.action.unavailable.title` and per-destination bodies,
-leaving login usable. This temporary consumer must be replaced by real M7/M8
-work; Options remains an explicit unsupported destination. Automatic failure logs
+an earlier accepted request. M7c2 below replaces the temporary Load consumer with
+fresh validation and selected feedback. New User/Options still use authored `ui.action.unavailable.title` and
+per-destination bodies, leaving login usable until their destinations migrate. Automatic failure logs
 use provider identity because arbitrary script diagnostics can echo Name.
 [Evidence](evidence/login-navigation.md) records native/default/custom boundaries.
 
@@ -1197,7 +1196,7 @@ Base `0.5.0` adds `org.hackerelite.base:login.select-agent`. Providers require
 remain identity metadata, with no persistence transport yet. A replacement declares its
 own behavior and maps this qualified base ID through `replacements`, as in the
 [English/French example](../examples/packs/org.example.roster/README.md). Current
-examples depend exactly on base `0.6.0`; update older exact dependencies explicitly.
+examples depend exactly on base `0.7.0`; update older exact dependencies explicitly.
 M7a2b introduced runtime tag v5; M7b2 below advances it to v6, with unchanged
 Lua/numeric patches and script API. New features, declarations/scripts and runtime tag affect
 gameplay fingerprints; catalogs alone remain outside them.
@@ -1270,9 +1269,9 @@ Base `0.6.0` adds `org.hackerelite.base:login.retire-agent`. Providers require
 `catalogs-v1`, `behaviors-v1`, `login-retirement-v1`, script API 1/Lua 5.5 and
 exactly `activate(name: string) -> nil` and `confirm(name: string) -> nil`.
 Formatted catalogs additionally require `messageformat-v1`. Base state schema
-is null; persistence remains M9. Runtime contract is now
-`org.hackerelite.lua-5.5.1.v6`; Lua/numeric patches and API 1 are unchanged.
-Current examples pin base `0.6.0`; update older exact dependencies explicitly.
+is null; persistence remains M9. M7b2 introduced runtime contract v6; M7c2 below
+advances it to v7. Lua/numeric patches and API 1 are unchanged.
+Current examples pin base `0.7.0`; update older exact dependencies explicitly.
 
 Default Lua chooses a nonempty Name prefix within 255 bytes, checks fresh exact
 membership and requests native confirmation/rejection IDs. Unicode prefixes stay
@@ -1322,7 +1321,8 @@ from activate deliberately changes default policy. The
 replaces Yes with its own formatted message and never requests file work. Share
 its directory with notices and restart to load edits; no ZIP/network distribution
 or hot reload is added. [Evidence](evidence/login-retirement.md) records checks.
-Loading remains M7c; smoke never automatically retires files.
+Read-only load feedback follows in M7c2 below; restoration remains M7c3. Smoke
+never automatically retires files.
 
 ## Implemented M7c1 legacy record boundary
 
@@ -1337,14 +1337,75 @@ The probe reports structured errors and omits passwords. See the
 The legacy record contains no pack/provider identity, runtime contract or state
 schema digest. Probe output therefore reports `gameplay_identity: null`.
 A successful read must not start a gameplay session, select base providers or
-bypass the planned compatibility checks. M7c2 may use owned decoded state to
-report the available/unsupported destination. M8/M9 must define an explicit
+bypass the planned compatibility checks. M7c2 below uses decoded stage only for
+feedback about its unavailable destination. M8/M9 must define an explicit
 legacy import or transition before restoring it, persist the resolved gameplay
 identity for new saves and validate it before replacing live state. Catalog-only
 changes must remain independent of gameplay compatibility.
 
-No writer, migration, Lua API or application load consumer is implemented here.
-Base version `0.6.0` and runtime tag `org.hackerelite.lua-5.5.1.v6` are unchanged.
+M7c1 introduced no writer, migration, Lua API or application load consumer.
+Its base `0.6.0` and runtime v6 checkpoint is extended by M7c2 below.
+
+## Implemented M7c2 selected load feedback
+
+Base `0.7.0` adds `org.hackerelite.base:login.load-feedback`. A replacement requires
+`catalogs-v1`, `behaviors-v1`, `login-load-feedback-v1`, script API 1/Lua 5.5 and
+exactly `report(status: string, stage: integer) -> nil`. State schema is null.
+Runtime contract advances to `org.hackerelite.lua-5.5.1.v7` for the added host and
+invocation contract; Lua/numeric patches and API 1 are unchanged.
+
+The app consumes the selected Proceed's owned Name after dispatch. C++ reads the
+explicitly selected directory afresh and validates the entire legacy record and
+completion before invoking feedback. Code, fields and files remain untouched.
+Only status and stage enter the VM:
+
+| Status | Stage | Meaning |
+| --- | --- | --- |
+| `unavailable` | 0 | No explicit storage service was selected. |
+| `ready` | 1 or 2 | The legacy record decoded as selected or connected. This does not authorize restoration. |
+| `invalid_name` | 0 | The name cannot identify a supported profile file. |
+| `io_error`, `not_regular` | 0 | Directory/file access or entry-type failure. |
+| `unsupported_format`, `unsupported_version` | 0 | Unknown payload or version. |
+| `encoded_size_limit`, `invalid_compression`, `invalid_size`, `checksum_mismatch`, `invalid_fields`, `name_mismatch`, `completion_mismatch` | 0 | Invalid, oversized or inconsistent record/companion. |
+
+No Name, credential, path, gateway location or provider identity enters this API.
+The single host `show_message(title_id: string, body_id: string) -> nil` stages
+one plain Close box from provider/direct-dependency catalogs. All host calls
+require an exported invocation. An explicit successful nil return publishes the
+message; zero effects suppress it. Multiple messages, bad types/results, scope
+violations and budget/script errors discard staged work, disable the context and
+show common action-error feedback without default fallback. A healthy VM retains
+local state between attempts. Filesystem outcomes remain separate from VM errors.
+
+The consumer may replace or close its own dialog identity. It preserves unrelated
+boxes, including during cancellation. Reads and feedback are synchronous; owner
+cancellation before a call prevents it. Script diagnostics are explicit-only;
+automatic logs identify the provider without entered values.
+
+Default Lua maps these statuses to authored `ui.load.*` catalogs. It distinguishes
+unconfigured storage, unusable names, unreadable files, unsupported formats,
+future versions and corrupt/inconsistent data. `ready` reports that resuming the
+decoded setup/session is not yet available. There is no fallback to a default
+gameplay provider, saved-schema acceptance or live-state replacement. The old
+blanket `ui.action.load-unavailable.body` is removed. M7c3 will bind restoration
+after M8/M9 establish destinations and an explicit legacy/content transition.
+
+A feedback replacement can keep successful records silent while changing errors:
+
+```lua
+return { report = function(status, stage)
+  if status ~= "ready" then
+    host.show_message("org.example.login:load.title", "org.example.login:load.body")
+  end
+  return nil
+end }
+```
+
+Declare those plain catalog IDs, the feature and an exact dependency on base
+`0.7.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
+This changes feedback only; C++ still validates every request. The
+[evidence](evidence/login-loading.md) records default/native distinctions and
+custom status/stage, localized catalog, suppression and failure checks.
 
 ## Strings and translation packs
 

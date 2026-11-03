@@ -163,11 +163,6 @@
       "text": "Unavailable",
       "context": "Authored temporary destination feedback; not native Uplink wording. No entered value is interpolated."
     },
-    "ui.action.load-unavailable.body": {
-      "format": "plain",
-      "text": "Loading profiles is not implemented yet.",
-      "context": "Authored temporary destination feedback; not native Uplink wording. No entered value is interpolated."
-    },
     "ui.action.new-user-unavailable.body": {
       "format": "plain",
       "text": "New User onboarding is not implemented yet.",
@@ -197,6 +192,51 @@
       "format": "plain",
       "text": "Choose active and retired profile directories before retiring an agent.",
       "context": "Authored standalone feedback for unconfigured retirement storage. No entered value is interpolated."
+    },
+    "ui.load.title": {
+      "format": "plain",
+      "text": "Unable to load agent",
+      "context": "Authored standalone load feedback; not native Uplink wording. No entered value or credential is interpolated."
+    },
+    "ui.load.unavailable.body": {
+      "format": "plain",
+      "text": "Choose a profile directory before loading an agent.",
+      "context": "Authored standalone load feedback; not native Uplink wording. No entered value or credential is interpolated."
+    },
+    "ui.load.invalid-name.body": {
+      "format": "plain",
+      "text": "This agent name cannot be used to open a profile.",
+      "context": "Authored standalone load feedback; not native Uplink wording. No entered value or credential is interpolated."
+    },
+    "ui.load.read-failed.body": {
+      "format": "plain",
+      "text": "The agent profile or completion record could not be read.",
+      "context": "Authored standalone load feedback; not native Uplink wording. No entered value or credential is interpolated."
+    },
+    "ui.load.unsupported.body": {
+      "format": "plain",
+      "text": "This profile format is not supported.",
+      "context": "Authored standalone load feedback; not native Uplink wording. No entered value or credential is interpolated."
+    },
+    "ui.load.version.body": {
+      "format": "plain",
+      "text": "This profile was created with an unsupported version.",
+      "context": "Authored standalone load feedback; not native Uplink wording. No entered value or credential is interpolated."
+    },
+    "ui.load.corrupt.body": {
+      "format": "plain",
+      "text": "The agent profile or its completion record is damaged or inconsistent.",
+      "context": "Authored standalone load feedback; not native Uplink wording. No entered value or credential is interpolated."
+    },
+    "ui.load.selected-unavailable.body": {
+      "format": "plain",
+      "text": "This agent has a gateway selected. Resuming that setup is not available yet.",
+      "context": "Authored standalone load feedback; not native Uplink wording. No entered value or credential is interpolated."
+    },
+    "ui.load.connected-unavailable.body": {
+      "format": "plain",
+      "text": "This agent has connected its gateway. Resuming that session is not available yet.",
+      "context": "Authored standalone load feedback; not native Uplink wording. No entered value or credential is interpolated."
     }
   }
 }

@@ -1,0 +1,97 @@
+# Selected profile load feedback
+
+M7c2 replaces blanket Load-unavailable feedback with fresh read-only validation
+and selected Lua status/stage messages. It does not restore state. M7c3 depends
+on M8/M9 destinations and an explicit legacy/content-identity transition.
+
+## Native and source boundary
+
+Read-only Ghidra queries verified project `/Users/alex/Uplink.gpr`, program
+`/Linux/uplink.bin.x86`, x86:LE:32:default, gcc, base `0x08048000`, 6,710 analyzed
+functions and imported SHA-256
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Saved revision `1792877132011:770c9b27:3` has no unsaved changes. Manager status
+and instances responded. Doctor retains its basename/path mismatch; exact-path
+metadata/options/function queries verified the correct program. No mutation was made.
+
+| Native anchor | Address | Reverified behavior |
+| --- | --- | --- |
+| `LoginInterface::ProceedClick` | `0x080eaf30` | Reads Name without Code, asserts for names exceeding its 255-byte budget, switches to Loading, owns the pending name and schedules script 91 after 1 ms. |
+| `ScriptLibrary::Script91` | `0x0805ce10` | Calls no-argument App::LoadGame. |
+| `App::LoadGame()` | `0x0804e450` | Uses, frees and clears the owned pending name. |
+| `App::LoadGame(char *)` | `0x0804de90` | Selects native save streams; failed open returns to login. Failed Game loading rebuilds Game; success restores world/dynamics/connections. |
+
+The source `Profiles::loadOnboarding` validates temporary decoded state and any
+completion before publication. `MenuController::handleRequest` checks that result
+before restoring registration/gateway and changing screens. Its error path reaches
+`MainMenu::failRequest`, which consumes the request and asks the current screen
+to show an error. The [source record](../source-revisions/2026-11-03-login-loading.json)
+compares these files with the original inventory. No backend, session promotion
+or later save-error helper is imported.
+
+The source-owned `UPLKONBD` schema is distinct from native world saves. The
+[M7c1 reader](onboarding-reader.md) defines its supported bytes and transport.
+This slice deliberately reads synchronously after dispatch and leaves login open.
+It does not add the native Loading screen, 1 ms timer, world loader or music.
+All new feedback text is authored project content, not recovered native wording.
+
+## Standalone and pack mapping
+
+`--profiles` constructs discovery and onboarding readers for one explicit
+directory. Selected Proceed still publishes an owned Name independently of Code.
+The app consumes it once through [LoginLoading](../../src/ui/login_loading.h).
+C++ validates a fresh record/completion into temporary owned values; it never
+updates fields, writes files or publishes session state. Corrected files can be
+retried without restarting a healthy feedback VM.
+
+Base `0.7.0` adds `org.hackerelite.base:login.load-feedback`, required feature
+`login-load-feedback-v1` and `report(string, integer) -> nil`, with null state
+schema. Its [script](../../packs/org.hackerelite.base/scripts/login_load_feedback.lua)
+owns mapping from codec status/stage to authored `ui.load.*` messages. A ready
+stage 1/2 means decoded setup/session state whose resume destination remains
+unavailable. Failures distinguish configuration, name, I/O, unsupported format,
+version and corruption/inconsistency. No password, Code, Name, path or gateway
+location enters the feedback VM. Provenance installs with the base pack in
+[login-loading.json](../../packs/org.hackerelite.base/provenance/login-loading.json).
+
+The [pack guide](../CONTENT_PACKS.md#implemented-m7c2-selected-load-feedback)
+defines exact statuses and scoped `show_message`. The host stages at most one
+plain message until explicit successful nil return. Errors discard it, disable
+the selected context and use common engine feedback without calling the default
+rule. A custom provider may suppress/change messages while validation still runs.
+It receives no file or restoration API. The old blanket Load consumer/body is
+removed; New User/Options temporary feedback remains separate.
+
+The adapter tracks dialog identity, replacing or closing only its own box.
+Other dialogs survive both reporting and teardown. Cancellation discards pending
+effects/results. Technical VM detail is explicit-only; automatic app logs contain
+provider identity. Storage outcomes remain independently inspectable typed results.
+The shared error-code function keeps probe and Lua status names consistent.
+Runtime tag advances to v7 for this invocation/host contract; dependencies,
+toolchains, Lua/numeric patches and script API 1 are unchanged.
+
+Legacy records have no gameplay identity. `ready` does not authorize restoring
+default providers or replace compatibility checks. The accepted state is discarded
+after feedback until destinations and an explicit legacy transition exist.
+
+## Validation and limits
+
+The C++ contract uses queued SDL Return plus the actual input/action/load adapters
+to check owned Name and Code independence. Independent Python-generated records
+exercise both valid stages, corrupt/opaque/future/malformed records, companion
+failures, missing storage/files, retry and unchanged fields/data. Custom cases
+check retained source/VM state, French catalogs, suppression, scope/type/result/
+budget failures, module-time calls, unavailable file APIs and cancellation. A
+missing-glyph case checks explicit failure with the synthetic test fonts; successful
+French wording uses their supported glyphs. Pseudo and French dialogs are drawn
+through SDL. These are contract/layout checks, not whole-language typography.
+
+The app driver checks provider startup failures and unchanged disposable profile
+files during smoke. Smoke still selects a row and exits without activating Proceed.
+It does not establish an end-to-end app load click. Native installed contract
+execution exercises that input/consumer path separately. Exact commands, results
+and platform boundaries are in [PROGRESS.md](../../PROGRESS.md).
+
+No native world-save import, loading timer/presentation parity, gameplay identity
+validation, actual restoration, concurrent file access or interactive native
+comparison is claimed. Retail checks read resources only, without personal saves.

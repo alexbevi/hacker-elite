@@ -39,6 +39,7 @@ M7a2b binds ordered roster rows and selected Lua fields/messages to explicit pro
 M7b1 adds checked retirement storage.
 M7b2 binds selected retirement confirmation/response, formatting and roster refresh.
 M7c1 reads source-owned onboarding records and matching completion through a probe.
+M7c2 validates live load requests and reports selected Lua status/stage feedback.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -52,7 +53,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
-| M7 roster and profiles | In progress: discovery, roster/selection, retirement and record reader complete locally; load UI/routing and later restoration remain |
+| M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
 | M8 onboarding | Not started |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
@@ -2392,6 +2393,73 @@ GUI restoration, playable content compatibility, concurrent storage and native
 interactive parity remain unverified. Linux, Windows, arm64 macOS, remote CI and
 minimum compiler execution were not tested. No personal profiles or retail data
 were changed.
+
+## M7c2 selected load feedback, 2026-11-03
+
+Live Proceed now consumes the selected action's owned Name through a fresh M7c1
+reader. The selected `login.load-feedback` Lua instance receives status and stage
+only; it never receives Name, Code, credentials, paths or file operations. Default
+Lua maps missing configuration/name/I/O/format/version/corruption outcomes to
+authored catalogs. Valid selected/connected records get distinct unavailable
+resume feedback. Fields, files and session state are unchanged, with no fallback
+to default gameplay providers or silent legacy compatibility approval.
+
+One scoped plain message stages until explicit successful nil return. Suppression
+does not bypass C++ validation. Script/type/scope/budget failures discard staged
+messages, disable that VM and show common action feedback without default fallback.
+Storage results remain separate. Healthy retries read current bytes and retain VM
+state. Cancellation and dialog identity guards preserve other owners' boxes.
+The old blanket Load consumer/body is removed; New User/Options remain pending.
+The probe and feedback share stable codec error names.
+
+Base `0.7.0` adds `login-load-feedback-v1` and `report(string, integer) -> nil`,
+with null state schema. Runtime tag advances to v7; Lua/numeric fixes, API 1,
+dependency and toolchain pins are unchanged. Four examples and affected fixtures
+now pin base `0.7.0`. [Evidence](docs/evidence/login-loading.md) and the
+[source record](docs/source-revisions/2026-11-03-login-loading.json) distinguish
+source temporary decoding/error-before-restore from native Proceed/Script91/world
+loading. Exact-path read-only Ghidra queries reverified identity and saved revision;
+doctor retains its known basename/path mismatch. Loading presentation/1 ms timer,
+restoration and an explicit legacy/content transition remain later work.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Full Dev passed 63/63. Affected Release/ASan each passed 26/26 after
+  `cmake --build --preset PRESET --parallel 2` through pinned CMake/uv. Selection
+  covered loading/onboarding, behavior/gameplay/script, lifecycle/catalog login,
+  help/Exit/actions/roster/retirement, field captions, message boxes and base catalogs.
+  Final build logs had no compiler/linker warnings. The full Release/ASan suites
+  were not repeated. All 63 entries and installed loading checks are configured
+  for CI; remote jobs were not executed.
+- The new contract exercises queued SDL Return, owned Name/Code independence,
+  both stages, unsupported/corrupt/future/malformed records, bad companions,
+  missing roots/files, corrected-file retry and preserved fields/bytes. Custom
+  tests cover retained source/VM state, French catalogs, suppression, forbidden
+  file access, module calls, scope/results/duplicates/budgets, cancellation and
+  dialog identity. Synthetic fonts reject the accented missing-glyph fixture;
+  successful French wording uses supported glyphs. French/pseudo boxes render,
+  without establishing whole-language typography or native interactive parity.
+- Installed under `/tmp/hacker élite M7c2 install`. The contract passed outside
+  the checkout on Cocoa/Metal using installed ICU/base. Three installed app cases
+  and the exact added CI block passed, including startup failures and unchanged
+  disposable profiles. Native asset-free and retail-resource login/Exit lifecycles
+  passed. NOTICE, base scripts/catalogs/provenance and all four examples matched
+  source. App smoke does not click Proceed; the contract checks its real input/
+  consumer path separately.
+
+Source HEAD/status and 149 captured source/test hashes remain unchanged; the
+retail executable hash matches Ghidra metadata. Documentation targets, initial
+inventory/architecture checksum, staged JSON, workflow YAML/embedded Python,
+new/behavior-driver Ruff and new-driver format checks passed. The version-only
+catalog-login/message-box drivers retain four pre-existing Ruff diagnostics,
+verified identical to HEAD. Complete staged diff, staged/working byte and
+whitespace checks passed.
+
+M7c2 is complete locally; M7 remains open for **M7c3** restoration after M8/M9.
+Next: the first **M8** New User entry/loading slice. No native world-save import,
+playable restore, content migration or concurrent-storage guarantee is added.
+Linux, Windows, arm64 macOS, remote CI and minimum compiler execution were not
+tested. No personal profiles or retail data were changed.
 
 ## Recording subsequent slices
 

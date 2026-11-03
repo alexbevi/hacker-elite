@@ -206,6 +206,17 @@ standard streams and pinned miniz. Native Proceed/Script91/LoadGame checks estab
 that the original loads world state through a separate path; they do not establish
 `UPLKONBD` as a native save. No writer, load UI or restoration is imported here.
 
+### M7c2 source check, 2026-11-03
+
+The source HEAD/status and 149 captured source/test hashes remain unchanged. The
+[loading record](source-revisions/2026-11-03-login-loading.json) compares login,
+Profiles and the controller/MainMenu request/error boundary with the initial
+inventory. Source decoding and error-before-restore order inform the standalone
+consumer; no later session promotion, backend, save-error helper or native world
+loader is imported. Selected feedback and all new strings are authored from this
+bounded use case. Native Proceed/Script91/LoadGame were reverified read-only;
+loading presentation/timers and restoration remain explicitly deferred.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

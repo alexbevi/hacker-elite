@@ -41,6 +41,8 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     if (retired && !active) throw std::invalid_argument("--retired-profiles requires --profiles");
     std::optional<ProfileRetirement> retirement;
     if (retired) retirement.emplace(*active, *retired);
+    std::optional<OnboardingProfiles> onboarding;
+    if (active) onboarding.emplace(*active);
     const IcuData data(path(argv[first + 3]));
     auto content = std::make_unique<const ContentSet>(ContentSet::load(packs, &data));
     std::vector<std::vector<std::uint8_t>> fallbacks;
@@ -57,7 +59,7 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     if (live) assets->loadPointerImages(resources);
     std::unique_ptr<CatalogLogin> scene;
     if (!live) scene = std::make_unique<CatalogLogin>(data, content->catalogs(), locale, assets->fonts, localized);
-    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(scene), {}, {}, std::move(profiles), std::move(retirement)});
+    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(scene), {}, {}, std::move(profiles), std::move(retirement), std::move(onboarding)});
 }
 
 } // namespace HackerElite

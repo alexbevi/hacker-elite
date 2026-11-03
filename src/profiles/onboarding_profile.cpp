@@ -143,6 +143,24 @@ OnboardingReadResult readFile(const fs::path &file, std::string_view name, Onboa
 }
 }
 
+const char *onboardingErrorCode(OnboardingError error) {
+    switch (error) {
+    case OnboardingError::None: return "none";
+    case OnboardingError::InvalidName: return "invalid_name";
+    case OnboardingError::Io: return "io_error";
+    case OnboardingError::NotRegular: return "not_regular";
+    case OnboardingError::UnsupportedFormat: return "unsupported_format";
+    case OnboardingError::EncodedSizeLimit: return "encoded_size_limit";
+    case OnboardingError::InvalidCompression: return "invalid_compression";
+    case OnboardingError::InvalidSize: return "invalid_size";
+    case OnboardingError::Checksum: return "checksum_mismatch";
+    case OnboardingError::Version: return "unsupported_version";
+    case OnboardingError::InvalidFields: return "invalid_fields";
+    case OnboardingError::NameMismatch: return "name_mismatch";
+    case OnboardingError::CompletionMismatch: return "completion_mismatch";
+    }
+    throw std::logic_error("Unknown onboarding error");
+}
 OnboardingReadResult decodeOnboarding(std::span<const std::uint8_t> bytes, std::string_view expectedName, OnboardingProfile &output) {
     if (!registrationName(expectedName)) return failure(OnboardingError::InvalidName);
     if (identified(bytes)) return parse(bytes, expectedName, output);

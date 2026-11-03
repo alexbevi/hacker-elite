@@ -1342,9 +1342,48 @@ as hex; no encoding or source filename namespace is guessed. The record has no
 gameplay identity. Decoder success does not authorize restoration or a default
 provider fallback. M7c2 owns load-error presentation/routing; M8/M9 must decide
 legacy migration and validate persisted content identity before a playable restore.
-No new writer, host operation, Lua API, pack/runtime version, dependency or
-toolchain is introduced. [Evidence](docs/evidence/onboarding-reader.md) records
+M7c1 introduced no writer, host operation, Lua API, pack/runtime version, dependency
+or toolchain change. [Evidence](docs/evidence/onboarding-reader.md) records
 the schema, source/native distinction and validation limits.
+
+## M7c2 selected load feedback
+
+Live `--profiles` now supplies discovery and an independent read-only
+[OnboardingProfiles](src/profiles/onboarding_profile.h) service for the same
+explicit directory. After dispatch, the app consumes the selected Proceed's owned
+Name through [LoginLoading](src/ui/login_loading.h). Each attempt reads fresh
+temporary state. Code, live fields, roster and files are untouched; no record is
+restored or retained as a playable session.
+
+The selected `org.hackerelite.base:login.load-feedback` provider receives only
+`report(status: string, stage: integer) -> nil`. C++ owns validation; Lua owns the
+response. `ready` means the legacy record decoded, with stage 1 or 2. All failures
+use stable codec codes and stage 0; no storage selection reports `unavailable`.
+The probe shares the codec's code names. Credentials, paths and legacy bytes never
+cross this feedback API. Default Lua chooses authored catalog messages for missing
+configuration, bad names, I/O, unsupported/corrupt/future records and unavailable
+selected/connected destinations. Custom feedback may change or suppress messages;
+it cannot bypass validation or restore a session through this contract.
+
+One scoped plain message stages until successful explicit nil return. Failed
+type/scope/budget/script calls discard it, disable that VM and use common action
+failure feedback without default fallback. Cancellation publishes nothing. The
+consumer replaces/closes only its own dialog identity and preserves unrelated
+boxes. Runtime diagnostics stay separate from storage results; automatic logs
+identify the provider without user-entered data. Repeated healthy attempts retain
+VM state and can retry corrected files.
+
+Base `0.7.0` adds `login-load-feedback-v1`; the runtime contract advances to v7
+for this host/invocation contract. Lua 5.5.1, numeric fixes, script API 1 and all
+dependency/toolchain pins are unchanged. Current examples/fixtures pin base
+`0.7.0`. The old blanket Load-unavailable consumer and its catalog body are
+removed; New User/Options remain explicit temporary destinations.
+
+This is immediate bounded reading after dispatch, before a loading screen/timer
+has migrated. Native Proceed's 1 ms Script91 scheduling and world restoration
+remain distinct. M7c3 restoration depends on M8/M9 destinations and an explicit
+legacy/content-identity transition. [Evidence](docs/evidence/login-loading.md)
+records recovered ordering, authored feedback and local checks.
 
 ## Owners and execution
 

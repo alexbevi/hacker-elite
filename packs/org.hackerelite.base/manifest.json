@@ -8,10 +8,11 @@
     "login-exit-v1",
     "login-navigation-v1",
     "login-roster-v1",
-    "login-retirement-v1"
+    "login-retirement-v1",
+    "login-load-feedback-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -112,6 +113,20 @@
           "function": "confirm",
           "arguments": [
             "string"
+          ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null
+    },
+    "login.load-feedback": {
+      "script": "scripts/login_load_feedback.lua",
+      "exports": {
+        "report": {
+          "function": "report",
+          "arguments": [
+            "string",
+            "integer"
           ],
           "result": "nil"
         }

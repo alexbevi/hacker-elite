@@ -1300,6 +1300,31 @@ own destinations and the compatibility decision. The focused
 [source record](docs/source-revisions/2026-11-03-onboarding-reader.json) separate
 these contracts and record the checks.
 
+### Standalone M7c2 load errors and feedback
+
+Live selected Proceed requests now reach
+[LoginLoading](src/ui/login_loading.h) with an owned Name. It reads the explicit
+directory through the M7c1 codec and invokes selected
+`org.hackerelite.base:login.load-feedback` with status and stage only. Default Lua
+chooses authored error or stage-unavailable catalogs. Code is never checked;
+errors preserve fields/files and permit retry. No registration, gateway or live
+session state is replaced, including after a valid decode.
+
+Native Proceed switches to Loading before the 1 ms Script91 callback. Native
+LoadGame opens world-save streams and handles failure independently of the
+source engine's onboarding codec. Standalone validation is currently synchronous
+after request consumption and leaves login open. Loading presentation/timers,
+world restoration and identity-aware resume remain M8/M9/M7c3. The source controller's
+temporary decode/error-before-state-replacement boundary informs this mechanism;
+its backend, session promotion and save-error helpers are not imported.
+
+The new behavior gives custom providers the same status/stage message contract
+as base without granting file access or credentials. Base `0.7.0`/runtime v7 own
+the added contract; state schema is null. The prior blanket Load-unavailable path
+is removed. [Evidence](docs/evidence/login-loading.md) and the
+[source record](docs/source-revisions/2026-11-03-login-loading.json) record native
+anchors, standalone decisions and verification limits.
+
 ### Onboarding profile format
 
 The user approved a versioned engine-owned onboarding record for this milestone.

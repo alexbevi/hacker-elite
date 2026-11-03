@@ -1,0 +1,36 @@
+{
+  "behavior": "org.hackerelite.base:login.load-feedback",
+  "script": "scripts/login_load_feedback.lua",
+  "exports": [
+    "report(string, integer) -> nil"
+  ],
+  "feature": "login-load-feedback-v1",
+  "base_version": "0.7.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v7",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "proceed": "LoginInterface::ProceedClick 0x080eaf30",
+    "delayed_load": "ScriptLibrary::Script91 0x0805ce10",
+    "consume_name": "App::LoadGame() 0x0804e450",
+    "world_load": "App::LoadGame(char*) 0x0804de90"
+  },
+  "source_owned": "UPLKONBD v1 is a ScummVM engine format, independently of native world loading. Codec and source routing checked at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.",
+  "default": "Map read status and decoded stage to authored feedback; no Code check, restoration, write or gameplay identity fallback.",
+  "catalog_ids": [
+    "ui.load.title",
+    "ui.load.unavailable.body",
+    "ui.load.invalid-name.body",
+    "ui.load.read-failed.body",
+    "ui.load.unsupported.body",
+    "ui.load.version.body",
+    "ui.load.corrupt.body",
+    "ui.load.selected-unavailable.body",
+    "ui.load.connected-unavailable.body"
+  ],
+  "limits": [
+    "All wording is authored standalone feedback, not recovered native strings.",
+    "The bounded read occurs after request consumption without a loading screen or native 1 ms timer.",
+    "Legacy records have no gameplay identity. No session state is published or restored."
+  ]
+}

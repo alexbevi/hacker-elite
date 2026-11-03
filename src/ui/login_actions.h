@@ -29,7 +29,7 @@ public:
     std::optional<LoginRequest> takeRequest();
     // Script diagnostics can contain Name. Keep detail out of automatic logs/UI.
     std::optional<LoginActionError> takeError();
-    // Temporary destination consumer until profiles/onboarding/options migrate.
+    // Temporary New User/Options feedback. Load uses the profile loading consumer.
     void reportUnavailable(const LoginRequest &request, std::uint32_t now);
     void cancel();
 

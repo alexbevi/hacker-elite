@@ -34,6 +34,8 @@ enum class OnboardingError {
     InvalidCompression, InvalidSize, Checksum, Version, InvalidFields, NameMismatch, CompletionMismatch
 };
 enum class OnboardingPart { Profile, Completion };
+// Stable machine-readable code shared by probes and selected load feedback.
+const char *onboardingErrorCode(OnboardingError error);
 struct OnboardingReadResult {
     OnboardingError error = OnboardingError::None;
     OnboardingPart part = OnboardingPart::Profile;

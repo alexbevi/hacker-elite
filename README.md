@@ -99,7 +99,7 @@ Run `ctest --preset dev -R '^login-actions-contract$'` for focused checks.
 Roster selection uses guarded Name/Code caption animation.
 Run `ctest --preset dev -R '^field-captions-contract$'` for native timing, live
 editing/Proceed prefixes, Unicode masks and owner-lifetime checks through SDL.
-Use `--profiles` as described below to populate rows; no profile is loaded yet.
+Use `--profiles` as described below to populate rows; no session is restored yet.
 [Field evidence](docs/evidence/field-captions.md) describes that boundary.
 
 ## Build requirements
@@ -305,7 +305,12 @@ Run `ctest --preset dev -R '^onboarding-profile-(contract|probe)$'` for focused
 checks. [Reader evidence](docs/evidence/onboarding-reader.md) describes the exact
 format and limits. This inspects legacy onboarding state; it does not decode
 native world saves, verify gameplay content compatibility or restore the GUI.
-Login still reports the load destination unavailable until the following slices.
+Live Proceed now performs the same read checks against explicit `--profiles`.
+It reports missing/unreadable, unsupported, corrupt and future-version records
+through selected pack-owned feedback. A valid record gets stage-specific feedback
+that resuming its setup/session is still unavailable. Code is not authentication
+for this path; fields, files and current UI state are preserved. Restoring a session
+requires the later destination and content-identity work.
 
 To populate live login rows, append `--profiles` to the usual login command:
 
@@ -862,8 +867,8 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.6.0` includes scripted
-retirement, roster selection, navigation requests, Exit, initial help,
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.7.0` includes scripted
+load feedback, retirement, roster selection, navigation requests, Exit, initial help,
 23 English login/dialog
 messages checked against the Linux native executable and three authorization
 labels transcribed from retail art. An authored `en-xa` catalog

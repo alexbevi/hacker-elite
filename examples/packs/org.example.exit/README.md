@@ -9,7 +9,7 @@ recovered wording.
 Append `--pack DIRECTORY` to a live `--login` command. Add `--locale fr` for French
 and explicit fallback fonts when needed. The directory installs under
 `share/hacker-elite/examples/packs/org.example.exit`, with `licenses/COPYING`.
-It depends exactly on base pack `0.6.0` and requires `login-exit-v1`.
+It depends exactly on base pack `0.7.0` and requires `login-exit-v1`.
 
 `activate` must return one explicit `nil`. It may request close, show one scoped
 catalog message, or return without a request to suppress Exit. A failed call

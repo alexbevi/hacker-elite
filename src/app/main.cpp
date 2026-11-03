@@ -13,6 +13,7 @@
 #include "ui/login_actions.h"
 #include "ui/login_roster.h"
 #include "ui/login_retirement.h"
+#include "ui/login_loading.h"
 #include "ui/tooltip.h"
 
 #include <SDL3/SDL.h>
@@ -114,6 +115,7 @@ int runApp(int argc, char *argv[]) {
     std::optional<HackerElite::LoginRoster> loginRoster;
     std::optional<HackerElite::LoginRosterView> rosterView;
     std::optional<HackerElite::LoginRetirement> loginRetirement;
+    std::optional<HackerElite::LoginLoading> loginLoading;
     if (preview || previewFont || login || unicode) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set preview canvas");
@@ -135,6 +137,8 @@ int runApp(int argc, char *argv[]) {
                     login->assets->theme, login->locale, login->help->scene().referenceEnglish());
                 loginExit.emplace(*login->content, login->locale, login->controls->buttons, login->controls->messages);
                 loginActions.emplace(login->data, *login->content, login->locale, login->controls->buttons, login->controls->messages);
+                loginLoading.emplace(*login->content, login->locale, login->controls->buttons,
+                    login->controls->messages, login->onboarding ? &*login->onboarding : nullptr);
                 loginRoster.emplace(login->data, login->assets->fonts, *login->content, login->locale,
                     login->controls->buttons, login->controls->messages, *loginInput,
                     login->profiles ? login->profiles->list() : HackerElite::ProfileListing{}, login->help->scene().referenceEnglish());
@@ -247,8 +251,15 @@ int runApp(int argc, char *argv[]) {
                     std::fprintf(stderr, "Hacker Elite: Login navigation provider '%s' failed\n", error->provider.c_str());
                     navigationFailed = true;
                 }
-                if (auto request = loginActions->takeRequest())
-                    loginActions->reportUnavailable(*request, static_cast<std::uint32_t>(SDL_GetTicks()));
+                if (auto request = loginActions->takeRequest()) {
+                    const auto now = static_cast<std::uint32_t>(SDL_GetTicks());
+                    if (request->destination == HackerElite::LoginDestination::Load) loginLoading->load(request->username, now);
+                    else loginActions->reportUnavailable(*request, now);
+                }
+                if (loginLoading->takeError()) {
+                    std::fprintf(stderr, "Hacker Elite: Load feedback provider '%s' failed\n", loginLoading->provider().c_str());
+                    navigationFailed = true;
+                }
             }
             if (loginExit && loginExit->failed() && !exitErrorLogged) {
                 std::fprintf(stderr, "Hacker Elite: %s\n", loginExit->lastError().c_str());

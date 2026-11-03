@@ -133,3 +133,8 @@ docs/evidence/onboarding-reader.md records format/provenance and native limits.
 Standard streams and miniz replace ScummVM serialization, compression and save
 backend services; none of those backend implementations is copied. Synthetic
 fixtures are independently generated with Python struct/zlib.
+
+Selected load feedback and its catalogs are authored project content, informed
+by the source Profiles/MenuController boundary and reverified native Proceed/
+LoadGame control flow. provenance/login-loading.json records the mapping and
+explicitly deferred native loading screen, timer and world restoration.
