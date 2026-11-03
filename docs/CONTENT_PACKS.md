@@ -7,6 +7,8 @@ translation contributions. M4c2 adds typed formatted entries. M4d2 connects cata
 to the static login preview. M5a provides isolated bounded Lua contexts through
 a separate probe. M5b1 retains declared source; M5b2 resolves providers and
 activates typed instances. M5c2 runs base/custom help through the real window.
+M6 supplies shared input/animation and selected Exit/navigation requests;
+profile/retirement and destination work remains M7/M8.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -925,9 +927,9 @@ published in M5c1; the existing preview remains fully revealed.
 Base pack `0.2.0` registers `org.hackerelite.base:login.help` with exactly one
 public export, `start`: no arguments, nil result. The owned state schema is null.
 It declares `behaviors-v1` and `login-help-v1`, script API 1, Lua language 5.5.
-M5c2 introduced runtime tag `org.hackerelite.lua-5.5.1.v2`; the current Exit host
-surface uses v3 as described below. These additions change gameplay fingerprints
-while leaving Lua release/patch bytes unchanged.
+M5c2 introduced runtime tag `org.hackerelite.lua-5.5.1.v2`; Exit introduced v3 and
+the current navigation hosts use v4 as described below. These additions change
+gameplay fingerprints while leaving Lua release/patch bytes unchanged.
 
 `--login` creates one execution owner at screen setup through ContentSet. The
 base rule is:
@@ -963,7 +965,7 @@ stay frozen until a new selection. M9 still owns save compatibility.
 The installed original [example](../examples/packs/org.example.help/manifest.json)
 provides its own `custom.help` declaration, `help.body` catalogs in English/French
 and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
-base `0.3.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
+base `0.4.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
 C++ need not be rebuilt. Keep every declared file and provenance/license notice.
 ZIP/online packaging and mission mechanics remain later work.
 
@@ -1064,7 +1066,7 @@ No new text, behavior, Lua feature, runtime tag, pack version or persistent stat
 is introduced. The tooltip is transient UI state; initial help still uses the
 selected `login.help` instance. Future actions may request clearing through
 ButtonManager::requestTooltip; do not write its internal caption/cache directly.
-Action policy and its host API remain M6c2. [Evidence](evidence/tooltips.md) records
+M6c2 supplies action policy and its host API. [Evidence](evidence/tooltips.md) records
 source/native mappings and the deliberate Unicode/layout extensions.
 
 ## Implemented M6c2a Exit actions
@@ -1095,9 +1097,63 @@ This host addition advances `scriptRuntimeContract` to
 `org.hackerelite.lua-5.5.1.v3`. Lua release/numeric patches are unchanged. Base
 version/declarations/scripts/features and the tag change gameplay fingerprints;
 no saved schema is introduced. The help example and fixtures now depend exactly
-on base `0.3.0`. Existing `0.2.0` custom dependencies need an explicit update.
-Proceed/New User/Options/retirement remain later action/profile/onboarding work.
+on base `0.4.0`. Existing older exact dependencies need an explicit update.
+Navigation requests are described below; retirement remains M7.
 [Evidence](evidence/login-exit.md) records native mapping and validation limits.
+
+## Implemented M6c2b navigation requests
+
+Base `0.4.0` adds required `login-navigation-v1` and three null-schema behaviors:
+
+| Behavior ID in `org.hackerelite.base` | Export | Its request host |
+| --- | --- | --- |
+| `login.proceed` | `activate(name: string) -> nil` | `request_load(name: string) -> nil` |
+| `login.new-user` | `activate() -> nil` | `request_new_user() -> nil` |
+| `login.options` | `activate() -> nil` | `request_options() -> nil` |
+
+Each independently selected instance also receives `show_message(title_id,
+body_id) -> nil`, restricted to plain selected-provider/direct-dependency strings.
+Other actions' request functions and Code are absent. Proceed receives full
+validated UTF-8 Name, including empty names; a replacement can validate/change
+it. Request names reject invalid UTF-8/NUL and are never truncated. No credentials
+or profile lookup is implied by the request.
+
+Each call stages zero or one message/navigation effect. Explicit `return nil`
+publishes it; zero effects suppress the action. Failed calls discard staged work,
+disable only their own instance and show common action-error feedback without
+fallback. Cancellation shows no error. All selected modules initialize before
+bindings change; retained callbacks use weak owner state. Runtime contract is
+`org.hackerelite.lua-5.5.1.v4`; Lua release/patches and script API 1 are unchanged.
+Gameplay fingerprints change; no saved schema is introduced.
+
+For example, a compatible custom Proceed export can require a nonempty Name:
+
+```lua
+return { activate = function(name)
+  if name == "" then
+    host.show_message("org.example.login:name.title", "org.example.login:name.body")
+  else
+    host.request_load(name)
+  end
+  return nil
+end }
+```
+
+Declare the two plain catalog entries, the feature, dependency on base `0.4.0`
+and explicit replacement of `org.hackerelite.base:login.proceed`. Declare exactly
+`activate` with one string argument and nil result. Native default Proceed has
+no empty-name check; this example deliberately changes policy.
+
+Only Load carries an owned Name. New User's committed request clears the tooltip;
+onboarding flags/timers and enabled music await M8/M10. The latest committed
+navigation replaces one pending slot. Consumption after dispatch returns an
+owned value and clears that slot. Suppression, messages and errors do not erase
+an earlier accepted request. Until destinations migrate, the application consumes
+requests into authored `ui.action.unavailable.title` and per-destination bodies,
+leaving login usable. This temporary consumer must be replaced by real M7/M8
+work; Options remains an explicit unsupported destination. Automatic failure logs
+use provider identity because arbitrary script diagnostics can echo Name.
+[Evidence](evidence/login-navigation.md) records native/default/custom boundaries.
 
 ## Strings and translation packs
 

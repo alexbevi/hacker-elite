@@ -32,6 +32,7 @@ M6b1 adds committed Unicode field edits, focus and clipped field rendering.
 M6b2 adds composition marks/candidate anchors, Name blinking and localized rejection.
 M6c1 supplies shared hover tooltips with native caching and localized bar layout.
 M6c2a binds selected-provider Exit with staged effects and recoverable failure feedback.
+M6c2b adds selected navigation requests with explicit unavailable destinations.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -44,7 +45,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
-| M6 interactive login | In progress: controls, editing, tooltips and selected-provider Exit complete locally; other actions remain |
+| M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | Not started |
 | M8 onboarding | Not started |
 | M9 session, saves and boot | Not started |
@@ -1928,6 +1929,73 @@ toolchains remain unexecuted. Tests do not establish OS input injection, native
 interactive parity, gameplay save-before-exit or audio shutdown. Next: **M6c2b**,
 remaining selected-provider navigation/request contracts. Profile/retirement and
 onboarding policy stay in M7/M8.
+
+## M6c2b selected login navigation, 2026-11-03
+
+Proceed/Return, New User and Options now use independent selected Lua providers.
+Proceed owns full UTF-8 Name and never exposes Code. The default rules request
+their respective destinations without checking credentials or empty Name.
+Custom rules may suppress a request, change requested Name or show scoped catalog
+text. Invalid UTF-8/NUL requests fail rather than truncating names. Each call
+publishes at most one effect after a successful nil return; failed/cancelled
+calls discard staged work. New User clears the tooltip only on commit.
+
+LoginActions initializes all modules before publishing bindings. Weak callbacks
+preserve replacement owners. Runtime failure disables only that action and shows
+common catalog feedback; automatic logs contain provider identity because script
+diagnostics can echo Name. Pending requests own their data, replace one slot and
+are consumed after dispatch. The temporary destination consumer shows authored
+unavailable feedback and leaves login usable. It performs no profile I/O,
+first-time mutation, scheduling or music operation.
+
+Base `0.4.0` adds `login-navigation-v1`; runtime contract is v4. Lua release/numeric
+patches and script API 1 stay unchanged. Gameplay fingerprints change, with no
+saved schema. Existing examples/fixtures now pin base `0.4.0`; external exact
+older pins require an update. The pack guide records the exports, host scoping,
+result/staging contracts and a deliberately different custom Name rule.
+
+[Native evidence](docs/evidence/login-navigation.md) records reverified
+Create/Return/Proceed/NewGame/Options, binary identity and destination ordering.
+[Source review](docs/source-revisions/2026-11-03-login-navigation.json) compares
+four inputs with the original inventory. Later controller/session policies remain
+excluded. M6 is complete locally for input/animation/action requests; profile,
+retirement, actual destination flows and other-platform execution remain pending.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Full Dev CTest passed all 51 entries after the navigation/error contracts were
+  implemented. The focused navigation check covers owned Name, ignored Code,
+  request consumption/replacement, icon/label bindings, Return under a message
+  box, scoped custom text, suppression and custom Name policy. Failure cases
+  cover staged load/message rollback, bad result, missing feature, early/late
+  module errors, wrong host, invalid UTF-8/NUL, budgets, cancellation and stale
+  callbacks. A failed provider leaves other actions usable.
+- Installed under `/tmp/hacker élite M6c2b install` and ran outside the checkout.
+  Six Exit and three base/custom/pseudo help application cases passed on
+  Cocoa/Metal, along with shell/retail login/Exit lifecycle. Installed navigation
+  provenance and NOTICE matched their sources.
+- Release and ASan/UBSan each passed 18 affected pack/script/behavior, login/help/
+  Exit/navigation, control/message/tooltip and lifecycle entries. Shared presets
+  used populated, disconnected dependencies and
+  `uv run --no-project --with cmake==3.28.4`. Build logs had no compiler/linker
+  warnings. No dependency release or toolchain floor changed.
+- Review added queued SDL mouse/Return routing and checked missing-request
+  assertions. Final `login-actions-contract` rebuilds/reruns passed Dev, Release
+  and ASan/UBSan. The final contract also passed on Cocoa/Metal with installed
+  ICU/base data, presenting custom and English/pseudo unavailable feedback.
+  These test-only additions did not change application behavior.
+- Python lint passed for the new driver and version-only Exit driver; formatting
+  passed for all five touched Python files. The three older helpers retain their
+  existing unrelated lint findings. Source HEAD/status and all 149 captured
+  hashes remained unchanged. The native executable hash matched imported Ghidra
+  metadata. Documentation links, JSON, original inventory/architecture checksum
+  and staged diff/whitespace checks passed. No retail assets were added.
+
+Next: **M7a**, profile storage/roster contracts with disposable data. Options
+remains explicitly unsupported, as in the source controller. These checks do not
+establish OS input injection, gameplay/native interactive parity or other-platform
+execution. Remote CI, Linux, Windows, arm64 macOS and minimum toolchains remain
+unexecuted.
 
 ## Recording subsequent slices
 

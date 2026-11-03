@@ -81,7 +81,7 @@ add_library(hacker-elite-layout STATIC src/ui/text_paragraph.cpp src/ui/detail/f
 target_include_directories(hacker-elite-layout PUBLIC src)
 target_compile_definitions(hacker-elite-layout PRIVATE U_HIDE_DRAFT_API)
 target_link_libraries(hacker-elite-layout PRIVATE hacker-elite-fonts hacker-elite-i18n he-icu-common)
-add_library(hacker-elite-login STATIC src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
+add_library(hacker-elite-login STATIC src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/login_actions.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
 target_include_directories(hacker-elite-login PUBLIC src)
 target_link_libraries(hacker-elite-login PUBLIC hacker-elite-content hacker-elite-layout hacker-elite-ui)
 target_link_libraries(hacker-elite-login PRIVATE hacker-elite-content-runtime)
@@ -106,6 +106,9 @@ set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-e
     hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout hacker-elite-login hacker-elite-scripts hacker-elite-script-probe hacker-elite-pack-probe)
 list(APPEND project_targets hacker-elite-content-runtime)
 if(BUILD_TESTING)
+    add_executable(login-actions-contract tests/login_actions.cpp)
+    target_link_libraries(login-actions-contract PRIVATE hacker-elite-login)
+    list(APPEND project_targets login-actions-contract)
     add_executable(login-exit-contract tests/login_exit.cpp)
     target_link_libraries(login-exit-contract PRIVATE hacker-elite-login)
     list(APPEND project_targets login-exit-contract)
@@ -439,6 +442,9 @@ if(BUILD_TESTING)
     add_test(NAME login-help-window COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_help.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(login-help-window PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
+    add_test(NAME login-actions-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_actions.py"
+        "$<TARGET_FILE:login-actions-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(login-actions-contract PROPERTIES TIMEOUT 120 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME login-exit-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_exit.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
         --contract "$<TARGET_FILE:login-exit-contract>")

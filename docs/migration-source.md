@@ -138,6 +138,15 @@ App::Close and neighboring destination callbacks were checked in Ghidra. Only
 login Exit is adopted here; source save-aware controller behavior remains for
 session/desktop work. The base Lua rule is authored from that evidence.
 
+### M6c2b source check, 2026-11-03
+
+The source remains clean at the same revision. The
+[navigation record](source-revisions/2026-11-03-login-navigation.json) compares
+login, request and controller inputs with the initial inventory. Read-only native
+Create/Return/Proceed/NewGame/Options checks establish routing and destination
+ordering. Only selected request publication/consumption is adopted here. Profile,
+onboarding, options-screen and audio implementations remain later work.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

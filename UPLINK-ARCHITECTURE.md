@@ -1509,7 +1509,14 @@ Failed providers discard requests and leave login open with authored catalog
 feedback; the selected default rule is never invoked as a fallback.
 [Evidence](docs/evidence/login-exit.md) records native Create/ExitGameClick/Close,
 ownership, host/version contracts and the remaining action/profile dependencies.
-The following MainMenuRequest/controller description is the ScummVM reference.
+Standalone M6c2b adds selected `login.proceed`, `login.new-user` and `login.options`
+rules through [LoginActions](src/ui/login_actions.h). Proceed snapshots full UTF-8
+Name and ignores Code; Return shares its binding. New User clears the tooltip
+only after successful request publication. The owned request is consumed after
+dispatch; unavailable destinations show authored feedback without changing screens.
+[Navigation evidence](docs/evidence/login-navigation.md) records default/custom
+contracts and the remaining profile/onboarding/options work. The following
+MainMenuRequest/controller description is the ScummVM reference.
 
 LoginInterface holds a non-owning reference to its owning MainMenu. Each sidebar
 icon/label pair shares one callback, and Proceed/Return share the same retained

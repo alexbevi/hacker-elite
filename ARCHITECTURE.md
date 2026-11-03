@@ -988,7 +988,8 @@ completed live caption before close. Preview remains fully revealed. The origina
 English/French [example pack](examples/packs/org.example.help/manifest.json) installs
 separately and is explicitly enabled. [Evidence](docs/evidence/scripted-login-help.md)
 records host contracts, frame/clock checks and limitations. M5c3 below supplies
-message boxes; full controls/actions and save compatibility remain pending.
+message boxes; M6 below supplies controls/action requests. Save compatibility
+remains M9.
 
 ## M5c3 message-box mechanism
 
@@ -1144,7 +1145,25 @@ rule that keeps the window open gets ordinary window close after UI presentation
 The new host surface advances the runtime tag to `org.hackerelite.lua-5.5.1.v3`.
 Lua/numeric patches and script API version 1 are unchanged; gameplay fingerprints
 change. [Evidence](docs/evidence/login-exit.md) records staging, lifetime, version
-and validation contracts. Other actions, profiles and onboarding remain later work.
+and validation contracts. Navigation requests follow below; profiles and
+onboarding remain later work.
+
+## M6c2b navigation requests
+
+M6c2b adds [LoginActions](src/ui/login_actions.h), which owns separate selected
+Proceed/New User/Options VMs. Base `0.4.0` declares `login-navigation-v1` and
+runtime contract v4. Proceed receives an owned UTF-8 Name snapshot; Code is never
+exposed. Rules stage one destination request or scoped message, publish only on
+successful nil return and disable only the failed provider. All modules initialize
+before any callback binding changes. Weak callbacks preserve replacement owners.
+
+The application consumes the owned single pending slot after dispatch. Until
+destination migration, a catalog-owned unavailable box leaves login usable.
+New User clears the tooltip only on committed navigation. Profile I/O,
+onboarding flags/timers, Options and music remain later work. Automatic error logs
+contain provider identity, since script diagnostics can echo Name.
+[Navigation evidence](docs/evidence/login-navigation.md) records native ordering,
+the typed host contract and the temporary destination consumer.
 
 ## Owners and execution
 

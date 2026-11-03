@@ -223,11 +223,14 @@ scripted help/provider boundary; the static preview contains no help rule.
   Lua/string replacement. M6c2b then supplies the remaining navigation/request
   contracts; destination/profile/onboarding work remains in M7/M8. This split
   follows the recovered native dependencies rather than reporting unimplemented
-  destinations as successful actions. M6c1/M6c2a are complete locally; the remaining
-  action contracts are required before M6c/M6 can finish.
+  destinations as successful actions. M6c1/M6c2a/M6c2b are complete locally for
+  input and action-request contracts. Missing destinations report unavailable;
+  profile/retirement and onboarding acceptance remains M7/M8. Options import
+  remains outside the source's implemented destination scope.
 
-M6a/M6b/M6c1/M6c2a are complete locally. M6c2b and other platform execution remain pending;
-field editing and tooltips alone do not complete M6.
+M6 is complete locally for shared input, animation and selected action requests.
+Other platform execution and actual destination/profile/onboarding flows remain
+pending. M7 next supplies roster/storage and supported load/retirement consumers.
 
 ## Migration acceptance
 

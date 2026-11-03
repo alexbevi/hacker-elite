@@ -10,6 +10,7 @@
 #include "ui/text_renderer.h"
 #include "ui/login_input.h"
 #include "ui/login_exit.h"
+#include "ui/login_actions.h"
 #include "ui/tooltip.h"
 
 #include <SDL3/SDL.h>
@@ -107,6 +108,7 @@ int runApp(int argc, char *argv[]) {
     std::optional<HackerElite::LoginInput> loginInput;
     std::optional<HackerElite::TooltipView> tooltipView;
     std::optional<HackerElite::LoginExit> loginExit;
+    std::optional<HackerElite::LoginActions> loginActions;
     if (preview || previewFont || login || unicode) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set preview canvas");
@@ -127,6 +129,7 @@ int runApp(int argc, char *argv[]) {
                 loginInput.emplace(*window, *renderer, login->data, login->assets->fonts, login->controls->buttons, login->controls->messages, login->content->catalogs(),
                     login->assets->theme, login->locale, login->help->scene().referenceEnglish());
                 loginExit.emplace(*login->content, login->locale, login->controls->buttons, login->controls->messages);
+                loginActions.emplace(login->data, *login->content, login->locale, login->controls->buttons, login->controls->messages);
             } else loginPreview.emplace(*renderer, *login->assets, *login->scene);
         } else {
             textRenderer.emplace(*renderer, unicode->fonts);
@@ -136,6 +139,7 @@ int runApp(int argc, char *argv[]) {
     bool closeRequested = false;
     bool smokeExitSent = false;
     bool exitErrorLogged = false;
+    bool navigationFailed = false;
     bool running = true;
     while (running) {
         if (loginPreview) {
@@ -201,6 +205,14 @@ int runApp(int argc, char *argv[]) {
                     && event.window.windowID == SDL_GetWindowID(window.get())))
                 running = false;
             else if (loginInput) loginInput->event(event);
+            if (loginActions) {
+                if (auto error = loginActions->takeError()) {
+                    std::fprintf(stderr, "Hacker Elite: Login navigation provider '%s' failed\n", error->provider.c_str());
+                    navigationFailed = true;
+                }
+                if (auto request = loginActions->takeRequest())
+                    loginActions->reportUnavailable(*request, static_cast<std::uint32_t>(SDL_GetTicks()));
+            }
             if (loginExit && loginExit->failed() && !exitErrorLogged) {
                 std::fprintf(stderr, "Hacker Elite: %s\n", loginExit->lastError().c_str());
                 exitErrorLogged = true;
@@ -219,7 +231,7 @@ int runApp(int argc, char *argv[]) {
         }
     }
 
-    return smokeTest && loginExit && loginExit->failed() ? 1 : 0;
+    return smokeTest && (navigationFailed || (loginExit && loginExit->failed())) ? 1 : 0;
 }
 
 } // namespace

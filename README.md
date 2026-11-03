@@ -14,8 +14,9 @@ Live login also provides mouse hover/press feedback through shared controls and
 message boxes. Name/Code accept committed UTF-8 text, with hover/Tab focus,
 grapheme Backspace, masked Code/preedit, composition marks and a Name cursor.
 Rejected input shows catalog-owned feedback. Hover tooltips reveal along the
-bottom of the screen. Exit runs through its selected Lua provider. Other login
-actions and profiles remain later migration work. The migration starts from the
+bottom of the screen. Exit and navigation requests run through selected Lua
+providers. Profiles, retirement and destination screens remain later migration
+work. The migration starts from the
 ScummVM Uplink implementation, including its pending work. Original game data is
 not included.
 
@@ -84,6 +85,14 @@ Its [guide](examples/packs/org.example.exit/README.md) describes the scoped host
 contract. Run `ctest --preset dev -R '^login-exit-(contract|window)$'` for checks.
 Live smoke mode exercises Exit; if a custom rule keeps the app open, it waits for
 message presentation and closes through the ordinary window-close path.
+
+Proceed, New User and Options now issue selected-provider navigation requests.
+Proceed and Return snapshot Name, without passing Code. Their destinations are
+still pending; the application shows explicit unavailable feedback and keeps
+login open. Custom rules can suppress a request, change the requested Name or
+show their own scoped catalog message. See the
+[pack contract](docs/CONTENT_PACKS.md#implemented-m6c2b-navigation-requests).
+Run `ctest --preset dev -R '^login-actions-contract$'` for focused checks.
 
 ## Build requirements
 
@@ -168,8 +177,8 @@ Python environment, select a persistent test interpreter with
 
 Without live login, `--smoke-test` creates the window and renderer, presents a
 frame, then queues a window-close request through the normal event loop. CTest
-runs this mode with SDL's dummy video/software renderer and a ten-second timeout. This checks
-startup, event handling and teardown without needing a display server or assets.
+runs this mode with SDL's dummy video/software renderer and a ten-second timeout.
+This checks startup, event handling and teardown without needing a display server or assets.
 It does not establish native visual or game behavior parity.
 
 Run the installed executable from a directory outside the checkout to check its
@@ -744,8 +753,8 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.3.0` includes scripted Exit,
-initial help, 23 English login/dialog messages checked against the Linux native
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.4.0` includes scripted
+navigation requests, Exit, initial help, 23 English login/dialog messages checked against the Linux native
 executable and three
 authorization labels transcribed from retail art. An authored `en-xa` catalog
 checks expansion through the static login preview.
@@ -892,7 +901,9 @@ out/dev/hacker-elite.app/Contents/MacOS/hacker-elite --login windows-linux /path
 Use `out/dev/bin/hacker-elite` on Linux or the `.exe` under `out/windows/bin` on
 Windows. Dataset variant `macos` selects the macOS archive layout independently
 of the host OS. The base Lua rule reveals the recovered English help at its native
-pace. Other controls/actions remain for later login slices.
+pace. Live login also supports shared controls, editing, tooltips and selected
+Exit/navigation requests. Profiles, retirement and destination screens remain
+later migration work.
 
 Append `--pack out/dev/share/hacker-elite/examples/packs/org.example.help` for the
 installed original example. It replaces the rule, text and pace through the same

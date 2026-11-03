@@ -1,7 +1,7 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.3.0` includes recovered help/Exit Lua providers
-and login/dialog catalogs. Defaults and custom packs use the same
+`org.hackerelite.base` version `0.4.0` includes recovered help/Exit/navigation
+Lua providers and login/dialog catalogs. Defaults and custom packs use the same
 provider, scoped catalog and host APIs. `scripts/login_help.lua` owns the help
 string ID and 50-ms pace; C++ owns validation, Unicode reveal and rendering.
 `provenance/login-help.json` records the native mapping. Message rendering stays
@@ -11,9 +11,16 @@ in C++; other login actions remain later migration slices.
 It uses `login-exit-v1` and stages `request_close` until a successful return.
 [Exit provenance](provenance/login-exit.json) records the native callback and
 shutdown boundary. Custom providers can suppress close or show their own catalog
-message, using the same public host API. Runtime contract v3 marks this addition.
+message, using the same public host API. M6c2a introduced runtime contract v3.
 Authored `ui.action.failed.title`/`.body` report runtime action failures without
 embedding technical diagnostics or entered values.
+
+The three navigation scripts request loading Name, New User or Options through
+`login-navigation-v1`. Runtime contract v4 marks these scoped hosts. Code is not
+exposed. [Navigation provenance](provenance/login-navigation.json) records the
+native callbacks; destination work remains pending, with authored unavailable
+feedback until real consumers migrate. No profile, timer or first-time state is
+fabricated by these requests.
 
 The English catalog has 23 messages recovered from the Linux retail login,
 retirement dialogs and shared message-box responses. Those also appear in the

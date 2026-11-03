@@ -1,0 +1,24 @@
+{
+  "feature": "login-navigation-v1",
+  "base_version": "0.4.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v4",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "registration": "LoginInterface::Create 0x080eb6f0",
+    "return": "LoginInterface::ReturnKeyPressed 0x080eb0a0",
+    "proceed": "LoginInterface::ProceedClick 0x080eaf30",
+    "new_user": "LoginInterface::NewGameClick 0x080ec110",
+    "options": "LoginInterface::OptionsClick 0x080eaf00"
+  },
+  "behaviors": {
+    "login.proceed": "scripts/login_proceed.lua",
+    "login.new-user": "scripts/login_new_user.lua",
+    "login.options": "scripts/login_options.lua"
+  },
+  "adaptation": "Authored Lua destination requests; C++ owns Name snapshots, validated effects and event-loop consumption. Full UTF-8 Name replaces the native 255-byte assertion. No Code is exposed.",
+  "temporary_feedback": "Authored ui.action.unavailable.title and per-destination .body entries. Not native wording.",
+  "limits": "Profile/retirement, onboarding state/timers, Options screen and music remain later work. No saved schema.",
+  "source_revision": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "verified_date": "2026-11-03"
+}

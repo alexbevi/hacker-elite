@@ -157,6 +157,26 @@
       "format": "plain",
       "text": "⟦Chééck théé cóóntéént páácks áánd rééstáárt théé gááméé.⟧",
       "context": "Authored standalone action failure feedback. No script diagnostic or entered value is interpolated."
+    },
+    "ui.action.unavailable.title": {
+      "format": "plain",
+      "text": "⟦Unavailable⟧",
+      "context": "Authored temporary destination feedback; not native Uplink wording. No entered value is interpolated."
+    },
+    "ui.action.load-unavailable.body": {
+      "format": "plain",
+      "text": "⟦Loading profiles is not implemented yet.⟧",
+      "context": "Authored temporary destination feedback; not native Uplink wording. No entered value is interpolated."
+    },
+    "ui.action.new-user-unavailable.body": {
+      "format": "plain",
+      "text": "⟦New User onboarding is not implemented yet.⟧",
+      "context": "Authored temporary destination feedback; not native Uplink wording. No entered value is interpolated."
+    },
+    "ui.action.options-unavailable.body": {
+      "format": "plain",
+      "text": "⟦Options are not implemented yet.⟧",
+      "context": "Authored temporary destination feedback; not native Uplink wording. No entered value is interpolated."
     }
   }
 }
