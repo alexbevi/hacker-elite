@@ -1245,6 +1245,24 @@ CUSTOM Code and 30-ms pace. There is no ZIP/network distribution, persistent
 example state or mission API yet. [Evidence](evidence/login-roster.md) maps the
 recovered policy and default/custom checks. Retirement and loading remain M7b/M7c.
 
+## Implemented M7b1 retirement storage boundary
+
+ProfileRetirement supplies checked opaque bundle copies/removals in explicit
+existing directories. Fixed file roles, session preservation, alias/type/name
+validation and verified-copy deletion gates belong to C++ storage integrity.
+Packs will not receive filesystem paths, arbitrary I/O or a way to skip those
+gates. Optional companion failure does not gate the required profile, following
+native storage behavior; existing session slots are a ScummVM-derived extension.
+
+M7b2 still owns selected base/custom retirement policy: fresh membership, prompt/
+rejection selection through existing qualified catalog IDs, Yes/current-Name
+reread, attempt and unconditional post-attempt refresh. This storage dependency
+creates no Lua context, binding, behavior, host feature, string, pack/runtime
+version or saved schema. Retire remains unbound in the app until that flow lands.
+The [evidence](evidence/profile-retirement.md) records the boundary, partial-file
+failure outcomes and quiescent-storage requirement. No codec or save import is
+implied by preserving raw bytes.
+
 ## Strings and translation packs
 
 Scripts use qualified string IDs and typed named arguments. Catalogs belong to

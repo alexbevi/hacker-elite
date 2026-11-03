@@ -175,6 +175,16 @@ reverified in Ghidra. Standalone code reuses existing input/text mechanisms;
 default selection policy is authored in base Lua from that evidence. Profile
 codecs, retirement and ScummVM's target namespace remain excluded.
 
+### M7b1 source check, 2026-11-03
+
+The source remains clean at the same revision. The
+[retirement record](source-revisions/2026-11-03-profile-retirement.json) compares
+Profiles/login and storage tests with the original inventory. Native confirmation,
+live-Name reread, optional/required copy and deletion gates were reverified in
+Ghidra. Standalone storage retains the source's session-copy protection but uses
+standard filesystem/stream services. No codec, save-manager namespace or UI rule
+is imported; selected confirmation/refresh remains M7b2.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

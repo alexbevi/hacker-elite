@@ -36,6 +36,7 @@ M6c2b adds selected navigation requests with explicit unavailable destinations.
 M7a1 adds read-only native profile discovery and an installed filename probe.
 M7a2a supplies guarded Name/Code caption animation.
 M7a2b binds ordered roster rows and selected Lua fields/messages to explicit profiles.
+M7b1 adds checked retirement storage before selected confirmation/UI binding.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -49,7 +50,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
-| M7 roster and profiles | In progress: discovery, roster/selection and field-caption mechanism complete locally; retirement and load remain |
+| M7 roster and profiles | In progress: discovery, roster/selection and retirement storage complete locally; retirement UI and load remain |
 | M8 onboarding | Not started |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
@@ -2191,6 +2192,68 @@ retirement, native interactive parity, OS input injection, arbitrary legacy
 encodings or complete font/language coverage. Linux, Windows, arm64 macOS, remote
 CI and minimum-toolchain execution remain unverified; 56 entries are configured
 in CI. No retail assets or personal profiles were added or changed.
+
+## M7b1 checked retirement storage, 2026-11-03
+
+ProfileRetirement owns explicit absolute active/retired directory selections and
+copies opaque bytes before removal. Existing session slots copy first; optional
+companion copy precedes required profile copy. Only required-copy success permits
+companion/profile removal, and profile removal gates session cleanup. Structured
+stage/error results contain no entered names. Existing retired files overwrite;
+required-copy failure preserves active bytes. Partial destinations/earlier copies
+can remain, with no multi-file rollback or crash-durability guarantee.
+
+Names/roots/aliases validate before writes. Per-file copy/removal refuses
+nonregular entries; multiply-linked destinations cannot overwrite external data.
+Portable name restrictions are explicit and stricter than discovery. Source
+opens precede destination truncation; size, read/write and close results are
+checked through bounded standard streams. Both directories must already exist;
+nested retired directories work. No HOME, assets, codec or save-backend dependency
+is added. Storage must be quiescent during the synchronous operation.
+
+[Evidence](docs/evidence/profile-retirement.md) records current Ghidra identity
+and RetireAgentClick/RetireAgentMsgboxClick/RetireGame/CopyFilePlain/RemoveFile
+anchors. The native companion/profile sequence is distinguished from ScummVM's
+session-slot protection and standalone checked-I/O/identity guards. The
+[source record](docs/source-revisions/2026-11-03-profile-retirement.json) reviews
+Profiles/login and storage tests. Doctor retains the known basename/path mismatch;
+exact-path MCP queries verified the correct analyzed program without mutation.
+
+PLAN splits M7b1 storage from M7b2 selected Lua confirmation/response and roster
+refresh. Fixed bundle/deletion gates belong to C++ integrity; prompt membership,
+text and when to attempt/refresh remain selected policy. No active Retire callback,
+Lua surface, catalog, pack/runtime version, dependency, toolchain or saved schema
+changes. M7b remains incomplete until its UI/default/custom acceptance passes.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Built Dev/Release/ASan with `cmake --build --preset PRESET --parallel 2` through
+  pinned CMake/uv. Each passed seven entries selected by
+  `ctest --preset PRESET -R 'profile-retirement-contract|profile-directory|window-lifecycle|login-roster|field-captions-contract'`.
+  Final build logs had no compiler/linker warnings. The unrelated full suite was
+  not repeated; CI now configures 57 entries, with remote jobs not executed.
+- The new contract driver passed all 19 real-file cases without skips locally,
+  including multi-buffer/compression-like bytes, overwrite truncation, empty
+  files, Unicode paths, optional/required/session failures, no creation, same-root
+  and cross-role hardlinks, unrelated hardlink targets, symlinks and invalid names.
+  POSIX permission/write-limit cases verified unreadable sources, deletion denial
+  and buffered/bulk write failure without active-data loss. Platform/privilege
+  skips are explicit in the driver. These checks do not force an independent
+  close-only error or post-profile session-unlink failure.
+- The Dev contract also passed from `/tmp` outside the checkout. Installed under
+  `/tmp/hacker élite M7b1 install`; native Cocoa/Metal asset-free shell and
+  retail-resource login/Exit lifecycles passed there. Installed NOTICE copies
+  matched. These app checks are regressions; retirement is not yet bound there.
+- Source HEAD/status and 149 captured hashes remained unchanged. The retail
+  executable hash matched Ghidra metadata. All 783 documentation targets, original
+  inventory/architecture checksum, staged JSON, new-driver Ruff/format and
+  complete staged-diff/whitespace checks passed.
+
+Next: **M7b2**, selected retirement confirmation/response, current-Name reread,
+disposable storage binding and roster refresh with existing qualified catalogs.
+Profile decoding/loading, interactive native parity, concurrent writers and crash
+recovery remain unverified. Linux, Windows, arm64 macOS, remote CI and minimum
+compiler execution were not tested. No personal profiles or retail data changed.
 
 ## Recording subsequent slices
 

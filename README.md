@@ -311,6 +311,13 @@ Use the platform's application path outside macOS; the contract executable has
 an `.exe` suffix on Windows. [Roster evidence](docs/evidence/login-roster.md)
 records native/default/custom behavior, ownership, input and validation limits.
 
+Retirement storage is available as a checked internal service; the application's
+confirmation/action flow remains the next slice. Run
+`ctest --preset dev -R '^profile-retirement-contract$'` for opaque copying,
+required-copy failure, aliases and disposable permission/write-failure checks.
+The [storage evidence](docs/evidence/profile-retirement.md) describes native
+ordering and partial-file limits. There is no mutating profile-probe option.
+
 ## Probe decoded images
 
 Add `--image` before either probe form to report width, height, RGBA byte count

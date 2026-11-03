@@ -61,7 +61,7 @@ target_link_libraries(hacker-elite-ui PUBLIC hacker-elite-resources hacker-elite
 target_link_libraries(hacker-elite-ui PRIVATE hacker-elite-i18n hacker-elite-layout)
 add_executable(hacker-elite-probe tools/asset_probe.cpp)
 target_link_libraries(hacker-elite-probe PRIVATE hacker-elite-resources miniz)
-add_library(hacker-elite-profiles STATIC src/profiles/profile_directory.cpp)
+add_library(hacker-elite-profiles STATIC src/profiles/profile_directory.cpp src/profiles/profile_retirement.cpp)
 target_include_directories(hacker-elite-profiles PUBLIC src)
 add_executable(hacker-elite-profile-probe tools/profile_probe.cpp)
 target_link_libraries(hacker-elite-profile-probe PRIVATE hacker-elite-profiles nlohmann_json::nlohmann_json)
@@ -111,6 +111,9 @@ set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-e
 list(APPEND project_targets hacker-elite-content-runtime)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe)
 if(BUILD_TESTING)
+    add_executable(profile-retirement-contract tests/profile_retirement.cpp)
+    target_link_libraries(profile-retirement-contract PRIVATE hacker-elite-profiles nlohmann_json::nlohmann_json)
+    list(APPEND project_targets profile-retirement-contract)
     add_executable(login-roster-contract tests/login_roster.cpp)
     target_link_libraries(login-roster-contract PRIVATE hacker-elite-login)
     list(APPEND project_targets login-roster-contract)
@@ -317,6 +320,9 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME profile-retirement-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/profile_retirement.py"
+        "$<TARGET_FILE:profile-retirement-contract>")
+    set_tests_properties(profile-retirement-contract PROPERTIES TIMEOUT 60)
     add_test(NAME profile-directory-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/profile_directory.py"
         "$<TARGET_FILE:hacker-elite-profile-probe>" --contract "$<TARGET_FILE:profile-directory-contract>")
     add_test(NAME profile-directory-probe COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/profile_directory.py"

@@ -1250,6 +1250,36 @@ VM state. No save schema, loading or retirement is added. The
 privacy and check limits; [pack documentation](docs/CONTENT_PACKS.md#implemented-m7a2b-roster-selection)
 defines the extension contract.
 
+## M7b1 checked retirement storage
+
+[ProfileRetirement](src/profiles/profile_retirement.h) owns absolute active/retired
+directory selections. Each attempt resolves existing directory identities and
+validates flat names and file aliases before writing. It creates no directory,
+infers no HOME/retail path and keeps profile bytes opaque. Discovery remains
+read-only and independent. Nested retired directories are allowed.
+
+The fixed storage bundle preserves existing session slots before optional `.tmp`
+and required `.usr` copies. Checked source reads, writes and close precede active
+deletion. Profile removal gates session removal. Stage/error results contain no
+entered text; optional companion errors do not decide success. Multi-file failure
+can leave retired copies/partial destinations and active orphans; there is no
+rollback or crash-durability claim. The standard streams use bounded memory and
+native Windows paths without adding a dependency or codec.
+
+Portable write names reject control/separator/reserved-device forms. File entries
+must be regular; aliases to active files and multiply-linked destinations reject.
+These safeguards require quiescent storage and do not protect against concurrent
+path replacement. They are stricter than native unsafe copying and read-only
+discovery, with explicit failure instead of filename conversion.
+
+Bundle layout and verified-copy deletion gates are C++ state integrity. M7b2 will
+bind a selected Lua behavior for prompt membership, messages, response/current-Name
+reread and refresh; it cannot bypass those gates or receive filesystem paths.
+No application Retire callback, Lua surface, pack/runtime version, string, saved
+schema or toolchain change is introduced here. The
+[evidence](docs/evidence/profile-retirement.md) separates native ordering,
+ScummVM session protection, standalone validation and real-file checks.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

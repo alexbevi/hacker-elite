@@ -115,3 +115,9 @@ native contract and the ScummVM login/text-button source at that revision.
 docs/evidence/login-roster.md and the installed provenance/login-roster.json
 record the source comparison, native anchors and authored Lua/UI adaptations.
 The roster example and scan/text error messages are original project content.
+
+Checked retirement storage reimplements the native copy/removal contract and
+the source Profiles session-preservation checks using standard filesystem/streams.
+docs/evidence/profile-retirement.md records the independent native queries,
+source comparison and standalone identity/error handling. No profile codec or
+ScummVM save-backend implementation is copied.

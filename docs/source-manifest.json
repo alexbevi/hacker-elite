@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "3dfbd9369805b2d5c114b6f039998de090d6bf5f5f4d028e2a8af8fc53ff15f8",
+    "sha256": "09abf96252ca345016bbb5773869397c490044daa3b790f002c63f1c578ff1bd",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -835,7 +835,8 @@
       "Added standalone M6c2b selected navigation, owned Name snapshots and explicit unavailable destinations",
       "Added standalone M7a1 read-only profile directory, native filename matching and legacy-byte probe boundary",
       "Added standalone M7a2a owned field-caption animation, live edit/Proceed prefixes and cancellation boundary",
-      "Added standalone M7a2b ordered roster, selected Lua fields/messages and explicit read-only profile directory"
+      "Added standalone M7a2b ordered roster, selected Lua fields/messages and explicit read-only profile directory",
+      "Added standalone M7b1 checked opaque retirement storage with native copy/removal gates and source-derived session protection"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

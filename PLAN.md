@@ -253,12 +253,17 @@ pending. M7 next supplies roster/storage and supported load/retirement consumers
 - **M7b: retirement.** Recover confirmation/current-Name reread and raw-copy/remove
   ordering. Use disposable storage, validate file identities and test failures;
   preserve opaque original bytes and explicit default/custom policy dispatch.
+  M7b1 supplies checked storage first: explicit active/retired directories,
+  required-copy deletion gates and source-derived session-slot protection.
+  M7b2 then binds selected Lua confirmation/response and roster refresh, with
+  existing catalogs. This split keeps file integrity independent of UI policy.
 - **M7c: supported load/errors.** Validate supported profile records into owned
   state and report unsupported/corrupt data without rewriting it. Preserve Code
   independence and connect restoration to the M8/M9 destination dependencies.
 
 M7 remains in progress. Discovery and roster interaction do not establish a
-valid save, retirement or successful restoration. M7b is next.
+valid save, retirement or successful restoration. M7b1 is complete locally;
+M7b2 is next before retirement acceptance.
 
 ## Migration acceptance
 

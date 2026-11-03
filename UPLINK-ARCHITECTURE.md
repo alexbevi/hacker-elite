@@ -1186,6 +1186,16 @@ logical-canvas input, scoped effects and failure checks. Retirement and loading
 remain later M7 work. The following SaveFileManager/target namespace description
 remains the ScummVM reference.
 
+Standalone M7b1 separately supplies
+[ProfileRetirement](src/profiles/profile_retirement.h): checked opaque bundle
+copies/removals in explicit existing directories, with file-identity validation
+and source-derived session protection. It retains native optional `.tmp`/required
+`.usr` order with checked I/O before deletion. No confirmation or Retire callback
+is bound yet; selected policy/refresh remains M7b2.
+[Evidence](docs/evidence/profile-retirement.md) records current native anchors,
+standalone validation and non-atomic failure limits. The Profiles description
+below continues to refer to ScummVM.
+
 Profiles adapts native App::ListExistingGames to ScummVM's save-file namespace.
 It borrows Common::SaveFileManager from Engine. Listing uses filenames without
 opening or validating profile contents; retirement copies their raw bytes.

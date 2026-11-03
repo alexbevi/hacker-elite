@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-03",
+  "scope": "M7b1 checked opaque retirement storage; selected UI policy remains M7b2",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/profiles.cpp",
+      "baseline_sha256": "f7ef0f20dcc1b48bc491d11c4558ba443a2a8c35be5d2750280652430dde52bc",
+      "inspected_sha256": "f7ef0f20dcc1b48bc491d11c4558ba443a2a8c35be5d2750280652430dde52bc",
+      "review": "Reviewed opaque source-before-destination copies, optional companion, session-slot protection and removal gates. Reimplemented storage through standard filesystem/streams; no codecs or SaveFileManager imported."
+    },
+    {
+      "path": "engines/uplink/profiles.h",
+      "baseline_sha256": "1b3733a3cc94d07b8053c17f9ae813843a900f274050767502b73f7440e15735",
+      "inspected_sha256": "1b3733a3cc94d07b8053c17f9ae813843a900f274050767502b73f7440e15735",
+      "review": "Reviewed profile/storage ownership boundaries. Standalone retirement owns only explicit directory selections and returns operation-stage error codes."
+    },
+    {
+      "path": "engines/uplink/interfaces/login.cpp",
+      "baseline_sha256": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
+      "inspected_sha256": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
+      "review": "Reviewed prompt membership, Yes live-Name reread, close-before-operation and unconditional post-attempt refresh. UI/policy binding remains M7b2."
+    },
+    {
+      "path": "test/engines/uplink/profiles.h",
+      "baseline_sha256": "ea02859c7b9d0566cd7c463b300cf40bab1110e167d0db3cafa6f7af428621d0",
+      "inspected_sha256": "ea02859c7b9d0566cd7c463b300cf40bab1110e167d0db3cafa6f7af428621d0",
+      "review": "Reviewed byte preservation, optional/required failure gates and removal outcomes. Standalone tests use real disposable files rather than ScummVM fixtures."
+    }
+  ]
+}
