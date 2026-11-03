@@ -187,6 +187,16 @@
       "format": "plain",
       "text": "⟦Check the profile directory and font settings.⟧",
       "context": "Authored standalone roster feedback; no filename, name or technical diagnostic is interpolated."
+    },
+    "ui.retirement.unavailable.title": {
+      "format": "plain",
+      "text": "⟦Retirement unavailable⟧",
+      "context": "Authored standalone feedback for unconfigured retirement storage. No entered value is interpolated."
+    },
+    "ui.retirement.unavailable.body": {
+      "format": "plain",
+      "text": "⟦Choose active and retired profile directories before retiring an agent.⟧",
+      "context": "Authored standalone feedback for unconfigured retirement storage. No entered value is interpolated."
     }
   }
 }

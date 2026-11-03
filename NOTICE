@@ -121,3 +121,8 @@ the source Profiles session-preservation checks using standard filesystem/stream
 docs/evidence/profile-retirement.md records the independent native queries,
 source comparison and standalone identity/error handling. No profile codec or
 ScummVM save-backend implementation is copied.
+
+Selected retirement policy is authored in base Lua from the reverified native
+login/dialog contract; provenance/login-retirement.json records that mapping.
+The retirement dry-run example and missing-configuration messages are original
+project content. Scoped formatting and checked storage remain engine mechanisms.

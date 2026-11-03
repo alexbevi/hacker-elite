@@ -16,8 +16,9 @@ grapheme Backspace, masked Code/preedit, composition marks and a Name cursor.
 Rejected input shows catalog-owned feedback. Hover tooltips reveal along the
 bottom of the screen. Exit and navigation requests run through selected Lua
 providers. An explicit profile directory supplies ordered roster rows; their
-selected Lua rule animates Name/Code or shows custom text. Retirement and
-destination screens remain later migration work. The migration starts from the
+selected Lua rule animates Name/Code or shows custom text. Retire uses selected
+Lua confirmation and explicitly configured storage. Loading and destination
+screens remain later migration work. The migration starts from the
 ScummVM Uplink implementation, including its pending work. Original game data is
 not included.
 
@@ -311,12 +312,25 @@ Use the platform's application path outside macOS; the contract executable has
 an `.exe` suffix on Windows. [Roster evidence](docs/evidence/login-roster.md)
 records native/default/custom behavior, ownership, input and validation limits.
 
-Retirement storage is available as a checked internal service; the application's
-confirmation/action flow remains the next slice. Run
-`ctest --preset dev -R '^profile-retirement-contract$'` for opaque copying,
-required-copy failure, aliases and disposable permission/write-failure checks.
-The [storage evidence](docs/evidence/profile-retirement.md) describes native
-ordering and partial-file limits. There is no mutating profile-probe option.
+To enable default retirement, also append
+`--retired-profiles /path/to/disposable/retired-profiles`. Both directories must
+already exist; neither is inferred or created. Retire checks the current Name
+against a fresh listing. No/title dismiss; Yes closes the box, rereads Name,
+attempts retirement and refreshes rows even on failure. Keyboard editing and
+caption animation continue under confirmation. Code is not used.
+
+The checked service copies opaque bytes and existing session slots before
+deleting the profile. Retirement is not a multi-file transaction; see the
+[storage limits](docs/evidence/profile-retirement.md). Smoke never clicks Retire
+or Yes, even with both directories selected. The profile probe stays read-only.
+To try an action that preserves files, append
+`--pack out/dev/share/hacker-elite/examples/packs/org.example.retirement`.
+Its [English/French guide](examples/packs/org.example.retirement/README.md)
+describes the dry run and scoped API.
+
+Run `ctest --preset dev -R 'profile-retirement-contract|login-retirement'` for
+storage and selected UI checks. [Flow evidence](docs/evidence/login-retirement.md)
+records native/default/custom behavior, ownership, formatting and validation limits.
 
 ## Probe decoded images
 
@@ -823,8 +837,9 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.5.0` includes scripted
-roster selection, navigation requests, Exit, initial help, 23 English login/dialog
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.6.0` includes scripted
+retirement, roster selection, navigation requests, Exit, initial help,
+23 English login/dialog
 messages checked against the Linux native executable and three authorization
 labels transcribed from retail art. An authored `en-xa` catalog
 checks expansion through the static login preview.

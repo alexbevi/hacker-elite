@@ -966,7 +966,7 @@ stay frozen until a new selection. M9 still owns save compatibility.
 The installed original [example](../examples/packs/org.example.help/manifest.json)
 provides its own `custom.help` declaration, `help.body` catalogs in English/French
 and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
-base `0.5.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
+base `0.6.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
 C++ need not be rebuilt. Keep every declared file and provenance/license notice.
 ZIP/online packaging and mission mechanics remain later work.
 
@@ -1098,7 +1098,7 @@ This host addition advances `scriptRuntimeContract` to
 `org.hackerelite.lua-5.5.1.v3`. Lua release/numeric patches are unchanged. Base
 version/declarations/scripts/features and the tag change gameplay fingerprints;
 no saved schema is introduced. The help example and fixtures now depend exactly
-on base `0.5.0`. Existing older exact dependencies need an explicit update.
+on base `0.6.0`. Existing older exact dependencies need an explicit update.
 Navigation requests are described below; retirement remains M7.
 [Evidence](evidence/login-exit.md) records native mapping and validation limits.
 
@@ -1141,7 +1141,7 @@ return { activate = function(name)
 end }
 ```
 
-Declare the two plain catalog entries, the feature, dependency on base `0.5.0`
+Declare the two plain catalog entries, the feature, dependency on base `0.6.0`
 and explicit replacement of `org.hackerelite.base:login.proceed`. Declare exactly
 `activate` with one string argument and nil result. Native default Proceed has
 no empty-name check; this example deliberately changes policy.
@@ -1196,9 +1196,9 @@ Base `0.5.0` adds `org.hackerelite.base:login.select-agent`. Providers require
 remain identity metadata, with no persistence transport yet. A replacement declares its
 own behavior and maps this qualified base ID through `replacements`, as in the
 [English/French example](../examples/packs/org.example.roster/README.md). Current
-examples depend exactly on base `0.5.0`; update older exact dependencies explicitly.
-The runtime tag is now `org.hackerelite.lua-5.5.1.v5`, with unchanged Lua/numeric
-patches and script API. New features, declarations/scripts and runtime tag affect
+examples depend exactly on base `0.6.0`; update older exact dependencies explicitly.
+M7a2b introduced runtime tag v5; M7b2 below advances it to v6, with unchanged
+Lua/numeric patches and script API. New features, declarations/scripts and runtime tag affect
 gameplay fingerprints; catalogs alone remain outside them.
 
 One game-owned VM is activated before row binding, including an empty roster.
@@ -1254,14 +1254,74 @@ Packs will not receive filesystem paths, arbitrary I/O or a way to skip those
 gates. Optional companion failure does not gate the required profile, following
 native storage behavior; existing session slots are a ScummVM-derived extension.
 
-M7b2 still owns selected base/custom retirement policy: fresh membership, prompt/
+M7b2 below supplies selected base/custom retirement policy: fresh membership, prompt/
 rejection selection through existing qualified catalog IDs, Yes/current-Name
 reread, attempt and unconditional post-attempt refresh. This storage dependency
 creates no Lua context, binding, behavior, host feature, string, pack/runtime
-version or saved schema. Retire remains unbound in the app until that flow lands.
+version or saved schema by itself. M7b2 binds Retire in the application.
 The [evidence](evidence/profile-retirement.md) records the boundary, partial-file
 failure outcomes and quiescent-storage requirement. No codec or save import is
 implied by preserving raw bytes.
+
+## Implemented M7b2 selected retirement
+
+Base `0.6.0` adds `org.hackerelite.base:login.retire-agent`. Providers require
+`catalogs-v1`, `behaviors-v1`, `login-retirement-v1`, script API 1/Lua 5.5 and
+exactly `activate(name: string) -> nil` and `confirm(name: string) -> nil`.
+Formatted catalogs additionally require `messageformat-v1`. Base state schema
+is null; persistence remains M9. Runtime contract is now
+`org.hackerelite.lua-5.5.1.v6`; Lua/numeric patches and API 1 are unchanged.
+Current examples pin base `0.6.0`; update older exact dependencies explicitly.
+
+Default Lua chooses a nonempty Name prefix within 255 bytes, checks fresh exact
+membership and requests native confirmation/rejection IDs. Unicode prefixes stay
+at whole graphemes; ASCII matches native byte behavior. Yes closes the box before
+calling `confirm` with full current Name. Default confirm skips empty Name;
+otherwise it requests retirement then refresh even when storage fails. No/title
+dismiss without invoking confirm. Fields, focus and accepted animation survive.
+Code and filesystem paths are never passed to Lua.
+
+| Host operation | Result and contract |
+| --- | --- |
+| `prefix(text: string, bytes: integer)` | String; largest whole-grapheme prefix within a nonnegative byte budget. |
+| `agent_exists(name: string)` | Boolean; fresh exact discovery comparison; scan errors fail explicitly. |
+| `retirement_available()` | Boolean; explicit directory/storage services are configured, without proving filesystem health. |
+| `show_message(title_id: string, body_id: string)` | Nil; stage a plain Close box. |
+| `show_prompt(title_id: string, body_id: string, agent: string)` | Nil; plain title and formatted Close body with named string argument `agent`. |
+| `show_confirmation(title_id: string, body_id: string, agent: string)` | Nil; same formatting with Yes/No; Yes reaches the selected confirm export. |
+| `retire_agent(name: string)` | Nil; stage one M7b1 checked bundle operation in selected directories. |
+| `refresh_roster()` | Nil; stage one fresh snapshot, after retirement if paired. |
+
+All hosts require an exported invocation; module-time use rejects. Each call
+returns one explicit nil and stages either one dialog or a retirement/refresh
+sequence. Zero effects suppress; one retirement, one refresh, or retirement then
+refresh are valid. Duplicate, reversed or mixed requests reject. Effects publish
+after successful return/cancellation checks. Script/type/scope/budget errors
+discard staged work, disable the context and show common action-error feedback
+without fallback. Committed synchronous storage is not rolled back or interrupted.
+
+IDs must belong to the provider or a direct dependency. ContentSet::format shares
+plain lookup's scope and existing ICU signature/type checks. Names remain literal
+argument data. Existing `login.retire.title`, `.confirm` and `.impossible` own native
+text. Authored `ui.retirement.unavailable.title`/`.body` cover missing selections;
+supplied but unusable directories fail on the storage operation. Storage failures
+produce stage/code results without an extra dialog or VM failure; default Lua still
+requests refresh. Refresh scan/text errors use existing roster feedback. Automatic
+logs omit Name and Lua detail that could echo it.
+
+The VM and dialog/control identities belong to LoginRetirement. Teardown closes
+only its own box; stale owners cannot follow replacement fields/bindings. Custom
+state survives attempts; source bytes stay frozen with ContentSet. Cancellation
+before commit produces no error box. There is no saved example state.
+
+Custom rules may suppress, redirect Name, change messages, skip confirmation or
+refresh independently while retaining C++ storage integrity. Direct retirement
+from activate deliberately changes default policy. The
+[English/French dry-run example](../examples/packs/org.example.retirement/README.md)
+replaces Yes with its own formatted message and never requests file work. Share
+its directory with notices and restart to load edits; no ZIP/network distribution
+or hot reload is added. [Evidence](evidence/login-retirement.md) records checks.
+Loading remains M7c; smoke never automatically retires files.
 
 ## Strings and translation packs
 

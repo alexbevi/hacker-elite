@@ -6,6 +6,7 @@
 #include "ui/login_help.h"
 #include "ui/login_controls.h"
 #include "profiles/profile_directory.h"
+#include "profiles/profile_retirement.h"
 
 namespace HackerElite {
 
@@ -19,6 +20,7 @@ struct CatalogLoginData {
     std::unique_ptr<LoginHelp> help;
     std::unique_ptr<LoginControls> controls;
     std::optional<ProfileDirectory> profiles;
+    std::optional<ProfileRetirement> retirement;
 };
 
 std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first, bool live);

@@ -87,13 +87,22 @@ ResolvedBehavior ContentSet::behavior(std::string_view target) const {
     return {provider, pack.behaviors.at(provider.substr(provider.find(':') + 1)), pack.requirements};
 }
 
-CatalogSelection ContentSet::lookup(std::string_view target, std::string_view locale, std::string_view qualifiedId) const {
+void ContentSet::authorizeCatalog(std::string_view target, std::string_view qualifiedId) const {
     const auto &pack = providerPack(target);
     const auto colon = qualifiedId.find(':');
     const std::string owner(qualifiedId.substr(0, colon));
     if (colon == qualifiedId.npos || (owner != pack.identity().id && !pack._dependencies.contains(owner)))
         fail("provider '" + behavior(target).provider + "' cannot read undeclared catalog namespace '" + owner + "'");
+}
+
+CatalogSelection ContentSet::lookup(std::string_view target, std::string_view locale, std::string_view qualifiedId) const {
+    authorizeCatalog(target, qualifiedId);
     return _catalogs.lookup(locale, qualifiedId);
+}
+CatalogSelection ContentSet::format(std::string_view target, std::string_view locale, std::string_view qualifiedId,
+                                    const MessageArguments &arguments) const {
+    authorizeCatalog(target, qualifiedId);
+    return _catalogs.format(locale, qualifiedId, arguments);
 }
 
 BehaviorInstance::BehaviorInstance(std::string target, std::string provider, const BehaviorDeclaration &declaration,

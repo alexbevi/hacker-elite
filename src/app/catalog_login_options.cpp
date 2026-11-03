@@ -14,6 +14,7 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     std::string locale = "en";
     bool localized = false, localeSet = false;
     std::optional<ProfileDirectory> profiles;
+    std::optional<std::filesystem::path> active, retired;
     std::vector<std::filesystem::path> packs{path(argv[first + 4])}, fontFiles;
     for (int i = first + 5; i < argc;) {
         const std::string_view option(argv[i++]);
@@ -24,7 +25,11 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
             locale = argv[i++]; localeSet = true;
         } else if (option == "--profiles") {
             if (!live || profiles) throw std::invalid_argument("Live login accepts one --profiles directory");
-            profiles.emplace(std::filesystem::absolute(path(argv[i++])));
+            active = std::filesystem::absolute(path(argv[i++]));
+            profiles.emplace(*active);
+        } else if (option == "--retired-profiles") {
+            if (!live || retired) throw std::invalid_argument("Live login accepts one --retired-profiles directory");
+            retired = std::filesystem::absolute(path(argv[i++]));
         } else if (option == "--pack") {
             if (packs.size() == 128) throw std::invalid_argument("Login preview exceeds 128 packs");
             packs.push_back(path(argv[i++]));
@@ -33,6 +38,9 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
             fontFiles.push_back(path(argv[i++]));
         } else throw std::invalid_argument("Unknown login preview option");
     }
+    if (retired && !active) throw std::invalid_argument("--retired-profiles requires --profiles");
+    std::optional<ProfileRetirement> retirement;
+    if (retired) retirement.emplace(*active, *retired);
     const IcuData data(path(argv[first + 3]));
     auto content = std::make_unique<const ContentSet>(ContentSet::load(packs, &data));
     std::vector<std::vector<std::uint8_t>> fallbacks;
@@ -49,7 +57,7 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     if (live) assets->loadPointerImages(resources);
     std::unique_ptr<CatalogLogin> scene;
     if (!live) scene = std::make_unique<CatalogLogin>(data, content->catalogs(), locale, assets->fonts, localized);
-    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(scene), {}, {}, std::move(profiles)});
+    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(scene), {}, {}, std::move(profiles), std::move(retirement)});
 }
 
 } // namespace HackerElite

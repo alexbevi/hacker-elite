@@ -1,11 +1,11 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.5.0` includes recovered help/Exit/navigation/selection
-Lua providers and login/dialog catalogs. Defaults and custom packs use the same
+`org.hackerelite.base` version `0.6.0` includes recovered login Lua providers
+and login/dialog catalogs. Defaults and custom packs use the same
 provider, scoped catalog and host APIs. `scripts/login_help.lua` owns the help
 string ID and 50-ms pace; C++ owns validation, Unicode reveal and rendering.
 `provenance/login-help.json` records the native mapping. Message rendering stays
-in C++; other login actions remain later migration slices.
+in C++; profile loading and destination screens remain later migration slices.
 
 `scripts/login_exit.lua` owns immediate login Exit through `activate() -> nil`.
 It uses `login-exit-v1` and stages `request_close` until a successful return.
@@ -24,11 +24,20 @@ fabricated by these requests.
 
 `scripts/login_select_agent.lua` requests Name, PASSWORD and 50-ms field reveal
 through `login-roster-v1` and `select(string) -> nil`. The host stages a field pair
-or scoped plain message until successful return. Current runtime contract v5
-marks that surface; Code and paths are not exposed to Lua.
+or scoped plain message until successful return. M7a2b introduced runtime contract
+v5 for that surface; Code and paths are not exposed to Lua.
 [Roster provenance](provenance/login-roster.json) records native row/selection
 and text-button anchors. Authored `ui.roster.failed.title`/`.body` report scan or
-text-preparation failure without names. No profile contents are read or written.
+text-preparation failure without names. Selection reads no profile contents.
+
+`scripts/login_retire_agent.lua` owns prompt membership/255-byte budget,
+confirmation/rejection IDs, empty Yes skip and retire-before-refresh requests.
+It uses `login-retirement-v1`, activate/confirm string-to-nil exports and current
+runtime contract v6. Yes closes before rereading full current Name; Code stays
+private. [Retirement provenance](provenance/login-retirement.json) records native
+anchors and the Unicode prefix/staging adaptations. The authored
+`ui.retirement.unavailable.title`/`.body` report missing explicit storage selections.
+Checked file failures add no dialog; the default still refreshes the roster.
 
 The English catalog has 23 messages recovered from the Linux retail login,
 retirement dialogs and shared message-box responses. Those also appear in the

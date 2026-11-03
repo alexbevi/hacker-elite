@@ -185,6 +185,15 @@ Ghidra. Standalone storage retains the source's session-copy protection but uses
 standard filesystem/stream services. No codec, save-manager namespace or UI rule
 is imported; selected confirmation/refresh remains M7b2.
 
+### M7b2 source check, 2026-11-03
+
+The source HEAD/status and consulted inputs remain unchanged. The
+[flow record](source-revisions/2026-11-03-login-retirement.json) compares login,
+Profiles and message-box boundaries. Native prompt/response, Yes/No dismissal,
+close and file ordering were reverified through exact-path Ghidra queries. Default
+policy is authored in Lua; existing standalone boxes, formatting and checked
+storage are reused. No later source save-error helper, codec or backend is imported.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

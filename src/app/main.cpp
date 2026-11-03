@@ -12,6 +12,7 @@
 #include "ui/login_exit.h"
 #include "ui/login_actions.h"
 #include "ui/login_roster.h"
+#include "ui/login_retirement.h"
 #include "ui/tooltip.h"
 
 #include <SDL3/SDL.h>
@@ -59,7 +60,7 @@ int runApp(int argc, char *argv[]) {
                    "                    [--preview windows-linux|macos DIRECTORY MEMBER]\n"
                    "       hacker-elite [--smoke-test] --text-preview windows-linux|macos DIRECTORY POINTS HEX_BYTES\n"
                    "       hacker-elite [--smoke-test] --login-preview windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized]\n"
-                   "       hacker-elite [--smoke-test] --login windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized] [--profiles ACTIVE_DIRECTORY]\n"
+                   "       hacker-elite [--smoke-test] --login windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized] [--profiles ACTIVE_DIRECTORY] [--retired-profiles RETIRED_DIRECTORY]\n"
                    "       hacker-elite [--smoke-test] --unicode-preview ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE WIDTH_PIXELS UTF8_FILE [--fallback FONT_FILE]...\n", stderr);
         return 2;
     }
@@ -112,6 +113,7 @@ int runApp(int argc, char *argv[]) {
     std::optional<HackerElite::LoginActions> loginActions;
     std::optional<HackerElite::LoginRoster> loginRoster;
     std::optional<HackerElite::LoginRosterView> rosterView;
+    std::optional<HackerElite::LoginRetirement> loginRetirement;
     if (preview || previewFont || login || unicode) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set preview canvas");
@@ -137,6 +139,9 @@ int runApp(int argc, char *argv[]) {
                     login->controls->buttons, login->controls->messages, *loginInput,
                     login->profiles ? login->profiles->list() : HackerElite::ProfileListing{}, login->help->scene().referenceEnglish());
                 rosterView.emplace(*renderer, login->assets->fonts, login->assets->theme);
+                loginRetirement.emplace(login->data, *login->content, login->locale, login->controls->buttons,
+                    login->controls->messages, *loginRoster, login->profiles ? &*login->profiles : nullptr,
+                    login->retirement ? &*login->retirement : nullptr);
             } else loginPreview.emplace(*renderer, *login->assets, *login->scene);
         } else {
             textRenderer.emplace(*renderer, unicode->fonts);
@@ -225,6 +230,17 @@ int runApp(int argc, char *argv[]) {
             if (loginRoster && loginRoster->takeError()) {
                 std::fprintf(stderr, "Hacker Elite: Roster unavailable for provider '%s'\n", loginRoster->provider().c_str());
                 navigationFailed = true;
+            }
+            if (loginRetirement) {
+                if (loginRetirement->takeError()) {
+                    std::fprintf(stderr, "Hacker Elite: Retirement provider '%s' failed\n", loginRetirement->provider().c_str());
+                    navigationFailed = true;
+                }
+                if (const auto result = loginRetirement->takeResult(); result && !result->succeeded()) {
+                    std::fprintf(stderr, "Hacker Elite: Retirement storage failed for provider '%s' (stage %u, error %d)\n",
+                        loginRetirement->provider().c_str(), static_cast<unsigned>(result->stage), result->error.value());
+                    navigationFailed = true;
+                }
             }
             if (loginActions) {
                 if (auto error = loginActions->takeError()) {

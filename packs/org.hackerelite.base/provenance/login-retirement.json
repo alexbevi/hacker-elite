@@ -1,0 +1,39 @@
+{
+  "behavior": "org.hackerelite.base:login.retire-agent",
+  "script": "scripts/login_retire_agent.lua",
+  "exports": [
+    "activate(string) -> nil",
+    "confirm(string) -> nil"
+  ],
+  "feature": "login-retirement-v1",
+  "base_version": "0.6.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v6",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "prompt": "LoginInterface::RetireAgentClick 0x080eb300",
+    "response": "LoginInterface::RetireAgentMsgboxClick 0x080ec090",
+    "storage": "App::RetireGame 0x0804d2f0",
+    "yes_no": "create_yesnomsgbox 0x08052280",
+    "close": "remove_msgbox 0x080521d0"
+  },
+  "default": {
+    "prompt_byte_limit": 255,
+    "membership": "fresh exact match after nonempty prompt",
+    "yes": "close first, reread full Name, skip empty, otherwise retire then refresh on any result"
+  },
+  "catalog_ids": [
+    "login.retire.title",
+    "login.retire.confirm",
+    "login.retire.impossible"
+  ],
+  "authored_error_ids": [
+    "ui.retirement.unavailable.title",
+    "ui.retirement.unavailable.body"
+  ],
+  "adaptations": "Whole-grapheme UTF-8 prefix, scoped/staged effects, explicit directory configuration and M7b1 checked opaque storage. Missing selections show authored unavailable feedback; storage errors add no dialog.",
+  "state_schema": null,
+  "source_revision": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "verified_date": "2026-11-03",
+  "limits": "No save decoding/loading or atomic multi-file retirement; other-platform/native interactive parity remains unverified."
+}

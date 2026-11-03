@@ -1190,8 +1190,8 @@ Standalone M7b1 separately supplies
 [ProfileRetirement](src/profiles/profile_retirement.h): checked opaque bundle
 copies/removals in explicit existing directories, with file-identity validation
 and source-derived session protection. It retains native optional `.tmp`/required
-`.usr` order with checked I/O before deletion. No confirmation or Retire callback
-is bound yet; selected policy/refresh remains M7b2.
+`.usr` order with checked I/O before deletion. M7b2 now binds selected Lua
+confirmation/response and roster refresh, as described below.
 [Evidence](docs/evidence/profile-retirement.md) records current native anchors,
 standalone validation and non-atomic failure limits. The Profiles description
 below continues to refer to ScummVM.
@@ -1498,6 +1498,18 @@ logs report open width and close boundaries without title/message text; drawing,
 animation ticks and passive mouse blocking add no logs.
 
 ### Agent retirement flow
+
+Standalone M7b2 supplies [LoginRetirement](src/ui/login_retirement.h) through
+selected `org.hackerelite.base:login.retire-agent`. Default Lua preserves fresh
+exact membership, the 255-byte ASCII prompt bound, No/title dismissal, Yes/live
+Name reread and refresh on any nonempty attempt. Unicode prefixes stay at whole
+graphemes. Effects stage until successful nil return; script failures never fall
+back or publish file work. C++ retains checked bundle integrity and dialog/control
+ownership. Code is not exposed. Explicit active/retired selections replace native
+HOME/ScummVM namespaces; missing configuration has authored feedback. The
+[flow evidence](docs/evidence/login-retirement.md) records scope/formatting,
+default/custom checks and partial-storage limits. The following LoginInterface
+description remains the ScummVM reference.
 
 Both Retire controls call LoginInterface::retireAgent. The prompt takes up to
 255 bytes before NUL from the current Name caption, matching the native bounded

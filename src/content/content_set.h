@@ -46,12 +46,15 @@ public:
     ResolvedBehavior behavior(std::string_view target) const;
     // Plain text in the selected provider's namespace or a direct dependency.
     CatalogSelection lookup(std::string_view target, std::string_view locale, std::string_view qualifiedId) const;
+    CatalogSelection format(std::string_view target, std::string_view locale, std::string_view qualifiedId,
+                            const MessageArguments &arguments) const;
     // A failed activation publishes no instance. Initialize a replacement before changing a live owner.
     std::unique_ptr<BehaviorInstance> activate(std::string_view target, std::vector<ScriptHostFunction> host = {},
                                              ScriptCancellation cancellation = {}) const;
 
 private:
     const ContentPack &providerPack(std::string_view target) const;
+    void authorizeCatalog(std::string_view target, std::string_view qualifiedId) const;
     explicit ContentSet(CatalogSet catalogs) : _catalogs(std::move(catalogs)) {}
     CatalogSet _catalogs;
     std::map<std::string, std::string, std::less<>> _providers;

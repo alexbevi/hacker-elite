@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "locale": "en",
+  "messages": {
+    "title": {
+      "format": "plain",
+      "text": "Retirement dry run",
+      "context": "Original example title."
+    },
+    "confirm": {
+      "format": "icu-mf1",
+      "text": "Continue the dry run for {agent}?",
+      "arguments": {
+        "agent": "string"
+      },
+      "context": "Original dry-run example. agent is literal Name text, not a path."
+    },
+    "preserved": {
+      "format": "icu-mf1",
+      "text": "No profile was retired. Current agent: {agent}.",
+      "arguments": {
+        "agent": "string"
+      },
+      "context": "Original dry-run example. agent is literal Name text, not a path."
+    }
+  }
+}

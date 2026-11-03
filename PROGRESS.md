@@ -36,7 +36,8 @@ M6c2b adds selected navigation requests with explicit unavailable destinations.
 M7a1 adds read-only native profile discovery and an installed filename probe.
 M7a2a supplies guarded Name/Code caption animation.
 M7a2b binds ordered roster rows and selected Lua fields/messages to explicit profiles.
-M7b1 adds checked retirement storage before selected confirmation/UI binding.
+M7b1 adds checked retirement storage.
+M7b2 binds selected retirement confirmation/response, formatting and roster refresh.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -50,7 +51,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
-| M7 roster and profiles | In progress: discovery, roster/selection and retirement storage complete locally; retirement UI and load remain |
+| M7 roster and profiles | In progress: discovery, roster/selection and retirement complete locally; supported records/load errors remain |
 | M8 onboarding | Not started |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
@@ -2254,6 +2255,83 @@ disposable storage binding and roster refresh with existing qualified catalogs.
 Profile decoding/loading, interactive native parity, concurrent writers and crash
 recovery remain unverified. Linux, Windows, arm64 macOS, remote CI and minimum
 compiler execution were not tested. No personal profiles or retail data changed.
+
+## M7b2 selected retirement flow, 2026-11-03
+
+Live Retire icon/label now reach one selected Lua VM with activate/confirm exports.
+Default Lua owns nonempty/fresh exact membership, a 255-byte prompt budget,
+confirmation/rejection IDs, empty Yes skip and retire-before-refresh requests.
+Yes closes before reading full current Name; keyboard edits/reveals remain active.
+No/title do no file work. Fields/focus and accepted animation survive refresh.
+Unicode prefixes preserve whole graphemes within the byte limit.
+
+Requests stage until successful explicit nil return: one dialog, one retirement,
+one refresh, or retirement then refresh. Script/type/scope/budget errors discard
+staged work, disable the context and show common feedback without fallback.
+Storage failures remain separate stage/code results, add no dialog and still get
+default refresh. Stale/cancelled owners cannot follow replacement controls or
+close another box. Only explicit callers receive technical errors that can echo
+Name; automatic logs identify provider/storage stage/code without entered values.
+
+ContentSet::format shares provider/direct-dependency scope with plain lookup.
+Existing typed ICU catalogs format literal named `agent` arguments. Base `0.6.0`
+adds `login.retire-agent`, `login-retirement-v1` and two authored unavailable
+messages; runtime tag advances to v6. Lua/numeric patches, API 1, dependency and
+toolchain pins and saved schemas are unchanged. Examples/fixtures pin base
+`0.6.0`. The English/French dry-run pack replaces Yes with its own message and
+preserves files; custom tests separately cover suppression, redirection and direct
+retirement as deliberate changes to default policy.
+
+Live `--retired-profiles` requires explicit `--profiles`, with neither directory
+inferred/created. Missing selections get authored default unavailable feedback;
+supplied unusable directories fail at the checked operation. Smoke never clicks
+Retire/Yes, even with both directories selected. No profile codec/load is added.
+
+[Evidence](docs/evidence/login-retirement.md) records current exact Ghidra identity,
+prompt/response, Yes/No/title/remove and storage anchors, ownership and API details.
+The [source record](docs/source-revisions/2026-11-03-login-retirement.json) compares
+login, Profiles and message-box inputs with the initial inventory. Doctor retains
+the known basename/path mismatch; exact-path MCP calls verified the correct
+analyzed program with no mutation. M7b is complete locally; M7 overall remains
+in progress until supported records/load-error work lands.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Full Dev passed 59/59 via `ctest --preset dev`; affected Release/ASan each
+  passed 26/26 after `cmake --build --preset PRESET --parallel 2`, using pinned
+  CMake/uv. Selection covered profile retirement/discovery, behavior/gameplay/script,
+  window/catalog login, help/Exit/navigation/roster/retirement, field captions,
+  tooltip/input/pointer, message-box and base-catalog contracts. A final diagnostic
+  change adds provider/script identity to startup contract failures; rebuilt and
+  reran both retirement entries in each preset, all passing. Final build logs had
+  no compiler/linker warnings. Unaffected full-suite entries were not repeated
+  after that diagnostic-only change. All 59 entries are configured for CI;
+  remote jobs were not executed.
+- New contract checks queued SDL releases, native text/bounds, grapheme prefixes,
+  fresh/case-sensitive membership, keyboard edits while confirmed, empty Yes,
+  opaque/session copies, failed-attempt refresh, retained animation, cancellation,
+  stale controls and owner handover. Custom checks cover frozen scripts/transient
+  VM state, scoped formatting, suppression, changed target/direct retirement,
+  duplicate/reversed/mixed requests, result/budget failures and rollback/no fallback.
+  Pseudo and shipped French dialogs render with explicit synthetic fallbacks;
+  they establish layout/data flow, not full typography or interactive native parity.
+- Installed under `/tmp/hacker élite M7b2 install`. The final contract passed on
+  Cocoa/Metal using installed ICU/base and a copied installed dry-run example.
+  Seven final app cases passed natively and through the added installed CI block
+  with dummy/software, including unchanged profile bytes and no implicit directory
+  creation. Installed asset-free and retail-resource login/Exit lifecycles passed.
+  NOTICE, provenance, example files and example COPYING matched source.
+- Source HEAD/status and 149 captured hashes remained unchanged; the retail
+  executable hash matched imported Ghidra metadata. All 803 documentation targets,
+  initial inventory/architecture checksum, staged JSON, workflow YAML/Python and
+  new/affected action-driver Ruff checks passed. The new driver passed its format
+  check. Complete staged-diff, staged/working byte and whitespace checks passed.
+
+Next: **M7c**, supported profile records and explicit unsupported/corrupt load
+errors, preserving Code independence and owned state. Loading/restoration,
+concurrent storage/crash recovery, native interactive parity and full language/
+font coverage remain unverified. Linux, Windows, arm64 macOS, remote CI and minimum
+compiler execution were not tested. No retail data or personal profiles changed.
 
 ## Recording subsequent slices
 

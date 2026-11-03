@@ -85,7 +85,7 @@ add_library(hacker-elite-layout STATIC src/ui/text_paragraph.cpp src/ui/detail/f
 target_include_directories(hacker-elite-layout PUBLIC src)
 target_compile_definitions(hacker-elite-layout PRIVATE U_HIDE_DRAFT_API)
 target_link_libraries(hacker-elite-layout PRIVATE hacker-elite-fonts hacker-elite-i18n he-icu-common)
-add_library(hacker-elite-login STATIC src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/login_actions.cpp src/ui/login_roster.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
+add_library(hacker-elite-login STATIC src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/login_actions.cpp src/ui/login_roster.cpp src/ui/login_retirement.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
 target_include_directories(hacker-elite-login PUBLIC src)
 target_link_libraries(hacker-elite-login PUBLIC hacker-elite-profiles hacker-elite-content hacker-elite-layout hacker-elite-ui)
 target_link_libraries(hacker-elite-login PRIVATE hacker-elite-content-runtime)
@@ -111,6 +111,9 @@ set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-e
 list(APPEND project_targets hacker-elite-content-runtime)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe)
 if(BUILD_TESTING)
+    add_executable(login-retirement-contract tests/login_retirement.cpp)
+    target_link_libraries(login-retirement-contract PRIVATE hacker-elite-login)
+    list(APPEND project_targets login-retirement-contract)
     add_executable(profile-retirement-contract tests/profile_retirement.cpp)
     target_link_libraries(profile-retirement-contract PRIVATE hacker-elite-profiles nlohmann_json::nlohmann_json)
     list(APPEND project_targets profile-retirement-contract)
@@ -264,6 +267,7 @@ install(DIRECTORY examples/packs DESTINATION share/hacker-elite/examples)
 install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.help/licenses)
 install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.exit/licenses)
 install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.roster/licenses)
+install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.retirement/licenses)
 install(FILES docs/evidence/login-strings.json
     DESTINATION share/hacker-elite/packs/org.hackerelite.base/provenance)
 install(FILES docs/source-revisions/2026-11-02-login-strings.json
@@ -320,6 +324,12 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME login-retirement-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_retirement.py"
+        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        --contract "$<TARGET_FILE:login-retirement-contract>")
+    add_test(NAME login-retirement-window COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_retirement.py"
+        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(login-retirement-contract login-retirement-window PROPERTIES TIMEOUT 120 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME profile-retirement-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/profile_retirement.py"
         "$<TARGET_FILE:profile-retirement-contract>")
     set_tests_properties(profile-retirement-contract PROPERTIES TIMEOUT 60)

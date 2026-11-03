@@ -1272,13 +1272,48 @@ These safeguards require quiescent storage and do not protect against concurrent
 path replacement. They are stricter than native unsafe copying and read-only
 discovery, with explicit failure instead of filename conversion.
 
-Bundle layout and verified-copy deletion gates are C++ state integrity. M7b2 will
-bind a selected Lua behavior for prompt membership, messages, response/current-Name
-reread and refresh; it cannot bypass those gates or receive filesystem paths.
-No application Retire callback, Lua surface, pack/runtime version, string, saved
-schema or toolchain change is introduced here. The
+Bundle layout and verified-copy deletion gates are C++ state integrity. The M7b2
+binding below supplies selected policy without filesystem paths or bypassing
+those gates. M7b1 itself introduced no application callback, Lua surface,
+pack/runtime version, string, saved schema or toolchain change. The
 [evidence](docs/evidence/profile-retirement.md) separates native ordering,
 ScummVM session protection, standalone validation and real-file checks.
+
+## M7b2 selected retirement
+
+[LoginRetirement](src/ui/login_retirement.h) owns one selected base/custom VM,
+icon/label callbacks and weak dialog/Name identities. All selected modules
+activate before bindings publish. Cancellation closes only its own box, and
+stale owners cannot follow new controls or cancel newer bindings. Content,
+controls, messages, roster and explicit directory services outlive the adapter.
+Field animation belongs to input/roster and survives retirement refresh.
+
+Default Lua owns the prompt byte budget, fresh exact membership decision,
+qualified catalog IDs, empty Yes skip and retire-before-refresh sequence. Yes
+closes the box before rereading full current Name. Unicode prefixes clamp to
+whole graphemes; reference ASCII preserves the native 255-byte bound. Code never
+enters this VM. The shared box preserves mouse-only blocking and keyboard editing.
+
+Queries execute during exported calls; dialog or retirement/refresh requests stage
+until successful explicit nil return. A call permits one dialog, one retirement,
+one refresh or retirement followed by refresh. Failed scripts discard staged work,
+disable that context and show common feedback without fallback. Checked storage
+failure is a separate result, adds no dialog and does not disable the VM; the
+default still refreshes. Committed synchronous storage has no rollback/cancellation
+guarantee. Automatic logs omit Name and script diagnostic detail.
+
+ContentSet::format now shares plain lookup's provider/direct-dependency scope.
+Formatted bodies take named string `agent`; titles stay plain. Base `0.6.0`
+adds `login.retire-agent`, `login-retirement-v1`, activate/confirm string-to-nil
+exports and two authored missing-configuration strings. Runtime contract is v6;
+Lua/numeric patches, API 1, dependency/toolchain pins and saved schemas are unchanged.
+
+Live `--retired-profiles` requires explicit `--profiles`; neither creates a
+directory. No storage selection yields explicit default unavailable feedback for
+a matching Name. Smoke never retires files. The English/French dry-run example
+replaces confirmation/text without file work. The
+[evidence](docs/evidence/login-retirement.md) records policy/API mapping,
+default/custom behavior, checked storage and current verification limits.
 
 ## Owners and execution
 

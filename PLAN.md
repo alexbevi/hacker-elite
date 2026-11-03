@@ -257,13 +257,15 @@ pending. M7 next supplies roster/storage and supported load/retirement consumers
   required-copy deletion gates and source-derived session-slot protection.
   M7b2 then binds selected Lua confirmation/response and roster refresh, with
   existing catalogs. This split keeps file integrity independent of UI policy.
+  Both are complete locally. Default Yes rereads Name; custom providers can
+  suppress/change the action. Storage remains explicitly configured.
 - **M7c: supported load/errors.** Validate supported profile records into owned
   state and report unsupported/corrupt data without rewriting it. Preserve Code
   independence and connect restoration to the M8/M9 destination dependencies.
 
 M7 remains in progress. Discovery and roster interaction do not establish a
-valid save, retirement or successful restoration. M7b1 is complete locally;
-M7b2 is next before retirement acceptance.
+valid save or successful restoration. M7b is complete locally; M7c supported
+records/load errors are next, before M7 acceptance.
 
 ## Migration acceptance
 
