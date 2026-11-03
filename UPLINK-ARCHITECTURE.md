@@ -937,6 +937,17 @@ The new owner accepts explicit durations; default reading pace belongs in Lua.
 No help rule, host API or live UI migrated yet. M5c2/M5c3 must connect default/
 custom help and message boxes before M5 can pass its UI acceptance boundary.
 
+### Standalone M5c2 base/custom help
+
+The initial-help action is now owned by the base pack's
+[login_help.lua](packs/org.hackerelite.base/scripts/login_help.lua), triggered at
+live screen creation through ContentSet. [LoginHelp](src/ui/login_help.h) binds
+scoped catalog/reveal operations and stages the resulting scene; CaptionReveal
+and the existing renderer preserve timing, whole Unicode prefixes and reference
+English pixels. [Evidence](docs/evidence/scripted-login-help.md) records the native
+Create/Remove mapping, stateless identity, host version and default/custom checks.
+M5c3 message boxes, M6 controls and later profile/audio/state policies remain.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

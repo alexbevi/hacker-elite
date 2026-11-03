@@ -2,10 +2,12 @@
   "format_version": 1,
   "requires": [
     "catalogs-v1",
-    "messageformat-v1"
+    "messageformat-v1",
+    "behaviors-v1",
+    "login-help-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -16,5 +18,22 @@
     "author": "ScummVM Uplink and Hacker Elite contributors; native wording from Introversion Software",
     "license": "GPL-3.0-or-later for the source-derived catalog adaptation and authored pseudo-locale; native text is not re-licensed",
     "source": "Adapted from ScummVM Uplink at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; verified against Linux retail executable ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d. See docs/evidence/login-strings.md and login-strings.json. Three authorization labels are transcribed from the pinned graphics/userid.tif recorded in that inventory."
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "dependencies": {},
+  "replacements": {},
+  "behaviors": {
+    "login.help": {
+      "script": "scripts/login_help.lua",
+      "exports": {
+        "start": {
+          "function": "start",
+          "arguments": [],
+          "result": "nil"
+        }
+      },
+      "state_schema": null
+    }
   }
 }

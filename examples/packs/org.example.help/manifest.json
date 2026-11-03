@@ -1,0 +1,42 @@
+{
+  "format_version": 1,
+  "requires": [
+    "catalogs-v1",
+    "behaviors-v1",
+    "login-help-v1"
+  ],
+  "id": "org.example.help",
+  "version": "1.0.0",
+  "title": "Custom login briefing",
+  "default_locale": "en",
+  "catalogs": {
+    "en": "locales/en.json",
+    "fr": "locales/fr.json"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "dependencies": {
+    "org.hackerelite.base": "0.2.0"
+  },
+  "behaviors": {
+    "custom.help": {
+      "script": "scripts/help.lua",
+      "exports": {
+        "start": {
+          "function": "start",
+          "arguments": [],
+          "result": "nil"
+        }
+      },
+      "state_schema": null
+    }
+  },
+  "replacements": {
+    "org.hackerelite.base:login.help": "custom.help"
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original example; contains no retail assets or recovered game wording."
+  }
+}

@@ -10,7 +10,7 @@ std::filesystem::path path(std::string_view value) { return std::filesystem::pat
 
 } // namespace
 
-std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first) {
+std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first, bool live) {
     std::string locale = "en";
     bool localized = false, localeSet = false;
     std::vector<std::filesystem::path> packs{path(argv[first + 4])}, fontFiles;
@@ -30,7 +30,7 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
         } else throw std::invalid_argument("Unknown login preview option");
     }
     const IcuData data(path(argv[first + 3]));
-    auto catalogs = CatalogSet::load(packs, &data);
+    auto content = std::make_unique<const ContentSet>(ContentSet::load(packs, &data));
     std::vector<std::vector<std::uint8_t>> fallbacks;
     std::size_t total = 0;
     for (const auto &file : fontFiles) {
@@ -42,8 +42,9 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     resources.load(path(argv[first + 2]), std::string_view(argv[first + 1]) == "macos"
         ? ResourceVariant::MacOS : ResourceVariant::WindowsLinux);
     auto assets = std::make_unique<LoginAssets>(resources, fallbacks);
-    auto scene = std::make_unique<CatalogLogin>(data, catalogs, locale, assets->fonts, localized);
-    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(catalogs), std::move(assets), std::move(scene)});
+    std::unique_ptr<CatalogLogin> scene;
+    if (!live) scene = std::make_unique<CatalogLogin>(data, content->catalogs(), locale, assets->fonts, localized);
+    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(scene), {}});
 }
 
 } // namespace HackerElite

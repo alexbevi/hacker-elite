@@ -43,7 +43,8 @@ int runApp(int argc, char *argv[]) {
         && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
     const bool textMode = remaining == 5 && std::string_view(argv[first]) == "--text-preview"
         && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
-    const bool loginMode = remaining >= 5 && std::string_view(argv[first]) == "--login-preview"
+    const bool liveLogin = remaining >= 5 && std::string_view(argv[first]) == "--login";
+    const bool loginMode = remaining >= 5 && (std::string_view(argv[first]) == "--login-preview" || liveLogin)
         && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
     const bool unicodeMode = remaining >= 8 && std::string_view(argv[first]) == "--unicode-preview";
     if ((!previewMode && !textMode && !loginMode && !unicodeMode && (remaining != 0 || blend || options.size || options.opacity))
@@ -52,6 +53,7 @@ int runApp(int argc, char *argv[]) {
                    "                    [--preview windows-linux|macos DIRECTORY MEMBER]\n"
                    "       hacker-elite [--smoke-test] --text-preview windows-linux|macos DIRECTORY POINTS HEX_BYTES\n"
                    "       hacker-elite [--smoke-test] --login-preview windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized]\n"
+                   "       hacker-elite [--smoke-test] --login windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized]\n"
                    "       hacker-elite [--smoke-test] --unicode-preview ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE WIDTH_PIXELS UTF8_FILE [--fallback FONT_FILE]...\n", stderr);
         return 2;
     }
@@ -60,7 +62,7 @@ int runApp(int argc, char *argv[]) {
     std::optional<HackerElite::Font> previewFont;
     std::string previewText;
     std::unique_ptr<HackerElite::CatalogLoginData> login;
-    if (loginMode) login = HackerElite::loadCatalogLogin(argc, argv, first);
+    if (loginMode) login = HackerElite::loadCatalogLogin(argc, argv, first, liveLogin);
     std::unique_ptr<HackerElite::UnicodePreview> unicode;
     if (unicodeMode) unicode = std::make_unique<HackerElite::UnicodePreview>(argc, argv, first);
     if (previewMode || textMode) {
@@ -104,7 +106,11 @@ int runApp(int argc, char *argv[]) {
         } else if (previewFont) {
             textRenderer.emplace(*renderer, *previewFont);
         } else if (login) {
-            loginPreview.emplace(*renderer, *login->assets, *login->scene);
+            if (liveLogin) {
+                login->help = std::make_unique<HackerElite::LoginHelp>(login->data, *login->content, login->locale,
+                    login->assets->fonts, static_cast<std::uint32_t>(SDL_GetTicks()), login->localized);
+                loginPreview.emplace(*renderer, *login->assets, login->help->scene());
+            } else loginPreview.emplace(*renderer, *login->assets, *login->scene);
         } else {
             textRenderer.emplace(*renderer, unicode->fonts);
         }
@@ -137,7 +143,7 @@ int runApp(int argc, char *argv[]) {
         if (!SDL_RenderPresent(renderer.get()))
             return fail("Present frame");
 
-        if (smokeTest && !closeRequested) {
+        if (smokeTest && !closeRequested && (!login || !login->help || !login->help->active())) {
             SDL_Event close{};
             close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
             close.window.windowID = SDL_GetWindowID(window.get());
@@ -147,14 +153,27 @@ int runApp(int argc, char *argv[]) {
         }
 
         SDL_Event event{};
-        if (!SDL_WaitEvent(&event))
-            return fail("Wait for event");
-        do {
+        const bool animating = login && login->help && login->help->active();
+        bool received = false;
+        if (animating) {
+            SDL_ClearError();
+            received = SDL_WaitEventTimeout(&event, 16);
+            if (!received && *SDL_GetError()) return fail("Wait for caption/event");
+        } else {
+            received = SDL_WaitEvent(&event);
+            if (!received) return fail("Wait for event");
+        }
+        while (received) {
             if (event.type == SDL_EVENT_QUIT
                 || (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED
                     && event.window.windowID == SDL_GetWindowID(window.get())))
                 running = false;
-        } while (SDL_PollEvent(&event));
+            received = SDL_PollEvent(&event);
+        }
+        if (login && login->help) {
+            if (!running) login->help->cancel();
+            else login->help->update(static_cast<std::uint32_t>(SDL_GetTicks()));
+        }
     }
 
     return 0;

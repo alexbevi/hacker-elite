@@ -134,4 +134,6 @@ jobs:
           subprocess.run([sys.executable, str(pack_checks), str(pack_probe)], check=True, timeout=180)
           behaviors = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "behavior_selection.py"
           subprocess.run([sys.executable, str(behaviors), str(pack_probe)], check=True, timeout=120)
+          help_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "login_help.py"
+          subprocess.run([sys.executable, str(help_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
           PY

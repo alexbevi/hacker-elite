@@ -1,9 +1,9 @@
 # Login help and caption timing
 
 M5c1 establishes the native help trigger and adds the shared
-[CaptionReveal](../../src/ui/caption_reveal.h) mechanism. Lua ownership, real UI
-integration and the message-box path remain M5c2/M5c3. The current preview still
-draws fully revealed text. No game policy or second C++ help rule is introduced.
+[CaptionReveal](../../src/ui/caption_reveal.h) mechanism. M5c2 now connects the base/custom rule through the real UI;
+[scripted-help evidence](scripted-login-help.md) records that implementation.
+The message-box path remains M5c3. The preview still draws fully revealed text.
 
 ## Verified reference
 

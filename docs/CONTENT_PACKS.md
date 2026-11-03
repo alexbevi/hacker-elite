@@ -6,7 +6,7 @@ UTF-8 catalogs through a probe. M4b resolves explicit catalog selections and
 translation contributions. M4c2 adds typed formatted entries. M4d2 connects catalogs
 to the static login preview. M5a provides isolated bounded Lua contexts through
 a separate probe. M5b1 retains declared source; M5b2 resolves providers and
-activates typed instances. Interactive UI integration remains M5c.
+activates typed instances. M5c2 runs base/custom help through the real window.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -40,7 +40,7 @@ slice must preserve the same logical paths and behavior. Online distribution,
 subscriptions and hot reload are deferred. Planned repository layout:
 
 ```text
-content/packs/base/
+packs/org.hackerelite.base/
     manifest.json
     scripts/
     locales/
@@ -920,6 +920,57 @@ resolved provider and validated, namespace-scoped host operations in the real UI
 M5c3 adds message boxes separately. No new script feature/API or base policy is
 published in M5c1; the existing preview remains fully revealed.
 
+## Implemented M5c2 live help
+
+Base pack `0.2.0` registers `org.hackerelite.base:login.help` with exactly one
+public export, `start`: no arguments, nil result. The owned state schema is null.
+It declares `behaviors-v1` and `login-help-v1`, script API 1, Lua language 5.5.
+The runtime-contract tag is now `org.hackerelite.lua-5.5.1.v2`; this host addition
+changes gameplay fingerprints while leaving Lua release/patch bytes unchanged.
+
+`--login` creates one execution owner at screen setup through ContentSet. The
+base rule is:
+
+```lua
+return {
+    start = function()
+        host.reveal_caption("org.hackerelite.base:login.help.body", 50)
+        return nil
+    end
+}
+```
+
+`login-help-v1` binds only `reveal_caption(qualified_id, milliseconds_per_grapheme)`.
+It returns nil and accepts zero or one request per start. No request leaves help
+empty; another request fails. Initializers cannot call host operations. Pace must
+be an exact integer from 0 through 2147483647, with grapheme-count times pace
+below 2^31 ms. Zero duration takes one ms. The initial English message still takes
+6,100 ms. Unicode reveals whole clusters, a deliberate extension of native bytes.
+
+Lookup uses the selected provider's own namespace or a direct declared dependency.
+An enabled pack alone does not grant access to its strings. Plain entries only;
+typed formatting arguments are not exposed by this host version. The selected
+entry's locale/default fallback and font/layout checks still apply. No arbitrary
+control target, filesystem, clock/RNG, Lua module import or mission API is exposed.
+
+Start stages the complete text/layout/VM result before returning an owner. Failure
+after a request discards it and preserves a caller's previous owner. Errors never
+run the default rule. Close/teardown cancels pending reveal without callback.
+There is no completion export or Lua timer for native initial help. Sources/text
+stay frozen until a new selection. M9 still owns save compatibility.
+
+The installed original [example](../examples/packs/org.example.help/manifest.json)
+provides its own `custom.help` declaration, `help.body` catalogs in English/French
+and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
+base `0.2.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
+C++ need not be rebuilt. Keep every declared file and provenance/license notice.
+ZIP/online packaging and mission mechanics remain later work.
+
+[Evidence](evidence/scripted-login-help.md) records exact ownership, rendering,
+frame/clock checks and limits. `--login-preview` stays fully revealed and executes
+no Lua. Message-box operations/responses remain M5c3 rather than an undeclared
+extension of this host API.
+
 ## Strings and translation packs
 
 Scripts use qualified string IDs and typed named arguments. Catalogs belong to
@@ -1005,7 +1056,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
-| M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c must run/replace native help through the UI and check timing, dependencies/conflicts, cancellation and failures. |
+| M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c2 runs/replaces native help through the UI with timing/failure checks; M5c3 message boxes remain. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |

@@ -3,16 +3,20 @@
 #pragma once
 
 #include "ui/catalog_login.h"
+#include "ui/login_help.h"
 
 namespace HackerElite {
 
 struct CatalogLoginData {
     IcuData data;
-    CatalogSet catalogs;
+    std::unique_ptr<const ContentSet> content;
     std::unique_ptr<LoginAssets> assets;
+    std::string locale;
+    bool localized;
     std::unique_ptr<CatalogLogin> scene;
+    std::unique_ptr<LoginHelp> help;
 };
 
-std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first);
+std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first, bool live);
 
 } // namespace HackerElite

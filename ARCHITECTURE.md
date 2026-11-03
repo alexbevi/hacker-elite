@@ -18,6 +18,7 @@ M5a adds isolated bounded Lua contexts and an independent script probe.
 M5b1 adds declared gameplay/source candidates and per-pack SHA-256 records.
 M5b2 resolves providers, fingerprints gameplay selections and activates typed instances.
 M5c1 recovers the help trigger and adds timed grapheme-safe caption reveal.
+M5c2 runs and replaces that rule through the real login window.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -40,10 +41,10 @@ and record the reason beside it.
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
 | Standard types instead of ScummVM Common/OSystem | Accepted | Port the required contracts without bringing over an engine framework. |
 | PicoSHA2 v1.0.1, commit 161cb3fc | Implemented in M5b1 | Hash-pinned header-only SHA-256 for retained code/canonical gameplay records. No system crypto or extra toolchain. |
-| Lua 5.5.1 with two upstream numeric fixes | Context/probe implemented in M5a | Hash-pinned static C11; independent VMs, protected C bridge, typed primitive host calls and resource limits. M5b2 resolves/activates providers; native help/UI integration remains M5c. |
+| Lua 5.5.1 with two upstream numeric fixes | Context/probe implemented in M5a | Hash-pinned static C11; independent VMs, protected C bridge, typed primitive host calls and resource limits. M5b2 resolves/activates providers; M5c2 connects live base/custom help. |
 | External UTF-8 catalogs addressed by semantic IDs | Plain JSON catalogs implemented in M4a | Translations are editable without rebuilding C++. Typed formatting/plurals and static login integration are implemented through M4d2. |
 | Incremental extraction of game rules | Accepted | A behavior must first have a bounded native contract. Preserve state transitions and explicit unsupported boundaries during migration. |
-| Default rules and custom content use the same pack contract | Dispatch implemented in M5b2; native UI use remains M5c | Replace default providers through explicit behavior IDs. Validate a custom help-flow pack in M5. |
+| Default rules and custom content use the same pack contract | Dispatch implemented in M5b2; live help implemented in M5c2 | Replace default providers through explicit behavior IDs. Validate a custom help-flow pack in M5. |
 | Explicit replacements and reproducible pack selection | Resolution/fingerprints implemented in M5b2 | Reject conflicts and freeze gameplay providers per session. Keep retail archive precedence independent of pack selection. |
 | Save compatibility separates gameplay from translations | Accepted design, runtime pending | Record gameplay identities/state schemas; catalog-only changes must not invalidate a save. Prove persistence in M9. |
 
@@ -84,10 +85,10 @@ layout, not a set of empty modules to generate now.
 | `src/resources/` | Resource identity, archive mounting, stream ownership and format decoding. |
 | `src/ui/` | Rendering, text layout, controls, focus, screen lifetime and input dispatch. |
 | `src/game/` | Session state, validated game operations, serialization and deterministic time/RNG. |
-| `src/script/` | Lua runtime, narrow C++ bindings, script error/cancellation handling. |
+| `src/scripts/` | Lua runtime, narrow C++ bindings, script error/cancellation handling. |
 | `src/content/` | Pack manifests, dependency/replacement resolution and the immutable active gameplay selection. |
 | `src/i18n/` | Catalog lookup, formatting and locale selection. |
-| `content/packs/base/` | Default pack manifest, recovered Lua policy and owned catalogs under `scripts/` and `locales/`. |
+| `packs/org.hackerelite.base/` | Default pack manifest, recovered Lua policy and owned catalogs under `scripts/` and `locales/`. |
 | `tests/` | Contract tests and small synthetic fixtures. |
 | `tools/` | Extraction and validation tools with documented inputs and outputs. |
 | `docs/` | Durable evidence, provenance and decision details too large for this file. |
@@ -962,6 +963,32 @@ clock adaptations and tested boundaries. M5c2 must connect the base/custom Lua
 help provider to this caption owner in the real window; M5c3 supplies the separate
 message-box mechanism required before M6. The current preview stays fully revealed.
 No host API, base Lua, string schema or persisted-state contract changed here.
+
+## M5c2 live scripted help
+
+[LoginHelp](src/ui/login_help.h) adapts the resolved `login.help` behavior to the
+caption/rendering mechanism. Base `0.2.0` supplies `start() -> nil`, its qualified
+string ID and reading pace in [Lua](packs/org.hackerelite.base/scripts/login_help.lua).
+`login-help-v1` requires behavior declarations and binds one scoped plain-text
+`reveal_caption` request. C++ validates provider feature/signature, namespace,
+pace/duration, complete typography and primitive results before publishing an
+owner. An errored or empty custom rule never invokes base policy.
+
+The application owns the selection at a stable const address. Help owns its VM,
+caption and prepared scene, borrowing fonts/selection until teardown. Host callback
+owners cannot move. Failed construction discards staged UI; caller assignment
+preserves a live owner. Close cancels VM and caption without completion. There is
+no live content reload or persisted help state. The runtime-contract tag advances
+to v2 for this host surface; Lua release/patch bytes and toolchain floors stay fixed.
+
+CatalogLogin reshapes only changed visible prefixes using complete-target font
+selection and a fixed baseline. English retains reference rendering. The event
+loop wakes for pending captions and otherwise blocks; smoke mode presents the
+completed live caption before close. Preview remains fully revealed. The original
+English/French [example pack](examples/packs/org.example.help/manifest.json) installs
+separately and is explicitly enabled. [Evidence](docs/evidence/scripted-login-help.md)
+records host contracts, frame/clock checks and limitations. M5c3 message boxes,
+full controls/actions and save compatibility remain pending.
 
 ## Owners and execution
 

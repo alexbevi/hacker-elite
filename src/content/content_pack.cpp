@@ -183,6 +183,7 @@ GameplayPack readGameplay(const Json &manifest, const std::filesystem::path &roo
     if (!behaviors.is_object() || behaviors.empty() || behaviors.size() > 256)
         fail(context, "expected 1..256 behavior declarations");
     GameplayPack result;
+    result.requirements = features;
     Json normalized = Json::object(), modules = Json::object();
     // Reject oversized candidates before hashing; actual reads enforce the budget again.
     std::set<std::string> declaredScripts;
@@ -291,13 +292,14 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     std::set<std::string> features;
     for (const auto &value : requirements) {
         const auto feature = text(value, context + " required feature", 32);
-        if ((feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1") || !features.insert(feature).second)
+        if ((feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "login-help-v1") || !features.insert(feature).second)
             fail(context, "unsupported or duplicate required feature '" + feature + "'");
     }
     if (!features.contains("catalogs-v1"))
         fail(context, "requires must include catalogs-v1");
     const bool translations = features.contains("translations-v1");
     const bool gameplay = features.contains("behaviors-v1");
+    if (features.contains("login-help-v1") && !gameplay) fail(context, "login-help-v1 requires behaviors-v1");
     for (const auto field : {"script_api", "lua", "behaviors", "replacements"})
         if (manifest.contains(field) != gameplay) fail(context, "behaviors-v1 requires script_api/lua/behaviors/replacements fields");
     if (translations) {

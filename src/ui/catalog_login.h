@@ -23,18 +23,27 @@ struct LoginTextBox {
     TextAlignment alignment;
     std::vector<LoginTextLine> lines;
     int above, below, lineHeight;
+    std::optional<int> baseline;
 };
 
 class CatalogLogin {
 public:
-    // Prepares a static, fully revealed scene before SDL starts. Fonts must outlive it.
+    // Prepares full text; an optional behavior-owned help message replaces only that slot.
+    // Fonts must outlive the scene. Prefix updates stay on the owner thread.
     CatalogLogin(const IcuData &data, const CatalogSet &catalogs, std::string_view locale,
-                 const FontSet &fonts, bool forceLocalized = false);
+                 const FontSet &fonts, bool forceLocalized = false, std::optional<CatalogSelection> help = {});
+    void setHelpPrefix(std::string_view prefix);
     bool referenceEnglish() const { return _referenceEnglish; }
     const LoginPreviewText &referenceText() const { return _reference; }
     const std::vector<LoginTextBox> &boxes() const { return _boxes; }
 
 private:
+    IcuData _data;
+    const FontSet *_fonts;
+    CatalogSelection _help;
+    std::vector<std::size_t> _helpOffsets;
+    std::string _shownHelp;
+    int _helpBaseline = 0, _helpLineHeight = 0;
     bool _referenceEnglish;
     LoginPreviewText _reference;
     std::vector<LoginTextBox> _boxes;

@@ -1,0 +1,11 @@
+{
+  "format_version": 1,
+  "locale": "fr",
+  "messages": {
+    "help.body": {
+      "format": "plain",
+      "text": "Briefing personnalisé.\nBienvenue dans Hacker Elite.",
+      "context": "Original example briefing shown in the login help region."
+    }
+  }
+}

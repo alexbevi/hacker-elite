@@ -47,7 +47,7 @@ LoginTextBox prepare(const IcuData &data, const CatalogSelection &selected, std:
     const auto &value = selected.message;
     const TextBuffer validated(data, value.text);
     const auto parts = hardLines(value.text);
-    LoginTextBox box{std::move(id), value.text, value.locale, bounds, role, alignment, {}, 0, 0, 1};
+    LoginTextBox box{std::move(id), value.text, value.locale, bounds, role, alignment, {}, 0, 0, 1, {}};
     const auto &cascade = fonts.cascade(role);
     std::vector<bool> used(cascade.size(), false);
     std::size_t glyphs = 0;
@@ -106,17 +106,22 @@ bool fits(const LoginTextBox &box) {
 } // namespace
 
 CatalogLogin::CatalogLogin(const IcuData &data, const CatalogSet &catalogs, std::string_view locale,
-                           const FontSet &fonts, bool forceLocalized) {
+                           const FontSet &fonts, bool forceLocalized, std::optional<CatalogSelection> help)
+    : _data(data), _fonts(&fonts) {
     constexpr std::string_view keys[] = {"login.new-user.label", "login.retire.label", "login.options.label", "login.exit.label",
         "login.roster.title", "login.help.body", "login.panel.heading", "login.username.label", "login.password.label", "login.proceed.label"};
     std::vector<CatalogSelection> messages;
     _referenceEnglish = !forceLocalized && locale == "en";
     for (const auto key : keys) {
-        auto selected = catalogs.lookup(locale, std::string("org.hackerelite.base:") + std::string(key));
+        auto selected = key == std::string_view("login.help.body") && help ? *help
+            : catalogs.lookup(locale, std::string("org.hackerelite.base:") + std::string(key));
         _referenceEnglish = _referenceEnglish && selected.provider == "org.hackerelite.base" && selected.message.locale == "en"
             && std::all_of(selected.message.text.begin(), selected.message.text.end(), [](unsigned char c) { return c < 128; });
         messages.push_back(std::move(selected));
     }
+    _help = messages[5];
+    _shownHelp = _help.message.text;
+    _helpOffsets = TextBuffer(data, _shownHelp).byteOffsets();
     // This is the verified Linux reference footer, independent of pack/engine release versions.
     _reference.version = "1.55";
     for (std::size_t i = 0; i < 4; ++i) _reference.sidebar[i] = messages[i].message.text;
@@ -151,6 +156,10 @@ CatalogLogin::CatalogLogin(const IcuData &data, const CatalogSet &catalogs, std:
     for (std::size_t i = 0; i < 4; ++i) add(i, {700, 432 + static_cast<int>(i) * 40, 248, 32}, FontRole::Large, TextAlignment::Right);
     add(4, {56, 424, 280, 40}, FontRole::Large, TextAlignment::Start);
     add(5, {300, 220, 424, 180}, FontRole::Small, TextAlignment::Start);
+    const auto &helpBox = _boxes[5];
+    _helpLineHeight = helpBox.lineHeight;
+    const auto height = static_cast<int>((helpBox.lines.size() - 1) * helpBox.lineHeight) + helpBox.above + helpBox.below;
+    _helpBaseline = helpBox.bounds.y + (helpBox.bounds.h - height) / 2 + helpBox.above;
     add(6, {374, 434, 276, 28}, FontRole::Medium, TextAlignment::Center);
     add(7, {374, 470, 276, 14}, FontRole::Small, TextAlignment::Start);
     add(8, {374, 514, 276, 14}, FontRole::Small, TextAlignment::Start);
@@ -159,6 +168,31 @@ CatalogLogin::CatalogLogin(const IcuData &data, const CatalogSet &catalogs, std:
     auto footer = prepare(data, version, "reference.version", fonts, {984, 753, 40, 15}, FontRole::Small, TextAlignment::Start);
     if (!fits(footer)) throw std::runtime_error("Reference version does not fit the footer");
     _boxes.push_back(std::move(footer));
+}
+
+void CatalogLogin::setHelpPrefix(std::string_view prefix) {
+    if (!_help.message.text.starts_with(prefix) || !std::binary_search(_helpOffsets.begin(), _helpOffsets.end(), prefix.size()))
+        throw std::invalid_argument("Login help prefix must end at a target grapheme boundary");
+    if (prefix == _shownHelp) return;
+    std::string shown(prefix); // A caller may borrow the current box/line text.
+    if (_referenceEnglish) {
+        const auto parts = hardLines(prefix);
+        std::array<std::string, 3> lines;
+        for (std::size_t i = 0; i < parts.size(); ++i) lines[i] = prefix.substr(parts[i].first, parts[i].last - parts[i].first);
+        _reference.help = std::move(lines);
+    } else {
+        auto selected = _help;
+        selected.message.text = prefix;
+        const auto &old = _boxes[5];
+        auto partial = prepare(_data, selected, old.id, *_fonts, old.bounds, old.role, old.alignment);
+        partial.lineHeight = _helpLineHeight;
+        partial.baseline = _helpBaseline;
+        if (!fits(partial) || partial.above + partial.below > _helpLineHeight || _helpBaseline - partial.above < old.bounds.y
+            || _helpBaseline + (partial.lines.size() - 1) * _helpLineHeight + partial.below > static_cast<unsigned>(old.bounds.y + old.bounds.h))
+            throw std::runtime_error("login.help.body: revealed text/ink does not fit the login region");
+        _boxes[5] = std::move(partial);
+    }
+    _shownHelp = std::move(shown);
 }
 
 CatalogLoginPreview::CatalogLoginPreview(SDL_Renderer &renderer, const LoginAssets &assets, const CatalogLogin &scene)
@@ -201,7 +235,7 @@ void CatalogLoginPreview::draw() {
     for (const auto &box : _scene->boxes()) {
         check(SDL_SetRenderClipRect(_renderer, &box.bounds));
         const auto height = static_cast<int>((box.lines.size() - 1) * box.lineHeight) + box.above + box.below;
-        int baseline = box.bounds.y + (box.bounds.h - height) / 2 + box.above;
+        int baseline = box.baseline.value_or(box.bounds.y + (box.bounds.h - height) / 2 + box.above);
         for (const auto &line : box.lines) {
             int x = box.bounds.x - line.left;
             if (box.alignment == TextAlignment::Center) x += (box.bounds.w - (line.right - line.left)) / 2;

@@ -6,6 +6,7 @@
 
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -29,6 +30,7 @@ struct ScriptSnapshot {
 };
 
 struct GameplayPack {
+    std::set<std::string> requirements;
     std::map<std::string, BehaviorDeclaration, std::less<>> behaviors;
     std::map<std::string, ScriptSnapshot, std::less<>> scripts;
     std::map<std::string, std::string, std::less<>> replacements;

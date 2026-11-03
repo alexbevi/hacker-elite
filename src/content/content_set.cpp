@@ -67,14 +67,33 @@ ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directorie
 
 std::unique_ptr<BehaviorInstance> ContentSet::activate(std::string_view target, std::vector<ScriptHostFunction> host,
                                                     ScriptCancellation cancellation) const {
+    const auto selected = behavior(target);
+    const auto &pack = *providerPack(target).gameplay();
+    return std::unique_ptr<BehaviorInstance>(new BehaviorInstance(std::string(target), selected.provider, selected.declaration,
+        pack.scripts.at(selected.declaration.script), std::move(host), std::move(cancellation)));
+}
+
+const ContentPack &ContentSet::providerPack(std::string_view target) const {
     const auto found = _providers.find(target);
     if (found == _providers.end()) fail("unknown behavior '" + std::string(target) + "'");
     const auto &provider = found->second;
     const auto colon = provider.find(':');
-    const auto &pack = *_catalogs._packs.at(provider.substr(0, colon)).gameplay();
-    const auto &declaration = pack.behaviors.at(provider.substr(colon + 1));
-    return std::unique_ptr<BehaviorInstance>(new BehaviorInstance(std::string(target), provider, declaration,
-        pack.scripts.at(declaration.script), std::move(host), std::move(cancellation)));
+    return _catalogs._packs.at(provider.substr(0, colon));
+}
+
+ResolvedBehavior ContentSet::behavior(std::string_view target) const {
+    const auto &pack = *providerPack(target).gameplay();
+    const auto &provider = _providers.find(target)->second;
+    return {provider, pack.behaviors.at(provider.substr(provider.find(':') + 1)), pack.requirements};
+}
+
+CatalogSelection ContentSet::lookup(std::string_view target, std::string_view locale, std::string_view qualifiedId) const {
+    const auto &pack = providerPack(target);
+    const auto colon = qualifiedId.find(':');
+    const std::string owner(qualifiedId.substr(0, colon));
+    if (colon == qualifiedId.npos || (owner != pack.identity().id && !pack._dependencies.contains(owner)))
+        fail("provider '" + behavior(target).provider + "' cannot read undeclared catalog namespace '" + owner + "'");
+    return _catalogs.lookup(locale, qualifiedId);
 }
 
 BehaviorInstance::BehaviorInstance(std::string target, std::string provider, const BehaviorDeclaration &declaration,

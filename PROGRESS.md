@@ -25,7 +25,7 @@ M5a supplies isolated bounded Lua contexts and an independent probe.
 M5b1 adds behavior declarations, retained source bytes and local gameplay digests.
 M5b2 resolves providers, fingerprints selections and activates typed instances.
 M5c1 supplies recovered caption timing with whole-grapheme reveal.
-No game flows or base-pack Lua policies have migrated.
+M5c2 runs the first base/custom Lua flow: initial login help.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
 in progress through M4/M5, with persistence scheduled for M9.
@@ -37,7 +37,7 @@ in progress through M4/M5, with persistence scheduled for M9.
 | M2 resource loading | Complete locally; platform execution remains pending |
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
-| M5 scripted flow and custom replacement | In progress: M5a runtime and M5b1/M5b2 candidates/resolution/activation complete locally; M5c1 caption timing is complete locally; native default/custom help UI remains |
+| M5 scripted flow and custom replacement | In progress: Runtime, providers, caption timing and live base/custom help complete locally; M5c3 message boxes remain |
 | M6 interactive login | Not started |
 | M7 roster and profiles | Not started |
 | M8 onboarding | Not started |
@@ -1523,6 +1523,60 @@ default and custom help through the same provider/host path in the real UI;
 M5c3 supplies message boxes and response/teardown checks before M6. M5 remains
 in progress. Native executable interaction and other platform coverage remain
 unverified; the recovered-contract harness is not a whole-flow parity result.
+
+## M5c2 live base/custom Lua help, 2026-11-03
+
+The base pack is now 0.2.0 with a stateless login.help start operation. Its Lua
+module owns the help string ID and 50-ms pace. `login-help-v1` binds a scoped,
+plain-text reveal request; the runtime-contract tag advances to v2. C++ stages
+VM start, text, layout and caption before publishing a screen adapter. Errors
+never fall back to base. Close cancels VM and reveal; the selection and callback
+owner have stable lifetimes. The original English/French example installs
+separately and uses the same API with its own text/pace.
+
+`--login` services the real clock/event loop while help is pending; other controls
+remain static. English completion matches the existing reference frame. Localized
+prefixes reshape/wrap at a fixed complete-target font role/baseline. The preview
+remains fully revealed. Live smoke waits for completion/presentation before close.
+[Evidence](docs/evidence/scripted-login-help.md) and the portable pack provenance
+record map the native Create/Remove trigger, text, timing and stateless behavior.
+Ghidra identity/hash/analysis/revision were reverified without database mutation.
+No further ScummVM source was copied; the original inventory is preserved.
+
+Checks on Intel macOS 26.7.1, AppleClang 21/SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15:
+
+- The Dev build and 13 affected CTest entries passed: behavior, gameplay-pack,
+  script, caption, static/live login and base catalogs. Eight affected entries
+  passed on Release and ASan/UBSan: behavior selection/lifecycle, VM/caption,
+  catalog login rendering, both live-help checks and base-catalog contract.
+- Final focused reruns passed after ownership/prefix review. They check native
+  blank/first/full frames and completion pixels, custom text/pace, whole graphemes,
+  fixed baselines, scoped lookup, retained sources, failed staged start preserving
+  a live frame, silent custom rules, duration overflow and owner cancellation.
+  A borrowed-prefix aliasing hazard was fixed by retaining input before replacing
+  layout data; the added case passed on Dev, Release and ASan/UBSan.
+- Installed native-window tests passed outside the checkout under a Unicode/spaces
+  prefix using synthetic resources. The frame contract also passed on native
+  Cocoa/Metal. Installed base and example English/French runs completed/presented/
+  closed with Linux retail resources; final base/French and asset-free shell
+  checks passed after rebuilding. These are presentation/lifecycle checks, not
+  direct native-executable gameplay or visual-language parity comparisons.
+- Installed base script/provenance, example files and GPL text matched source.
+  Python lint/format, workflow parsing, Lua LF attributes, documentation targets,
+  original inventory/architecture hash and staged diff/whitespace checks passed.
+  Source HEAD/status and all 149 C++ source/test hashes remained unchanged.
+
+M5c2 is complete locally. CI includes the new/installed checks; remote jobs,
+Linux, Windows, arm64 macOS and minimum toolchains remain untested. The unrelated
+full suite was not repeated. The runtime/feature change has no persisted-state
+migration because M9 is still pending.
+
+M5c3 must implement the separate message-box path and response/teardown contracts
+before M6. Full login input/actions, profiles, audio, saves and missions have not
+migrated here. M5 remains in progress; frame/clock checks do not establish native
+interactive parity or full language support. Other platform execution remains
+unverified.
 
 ## Recording subsequent slices
 

@@ -672,8 +672,9 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.1.1` has 23 English
-login/dialog messages checked against the Linux native executable and three
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.2.0` includes scripted
+initial help, 23 English login/dialog messages checked against the Linux native
+executable and three
 authorization labels transcribed from retail art. An authored `en-xa` catalog
 checks expansion through the static login preview.
 
@@ -698,8 +699,8 @@ inventory and license/notices; no retail images or executables are bundled.
 
 M5a embeds Lua 5.5.1 as pinned static C11 with two reviewed upstream numeric fixes.
 No system Lua installation is needed, and minimum toolchains are unchanged.
-The application has no active Lua behavior yet. Build/install with the existing
-presets, then create `example.lua`:
+The `--login` mode activates recovered Lua help; `--login-preview` remains static.
+Build/install with the existing presets, then create `example.lua`:
 
 ```lua
 return {sum = function(a, b) return a + b end}
@@ -761,7 +762,7 @@ The local digest excludes catalogs/locales, release/title/provenance, root paths
 and dependency release strings. It changes with code/contracts/schema/limits/
 replacement declarations. Single-pack mode is not a resolved gameplay or save
 identity; use the selection mode below for resolved providers and explicit
-activation. The app still runs its static catalog preview, with no base-pack Lua flow.
+activation. The single-pack probe does not activate the base-pack rule; `--login` does.
 
 Run `ctest --preset dev -R '^gameplay-pack'` for candidate/digest contracts.
 [Evidence](docs/evidence/gameplay-pack-candidates.md) records byte encoding,
@@ -786,7 +787,7 @@ Selection reports providers and a reproducible gameplay fingerprint. Invocation
 activates retained source, checks declared functions and enforces exact argument/
 result kinds. The probe binds no host functions. Conflicts/chains reject; errors
 never call a default rule. [The pack guide](docs/CONTENT_PACKS.md#implemented-m5b2-selection-and-activation)
-records the schema and lifecycle. There is no base Lua flow or interactive help yet.
+records the schema and lifecycle. The live help flow is described below.
 
 Run `ctest --preset dev -R '^behavior-|^gameplay-pack|^script-'` for the affected
 contracts. Catalog-only changes/packs do not change gameplay identity; persistent
@@ -805,8 +806,37 @@ It preserves the recovered ASCII float/truncation timing while revealing whole
 Unicode grapheme clusters. Replacement/cancellation, empty targets, completion,
 clock wrap and rejected-input preservation are checked. [Native evidence](docs/evidence/login-help.md)
 records source/Ghidra identities and deliberate clock/Unicode adaptations.
-The app still draws its fully revealed preview; base/custom Lua help and message
-boxes remain M5c2/M5c3. There is no new runtime command or dependency to install.
+`--login-preview` stays fully revealed. The `--login` mode below uses this timing
+mechanism; message boxes remain M5c3.
+
+## Run scripted login help
+
+After building/installing, select your retail dataset and the installed base pack:
+
+```sh
+out/dev/hacker-elite.app/Contents/MacOS/hacker-elite --login windows-linux /path/to/Uplink out/dev/share/hacker-elite/icu/icudt79l.dat out/dev/share/hacker-elite/packs/org.hackerelite.base
+```
+
+Use `out/dev/bin/hacker-elite` on Linux or the `.exe` under `out/windows/bin` on
+Windows. Dataset variant `macos` selects the macOS archive layout independently
+of the host OS. The base Lua rule reveals the recovered English help at its native
+pace. Other controls/actions remain for later login slices.
+
+Append `--pack out/dev/share/hacker-elite/examples/packs/org.example.help` for the
+installed original example. It replaces the rule, text and pace through the same
+API. Add `--locale fr` for its French briefing. Supply `--fallback FONT_FILE` if
+the chosen fonts lack a required glyph. The example has no retail assets.
+
+`--smoke-test` in live mode waits for startup help to complete, presents it and
+queues a normal close event. The existing preview and asset-free shell keep their
+first-frame smoke close. Script failures report the selected provider and stop;
+there is no default-provider fallback or live file reload.
+
+[The pack guide](docs/CONTENT_PACKS.md#implemented-m5c2-live-help) defines
+`login-help-v1`, namespace permissions and the narrow host operation.
+[Evidence](docs/evidence/scripted-login-help.md) records native/default/custom
+checks, ownership, clock/rendering choices and current limits. Run
+`ctest --preset dev -R '^login-help-'` for the frame and real-clock window checks.
 
 ## Working documents
 

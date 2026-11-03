@@ -1,9 +1,11 @@
 # Base content pack
 
-This is the first text-only subset of `org.hackerelite.base`, version `0.1.1`.
-It uses the same catalog reader and selection rules as custom packs. It contains
-no Lua providers and does not activate a login flow. The static preview selects
-these catalogs in M4d2; behavior registration follows in M5.
+`org.hackerelite.base` version `0.2.0` includes the recovered initial-help Lua
+provider and login/dialog catalogs. Defaults and custom packs use the same
+provider, scoped catalog and host APIs. `scripts/login_help.lua` owns the help
+string ID and 50-ms pace; C++ owns validation, Unicode reveal and rendering.
+`provenance/login-help.json` records the native mapping. Message boxes and other
+login actions remain separate migration slices.
 
 The English catalog has 23 messages recovered from the Linux retail login,
 retirement dialogs and shared message-box responses. Those also appear in the
