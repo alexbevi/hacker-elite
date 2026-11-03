@@ -14,6 +14,7 @@ M4c3b5 draws positioned Unicode glyphs and adds an asset-free window preview.
 M4c3c checks an authored pseudo-locale through the complete text pipeline.
 M4d1 adds native-backed login/dialog catalogs and their string inventory.
 M4d2 connects them to reference English and localized static login rendering.
+M5a adds isolated bounded Lua contexts and an independent script probe.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -35,19 +36,19 @@ and record the reason beside it.
 | ICU4C 79.1, stable MessageFormat 1 | Formatter implemented in M4c1 | Typed named arguments, CLDR plurals and explicit locale/data ownership. Catalog formatting, grapheme editing/reveal, bidi/line analysis and the static catalog preview are implemented through M4d2. |
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
 | Standard types instead of ScummVM Common/OSystem | Accepted | Port the required contracts without bringing over an engine framework. |
-| Lua embedded through its C API | Preferred, validate in M5 | Keep bindings small and game rules editable. Select and pin the Lua release then; the 5.4 manual is a design reference, not a version requirement. |
+| Lua 5.5.1 with two upstream numeric fixes | Context/probe implemented in M5a | Hash-pinned static C11; independent VMs, protected C bridge, typed primitive host calls and resource limits. Provider resolution and game/UI integration remain M5b/M5c. |
 | External UTF-8 catalogs addressed by semantic IDs | Plain JSON catalogs implemented in M4a | Translations are editable without rebuilding C++. Typed formatting/plurals and static login integration are implemented through M4d2. |
 | Incremental extraction of game rules | Accepted | A behavior must first have a bounded native contract. Preserve state transitions and explicit unsupported boundaries during migration. |
 | Default rules and custom content use the same pack contract | Accepted design, runtime pending | Replace default providers through explicit behavior IDs. Validate a custom help-flow pack in M5. |
 | Explicit replacements and reproducible pack selection | Accepted design, runtime pending | Reject conflicts and freeze gameplay providers per session. Keep retail archive precedence independent of pack selection. |
 | Save compatibility separates gameplay from translations | Accepted design, runtime pending | Record gameplay identities/state schemas; catalog-only changes must not invalidate a save. Prove persistence in M9. |
 
-Official references checked for this bootstrap: [CMake presets](https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html),
+Official references for the build and embedding choices: [CMake presets](https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html),
 [SDL3 CMake support](https://wiki.libsdl.org/SDL3/README-cmake),
-[Lua embedding API](https://www.lua.org/manual/5.4/manual.html).
+[Lua embedding API](https://www.lua.org/manual/5.5/manual.html).
 M1 followed the pinned release's [CMake guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-cmake.md)
 and [entry-point guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-main-functions.md).
-SDL, miniz, libtiff, FreeType, HarfBuzz, nlohmann/json and ICU are selected so far.
+SDL, miniz, libtiff, FreeType, HarfBuzz, nlohmann/json, ICU and Lua are selected.
 Other library choices remain to be demonstrated by their named slices.
 
 ## Dependency choices still to prove
@@ -58,7 +59,7 @@ Other library choices remain to be demonstrated by their named slices.
 | Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | M4d2 integrates native base catalogs with the preview. Synthetic shaping/pixel tests do not prove whole-language UI support. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode static login integration is implemented in M4d2. |
-| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON and ICU | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
+| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU and Lua | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
 
 [HarfBuzz's manual](https://harfbuzz.github.io/what-does-harfbuzz-do.html) describes
@@ -866,6 +867,31 @@ The CLI requires explicit retail root, ICU data and base pack, with optional
 locale/contributors/fonts. No dependency pin, toolchain floor, manifest schema,
 Lua API or persistence contract changed. RTL line shaping exists, but whole-panel
 mirroring, input/IME, native timing and full language coverage remain unverified.
+
+## M5a Lua execution contexts
+
+[ScriptProgram](src/scripts/program.h) owns a thread-confined independent VM per
+execution owner. Source-only modules return an exports table. Initialization
+cannot call the host; invocation resolves a raw named function and exchanges
+bounded primitive values through declared host signatures. Bindings never see
+Lua's C API. [The C bridge](src/scripts/detail/context.c) protects initialization,
+conversion and execution so Lua long jumps cannot skip C++ callback destructors.
+
+The pinned static C11 build uses 64-bit integers/doubles and two reviewed upstream
+numeric fixes, with pre/post patch hashes checked during configuration. License/
+patch notices install with the probe and macOS bundle. No toolchain floor changed.
+[Evidence](docs/evidence/lua-runtime.md) records official sources, numeric checks,
+limits, exposed libraries and teardown. Host errors, quota failures and cancellation
+close the VM; reentry is rejected. There is no transaction or default fallback.
+Source/heap limits cover compilation; instruction hooks cover VM execution and
+host-call boundaries, with no hard deadline for C library/host work.
+
+This implements a per-context owner, not the future pack/session orchestrator.
+The standalone probe loads explicit files without retail inputs; the application
+still uses its static preview. No pack manifest feature, script provider, game
+rule, UI callback or persisted state was added. M5b must fingerprint the Lua
+release/patch contract with resolved content; M5c supplies the native help/UI use
+case. New host operations must validate domain data and stage compound mutations.
 
 ## Owners and execution
 

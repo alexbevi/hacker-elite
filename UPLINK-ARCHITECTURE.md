@@ -899,6 +899,15 @@ This is fully revealed presentation only: no help timing, input, profile operati
 or C++ game rule was added. M5 retains ownership of `login.help` provider recovery
 and registration; M6/M7 own interactive labels/tooltips and profile behavior.
 
+### Standalone M5a Lua mechanism boundary
+
+[ScriptProgram](src/scripts/program.h) now owns isolated, bounded source-only Lua
+contexts, checked through a separate probe. [Evidence](docs/evidence/lua-runtime.md)
+records the pinned runtime, typed host bridge, cancellation/failure semantics and
+limits. No native game rule, help timing, input or persisted state migrated.
+The native `login.help` use case remains M5c after M5b's explicit provider resolver;
+default/custom providers must use the same host API and catalog ownership rules.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

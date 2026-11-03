@@ -4,8 +4,8 @@ Content packs hold recovered game rules, custom missions and localizable text.
 This is the evolving design contract. M4a loads one pack's manifest and plain
 UTF-8 catalogs through a probe. M4b resolves explicit catalog selections and
 translation contributions. M4c2 adds typed formatted entries. M4d2 connects catalogs
-to the static login preview. Lua bindings and interactive UI
-catalog integration remain pending.
+to the static login preview. M5a provides isolated bounded Lua contexts through
+a separate probe; pack providers and interactive UI integration remain pending.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -737,9 +737,9 @@ temporary nine-line developer input is removed; it was never a pack format.
 
 C++ owns session state, validation, persistence, devices and resources. Scripts
 receive stable IDs/checked handles, query supported state and request validated
-operations. Keep globals and module caches isolated between packs; choose the
-Lua-state arrangement in M5 when proving lifetime and resource limits. Do not
-expose internal structs as a public writable API.
+operations. Keep globals and module caches isolated between packs. M5a now uses
+an independent VM per execution owner. Do not expose internal structs as a public
+writable API.
 
 Mission authors will need eligibility/offering, acceptance, ordered progress
 events, completion, failure/cancellation and rewards. Add each event/operation
@@ -756,6 +756,32 @@ Record API/state migrations before changing persisted contracts.
 
 An API addition needs an actual recovered or authoring use case and focused
 checks. Do not build a speculative mission framework during the help-flow slice.
+
+## Implemented M5a execution boundary
+
+[ScriptProgram](../src/scripts/program.h) owns one isolated VM per execution owner;
+pack/session orchestration remains M5b. Source modules return a table of named
+exports; host calls are unavailable during initialization. Synchronous export
+calls accept up to 16 primitive values and return one primitive. Bindings declare
+exact kinds/arity and expose no Lua state or C++ object pointers. Strings preserve
+bytes; future host operations must validate text/IDs and catalog ownership.
+
+[Runtime evidence](evidence/lua-runtime.md) defines limits, supported libraries,
+source-only loading and C/C++ error separation. A failure or cancellation closes
+the context, and reentry rejects. There is no default-provider fallback, rollback
+of prior host effects, coroutine serialization or live reload. Stage compound
+mutations in the relevant host operation. Time/RNG are absent from the script
+surface; gameplay ordering must not depend on unspecified `pairs` order.
+
+Lua 5.5.1 plus the two pinned upstream numeric fixes is part of the future
+execution/fingerprint contract, not a user-selected system library. The probe
+is a mechanism harness, not a behavior provider. No manifest/script API version,
+base-pack script or new pack capability is declared in M5a. M5b must add explicit
+behavior registration/resolution, immutable source snapshots, compatible host API
+versions and gameplay fingerprints. M5c then maps the recovered help trigger,
+strings, timing, results and owner cancellation through the selected provider.
+Default/custom flows must use the same dispatch path; completing the VM does not
+complete M5 or establish native gameplay parity.
 
 ## Strings and translation packs
 
@@ -842,7 +868,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
-| M5 | Freeze the first versioned manifest/API contract, implement behavior registration/resolution and bounded execution, and document fingerprints. Run default login help, replace it with a small custom Lua/string pack, and check conflicts, missing dependencies, cancellation and failures. |
+| M5 | M5a supplies isolated bounded execution and a probe. M5b must freeze the manifest/API, resolve behavior providers and define fingerprints. M5c must run/replace native help through the UI and check timing, dependencies/conflicts, cancellation and failures. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |

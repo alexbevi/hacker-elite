@@ -9,7 +9,8 @@ or application-quit events. It needs no retail assets. A separate asset probe
 reads individual archives or a selected retail dataset. Developer previews draw
 images, text or a static login screen with pack-owned catalog text. A catalog
 probe loads pack manifests and resolves plain or typed formatted UTF-8 selections.
-Game systems and Lua remain planned. The migration starts from the ScummVM Uplink
+An isolated Lua runtime has its own probe; game/provider integration remains
+planned. The migration starts from the ScummVM Uplink
 implementation, including its pending work. Original game data is not included.
 
 ## Build requirements
@@ -692,6 +693,50 @@ Run `ctest --preset dev -R '^base-catalog'` for native-text/format/probe checks.
 [Evidence](docs/evidence/login-strings.md) describes the source/ELF verification
 and the origin of the English raster labels. The installed pack includes native
 inventory and license/notices; no retail images or executables are bundled.
+
+## Inspect a Lua context
+
+M5a embeds Lua 5.5.1 as pinned static C11 with two reviewed upstream numeric fixes.
+No system Lua installation is needed, and minimum toolchains are unchanged.
+The application has no active Lua behavior yet. Build/install with the existing
+presets, then create `example.lua`:
+
+```lua
+return {sum = function(a, b) return a + b end}
+```
+
+Create `arguments.json` with explicit primitive kinds so integer overflow cannot
+silently become a floating-point argument:
+
+```json
+[{"kind":"integer","value":4},{"kind":"integer","value":7}]
+```
+
+```sh
+out/dev/bin/hacker-elite-script-probe example.lua sum arguments.json
+```
+
+The result is `{"kind":"integer","value":11}`. Windows uses the corresponding
+`out/windows/bin` executable with `.exe`. Inputs need no retail files or ICU data.
+Kinds are `nil`, `boolean`, `integer`, `number` and `string`; at most 16 arguments,
+64 KiB per string, finite doubles and signed 64-bit integers. JSON strings support
+escaped NUL and Unicode; malformed data and type mismatches fail.
+
+Each source chunk gets an independent VM and must return an exports table.
+Source-only loading, restricted libraries, exact typed host bindings, resource
+limits, cancellation and failure teardown are described in
+[runtime evidence](docs/evidence/lua-runtime.md). The probe exposes no host game
+commands or pack loader. Default limits are 1 MiB source, 8 MiB Lua-accounted heap,
+100,000 VM instructions per load/call and 256 host calls. They do not impose a
+hard wall-clock deadline on C/host work. Lua failures close the context rather
+than retrying another provider. The C++ API permits separate calls within a live
+owner; every probe process starts fresh.
+
+Run `ctest --preset dev -R '^script-'`. Lua MIT and patch notices install under
+`share/licenses/hacker-elite` and the macOS bundle's licenses directory. The
+[pinned source](cmake/Lua.cmake) and [patch notices](LICENSES/Lua-NOTICES.txt)
+record upstream provenance. M5b/M5c still need provider resolution, fingerprints
+and real default/custom help through the UI.
 
 ## Working documents
 

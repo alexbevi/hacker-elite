@@ -21,7 +21,8 @@ M4c3b5 draws shaped lines through SDL and an asset-free Unicode window preview.
 M4c3c checks an authored LTR pseudo-locale through formatting/reveal/layout/drawing.
 M4d1 adds native-backed login/dialog catalogs and a source/string inventory.
 M4d2 connects the catalog to reference English and localized static login rendering.
-No game flows or Lua have migrated.
+M5a supplies isolated bounded Lua contexts and an independent probe.
+No game flows or base-pack Lua policies have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
 in progress through M4/M5, with persistence scheduled for M9.
@@ -33,7 +34,7 @@ in progress through M4/M5, with persistence scheduled for M9.
 | M2 resource loading | Complete locally; platform execution remains pending |
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
-| M5 scripted flow and custom replacement | Not started |
+| M5 scripted flow and custom replacement | In progress: isolated bounded runtime/probe complete locally; provider resolution and default/custom help UI remain |
 | M6 interactive login | Not started |
 | M7 roster and profiles | Not started |
 | M8 onboarding | Not started |
@@ -1311,6 +1312,61 @@ M4d2 and M4 are complete locally within these limits. Next is **M5a**, selecting
 and pinning the bounded Lua runtime and proving its ownership/resource/host-call
 contracts. Provider resolution and the real default/custom help UI follow in
 M5b/M5c; the static preview introduces no competing help rule.
+
+## M5a bounded Lua contexts, 2026-11-03
+
+Added ScriptProgram, a per-owner isolated VM with source-only modules, raw named
+exports and exact primitive host signatures. The C bridge protects initialization,
+execution and conversion; C++ callbacks return after cleanup before Lua raises
+errors. Heap/instruction/host-call limits, shared-flag/owner cancellation, reentry
+rejection and terminal failure teardown are implemented. Host calls are disabled
+during initialization; no game/IO/time/RNG command or pack provider is active.
+The installed script probe exercises the same runtime without retail assets.
+
+Lua 5.5.1 is hash-pinned and built statically as C11 with the default 64-bit
+integer/double model. We reproduced and backported two official numeric fixes
+(NaN loop bounds and signed-zero subtraction), with checked source/result hashes.
+No interpreter executable, extra toolchain or system Lua is required. Lua MIT/
+patch notices install beside the probe and within the macOS bundle. No manifest,
+base-pack release, native policy, UI flow or save contract changed.
+[Evidence](docs/evidence/lua-runtime.md) records official references, ownership,
+source/build choices, exposed surface and precise resource-limit boundaries.
+
+Checks on Intel macOS 26.7.1, AppleClang 21/SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15:
+
+- Dev, Release and ASan/UBSan builds passed, including instrumentation of the Lua
+  C core. `ctest --preset PRESET -R '^script-|^window-lifecycle$'` passed on all
+  three presets. The new runtime/probe tests cover all primitive kinds, integer
+  precision, NUL/Unicode strings, isolated globals/libraries, bytecode rejection,
+  typed/arity errors, load/invoke quotas, callback destructor cleanup (including
+  Lua allocation failure after return), cancellation, reentry and closed-context
+  rejection. Both upstream numeric regressions pass with the pinned patches.
+- Fresh/idempotent patch application and unexpected-source rejection passed.
+  Official release bytes matched the published archive hash. The build uses
+  neither Git/patch executables nor a system Lua to apply the reviewed edits.
+- Installed probe checks and the README example passed outside the checkout
+  under a Unicode/spaces prefix. Lua license/patch notices matched source and
+  were present in shared and bundle paths. Dynamic dependencies were system-only.
+  The installed asset-free shell still passed present/close. CI configures the
+  focused tests and installed probe on GCC/MSVC/AppleClang; remote jobs were not run.
+- Python lint/format, workflow parsing, doc links/anchors, original source inventory,
+  architecture fingerprint and staged diff/whitespace checks passed. Source
+  checkout HEAD/status and all 149 C++ source/test hashes stayed unchanged.
+
+These are VM/interface checks, not native gameplay, full Lua compatibility or an
+OS security boundary. VM instruction quotas do not preempt compilation, GC,
+standard-library C work or trusted host operations; those need bounded work and
+are not a hard wall-clock deadline. Lua-accounted heap excludes host C++ memory/
+allocator overhead. Compound host mutations still need domain transactions.
+Linux, Windows, arm64 macOS and minimum toolchains remain untested. The existing
+unrelated full suite was not repeated; the app's runtime behavior is unchanged.
+
+M5a is complete locally. Next is **M5b**, versioned behavior declarations,
+immutable source snapshots, explicit provider/dependency/conflict resolution and
+gameplay fingerprints including the Lua release/patch contract. M5c must then
+prove native/default and custom Lua help through the real UI, including timing
+and cancellation. M5 remains in progress.
 
 ## Recording subsequent slices
 

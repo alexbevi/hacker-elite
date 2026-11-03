@@ -179,7 +179,9 @@ scripted help/provider boundary; the static preview contains no help rule.
 
 - **M5a: bounded Lua runtime.** Select/pin Lua and validate explicit runtime
   ownership, isolated contexts, allowed libraries, typed host boundaries and
-  execution/memory limits with a small harness. No game rule or second help path.
+  execution/memory limits with a small harness. Complete locally, including
+  source-only modules, typed primitive calls, cancellation and failure teardown.
+  No game rule or second help path.
 - **M5b: behavior providers.** Extend the pack contract with versioned behavior
   declarations, dependencies/replacements, conflicts and gameplay fingerprints.
   Default/custom providers use the same dispatch and failure path.

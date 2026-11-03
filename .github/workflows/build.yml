@@ -124,4 +124,8 @@ jobs:
           subprocess.run([sys.executable, str(base_catalog), str(catalog_probe), str(icu_data), str(base_pack), str(native_inventory)], check=True, timeout=90)
           login_preview = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "catalog_login.py"
           subprocess.run([sys.executable, str(login_preview), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
+          script_name = "hacker-elite-script-probe.exe" if os.name == "nt" else "hacker-elite-script-probe"
+          script_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / script_name
+          script_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "script_probe.py"
+          subprocess.run([sys.executable, str(script_checks), str(script_probe)], check=True, timeout=60)
           PY

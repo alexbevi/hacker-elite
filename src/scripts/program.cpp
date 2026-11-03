@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "scripts/program.h"
+#include "scripts/detail/context.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstring>
+#include <set>
+#include <stdexcept>
+
+namespace HackerElite {
+namespace {
+
+bool identifier(std::string_view name) {
+    const auto letter = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; };
+    if (name.empty() || name.size() > 64 || !letter(name.front())) return false;
+    for (const auto c : name) if (!letter(c) && !(c >= '0' && c <= '9')) return false;
+    return true;
+}
+
+HeLuaValue raw(const ScriptValue &value) {
+    if (value.valueless_by_exception()) throw std::invalid_argument("Script value has no active type");
+    HeLuaValue result{};
+    result.kind = static_cast<HeLuaKind>(value.index());
+    if (const auto *boolean = std::get_if<bool>(&value)) result.boolean = *boolean;
+    else if (const auto *integer = std::get_if<std::int64_t>(&value)) result.integer = *integer;
+    else if (const auto *number = std::get_if<double>(&value)) {
+        if (!std::isfinite(*number)) throw std::invalid_argument("Non-finite script number");
+        result.number = *number;
+    } else if (const auto *text = std::get_if<std::string>(&value)) {
+        if (text->size() > 65536) throw std::invalid_argument("Script string exceeds 65536 bytes");
+        result.string = text->data(); result.length = text->size();
+    }
+    return result;
+}
+
+ScriptValue value(const HeLuaValue &raw) {
+    switch (raw.kind) {
+        case HE_NIL: return std::monostate{};
+        case HE_BOOLEAN: return raw.boolean != 0;
+        case HE_INTEGER: return raw.integer;
+        case HE_NUMBER: return raw.number;
+        case HE_STRING: return std::string(raw.string, raw.length);
+    }
+    throw std::runtime_error("Invalid primitive type from Lua bridge");
+}
+
+} // namespace
+
+struct ScriptProgram::Impl {
+    std::string name;
+    std::vector<ScriptHostFunction> host;
+    std::vector<const char *> names;
+    ScriptValue scratch;
+    ScriptCancellation cancellation;
+    bool active = false, cancelled = false;
+    std::unique_ptr<HeLuaContext, decltype(&he_lua_destroy)> context{nullptr, he_lua_destroy};
+
+    static int stopped(void *owner) noexcept {
+        const auto &self = *static_cast<Impl *>(owner);
+        return self.cancelled || (self.cancellation && self.cancellation->load(std::memory_order_relaxed));
+    }
+
+    static int dispatch(void *owner, std::size_t slot, const HeLuaValue *arguments, std::size_t count,
+                        HeLuaValue *result, char *error, std::size_t capacity) noexcept {
+        auto &self = *static_cast<Impl *>(owner);
+        try {
+            const auto &binding = self.host.at(slot);
+            if (count != binding.arguments.size()) throw std::runtime_error("Wrong host argument count");
+            std::array<ScriptValue, 16> converted;
+            for (std::size_t i = 0; i < count; ++i) {
+                if (static_cast<ScriptKind>(arguments[i].kind) != binding.arguments[i])
+                    throw std::runtime_error("Wrong host argument type (no implicit coercion)");
+                converted[i] = value(arguments[i]);
+            }
+            self.scratch = binding.call(std::span(converted).first(count));
+            if (self.scratch.index() != static_cast<std::size_t>(binding.result)) throw std::runtime_error("Wrong host result type");
+            *result = raw(self.scratch);
+            return 1;
+        } catch (const std::exception &failure) {
+            const auto length = std::min(std::strlen(failure.what()), capacity - 1);
+            std::memcpy(error, failure.what(), length); error[length] = '\0';
+        } catch (...) {
+            constexpr char text[] = "Host callback raised an unknown exception";
+            const auto length = std::min(sizeof(text) - 1, capacity - 1);
+            std::memcpy(error, text, length); error[length] = '\0';
+        }
+        return 0;
+    }
+};
+
+ScriptProgram::ScriptProgram(std::string_view source, std::string name,
+                             std::vector<ScriptHostFunction> host, ScriptLimits limits, ScriptCancellation cancellation)
+    : _impl(std::make_unique<Impl>()) {
+    if (source.size() > 1024 * 1024) throw std::invalid_argument("Script source exceeds 1 MiB");
+    if (name.empty() || name.size() > 256 || name.find_first_of(std::string_view("\0\r\n", 3)) != name.npos)
+        throw std::invalid_argument("Script name must contain 1..256 bytes without NUL or line breaks");
+    if (limits.heapBytes < 256 * 1024 || limits.heapBytes > 64 * 1024 * 1024
+        || !limits.instructions || limits.instructions > 10000000 || !limits.hostCalls || limits.hostCalls > 65536)
+        throw std::invalid_argument("Script limits require 256 KiB..64 MiB heap, 1..10000000 instructions and 1..65536 host calls");
+    if (host.size() > 64) throw std::invalid_argument("Script context exceeds 64 host functions");
+    std::set<std::string> names;
+    for (const auto &binding : host) {
+        if (!identifier(binding.name) || !names.insert(binding.name).second || !binding.call || binding.arguments.size() > 16)
+            throw std::invalid_argument("Invalid/duplicate script host binding or too many arguments");
+        const auto valid = [](ScriptKind kind) { return kind >= ScriptKind::Nil && kind <= ScriptKind::String; };
+        if (!valid(binding.result)) throw std::invalid_argument("Invalid host result kind");
+        for (const auto kind : binding.arguments) if (!valid(kind)) throw std::invalid_argument("Invalid host argument kind");
+    }
+    _impl->name = std::move(name); _impl->host = std::move(host); _impl->cancellation = std::move(cancellation);
+    for (const auto &binding : _impl->host) _impl->names.push_back(binding.name.c_str());
+    const HeLuaHost bridge{_impl.get(), _impl->names.size(), _impl->names.data(), Impl::dispatch, Impl::stopped};
+    const auto chunk = "@" + _impl->name;
+    char error[1024];
+    _impl->context.reset(he_lua_create(source.data(), source.size(), chunk.c_str(),
+        {limits.heapBytes, limits.instructions, limits.hostCalls}, bridge, error, sizeof(error)));
+    _impl->cancellation.reset();
+    if (!_impl->context) throw std::runtime_error("Script '" + _impl->name + "' load: " + error);
+}
+
+ScriptProgram::~ScriptProgram() = default;
+
+ScriptValue ScriptProgram::invoke(std::string_view entry, std::span<const ScriptValue> arguments, ScriptCancellation cancellation) {
+    if (_impl->active) throw std::logic_error("Script context cannot be reentered");
+    if (!_impl->context) throw std::runtime_error("Script '" + _impl->name + "': context closed after failure/cancellation");
+    if (!identifier(entry) || arguments.size() > 16) throw std::invalid_argument("Invalid script export name or more than 16 arguments");
+    const std::string name(entry);
+    std::array<HeLuaValue, 16> converted;
+    for (std::size_t i = 0; i < arguments.size(); ++i) converted[i] = raw(arguments[i]);
+    _impl->cancellation = std::move(cancellation); _impl->active = true;
+    try {
+        char error[1024];
+        HeLuaValue result;
+        if (!he_lua_invoke(_impl->context.get(), name.c_str(), converted.data(), arguments.size(), &result, error, sizeof(error)))
+            throw std::runtime_error("Script '" + _impl->name + "', export '" + name + "': " + error);
+        auto output = value(result);
+        he_lua_clear(_impl->context.get());
+        _impl->scratch = {};
+        _impl->active = false; _impl->cancellation.reset();
+        return output;
+    } catch (...) {
+        _impl->context.reset();
+        _impl->scratch = {};
+        _impl->active = false; _impl->cancellation.reset();
+        throw;
+    }
+}
+
+void ScriptProgram::cancel() {
+    _impl->cancelled = true;
+    if (!_impl->active) _impl->context.reset();
+}
+
+} // namespace HackerElite

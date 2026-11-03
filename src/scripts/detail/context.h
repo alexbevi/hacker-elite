@@ -1,0 +1,39 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
+#ifndef HACKER_ELITE_SCRIPT_CONTEXT_H
+#define HACKER_ELITE_SCRIPT_CONTEXT_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+enum HeLuaKind { HE_NIL, HE_BOOLEAN, HE_INTEGER, HE_NUMBER, HE_STRING };
+struct HeLuaValue {
+    enum HeLuaKind kind;
+    int boolean;
+    int64_t integer;
+    double number;
+    const char *string;
+    size_t length;
+};
+struct HeLuaLimits { size_t heap; uint64_t instructions; unsigned host_calls; };
+struct HeLuaHost {
+    void *owner;
+    size_t count;
+    const char *const *names;
+    int (*call)(void *, size_t, const struct HeLuaValue *, size_t, struct HeLuaValue *, char *, size_t);
+    int (*cancelled)(void *);
+};
+struct HeLuaContext;
+struct HeLuaContext *he_lua_create(const char *, size_t, const char *, struct HeLuaLimits, struct HeLuaHost, char *, size_t);
+void he_lua_destroy(struct HeLuaContext *);
+int he_lua_invoke(struct HeLuaContext *, const char *, const struct HeLuaValue *, size_t, struct HeLuaValue *, char *, size_t);
+void he_lua_clear(struct HeLuaContext *);
+
+#ifdef __cplusplus
+}
+#endif
+#endif
