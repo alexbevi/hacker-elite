@@ -10,8 +10,9 @@ reads individual archives or a selected retail dataset. Developer previews draw
 images, text or a static login screen with pack-owned catalog text. A catalog
 probe loads pack manifests and resolves plain or typed formatted UTF-8 selections.
 Live `--login` runs base/custom Lua help through the selected content provider.
-A shared message-box mechanism is checked in a real window; login actions and
-profile policy remain later migration work. The migration starts from the
+Live login also provides mouse hover/press feedback through shared controls and
+message boxes. Keyboard editing, tooltip animation, login actions and profile
+policy remain later migration work. The migration starts from the
 ScummVM Uplink implementation, including its pending work. Original game data is
 not included.
 
@@ -28,6 +29,20 @@ python3 tests/message_box.py build/dev/message-box-contract \
 The Windows contract executable has an `.exe` suffix. The test covers mouse
 routing, callback teardown and reference/localized rendering; it does not add a
 new game action. See [message-box evidence](docs/evidence/message-boxes.md).
+
+Pointer checks use queued SDL events and synthetic resources, including resize
+and letterbox conversion. Run `ctest --preset dev -R '^login-pointer-contract$'`,
+or use the host window/renderer:
+
+```sh
+python3 tests/login_pointer.py build/dev/login-pointer-contract \
+  build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat \
+  packs/org.hackerelite.base --native
+```
+
+Live `--login` additionally needs each native sidebar/Proceed `_h.tif` and
+`_c.tif` resource. `--login-preview` still needs only normal images. See
+[pointer evidence](docs/evidence/login-pointer.md) for ownership and check limits.
 
 ## Build requirements
 

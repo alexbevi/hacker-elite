@@ -70,9 +70,11 @@ reference ASCII keeps that timing; localized text uses 50 ms per grapheme.
 Failed preparation publishes nothing. Close or destruction releases the state
 and pending reveal without completion. Responses retain the same callable across
 dispatch, allowing mutable callbacks, box replacement and owner destruction.
-Dispatch never touches the owner after calling out. Screen owners must retain
-one MessageBox and route logical pointer coordinates before older controls.
-M6 must connect this path to general dispatch rather than add another dialog.
+Dispatch never touches the owner after calling out. M6a now connects this path
+to the screen's shared [ButtonManager](../../src/ui/button_manager.h); construction
+borrows that manager. [Pointer evidence](login-pointer.md) records registration
+rollback, global selection and identity-checked teardown. There is one dispatcher
+for the box and underlying controls.
 
 The view borrows renderer/fonts and snapshots theme colors. It paints over the
 existing frame, intersects/restores the caller clip, and caches bounded gradient
@@ -112,6 +114,6 @@ constructs a French translation contribution and runs outside the checkout.
 
 These checks do not establish retirement/profile behavior, keyboard integration,
 tooltip animation, audio, arbitrary-language font coverage or native-executable
-interactive parity. M6 owns general controls and SDL event integration; M7 owns
+interactive parity. M6a supplies general controls and SDL pointer integration; M7 owns
 profile/retirement policy. Executed build/backend coverage is recorded in
 [PROGRESS.md](../../PROGRESS.md).

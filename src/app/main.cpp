@@ -97,6 +97,7 @@ int runApp(int argc, char *argv[]) {
     std::optional<HackerElite::ImageTexture> texture;
     std::optional<HackerElite::TextRenderer> textRenderer;
     std::optional<HackerElite::CatalogLoginPreview> loginPreview;
+    std::optional<HackerElite::MessageBoxView> messageView;
     if (preview || previewFont || login || unicode) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set preview canvas");
@@ -110,6 +111,9 @@ int runApp(int argc, char *argv[]) {
                 login->help = std::make_unique<HackerElite::LoginHelp>(login->data, *login->content, login->locale,
                     login->assets->fonts, static_cast<std::uint32_t>(SDL_GetTicks()), login->localized);
                 loginPreview.emplace(*renderer, *login->assets, login->help->scene());
+                login->controls = std::make_unique<HackerElite::LoginControls>(login->data, login->assets->fonts,
+                    login->content->catalogs(), login->locale, login->help->scene());
+                messageView.emplace(*renderer, login->assets->fonts, login->assets->theme);
             } else loginPreview.emplace(*renderer, *login->assets, *login->scene);
         } else {
             textRenderer.emplace(*renderer, unicode->fonts);
@@ -120,7 +124,8 @@ int runApp(int argc, char *argv[]) {
     bool running = true;
     while (running) {
         if (loginPreview) {
-            loginPreview->draw();
+            loginPreview->draw(login->controls ? &login->controls->buttons : nullptr);
+            if (messageView) messageView->draw(login->controls->messages);
         } else {
             if (!SDL_SetRenderDrawColor(renderer.get(), 12, 18, 28, 255)
                 || !SDL_RenderClear(renderer.get()))
@@ -153,7 +158,8 @@ int runApp(int argc, char *argv[]) {
         }
 
         SDL_Event event{};
-        const bool animating = login && login->help && login->help->active();
+        const bool animating = login && ((login->help && login->help->active())
+            || (login->controls && login->controls->messages.animating()));
         bool received = false;
         if (animating) {
             SDL_ClearError();
@@ -163,16 +169,21 @@ int runApp(int argc, char *argv[]) {
             received = SDL_WaitEvent(&event);
             if (!received) return fail("Wait for event");
         }
-        while (received) {
+        while (received && running) {
             if (event.type == SDL_EVENT_QUIT
                 || (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED
                     && event.window.windowID == SDL_GetWindowID(window.get())))
                 running = false;
+            else if (login && login->controls) login->controls->buttons.event(*renderer, event);
             received = SDL_PollEvent(&event);
         }
         if (login && login->help) {
             if (!running) login->help->cancel();
             else login->help->update(static_cast<std::uint32_t>(SDL_GetTicks()));
+        }
+        if (login && login->controls) {
+            if (!running) login->controls->messages.close();
+            else login->controls->messages.update(static_cast<std::uint32_t>(SDL_GetTicks()));
         }
     }
 

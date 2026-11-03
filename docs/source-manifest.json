@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "d4a4b2ada2a4525420c8070e8583557c03ae3ea7412dfc202c18c0068af64e7a",
+    "sha256": "1b7d3f2b6056f23c2cd558cc97064e11d9f9a9f05697d7061def8d2b5580f595",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -826,7 +826,8 @@
       "Added standalone M5b2 resolved providers, gameplay identity and typed activation boundary",
       "Added standalone M5c1 native help/caption timing and Unicode mechanism boundary",
       "Added standalone M5c2 base/custom Lua help, scoped host API and live UI mapping",
-      "Added standalone M5c3 message-box drawing, response lifetime and localized layout mapping"
+      "Added standalone M5c3 message-box drawing, response lifetime and localized layout mapping",
+      "Added standalone M6a shared pointer dispatch, live login state images and SDL coordinate mapping"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

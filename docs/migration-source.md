@@ -93,6 +93,15 @@ message-box ownership/drawing/wrapping and verifies pointer semantics natively.
 Save-error wording, editing and reset helpers are excluded. The standalone open
 methods report success/rejection without introducing a new game rule.
 
+### M6a source check, 2026-11-03
+
+The source remains clean at the M5c3 revision.
+[The pointer revision record](source-revisions/2026-11-03-login-pointer.json)
+compares manager, login/menu and message-box inputs with the initial inventory.
+Login/menu files are unchanged. Only pointer/registration/lifetime mechanisms
+are adapted; later editing/reset, save-error and game-policy helpers are excluded.
+Native GciMainLoop was also inspected to establish hover updates during dragging.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

@@ -201,6 +201,22 @@ scripted help/provider boundary; the static preview contains no help rule.
   integrates general controls and SDL input. Other platform execution remains
   unverified.
 
+## M6 slices
+
+- **M6a: pointer controls.** Register the native login controls and shared
+  message-box blockers/responses, preserve hit/draw/release order and callback
+  lifetime, and connect SDL logical coordinates to visible hover/press feedback.
+  Keep static preview and base/custom scripted help working.
+- **M6b: editing and focus.** Integrate SDL text/IME input with the existing
+  grapheme editor, native focus/Tab/Escape/Return ordering, Code masking and field
+  captions/caret. Record deliberate Unicode extensions to native byte behavior.
+- **M6c: tooltips and actions.** Connect tooltip timing and selected-provider
+  login actions through a documented Lua/host contract. Keep profile/retirement
+  policy in M7 and New User flow in M8; report unsupported operations explicitly.
+
+M6a is complete locally. M6b/M6c and other platform execution remain pending;
+pointer feedback alone does not complete M6.
+
 ## Migration acceptance
 
 - The standalone installed application reproduces the source's supported login,

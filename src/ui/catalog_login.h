@@ -35,7 +35,7 @@ class CatalogLoginPreview {
 public:
     // Main thread. Renderer, assets and prepared scene outlive this texture cache.
     CatalogLoginPreview(SDL_Renderer &renderer, const LoginAssets &assets, const CatalogLogin &scene);
-    void draw();
+    void draw(const ButtonManager *buttons = nullptr);
 
 private:
     SDL_Renderer *_renderer;
@@ -44,6 +44,7 @@ private:
     std::unique_ptr<LoginPreview> _reference;
     std::array<std::unique_ptr<TextRenderer>, 3> _text;
     std::array<std::unique_ptr<ImageTexture>, 5> _images;
+    std::array<std::array<std::unique_ptr<ImageTexture>, 2>, 4> _pointerImages;
 };
 
 } // namespace HackerElite

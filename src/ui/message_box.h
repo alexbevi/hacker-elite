@@ -4,6 +4,7 @@
 
 #include "content/catalog_set.h"
 #include "ui/caption_reveal.h"
+#include "ui/button_manager.h"
 #include "ui/text_box.h"
 #include "ui/text_renderer.h"
 #include "ui/theme.h"
@@ -13,14 +14,12 @@
 
 namespace HackerElite {
 
-enum class PointerAction { Move, Down, Up };
-
 class MessageBox {
 public:
     using Callback = std::function<void()>;
     // Owner thread. Fonts outlive the box; shared labels and selected messages are copied.
-    // One box per screen. Route logical mouse coordinates here before underlying controls.
-    MessageBox(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs,
+    // The shared manager outlives the box and owns screen-wide pointer routing.
+    MessageBox(const IcuData &data, ButtonManager &buttons, const FontSet &fonts, const CatalogSet &catalogs,
                std::string_view locale, int width, int height, bool forceLocalized = false);
     ~MessageBox();
     MessageBox(const MessageBox &) = delete;
@@ -35,7 +34,7 @@ public:
     // Inclusive hit edges, release-position dispatch, no capture. Keyboard is not blocked.
     // A response may close/replace/destroy this owner; no state is touched after calling out.
     bool pointer(PointerAction action, int x, int y);
-    bool visible() const { return bool(_state); }
+    bool visible() const;
     bool animating() const;
     std::string_view text() const;
     std::string_view tooltip() const;
@@ -45,6 +44,7 @@ private:
     struct State;
     bool open(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
               bool yesNo, Callback first, Callback second);
+    ButtonManager *_buttons;
     IcuData _data;
     const FontSet *_fonts;
     std::array<CatalogSelection, 4> _labels;

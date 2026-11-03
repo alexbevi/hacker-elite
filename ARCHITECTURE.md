@@ -1019,6 +1019,36 @@ mechanism is exercised in a real SDL window contract; application action wiring,
 tooltip animation, click sound and profile rules remain later slices. This does
 not establish native interactive or arbitrary-language rendering parity.
 
+## M6a shared pointer dispatch
+
+[ButtonManager](src/ui/button_manager.h) now owns uniquely named controls,
+retained callbacks, weak pressed/highlighted selections and tooltip requests.
+Newest controls win inclusive hits; drawing snapshots preserve oldest-first order
+and omit negative origins. Release clears press before lookup. Null callbacks
+block older controls and preserve hover. Both button and callable survive a
+callback that removes controls, changes itself or destroys the manager.
+
+[LoginControls](src/ui/login_controls.h) owns one manager and the MessageBox
+that borrows it. Identity-checked registrations prevent stale teardown from
+removing newer controls. The same dispatcher handles underlying controls and
+message-box blockers/responses; M5c3's separate pointer selection state is gone.
+The application routes mouse events through SDL's coordinate conversion for its
+1024x768 letterbox canvas. Drag motion still updates hover. Fonts/content remain
+startup snapshots; views borrow them and are destroyed before SDL devices.
+
+Live login registers the native 17 controls and loads hover/click image families.
+State-image loading is staged; failures report the missing/corrupt resource.
+Static previews need only normal images. Native English gains state images and
+field outlines; localized hit regions follow the existing measured presentation.
+Labels and tooltips use existing qualified IDs, independently of control names.
+No game-action callback, keyboard editor, tooltip animation or Lua API is added.
+
+[Evidence](docs/evidence/login-pointer.md) records the reachable native event loop,
+callback/draw order, SDL guidance, deliberate localization extensions and tests.
+M6 remains in progress. M6b adds editing/focus; later M6 work supplies tooltip and
+action contracts. M7 still owns profiles/retirement. Toolchains/dependencies and
+content fingerprints do not change in this mechanism slice.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

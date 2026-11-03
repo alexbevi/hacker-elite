@@ -4,6 +4,7 @@
 
 #include "ui/catalog_login.h"
 #include "ui/login_help.h"
+#include "ui/login_controls.h"
 
 namespace HackerElite {
 
@@ -15,6 +16,7 @@ struct CatalogLoginData {
     bool localized;
     std::unique_ptr<CatalogLogin> scene;
     std::unique_ptr<LoginHelp> help;
+    std::unique_ptr<LoginControls> controls;
 };
 
 std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first, bool live);

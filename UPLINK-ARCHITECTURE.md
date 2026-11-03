@@ -995,6 +995,15 @@ creates no cursor button or separate mouse-state cache.
 
 ## Buttons and input
 
+Standalone M6a implements shared pointer dispatch in
+[ButtonManager](src/ui/button_manager.h) and live login registrations in
+[LoginControls](src/ui/login_controls.h). It reuses the M5c3 MessageBox through
+that manager. [Evidence](docs/evidence/login-pointer.md) records native identity,
+registration/draw/release order, retained callback ownership and the SDL adapter.
+GciMainLoop calls both motion handlers on every mouse-motion event, so dragging
+still updates hover. Keyboard/IME, tooltip animation and game actions remain later
+work. The historical ScummVM contracts below remain source references.
+
 New names append to the manager's array and are searched from the back; the
 newest button is frontmost. Duplicate names return the existing button unchanged.
 Names are case-sensitive. Drawing runs from oldest to newest and skips negative

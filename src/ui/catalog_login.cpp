@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/catalog_login.h"
+#include "ui/button_manager.h"
 #include "i18n/text_buffer.h"
 
 #include <algorithm>
@@ -108,12 +109,14 @@ CatalogLoginPreview::CatalogLoginPreview(SDL_Renderer &renderer, const LoginAsse
     : _renderer(&renderer), _assets(&assets), _scene(&scene) {
     if (scene.referenceEnglish()) { _reference = std::make_unique<LoginPreview>(renderer, assets); return; }
     for (std::size_t i = 0; i < _images.size(); ++i) _images[i] = std::make_unique<ImageTexture>(renderer, assets.images[i]);
+    if (assets.pointerImages) for (std::size_t i = 0; i < 4; ++i) for (std::size_t j = 0; j < 2; ++j)
+        _pointerImages[i][j] = std::make_unique<ImageTexture>(renderer, (*assets.pointerImages)[i][j]);
     for (std::size_t i = 0; i < _text.size(); ++i)
         _text[i] = std::make_unique<TextRenderer>(renderer, assets.fonts.cascade(static_cast<FontRole>(i)));
 }
 
-void CatalogLoginPreview::draw() {
-    if (_reference) { _reference->draw(_scene->referenceText()); return; }
+void CatalogLoginPreview::draw(const ButtonManager *buttons) {
+    if (_reference) { _reference->draw(_scene->referenceText(), buttons); return; }
     const auto background = _assets->theme.color("Background").rgb();
     const auto foreground = _assets->theme.color("DefaultText").rgb();
     const auto title = _assets->theme.color("TitleText").rgb();
@@ -128,7 +131,13 @@ void CatalogLoginPreview::draw() {
     for (std::size_t i = 1; i < _images.size(); ++i) {
         const SDL_Rect clip{960, 432 + static_cast<int>(i - 1) * 40, 32, 32};
         check(SDL_SetRenderClipRect(_renderer, &clip));
-        _images[i]->draw(clip.x, clip.y, ImageDrawMode::Opaque);
+        const ImageTexture *texture = _images[i].get();
+        if (buttons) {
+            const auto state = buttons->state(buttons->get(loginImageControls[i - 1]));
+            if (state != ButtonState::Normal && _pointerImages[i - 1][state == ButtonState::Pressed ? 1 : 0])
+                texture = _pointerImages[i - 1][state == ButtonState::Pressed ? 1 : 0].get();
+        }
+        texture->draw(clip.x, clip.y, ImageDrawMode::Opaque);
     }
     check(SDL_SetRenderClipRect(_renderer, nullptr));
     const auto rectangle = [&](SDL_FRect box, Rgb fill, Rgb border) {

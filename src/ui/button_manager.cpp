@@ -1,0 +1,116 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "ui/button_manager.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <stdexcept>
+
+namespace HackerElite {
+
+void Button::on(PointerAction action, Callback callback) {
+    _callbacks.at(static_cast<std::size_t>(action)) = callback ? std::make_shared<Callback>(std::move(callback)) : nullptr;
+}
+
+std::shared_ptr<Button> ButtonManager::add(std::string id, SDL_Rect bounds) {
+    if (auto existing = get(id)) return existing;
+    if (bounds.w < 0 || bounds.h < 0) throw std::invalid_argument("Button extents must be nonnegative");
+    auto button = std::shared_ptr<Button>(new Button(std::move(id), bounds));
+    button->on(PointerAction::Down, [this](Button &b) { _pressed = get(b.id()); });
+    button->on(PointerAction::Move, [this](Button &b) { _highlighted = get(b.id()); _tooltip = b.tooltip; });
+    _buttons.push_back(button);
+    return button;
+}
+std::shared_ptr<Button> ButtonManager::get(std::string_view id) const {
+    for (const auto &button : _buttons) if (button->id() == id) return button;
+    return {};
+}
+bool ButtonManager::contains(const std::shared_ptr<Button> &button) const { return button && get(button->id()) == button; }
+void ButtonManager::remove(std::string_view id) { remove(get(id)); }
+void ButtonManager::remove(const std::shared_ptr<Button> &button) {
+    if (!button) return;
+    if (_highlighted.lock() == button) _highlighted.reset();
+    if (_pressed.lock() == button) _pressed.reset();
+    std::erase(_buttons, button);
+}
+void ButtonManager::clear() { _highlighted.reset(); _pressed.reset(); _tooltip.clear(); _buttons.clear(); }
+
+void ButtonManager::activate(std::string_view id) {
+    const auto button = get(id);
+    if (!button) return;
+    const auto callback = button->_callbacks[static_cast<std::size_t>(PointerAction::Up)];
+    if (callback) (*callback)(*button);
+}
+bool ButtonManager::pointer(PointerAction action, int x, int y) {
+    if (action == PointerAction::Up) _pressed.reset();
+    std::shared_ptr<Button> selected;
+    for (auto i = _buttons.rbegin(); i != _buttons.rend(); ++i) {
+        const auto &b = (*i)->bounds;
+        if (x >= b.x && std::int64_t{x} <= std::int64_t{b.x} + b.w
+            && y >= b.y && std::int64_t{y} <= std::int64_t{b.y} + b.h) { selected = *i; break; }
+    }
+    if (!selected) {
+        if (action == PointerAction::Move) { _highlighted.reset(); _tooltip.clear(); }
+        return false;
+    }
+    const auto callback = selected->_callbacks.at(static_cast<std::size_t>(action));
+    if (callback) (*callback)(*selected);
+    return true;
+}
+
+bool ButtonManager::event(SDL_Renderer &renderer, SDL_Event event) {
+    PointerAction action;
+    SDL_WindowID window;
+    if (event.type == SDL_EVENT_MOUSE_MOTION) {
+        action = PointerAction::Move; window = event.motion.windowID;
+    } else if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP) {
+        if (event.button.button != SDL_BUTTON_LEFT) return false;
+        action = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN ? PointerAction::Down : PointerAction::Up;
+        window = event.button.windowID;
+    } else return false;
+    if (window != SDL_GetWindowID(SDL_GetRenderWindow(&renderer))) return false;
+    if (!SDL_ConvertEventToRenderCoordinates(&renderer, &event)) throw std::runtime_error(SDL_GetError());
+    const auto coordinate = [](float value) {
+        const double result = std::floor(value);
+        if (!std::isfinite(result) || result < std::numeric_limits<int>::min() || result > std::numeric_limits<int>::max())
+            throw std::invalid_argument("Pointer coordinate exceeds the logical pixel range");
+        return static_cast<int>(result);
+    };
+    const float x = action == PointerAction::Move ? event.motion.x : event.button.x;
+    const float y = action == PointerAction::Move ? event.motion.y : event.button.y;
+    return pointer(action, coordinate(x), coordinate(y));
+}
+ButtonState ButtonManager::state(const std::shared_ptr<Button> &button) const {
+    if (button && _pressed.lock() == button) return ButtonState::Pressed;
+    if (button && _highlighted.lock() == button) return ButtonState::Highlighted;
+    return ButtonState::Normal;
+}
+std::vector<ButtonPresentation> ButtonManager::drawing() const {
+    std::vector<ButtonPresentation> result;
+    for (const auto &button : _buttons)
+        if (button->bounds.x >= 0 && button->bounds.y >= 0) result.push_back({button, state(button)});
+    return result;
+}
+
+} // namespace HackerElite

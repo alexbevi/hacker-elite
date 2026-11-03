@@ -6,7 +6,7 @@ from resources_probe import NAMES
 from tiff_probe import tiff
 
 
-def login_dataset(root, font=None):
+def login_dataset(root, font=None, *, pointer_images=True):
     for name in NAMES[:6]:
         (root / name).write_bytes(archive([]))
     (root / "fonts.dat").write_bytes(
@@ -34,4 +34,15 @@ def login_dataset(root, font=None):
         members.append(
             ("graphics/" + name, tiff(width, height, 4, color * width * height))
         )
+        if pointer_images and i in (1, 2, 3, 4, 6):
+            for suffix, rgba in (
+                ("_h.tif", bytes([210, 30, 40, 255])),
+                ("_c.tif", bytes([20, 220, 50, 255])),
+            ):
+                members.append(
+                    (
+                        "graphics/" + name[:-4] + suffix,
+                        tiff(width, height, 4, rgba * width * height),
+                    )
+                )
     (root / "graphics.dat").write_bytes(archive(members))

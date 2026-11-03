@@ -31,8 +31,11 @@ bool same(SDL_Surface &a, SDL_Surface &b) {
 }
 void pixel(SDL_Surface &image, int x, int y, Rgb expected, int tolerance = 0) {
     Uint8 r, g, b, a; check(SDL_ReadSurfacePixel(&image, x, y, &r, &g, &b, &a));
-    require(std::abs(int(r) - expected.r) <= tolerance && std::abs(int(g) - expected.g) <= tolerance
-            && std::abs(int(b) - expected.b) <= tolerance && a == 255, "Message-box pixel differs");
+    if (std::abs(int(r) - expected.r) > tolerance || std::abs(int(g) - expected.g) > tolerance
+        || std::abs(int(b) - expected.b) > tolerance || a != 255)
+        throw std::runtime_error("Message-box pixel " + std::to_string(x) + "," + std::to_string(y)
+            + ": expected " + std::to_string(expected.r) + "," + std::to_string(expected.g) + "," + std::to_string(expected.b)
+            + "; got " + std::to_string(r) + "," + std::to_string(g) + "," + std::to_string(b) + "," + std::to_string(a));
 }
 CatalogSelection synthetic(std::string text, bool legacy = true) {
     const auto provider = legacy ? "org.hackerelite.base" : "org.example.message";
@@ -44,7 +47,8 @@ void background(SDL_Renderer &renderer) {
 }
 
 void responses(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs) {
-    MessageBox box(data, fonts, catalogs, "en", 1024, 768);
+    ButtonManager buttons;
+    MessageBox box(data, buttons, fonts, catalogs, "en", 1024, 768);
     const auto title = catalogs.lookup("en", "org.hackerelite.base:ui.messagebox.close");
     const auto body = synthetic("abcd");
     int yes = 0, no = 0;
@@ -81,7 +85,7 @@ void responses(const IcuData &data, const FontSet &fonts, const CatalogSet &cata
     box.show(title, body, 0, [&] { box.close(); box.show(title, synthetic("next"), 100); });
     box.pointer(PointerAction::Up, 500, 371); box.update(151);
     require(box.visible() && box.text() == "n", "Response-time replacement was dismissed/cancelled"); box.close();
-    auto owner = std::make_unique<MessageBox>(data, fonts, catalogs, "en", 1024, 768);
+    auto owner = std::make_unique<MessageBox>(data, buttons, fonts, catalogs, "en", 1024, 768);
     auto lifetime = std::make_shared<int>(42); std::weak_ptr<int> weak = lifetime; bool called = false;
     owner->show(title, body, 0, [&, retained = lifetime] { owner.reset(); require(*retained == 42, "Destroyed active callback"); called = true; });
     lifetime.reset(); owner->pointer(PointerAction::Up, 500, 371);
@@ -104,7 +108,8 @@ void rendering(const IcuData &data, const FontSet &fonts, const CatalogSet &cata
                "ButtonHighlightedA 0 1 0\nButtonHighlightedB 0 1 0\n"
                "ButtonClickedA 1 1 0\nButtonClickedB 1 1 0\nDefaultText 1 1 1\n");
     MessageBoxView view(renderer, fonts, theme);
-    MessageBox box(data, fonts, catalogs, "en", 1024, 768);
+    ButtonManager buttons;
+    MessageBox box(data, buttons, fonts, catalogs, "en", 1024, 768);
     const auto title = synthetic("Title"), body = synthetic("abcd");
     auto draw = [&] { background(renderer); view.draw(box); return frame(renderer); };
     auto empty = draw(); box.show(title, body, 0); auto blank = draw();
@@ -140,7 +145,10 @@ void rendering(const IcuData &data, const FontSet &fonts, const CatalogSet &cata
     auto partialClip = frame(renderer);
     pixel(*partialClip, 362, 300, {255, 0, 0}); pixel(*partialClip, 373, 300, {13, 17, 19});
     check(SDL_SetRenderClipRect(&renderer, nullptr));
-    MessageBox translated(data, fonts, catalogs, "fr", 1024, 768);
+    buttons.remove("msgbox_box"); auto noPanel = draw();
+    pixel(*noPanel, 432, 356, {13, 17, 19});
+    ButtonManager translatedButtons;
+    MessageBox translated(data, translatedButtons, fonts, catalogs, "fr", 1024, 768);
     auto custom = synthetic("A\u0301V", false); custom.message.locale = "fr";
     translated.showYesNo(synthetic("A", false), custom, 0);
     background(renderer); view.draw(translated); auto blankUnicode = frame(renderer);
@@ -152,6 +160,7 @@ void rendering(const IcuData &data, const FontSet &fonts, const CatalogSet &cata
     translated.pointer(PointerAction::Up, 400, 371); require(!translated.visible(), "Translation changed action identity");
     rejects([&] { translated.show(synthetic("A", false), synthetic(std::string(5000, 'A'), false), 0); });
     require(!translated.visible(), "Localized overflow installed a partial box");
+    require(translatedButtons.drawing().empty(), "Failed preparation left blocking registrations behind");
     translated.show(synthetic("A", false), custom, 0); translated.update(0, false);
     require(!translated.animating() && translated.text() == custom.message.text, "Disabled animation did not snap");
     background(renderer); view.draw(translated); frame(renderer);

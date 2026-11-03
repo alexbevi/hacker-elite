@@ -27,6 +27,7 @@ M5b2 resolves providers, fingerprints selections and activates typed instances.
 M5c1 supplies recovered caption timing with whole-grapheme reveal.
 M5c2 runs the first base/custom Lua flow: initial login help.
 M5c3 supplies shared Close/YesNo boxes with localized text and safe responses.
+M6a connects shared controls and SDL pointer input to live login feedback.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -39,7 +40,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
-| M6 interactive login | Not started |
+| M6 interactive login | In progress: pointer controls and state-image feedback complete locally; editing/focus, tooltips and actions remain |
 | M7 roster and profiles | Not started |
 | M8 onboarding | Not started |
 | M9 session, saves and boot | Not started |
@@ -1632,6 +1633,58 @@ claim. Retirement/profile policy, saves and missions remain unimplemented.
 Next: **M6a**, general control dispatch and real SDL pointer routing, reusing this
 message-box owner and retaining its response/teardown checks. Keep profile and
 retirement policy in M7 and define new Lua APIs only with their recovered use case.
+
+## M6a shared pointer controls, 2026-11-03
+
+Live `--login` now registers the native 17 controls and routes SDL mouse events
+through one ButtonManager shared with MessageBox. Native English gains independent
+icon/label selection, hover/click images and field outlines. Localized controls
+follow existing measured regions. Static preview still needs only normal images;
+live startup reports missing/corrupt state images. Window close stops further
+pointer dispatch. No keyboard editor, tooltip animation, action rule or Lua API
+was added; base/custom `login.help` still uses the selected provider.
+
+[Evidence](docs/evidence/login-pointer.md) records the verified Linux reference,
+registration/hit/draw/release rules, callback ownership and SDL coordinate guidance.
+Native setcallbacks/GciMainLoop prove hover still updates during dragging.
+[The source record](docs/source-revisions/2026-11-03-login-pointer.json) preserves
+the initial inventory and excludes later editing/reset, save-error and policy code.
+
+Validation on Intel macOS, AppleClang 21 and CMake 3.28.4:
+
+- Shared Dev/Release/ASan presets configured and built with populated, disconnected
+  dependencies. CMake/CTest commands used `uv run --no-project --with cmake==3.28.4`.
+  The six affected entries passed across these presets: `login-rendering`,
+  `catalog-login-rendering`, `login-help-contract`, `login-help-window`,
+  `login-pointer-contract`, `message-box-contract`. Final pointer/message reruns
+  passed on all three after registration/panel-removal review. An initial panel
+  assertion failed; final reruns verify that removed panels no longer paint.
+- Checks cover order/overlap, duplicate IDs, inclusive/zero-size edges, passive hits,
+  drag/release state, mutable callbacks, removal/replacement/owner destruction,
+  rollback and stale registration teardown. Queued SDL events check resizing,
+  letterboxing, negative fractions, foreign-window/right-button rejection, state
+  image/field RGB pixels, shared message-box blocking and pseudo-locale hit regions.
+- The final native-window pointer and message contracts passed on Cocoa/Metal.
+  Opaque image readback alpha differs between Metal/software; the new image-state
+  check tests RGB rather than assuming a window framebuffer alpha format.
+- Installed under `/tmp/hacker élite M6a install` and executed outside the checkout.
+  Installed-data native contracts, asset-free shell and all three live-help tests
+  passed: base/custom/pseudo help, errors, and missing-state failure versus
+  normal-image-only preview. A live installed login with Linux retail resources
+  also completed/presented/closed. Final `window-lifecycle` checks passed on all
+  three presets after the close-dispatch guard; the installed shell and retail
+  login lifecycle passed again. No retail assets are tracked.
+- Python lint/format, documentation links, original inventory/import checksum and
+  staged diff/whitespace checks passed. The source checkout's clean HEAD/status
+  and all 149 C++/test hashes were unchanged.
+
+M6a is complete locally; M6 remains in progress. All 46 CTest entries are configured
+for CI, but remote jobs, Linux, Windows, arm64 macOS and minimum toolchains remain
+unexecuted. The unrelated full suite was not repeated. Queued window events and
+installed lifecycle checks do not prove OS input injection or native interactive
+parity. Keyboard/IME, tooltip presentation, game actions and profiles remain later
+work. Next: **M6b**, Unicode editing/focus through SDL, with native key ordering and
+explicit extensions for Unicode input.
 
 ## Recording subsequent slices
 

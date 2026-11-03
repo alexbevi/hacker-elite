@@ -94,3 +94,8 @@ Standalone message-box ownership, ASCII wrapping and gradient sampling adapt
 engines/uplink/message_box.cpp, text.cpp and button.cpp from the GPL ScummVM
 Uplink source, checked at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Source notices
 remain in src/ui/message_box.cpp; native evidence is in docs/evidence/message-boxes.md.
+
+Standalone pointer/control ownership and login registration adapt the ScummVM
+Uplink button_manager and interfaces/login/main_menu sources at the same revision.
+Their notices remain in src/ui/button_manager.cpp and src/ui/login_controls.cpp;
+docs/evidence/login-pointer.md records the native checks and excluded policy.

@@ -993,7 +993,26 @@ retained callable may close/replace/destroy the box. The reference UI default is
 text uses existing Unicode layout/fallback and must fit the native region;
 errors are reported before opening rather than silently substituting default text.
 [Evidence](evidence/message-boxes.md) records geometry, input, ownership and limits.
-M6 must connect screen dispatch, keyboard behavior and tooltip presentation.
+M6a connects screen dispatch below; keyboard behavior and tooltip presentation
+remain later M6 work.
+
+## Implemented M6a pointer controls
+
+Live login now registers separate stable icon/label/field identities through
+[LoginControls](../src/ui/login_controls.h). Captions and tooltip requests resolve
+existing base `login.*` entries through CatalogSet, retaining locale fallback and
+translation contribution rules. Localized sidebar hit regions follow measured
+text; changing the caption never renames a control or changes action identity.
+Message boxes use the same ButtonManager, preserving passive blocking and callback
+lifetime across screen teardown/replacement.
+
+This is a C++ mechanism slice. There are no newly bound policy callbacks or Lua
+operations, and the runtime/manifest/base-pack versions and saved schemas do not
+change. Initial help still uses the selected `login.help` provider. Later login
+rules must use ContentSet activation and scoped text lookup, with an explicit
+versioned host contract; do not add a parallel C++ default action. Retirement
+and profile operations remain M7. [Evidence](evidence/login-pointer.md) records
+native mappings, queued SDL checks and the remaining keyboard/tooltip/action work.
 
 ## Strings and translation packs
 

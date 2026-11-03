@@ -28,20 +28,15 @@
 namespace HackerElite {
 namespace {
 
-enum class Control { Title, First, Second };
-struct Button {
-    Control id;
+struct DialogButton {
+    std::string id;
     SDL_Rect bounds;
-    std::string caption, tooltip;
-    std::shared_ptr<MessageBox::Callback> callback;
+    std::string caption;
     std::optional<TextBox> shaped;
 };
 
 void check(bool value) {
     if (!value) throw std::runtime_error(std::string("Message box: ") + SDL_GetError());
-}
-bool contains(SDL_Rect rect, int x, int y) {
-    return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
 }
 bool reference(const CatalogSelection &text) {
     return text.provider == "org.hackerelite.base" && text.message.locale == "en"
@@ -85,20 +80,26 @@ TextBox localized(const IcuData &data, const FontSet &fonts, const CatalogSelect
 } // namespace
 
 struct MessageBox::State {
-    explicit State(const IcuData &data) : caption(data) {}
+    State(const IcuData &data, ButtonManager &dispatcher) : manager(&dispatcher), caption(data) {
+        registrations.reserve(7); buttons.reserve(3);
+    }
+    ~State() { for (const auto &button : registrations) manager->remove(button); }
+    State(const State &) = delete;
+    State &operator=(const State &) = delete;
+    ButtonManager *manager;
+    std::vector<std::shared_ptr<Button>> registrations;
     SDL_Rect panel{}, bodyBounds{}, textBounds{};
     CatalogSelection body;
     CaptionReveal caption;
     std::optional<TextBox> shapedBody;
     int bodyBaseline = 0, lineHeight = 0;
-    std::vector<Button> buttons;
-    std::optional<Control> highlighted, pressed;
+    std::vector<DialogButton> buttons;
     bool legacy = false;
 };
 
-MessageBox::MessageBox(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs,
+MessageBox::MessageBox(const IcuData &data, ButtonManager &buttons, const FontSet &fonts, const CatalogSet &catalogs,
                        std::string_view locale, int width, int height, bool forceLocalized)
-    : _data(data), _fonts(&fonts), _width(width), _height(height), _forceLocalized(forceLocalized || locale != "en") {
+    : _buttons(&buttons), _data(data), _fonts(&fonts), _width(width), _height(height), _forceLocalized(forceLocalized || locale != "en") {
     if (width < 300 || height < 210)
         throw std::invalid_argument("Message-box screen must fit a 300x140 panel at height/3");
     constexpr std::string_view ids[]{"ui.messagebox.close", "ui.messagebox.close-tooltip", "ui.messagebox.yes", "ui.messagebox.no"};
@@ -115,12 +116,15 @@ bool MessageBox::showYesNo(const CatalogSelection &title, const CatalogSelection
 }
 bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
                       bool yesNo, Callback first, Callback second) {
-    if (_state) return false;
+    if (_buttons->get("msgbox_background")) return false;
+    close();
+    for (const auto id : {"msgbox_box", "msgbox_title", "msgbox_text", "msgbox_close", "msgbox_yes", "msgbox_no"})
+        if (_buttons->get(id)) throw std::runtime_error("Message-box control is already registered: " + std::string(id));
     const auto count = TextBuffer(_data, body.message.text).graphemes();
     if (count > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max() / 50))
         throw std::invalid_argument("Message-box duration exceeds the caption clock range");
     const TextBuffer validTitle(_data, title.message.text);
-    auto state = std::make_unique<State>(_data);
+    auto state = std::make_unique<State>(_data, *_buttons);
     state->body = body;
     state->legacy = !_forceLocalized && reference(title) && reference(body)
         && std::all_of(_labels.begin(), _labels.end(), reference);
@@ -129,18 +133,31 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
     state->panel = {left, top, width, 140};
     state->bodyBounds = {left + 2, top + 20, width - 5, 80};
     state->textBounds = {left + 12, top + 22, width - 25, 76};
-    const auto add = [&](Control id, SDL_Rect bounds, const CatalogSelection &caption, std::string tooltip, Callback callback) {
-        Button button{id, bounds, caption.message.text, std::move(tooltip), {}, {}};
-        if (callback) button.callback = std::make_shared<Callback>(std::move(callback));
+    const auto add = [&](std::string id, SDL_Rect bounds, const CatalogSelection &caption, std::string tooltip, Callback callback) {
+        DialogButton button{std::move(id), bounds, caption.message.text, {}};
+        auto registered = _buttons->add(button.id, bounds);
+        state->registrations.push_back(registered);
+        registered->caption = caption.message.text;
+        registered->tooltip = std::move(tooltip);
+        registered->on(PointerAction::Up, callback ? Button::Callback([callback = std::move(callback)](Button &) { callback(); })
+                                                 : Button::Callback([this](Button &) { close(); }));
         if (state->legacy) _fonts->get(FontRole::Small).shapeRun(button.caption, {TextDirection::LeftToRight, "Latn", "en"});
         else button.shaped = localized(_data, *_fonts, caption, bounds, false);
         state->buttons.push_back(std::move(button));
     };
-    add(Control::Title, {left + 2, top + 2, width - 5, 15}, title, _labels[1].message.text, {});
+    const auto passive = [&](std::string id, SDL_Rect bounds) {
+        auto button = _buttons->add(std::move(id), bounds);
+        state->registrations.push_back(button);
+        button->on(PointerAction::Down, {}); button->on(PointerAction::Move, {});
+    };
+    passive("msgbox_background", {0, 0, _width, _height});
+    passive("msgbox_box", state->panel);
+    add("msgbox_title", {left + 2, top + 2, width - 5, 15}, title, _labels[1].message.text, {});
+    passive("msgbox_text", state->bodyBounds);
     if (yesNo) {
-        add(Control::First, {center - 116, top + 110, 100, 15}, _labels[2], _labels[2].message.text, std::move(first));
-        add(Control::Second, {center + 16, top + 110, 100, 15}, _labels[3], _labels[3].message.text, std::move(second));
-    } else add(Control::First, {center - 50, top + 110, 100, 15}, _labels[0], _labels[1].message.text, std::move(first));
+        add("msgbox_yes", {center - 116, top + 110, 100, 15}, _labels[2], _labels[2].message.text, std::move(first));
+        add("msgbox_no", {center + 16, top + 110, 100, 15}, _labels[3], _labels[3].message.text, std::move(second));
+    } else add("msgbox_close", {center - 50, top + 110, 100, 15}, _labels[0], _labels[1].message.text, std::move(first));
     if (state->legacy) {
         for (const auto &line : legacyLines(body.message.text, state->bodyBounds.w, _fonts->get(FontRole::Small)))
             _fonts->get(FontRole::Small).shapeRun(line, {TextDirection::LeftToRight, "Latn", "en"});
@@ -158,16 +175,15 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
 }
 
 void MessageBox::close() { _state.reset(); }
-bool MessageBox::animating() const { return _state && _state->caption.active(); }
-std::string_view MessageBox::text() const { return _state ? std::string_view(_state->caption.text()) : std::string_view{}; }
-std::string_view MessageBox::tooltip() const {
-    if (_state && _state->highlighted)
-        for (const auto &button : _state->buttons) if (button.id == _state->highlighted) return button.tooltip;
-    return {};
-}
+bool MessageBox::visible() const { return _state && _buttons->contains(_state->registrations.front()); }
+bool MessageBox::animating() const { return visible() && _buttons->contains(_state->registrations[3]) && _state->caption.active(); }
+std::string_view MessageBox::text() const { return visible() ? std::string_view(_state->caption.text()) : std::string_view{}; }
+std::string_view MessageBox::tooltip() const { return visible() ? std::string_view(_buttons->tooltip()) : std::string_view{}; }
 
 void MessageBox::update(std::uint32_t now, bool animations) {
-    if (!_state || !_state->caption.active()) return;
+    if (!visible()) { close(); return; }
+    if (!_buttons->contains(_state->registrations[3])) { _state->caption.cancel(); return; }
+    if (!_state->caption.active()) return;
     auto &state = *_state;
     state.caption.update(now, animations);
     if (!state.legacy && state.shapedBody->text != state.caption.text()) {
@@ -183,24 +199,7 @@ void MessageBox::update(std::uint32_t now, bool animations) {
 }
 
 bool MessageBox::pointer(PointerAction action, int x, int y) {
-    if (!_state) return false;
-    if (action == PointerAction::Up) _state->pressed.reset();
-    if (!contains({0, 0, _width, _height}, x, y)) {
-        if (action == PointerAction::Move) _state->highlighted.reset();
-        return false;
-    }
-    for (auto i = _state->buttons.rbegin(); i != _state->buttons.rend(); ++i) {
-        if (!contains(i->bounds, x, y)) continue;
-        if (action == PointerAction::Move) _state->highlighted = i->id;
-        else if (action == PointerAction::Down) _state->pressed = i->id;
-        else {
-            const auto callback = i->callback;
-            if (callback) (*callback)();
-            else close();
-        }
-        return true;
-    }
-    return true; // The invisible full-screen background and passive panel/body block older controls.
+    return visible() && _buttons->pointer(action, x, y);
 }
 
 MessageBoxView::MessageBoxView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
@@ -231,7 +230,7 @@ void MessageBoxView::background(SDL_Rect bounds, int palette) {
 }
 
 void MessageBoxView::draw(const MessageBox &box) {
-    if (!box._state) return;
+    if (!box.visible()) return;
     if (box._fonts != _fonts) throw std::invalid_argument("Message box and view must use the same retained fonts");
     const bool clipped = SDL_RenderClipEnabled(_renderer);
     SDL_Rect previous{}; check(SDL_GetRenderClipRect(_renderer, &previous));
@@ -241,11 +240,13 @@ void MessageBoxView::draw(const MessageBox &box) {
         check(SDL_SetRenderClipRect(_renderer, &bounds));
     };
     const auto &state = *box._state;
-    clip(state.panel); background(state.panel, 0);
-    check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
-    check(SDL_SetRenderDrawColor(_renderer, _border.r, _border.g, _border.b, 255));
-    const SDL_FRect panel{static_cast<float>(state.panel.x), static_cast<float>(state.panel.y), static_cast<float>(state.panel.w), static_cast<float>(state.panel.h)};
-    check(SDL_RenderRect(_renderer, &panel));
+    if (box._buttons->contains(state.registrations[1])) {
+        clip(state.panel); background(state.panel, 0);
+        check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
+        check(SDL_SetRenderDrawColor(_renderer, _border.r, _border.g, _border.b, 255));
+        const SDL_FRect panel{static_cast<float>(state.panel.x), static_cast<float>(state.panel.y), static_cast<float>(state.panel.w), static_cast<float>(state.panel.h)};
+        check(SDL_RenderRect(_renderer, &panel));
+    }
     const auto shaped = [&](const TextBox &text) {
         const auto height = static_cast<int>(text.lines.size() - 1) * text.lineHeight + text.above + text.below;
         int baseline = text.baseline.value_or(text.bounds.y + (text.bounds.h - height) / 2 + text.above);
@@ -259,7 +260,10 @@ void MessageBoxView::draw(const MessageBox &box) {
     };
     for (const auto &button : state.buttons) {
         clip(button.bounds);
-        background(button.bounds, state.pressed == button.id ? 3 : state.highlighted == button.id ? 2 : 1);
+        const auto registered = box._buttons->get(button.id);
+        if (std::none_of(state.registrations.begin(), state.registrations.end(), [&](const auto &owned) { return owned == registered; })) continue;
+        const auto selection = box._buttons->state(registered);
+        background(button.bounds, selection == ButtonState::Pressed ? 3 : selection == ButtonState::Highlighted ? 2 : 1);
         if (button.shaped) shaped(*button.shaped);
         else {
             const auto width = _fonts->get(FontRole::Small).layoutLegacy(button.caption).width;
@@ -267,6 +271,7 @@ void MessageBoxView::draw(const MessageBox &box) {
                                  button.bounds.y + 2 + button.bounds.h / 2, _textColor);
         }
     }
+    if (!box._buttons->contains(state.registrations[3])) return;
     clip(state.bodyBounds);
     if (state.shapedBody) shaped(*state.shapedBody);
     else {

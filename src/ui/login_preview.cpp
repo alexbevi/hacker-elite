@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/login_preview.h"
+#include "ui/button_manager.h"
 
 #include <stdexcept>
 
@@ -46,9 +47,23 @@ LoginPreview::LoginPreview(SDL_Renderer &renderer, const LoginAssets &assets)
       _largeText(renderer, assets.fonts.get(FontRole::Large)) {
     for (std::size_t i = 0; i < _images.size(); ++i)
         _images[i] = std::make_unique<ImageTexture>(renderer, assets.images[i]);
+    if (assets.pointerImages) for (std::size_t i = 0; i < 5; ++i) for (std::size_t j = 0; j < 2; ++j)
+        _pointerImages[i][j] = std::make_unique<ImageTexture>(renderer, (*assets.pointerImages)[i][j]);
 }
 
-void LoginPreview::draw(const LoginPreviewText &text) {
+void LoginAssets::loadPointerImages(const Resources &resources) {
+    std::array<std::array<Image, 2>, 5> staged;
+    constexpr std::string_view paths[]{"mainmenu/newgame", "mainmenu/loadgame", "mainmenu/options", "mainmenu/exitgame", "proceed"};
+    constexpr std::string_view suffix[]{"_h.tif", "_c.tif"};
+    for (std::size_t i = 0; i < 5; ++i) for (std::size_t j = 0; j < 2; ++j) {
+        const auto path = "graphics/" + std::string(paths[i]) + std::string(suffix[j]);
+        staged[i][j] = decodeTiff(resources.read(path), path);
+        staged[i][j].setAlpha(0.85f);
+    }
+    pointerImages = std::move(staged);
+}
+
+void LoginPreview::draw(const LoginPreviewText &text, const ButtonManager *buttons) {
     const auto background = _theme->color("Background").rgb();
     const auto title = _theme->color("TitleText").rgb();
     const auto foreground = _theme->color("DefaultText").rgb();
@@ -59,7 +74,14 @@ void LoginPreview::draw(const LoginPreviewText &text) {
     check(SDL_RenderClear(_renderer));
     const auto image = [&](std::size_t index, SDL_Rect bounds) {
         check(SDL_SetRenderClipRect(_renderer, &bounds));
-        _images[index]->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
+        const ImageTexture *texture = _images[index].get();
+        const auto stateIndex = index >= 1 && index <= 4 ? index - 1 : 4;
+        if (buttons && index != 0 && index != 5) {
+            const auto state = buttons->state(buttons->get(loginImageControls[stateIndex]));
+            if (state != ButtonState::Normal && _pointerImages[stateIndex][state == ButtonState::Pressed ? 1 : 0])
+                texture = _pointerImages[stateIndex][state == ButtonState::Pressed ? 1 : 0].get();
+        }
+        texture->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
         check(SDL_SetRenderClipRect(_renderer, nullptr));
     };
     const int center = scaled(320, 1024, 640);
@@ -77,6 +99,14 @@ void LoginPreview::draw(const LoginPreviewText &text) {
     for (const int offset : {55, 81}) {
         const SDL_FRect bounds{static_cast<float>(center - 51), static_cast<float>(panelY + offset), 146, 15};
         check(SDL_RenderFillRect(_renderer, &bounds));
+        if (buttons) {
+            const auto id = offset == 55 ? "userid_name" : "userid_code";
+            if (buttons->state(buttons->get(id)) != ButtonState::Normal) {
+                check(SDL_SetRenderDrawColor(_renderer, foreground.r, foreground.g, foreground.b, 255));
+                const SDL_FRect outline{bounds.x, bounds.y, 147, 15}; check(SDL_RenderRect(_renderer, &outline));
+                check(SDL_SetRenderDrawColor(_renderer, field.r, field.g, field.b, 255));
+            }
+        }
     }
     image(6, {center + 30, panelY + 125, 80, 15});
     const SDL_Rect helpClip{center - 110, scaled(200, 768, 480), 240, scaled(50, 768, 480)};
