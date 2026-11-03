@@ -7,12 +7,14 @@ import tempfile
 from pathlib import Path
 
 from catalog_fixture import write_json
+from gateway_fixture import map_images
 from public_server_about import fixtures as about_fixtures
 from public_server_about import pack
 
 
 def fixtures(root, base):
     about_fixtures(root)
+    map_images(root)
     source = (base / "scripts/registration.lua").read_text()
     start = source.split("  submit = function")[0]
     variants = {

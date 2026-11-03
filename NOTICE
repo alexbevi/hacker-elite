@@ -174,3 +174,9 @@ ScummVM Uplink interfaces/registration.cpp, profiles.cpp and main_menu.cpp at
 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later. Native display
 wording remains attributed to Introversion Software, not re-licensed. See
 docs/evidence/registration.md and base-pack provenance/registration.json.
+
+Gateway map geometry, city tables and UI contracts adapt ScummVM Uplink
+interfaces/nearest_gateway.cpp, profiles.cpp and button.cpp at
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later. Native wording
+is attributed to Introversion Software and is not re-licensed. See
+docs/evidence/gateway-map.md and base provenance/gateway-selection.json.

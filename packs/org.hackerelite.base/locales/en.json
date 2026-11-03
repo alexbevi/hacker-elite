@@ -458,10 +458,73 @@
       "text": "An active profile already uses this agent name. Choose another name.",
       "context": "Source-engine read-only name preflight extension."
     },
-    "registration.gateway.unavailable": {
+    "gateway.title": {
       "format": "plain",
-      "text": "Gateway selection is not implemented yet. Your registration is held only for this visit.",
-      "context": "Authored pending destination feedback; no profile or world has been created."
+      "text": "Local gateway selection",
+      "context": "Native generated public-server gateway selection title."
+    },
+    "gateway.help": {
+      "format": "plain",
+      "text": "Uplink Corporation has offices all around the world.\nPlease select a nearby location for your Gateway.\nYou will dial into this location when you use Uplink.",
+      "context": "Native passive help, revealed over 2000 ms."
+    },
+    "gateway.map.failed": {
+      "format": "plain",
+      "text": "Could not open the gateway map. Restore resources and close to retry; restart after changing packs.",
+      "context": "Authored recoverable destination failure; Return discards the registration draft."
+    },
+    "gateway.selection.unavailable": {
+      "format": "plain",
+      "text": "Saving a gateway selection is not implemented yet. No profile has been created.",
+      "context": "Authored temporary persistence boundary; a requested location has not been committed."
+    },
+    "gateway.city.london": {
+      "format": "plain",
+      "text": "London",
+      "context": "Native gateway city caption; its stable slot and coordinates do not depend on translation."
+    },
+    "gateway.city.tokyo": {
+      "format": "plain",
+      "text": "Tokyo",
+      "context": "Native gateway city caption; its stable slot and coordinates do not depend on translation."
+    },
+    "gateway.city.los-angeles": {
+      "format": "plain",
+      "text": "Los Angeles",
+      "context": "Native gateway city caption; its stable slot and coordinates do not depend on translation."
+    },
+    "gateway.city.new-york": {
+      "format": "plain",
+      "text": "New York",
+      "context": "Native gateway city caption; its stable slot and coordinates do not depend on translation."
+    },
+    "gateway.city.chicago": {
+      "format": "plain",
+      "text": "Chicago",
+      "context": "Native gateway city caption; its stable slot and coordinates do not depend on translation."
+    },
+    "gateway.city.moscow": {
+      "format": "plain",
+      "text": "Moscow",
+      "context": "Native gateway city caption; its stable slot and coordinates do not depend on translation."
+    },
+    "gateway.city.hong-kong": {
+      "format": "plain",
+      "text": "Hong Kong",
+      "context": "Native gateway city caption; its stable slot and coordinates do not depend on translation."
+    },
+    "gateway.city.sydney": {
+      "format": "plain",
+      "text": "Sydney",
+      "context": "Native gateway city caption; its stable slot and coordinates do not depend on translation."
+    },
+    "gateway.location-tooltip": {
+      "format": "icu-mf1",
+      "text": "Select {city} as your local Gateway",
+      "context": "Native Select %s as your local Gateway; city is the selected localized location label.",
+      "arguments": {
+        "city": "string"
+      }
     }
   }
 }

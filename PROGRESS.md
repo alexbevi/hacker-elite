@@ -49,6 +49,7 @@ M8b2 adds the animated public-server menu and selected About/membership requests
 M8b3 adds immediate membership text, Cancel and retained Continue/Enter dispatch.
 M8b4a supplies the shared three-field registration input mechanism.
 M8b4b adds the live form, selected validation and read-only draft acceptance.
+M8b5a opens the selected gateway map and emits location intents.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -63,7 +64,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
-| M8 onboarding | In progress: loading, About, menu, membership and registration complete locally; gateway and later flows remain |
+| M8 onboarding | In progress: loading, About, menu, membership, registration and map presentation complete locally; gateway publication and later flows remain |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
@@ -3040,6 +3041,74 @@ M7c3 restoration remain pending. Native runtime raster/timing, audible and
 whole-language parity remain unverified. Linux, Windows, arm64 macOS, remote CI
 and minimum compiler execution were not tested. No personal profiles or retail
 data were changed.
+
+## M8b5a gateway map and location intents, 2026-11-03
+
+Accepted registration now opens the selected gateway map. Default Lua owns both
+native coordinate tables, city order, localized labels/tooltips, 2000-ms help and
+marker policy. C++ supplies exact fixed-canvas projection, linear texture drawing,
+validated presentation and staged location intents. Marker clicks explicitly
+report pending profile publication; there is no committed choice or file write.
+Return drops the map/draft and creates fresh login. A rejected map preserves the
+accepted form/draft; closing feedback retries its selected destination.
+
+[Evidence](docs/evidence/gateway-map.md) records exact-path Ghidra identity/saved
+revision, both raw native tables, truncating x87 control flow, marker/frame drawing
+and native GL_LINEAR sampling. It distinguishes native ClickLocation world changes
+from the source's write-before-choice boundary. That storage/identity boundary and
+connection handoff are M8b5b. Doctor retains the known basename/path mismatch;
+manager PID open-file inspection verifies Uplink.rep. The seven-path
+[source record](docs/source-revisions/2026-11-03-gateway-map.json) compares the
+original inventory and excludes later autosave/session/field-limit changes.
+
+Live --world-map defcon|original selects its resource/coordinate variant, with
+DEFCON default and no preference write. ImageTexture adds explicit linear sampling
+and positive scaled draw dimensions; existing callers retain nearest sampling.
+Native texture-edge addressing/projection offsets remain unverified. Base
+0.15.0/runtime v15 add gateway-selection-v1 through the same selected API as custom
+packs. Start stages one map plus a custom subset of unique location slots, or
+suppresses the page without map resources. Failed calls discard effects without
+default fallback; cancellation drops caption/requests. Lua/numeric patches, API 1,
+dependencies and toolchains stay fixed; current examples/fixtures advance pins.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Full Dev passed 75/75. Selected Release/ASan passed 10/10 each after pinned
+  CMake/uv --parallel 2 builds, covering gateway, registration, all public-server
+  pages, loading/login lifetime, configured input and image rendering/transforms.
+  The final gateway contract was repeated in all three configurations after the
+  native harness correction and resource-free suppression case. Full Release/ASan
+  suites were not run. Final compiler/linker logs had no warnings. CI configures
+  75 entries plus installed gateway checks; remote jobs were not run.
+- Contracts check all 16 projected points, variant images, frame/marker RGB,
+  white labels beyond marker bounds under a contrasting theme, linear-versus-
+  nearest interpolation, inclusive release edges, passive/unbound keys and caption
+  timing. Custom checks cover French formatting, subsets, frozen VM/source,
+  suppression, staged rollback and metadata/host/type/budget/layout/glyph errors.
+  Candidate failure retains registration; a restored map file succeeds on retry;
+  cancellation and Return discard intents/draft. Disposable profile bytes/entries
+  remain unchanged. The help clock check clears an unrelated live tooltip timer.
+- Installed under `/tmp/hacker élite M8b5a install`. From /tmp, gateway contracts
+  passed on Cocoa/Metal using installed ICU/base with Linux DEFCON and macOS
+  original-map resources, each with disposable profiles. The native harness shares
+  the existing ICU owner; its valid-option check runs after that owner releases.
+  The final resource-free suppression case also passed on Cocoa/Metal. Registration,
+  asset-free app and both retail login smokes passed. Captures of both maps were
+  inspected. Installed asset-probe bytes/dimensions/RGBA CRCs, base snapshot, three
+  NOTICE copies and four examples match the recorded inputs.
+- Source HEAD/status, 149 captured hashes and seven consulted hashes remain
+  unchanged; the retail executable matches Ghidra identity. Documentation targets,
+  preserved inventory/architecture checksum, JSON/Python, workflow YAML/embedded
+  Python and affected-driver Ruff/format checks passed. Version-only catalog-login/
+  message-box edits retain the same four pre-existing Ruff diagnostics. Complete
+  staged diff, working/staged bytes and whitespace checks passed.
+
+M8b5a is complete locally. Next: **M8b5b**, checked onboarding publication and
+one-time gateway choice/handoff, with the explicit content-identity/legacy-record
+transition needed by M7c3/M9. Connection, session and later stages remain pending.
+Native runtime raster/timing, audio and whole-language parity remain unverified.
+Linux, Windows, arm64 macOS, remote CI and minimum compiler execution were not
+tested. No personal profiles or retail data were changed.
 
 ## Recording subsequent slices
 

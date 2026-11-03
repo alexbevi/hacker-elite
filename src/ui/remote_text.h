@@ -8,7 +8,7 @@
 #include "ui/theme.h"
 
 namespace HackerElite {
-enum class RemoteTextStyle { Title, Subtitle, Body, Button, MenuOption };
+enum class RemoteTextStyle { Title, Subtitle, Body, Button, MenuOption, Location };
 struct RemoteText {
     std::string text;
     RemoteTextStyle style;

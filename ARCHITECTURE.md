@@ -1727,6 +1727,49 @@ removed. [The pack guide](docs/CONTENT_PACKS.md#implemented-m8b4b-registration)
 defines authoring; [evidence](docs/evidence/registration.md) separates native rules,
 source storage extensions and deferred Script33 world mutations.
 
+## M8b5a gateway map and selection intents
+
+Registration acceptance now prepares NearestGateway and its uploaded texture
+before discarding the form. Frontend retains the owned registration draft.
+Resource/provider failure retains that form and draft; closing the error box
+retries the destination. Return creates fresh login and releases both the map
+and draft. Diagnostics identify a provider without entered text or credentials.
+
+The selected onboarding.gateway-selection provider owns city order, both native
+coordinate tables, title/help/tooltip IDs, help duration and click policy. C++
+owns the fixed 1024 canvas, validated rational projection, image decoding,
+rendering, controls and staged request integrity. All 16 projected native points
+match without platform-dependent long-double arithmetic. A start-only page may
+have a custom subset of location slots, or be suppressed without map assets.
+Each successful activate commits at most one request/message after explicit nil;
+a failed call cancels its VM without changing accepted controls or calling a
+default rule. Cancellation drops pending requests and caption work.
+
+Live --world-map defcon|original selects the source map variant, default DEFCON.
+It changes no preferences. The map keeps its decoded image and uses linear SDL
+texture sampling at its native display rectangle. ImageTexture now supports
+explicit sampling and positive scaled draw dimensions; existing callers retain
+nearest sampling. Native textured-quad GL_LINEAR was rechecked. The source's
+ManagedSurface pre-scaling is not imported. Native texture-edge addressing,
+projection offset and raster parity remain unverified.
+
+Native marker/label RGB is white in every pointer state. Labels draw beyond the
+7x7 hit region; localized labels fit a validated region within the canvas. Help
+uses the shared whole-grapheme caption owner for the native 2000-ms reveal.
+Release-position routing, inclusive edges, passive map/help and unbound map keys
+use the existing ButtonManager. Audio remains M10.
+
+M8b5a completes presentation and selected requests. Source profile publication
+must succeed before committing a city choice; M8b5b owns that storage/identity
+boundary and later connection handoff. Current city requests show pending
+persistence feedback and retain the draft. They create no record, chosen gateway,
+world mutation or connection. Base 0.15.0/runtime v15 add gateway-selection-v1
+through the same public API as custom packs; Lua/numeric patches, API 1 and all
+dependency/toolchain pins remain fixed. Current examples/fixtures advance their
+exact base pins. [Evidence](docs/evidence/gateway-map.md) records native/source
+mapping; [the pack guide](docs/CONTENT_PACKS.md#implemented-m8b5a-gateway-map)
+defines the implemented hosts and persistence limit.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

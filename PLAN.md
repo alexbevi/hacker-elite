@@ -313,9 +313,13 @@ those destinations and compatibility checks exist.
   password/confirmation fields, explanatory text and selected Done/Enter validation/
   navigation. Keep source-owned profile staging and later save/session work explicit.
   Complete locally; accepted draft ownership stops before gateway selection.
-- Follow with **M8b5: gateway selection**, then remaining public-server pages, gateway
-  connection and startup/resume policy in separate bounded slices. Recover each
-  contract before selecting its APIs;
+- **M8b5a: gateway map.** Add the selected map, both native coordinate tables,
+  city labels/tooltips, help reveal and marker requests. Complete locally.
+- **M8b5b: checked gateway choice.** Define the onboarding record/content identity
+  transition and publish the chosen registration/location before committing a
+  choice. Preserve write-error retry and source ownership. No legacy-compatible
+  file alone proves identity-aware restoration. Follow with connection/startup
+  flows in bounded slices, recovering each contract before selecting APIs;
   effects/music remain M10 dependencies rather than invented audio success.
 
 M8 remains in progress. Initial loading, About, menu, membership and registration

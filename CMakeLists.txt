@@ -90,7 +90,7 @@ add_library(hacker-elite-layout STATIC src/ui/text_paragraph.cpp src/ui/detail/f
 target_include_directories(hacker-elite-layout PUBLIC src)
 target_compile_definitions(hacker-elite-layout PRIVATE U_HIDE_DRAFT_API)
 target_link_libraries(hacker-elite-layout PRIVATE hacker-elite-fonts hacker-elite-i18n he-icu-common)
-add_library(hacker-elite-login STATIC src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/login_actions.cpp src/ui/login_roster.cpp src/ui/login_retirement.cpp src/ui/login_loading.cpp src/ui/public_server_membership.cpp src/ui/public_server_menu.cpp src/ui/remote_text.cpp src/ui/public_server_about.cpp src/ui/first_loading.cpp src/ui/loading_scene.cpp src/ui/phone_dialler.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
+add_library(hacker-elite-login STATIC src/ui/nearest_gateway.cpp src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/login_actions.cpp src/ui/login_roster.cpp src/ui/login_retirement.cpp src/ui/login_loading.cpp src/ui/public_server_membership.cpp src/ui/public_server_menu.cpp src/ui/remote_text.cpp src/ui/public_server_about.cpp src/ui/first_loading.cpp src/ui/loading_scene.cpp src/ui/phone_dialler.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
 target_include_directories(hacker-elite-login PUBLIC src)
 target_link_libraries(hacker-elite-login PUBLIC hacker-elite-profiles hacker-elite-content hacker-elite-layout hacker-elite-ui)
 target_link_libraries(hacker-elite-login PRIVATE hacker-elite-content-runtime)
@@ -116,6 +116,9 @@ set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-e
 list(APPEND project_targets hacker-elite-content-runtime)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(gateway-selection-contract tests/gateway_selection.cpp)
+    target_link_libraries(gateway-selection-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets gateway-selection-contract)
     add_executable(registration-contract tests/registration.cpp)
     target_link_libraries(registration-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets registration-contract)
@@ -356,6 +359,9 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME gateway-selection-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/gateway_selection.py"
+        "$<TARGET_FILE:gateway-selection-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(gateway-selection-contract PROPERTIES TIMEOUT 150 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME registration-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/registration.py"
         "$<TARGET_FILE:registration-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(registration-contract PROPERTIES TIMEOUT 120 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")

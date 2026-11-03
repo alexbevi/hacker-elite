@@ -12,7 +12,7 @@ std::filesystem::path path(std::string_view value) { return std::filesystem::pat
 
 std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first, bool live) {
     std::string locale = "en";
-    bool localized = false, localeSet = false;
+    bool localized = false, localeSet = false, defconMap = true, mapSet = false;
     std::optional<ProfileDirectory> profiles;
     std::optional<std::filesystem::path> active, retired;
     std::vector<std::filesystem::path> packs{path(argv[first + 4])}, fontFiles;
@@ -23,6 +23,11 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
         if (option == "--locale") {
             if (localeSet) throw std::invalid_argument("Login preview accepts one --locale");
             locale = argv[i++]; localeSet = true;
+        } else if (option == "--world-map") {
+            if (!live || mapSet) throw std::invalid_argument("Live login accepts one --world-map");
+            const std::string_view variant(argv[i++]);
+            if (variant!="defcon" && variant!="original") throw std::invalid_argument("World map must be defcon or original");
+            defconMap=variant=="defcon"; mapSet=true;
         } else if (option == "--profiles") {
             if (!live || profiles) throw std::invalid_argument("Live login accepts one --profiles directory");
             active = std::filesystem::absolute(path(argv[i++]));
@@ -59,7 +64,7 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     if (live) assets->loadPointerImages(*resources);
     std::unique_ptr<CatalogLogin> scene;
     if (!live) scene = std::make_unique<CatalogLogin>(data, content->catalogs(), locale, assets->fonts, localized);
-    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(scene), std::move(profiles), std::move(retirement), std::move(onboarding), std::move(resources), variant});
+    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(scene), std::move(profiles), std::move(retirement), std::move(onboarding), std::move(resources), variant, defconMap});
 }
 
 } // namespace HackerElite

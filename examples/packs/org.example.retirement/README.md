@@ -10,7 +10,7 @@ fallback fonts where needed. This example needs no storage selections; it never
 requests file work or roster refresh. The default rule needs both `--profiles`
 and `--retired-profiles` to offer actual retirement.
 
-The manifest pins base `0.14.0`, requires `login-retirement-v1` and declares
+The manifest pins base `0.15.0`, requires `login-retirement-v1` and declares
 `activate(string) -> nil` and `confirm(string) -> nil`. Formatted bodies take the
 named string argument `agent`; titles are plain. No Code or path is exposed.
 The engine stages requests until successful explicit nil return and never falls

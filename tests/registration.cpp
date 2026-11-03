@@ -139,9 +139,11 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         click(frontend,frontend.membership()->buttons.get("publicserver_continue")->bounds,103);
         require(frontend.registration() && !frontend.membership(),"Membership did not publish registration");
         fill(*frontend.registration(),"Draft","pw","pw");click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,104);
-        require(frontend.registrationDraft()==AgentRegistration{"Draft","pw"} && frontend.registration()->messages.visible(),"Frontend did not own accepted pending draft");
-        click(frontend,frontend.registration()->buttons.get("msgbox_close")->bounds,105);
-        click(frontend,frontend.registration()->buttons.get("onboarding_return")->bounds,106);require(frontend.login() && !frontend.registrationDraft(),"Return retained the registration draft");
+        require(frontend.registrationDraft()==AgentRegistration{"Draft","pw"} && frontend.gateway() && !frontend.registration(),"Frontend did not transfer the accepted draft to gateway selection");
+        click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds,105);
+        require(frontend.gateway()->messages.visible(),"Pending gateway persistence was silent");
+        click(frontend,frontend.gateway()->buttons.get("msgbox_close")->bounds,106);
+        click(frontend,frontend.gateway()->buttons.get("onboarding_return")->bounds,107);require(frontend.login() && !frontend.registrationDraft(),"Return retained the registration draft");
         require(!frontend.failed(),"Default registration reported a provider failure");
     }
     for(const auto variant:{"module","missing-feature","partial","failed-start","long"}) {

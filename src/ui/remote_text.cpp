@@ -34,10 +34,11 @@ RemoteTextPainter::RemoteTextPainter(SDL_Renderer &renderer, const FontSet &font
       _small(renderer, fonts.cascade(FontRole::Small)), _medium(renderer, fonts.cascade(FontRole::Medium)), _large(renderer, fonts.cascade(FontRole::Large)) {}
 void RemoteTextPainter::draw(const RemoteText &part) {
     auto &text = part.role == FontRole::Large ? _large : part.role == FontRole::Medium ? _medium : _small;
-    const auto color = part.style == Style::Title || part.style == Style::MenuOption ? _menuText : _foreground;
+    const auto color = part.style == Style::Location ? Rgb{255,255,255}
+        : part.style == Style::Title || part.style == Style::MenuOption ? _menuText : _foreground;
     check(SDL_SetRenderClipRect(_renderer, part.style == Style::MenuOption ? nullptr : &part.bounds));
     if (part.legacy) {
-        int baseline = part.style == Style::Body ? part.bounds.y+10 : part.style == Style::Button ? part.bounds.y+part.bounds.h/2+2
+        int baseline = part.style == Style::Location ? part.bounds.y+12 : part.style == Style::Body ? part.bounds.y+10 : part.style == Style::Button ? part.bounds.y+part.bounds.h/2+2
             : part.style == Style::MenuOption ? part.bounds.y+20 : part.bounds.y+5+part.bounds.h/2;
         for (const auto &line : part.lines) {
             const int x = part.style == Style::Body ? part.bounds.x+10 : part.style == Style::Button

@@ -22,6 +22,7 @@ struct CatalogLoginData {
     std::optional<OnboardingProfiles> onboarding;
     std::unique_ptr<Resources> resources{};
     ResourceVariant resourceVariant = ResourceVariant::WindowsLinux;
+    bool defconMap = true;
 };
 
 std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first, bool live);

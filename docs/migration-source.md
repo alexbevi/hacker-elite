@@ -311,6 +311,16 @@ Only those paths are adapted. Later controller autosave/session work and field
 limits remain excluded. Native Script33 was checked independently, including
 disassembly of the bounded copies. The source checkout remains unchanged.
 
+### M8b5a source check, 2026-11-03
+
+The source remains clean at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`.
+[The map record](source-revisions/2026-11-03-gateway-map.json) compares presentation,
+profile tables, controller replacement, drawing and source tests against the
+initial inventory. Native map drawing, projection and click behavior were checked
+independently. Standalone uses linear GPU sampling at the display rectangle;
+source pre-scaling and profile publication are not imported. No later autosave,
+session or field-limit work is adopted. The source checkout remains unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

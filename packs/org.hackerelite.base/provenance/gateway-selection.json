@@ -1,0 +1,153 @@
+{
+  "behavior": "org.hackerelite.base:onboarding.gateway-selection",
+  "script": "scripts/gateway_selection.lua",
+  "feature": "gateway-selection-v1",
+  "exports": [
+    "start() -> nil",
+    "activate(index: integer) -> nil"
+  ],
+  "base_version": "0.15.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v15",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "create": "NearestGatewayScreenInterface::Create 0x080a5cf0",
+    "click": "NearestGatewayScreenInterface::ClickLocation 0x080a61c0",
+    "location_draw": "NearestGatewayScreenInterface::DrawLocation 0x080a6440",
+    "map_draw": "NearestGatewayScreenInterface::DrawMainMap 0x080a63a0",
+    "clear": "NearestGatewayScreenInterface::DrawBlack 0x080a65e0",
+    "original_table": "0x0818fc00",
+    "defcon_table": "0x0818fc80",
+    "projection_constants": "0x0819a0a0",
+    "textured_draw": "imagebutton_drawtextured 0x08055690",
+    "texture_sampling": "opengl_initialise 0x08051970"
+  },
+  "default": {
+    "original_points": [
+      [
+        282,
+        69
+      ],
+      [
+        514,
+        104
+      ],
+      [
+        91,
+        125
+      ],
+      [
+        171,
+        98
+      ],
+      [
+        138,
+        88
+      ],
+      [
+        331,
+        70
+      ],
+      [
+        485,
+        133
+      ],
+      [
+        547,
+        244
+      ]
+    ],
+    "defcon_points": [
+      [
+        295,
+        75
+      ],
+      [
+        527,
+        103
+      ],
+      [
+        99,
+        106
+      ],
+      [
+        175,
+        94
+      ],
+      [
+        151,
+        91
+      ],
+      [
+        356,
+        65
+      ],
+      [
+        483,
+        126
+      ],
+      [
+        545,
+        226
+      ]
+    ],
+    "viewport": [
+      1024,
+      768
+    ],
+    "map": [
+      23,
+      50,
+      978,
+      519
+    ],
+    "help_duration_ms": 2000
+  },
+  "catalogs": {
+    "gateway.title": "Native generated public-server gateway selection title.",
+    "gateway.help": "Native passive help, revealed over 2000 ms.",
+    "gateway.map.failed": "Authored recoverable destination failure; Return discards the registration draft.",
+    "gateway.selection.unavailable": "Authored temporary persistence boundary; a requested location has not been committed.",
+    "gateway.city.london": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+    "gateway.city.tokyo": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+    "gateway.city.los-angeles": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+    "gateway.city.new-york": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+    "gateway.city.chicago": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+    "gateway.city.moscow": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+    "gateway.city.hong-kong": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+    "gateway.city.sydney": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
+    "gateway.location-tooltip": "Native Select %s as your local Gateway; city is the selected localized location label."
+  },
+  "differences": [
+    "Source-owned accepted registration instead of native generated world.",
+    "Fixed 1024 canvas uses exact nonnegative integer rational projection; verified against all 16 native points, with no other viewport claim.",
+    "Linear SDL texture scaling follows native GL_LINEAR; GL_REPEAT edges/projection offset and native raster parity remain unverified.",
+    "Localized labels/tooltips and help use validated Unicode layout and whole-grapheme reveal.",
+    "Return and retry-on-message-dismissal are standalone lifecycle mechanisms.",
+    "Location requests report pending persistence; no saved record, committed choice, VLocation mutation or connection handoff yet."
+  ],
+  "checked_resources": [
+    {
+      "dataset": "Linux GOG / DEFCON",
+      "member": "graphics/worldmaplarge_defcon.tif",
+      "encoded_bytes": 259288,
+      "encoded_crc32": "e023534b",
+      "decoded_size": [
+        512,
+        512
+      ],
+      "rgba_crc32": "25edcf0e"
+    },
+    {
+      "dataset": "macOS GOG / original",
+      "member": "graphics/worldmaplarge.tif",
+      "encoded_bytes": 197068,
+      "encoded_crc32": "9be3d644",
+      "decoded_size": [
+        256,
+        256
+      ],
+      "rgba_crc32": "dad36599"
+    }
+  ]
+}

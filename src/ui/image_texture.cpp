@@ -15,24 +15,31 @@ void checkSdl(bool success, const char *operation) {
 
 } // namespace
 
-ImageTexture::ImageTexture(SDL_Renderer &renderer, const Image &image)
+ImageTexture::ImageTexture(SDL_Renderer &renderer, const Image &image, ImageSampling sampling)
     : _renderer(&renderer), _texture(nullptr, SDL_DestroyTexture),
       _width(static_cast<int>(image.width)), _height(static_cast<int>(image.height)) {
     image.validate();
+    if (sampling!=ImageSampling::Nearest && sampling!=ImageSampling::Linear)
+        throw std::invalid_argument("Unknown image sampling mode");
     _texture.reset(SDL_CreateTexture(&renderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, _width, _height));
     if (!_texture)
         checkSdl(false, "Create image texture");
     checkSdl(SDL_UpdateTexture(_texture.get(), nullptr, image.rgba.data(), _width * 4), "Upload image pixels");
-    checkSdl(SDL_SetTextureScaleMode(_texture.get(), SDL_SCALEMODE_NEAREST), "Set image sampling");
+    checkSdl(SDL_SetTextureScaleMode(_texture.get(), sampling==ImageSampling::Nearest?SDL_SCALEMODE_NEAREST:SDL_SCALEMODE_LINEAR), "Set image sampling");
 }
 
 void ImageTexture::draw(int x, int y, ImageDrawMode mode, Rgb tint) const {
+    draw(x,y,_width,_height,mode,tint);
+}
+
+void ImageTexture::draw(int x, int y, int width, int height, ImageDrawMode mode, Rgb tint) const {
+    if (width<=0 || height<=0) throw std::invalid_argument("Image draw dimensions must be positive");
     // Native DrawBlend uses source alpha even when TIFF colour samples are associated.
     const auto blend = mode == ImageDrawMode::Blend ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE;
     checkSdl(SDL_SetTextureBlendMode(_texture.get(), blend), "Set image blending");
     checkSdl(SDL_SetTextureColorMod(_texture.get(), tint.r, tint.g, tint.b), "Set image tint");
     const SDL_FRect destination{static_cast<float>(x), static_cast<float>(y),
-                               static_cast<float>(_width), static_cast<float>(_height)};
+                               static_cast<float>(width), static_cast<float>(height)};
     checkSdl(SDL_RenderTexture(_renderer, _texture.get(), nullptr, &destination), "Draw image");
 }
 

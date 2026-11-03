@@ -117,7 +117,11 @@ over 2000 ms. OK or Enter opens the menu, whose two rows arrive over 500/1000 ms
 About Us returns to a fresh About page. Register as an Agent opens the complete
 membership description. Cancel restarts the menu; Continue or Enter opens the
 registration form. Done or Enter validates its three fields through selected Lua.
-An accepted draft stays in memory while gateway selection remains pending.
+An accepted draft opens the gateway map, with eight city markers and help text.
+Use `--world-map defcon` or `--world-map original` to choose its variant; DEFCON
+is the default. Selecting a city currently reports pending profile publication.
+The draft stays in memory. A map loading error retains the form; close its error
+message to retry or use Return to discard the draft.
 Use `--profiles` to select an existing active-profile directory for read-only
 name preflight; registration does not create it or write files. Return creates
 fresh login fields/help and rereads the roster. No first-time preference, profile
@@ -132,10 +136,12 @@ option movement/navigation. [Membership evidence](docs/evidence/public-server-me
 records the description, keyboard callback and Cancel boundary.
 Use `ctest --preset dev -R 'public-server|initial-loading'` for those checks.
 Registration uses the shared three-field Unicode/IME editor. Run
-`ctest --preset dev -R 'registration|configured-input|login-input|field-captions'`.
+`ctest --preset dev -R 'gateway-selection|registration|configured-input|login-input|field-captions'`.
 [Registration evidence](docs/evidence/registration.md) records native rules,
 byte bounds, custom replacement and the draft/storage boundary;
 [input evidence](docs/evidence/configured-input.md) records password rendering.
+[Gateway evidence](docs/evidence/gateway-map.md) records map geometry, sampling,
+selected replacement and the pending storage boundary.
 
 ## Build requirements
 
@@ -902,8 +908,8 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.14.0` includes scripted
-registration, initial loading, load feedback, retirement, roster selection,
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.15.0` includes scripted
+gateway selection, registration, initial loading, load feedback, retirement, roster selection,
 navigation, Exit, help,
 23 English login/dialog
 messages checked against the Linux native executable and three authorization

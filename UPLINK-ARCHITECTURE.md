@@ -2231,6 +2231,16 @@ not been compared pixel for pixel with the native textured quad's sampling and
 rectangle/font drawing. Diagnostics reuse image loads, button IDs and menu action
 IDs, with no new per-frame or entered-text logs.
 
+## Standalone M8b5a gateway map mapping
+
+[Gateway evidence](docs/evidence/gateway-map.md) maps the recovered map, eight
+city tables/markers, tooltip/help text and clicks to selected base Lua/catalogs.
+NearestGateway owns accepted presentation; Frontend retains registration while
+preparing the model and texture. Linear SDL texture sampling follows the native
+GL_LINEAR path; fixed integer rational projection matches all 16 native points.
+Source write-before-choice and connection handoff remain M8b5b. Current requests
+report pending persistence without creating a record or committed gateway.
+
 ## Gateway connection
 
 GatewayConnectionInterface owns the generated public-server explanation page 5

@@ -5,6 +5,7 @@
 #include "app/login_screen.h"
 #include "app/registration_screen.h"
 #include "ui/first_loading.h"
+#include "ui/nearest_gateway.h"
 #include "ui/public_server_about.h"
 #include "ui/public_server_menu.h"
 #include "ui/public_server_membership.h"
@@ -26,9 +27,12 @@ public:
     PublicServerAbout *about() const { return _about.get(); }
     PublicServerMenu *publicMenu() const { return _menu.get(); }
     PublicServerMembership *membership() const { return _membership.get(); }
+    NearestGateway *gateway() const { return _gateway.get(); }
     RegistrationScreen *registration() const { return _registration.get(); }
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
 private:
+    void enterGateway(std::uint32_t now);
+    void consumeGateway(std::uint32_t now);
     void enterRegistration(std::uint32_t now);
     void consumeRegistration(std::uint32_t now);
     void enterLoading(std::uint32_t now);
@@ -45,6 +49,9 @@ private:
     const CatalogLoginData *_shared;
     std::unique_ptr<LoginScreen> _login;
     std::unique_ptr<RegistrationScreen> _registration;
+    std::unique_ptr<NearestGateway> _gateway;
+    std::unique_ptr<NearestGatewayView> _gatewayView;
+    bool _gatewayPending = false;
     std::optional<AgentRegistration> _registrationDraft;
     std::unique_ptr<FirstLoading> _loading;
     std::unique_ptr<FirstLoadingView> _loadingView;
