@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "62ac1abb381c06ac2821550c135a51d2476a0e432a744fe9a8d2e81a9ad62e84",
+    "sha256": "e3f0022b7bf9759d38605c2c6716743e4c50969e7d71c635e40ced6dd4e0d3e0",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -839,7 +839,8 @@
       "Added standalone M7b1 checked opaque retirement storage with native copy/removal gates and source-derived session protection",
       "Added standalone M7b2 selected retirement, live Name confirmation, scoped formatting and staged checked storage/refresh",
       "Added standalone M7c1 read-only source-owned onboarding codec, bounded compression and explicit missing gameplay identity boundary",
-      "Added standalone M7c2 fresh profile validation and selected status/stage load feedback, deferring identity-aware restoration"
+      "Added standalone M7c2 fresh profile validation and selected status/stage load feedback, deferring identity-aware restoration",
+      "Added standalone M8a1 concrete login-screen lifetime and recovered entry/timer boundary for subsequent New User replacement"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

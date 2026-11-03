@@ -59,7 +59,7 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     if (live) assets->loadPointerImages(resources);
     std::unique_ptr<CatalogLogin> scene;
     if (!live) scene = std::make_unique<CatalogLogin>(data, content->catalogs(), locale, assets->fonts, localized);
-    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(scene), {}, {}, std::move(profiles), std::move(retirement), std::move(onboarding)});
+    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(scene), std::move(profiles), std::move(retirement), std::move(onboarding)});
 }
 
 } // namespace HackerElite

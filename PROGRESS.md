@@ -40,6 +40,7 @@ M7b1 adds checked retirement storage.
 M7b2 binds selected retirement confirmation/response, formatting and roster refresh.
 M7c1 reads source-owned onboarding records and matching completion through a probe.
 M7c2 validates live load requests and reports selected Lua status/stage feedback.
+M8a1 gives live login one concrete screen lifetime for the upcoming replacement.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -54,7 +55,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
-| M8 onboarding | Not started |
+| M8 onboarding | In progress: M8a1 screen ownership complete locally; New User loading and subsequent flows remain |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
@@ -2460,6 +2461,64 @@ Next: the first **M8** New User entry/loading slice. No native world-save import
 playable restore, content migration or concurrent-storage guarantee is added.
 Linux, Windows, arm64 macOS, remote CI and minimum compiler execution were not
 tested. No personal profiles or retail data were changed.
+
+## M8a1 live login screen lifetime, 2026-11-03
+
+One concrete LoginScreen now owns live help, controls/input, selected adapters,
+roster/dialog state and renderer caches. Shared ICU/content/assets/storage stay
+in CatalogLoginData; the app holds one screen pointer. Teardown cancels pending
+work and releases input before destroying controls. Recreating against the same
+services gets fresh VMs/fields/dialogs and rereads the roster. Failed construction
+unwinds its own partial state without damaging another active screen.
+
+Draw and update order are preserved. A single supplied millisecond value now
+serves each update pass; cursor drawing keeps its whole-second wall clock. The
+app loop still handles events, requests, errors, Exit termination and temporary
+destinations. The frontend CMake target shares this composition between app and
+contract checks. No generic screen hierarchy, policy, Lua API, catalog, pack/
+runtime version, dependency or toolchain change is added; base stays 0.7.0/v7.
+New User remains unavailable pending M8a2.
+
+[Evidence](docs/evidence/frontend-screen-lifetime.md) records exact native
+remove/delete/create ownership and independently recovered NewGame/first-loading/
+Script30/timer/drawing anchors for M8a2. Those timing/text findings are not
+implemented here. The [source record](docs/source-revisions/2026-11-03-screen-lifetime.json)
+reviews Interface/MainMenu/first-loading lifetimes without importing the hierarchy,
+global callbacks or Common services. Exact-path read-only Ghidra checks verified
+identity and saved revision. Doctor retains its known basename/path mismatch.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev/Release/ASan builds passed through pinned CMake/uv. Each passed 24 affected
+  entries after `cmake --build --preset PRESET --parallel 2`, selected by
+  `ctest --preset PRESET -R 'login-|window-lifecycle|message-box|field-captions|tooltip|preview'`.
+  Selection includes all login actions/fields, the new owner, static/localized
+  previews, tooltips and dialogs. Final logs had no compiler/linker warnings.
+  Unaffected full-suite entries were not repeated. CI now configures 64 entries;
+  remote jobs were not executed. The final contract explicitly leaves a request
+  and tooltip animation pending at teardown; rebuilt/reran that entry in all
+  three presets and natively after strengthening those assertions, all passing.
+- The new contract destroys a screen with SDL input, field/help/tooltip work,
+  a pending selected request and retirement confirmation. It checks cancelled
+  retained field work, expired dialog controls, unchanged profiles, fresh roster/
+  fields/VMs on the same window, old-row identity isolation, rejected selected-
+  provider construction alongside a healthy screen and repeated draw/teardown.
+  The test shares ICU's existing owner rather than initializing a second runtime.
+- Installed under `/tmp/hacker élite M8a1 install`. The contract passed from
+  outside the checkout on Cocoa/Metal using installed ICU/base. Ten installed app
+  cases across loading and retirement drivers passed. Native asset-free and
+  retail-resource login/Exit lifecycles passed, and NOTICE copies matched. These
+  checks establish lifetime/regressions, not a working New User transition.
+- Source HEAD/status and 149 captured source/test hashes remain unchanged; the
+  retail executable hash matches Ghidra metadata. Documentation targets, original
+  inventory/architecture checksum, staged JSON/Python, new-driver Ruff/format,
+  complete staged diff/bytes and whitespace checks passed.
+
+Next: **M8a2**, selected New User entry, initial blank loading/status/timing and
+source-owned return-to-login, followed by connection diagrams/movement and dialling.
+First-time persistence, audio, world/session generation and M7c3 restoration remain
+pending. Linux, Windows, arm64 macOS, remote CI and minimum compiler execution were
+not tested. No personal profiles or retail data were changed.
 
 ## Recording subsequent slices
 

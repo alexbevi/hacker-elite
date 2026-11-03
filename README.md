@@ -89,9 +89,9 @@ Live smoke mode exercises Exit; if a custom rule keeps the app open, it waits fo
 message presentation and closes through the ordinary window-close path.
 
 Proceed, New User and Options now issue selected-provider navigation requests.
-Proceed and Return snapshot Name, without passing Code. Their destinations are
-still pending; the application shows explicit unavailable feedback and keeps
-login open. Custom rules can suppress a request, change the requested Name or
+Proceed and Return snapshot Name, without passing Code. Proceed validates records
+in explicit profile storage and reports selected load feedback. Resume, New User
+and Options destinations remain unavailable. Custom rules can suppress a request, change the requested Name or
 show their own scoped catalog message. See the
 [pack contract](docs/CONTENT_PACKS.md#implemented-m6c2b-navigation-requests).
 Run `ctest --preset dev -R '^login-actions-contract$'` for focused checks.
@@ -101,6 +101,12 @@ Run `ctest --preset dev -R '^field-captions-contract$'` for native timing, live
 editing/Proceed prefixes, Unicode masks and owner-lifetime checks through SDL.
 Use `--profiles` as described below to populate rows; no session is restored yet.
 [Field evidence](docs/evidence/field-captions.md) describes that boundary.
+
+Live login state now has one screen lifetime. Closing or replacing that owner
+cancels its input, captions and selected Lua instances; shared assets/content and
+profile storage remain available for a fresh screen. This M8 preparation does not
+yet enable New User onboarding. The focused lifetime check is
+`ctest --preset dev -R '^login-screen-contract$'`.
 
 ## Build requirements
 

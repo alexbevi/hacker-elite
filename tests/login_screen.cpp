@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "app/login_screen.h"
+#include "resources/detail.h"
+
+#include <SDL3/SDL_main.h>
+#include <fstream>
+#include <iostream>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+void require(bool value, const char *why) { if (!value) throw std::runtime_error(why); }
+void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
+struct SdlLifetime { ~SdlLifetime() { SDL_Quit(); } };
+std::string utf8(const fs::path &path) { const auto bytes = path.u8string(); return {bytes.begin(), bytes.end()}; }
+std::unique_ptr<CatalogLoginData> shared(const fs::path &root, const fs::path &data, const fs::path &base,
+                                       const fs::path &fallback) {
+    std::vector<std::string> args{"test", "--login", "macos", utf8(root), utf8(data), utf8(base),
+        "--profiles", utf8(root / "active"), "--retired-profiles", utf8(root / "retired"), "--fallback", utf8(fallback)};
+    std::vector<char *> argv; for (auto &arg : args) argv.push_back(arg.data());
+    return loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+}
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &fallback) {
+    auto startup = shared(root, data, base, fallback);
+    const auto bytes = Detail::readFile(root / "active/Agent.usr", 1024);
+    const SdlLifetime sdl; check(SDL_SetHint(SDL_HINT_IME_IMPLEMENTED_UI, "composition")); check(SDL_Init(SDL_INIT_VIDEO));
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite screen lifetime", 1024, 768, 0), SDL_DestroyWindow); check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer); check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    SDL_Event focus{}; focus.type = SDL_EVENT_WINDOW_FOCUS_GAINED; focus.window.windowID = SDL_GetWindowID(window.get());
+    const auto focusName = [&](LoginScreen &screen) {
+        screen.input.event(focus);
+        SDL_Event tab{}; tab.type = SDL_EVENT_KEY_DOWN; tab.key.windowID = SDL_GetWindowID(window.get()); tab.key.key = SDLK_TAB;
+        screen.input.event(tab);
+    };
+    auto screen = std::make_unique<LoginScreen>(*window, *renderer, *startup, 100);
+    focusName(*screen); require(SDL_TextInputActive(window.get()), "Input did not start for the active screen");
+    require(screen->controls.buttons.get("username 0") && screen->help.active(), "Screen omitted roster or selected help");
+    require(screen->input.replace("userid_name", "Agent"), "Could not set disposable agent");
+    screen->controls.buttons.activate("retireagent");
+    require(screen->controls.messages.visible() && screen->controls.buttons.get("msgbox_yes"), "Retirement confirmation did not open");
+    auto oldName = screen->controls.buttons.get("userid_name"), oldRow = screen->controls.buttons.get("username 0");
+    std::weak_ptr<Button> oldYes = screen->controls.buttons.get("msgbox_yes");
+    auto fields = screen->input.animateFields("Scheduled", "Pending", 100, 1000);
+    screen->controls.buttons.activate("newgame");
+    require(screen->actions.takeRequest()->destination == LoginDestination::NewUser, "Selected New User request did not belong to the screen");
+    screen->controls.buttons.activate("newgame");
+    screen->controls.buttons.requestTooltip("pending tooltip", 1000);
+    require(fields->active() && screen->help.active() && screen->controls.buttons.tooltipAnimating(), "Teardown fixture had no pending animation");
+    screen->update(1010); screen->draw(0); check(SDL_RenderPresent(renderer.get()));
+    screen.reset();
+    require(!SDL_TextInputActive(window.get()) && !fields->active() && oldYes.expired(), "Screen teardown retained input, animation or dialog controls");
+    require(Detail::readFile(root / "active/Agent.usr", 1024) == bytes && fs::is_empty(root / "retired"), "Destroying a pending confirmation retired data");
+    { std::ofstream added(root / "active/Second.usr", std::ios::binary); added << "second profile"; }
+    screen = std::make_unique<LoginScreen>(*window, *renderer, *startup, 2000);
+    auto newName = screen->controls.buttons.get("userid_name");
+    require(newName != oldName && newName->caption.empty() && screen->controls.buttons.get("userid_code")->caption.empty(), "A replacement screen retained old fields");
+    require(!screen->controls.messages.visible() && screen->controls.buttons.tooltip().empty() && screen->controls.buttons.get("username 1"), "Replacement reused old UI state or a stale roster");
+    require(!screen->actions.takeRequest() && !screen->exit.closeRequested(), "Replacement reused an old pending request or VM");
+    screen->controls.buttons.remove(oldRow); require(bool(screen->controls.buttons.get("username 0")), "Old row identity removed a new registration");
+    fields->cancel(); fields.reset(); screen->update(10000);
+    require(newName->caption.empty(), "Old animation changed the replacement screen");
+    focusName(*screen); require(SDL_TextInputActive(window.get()), "Replacement did not acquire text input");
+    Resources badResources; badResources.load(root, ResourceVariant::MacOS);
+    auto badAssets = std::make_unique<LoginAssets>(badResources,
+        std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback, Detail::maxResourceBytes)});
+    badAssets->loadPointerImages(badResources);
+    CatalogLoginData bad{startup->data,
+        std::make_unique<const ContentSet>(ContentSet::load({base, root / "bad"}, &startup->data)),
+        std::move(badAssets), "en", false, {}, {}, {}, {}};
+    bool rejected = false;
+    try { LoginScreen incomplete(*window, *renderer, bad, 11000); }
+    catch (const std::exception &error) { rejected = std::string_view(error.what()).find("host calls require an exported invocation") != std::string_view::npos; }
+    require(rejected && SDL_TextInputActive(window.get()) && !screen->controls.messages.visible(), "Failed construction damaged the current screen");
+    screen->controls.buttons.activate("userid_proceed");
+    require(screen->actions.takeRequest()->destination == LoginDestination::Load, "Current screen callbacks failed after rejected construction");
+    screen->draw(0); check(SDL_RenderPresent(renderer.get())); screen.reset();
+    require(!SDL_TextInputActive(window.get()), "Final screen retained text input");
+    for (unsigned i = 0; i < 3; ++i) {
+        LoginScreen repeated(*window, *renderer, *startup, 12000 + i); repeated.update(13000 + i);
+        repeated.draw(0); check(SDL_RenderPresent(renderer.get()));
+    }
+    require(Detail::readFile(root / "active/Agent.usr", 1024) == bytes && fs::is_empty(root / "retired"), "Screen recreation changed disposable profiles");
+    std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
+    std::cout << "Screen teardown, fresh recreation, cancelled work and failed-construction preservation passed\n";
+}
+}
+int main(int argc, char *argv[]) {
+    try {
+        if (argc != 5) return 2;
+        const auto path = [](const char *v) { const std::string_view text(v); return fs::path(std::u8string(text.begin(), text.end())); };
+        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4])); return 0;
+    } catch (const std::exception &error) { std::cerr << "Login screen: " << error.what() << '\n'; return 1; }
+}

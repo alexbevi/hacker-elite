@@ -3,8 +3,7 @@
 #pragma once
 
 #include "ui/catalog_login.h"
-#include "ui/login_help.h"
-#include "ui/login_controls.h"
+#include "content/content_set.h"
 #include "profiles/profile_directory.h"
 #include "profiles/profile_retirement.h"
 #include "profiles/onboarding_profile.h"
@@ -18,8 +17,6 @@ struct CatalogLoginData {
     std::string locale;
     bool localized;
     std::unique_ptr<CatalogLogin> scene;
-    std::unique_ptr<LoginHelp> help;
-    std::unique_ptr<LoginControls> controls;
     std::optional<ProfileDirectory> profiles;
     std::optional<ProfileRetirement> retirement;
     std::optional<OnboardingProfiles> onboarding;

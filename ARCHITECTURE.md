@@ -1385,6 +1385,40 @@ remain distinct. M7c3 restoration depends on M8/M9 destinations and an explicit
 legacy/content-identity transition. [Evidence](docs/evidence/login-loading.md)
 records recovered ordering, authored feedback and local checks.
 
+## M8a1 concrete login screen lifetime
+
+[LoginScreen](src/app/login_screen.h) is the app's concrete live-login owner. It
+contains controls/input, selected help/action/Exit/roster/retirement/load VMs,
+message state and renderer caches. Member order destroys caches and callback
+adapters before input, controls and help. Removing it stops SDL text input,
+cancels field/help work and drops pending requests/dialogs. Creating another screen
+against the same shared startup data creates fresh controls and VMs and lists
+profiles again. Existing on-disk files and frozen content remain outside that
+lifetime.
+
+`CatalogLoginData` now contains shared ICU/content/assets/storage plus the static
+preview scene; live UI state has one owner. The `hacker-elite-frontend` CMake target
+holds startup composition and LoginScreen, allowing lifetime checks to exercise
+the same composition as the application. It depends on existing login mechanisms;
+UI modules do not depend on app startup types. There is no screen hierarchy or
+general engine compatibility layer.
+
+Draw order remains login, roster, input, messages. Update order remains help,
+field captions, messages, tooltips, now with one caller-supplied millisecond value
+for the pass. Cursor drawing retains its separate whole-second wall clock.
+Event/request dispatch and temporary destination feedback remain in the app loop.
+A failed replacement constructor does not publish its controls or alter another
+screen's input session. Shared startup services, window and renderer must outlive
+every screen; ICU is shared through its existing owner, never reinitialized for a
+replacement.
+
+This is the prerequisite for M8a2 New User screen replacement. It introduces no
+game policy, Lua host operation, string, pack/runtime version, dependency or
+toolchain change. Base remains `0.7.0` and runtime v7. Native remove/delete/create
+ordering and the initial-loading timing recovered for the next slice are recorded
+in [evidence](docs/evidence/frontend-screen-lifetime.md). M8 onboarding remains
+unimplemented after this ownership slice.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

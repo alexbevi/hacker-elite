@@ -1407,6 +1407,21 @@ This changes feedback only; C++ still validates every request. The
 [evidence](evidence/login-loading.md) records default/native distinctions and
 custom status/stage, localized catalog, suppression and failure checks.
 
+## Implemented M8a1 screen lifetime
+
+Live login adapters now belong to one app-owned LoginScreen. Destroying it cancels
+its instances, pending field work and input session, releases dialogs/controls and
+discards pending navigation. A fresh screen creates new VM instances from the
+same frozen ContentSet and rereads the explicit roster directory. Screen-local
+Lua flags do not persist across that boundary; saved gameplay persistence still
+belongs to M9. Content selection and ICU/assets/storage outlive screens.
+
+No rule, catalog, host operation or behavior contract changes in M8a1. Base
+`0.7.0` and runtime v7 remain current. New User still gets its explicit unavailable
+destination; M8a2 will add selected initial-loading policy and its catalog with
+native provenance. [Evidence](evidence/frontend-screen-lifetime.md) records the
+ownership boundary and the independently recovered entry/timer contract.
+
 ## Strings and translation packs
 
 Scripts use qualified string IDs and typed named arguments. Catalogs belong to

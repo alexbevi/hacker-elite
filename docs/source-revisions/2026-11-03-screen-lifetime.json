@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-03",
+  "scope": "M8a1 concrete standalone login-screen ownership before New User replacement",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/interface.h",
+      "baseline_sha256": "2fb3303e832d7dcd3d725305634a8a1efb5f4d5dc688045ed8e75e2b56d78f1c",
+      "inspected_sha256": "2fb3303e832d7dcd3d725305634a8a1efb5f4d5dc688045ed8e75e2b56d78f1c",
+      "review": "Reviewed concrete view lifetime, scoped registration and borrowed manager boundary. No hierarchy or Common types imported."
+    },
+    {
+      "path": "engines/uplink/interfaces/interface.cpp",
+      "baseline_sha256": "f7a38f218e16c2313191567eb62a97a2c4072616c689eedc4c0e7879b079f13b",
+      "inspected_sha256": "f7a38f218e16c2313191567eb62a97a2c4072616c689eedc4c0e7879b079f13b",
+      "review": "Reviewed destructor closing its message box and removing registered controls. Standalone owner composes existing adapters rather than copying this registry."
+    },
+    {
+      "path": "engines/uplink/main_menu.h",
+      "baseline_sha256": "f6de56ca83ea47a2ffd7782f315f1f2728624a6080e752f63c387cf05dd78b05",
+      "inspected_sha256": "f6de56ca83ea47a2ffd7782f315f1f2728624a6080e752f63c387cf05dd78b05",
+      "review": "Reviewed owned active screen and shared service lifetimes; no navigation/state API imported."
+    },
+    {
+      "path": "engines/uplink/main_menu.cpp",
+      "baseline_sha256": "e3789bd5711c153534e0245dd720ea809639810589bd0a8e78aa191a1007c2d5",
+      "inspected_sha256": "e3789bd5711c153534e0245dd720ea809639810589bd0a8e78aa191a1007c2d5",
+      "review": "Reviewed request, return and screen-owned state boundary. No first-time flags, return route or persistence behavior implemented in this slice."
+    },
+    {
+      "path": "engines/uplink/interfaces/login.cpp",
+      "baseline_sha256": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
+      "inspected_sha256": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
+      "review": "Rechecked New User and existing login owner relationships; policy remains in previously migrated selected Lua."
+    },
+    {
+      "path": "engines/uplink/interfaces/first_time_loading.h",
+      "baseline_sha256": "644606a233ae3923ef8a232e7d920304a5391d0b6a37da07383c979bb1f2b5b8",
+      "inspected_sha256": "644606a233ae3923ef8a232e7d920304a5391d0b6a37da07383c979bb1f2b5b8",
+      "review": "Reviewed screen-owned phase clock/dialler/image lifetime as the next concrete replacement use case; no implementation imported."
+    },
+    {
+      "path": "engines/uplink/interfaces/first_time_loading.cpp",
+      "baseline_sha256": "4bbb1d3ee59914599c58494d29448fc7066061f1ea492d4956fb84338cde5fc2",
+      "inspected_sha256": "4bbb1d3ee59914599c58494d29448fc7066061f1ea492d4956fb84338cde5fc2",
+      "review": "Reviewed initial waiting/connecting status and later diagram/dialler phases. Native NewGame/Create/Script30/timer contract independently reverified for M8a2; no new rule/text migrated here."
+    }
+  ]
+}

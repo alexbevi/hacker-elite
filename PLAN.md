@@ -275,6 +275,27 @@ M7c3 restoration remains before M7 acceptance and depends on M8/M9. Proceed with
 the first M8 entry/loading slice next, then return to the resume acceptance when
 those destinations and compatibility checks exist.
 
+## M8 slices
+
+- **M8a1: one live login owner.** Move the existing controls, input, selected VMs,
+  dialogs and renderer caches into one concrete screen lifetime. Retain shared
+  content/assets/storage outside it. Verify destruction/recreation on the same
+  window, cancellation of pending work and failed-construction isolation before
+  adding another active screen. Complete locally; no navigation policy changes.
+- **M8a2: New User entry and initial loading.** Replace the temporary New User
+  destination with the recovered blank status view, strict 2000-ms delay and
+  1500-ms caption. Keep timing/rules in selected Lua and text in catalogs. Add
+  the source-owned return-to-login route with scoped teardown and fresh login.
+  Declare the continuation boundary explicitly until subsequent phases land.
+- Follow with connection diagrams/movement, dialling/acknowledgement, public-server
+  pages, registration, gateway selection/connection and startup/resume policy in
+  separate bounded slices. Recover each contract before selecting its APIs;
+  effects/music remain M10 dependencies rather than invented audio success.
+
+M8 remains in progress. M8a1 prepares safe replacement; it does not display a
+loading screen, change `game_firsttime` or implement onboarding. M7c3 restoration
+still depends on the later destinations and identity-aware persistence.
+
 ## Migration acceptance
 
 - The standalone installed application reproduces the source's supported login,

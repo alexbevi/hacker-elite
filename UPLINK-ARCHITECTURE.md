@@ -1664,6 +1664,28 @@ script execution and world loading remain later work. Proceed/New User
 re-request the main playlist through the borrowed AudioManager service; the active playlist is preserved. The owned request remains
 available for other destination consumers without a global script scheduler.
 
+## Standalone M8a1 login screen lifetime
+
+[LoginScreen](src/app/login_screen.h) now owns standalone live-login controls,
+input, help, selected action/roster/retirement/load instances, dialogs and renderer
+caches. Shared ICU/content/assets/storage stay in app startup data. Native
+MainMenu::RunScreen/Remove confirms remove/delete ownership; the source Interface
+destructor closes boxes and removes controls. Standalone code uses existing RAII
+and weak callback guards without importing that hierarchy or a global registry.
+
+Destroying/recreating the concrete owner on one window cancels pending UI work,
+releases SDL input and gets fresh VMs/fields/roster while preserving files and
+shared content. Failed construction leaves an existing screen usable. Draw/update
+order is retained, with one supplied millisecond tick per update pass and the
+separate existing whole-second cursor clock. No rule, host operation or pack tag
+changes. New User still reports its unavailable destination until M8a2.
+
+The [evidence](docs/evidence/frontend-screen-lifetime.md) records current native
+identity and NewGame/first-loading/timer observations for the next slice. These
+observations are not a claim that loading/status/dialling migrated here. The
+[source record](docs/source-revisions/2026-11-03-screen-lifetime.json) separates
+ownership references from code import; no source implementation is copied.
+
 ## First-time loading
 
 FirstTimeLoadingInterface implements the initial New User status phase from the

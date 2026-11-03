@@ -217,6 +217,17 @@ loader is imported. Selected feedback and all new strings are authored from this
 bounded use case. Native Proceed/Script91/LoadGame were reverified read-only;
 loading presentation/timers and restoration remain explicitly deferred.
 
+### M8a1 source check, 2026-11-03
+
+Source HEAD/status and 149 captured source/test hashes remain unchanged. The
+[screen-lifetime record](source-revisions/2026-11-03-screen-lifetime.json) compares
+Interface, MainMenu and first-loading references with the original inventory.
+Standalone composition reuses existing migrated adapters; it imports no source
+interface hierarchy, global callback/timer registry or new game rule. Native
+remove/delete/create ordering and New User's initial status/timer contract were
+verified read-only. Initial-loading implementation remains M8a2 after this owner
+boundary is established.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

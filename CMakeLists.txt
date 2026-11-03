@@ -34,7 +34,10 @@ include(cmake/ICU.cmake)
 include(cmake/Lua.cmake)
 include(CTest)
 
-add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp src/app/catalog_login_options.cpp)
+add_library(hacker-elite-frontend STATIC src/app/login_screen.cpp src/app/catalog_login_options.cpp)
+target_include_directories(hacker-elite-frontend PUBLIC src)
+target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login)
+add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp)
 add_library(hacker-elite-resources STATIC
     src/resources/archive.cpp src/resources/detail.cpp src/resources/resources.cpp
     src/resources/image.cpp src/resources/scale.cpp src/resources/tiff.cpp)
@@ -111,8 +114,11 @@ set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-e
     hacker-elite-fonts hacker-elite-font-probe hacker-elite-content hacker-elite-catalog-probe
     hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout hacker-elite-login hacker-elite-scripts hacker-elite-script-probe hacker-elite-pack-probe)
 list(APPEND project_targets hacker-elite-content-runtime)
-list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe)
+list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(login-screen-contract tests/login_screen.cpp)
+    target_link_libraries(login-screen-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets login-screen-contract)
     add_executable(login-loading-contract tests/login_loading.cpp)
     target_link_libraries(login-loading-contract PRIVATE hacker-elite-login)
     list(APPEND project_targets login-loading-contract)
@@ -249,7 +255,7 @@ set_target_properties(hacker-elite PROPERTIES
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
 )
-target_link_libraries(hacker-elite PRIVATE hacker-elite-login)
+target_link_libraries(hacker-elite PRIVATE hacker-elite-frontend)
 
 option(HACKER_ELITE_SANITIZERS "Enable address and undefined-behavior sanitizers" OFF)
 if(HACKER_ELITE_SANITIZERS)
@@ -332,6 +338,11 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME login-screen-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_screen.py"
+        "$<TARGET_FILE:login-screen-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/pseudo-fallback.ttf")
+    set_tests_properties(login-screen-contract PROPERTIES TIMEOUT 90
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME login-loading-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_loading.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
         --contract "$<TARGET_FILE:login-loading-contract>")
