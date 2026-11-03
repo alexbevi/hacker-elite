@@ -10,6 +10,7 @@ from catalog_fixture import message, write_json
 from login_actions import custom as navigation
 from login_fixture import login_dataset
 from login_help_fixture import custom_help
+from public_server_menu_fixture import menu_images
 from tiff_probe import tiff
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -72,7 +73,7 @@ def custom(root, source, feature=True, scene=False, dialler=False):
             "title": "Original initial-loading fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-            "dependencies": {"org.hackerelite.base": "0.11.0"},
+            "dependencies": {"org.hackerelite.base": "0.12.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {
@@ -190,6 +191,7 @@ def fixtures(root):
     login_dataset(root, (FIXTURES / "pseudo-primary.ttf").read_bytes())
     scene_images(root)
     dialler_images(root)
+    menu_images(root)
     (root / "active").mkdir()
     (root / "retired").mkdir()
     (root / "active/Agent.usr").write_bytes(b"opaque\x00\xff")

@@ -278,9 +278,34 @@
       "text": "⟦OK⟧",
       "context": "Native message-page tooltip equals the action caption."
     },
-    "public-server.menu.unavailable": {
+    "public-server.menu.subtitle": {
       "format": "plain",
-      "text": "⟦The public-server menu is not implemented yet.⟧",
+      "text": "⟦Public server Main Menu⟧",
+      "context": "Native generated public-server menu subtitle."
+    },
+    "public-server.menu.about": {
+      "format": "plain",
+      "text": "⟦About Us⟧",
+      "context": "Native menu option caption; opens About page 0."
+    },
+    "public-server.menu.about-tooltip": {
+      "format": "plain",
+      "text": "⟦Find out who we are and what we do⟧",
+      "context": "Native About option tooltip shared by icon and label."
+    },
+    "public-server.menu.register": {
+      "format": "plain",
+      "text": "⟦Register as an Agent⟧",
+      "context": "Native menu option caption; opens membership page 2."
+    },
+    "public-server.menu.register-tooltip": {
+      "format": "plain",
+      "text": "⟦Click to register yourself as a new Uplink Agent⟧",
+      "context": "Native registration option tooltip shared by icon and label."
+    },
+    "public-server.membership.unavailable": {
+      "format": "plain",
+      "text": "⟦The membership page is not implemented yet.⟧",
       "context": "Authored temporary destination feedback; not native wording."
     }
   }

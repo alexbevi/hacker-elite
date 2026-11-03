@@ -302,7 +302,10 @@ those destinations and compatibility checks exist.
 - **M8b2: public-server menu.** Replace that temporary destination with the two
   native moving options, selected About/registration navigation and safe page
   replacement. Load its three menu images at this consumer. Membership remains
-  the next bounded page before the registration form.
+  the next bounded page before the registration form. Complete locally.
+- **M8b3: membership.** Add native membership text, Cancel-to-menu and selected
+  Continue/Enter requests, with safe replacement. The registration form follows
+  as M8b4.
 - Follow with remaining public-server pages, registration, gateway selection/
   connection and startup/resume policy in separate bounded slices. Recover each
   contract before selecting its APIs;

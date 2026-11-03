@@ -1911,6 +1911,22 @@ Base 0.11.0/runtime v11 add handoff/About hosts, behavior and catalog IDs. About
 OK/Return currently reports the unavailable next menu explicitly; M8b2 supplies
 that destination. The full source reference below still describes later work.
 
+## Standalone M8b2 public-server menu
+
+[PublicServerMenu](src/ui/public_server_menu.h) now follows About through a
+prepare-before-replace handoff. Default Lua supplies native option IDs and
+500/1000-ms arrival times, and maps semantic about/register actions to owned
+requests. C++ retains the fixed geometry, shared normal/highlight/pressed images,
+float-rate movement and negative-origin draw suppression. About/menu share
+RemoteText's existing reference/Unicode rendering. Menu Enter has no action;
+engine Return still creates fresh login state. Menu reentry restarts movement.
+
+[Evidence](docs/evidence/public-server-menu.md) records reverified generator,
+Create/DrawMenuOption/click and ECL movement contracts, with a dated source record.
+Base 0.12.0/runtime v12 add the selected menu hosts and native strings. About
+navigation works; membership reports its pending destination until M8b3. No native
+world generation, security filtering, audio, preferences or persistence is added.
+
 ## Public-server pages
 
 PublicServerPage implements the shared About us, Public server Main Menu and

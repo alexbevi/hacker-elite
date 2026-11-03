@@ -271,6 +271,16 @@ About needs no images; source menu-art preload moves to its actual later consume
 No source hierarchy, World/Computer model, Common, audio or persistence code is
 imported. Policy and text use selected base/custom Lua/catalogs.
 
+### M8b2 source check, 2026-11-03
+
+The [menu record](source-revisions/2026-11-03-public-server-menu.json) compares six
+source files with the original inventory. Source HEAD/status and 149 captured
+hashes remain unchanged. Standalone adopts the native options/movement and source
+image sharing, opaque RGB, negative-origin suppression and Return extension.
+Images load at the actual menu consumer. No source hierarchy, Common services,
+world/audio or storage model is imported. Selected Lua owns text/timing/action
+policy; C++ owns fixed layout, rendering and scoped lifetime.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

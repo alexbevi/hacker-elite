@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+
+#include "content/content_set.h"
+#include "ui/text_box.h"
+#include "ui/text_renderer.h"
+#include "ui/theme.h"
+
+namespace HackerElite {
+enum class RemoteTextStyle { Title, Subtitle, Body, Button, MenuOption };
+struct RemoteText {
+    std::string text;
+    RemoteTextStyle style;
+    FontRole role;
+    SDL_Rect bounds;
+    bool legacy;
+    std::vector<std::string> lines;
+    std::optional<TextBox> shaped;
+};
+RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts,
+    const CatalogSelection &selected, RemoteTextStyle style, SDL_Rect bounds, bool referenceEnglish);
+
+class RemoteTextPainter {
+public:
+    // Renderer and fonts outlive these glyph caches.
+    RemoteTextPainter(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme);
+    void draw(const RemoteText &part);
+private:
+    SDL_Renderer *_renderer;
+    const FontSet *_fonts;
+    Rgb _foreground, _menuText;
+    TextRenderer _small, _medium, _large;
+};
+} // namespace HackerElite

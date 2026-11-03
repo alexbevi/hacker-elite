@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-03",
+  "scope": "M8b2 selected public-server menu movement and navigation",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/public_server.cpp",
+      "baseline_sha256": "5bfd10266e87b48720687bda448547ad32cc42299382011d44cc17d7b6e9fba1",
+      "inspected_sha256": "5bfd10266e87b48720687bda448547ad32cc42299382011d44cc17d7b6e9fba1",
+      "review": "Reviewed two option captions/tooltips, icon/label routes, menu Enter suppression and engine Return extension; native generator/Create independently verified."
+    },
+    {
+      "path": "engines/uplink/interfaces/remote.cpp",
+      "baseline_sha256": "135b3c2d4df74e15608c3b2f5d11ea19013e92a9b5e045234098225905cd4932",
+      "inspected_sha256": "135b3c2d4df74e15608c3b2f5d11ea19013e92a9b5e045234098225905cd4932",
+      "review": "Reviewed shared three-image loading, fixed entry geometry and concurrent movement durations; no hierarchy imported."
+    },
+    {
+      "path": "engines/uplink/interfaces/remote.h",
+      "baseline_sha256": "61b741c6f22670f9471b464550c1ad90763b9d72ba5decae9fd00a1c956c330a",
+      "inspected_sha256": "61b741c6f22670f9471b464550c1ad90763b9d72ba5decae9fd00a1c956c330a",
+      "review": "Reviewed immutable shared image ownership and layout boundary."
+    },
+    {
+      "path": "engines/uplink/button.cpp",
+      "baseline_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "inspected_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "review": "Reviewed opaque image states, control clipping and unbordered MenuText/font-7 labels."
+    },
+    {
+      "path": "engines/uplink/button_manager.cpp",
+      "baseline_sha256": "720b96a68e6b843eb503df0a5627518e97ade90fe1948df0c1519d0b04ff18a0",
+      "inspected_sha256": "018bbc29f0becd533648aabbaae01937f8baccb6980105b2620dbd97eff2fb6e",
+      "review": "Reviewed negative-origin draw suppression, release-position dispatch and safe retained callback ownership. Later resetInteraction/textLimit additions are outside the adopted menu draw/dispatch path."
+    },
+    {
+      "path": "engines/uplink/main_menu.cpp",
+      "baseline_sha256": "e3789bd5711c153534e0245dd720ea809639810589bd0a8e78aa191a1007c2d5",
+      "inspected_sha256": "e3789bd5711c153534e0245dd720ea809639810589bd0a8e78aa191a1007c2d5",
+      "review": "Reviewed per-page replacement/removal and Return-to-login ownership."
+    }
+  ]
+}

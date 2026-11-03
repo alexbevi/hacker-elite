@@ -90,7 +90,7 @@ add_library(hacker-elite-layout STATIC src/ui/text_paragraph.cpp src/ui/detail/f
 target_include_directories(hacker-elite-layout PUBLIC src)
 target_compile_definitions(hacker-elite-layout PRIVATE U_HIDE_DRAFT_API)
 target_link_libraries(hacker-elite-layout PRIVATE hacker-elite-fonts hacker-elite-i18n he-icu-common)
-add_library(hacker-elite-login STATIC src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/login_actions.cpp src/ui/login_roster.cpp src/ui/login_retirement.cpp src/ui/login_loading.cpp src/ui/public_server_about.cpp src/ui/first_loading.cpp src/ui/loading_scene.cpp src/ui/phone_dialler.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
+add_library(hacker-elite-login STATIC src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/login_actions.cpp src/ui/login_roster.cpp src/ui/login_retirement.cpp src/ui/login_loading.cpp src/ui/public_server_menu.cpp src/ui/remote_text.cpp src/ui/public_server_about.cpp src/ui/first_loading.cpp src/ui/loading_scene.cpp src/ui/phone_dialler.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
 target_include_directories(hacker-elite-login PUBLIC src)
 target_link_libraries(hacker-elite-login PUBLIC hacker-elite-profiles hacker-elite-content hacker-elite-layout hacker-elite-ui)
 target_link_libraries(hacker-elite-login PRIVATE hacker-elite-content-runtime)
@@ -116,6 +116,9 @@ set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-e
 list(APPEND project_targets hacker-elite-content-runtime)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(public-server-menu-contract tests/public_server_menu.cpp)
+    target_link_libraries(public-server-menu-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets public-server-menu-contract)
     add_executable(public-server-about-contract tests/public_server_about.cpp)
     target_link_libraries(public-server-about-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets public-server-about-contract)
@@ -344,6 +347,13 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME public-server-menu-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/public_server_menu.py"
+        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        --contract "$<TARGET_FILE:public-server-menu-contract>")
+    add_test(NAME public-server-menu-window COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/public_server_menu.py"
+        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(public-server-menu-contract public-server-menu-window PROPERTIES TIMEOUT 120
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME public-server-about-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/public_server_about.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
         --contract "$<TARGET_FILE:public-server-about-contract>")

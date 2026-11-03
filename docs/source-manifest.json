@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "b210e8fd7f419076d3c238c23e2b6fd4092120df4c78324026109af67fec8dc8",
+    "sha256": "92a0bb95a471864ced34f255c2b59f7224e13142c333072eac2d99908cc97975",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -844,7 +844,8 @@
       "Added standalone M8a2 selected initial-loading timing/caption, concrete frontend replacement and engine-owned Return with explicit continuation limits",
       "Added standalone M8a3 selected connection diagrams, staged scene hosts and signed float-rate movement with retained resource ownership",
       "Added standalone M8a4 Lua-owned dialler progression, staged widget/clock/diagonal hosts and acknowledgement with deferred public-server destination",
-      "Added standalone M8b1 selected About page, staged post-update handoff and native/catalog rendering with an explicit pending menu destination"
+      "Added standalone M8b1 selected About page, staged post-update handoff and native/catalog rendering with an explicit pending menu destination",
+      "Added standalone M8b2 selected public-server menu, concurrent movement, shared image states and safe About navigation with pending membership"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

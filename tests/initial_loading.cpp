@@ -100,16 +100,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         menu.update(7995); require(menu.about() && !menu.loading() && menu.animating() && !menu.failed(), "Acknowledgement did not hand off to About after update"); draw(menu,"about-empty");
         const auto body=startup->content->catalogs().lookup("en","org.hackerelite.base:public-server.about.body").message.text;
         require(menu.about()->text().empty() && !menu.about()->buttons.get("firsttimeloading_text"),"Handoff retained old status controls/text");
-        SDL_Event enter{};enter.type=SDL_EVENT_KEY_DOWN;enter.key.windowID=SDL_GetWindowID(window.get());enter.key.key=SDLK_RETURN;
-        menu.event(enter,7996);require(menu.about()->messages.visible(),"About Return did not route while the message was revealing");
-        release(menu,menu.about()->buttons.get("msgbox_close")->bounds,7997);
         menu.update(8995);require(!menu.about()->text().empty() && body.starts_with(menu.about()->text()) && menu.about()->text()!=body,"About caption did not reveal a native prefix");draw(menu,"about-partial");
         menu.update(9995);require(menu.about()->text()==body && !menu.animating(),"About caption missed its 2000-ms completion");draw(menu,"about-complete");
-        release(menu,menu.about()->buttons.get("publicserver_ok")->bounds,9996);require(menu.about()->messages.visible(),"About OK did not route to the explicit pending menu destination");
-        release(menu,menu.about()->buttons.get("msgbox_close")->bounds,9997);
-        menu.update(100000);require(menu.about() && !menu.failed(),"About page invented a world/session transition");
+        release(menu,menu.about()->buttons.get("publicserver_ok")->bounds,9996);require(menu.publicMenu() && !menu.about(),"About OK did not enter the public-server menu");draw(menu,"menu-empty");
+        menu.update(10246);draw(menu,"menu-moving");
+        menu.update(10996);require(menu.publicMenu() && !menu.animating() && !menu.failed(),"Menu did not settle after both movements");draw(menu,"menu-complete");
+        release(menu,menu.publicMenu()->buttons.get("publicserver_icon0")->bounds,10997);require(menu.about(),"Menu icon did not return to About");
+        SDL_Event enter{};enter.type=SDL_EVENT_KEY_DOWN;enter.key.windowID=SDL_GetWindowID(window.get());enter.key.key=SDLK_RETURN;
+        menu.event(enter,10998);require(menu.publicMenu() && !menu.about(),"Enter did not replace About during reveal");
+        menu.update(11998);release(menu,menu.publicMenu()->buttons.get("publicserver_option1")->bounds,11999);
+        require(menu.publicMenu()->messages.visible(),"Membership destination was silent");
+        release(menu,menu.publicMenu()->buttons.get("msgbox_close")->bounds,12000);
         { std::ofstream added(root / "active/Second.usr"); added << "second opaque profile"; }
-        release(menu, menu.about()->buttons.get("onboarding_return")->bounds, 100001);
+        release(menu, menu.publicMenu()->buttons.get("onboarding_return")->bounds, 100001);
         require(menu.login() && !menu.loading() && menu.login()->controls.buttons.get("userid_name") != oldName, "Return did not create fresh login controls");
         require(menu.login()->controls.buttons.get("userid_name")->caption.empty() && menu.login()->controls.buttons.get("userid_code")->caption.empty()
             && menu.login()->controls.buttons.get("username 1") && menu.login()->help.active(), "Return restored stale fields/roster/help"); draw(menu);

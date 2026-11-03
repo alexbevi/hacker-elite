@@ -5,6 +5,7 @@
 #include "app/login_screen.h"
 #include "ui/first_loading.h"
 #include "ui/public_server_about.h"
+#include "ui/public_server_menu.h"
 
 namespace HackerElite {
 class Frontend {
@@ -21,11 +22,14 @@ public:
     LoginScreen *login() const { return _login.get(); }
     FirstLoading *loading() const { return _loading.get(); }
     PublicServerAbout *about() const { return _about.get(); }
+    PublicServerMenu *publicMenu() const { return _menu.get(); }
 private:
     void enterLoading(std::uint32_t now);
     void enterLogin(std::uint32_t now);
     void enterAbout(std::uint32_t now);
     void consumeAbout(std::uint32_t now);
+    void enterMenu(std::uint32_t now);
+    void consumeMenu(std::uint32_t now);
     SDL_Window *_window;
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
@@ -34,6 +38,8 @@ private:
     std::unique_ptr<FirstLoadingView> _loadingView;
     std::unique_ptr<PublicServerAbout> _about;
     std::unique_ptr<PublicServerAboutView> _aboutView;
+    std::unique_ptr<PublicServerMenu> _menu;
+    std::unique_ptr<PublicServerMenuView> _menuView;
     bool _close = false, _failed = false, _exitErrorLogged = false;
 };
 } // namespace HackerElite

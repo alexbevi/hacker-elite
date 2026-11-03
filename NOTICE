@@ -159,3 +159,8 @@ The public-server About catalog follows reverified native generated message-page
 text and use sites; its wording is not re-licensed. The standalone UI handoff
 follows the source engine's direct page navigation, separately from native world
 generation. provenance/public-server-about.json records this boundary.
+
+The public-server menu catalogs follow reverified native generator captions and
+tooltips; their wording is not re-licensed. The standalone menu follows the
+source renderer's bitmap states and negative-origin drawing boundary.
+provenance/public-server-menu.json records the native/source mapping.

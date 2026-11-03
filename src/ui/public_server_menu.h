@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+
+#include "ui/message_box.h"
+#include "ui/tooltip.h"
+#include "ui/remote_text.h"
+#include "ui/image_texture.h"
+#include "resources/resources.h"
+
+namespace HackerElite {
+enum class PublicServerDestination { About, Membership };
+class PublicServerMenu {
+public:
+    // Shared content/fonts/resources outlive this page and its selected VM.
+    PublicServerMenu(const IcuData &data, const ContentSet &content, std::string locale,
+        const FontSet &fonts, bool forceLocalized, std::uint32_t now, const Resources *resources,
+        ScriptCancellation cancellation = {});
+    ~PublicServerMenu();
+    PublicServerMenu(const PublicServerMenu &) = delete;
+    PublicServerMenu &operator=(const PublicServerMenu &) = delete;
+    void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
+    void update(std::uint32_t now);
+    void cancel();
+    bool animating() const;
+    bool takeReturnRequest();
+    std::optional<PublicServerDestination> takeRequest();
+    std::optional<std::string> takeError();
+    const std::string &provider() const;
+    void reportMembershipUnavailable(std::uint32_t now);
+    ButtonManager buttons;
+    MessageBox messages;
+private:
+    friend class PublicServerMenuView;
+    struct State;
+    std::shared_ptr<State> _state;
+};
+class PublicServerMenuView {
+public:
+    // Renderer/fonts outlive the view. Candidate images upload before replacement.
+    PublicServerMenuView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const PublicServerMenu &menu);
+    void draw(const PublicServerMenu &menu);
+private:
+    void prepareImages(const PublicServerMenu &menu);
+    SDL_Renderer *_renderer;
+    const FontSet *_fonts;
+    Rgb _background;
+    RemoteTextPainter _text;
+    ButtonBackgrounds _buttons;
+    TooltipView _tooltips;
+    MessageBoxView _messages;
+    std::array<std::shared_ptr<const Image>,3> _images;
+    std::array<std::unique_ptr<ImageTexture>,3> _textures;
+};
+} // namespace HackerElite

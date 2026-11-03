@@ -1591,6 +1591,41 @@ pending-menu feedback. There is no persistent schema or first-time/profile write
 the APIs. [Evidence](docs/evidence/public-server-about.md) separates native
 world-generating Script32 from the source-owned UI handoff and rendering limits.
 
+## M8b2 public-server menu
+
+About's accepted menu request now prepares a PublicServerMenu and its renderer
+before replacing About. The menu owns its controls, animated rows, tooltip/dialog
+state and selected `onboarding.public-server-menu` VM. Its three image states load
+at presentation and upload before initial replacement. Failure keeps About and
+Return usable. Both icon and label dispatch their row's semantic action after
+normal release-position hit testing. About navigation creates a fresh caption;
+menu reentry restarts both movements. Enter/keypad Enter/Escape have no menu action.
+
+Default Lua chooses native catalog IDs, 500/1000-ms durations and About/membership
+policy. C++ supplies the recovered fixed two-row layout, shared bitmap states,
+float-rate interpolation, clipping and negative-origin draw suppression. This
+presentation API is deliberately specific to this page; arbitrary menu widgets,
+security filtering and other computer menus remain future work. The reference
+labels keep unclipped MenuText/font-7 drawing at y+20; custom/localized labels use
+measured Unicode regions translated with the control. Both pages share RemoteText
+preparation/drawing without a screen base class or callback registry.
+
+Start and activate stage at most one page, destination or scoped message until
+successful nil return. Failed calls cancel that VM and its movement, retaining
+accepted controls with common feedback. Module execution remains lazy. Frontend
+consumes selected start intents on a later event/update pass, preventing
+recursive redirects during construction; input callbacks finish before replacement.
+Membership requests currently show explicit unavailable feedback on the menu.
+M8b3 supplies that page before the registration form. No world, preference,
+profile/session, audio or saved-state operation is added.
+
+Base `0.12.0` and runtime v12 add `public-server-menu-v1`, its behavior/script and
+five native catalog IDs plus membership feedback. The prior temporary menu
+feedback is removed. Lua/numeric patches, script API 1 and dependency/toolchain
+pins are unchanged. Current examples pin base `0.12.0`. The
+[pack guide](docs/CONTENT_PACKS.md#implemented-m8b2-public-server-menu) defines the
+API; [evidence](docs/evidence/public-server-menu.md) records native/source boundaries.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

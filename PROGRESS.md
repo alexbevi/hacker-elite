@@ -45,6 +45,7 @@ M8a2 binds selected New User entry, initial timed status and Return to fresh log
 M8a3 extends that selected rule through connection diagrams and server movement.
 M8a4 adds Lua-owned dialling and acknowledgement with staged keypad presentation.
 M8b1 hands acknowledgement to selected public-server About text and OK/Return controls.
+M8b2 adds the animated public-server menu and selected About/membership requests.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -59,7 +60,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
-| M8 onboarding | In progress: initial loading and public-server About complete locally; menu, membership and registration remain |
+| M8 onboarding | In progress: initial loading, About and public-server menu complete locally; membership and registration remain |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
@@ -2789,6 +2790,69 @@ membership and registration. Audio, world/session creation, persistence and
 M7c3 restoration remain pending. Linux, Windows, arm64 macOS, remote CI and
 minimum compiler execution were not tested. No personal profiles or retail data
 were changed.
+
+## M8b2 public-server menu, 2026-11-03
+
+About now opens the public-server menu. Its two icon/label rows move concurrently
+from offscreen to their native positions over 500/1000 ms. Both controls invoke
+the same selected action. About navigation creates a fresh caption; menu reentry
+restarts movement. Enter/keypad Enter/Escape have no menu action. Engine Return
+creates fresh login state, including during movement. Membership remains the
+next slice and reports that explicitly.
+
+Base `0.12.0` adds `public-server-menu-v1`, its behavior/script, five native catalog
+entries and membership feedback, removing the prior temporary menu feedback.
+Runtime advances to v12; Lua/numeric patches, API 1 and dependency/toolchain pins
+stay fixed. Current examples/fixtures pin base `0.12.0`. Selected Lua owns text,
+durations and navigation. C++ owns fixed layout, image states, movement and scoped
+lifetime. Shared RemoteText preserves About's reference/Unicode rendering. Menu
+images load at presentation and upload before initial replacement; rejected
+candidates preserve About. Failed calls discard effects, stop their VM/movement
+and retain accepted controls with common feedback, without default fallback.
+
+[Evidence](docs/evidence/public-server-menu.md) records read-only Ghidra identity,
+revision, generator text, menu Create/draw/click and ECL movement. Disassembly
+confirms duration conversion and float-rate displacement truncation. Doctor
+retains its known basename/path mismatch. The six-path
+[source record](docs/source-revisions/2026-11-03-public-server-menu.json) separates
+native contracts from source image sharing, opaque RGB, negative-origin draw
+suppression and Return. Later source field-limit/reset additions are not imported.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev passed 70/70. Selected Release/ASan passed 38/38 each after pinned CMake/uv
+  builds with `--parallel 2`. Selection covered public-server/loading, login,
+  lifecycle, dialogs, fields, tooltips, previews, behavior/gameplay/script and base
+  catalogs. Final compiler/linker logs had no warnings. Full Release/ASan suites
+  were not repeated. CI configures 70 entries and an installed menu check; remote
+  jobs were not run.
+- The menu contract checks strings/geometry, concurrent/wrapped movement, fractional
+  truncation, keyboard suppression, icon/label routing, all bitmap-state RGB,
+  cancellation, replacement/reentry and Return during movement. Custom checks cover
+  French/pseudo catalogs, frozen sources, retained VM state, suppression, messages,
+  start requests, staged rollback and metadata/host/result/budget/layout/glyph/
+  tooltip failures. Missing/corrupt art publishes no partial page. The app driver
+  proves unused menu modules/art remain lazy. Loading/About regressions reach the
+  real menu. Disposable profile bytes and retirement stay unchanged.
+- Installed under `/tmp/hacker élite M8b2 install`. From `/tmp`, three build-tree
+  contract executables passed on Cocoa/Metal using installed ICU/base, including
+  loading/menu/About reentry/Return/Exit with retail resources and disposable
+  profiles. App drivers, exact installed CI blocks and asset-free/retail login
+  smokes passed. NOTICE copies, current base/provenance and four examples match.
+  The settled retail-resource menu capture was inspected.
+- Source HEAD/status, 149 captured hashes and six consulted hashes remain unchanged;
+  the retail executable matches Ghidra identity. Documentation links/provenance,
+  JSON, Python AST, workflow YAML/embedded Python and affected-driver Ruff/format
+  checks passed. Version-only catalog-login/message-box edits retain four identical
+  pre-existing Ruff diagnostics. Complete staged diff, byte and whitespace checks
+  passed.
+
+M8b2 is complete locally. Next: **M8b3**, membership text, Cancel-to-menu and
+selected Continue/Enter requests; the registration form follows as M8b4. No
+world/session, preference, audio or persistence work is added. Native runtime
+raster/timing, audible and whole-language parity remain unverified. Linux,
+Windows, arm64 macOS, remote CI and minimum compiler execution were not tested.
+No personal profiles or retail data were changed.
 
 ## Recording subsequent slices
 

@@ -5,6 +5,7 @@
 #include "content/content_set.h"
 #include "ui/message_box.h"
 #include "ui/tooltip.h"
+#include "ui/remote_text.h"
 
 namespace HackerElite {
 
@@ -25,8 +26,6 @@ public:
     std::optional<std::string> takeError();
     const std::string &provider() const;
     const std::string &text() const;
-    // Temporary destination feedback until the public-server menu lands.
-    void reportMenuUnavailable(std::uint32_t now);
     ButtonManager buttons;
     MessageBox messages;
 private:
@@ -43,8 +42,8 @@ public:
 private:
     SDL_Renderer *_renderer;
     const FontSet *_fonts;
-    Rgb _background, _foreground, _menuText;
-    TextRenderer _small, _medium, _large;
+    Rgb _background;
+    RemoteTextPainter _text;
     ButtonBackgrounds _buttons;
     TooltipView _tooltips;
     MessageBoxView _messages;

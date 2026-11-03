@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/public_server_about.h"
-#include "ui/legacy_text.h"
+#include "ui/remote_text.h"
 #include <algorithm>
 #include <limits>
 #include <variant>
@@ -12,16 +12,8 @@ namespace {
 constexpr auto behavior = "org.hackerelite.base:onboarding.public-server-about";
 constexpr SDL_Rect titleBounds{80,60,350,25}, subtitleBounds{80,80,350,20}, bodyBounds{50,120,400,245};
 constexpr SDL_Rect okBounds{300,370,40,20}, returnBounds{864,10,150,20};
-enum class Style { Title, Subtitle, Body, Button };
-struct Part {
-    std::string text;
-    Style style;
-    FontRole role;
-    SDL_Rect bounds;
-    bool legacy;
-    std::vector<std::string> lines;
-    std::optional<TextBox> shaped;
-};
+using Style = RemoteTextStyle;
+using Part = RemoteText;
 struct Page { Part title, subtitle, body, ok; CatalogSelection bodyMessage; std::string tooltip; std::uint32_t duration; };
 struct MenuRequest {};
 struct AboutMessage { CatalogSelection title, body; };
@@ -52,22 +44,7 @@ struct PublicServerAbout::State {
           buttons(&controls),messages(&dialogs),cancellation(std::move(token)),caption(runtime),back{{},Style::Button,FontRole::Small,returnBounds,false,{},{}} {}
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     Part prepare(const CatalogSelection &selected, Style style, SDL_Rect bounds) const {
-        if (selected.message.text.size()>65536) throw std::runtime_error("Public-server text exceeds 65536 bytes");
-        const auto role=style==Style::Title?FontRole::Large:style==Style::Subtitle?FontRole::Medium:FontRole::Small;
-        const bool legacy=reference && selected.provider=="org.hackerelite.base" && selected.message.locale=="en"
-            && std::all_of(selected.message.text.begin(),selected.message.text.end(),[](unsigned char c){return c<128;});
-        Part value{selected.message.text,style,role,bounds,legacy,{},{}};
-        if (legacy) {
-            value.lines=style==Style::Body?wrapLegacyText(value.text,bounds.w,fonts->get(role)):std::vector<std::string>{value.text};
-            for (const auto &line:value.lines) fonts->get(role).shapeRun(line,{TextDirection::LeftToRight,"Latn","en"});
-        } else {
-            const auto region=style==Style::Body?SDL_Rect{bounds.x+10,bounds.y+2,bounds.w-20,bounds.h-4}:bounds;
-            value.shaped=prepareTextBox(data,value.text,selected.message.locale,"publicserver.about",*fonts,region,role,
-                style==Style::Button?TextAlignment::Center:TextAlignment::Start);
-            if (!textFits(*value.shaped)) throw std::runtime_error("Public-server text does not fit its region");
-            if (style==Style::Body) value.shaped->baseline=region.y+value.shaped->above;
-        }
-        return value;
+        return prepareRemoteText(data,*fonts,selected,style,bounds,reference);
     }
     CatalogSelection lookup(std::string_view id) const { return content->lookup(behavior,locale,id); }
     void stage(Effect effect) {
@@ -192,41 +169,18 @@ bool PublicServerAbout::takeMenuRequest(){return std::exchange(_state->menu,fals
 std::optional<std::string> PublicServerAbout::takeError(){return std::exchange(_state->error,{});}
 const std::string &PublicServerAbout::provider()const{return _state->instance->provider();}
 const std::string &PublicServerAbout::text()const{return _state->shown.text;}
-void PublicServerAbout::reportMenuUnavailable(std::uint32_t now){if(_state->stopped())return;messages.show(_state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:ui.action.unavailable.title"),_state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:public-server.menu.unavailable"),now);}
 
 PublicServerAboutView::PublicServerAboutView(SDL_Renderer &renderer,const FontSet &fonts,const Theme &theme)
-    :_renderer(&renderer),_fonts(&fonts),_background(theme.color("Background").rgb()),_foreground(theme.color("DefaultText").rgb()),_menuText(theme.color("MenuText").rgb()),
-     _small(renderer,fonts.cascade(FontRole::Small)),_medium(renderer,fonts.cascade(FontRole::Medium)),_large(renderer,fonts.cascade(FontRole::Large)),
+    :_renderer(&renderer),_fonts(&fonts),_background(theme.color("Background").rgb()),_text(renderer,fonts,theme),
      _buttons(renderer,theme),_tooltips(renderer,fonts,theme),_messages(renderer,fonts,theme){}
 void PublicServerAboutView::draw(const PublicServerAbout &page){
     if(_fonts!=page._state->fonts)throw std::invalid_argument("About view requires its page's fonts");
     check(SDL_SetRenderClipRect(_renderer,nullptr));check(SDL_SetRenderDrawBlendMode(_renderer,SDL_BLENDMODE_NONE));
     check(SDL_SetRenderDrawColor(_renderer,_background.r,_background.g,_background.b,255));check(SDL_RenderClear(_renderer));
-    const auto draw=[&](const Part &part){
-        auto &text=part.role==FontRole::Large?_large:part.role==FontRole::Medium?_medium:_small;
-        const auto color=part.style==Style::Title?_menuText:_foreground;
-        check(SDL_SetRenderClipRect(_renderer,&part.bounds));
-        if(part.legacy){
-            int baseline=part.style==Style::Body?part.bounds.y+10:part.style==Style::Button?part.bounds.y+part.bounds.h/2+2:part.bounds.y+5+part.bounds.h/2;
-            for(const auto &line:part.lines){
-                const int x=part.style==Style::Body?part.bounds.x+10:part.style==Style::Button?part.bounds.x+(part.bounds.w-_fonts->get(part.role).layoutLegacy(line).width)/2:part.bounds.x;
-                text.drawLegacy(line,x,baseline,color);baseline+=15;
-            }
-        }else if(part.shaped){
-            const auto &box=*part.shaped;int baseline=box.baseline.value_or(box.bounds.y+(box.bounds.h-box.above-box.below-static_cast<int>(box.lines.size()-1)*box.lineHeight)/2+box.above);
-            check(SDL_SetRenderClipRect(_renderer,&box.bounds));
-            for(const auto &line:box.lines){
-                int x=box.bounds.x-line.left;
-                if(box.alignment==TextAlignment::Center)x+=(box.bounds.w-(line.right-line.left))/2;
-                else if(line.rightToLeft)x=box.bounds.x+box.bounds.w-line.right;
-                text.drawShaped(line.shaped.runs,x,baseline,color);baseline+=box.lineHeight;
-            }
-        }
-    };
     const auto &state=*page._state;
-    if(state.page){draw(state.page->title);draw(state.page->subtitle);draw(state.shown);
-        if(auto ok=page.buttons.get("publicserver_ok")){check(SDL_SetRenderClipRect(_renderer,&okBounds));_buttons.button(okBounds,page.buttons.state(ok));draw(state.page->ok);}}
-    if(auto back=page.buttons.get("onboarding_return")){check(SDL_SetRenderClipRect(_renderer,&returnBounds));_buttons.button(returnBounds,page.buttons.state(back));draw(state.back);}
+    if(state.page){_text.draw(state.page->title);_text.draw(state.page->subtitle);_text.draw(state.shown);
+        if(auto ok=page.buttons.get("publicserver_ok")){check(SDL_SetRenderClipRect(_renderer,&okBounds));_buttons.button(okBounds,page.buttons.state(ok));_text.draw(state.page->ok);}}
+    if(auto back=page.buttons.get("onboarding_return")){check(SDL_SetRenderClipRect(_renderer,&returnBounds));_buttons.button(returnBounds,page.buttons.state(back));_text.draw(state.back);}
     check(SDL_SetRenderClipRect(_renderer,nullptr));_tooltips.draw(page.buttons);_messages.draw(page.messages);
 }
 } // namespace HackerElite

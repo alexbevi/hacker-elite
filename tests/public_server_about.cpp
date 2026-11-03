@@ -94,9 +94,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     for(const auto variant:{"default","module","failed-start","missing-feature","handoff-failed","handoff-duplicate"}){
         std::vector<fs::path> paths{base,root/(std::string_view(variant).starts_with("handoff-")?variant:"handoff")};
         if(std::string_view(variant)!="default" && !std::string_view(variant).starts_with("handoff-"))paths.push_back(root/variant);
-        Resources resources;resources.load(root,ResourceVariant::MacOS);
-        auto assets=std::make_unique<LoginAssets>(resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});assets->loadPointerImages(resources);
-        CatalogLoginData candidate{startup->data,std::make_unique<const ContentSet>(ContentSet::load(paths,&startup->data)),std::move(assets),"en",false,{},{},{},{}};
+        auto resources=std::make_unique<Resources>();resources->load(root,ResourceVariant::MacOS);
+        auto assets=std::make_unique<LoginAssets>(*resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});assets->loadPointerImages(*resources);
+        CatalogLoginData candidate{startup->data,std::make_unique<const ContentSet>(ContentSet::load(paths,&startup->data)),std::move(assets),"en",false,{},{},{},{},std::move(resources),ResourceVariant::MacOS};
         Frontend menu(*window,*renderer,candidate,0);
         release(menu,menu.login()->controls.buttons.get("newgame")->bounds,100);
         require(menu.loading() && !menu.about(),"Handoff replaced screen inside the action callback");
@@ -105,9 +105,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         if(std::string_view(variant)=="default"){
             require(menu.about() && !menu.loading() && !menu.about()->buttons.get("firsttimeloading_text") && !menu.about()->messages.visible() && !menu.failed(),"Selected handoff did not replace loading after update");
             menu.draw(0);check(SDL_RenderPresent(renderer.get()));
-            release(menu,menu.about()->buttons.get("publicserver_ok")->bounds,102);require(menu.about()->messages.visible(),"Pending menu destination was silent");
-            menu.about()->messages.update(10000);require(menu.about()->messages.text()=="The public-server menu is not implemented yet.","Unavailable route reported fake success");menu.about()->messages.close();
-            release(menu,menu.about()->buttons.get("onboarding_return")->bounds,103);require(menu.login() && !menu.about() && menu.login()->controls.buttons.get("userid_name")->caption.empty(),"About Return did not create fresh login");
+            release(menu,menu.about()->buttons.get("publicserver_ok")->bounds,102);require(menu.publicMenu() && !menu.about(),"About did not enter the public-server menu");
+            release(menu,menu.publicMenu()->buttons.get("onboarding_return")->bounds,103);require(menu.login() && !menu.publicMenu() && menu.login()->controls.buttons.get("userid_name")->caption.empty(),"About Return did not create fresh login");
         }else{
             require(menu.loading() && !menu.about() && menu.failed() && menu.loading()->buttons.get("firsttimeloading_text")==old && menu.loading()->messages.visible(),"Failed candidate/handoff discarded loading or called default About");
             menu.loading()->messages.close();release(menu,menu.loading()->buttons.get("onboarding_return")->bounds,102);require(menu.login() && !menu.loading(),"Failed destination trapped the player");
