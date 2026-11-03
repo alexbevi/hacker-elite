@@ -850,6 +850,18 @@ not a recovered native font-selection rule. No native text, timing, input,
 gameplay or saved state changed. Legacy drawing remains active; positioned
 Unicode drawing, pseudo-locales and native catalog integration still follow.
 
+### Standalone M4c3b5 positioned drawing boundary
+
+[TextRenderer](src/ui/text_renderer.cpp) now draws shaped visual runs with
+face-specific glyph caches, fractional advances/offsets and indexed bitmap
+bearings. Its Unicode baseline uses integer-floor placement without the native
+legacy offset; byte drawing remains unchanged. An asset-free SDL preview wraps
+explicit UTF-8 input using retained caller-supplied fonts and trusted ICU data.
+[Drawing evidence](docs/evidence/unicode-drawing.md) records the new presentation
+policy, pixel/lifetime checks and limits. This does not replace a recovered
+native text flow, change caption timing/input or extract catalog strings.
+Pseudo-locales and M4d's native catalog/preview integration still follow.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

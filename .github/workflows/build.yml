@@ -114,4 +114,6 @@ jobs:
           subprocess.run([sys.executable, str(wrapping), str(shape_probe), str(icu_data)], check=True, timeout=45)
           fallbacks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "fallback_probe.py"
           subprocess.run([sys.executable, str(fallbacks), str(shape_probe), str(icu_data)], check=True, timeout=45)
+          unicode_preview = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "unicode_preview.py"
+          subprocess.run([sys.executable, str(unicode_preview), str(executable), str(icu_data)], check=True, timeout=60)
           PY

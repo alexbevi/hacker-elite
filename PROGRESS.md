@@ -17,6 +17,7 @@ M4c3b1 measures explicit OpenType runs and loads masks by shaped glyph ID.
 M4c3b2 resolves unwrapped paragraph bidi/scripts and preserves shaping context.
 M4c3b3 adds measured wrapping, line bidi and reshaping with source byte ranges.
 M4c3b4 adds explicit fallback fonts with whole-grapheme coverage and selected-face metrics.
+M4c3b5 draws shaped lines through SDL and an asset-free Unicode window preview.
 No game flows or Lua have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
@@ -28,7 +29,7 @@ in progress through M4/M5, with persistence scheduled for M9.
 | M1 application shell | Complete locally; cross-platform CI configured |
 | M2 resource loading | Complete locally; platform execution remains pending |
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
-| M4 pack-owned catalogs and Unicode text | In progress: catalogs, formatting, grapheme editing/reveal, measured paragraph/line layout and explicit fallback fonts complete locally; UI drawing, pseudo-locales and native catalog integration remain |
+| M4 pack-owned catalogs and Unicode text | In progress: catalogs, formatting, grapheme editing/reveal, measured layout, explicit fallback fonts and positioned drawing complete locally; pseudo-locales and native catalog integration remain |
 | M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
 | M7 roster and profiles | Not started |
@@ -1091,6 +1092,65 @@ The application still uses its legacy static preview.
 M4c3b4 is complete locally. Next is **M4c3b5**, positioned Unicode drawing from
 selected font masks and shaped offsets. Pseudo-locales and M4d's native base-string/
 catalog preview integration still follow. M4 remains in progress.
+
+## M4c3b5 positioned Unicode drawing, 2026-11-02
+
+TextRenderer now draws shaped visual runs using face-specific glyph caches,
+signed fractional advances/offsets and indexed bitmap bearings. It floors final
+bitmap origins, converts upward shaping Y to SDL's downward axis and retains
+the existing legacy baseline policy separately. Slot/count/mask validation
+precedes painting. Per-face caches prevent glyph-ID collisions between fonts;
+the borrowed face list and SDL renderer outlive those textures.
+
+Added an asset-free `--unicode-preview` mode using explicit fonts, ICU data,
+base direction, language, wrap width and UTF-8 input. Layout completes before
+video starts. The existing 1024x768 window loop draws wrapped lines with fallback
+face metrics and clipping, presents and handles close events. The app now links
+ICU and installs its full notices inside the macOS bundle as well as shared
+licenses; ordinary startup still needs no files. [Drawing evidence](docs/evidence/unicode-drawing.md)
+records positioning, ownership, resource bounds and remaining limits. No pin,
+toolchain floor, pack schema, Lua API, native rule or saved state changed.
+
+Verification on Intel macOS 26.7.1, AppleClang 21, SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15.0:
+
+- Dev/Release builds passed all twenty-nine CTest entries. ASan/UBSan passed
+  twenty-eight initially; catalog-format timed out while the Mac slept from
+  16:43:43 to 22:11:34 EST, confirmed by the power log and CTest timestamps.
+  Its isolated retry passed in 48 seconds. Subsequent pixel assertions and the
+  final width-diagnostic check passed in focused tests for all three presets.
+  Compiler/linker and sanitizer diagnostics were clean; the interrupted timeout
+  remains recorded rather than described as an uninterrupted green suite.
+- New pixel checks compare every RGB sample against original rectangle/hole
+  geometry: identical glyph IDs in different faces, selected-font advances,
+  combining anchors, ligatures, kerning, Arabic forms/font spans, wrapped lines,
+  signed fractional offsets/Y advances, clipping/viewports, 2x scaling, cache
+  colors, empty input, extreme baselines and invalid-draw rejection/reuse.
+  Existing legacy/login rendering and lifecycle checks still passed.
+- Pixel checks also passed through Metal. Three application test groups passed
+  with Cocoa/Metal, covering real present/close, empty/marked/Arabic text and
+  invalid inputs. These establish RGB geometry and lifecycle, not readable
+  typography or native-frame equivalence.
+- Installed and copied apps passed the three Unicode preview groups and the
+  asset-free lifecycle from a Unicode/spaces path outside the checkout. The
+  final README example and width diagnostic passed; ICU data SHA-256, shared/
+  bundle notices and source licenses matched. `otool -L` found only system
+  libraries/frameworks; no test font was installed.
+- Ruff, actionlint 1.7.7, local documentation targets/anchors, preserved source
+  inventory/architecture hash and staged diff/whitespace checks passed. CI adds
+  installed Unicode preview checks; Linux/Windows remain configured, not run.
+
+The source checkout's HEAD/status and all 149 C++ source/test hashes remained
+unchanged. No retail input or Ghidra session was needed for this new mechanism.
+Linux, Windows, arm64 macOS and minimum toolchains remain untested. Destination
+alpha, native raster parity, full language/emoji/variation coverage, alignment,
+hard blocks, hyphens and visual carets/IME remain outside this slice. The Unicode
+preview shows the first visible lines without scrolling; catalog-driven login
+text has not replaced the existing static preview.
+
+M4c3b5 is complete locally. Next is **M4c3c**, a pseudo-locale exercising formatting,
+grapheme reveal and actual layout/drawing. M4d then recovers the native base-string
+inventory and integrates catalogs with the preview. M4 remains in progress.
 
 ## Recording subsequent slices
 

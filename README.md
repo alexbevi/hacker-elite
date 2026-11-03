@@ -275,8 +275,8 @@ nonempty blank mask; ink bounds and advances are different quantities.
 `Font` accepts scalable horizontal outlines with a Unicode character map. The
 legacy layout stops at NUL and treats bytes as unsigned character values; it
 does not decode UTF-8 or shape text. Unicode scalar lookup is available, while
-catalog paragraph layout and fallback remain M4 work. The shaping probe below
-measures uniform runs. SDL drawing is available in the text preview below.
+paragraph layout/fallback are available in the shaping probe below. SDL drawing
+is available through the legacy and Unicode previews described here.
 Input is capped at 64 MiB; points 1–256 and DPI 1–600 are supported. The font
 cache has 64 MiB of mask data and 65,536 entries; legacy runs allow 65,536 bytes.
 [Font evidence](docs/evidence/fonts.md) describes coordinate limits and native
@@ -502,7 +502,7 @@ itemization first. Missing required glyphs fail. Default ignorables follow the
 shaper's removal policy. No system-font fallback or host-locale inference occurs.
 Shaping clusters are distinct from grapheme cursor indices. Paragraph ordering
 and wrapping are available in the modes below, including explicit fallback fonts.
-Positioned UI drawing remains later work.
+The Unicode preview below draws positioned lines through SDL.
 
 HarfBuzz 15.0.0 uses its community-maintained CMake integration; upstream's primary
 build system is Meson. The adapter uses pinned FreeType; calls explicitly select
@@ -538,8 +538,9 @@ under `out/windows`. See [paragraph evidence](docs/evidence/paragraph-runs.md) f
 script-selection rules and exact verification scope.
 
 These results describe an unwrapped paragraph. Use the mode below for wrapped
-lines. Both modes accept explicit fallback fonts as described below. Positioned
-UI drawing, pseudo-locales, visual caret placement and IME remain later work.
+lines. Both modes accept explicit fallback fonts as described below. The Unicode
+preview draws those results. Pseudo-locales, visual caret placement and IME remain
+later work.
 
 ## Measure wrapped lines
 
@@ -569,8 +570,7 @@ This mode accepts one block without hard separators/tabs. It inserts no hyphens,
 normalizes no source bytes and chooses no system fonts. Empty input produces one
 empty line. Missing glyphs or resource-limit failures produce stderr and exit 1
 without partial JSON. [Wrapping evidence](docs/evidence/text-wrapping.md) records
-byte/glyph/work limits and tests; positioned UI drawing remains the next layout
-work.
+byte/glyph/work limits and tests. The Unicode preview below draws these lines.
 
 ## Choose fallback fonts explicitly
 
@@ -599,7 +599,39 @@ requested point size and 96 DPI in the probe. One operation permits 262,144
 shaping attempts and 64 MiB of active text across attempts; existing paragraph/
 wrap limits still apply. Run slots refer to that exact font list, not persistent
 identities. [Fallback evidence](docs/evidence/font-fallback.md) explains ownership
-and coverage limits. Pack font manifests and positioned drawing remain pending.
+and coverage limits. Pack font manifests remain pending.
+
+## Preview positioned Unicode text
+
+The application can draw wrapped UTF-8 text without retail assets. For a file
+containing exactly `AΑA`, use the original rectangle fonts:
+
+```sh
+out/dev/hacker-elite.app/Contents/MacOS/hacker-elite --unicode-preview out/dev/share/hacker-elite/icu/icudt79l.dat tests/fixtures/primary.ttf 12 auto-ltr en 984 text.txt --fallback tests/fixtures/fallback.ttf
+```
+
+Linux uses `out/dev/bin/hacker-elite`; Windows uses
+`out/windows/bin/hacker-elite.exe` and its installed data path. Append additional
+`--fallback FONT_FILE` pairs in preference order. Prepend `--smoke-test` to draw,
+present and queue a close event. The existing asset-free startup needs no font or
+ICU data. Image-only `--blend`, `--scale` and `--alpha` options are rejected here.
+
+The inputs are `ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE WIDTH_PIXELS UTF8_FILE`.
+Base/language and input/font/work limits match the wrap probe. Width is 1..32,767
+pixels; 984 fits between the preview's side margins. One block is accepted,
+without tabs, NUL or hard separators. All layout/coverage errors fail before
+video starts. Nothing is inferred from host fonts, locale or retail files.
+
+Lines start at the left margin of a 1024x768 letterboxed canvas and are clipped
+to a 728-pixel-high region. The baseline step accounts for every face's ascent,
+descent and height; text beyond the visible region is not scrolled. Shaped
+advances/offsets remain fractional until each monochrome bitmap origin is floored
+to a pixel. This Unicode baseline differs from the legacy native bitmap offset.
+Unusual ink can extend beyond font metrics and is clipped at the preview region.
+The fixtures test geometry, not readable typography. Supply licensed fonts to
+inspect actual language text. [Drawing evidence](docs/evidence/unicode-drawing.md)
+records pixel checks, ownership and remaining UI/language limits. Catalog-driven
+login text and pseudo-locale checks still follow; this is developer input.
 
 ## Working documents
 

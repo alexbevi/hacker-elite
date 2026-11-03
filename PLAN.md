@@ -156,8 +156,9 @@ PROGRESS.md. No interactive flow or Lua provider has migrated yet.
   M4c3b2 resolves paragraph direction/scripts and preserves shaping context.
   M4c3b3 adds measured wrapping, line-specific bidi and reshaping. M4c3b4 adds
   explicit fallback-font selection, complete locally. M4c3b5 adds positioned
-  Unicode drawing using the selected faces and shaped offsets. Pseudo-locale
-  checks still follow before native catalog/preview integration.
+  Unicode drawing using the selected faces and shaped offsets, complete locally.
+  M4c3c adds pseudo-locale checks through formatting, grapheme reveal and actual
+  layout/drawing. Native base-catalog/preview integration still follows in M4d.
 - **M4d: base login strings and catalog preview.** Recheck native use sites,
   extract the login/help inventory into qualified base-pack IDs and replace
   M3's temporary developer text input. Check default English separately from

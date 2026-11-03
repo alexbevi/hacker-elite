@@ -55,8 +55,10 @@ and its locale data, from the source archive pinned in cmake/ICU.cmake.
 Copyright © 1991-2026 Unicode, Inc.
 Installation preserves the full Unicode License V3 and upstream third-party
 notices as share/licenses/hacker-elite/ICU-LICENSE.txt. The engine's CMake adapter
-builds unchanged upstream common/i18n sources; the application does not link ICU
-yet. The data package installs under share/hacker-elite/icu.
+builds unchanged upstream common/i18n sources. The application links ICU for its
+Unicode preview and includes ICU-LICENSE.txt inside the macOS bundle as well.
+The data package installs under share/hacker-elite/icu and is supplied explicitly
+when using Unicode layout; ordinary asset-free startup needs no data file.
 
 Original Uplink executables, archives, fonts, music, artwork and proprietary
 source material are not included. Recovered strings and scripts need provenance

@@ -10,6 +10,7 @@ M4c3b1 adds measured OpenType runs and indexed glyph masks.
 M4c3b2 adds paragraph bidi/script itemization and contextual shaping.
 M4c3b3 adds measured wrapping and line-specific bidi/reshaping.
 M4c3b4 adds explicit ordered fallback fonts to paragraph and line layout.
+M4c3b5 draws positioned Unicode glyphs and adds an asset-free window preview.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -26,7 +27,7 @@ and record the reason beside it.
 | SDL 3.4.18 | Shell implemented in M1 | Hash-pinned source archive, static linkage, SDL main entry point, window, renderer and events. Audio remains later work. |
 | miniz 3.1.2 | Implemented in M2a | Hash-pinned amalgamated release, static C target, ZIP reading without archive-writing APIs. Independent synthetic fixtures and retail byte/CRC comparisons validate the reader. |
 | libtiff 4.7.2 | Implemented in M3a | Hash-pinned static C library, raw/LZW/PackBits only. Native Image::LoadTIF uses the RGBA reader boundary. The wrapper selects supported layouts and retains associated samples. |
-| HarfBuzz 15.0.0 | Runs/context/wrapping/fallback implemented through M4c3b4 | Hash-pinned static build with existing FreeType; explicit OpenType backend, script/language/direction and ordered caller-supplied fonts. Positioned UI drawing remains pending. |
+| HarfBuzz 15.0.0 | Shaping/layout/drawing implemented through M4c3b5 | Hash-pinned static build with existing FreeType; explicit OpenType backend, script/language/direction and caller-supplied fonts. Catalog preview/pseudo-locales remain pending. |
 | nlohmann/json 3.12.0 | Implemented in M4a | Hash-pinned header-only parser for the catalog manifest/probe. Strict UTF-8, duplicate-key/depth checks and explicit schema validation. |
 | ICU4C 79.1, stable MessageFormat 1 | Formatter implemented in M4c1 | Typed named arguments, CLDR plurals and explicit locale/data ownership. Catalog formatting and signature compatibility are implemented in M4c2; grapheme editing/reveal is implemented in M4c3a; layout remains M4c3b. |
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
@@ -51,7 +52,7 @@ Other library choices remain to be demonstrated by their named slices.
 | Need | Starting point | Acceptance evidence |
 | --- | --- | --- |
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
-| Shaping and international layout | HarfBuzz/FreeType fonts and ICU paragraph/line analysis implemented through M4c3b4 | Check positioned drawing before GUI adoption. Synthetic shaping/order tests do not prove whole-language UI support. |
+| Shaping and international layout | HarfBuzz/FreeType/ICU analysis and SDL drawing implemented through M4c3b5 | Check pseudo-locales and catalog preview integration next. Synthetic shaping/pixel tests do not prove whole-language UI support. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode UI integration remains pending. |
 | Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON and ICU | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
@@ -462,9 +463,10 @@ The archive/data SHA-256 pins establish build inputs; runtime CRC detects damage
 and is not authentication for data supplied by an untrusted party.
 
 The installed formatter probe and data resource work outside the checkout.
-The application does not link ICU yet. The macOS bundle needs neither ICU data
-nor its notices at this checkpoint. The separate probes install full ICU notices
-under the shared license directory. No compiler,
+M4c3b5 also links ICU into the application for explicit Unicode preview input;
+ordinary startup still needs no data file. Full ICU notices install in the
+shared license directory and inside the macOS bundle. The data package remains
+an explicit shared installation resource. No compiler,
 CMake or macOS floor changes. [Formatting evidence](docs/evidence/message-formatting.md)
 records API/build sources, supported syntax, tests and limits.
 
@@ -717,7 +719,49 @@ file in paragraph/wrap modes. JSON reports font count and each run's selected
 slot. [Fallback evidence](docs/evidence/font-fallback.md) records sources, original
 fixtures, checks and limits. Pack font declarations remain future work; neither
 catalog/provider fallback nor gameplay identity changed. M4c3b5 adds positioned
-Unicode drawing before pseudo-locales and native catalog/preview integration.
+Unicode drawing below before pseudo-locales and native catalog/preview integration.
+
+## M4c3b5 positioned Unicode drawing
+
+TextRenderer now borrows either one Font or a FontCascade. Its texture caches
+are keyed by face slot and glyph ID, so identical numeric glyph IDs in different
+faces cannot collide. Renderer/font owners must outlive the cache; textures die
+before the SDL renderer. The legacy byte path and native baseline offset remain
+unchanged. The new drawShaped path takes visual-order paragraph/line runs from
+that exact retained face list and a left-edge integer baseline.
+
+Accumulate signed 26.6 advances across all visual runs, add each glyph's offsets,
+then place its indexed bitmap using FreeType bearings. Positive shaping Y is up;
+SDL Y is down. Floor the final X/Y bitmap origins to integer pixels, preserving
+fractions until that step. This is the new monochrome Unicode policy; it adds
+neither the legacy one-pixel baseline offset nor its native projection bias.
+RTL runs already contain visual-order glyphs and need no second reversal.
+Run advance summaries/source byte counts do not determine bitmap positions.
+
+Each draw accepts at most 262,144 glyphs. Validate slots and load indexed masks
+before painting, bounding signed pen sums and avoiding partial painting on invalid
+indices. SDL/upload/allocation failures remain explicit and are not transactional
+frame updates. Existing viewport/clip culling uses wide coordinates before float
+conversion; binary masks preserve untouched holes and apply the requested RGB.
+The caller's viewport, clip, scale and draw state remain unchanged. Texture caches
+remain per face without an atlas/eviction policy; CPU mask bounds still apply.
+
+The application's `--unicode-preview` mode takes explicit engine ICU data, ordered
+font files, point size, base direction, language, wrap width and a strict UTF-8
+file. Prepare layout before video starts; retain the fonts through cache teardown.
+The same asset-free window/present/close loop displays wrapped lines on a 1024x768
+letterboxed canvas, clipped at (20,20) with a 728-pixel height. The first baseline
+uses the greatest face ascent. Baseline steps use the greater of all face heights
+or the combined greatest ascent/descent, rounded upward. This metric policy is
+not automatic ink fitting; unusual marks can extend beyond declared metrics.
+The preview is left-aligned and shows the first visible lines without scrolling.
+
+No dependency pin/floor, pack schema, Lua API or native rule changed. ICU now
+links into the app and its notices also install in the macOS bundle; data remains
+an explicit shared installation input. No-argument startup still needs no assets
+or ICU file. [Drawing evidence](docs/evidence/unicode-drawing.md) records pixel/
+lifecycle checks and limits. Next are pseudo-locales, then M4d's native base
+strings and catalog preview integration; visual carets/IME remain later work.
 
 ## Owners and execution
 

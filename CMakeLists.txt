@@ -32,7 +32,7 @@ include(cmake/JSON.cmake)
 include(cmake/ICU.cmake)
 include(CTest)
 
-add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp)
+add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp)
 add_library(hacker-elite-resources STATIC
     src/resources/archive.cpp src/resources/detail.cpp src/resources/resources.cpp
     src/resources/image.cpp src/resources/scale.cpp src/resources/tiff.cpp)
@@ -137,6 +137,9 @@ if(BUILD_TESTING)
     target_link_libraries(font-fallback-contract PRIVATE hacker-elite-layout hacker-elite-fonts
         hacker-elite-i18n hacker-elite-resources)
     list(APPEND project_targets font-fallback-contract)
+    add_executable(unicode-rendering tests/unicode_rendering.cpp)
+    target_link_libraries(unicode-rendering PRIVATE hacker-elite-layout hacker-elite-ui)
+    list(APPEND project_targets unicode-rendering)
 endif()
 
 foreach(target IN LISTS project_targets)
@@ -155,7 +158,7 @@ set_target_properties(hacker-elite PROPERTIES
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
 )
-target_link_libraries(hacker-elite PRIVATE hacker-elite-ui)
+target_link_libraries(hacker-elite PRIVATE hacker-elite-layout hacker-elite-ui)
 
 option(HACKER_ELITE_SANITIZERS "Enable address and undefined-behavior sanitizers" OFF)
 if(HACKER_ELITE_SANITIZERS)
@@ -198,6 +201,7 @@ install(FILES "${json_source_SOURCE_DIR}/LICENSE.MIT"
     DESTINATION share/licenses/hacker-elite RENAME nlohmann-json-LICENSE.MIT)
 install(FILES LICENSES/nlohmann-json-NOTICES.txt DESTINATION share/licenses/hacker-elite)
 if(APPLE)
+    install(FILES "${icu_source_SOURCE_DIR}/LICENSE" DESTINATION "${license_directory}" RENAME ICU-LICENSE.txt)
     install(FILES "${harfbuzz_source_SOURCE_DIR}/COPYING" DESTINATION "${license_directory}" RENAME HarfBuzz-COPYING.txt)
     install(FILES LICENSES/HarfBuzz-THIRD-PARTY.txt DESTINATION "${license_directory}")
     install(FILES "${libtiff_SOURCE_DIR}/LICENSE.md" DESTINATION "${license_directory}" RENAME libtiff-LICENSE.md)
@@ -306,4 +310,11 @@ if(BUILD_TESTING)
     add_test(NAME fallback-probe COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fallback_probe.py"
         "$<TARGET_FILE:hacker-elite-shape-probe>" "${icu_data_file}")
     set_tests_properties(fallback-probe PROPERTIES TIMEOUT 45)
+    add_test(NAME unicode-rendering COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unicode_rendering.py"
+        "$<TARGET_FILE:unicode-rendering>" "${icu_data_file}")
+    set_tests_properties(unicode-rendering PROPERTIES TIMEOUT 30)
+    add_test(NAME unicode-preview COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unicode_preview.py"
+        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}")
+    set_tests_properties(unicode-preview PROPERTIES TIMEOUT 60
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
 endif()

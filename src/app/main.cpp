@@ -5,6 +5,7 @@
 #include "ui/image_texture.h"
 #include "app/image_options.h"
 #include "app/font_options.h"
+#include "app/unicode_preview.h"
 #include "ui/text_renderer.h"
 #include "ui/login_preview.h"
 #include "resources/detail.h"
@@ -70,12 +71,14 @@ int runApp(int argc, char *argv[]) {
         && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
     const bool loginMode = remaining == 4 && std::string_view(argv[first]) == "--login-preview"
         && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
-    if ((!previewMode && !textMode && !loginMode && (remaining != 0 || blend || options.size || options.opacity))
-        || ((textMode || loginMode) && (blend || options.size || options.opacity))) {
+    const bool unicodeMode = remaining >= 8 && std::string_view(argv[first]) == "--unicode-preview";
+    if ((!previewMode && !textMode && !loginMode && !unicodeMode && (remaining != 0 || blend || options.size || options.opacity))
+        || ((textMode || loginMode || unicodeMode) && (blend || options.size || options.opacity))) {
         std::fputs("Usage: hacker-elite [--smoke-test] [--blend] [--scale WIDTH HEIGHT] [--alpha OPACITY]\n"
                    "                    [--preview windows-linux|macos DIRECTORY MEMBER]\n"
                    "       hacker-elite [--smoke-test] --text-preview windows-linux|macos DIRECTORY POINTS HEX_BYTES\n"
-                   "       hacker-elite [--smoke-test] --login-preview windows-linux|macos DIRECTORY TEXT_FILE\n", stderr);
+                   "       hacker-elite [--smoke-test] --login-preview windows-linux|macos DIRECTORY TEXT_FILE\n"
+                   "       hacker-elite [--smoke-test] --unicode-preview ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE WIDTH_PIXELS UTF8_FILE [--fallback FONT_FILE]...\n", stderr);
         return 2;
     }
 
@@ -84,6 +87,8 @@ int runApp(int argc, char *argv[]) {
     std::string previewText;
     std::unique_ptr<HackerElite::LoginAssets> loginAssets;
     HackerElite::LoginPreviewText loginText;
+    std::unique_ptr<HackerElite::UnicodePreview> unicode;
+    if (unicodeMode) unicode = std::make_unique<HackerElite::UnicodePreview>(argc, argv, first);
     if (previewMode || textMode || loginMode) {
         HackerElite::Resources resources;
         const auto variant = std::string_view(argv[first + 1]) == "macos"
@@ -119,7 +124,7 @@ int runApp(int argc, char *argv[]) {
     std::optional<HackerElite::ImageTexture> texture;
     std::optional<HackerElite::TextRenderer> textRenderer;
     std::optional<HackerElite::LoginPreview> loginPreview;
-    if (preview || previewFont || loginAssets) {
+    if (preview || previewFont || loginAssets || unicode) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set preview canvas");
         if (preview) {
@@ -127,8 +132,10 @@ int runApp(int argc, char *argv[]) {
             preview.reset();
         } else if (previewFont) {
             textRenderer.emplace(*renderer, *previewFont);
-        } else {
+        } else if (loginAssets) {
             loginPreview.emplace(*renderer, *loginAssets);
+        } else {
+            textRenderer.emplace(*renderer, unicode->fonts);
         }
     }
 
@@ -143,7 +150,17 @@ int runApp(int argc, char *argv[]) {
                 return fail("Clear frame");
             if (texture)
                 texture->draw(0, 0, blend ? HackerElite::ImageDrawMode::Blend : HackerElite::ImageDrawMode::Opaque);
-            if (textRenderer)
+            if (unicode) {
+                const SDL_Rect clip{20, 20, unicode->width, 728};
+                if (!SDL_SetRenderClipRect(renderer.get(), &clip)) return fail("Set Unicode preview clip");
+                int baseline = 20 + unicode->ascent;
+                for (const auto &line : unicode->lines) {
+                    if (baseline - unicode->ascent >= 748) break;
+                    textRenderer->drawShaped(line.runs, 20, baseline, {255, 255, 255});
+                    baseline += unicode->lineHeight;
+                }
+                if (!SDL_SetRenderClipRect(renderer.get(), nullptr)) return fail("Reset Unicode preview clip");
+            } else if (textRenderer)
                 textRenderer->drawLegacy(previewText, 20, 40, {255, 255, 255});
         }
         if (!SDL_RenderPresent(renderer.get()))
