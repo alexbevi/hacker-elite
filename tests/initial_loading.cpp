@@ -110,13 +110,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         menu.event(enter,10998);require(menu.publicMenu() && !menu.about(),"Enter did not replace About during reveal");
         menu.update(11998);release(menu,menu.publicMenu()->buttons.get("publicserver_option1")->bounds,11999);
         require(menu.membership() && !menu.publicMenu() && !menu.animating(),"Membership did not present its immediate description");draw(menu,"membership");
-        menu.event(enter,12000);require(menu.membership()->messages.visible(),"Registration destination was silent");
-        release(menu,menu.membership()->buttons.get("msgbox_close")->bounds,12001);
-        release(menu,menu.membership()->buttons.get("publicserver_cancel")->bounds,12002);require(menu.publicMenu() && menu.animating(),"Cancel did not restart menu movement");
-        menu.update(13002);release(menu,menu.publicMenu()->buttons.get("publicserver_icon1")->bounds,13003);
+        release(menu,menu.membership()->buttons.get("publicserver_cancel")->bounds,12000);require(menu.publicMenu() && menu.animating(),"Cancel did not restart menu movement");
+        menu.update(13000);release(menu,menu.publicMenu()->buttons.get("publicserver_icon1")->bounds,13001);
         require(menu.membership() && !menu.failed(),"Menu icon did not reenter membership");
+        menu.event(enter,13002);require(menu.registration() && !menu.membership(),"Membership Enter did not publish registration");draw(menu,"registration");
+        menu.event(enter,13003);require(menu.registration()->messages.visible(),"Registration Enter did not validate the initial name");
+        release(menu,menu.registration()->buttons.get("msgbox_close")->bounds,13004);
         { std::ofstream added(root / "active/Second.usr"); added << "second opaque profile"; }
-        release(menu, menu.membership()->buttons.get("onboarding_return")->bounds, 100001);
+        release(menu, menu.registration()->buttons.get("onboarding_return")->bounds, 100001);
         require(menu.login() && !menu.loading() && menu.login()->controls.buttons.get("userid_name") != oldName, "Return did not create fresh login controls");
         require(menu.login()->controls.buttons.get("userid_name")->caption.empty() && menu.login()->controls.buttons.get("userid_code")->caption.empty()
             && menu.login()->controls.buttons.get("username 1") && menu.login()->help.active(), "Return restored stale fields/roster/help"); draw(menu);

@@ -333,10 +333,135 @@
       "text": "⟦Continue registration⟧",
       "context": "Native membership Continue tooltip."
     },
-    "public-server.registration.unavailable": {
+    "registration.title": {
       "format": "plain",
-      "text": "⟦The registration form is not implemented yet.⟧",
-      "context": "Authored temporary destination feedback; not native wording."
+      "text": "⟦Uplink Registration⟧",
+      "context": "Native registration main heading."
+    },
+    "registration.subtitle": {
+      "format": "plain",
+      "text": "⟦Create your agent profile⟧",
+      "context": "Native registration subtitle."
+    },
+    "registration.name.label": {
+      "format": "plain",
+      "text": "⟦Enter your name⟧",
+      "context": "Native name field label."
+    },
+    "registration.name.tooltip": {
+      "format": "plain",
+      "text": "⟦Enter the name you wish to use⟧",
+      "context": "Native name label tooltip."
+    },
+    "registration.name.input-tooltip": {
+      "format": "plain",
+      "text": "⟦Enter your name here⟧",
+      "context": "Native name input tooltip."
+    },
+    "registration.name.placeholder": {
+      "format": "plain",
+      "text": "⟦Fill this in⟧",
+      "context": "Native initial name value; default Lua also compares its selected translation."
+    },
+    "registration.password.label": {
+      "format": "plain",
+      "text": "⟦Enter your password⟧",
+      "context": "Native password label."
+    },
+    "registration.password.tooltip": {
+      "format": "plain",
+      "text": "⟦You will need this to access the Uplink Services Machine⟧",
+      "context": "Native password label tooltip."
+    },
+    "registration.password.input-tooltip": {
+      "format": "plain",
+      "text": "⟦Enter your password here⟧",
+      "context": "Native password input tooltip."
+    },
+    "registration.confirmation.label": {
+      "format": "plain",
+      "text": "⟦Re-type your password⟧",
+      "context": "Native password confirmation label."
+    },
+    "registration.confirmation.tooltip": {
+      "format": "plain",
+      "text": "⟦For verification purposes⟧",
+      "context": "Native confirmation label tooltip."
+    },
+    "registration.confirmation.input-tooltip": {
+      "format": "plain",
+      "text": "⟦Re-type your password here⟧",
+      "context": "Native confirmation input tooltip."
+    },
+    "registration.body": {
+      "format": "plain",
+      "text": "⟦Uplink Corporation will not ask for any more personal details.  In the event of you being charged with illegal operations, our corporation will be forced to disavow all knowledge of your actions, however you will be safe from arrest as your real world address will never be stored.⟧",
+      "context": "Native immediate passive explanatory text."
+    },
+    "registration.done": {
+      "format": "plain",
+      "text": "⟦Done⟧",
+      "context": "Native submission action."
+    },
+    "registration.done-tooltip": {
+      "format": "plain",
+      "text": "⟦Click here when finished⟧",
+      "context": "Native Done tooltip."
+    },
+    "registration.error.title": {
+      "format": "plain",
+      "text": "⟦Error⟧",
+      "context": "Native validation message title."
+    },
+    "registration.error.registered": {
+      "format": "plain",
+      "text": "⟦Our records show you are already\nregistered as an Uplink agent.⟧",
+      "context": "Native first validation branch."
+    },
+    "registration.error.username": {
+      "format": "plain",
+      "text": "⟦You must first enter a username⟧",
+      "context": "Native placeholder validation branch."
+    },
+    "registration.error.characters": {
+      "format": "plain",
+      "text": "⟦Usernames cannot contain\nany of these characters:\n : / \\ ? . , \" < > | * ⟧",
+      "context": "Native forbidden-name character message."
+    },
+    "registration.error.reserved": {
+      "format": "plain",
+      "text": "⟦Usernames cannot be\nadmin, readwrite or readonly\n⟧",
+      "context": "Native exact-case reserved-name validation."
+    },
+    "registration.error.password": {
+      "format": "plain",
+      "text": "⟦You must first enter a password⟧",
+      "context": "Native empty password validation."
+    },
+    "registration.error.mismatch": {
+      "format": "plain",
+      "text": "⟦The two passwords must be identical⟧",
+      "context": "Native bounded password comparison error."
+    },
+    "registration.error.invalid-name": {
+      "format": "plain",
+      "text": "⟦Choose a nonempty agent name that can be used for a profile.⟧",
+      "context": "Source-engine storage extension; portable flat-name validation also rejects device aliases and trailing spaces."
+    },
+    "registration.error.io": {
+      "format": "plain",
+      "text": "⟦Could not check existing agent profiles.⟧",
+      "context": "Source-engine storage extension; also used without an explicit profiles directory."
+    },
+    "registration.error.duplicate": {
+      "format": "plain",
+      "text": "⟦An active profile already uses this agent name. Choose another name.⟧",
+      "context": "Source-engine read-only name preflight extension."
+    },
+    "registration.gateway.unavailable": {
+      "format": "plain",
+      "text": "⟦Gateway selection is not implemented yet. Your registration is held only for this visit.⟧",
+      "context": "Authored pending destination feedback; no profile or world has been created."
     }
   }
 }

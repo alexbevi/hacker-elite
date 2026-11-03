@@ -2031,6 +2031,15 @@ clear/border, font fallback and disabled blend state. This supplies the three-fi
 mechanism only; the source registration form and selected submission policy below
 remain M8b4b. No base/runtime/catalog, profile, world or storage change is added.
 
+## Standalone M8b4b registration mapping
+
+[Registration evidence](docs/evidence/registration.md) maps generated page 3,
+Script33's 63/32/32-byte copies and ordered errors to selected base Lua/catalogs.
+RegistrationScreen reuses the configured editor; Frontend owns the accepted draft.
+Read-only profile preflight and one-accept ownership adapt source extensions.
+Gateway selection, native financial/mail/mission mutations and profile writes
+remain deferred. The pack guide records Unicode and portable-storage differences.
+
 ## Agent registration form
 
 RegistrationInterface derives from RemoteInterface with no asset bundle or

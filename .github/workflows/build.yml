@@ -156,4 +156,10 @@ jobs:
           subprocess.run([sys.executable, str(menu_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
           member_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "public_server_membership.py"
           subprocess.run([sys.executable, str(member_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
+          contract_dir = Path(os.environ["GITHUB_WORKSPACE"]) / "build" / "${{ matrix.preset }}"
+          if os.name == "nt":
+              contract_dir /= "Debug"
+          registration_contract = contract_dir / ("registration-contract.exe" if os.name == "nt" else "registration-contract")
+          registration_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "registration.py"
+          subprocess.run([sys.executable, str(registration_checks), str(registration_contract), str(icu_data), str(base_pack)], check=True, timeout=120)
           PY

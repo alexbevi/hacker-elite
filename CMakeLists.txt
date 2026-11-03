@@ -34,7 +34,7 @@ include(cmake/ICU.cmake)
 include(cmake/Lua.cmake)
 include(CTest)
 
-add_library(hacker-elite-frontend STATIC src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)
+add_library(hacker-elite-frontend STATIC src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)
 target_include_directories(hacker-elite-frontend PUBLIC src)
 target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login)
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp)
@@ -116,6 +116,9 @@ set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-e
 list(APPEND project_targets hacker-elite-content-runtime)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(registration-contract tests/registration.cpp)
+    target_link_libraries(registration-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets registration-contract)
     add_executable(public-server-membership-contract tests/public_server_membership.cpp)
     target_link_libraries(public-server-membership-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets public-server-membership-contract)
@@ -353,6 +356,9 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME registration-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/registration.py"
+        "$<TARGET_FILE:registration-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(registration-contract PROPERTIES TIMEOUT 120 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME public-server-membership-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/public_server_membership.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
         --contract "$<TARGET_FILE:public-server-membership-contract>")

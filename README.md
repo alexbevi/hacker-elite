@@ -115,10 +115,13 @@ computer/key and arriving server/lock. The server group moves into place over
 After the acknowledgement delay, the About us page reveals its native message
 over 2000 ms. OK or Enter opens the menu, whose two rows arrive over 500/1000 ms.
 About Us returns to a fresh About page. Register as an Agent opens the complete
-membership description. Cancel restarts the menu; Continue or Enter requests the
-pending registration form with explicit feedback. The Return control creates
-fresh login fields/help and rereads the roster. No first-time preference, profile or session
-is written. A failing custom loading script cannot disable the Return control.
+membership description. Cancel restarts the menu; Continue or Enter opens the
+registration form. Done or Enter validates its three fields through selected Lua.
+An accepted draft stays in memory while gateway selection remains pending.
+Use `--profiles` to select an existing active-profile directory for read-only
+name preflight; registration does not create it or write files. Return creates
+fresh login fields/help and rereads the roster. No first-time preference, profile
+or session is written. A failing custom loading script cannot disable the Return control.
 Use `ctest --preset dev -R '^initial-loading-(contract|window)$'` for the timing,
 replacement and custom-provider checks. [Loading evidence](docs/evidence/initial-loading.md)
 records the initial status; [scene evidence](docs/evidence/loading-scene.md)
@@ -126,12 +129,13 @@ records diagrams/movement; [dialler evidence](docs/evidence/loading-dialler.md)
 records progression/acknowledgement. [About evidence](docs/evidence/public-server-about.md)
 records page handoff. [Menu evidence](docs/evidence/public-server-menu.md) records
 option movement/navigation. [Membership evidence](docs/evidence/public-server-membership.md)
-records the description, keyboard callback, Cancel and pending registration boundary.
+records the description, keyboard callback and Cancel boundary.
 Use `ctest --preset dev -R 'public-server|initial-loading'` for those checks.
-The upcoming registration form now has a shared three-field Unicode/IME input
-mechanism, checked with `ctest --preset dev -R 'configured-input|login-input|field-captions'`.
-[Input evidence](docs/evidence/configured-input.md) records the native password
-palette and limits. The live form and submission policy remain the next slice.
+Registration uses the shared three-field Unicode/IME editor. Run
+`ctest --preset dev -R 'registration|configured-input|login-input|field-captions'`.
+[Registration evidence](docs/evidence/registration.md) records native rules,
+byte bounds, custom replacement and the draft/storage boundary;
+[input evidence](docs/evidence/configured-input.md) records password rendering.
 
 ## Build requirements
 
@@ -898,8 +902,9 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.13.0` includes scripted
-initial loading, load feedback, retirement, roster selection, navigation, Exit, help,
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.14.0` includes scripted
+registration, initial loading, load feedback, retirement, roster selection,
+navigation, Exit, help,
 23 English login/dialog
 messages checked against the Linux native executable and three authorization
 labels transcribed from retail art. An authored `en-xa` catalog

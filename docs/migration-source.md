@@ -302,6 +302,15 @@ control; no second editor, source hierarchy, form/submission, profile or storage
 code is imported. Native byte masking becomes the existing whole-grapheme Unicode
 extension. Later source text-limit/reset additions remain outside this slice.
 
+### M8b4b source check, 2026-11-03
+
+The source remains clean at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`.
+[Registration provenance](source-revisions/2026-11-03-registration.json) compares
+form/validation, profile preflight and menu ownership with the initial inventory.
+Only those paths are adapted. Later controller autosave/session work and field
+limits remain excluded. Native Script33 was checked independently, including
+disassembly of the bounded copies. The source checkout remains unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

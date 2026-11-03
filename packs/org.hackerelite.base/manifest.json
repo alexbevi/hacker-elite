@@ -16,10 +16,11 @@
     "initial-loading-handoff-v1",
     "public-server-about-v1",
     "public-server-menu-v1",
-    "public-server-membership-v1"
+    "public-server-membership-v1",
+    "registration-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -201,6 +202,26 @@
         "activate": {
           "function": "activate",
           "arguments": [
+            "string"
+          ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null
+    },
+    "onboarding.registration": {
+      "script": "scripts/registration.lua",
+      "exports": {
+        "start": {
+          "function": "start",
+          "arguments": [],
+          "result": "nil"
+        },
+        "submit": {
+          "function": "submit",
+          "arguments": [
+            "string",
+            "string",
             "string"
           ],
           "result": "nil"

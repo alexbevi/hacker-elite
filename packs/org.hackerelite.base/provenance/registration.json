@@ -1,0 +1,67 @@
+{
+  "behavior": "org.hackerelite.base:onboarding.registration",
+  "script": "scripts/registration.lua",
+  "feature": "registration-v1",
+  "exports": [
+    "start() -> nil",
+    "submit(name: string, password: string, confirmation: string) -> nil"
+  ],
+  "base_version": "0.14.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v14",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "generator": "WorldGenerator::GenerateUplinkPublicAccessServer 0x08161640",
+    "create": "DialogScreenInterface::Create 0x08097a80",
+    "return": "DialogScreenInterface::ReturnKeyPressed 0x080985d0",
+    "click": "DialogScreenInterface::ScriptButtonClick 0x08098820",
+    "validation": "ScriptLibrary::Script33 0x08060ea0"
+  },
+  "default": {
+    "name_bytes": 63,
+    "password_bytes": 32,
+    "confirmation_bytes": 32,
+    "first_error_order": [
+      "registered",
+      "placeholder",
+      "characters",
+      "reserved",
+      "password",
+      "mismatch"
+    ]
+  },
+  "catalogs": {
+    "registration.title": "Native registration main heading.",
+    "registration.subtitle": "Native registration subtitle.",
+    "registration.name.label": "Native name field label.",
+    "registration.name.tooltip": "Native name label tooltip.",
+    "registration.name.input-tooltip": "Native name input tooltip.",
+    "registration.name.placeholder": "Native initial name value; default Lua also compares its selected translation.",
+    "registration.password.label": "Native password label.",
+    "registration.password.tooltip": "Native password label tooltip.",
+    "registration.password.input-tooltip": "Native password input tooltip.",
+    "registration.confirmation.label": "Native password confirmation label.",
+    "registration.confirmation.tooltip": "Native confirmation label tooltip.",
+    "registration.confirmation.input-tooltip": "Native confirmation input tooltip.",
+    "registration.body": "Native immediate passive explanatory text.",
+    "registration.done": "Native submission action.",
+    "registration.done-tooltip": "Native Done tooltip.",
+    "registration.error.title": "Native validation message title.",
+    "registration.error.registered": "Native first validation branch.",
+    "registration.error.username": "Native placeholder validation branch.",
+    "registration.error.characters": "Native forbidden-name character message.",
+    "registration.error.reserved": "Native exact-case reserved-name validation.",
+    "registration.error.password": "Native empty password validation.",
+    "registration.error.mismatch": "Native bounded password comparison error.",
+    "registration.error.invalid-name": "Source-engine storage extension; portable flat-name validation also rejects device aliases and trailing spaces.",
+    "registration.error.io": "Source-engine storage extension; also used without an explicit profiles directory.",
+    "registration.error.duplicate": "Source-engine read-only name preflight extension.",
+    "registration.gateway.unavailable": "Authored pending destination feedback; no profile or world has been created."
+  },
+  "differences": [
+    "UTF-8 whole-grapheme prefixes and selected localized placeholder comparison.",
+    "Source-owned accepted draft instead of native world mutations; one acceptance also guards the literal NEWAGENT.",
+    "Source-derived read-only name availability with portable device and trailing-space guards; explicit standalone directory without target prefix.",
+    "Engine Return discards draft; gateway selection, profile writing and financial/mail/mission generation remain pending."
+  ]
+}

@@ -103,8 +103,6 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         release(frontend,frontend.publicMenu()->buttons.get("publicserver_option1")->bounds,1103);
         if(std::string_view(variant)=="default"){
             require(frontend.membership() && !frontend.publicMenu() && !frontend.failed() && !frontend.animating(),"Membership did not replace menu with immediate text");frontend.draw(0);check(SDL_RenderPresent(renderer.get()));
-            release(frontend,frontend.membership()->buttons.get("publicserver_continue")->bounds,1104);require(frontend.membership()->messages.visible(),"Pending registration destination was silent");
-            frontend.membership()->messages.update(10000);require(frontend.membership()->messages.text()=="The registration form is not implemented yet.","Registration reported fake success");frontend.membership()->messages.close();
             const auto graphics=root/"graphics";const auto parked=root/"graphics-parked";fs::rename(graphics,parked);
             release(frontend,frontend.membership()->buttons.get("publicserver_cancel")->bounds,1105);
             require(frontend.publicMenu() && !frontend.membership() && !frontend.failed() && frontend.publicMenu()->images()==images && frontend.publicMenu()->buttons.get("publicserver_icon0")!=menuIcon && frontend.publicMenu()->buttons.get("publicserver_icon0")->bounds.x==-350,"Cancel reread menu art or retained old controls/movement");
@@ -114,7 +112,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
             images.reset();require(retainedImages.expired(),"Return to login retained the onboarding image bundle");
         }else if(std::string_view(variant)=="start-request"){
             require(frontend.membership() && !frontend.membership()->messages.visible(),"Constructor followed start redirect recursively");frontend.update(1104);
-            require(frontend.membership()->messages.visible() && !frontend.failed(),"Accepted start intent was not consumed after dispatch");
+            require(frontend.registration() && !frontend.membership() && !frontend.failed(),"Accepted start intent was not consumed after dispatch");
         }else{
             require(frontend.publicMenu() && !frontend.membership() && frontend.failed() && frontend.publicMenu()->buttons.get("publicserver_icon0")==menuIcon && frontend.publicMenu()->messages.visible(),"Rejected membership replaced menu or called default");
             frontend.publicMenu()->messages.close();release(frontend,frontend.publicMenu()->buttons.get("onboarding_return")->bounds,1104);require(frontend.login(),"Rejected membership trapped the player");

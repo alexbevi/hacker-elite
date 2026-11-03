@@ -48,6 +48,7 @@ M8b1 hands acknowledgement to selected public-server About text and OK/Return co
 M8b2 adds the animated public-server menu and selected About/membership requests.
 M8b3 adds immediate membership text, Cancel and retained Continue/Enter dispatch.
 M8b4a supplies the shared three-field registration input mechanism.
+M8b4b adds the live form, selected validation and read-only draft acceptance.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -62,7 +63,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
-| M8 onboarding | In progress: loading, About, menu and membership complete locally; registration and later flows remain |
+| M8 onboarding | In progress: loading, About, menu, membership and registration complete locally; gateway and later flows remain |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
@@ -2974,6 +2975,71 @@ submission policy. Membership Continue remains explicitly unavailable until that
 page lands. Profile/session persistence, later onboarding and M7c3 restoration
 remain pending. Linux, Windows, arm64 macOS, remote CI and minimum compiler
 execution were not tested. No personal profiles or retail data were changed.
+
+## M8b4b registration form and draft, 2026-11-03
+
+Membership Continue/Enter now prepares the live three-field RegistrationScreen.
+Default Lua selects the native form/catalogs, bounds submitted values and applies
+the six native errors in order before read-only filename preflight. C++ validates
+and stages one owned draft after explicit nil; Frontend retains it until Return
+or shutdown. Gateway selection remains pending. No profile, world, financial,
+mail, mission, preference or audio state is created.
+
+[Evidence](docs/evidence/registration.md) records exact-path Ghidra identity,
+saved revision, generator geometry/text and Script33 disassembly proving 63/32/32
+usable bytes. It separates native errors from source preflight/owned acceptance
+and the whole-grapheme/localized-placeholder extensions. Doctor retains its known
+basename/path mismatch. The five-path
+[source record](docs/source-revisions/2026-11-03-registration.json) compares the
+original inventory without adopting later controller autosave/session work.
+
+Base 0.14.0/runtime v14 add registration-v1 and the selected registration behavior.
+The default uses the same public hosts and scoped catalog lookup as replacements.
+Form preparation is start-only; submit stages at most one message or acceptance.
+Failures preserve the form and accepted data without default fallback. C++ enforces
+portable names, source record bounds, fresh preflight and one acceptance per visit,
+including literal NEWAGENT. Current examples/fixtures advance their exact base
+pins. Lua 5.5.1, numeric patches, API 1, dependencies and toolchains stay fixed.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Full Dev initially passed 73/74. The loading regression still dereferenced
+  membership after Enter had opened registration; it now checks the live form,
+  initial validation and Return. Final Dev/Release/ASan each passed all five
+  affected contracts after pinned CMake/uv builds with --parallel 2:
+  `ctest --preset PRESET -R '^(registration|public-server-membership|initial-loading|login-screen|configured-input)-contract$'`.
+  The other 69 Dev entries were not repeated after these focused corrections;
+  full Release/ASan suites were not run. Final compiler/linker logs had no
+  warnings. CI configures 74 entries and installed registration validation;
+  remote jobs were not run.
+- Registration checks native bounds/order/reserved case, Unicode prefixes,
+  explicit/missing storage and I/O feedback, case-insensitive profile/sidecar/directory
+  reservations and host filesystem Unicode aliases. Custom providers check
+  independent policy, French text, frozen scripts, suppression, incomplete forms,
+  staged rollback, invalid data/results/budgets and the one-accept guard. Rejected
+  candidates retain membership; cancellation drops pending drafts; Return drops
+  Frontend ownership. Disposable profile bytes and directory entries stay intact.
+- Installed under `/tmp/hacker élite M8b4b install`. From /tmp, registration and
+  the retail-resource loading-to-registration/Return/Exit contract passed using
+  installed ICU/base on Cocoa/Metal. Asset-free and retail login app smokes passed;
+  the manual retail smoke initially used an unsupported variant name, then passed
+  with windows-linux. Installed base bytes, three NOTICE copies and four examples
+  match source. Visual inspection exposed a retained Return clip hiding the input
+  fields; the corrected form clears it before the editor and a pixel contract
+  checks the visible placeholder. The final retail-resource capture was inspected.
+- Source HEAD/status, 149 captured hashes and five consulted hashes remain
+  unchanged; the retail executable matches Ghidra identity. Documentation targets,
+  preserved inventory/architecture checksum, JSON/Python, workflow YAML/embedded
+  Python and affected-driver Ruff/format checks passed. Version-only catalog-login/
+  message-box edits retain the same four pre-existing Ruff diagnostics. Complete
+  staged diff, byte and whitespace checks passed.
+
+M8b4b is complete locally. Next: **M8b5**, selected gateway location/map interaction
+and its source-owned onboarding boundary. Profile writes, later onboarding and
+M7c3 restoration remain pending. Native runtime raster/timing, audible and
+whole-language parity remain unverified. Linux, Windows, arm64 macOS, remote CI
+and minimum compiler execution were not tested. No personal profiles or retail
+data were changed.
 
 ## Recording subsequent slices
 

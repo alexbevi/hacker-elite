@@ -167,12 +167,6 @@ std::optional<MembershipDestination> PublicServerMembership::takeRequest() { aut
 std::optional<std::string> PublicServerMembership::takeError() { return std::exchange(_state->error,{}); }
 const std::string &PublicServerMembership::provider() const { return _state->instance->provider(); }
 const std::string &PublicServerMembership::text() const { return _state->page?_state->page->body.text:_state->empty; }
-void PublicServerMembership::reportRegistrationUnavailable(std::uint32_t now) {
-    if (_state->stopped()) return;
-    messages.show(_state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:ui.action.unavailable.title"),
-        _state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:public-server.registration.unavailable"),now);
-}
-
 PublicServerMembershipView::PublicServerMembershipView(SDL_Renderer &renderer,const FontSet &fonts,const Theme &theme)
     : _renderer(&renderer), _fonts(&fonts), _background(theme.color("Background").rgb()), _text(renderer,fonts,theme),
       _buttons(renderer,theme), _tooltips(renderer,fonts,theme), _messages(renderer,fonts,theme) {}

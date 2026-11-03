@@ -3,6 +3,7 @@
 #pragma once
 
 #include "app/login_screen.h"
+#include "app/registration_screen.h"
 #include "ui/first_loading.h"
 #include "ui/public_server_about.h"
 #include "ui/public_server_menu.h"
@@ -25,7 +26,11 @@ public:
     PublicServerAbout *about() const { return _about.get(); }
     PublicServerMenu *publicMenu() const { return _menu.get(); }
     PublicServerMembership *membership() const { return _membership.get(); }
+    RegistrationScreen *registration() const { return _registration.get(); }
+    const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
 private:
+    void enterRegistration(std::uint32_t now);
+    void consumeRegistration(std::uint32_t now);
     void enterLoading(std::uint32_t now);
     void enterLogin(std::uint32_t now);
     void enterAbout(std::uint32_t now);
@@ -39,6 +44,8 @@ private:
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
     std::unique_ptr<LoginScreen> _login;
+    std::unique_ptr<RegistrationScreen> _registration;
+    std::optional<AgentRegistration> _registrationDraft;
     std::unique_ptr<FirstLoading> _loading;
     std::unique_ptr<FirstLoadingView> _loadingView;
     std::unique_ptr<PublicServerAbout> _about;

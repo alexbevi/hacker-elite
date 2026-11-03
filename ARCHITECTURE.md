@@ -1690,6 +1690,43 @@ host. Base 0.13.0/runtime v13, catalogs, dependencies and toolchains remain fixe
 mapping. The configured-input contract checks three fields, independent values,
 Tab/removal, masked IME, exact palette pixels and callback teardown on real SDL.
 
+## M8b4b registration and owned draft
+
+Membership Continue now prepares a concrete RegistrationScreen before replacing
+its page. The screen combines the selected scoped VM, a fixed native form,
+LoginInput and drawing owners. Start must provide one complete page and all three
+fields, or suppress the form entirely. Later presentation is rejected so scripts
+cannot replace controls behind the editor. Engine Return remains available.
+
+The default Lua provider owns 63/32-byte prefix selection, native validation
+order, placeholder comparison and catalog feedback. C++ hosts provide whole
+UTF-8 grapheme prefixes, scoped lookup, read-only filename preflight and checked
+draft acceptance. Each submit stages one message or draft and commits only after
+explicit nil. Errors cancel that provider without clearing the fields or calling
+a default rule. Input/VM cancellation discards pending acceptance.
+
+ProfileDirectory::checkNewAgent examines only the explicit active directory and
+reserves ASCII-insensitive .usr prefixes plus .tmp/.state0/.state1 entries.
+Portable flat-name/device checks and trailing-space rejection protect future
+storage. A scan is advisory, not a reservation. Missing directory configuration
+is an error; no path is inferred or created. Future profile writes must repeat
+these checks and define the UTF-8/legacy-record boundary explicitly.
+
+Frontend takes ownership of an accepted AgentRegistration. The screen retains
+its one-accept guard even after transfer; successful Return to login discards the
+draft. Gateway selection still shows pending feedback. No world, profile/session,
+financial, preference or audio state is created. Native ASCII behavior is retained;
+whole-grapheme truncation and comparing a translated placeholder are deliberate
+Unicode extensions. No submitted text or password is logged.
+
+Base 0.14.0/runtime v14 add registration-v1 and onboarding.registration through
+the same public selection/host path as custom packs. Current example dependency
+pins advance together. Lua 5.5.1, numeric patches, script API 1, dependencies and
+toolchain pins remain unchanged. The prior temporary registration feedback is
+removed. [The pack guide](docs/CONTENT_PACKS.md#implemented-m8b4b-registration)
+defines authoring; [evidence](docs/evidence/registration.md) separates native rules,
+source storage extensions and deferred Script33 world mutations.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

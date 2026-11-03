@@ -168,3 +168,9 @@ provenance/public-server-menu.json records the native/source mapping.
 The public-server membership catalogs follow reverified native generated dialog
 text, including its fixed loan description; their wording is not re-licensed.
 provenance/public-server-membership.json records the native/source mapping.
+
+Registration form composition, validation and read-only name preflight adapt
+ScummVM Uplink interfaces/registration.cpp, profiles.cpp and main_menu.cpp at
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later. Native display
+wording remains attributed to Introversion Software, not re-licensed. See
+docs/evidence/registration.md and base-pack provenance/registration.json.

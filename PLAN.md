@@ -312,13 +312,14 @@ those destinations and compatibility checks exist.
 - **M8b4b: registration form and submission.** Use that editor for native Name/
   password/confirmation fields, explanatory text and selected Done/Enter validation/
   navigation. Keep source-owned profile staging and later save/session work explicit.
-- Follow with remaining public-server pages, registration, gateway selection/
+  Complete locally; accepted draft ownership stops before gateway selection.
+- Follow with **M8b5: gateway selection**, then remaining public-server pages, gateway
   connection and startup/resume policy in separate bounded slices. Recover each
   contract before selecting its APIs;
   effects/music remain M10 dependencies rather than invented audio success.
 
-M8 remains in progress. Initial loading, About, menu and membership are implemented
-locally, with no `game_firsttime` writes or complete onboarding.
+M8 remains in progress. Initial loading, About, menu, membership and registration
+are implemented locally, with no `game_firsttime` writes or complete onboarding.
 M7c3 restoration still depends on the later destinations and identity-aware persistence.
 
 ## Migration acceptance

@@ -12,8 +12,8 @@ M7a adds read-only discovery and selected roster animation; M7b adds selected
 retirement. M7c1 reads source-owned onboarding records through a probe; M7c2 adds selected
 load feedback. M8a2 adds selected initial loading and engine-owned Return;
 M8a3 adds staged diagrams/movement, M8a4 dialler presentation, and M8b1 the About
-page/handoff, M8b2 the menu and M8b3 membership. Restoration and subsequent
-destinations remain M7c3/M8/M9.
+page/handoff, M8b2 the menu, M8b3 membership and M8b4b registration. Restoration
+and subsequent destinations remain M7c3/M8/M9.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -970,7 +970,7 @@ stay frozen until a new selection. M9 still owns save compatibility.
 The installed original [example](../examples/packs/org.example.help/manifest.json)
 provides its own `custom.help` declaration, `help.body` catalogs in English/French
 and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
-base `0.13.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
+base `0.14.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
 C++ need not be rebuilt. Keep every declared file and provenance/license notice.
 ZIP/online packaging and mission mechanics remain later work.
 
@@ -1102,7 +1102,7 @@ This host addition advances `scriptRuntimeContract` to
 `org.hackerelite.lua-5.5.1.v3`. Lua release/numeric patches are unchanged. Base
 version/declarations/scripts/features and the tag change gameplay fingerprints;
 no saved schema is introduced. The help example and fixtures now depend exactly
-on base `0.13.0`. Existing older exact dependencies need an explicit update.
+on base `0.14.0`. Existing older exact dependencies need an explicit update.
 Navigation requests are described below; retirement remains M7.
 [Evidence](evidence/login-exit.md) records native mapping and validation limits.
 
@@ -1145,7 +1145,7 @@ return { activate = function(name)
 end }
 ```
 
-Declare the two plain catalog entries, the feature, dependency on base `0.13.0`
+Declare the two plain catalog entries, the feature, dependency on base `0.14.0`
 and explicit replacement of `org.hackerelite.base:login.proceed`. Declare exactly
 `activate` with one string argument and nil result. Native default Proceed has
 no empty-name check; this example deliberately changes policy.
@@ -1199,7 +1199,7 @@ Base `0.5.0` adds `org.hackerelite.base:login.select-agent`. Providers require
 remain identity metadata, with no persistence transport yet. A replacement declares its
 own behavior and maps this qualified base ID through `replacements`, as in the
 [English/French example](../examples/packs/org.example.roster/README.md). Current
-examples depend exactly on base `0.13.0`; update older exact dependencies explicitly.
+examples depend exactly on base `0.14.0`; update older exact dependencies explicitly.
 M7a2b introduced runtime tag v5; M7b2 below advances it to v6, with unchanged
 Lua/numeric patches and script API. New features, declarations/scripts and runtime tag affect
 gameplay fingerprints; catalogs alone remain outside them.
@@ -1274,7 +1274,7 @@ exactly `activate(name: string) -> nil` and `confirm(name: string) -> nil`.
 Formatted catalogs additionally require `messageformat-v1`. Base state schema
 is null; persistence remains M9. M7b2 introduced runtime contract v6; M7c2 below
 advances it to v7. Lua/numeric patches and API 1 are unchanged.
-Current examples pin base `0.13.0`; update older exact dependencies explicitly.
+Current examples pin base `0.14.0`; update older exact dependencies explicitly.
 
 Default Lua chooses a nonempty Name prefix within 255 bytes, checks fresh exact
 membership and requests native confirmation/rejection IDs. Unicode prefixes stay
@@ -1405,7 +1405,7 @@ end }
 ```
 
 Declare those plain catalog IDs, the feature and an exact dependency on base
-`0.13.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
+`0.14.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
 This changes feedback only; C++ still validates every request. The
 [evidence](evidence/login-loading.md) records default/native distinctions and
 custom status/stage, localized catalog, suppression and failure checks.
@@ -1486,7 +1486,7 @@ return {
 }
 ```
 
-Declare the feature, matching exports and a dependency on base `0.13.0`, with an
+Declare the feature, matching exports and a dependency on base `0.14.0`, with an
 explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
 There is no filesystem, arbitrary navigation, widget or world-generation API.
 The [evidence](evidence/initial-loading.md) records native/default and custom checks.
@@ -1556,7 +1556,7 @@ return {
 }
 ```
 
-Declare both loading features, matching exports, dependency on base `0.13.0` and
+Declare both loading features, matching exports, dependency on base `0.14.0` and
 an explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
 [Evidence](evidence/loading-scene.md) records native/source mappings and checks.
 
@@ -1625,7 +1625,7 @@ return {
 ```
 
 Declare all three loading features, the matching exports, dependency on base
-`0.13.0` and explicit replacement of the base initial-loading behavior.
+`0.14.0` and explicit replacement of the base initial-loading behavior.
 [Evidence](evidence/loading-dialler.md) separates recovered default behavior,
 custom contracts, rendering and the pending destination/audio boundaries.
 
@@ -1694,7 +1694,7 @@ return {
 }
 ```
 
-Declare the About feature, exact exports, dependency on base `0.13.0` and explicit
+Declare the About feature, exact exports, dependency on base `0.14.0` and explicit
 replacement of the base About behavior. Custom title/body/action text is scoped
 to that provider and direct dependencies. [Evidence](evidence/public-server-about.md)
 records native/default/custom checks, source provenance and remaining menu/world,
@@ -1706,7 +1706,7 @@ Base `0.12.0` adds `org.hackerelite.base:onboarding.public-server-menu` and
 `public-server-menu-v1`, requiring `behaviors-v1`. Providers declare exactly
 `start() -> nil` and `activate(action: string) -> nil`. Base state schema is null.
 Runtime v12 records the new hosts; Lua/numeric patches and script API 1 are fixed.
-Current examples and fixtures pin base `0.13.0`.
+Current examples and fixtures pin base `0.14.0`.
 
 | Menu host | Contract |
 | --- | --- |
@@ -1752,7 +1752,7 @@ return {
 ```
 
 Declare these catalog entries, the feature, matching exports, dependency on base
-`0.13.0` and explicit replacement of the base menu behavior. Scoping, byte limits,
+`0.14.0` and explicit replacement of the base menu behavior. Scoping, byte limits,
 layout rejection and engine-owned Return match About. Enter/keypad Enter/Escape
 have no menu action. About/menu navigation works; M8b3 adds membership. Registration,
 security filtering, general menu widgets, world creation and saved state remain
@@ -1765,13 +1765,13 @@ Base `0.13.0` adds `org.hackerelite.base:onboarding.public-server-membership` an
 `public-server-membership-v1`, requiring `behaviors-v1`. Providers declare exactly
 `start() -> nil` and `activate(action: string) -> nil`. Base state schema is null.
 Runtime v13 records the host surface; Lua/numeric patches and script API 1 stay fixed.
-Current examples/fixtures pin base `0.13.0`.
+Current examples/fixtures pin base `0.14.0`.
 
 | Membership host | Contract |
 | --- | --- |
 | `present(title_id, subtitle_id, body_id, cancel_id, cancel_tooltip_id, continue_id, continue_tooltip_id: string) -> nil` | Stage one immediate page using plain scoped catalogs. Validate all text/glyph/layout and tooltip presentation before publication. No caption timer or resource read. |
 | `request_menu() -> nil` | Stage a fresh animated menu. Accepted CPU menu images survive page changes; Return to login releases that bundle. |
-| `request_registration() -> nil` | Stage registration. Until M8b4, the frontend reports this destination as unavailable and retains membership. |
+| `request_registration() -> nil` | Stage registration. M8b4b prepares the complete selected form before replacing membership. |
 | `show_message(title_id: string, body_id: string) -> nil` | Stage a plain scoped Close box. |
 
 One effect may stage per exported call; successful explicit nil commits it.
@@ -1816,7 +1816,7 @@ return {
 ```
 
 Declare these plain catalog entries, the feature, matching exports, dependency on
-base `0.13.0` and explicit replacement of the base membership behavior. This API
+base `0.14.0` and explicit replacement of the base membership behavior. This API
 presents membership and emits navigation intents; financial state remains separate.
 [Evidence](evidence/public-server-membership.md) records native/default/custom
 checks, source provenance and remaining registration/world/persistence boundaries.
@@ -1826,10 +1826,55 @@ checks, source provenance and remaining registration/world/persistence boundarie
 The C++ input owner now supports configured field IDs, Text/Password roles and a
 Done/Enter target, with the existing Unicode/IME and control-lifetime contracts.
 This adds no script host, behavior, catalog entry or saved schema. Base `0.13.0`
-and runtime v13 are unchanged. Default/custom registration rules, initial text,
-validation order and owned draft handoff remain M8b4b; the live registration form
-is still unavailable. [Evidence](evidence/configured-input.md) separates native
-password rendering from the inherited whole-grapheme masking extension.
+and runtime v13 were unchanged in M8b4a. M8b4b below adds the live form, selected
+validation and owned draft handoff. [Evidence](evidence/configured-input.md)
+separates native password rendering from the inherited whole-grapheme masking extension.
+
+## Implemented M8b4b registration
+
+Base 0.14.0 and runtime `org.hackerelite.lua-5.5.1.v14` add `registration-v1`,
+which requires behaviors-v1. The selected target is
+`org.hackerelite.base:onboarding.registration`; require exactly `start() -> nil`
+and `submit(name: string, password: string, confirmation: string) -> nil`.
+State schema remains null. All hosts require an active exported invocation;
+module-load calls fail. Source and VM state remain scoped to the screen.
+
+| Host | Contract |
+| --- | --- |
+| `text(id: string) -> string` | Selected-provider/dependency-scoped plain catalog text. |
+| `present(title, subtitle, body, done, done_tooltip: string) -> nil` | Five catalog IDs. Stage once during start at native fixed geometry; prepare glyphs/layout/tooltips before publication. |
+| `field(slot: integer, label, label_tooltip, input_tooltip, initial: string) -> nil` | Slot 0/1/2 selects Name/password/confirmation. Three arguments are scoped catalog IDs; initial is a raw UTF-8 value. Each slot appears once during start. Name uses Text style; the others Password style. |
+| `prefix(text: string, byte_limit: integer) -> string` | Nonnegative budget; longest whole-grapheme prefix within it. Native ASCII limits remain exact. |
+| `already_registered() -> boolean` | Engine one-accept guard for this visit. |
+| `check_name(name: string) -> string` | Fresh read-only preflight: available, invalid_name, duplicate or io. Missing explicit storage returns io. No reservation or write. |
+| `accept(name, password: string) -> nil` | Stage an owned draft during submit. UTF-8/NUL, portable filename, 63/32-byte bounds, nonempty password, fresh preflight and one-accept checks are mandatory even for custom providers. |
+| `show_message(title, body: string) -> nil` | Stage one scoped catalog message during submit; an existing message is retained. |
+
+Start publishes either no form or exactly one page plus all three fields after
+explicit nil. An incomplete form fails; the frontend retains membership. Fields
+are registered in slot order, with no initial focus. Start does not accept drafts
+or messages. Presentation cannot change after the editor is constructed. Submit
+receives committed field values; IME confirmation runs before Enter submission.
+Done/Enter invoke the retained button callback, not an independent policy path.
+Each submit permits at most one message or acceptance; failed host/type/result/
+budget checks discard effects and cancel the provider. Fields and prior accepted
+data survive; engine Return remains independent. There is no default fallback.
+
+Default Lua bounds values before the six native checks, using selected catalog
+placeholder text. It then chooses feedback for the C++ preflight outcome or
+requests acceptance. `registration.*` catalog IDs cover headings, field labels,
+tooltips, placeholder, explanatory text, Done, six native errors and three source
+storage errors. `registration.gateway.unavailable` is authored pending feedback.
+Native wording is not re-licensed; provenance is recorded in
+[registration.json](../packs/org.hackerelite.base/provenance/registration.json).
+
+Frontend owns the accepted draft until successful Return or shutdown. This slice
+has no persisted provider state, record encoding or profile write. Acceptance
+reports the pending gateway destination; it does not imply a bank account, mail,
+mission or saved profile. The advisory filename scan must be repeated by future
+writes. Unicode normalization/legacy encoding and identity-aware session saves
+remain separate contracts. [Evidence](evidence/registration.md) records native
+anchors and the deliberate UTF-8/storage differences.
 
 ## Strings and translation packs
 
