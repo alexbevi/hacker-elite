@@ -154,3 +154,8 @@ src/ui/phone_dialler.cpp adapts the source widget's geometry, images and control
 lifetime with its ScummVM notice retained. Digit progression and acknowledgement
 are authored in the base loading script from reverified PhoneDialler/Script92
 control flow. The acknowledgement wording is native text and is not re-licensed.
+
+The public-server About catalog follows reverified native generated message-page
+text and use sites; its wording is not re-licensed. The standalone UI handoff
+follows the source engine's direct page navigation, separately from native world
+generation. provenance/public-server-about.json records this boundary.

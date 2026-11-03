@@ -11,8 +11,8 @@ M6 supplies shared input/animation and selected Exit/navigation requests;
 M7a adds read-only discovery and selected roster animation; M7b adds selected
 retirement. M7c1 reads source-owned onboarding records through a probe; M7c2 adds selected
 load feedback. M8a2 adds selected initial loading and engine-owned Return;
-M8a3 adds staged diagrams/movement and M8a4 adds dialler presentation;
-restoration and subsequent destinations remain M7c3/M8/M9.
+M8a3 adds staged diagrams/movement, M8a4 dialler presentation, and M8b1 the About
+page/handoff. Restoration and subsequent destinations remain M7c3/M8/M9.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -969,7 +969,7 @@ stay frozen until a new selection. M9 still owns save compatibility.
 The installed original [example](../examples/packs/org.example.help/manifest.json)
 provides its own `custom.help` declaration, `help.body` catalogs in English/French
 and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
-base `0.10.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
+base `0.11.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
 C++ need not be rebuilt. Keep every declared file and provenance/license notice.
 ZIP/online packaging and mission mechanics remain later work.
 
@@ -1101,7 +1101,7 @@ This host addition advances `scriptRuntimeContract` to
 `org.hackerelite.lua-5.5.1.v3`. Lua release/numeric patches are unchanged. Base
 version/declarations/scripts/features and the tag change gameplay fingerprints;
 no saved schema is introduced. The help example and fixtures now depend exactly
-on base `0.10.0`. Existing older exact dependencies need an explicit update.
+on base `0.11.0`. Existing older exact dependencies need an explicit update.
 Navigation requests are described below; retirement remains M7.
 [Evidence](evidence/login-exit.md) records native mapping and validation limits.
 
@@ -1144,7 +1144,7 @@ return { activate = function(name)
 end }
 ```
 
-Declare the two plain catalog entries, the feature, dependency on base `0.10.0`
+Declare the two plain catalog entries, the feature, dependency on base `0.11.0`
 and explicit replacement of `org.hackerelite.base:login.proceed`. Declare exactly
 `activate` with one string argument and nil result. Native default Proceed has
 no empty-name check; this example deliberately changes policy.
@@ -1198,7 +1198,7 @@ Base `0.5.0` adds `org.hackerelite.base:login.select-agent`. Providers require
 remain identity metadata, with no persistence transport yet. A replacement declares its
 own behavior and maps this qualified base ID through `replacements`, as in the
 [English/French example](../examples/packs/org.example.roster/README.md). Current
-examples depend exactly on base `0.10.0`; update older exact dependencies explicitly.
+examples depend exactly on base `0.11.0`; update older exact dependencies explicitly.
 M7a2b introduced runtime tag v5; M7b2 below advances it to v6, with unchanged
 Lua/numeric patches and script API. New features, declarations/scripts and runtime tag affect
 gameplay fingerprints; catalogs alone remain outside them.
@@ -1273,7 +1273,7 @@ exactly `activate(name: string) -> nil` and `confirm(name: string) -> nil`.
 Formatted catalogs additionally require `messageformat-v1`. Base state schema
 is null; persistence remains M9. M7b2 introduced runtime contract v6; M7c2 below
 advances it to v7. Lua/numeric patches and API 1 are unchanged.
-Current examples pin base `0.10.0`; update older exact dependencies explicitly.
+Current examples pin base `0.11.0`; update older exact dependencies explicitly.
 
 Default Lua chooses a nonempty Name prefix within 255 bytes, checks fresh exact
 membership and requests native confirmation/rejection IDs. Unicode prefixes stay
@@ -1404,7 +1404,7 @@ end }
 ```
 
 Declare those plain catalog IDs, the feature and an exact dependency on base
-`0.10.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
+`0.11.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
 This changes feedback only; C++ still validates every request. The
 [evidence](evidence/login-loading.md) records default/native distinctions and
 custom status/stage, localized catalog, suppression and failure checks.
@@ -1485,7 +1485,7 @@ return {
 }
 ```
 
-Declare the feature, matching exports and a dependency on base `0.10.0`, with an
+Declare the feature, matching exports and a dependency on base `0.11.0`, with an
 explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
 There is no filesystem, arbitrary navigation, widget or world-generation API.
 The [evidence](evidence/initial-loading.md) records native/default and custom checks.
@@ -1555,13 +1555,13 @@ return {
 }
 ```
 
-Declare both loading features, matching exports, dependency on base `0.10.0` and
+Declare both loading features, matching exports, dependency on base `0.11.0` and
 an explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
 [Evidence](evidence/loading-scene.md) records native/source mappings and checks.
 
 ## Implemented M8a4 dialler presentation
 
-Base `0.10.0` adds required feature `initial-loading-dialler-v1`, requiring
+M8a4 introduced `initial-loading-dialler-v1` in base `0.10.0`, requiring
 `initial-loading-scene-v1` and its existing prerequisites. The same selected
 `onboarding.initial-loading` behavior still exports exactly start/advance() -> nil.
 Runtime v10 records the added hosts/clock; script API 1 and Lua are unchanged.
@@ -1605,9 +1605,9 @@ advances once. The host itself contains no digit scanning or pace constants.
 
 On completion, Lua adds `start_link` at 354,244,104x104, reveals
 `org.hackerelite.base:onboarding.loading.acknowledging` over 800 ms, schedules
-900 ms and hides the widget. The catalog text follows native Script92. The current
-continuation consumes the strict timer and holds the view; public-server handoff,
-world generation, first-time/profile writes and audio are not implemented here.
+900 ms and hides the widget. The catalog text follows native Script92. The
+M8a4 continuation held the view. M8b1 below adds the public-server About handoff;
+world generation, first-time/profile writes and audio remain pending.
 
 Custom rules can compose these hosts with scene/wait/caption commands:
 
@@ -1624,9 +1624,80 @@ return {
 ```
 
 Declare all three loading features, the matching exports, dependency on base
-`0.10.0` and explicit replacement of the base initial-loading behavior.
+`0.11.0` and explicit replacement of the base initial-loading behavior.
 [Evidence](evidence/loading-dialler.md) separates recovered default behavior,
 custom contracts, rendering and the pending destination/audio boundaries.
+
+## Implemented M8b1 public-server About
+
+Base `0.11.0` adds `initial-loading-handoff-v1`, requiring `initial-loading-v1`.
+Its only new loading host is `request_public_server() -> nil`. One request may
+stage per exported call alongside existing presentation/wait effects. Successful
+explicit nil commits it. A failed call commits no new request; an earlier accepted
+request remains pending until consumed or cancelled by its owner.
+The frontend consumes it after the active loading update and prepares the new
+page before replacement. Candidate failure keeps loading with common feedback
+and Return; there is no base-provider fallback or automatic retry loop. Return
+and reentry can retry after correcting content.
+
+Default initial-loading Lua requests handoff after the strict 900-ms
+acknowledgement timer. This follows the source engine's UI destination, not native
+Script32's world generation. The About page needs no images, so the source's early
+menu-art preload is deferred to the menu consumer. No world/profile is created.
+
+The new behavior `org.hackerelite.base:onboarding.public-server-about` requires
+`public-server-about-v1`, `behaviors-v1`, catalogs, script API 1/Lua 5.5 and exactly
+`start() -> nil`/`activate() -> nil`. State schema is null. Runtime v11 records these
+host/invocation contracts; Lua/numeric patches and script API 1 are unchanged.
+Default/custom providers use the same activation/lookup path. Module execution
+waits for actual handoff; source bytes remain frozen in the content snapshot.
+
+| About host operation | Contract |
+| --- | --- |
+| `present(title_id: string, subtitle_id: string, body_id: string, ok_id: string, tooltip_id: string, milliseconds: integer) -> nil` | Stage a page using plain provider/direct-dependency catalog entries and a 0..2147483647-ms body reveal. Zero uses the 1-ms caption minimum. |
+| `request_menu() -> nil` | Stage the next public-server menu intent. No arbitrary navigation or world operation. |
+| `show_message(title_id: string, body_id: string) -> nil` | Stage one plain scoped Close box. |
+
+At most one effect may stage in each exported call. Glyph/layout validation and
+65536-byte text limits apply before a page publishes; tooltip preflight creates no
+bar/animation. Failed calls discard effects, stop the instance/caption, preserve
+accepted visible content and report common feedback without default fallback.
+Healthy instances retain local Lua state. A custom start may suppress presentation;
+activate can later present it, request the menu, show a message or do nothing.
+Owner cancellation discards pending requests and cannot update another screen.
+
+C++ supplies the fixed message-page geometry: title 80,60,350x25 with MenuText and
+font 7; subtitle 80,80,350x20 with DefaultText/font 6; body 50,120,400x245; OK
+300,370,40x20. Titles/body are passive. Reference English preserves native clip,
+body wrapping/inset/15-pixel line step and heading/button baselines. Localized or
+custom catalogs use measured Unicode/fallback and whole-grapheme reveal, rejecting
+unusable layout. Body prefixes retain the selected catalog locale/provider and
+accepted baseline. The engine-owned Return control reuses its existing catalog
+IDs. Presentation/control geometry is not a general script widget API.
+
+The default rule presents native `public-server.title`, `public-server.about.subtitle`,
+`.body`, `.ok` and `.ok-tooltip`, with a 2000-ms reveal. Mouse-up, Return and keypad
+Enter invoke selected activate immediately, even during reveal. Escape does
+nothing. Default activate requests menu page 1. M8b2 has not implemented that
+destination yet, so C++ reports authored `public-server.menu.unavailable` through
+a common dialog and keeps About usable. It does not pretend navigation succeeded.
+
+```lua
+return {
+  start = function()
+    host.present("org.example.about:title", "org.example.about:subtitle",
+      "org.example.about:body", "org.example.about:ok", "org.example.about:tip", 500)
+    return nil
+  end,
+  activate = function() host.request_menu(); return nil end
+}
+```
+
+Declare the About feature, exact exports, dependency on base `0.11.0` and explicit
+replacement of the base About behavior. Custom title/body/action text is scoped
+to that provider and direct dependencies. [Evidence](evidence/public-server-about.md)
+records native/default/custom checks, source provenance and remaining menu/world,
+audio, localization and platform boundaries.
 
 ## Strings and translation packs
 

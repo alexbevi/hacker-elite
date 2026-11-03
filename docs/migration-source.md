@@ -260,6 +260,17 @@ notice preserved. Digit scanning, pacing, number and acknowledgement move into
 selected Lua/catalogs from reverified native flow. No App singleton, audio service,
 world loader or source-owned phone timer is imported.
 
+### M8b1 source check, 2026-11-03
+
+Source HEAD/status and 149 captured source/test hashes remain unchanged. The
+[About record](source-revisions/2026-11-03-public-server-about.json) compares page,
+remote-layout, first-loading, controller/MainMenu and engine-loop references with
+the original inventory. The source-owned UI handoff and native generated text/
+message presentation are adopted independently of native Script32 world creation.
+About needs no images; source menu-art preload moves to its actual later consumer.
+No source hierarchy, World/Computer model, Common, audio or persistence code is
+imported. Policy and text use selected base/custom Lua/catalogs.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

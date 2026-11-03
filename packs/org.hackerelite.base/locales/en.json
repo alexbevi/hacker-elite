@@ -252,6 +252,36 @@
       "format": "plain",
       "text": "Awaiting connection acknowledgment from UPLINK...",
       "context": "Native Script92 acknowledgement caption, revealed over 800 ms before a strict 900-ms continuation timer."
+    },
+    "public-server.title": {
+      "format": "plain",
+      "text": "Uplink",
+      "context": "Native generated public-server main heading; MenuText/font 7."
+    },
+    "public-server.about.subtitle": {
+      "format": "plain",
+      "text": "About us",
+      "context": "Native generated About subtitle; DefaultText/font 6."
+    },
+    "public-server.about.body": {
+      "format": "plain",
+      "text": "Welcome to the Uplink Public Access Server.\n\nUplink Corporation maintains the largest list of freelance agents in the world, and we have operated for the last decade with a flawless record of satisfied customers and successful agents.  Our company acts as an anonymous job centre, bringing corporations together with agents who can work for them.  Our company also provides rental of essential gateway computers to all agents, which allow unparalleled security in a high risk environment.\n\nYou are here because you wish to join this company.",
+      "context": "Native generated public-server About message, with exact paragraph breaks and double spaces; 2000-ms reveal."
+    },
+    "public-server.about.ok": {
+      "format": "plain",
+      "text": "OK",
+      "context": "Native generated message-page action caption, opens page 1."
+    },
+    "public-server.about.ok-tooltip": {
+      "format": "plain",
+      "text": "OK",
+      "context": "Native message-page tooltip equals the action caption."
+    },
+    "public-server.menu.unavailable": {
+      "format": "plain",
+      "text": "The public-server menu is not implemented yet.",
+      "context": "Authored temporary destination feedback; not native wording."
     }
   }
 }

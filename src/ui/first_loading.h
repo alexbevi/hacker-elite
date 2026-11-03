@@ -25,6 +25,7 @@ public:
     void cancel();
     bool animating() const;
     bool takeReturnRequest();
+    bool takePublicServerRequest();
     std::optional<std::string> takeError();
     const std::string &provider() const;
     const std::string &text() const;

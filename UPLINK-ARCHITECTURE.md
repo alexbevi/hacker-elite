@@ -1890,6 +1890,27 @@ LocalInterfaceScreen::BackgroundDraw 0x0807a570 and six-argument EclRegisterButt
 0x0804cea0/0x0804cda0 establish the original single-active-dialler ownership;
 an onboarding screen or Desktop owns one widget instead of using App globals.
 
+## Standalone M8b1 public-server About handoff
+
+Selected loading Lua now requests the About destination after its acknowledgement
+timer. Frontend consumes after active-screen update, prepares the selected About
+model/view and replaces loading only on success. Failure retains loading/Return.
+The new [PublicServerAbout](src/ui/public_server_about.h) owns passive title/body,
+OK, caption, scoped Lua, tooltips and dialogs. Default Lua chooses native catalog
+IDs/2000-ms reveal and requests menu page 1 on OK/Return/keypad Enter. Reference
+English preserves native geometry/fonts/baselines/wrapping; localized/custom text
+uses validated Unicode layout and whole-grapheme reveal.
+
+Native generator/MessageScreen/remote-title anchors and the exact 541-byte body
+are recorded in [evidence](docs/evidence/public-server-about.md). The source-owned
+UI handoff is separate from native Script32 world creation; no generated World,
+Computer, menu art, audio, preferences or profile/session write is added here.
+The [source record](docs/source-revisions/2026-11-03-public-server-about.json) compares
+page, remote-layout and controller references with the original inventory.
+Base 0.11.0/runtime v11 add handoff/About hosts, behavior and catalog IDs. About
+OK/Return currently reports the unavailable next menu explicitly; M8b2 supplies
+that destination. The full source reference below still describes later work.
+
 ## Public-server pages
 
 PublicServerPage implements the shared About us, Public server Main Menu and

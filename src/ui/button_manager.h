@@ -73,6 +73,8 @@ public:
     void enableTooltips(const IcuData &data, const FontSet &fonts, std::string locale,
                         int screenHeight, bool referenceEnglish);
     void requestTooltip(std::string text, std::uint32_t now);
+    // Check a staged caption without registering a bar or starting its animation.
+    void validateTooltip(std::string_view text) const;
     void updateTooltip(std::uint32_t now, bool animations = true);
     bool tooltipAnimating() const;
     // Copies the event before SDL conversion. Only this renderer's window and left-button

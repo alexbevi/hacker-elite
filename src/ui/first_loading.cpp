@@ -48,7 +48,7 @@ struct FirstLoading::State {
     std::optional<Prepared> target;
     Prepared shown{{}, true, {}, {}}, returnLabel;
     std::optional<std::string> error;
-    bool invoking = false, cancelled = false, failed = false, returning = false;
+    bool invoking = false, cancelled = false, failed = false, returning = false, publicServer = false, stagedPublicServer = false;
 
     State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, std::string language,
           bool force, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token, const Resources *resources, ResourceVariant variant)
@@ -99,7 +99,7 @@ struct FirstLoading::State {
     void invoke(std::string_view operation, std::uint32_t now) {
         if (stopped() || failed) return;
         if (invoking) throw std::logic_error("Loading script is already running");
-        stagedCaption.reset(); stagedDelay.reset(); stagedScene.reset(); stagedDialler.reset(); diallerCommands.clear(); moved.clear(); sceneCommands = 0; invocationTime = now; invoking = true;
+        stagedCaption.reset(); stagedDelay.reset(); stagedScene.reset(); stagedDialler.reset(); stagedPublicServer = false; diallerCommands.clear(); moved.clear(); sceneCommands = 0; invocationTime = now; invoking = true;
         struct Invocation {
             State *state;
             explicit Invocation(State &value) : state(&value) {}
@@ -120,6 +120,7 @@ struct FirstLoading::State {
             // Completion publishes its scene/caption/timer before dialler removal.
             if (stagedDialler) dialler = std::move(*stagedDialler);
             if (stagedDialler || stagedScene) dialler.publish(*buttons);
+            if (stagedPublicServer) publicServer = true;
         } catch (const std::exception &failure) {
             reject(failure, now);
         }
@@ -214,6 +215,13 @@ FirstLoading::FirstLoading(const IcuData &data, const ContentSet &content, std::
                 owner()->candidate().diagonal(std::get<std::string>(args[0]),coordinate(args[1],4096),coordinate(args[2],4096),coordinate(args[3],2048)); return {};
             }});
     }
+    if (selected.requirements.contains("initial-loading-handoff-v1")) {
+        host.push_back({"request_public_server", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
+            auto state=owner();
+            if(state->stagedPublicServer)throw std::runtime_error("Loading accepts one public-server request per invocation");
+            state->stagedPublicServer=true;return{};
+        }});
+    }
     _state->instance = content.activate(behavior, std::move(host), _state->cancellation);
     _state->invoke("start", now);
 }
@@ -222,6 +230,7 @@ void FirstLoading::cancel() {
     _state->cancelled = true; _state->timer.reset(); _state->caption.cancel(); _state->scene.cancel();
     if (_state->instance) _state->instance->cancel();
     _state->dialler.hide(); _state->dialler.publish(buttons);
+    _state->publicServer = false;
     messages.close(); buttons.clear();
 }
 void FirstLoading::update(std::uint32_t now) {
@@ -244,6 +253,7 @@ void FirstLoading::update(std::uint32_t now) {
 }
 bool FirstLoading::animating() const { return !_state->stopped() && (_state->timer || _state->scene.animating() || _state->caption.active() || messages.animating() || buttons.tooltipAnimating()); }
 bool FirstLoading::takeReturnRequest() { return std::exchange(_state->returning, false); }
+bool FirstLoading::takePublicServerRequest() { return std::exchange(_state->publicServer,false) && !_state->stopped(); }
 std::optional<std::string> FirstLoading::takeError() { return std::exchange(_state->error, {}); }
 const std::string &FirstLoading::provider() const { return _state->instance->provider(); }
 const std::string &FirstLoading::text() const { return _state->caption.text(); }

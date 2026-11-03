@@ -44,6 +44,7 @@ M8a1 gives live login one concrete screen lifetime for the upcoming replacement.
 M8a2 binds selected New User entry, initial timed status and Return to fresh login.
 M8a3 extends that selected rule through connection diagrams and server movement.
 M8a4 adds Lua-owned dialling and acknowledgement with staged keypad presentation.
+M8b1 hands acknowledgement to selected public-server About text and OK/Return controls.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -58,7 +59,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
-| M8 onboarding | In progress: initial loading through dialling/acknowledgement complete locally; public-server pages and subsequent flows remain |
+| M8 onboarding | In progress: initial loading and public-server About complete locally; menu, membership and registration remain |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
@@ -2727,6 +2728,67 @@ preferences, world/session creation and M7c3 restoration remain pending. No nati
 interactive raster/timing, audible or whole-language parity is claimed. Unicode
 network prefixes remain unsupported. Linux, Windows, arm64 macOS, remote CI and
 minimum compiler execution remain untested. No personal profiles or retail data were changed.
+
+## M8b1 public-server About page, 2026-11-03
+
+Acknowledgement now hands off to the selected public-server About behavior after
+its strict continuation timer. The page supplies the native title, subtitle,
+541-byte body, 2000-ms reveal and OK geometry. The Return control creates fresh
+login state. OK, Enter and keypad Enter invoke selected next-menu policy during
+or after reveal. The menu remains M8b2; its current destination reports that explicitly.
+
+Base `0.11.0` adds `initial-loading-handoff-v1`, `public-server-about-v1`, the
+About behavior and six catalog IDs. Runtime advances to v11; Lua/numeric patches,
+script API 1, dependencies and toolchains remain unchanged. Current examples and
+fixtures pin base `0.11.0`. Exported calls stage validated effects until successful
+nil return. Failed candidate initialization preserves loading; failed actions
+preserve accepted text and common feedback without default fallback. The screen
+owns its VM, controls, captions and dialogs. Pending input is not replayed across
+handoff. No persistent schema, profile/session/world or preference write is added.
+
+[Evidence](docs/evidence/public-server-about.md) records exact-path read-only
+Ghidra identity/revision, generator text, MessageScreen/title/subtitle geometry,
+keyboard navigation and control/animation lifetimes. Doctor retains its known
+basename/path mismatch. The seven-path
+[source record](docs/source-revisions/2026-11-03-public-server-about.json) separates
+the source-owned UI destination from native Script32 world generation. Unused
+source menu-image preloads are deferred to their M8b2 consumer; About has no art.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev passed 68/68; selected Release/ASan each passed 36/36 after pinned CMake/uv
+  builds with `--parallel 2`. Selection covered onboarding, login, lifecycle,
+  dialogs, field captions, tooltips, previews, behavior/gameplay/script and base
+  catalogs. Final build logs had no compiler/linker warnings. Full Release/ASan
+  suites were not repeated. CI configures 68 entries and an installed About check;
+  remote jobs were not executed.
+- Controller and About contracts check strict handoff, blank/intermediate/full
+  captions, geometry/text, keyboard/window filtering, release-position OK, Return,
+  cancellation and queued-input isolation. Custom cases cover French/pseudo
+  catalogs, combining graphemes, frozen sources, retained VM state, suppression,
+  late presentation, scoped messages, staged rollback and metadata/host/result/
+  budget/layout/glyph/tooltip failures. Rejected handoffs deliver no destination;
+  disposable profile bytes and retirement stay unchanged. The app driver confirms
+  an unused About module does not execute during ordinary login.
+- Installed under `/tmp/hacker élite M8b1 install`. From `/tmp`, both controller
+  contract executables passed on Cocoa/Metal using installed ICU/base, including
+  retail-resource loading/About/Return/reentry/Exit with disposable profiles.
+  Both app drivers, exact installed CI blocks and asset-free/retail login smokes
+  passed. Installed NOTICE copies, base/provenance and four examples match source.
+  The retail-resource About capture was inspected; native runtime raster/timing,
+  audio and whole-language typography remain unverified.
+- Source HEAD/status and 149 captured source/test hashes remain unchanged; seven
+  consulted source hashes and the retail executable match recorded identity.
+  Documentation/provenance, JSON/YAML/embedded Python, affected-driver Ruff and
+  new-driver format checks passed. Version-only catalog-login/message-box edits
+  retain four pre-existing Ruff diagnostics. Complete staged diff, byte and
+  whitespace checks passed.
+
+M8b1 is complete locally. Next: **M8b2**, the public-server menu, followed by
+membership and registration. Audio, world/session creation, persistence and
+M7c3 restoration remain pending. Linux, Windows, arm64 macOS, remote CI and
+minimum compiler execution were not tested. No personal profiles or retail data
+were changed.
 
 ## Recording subsequent slices
 

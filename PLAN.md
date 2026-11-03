@@ -298,14 +298,18 @@ those destinations and compatibility checks exist.
 - **M8b1: public-server About us page.** Add the first source-owned public-server
   destination and consume the acknowledgement request after the active-screen
   update. Keep source navigation separate from native Script32 world creation.
-  Subsequent Main Menu/registration pages follow as bounded slices.
+  Complete locally. About OK/Return reports the pending menu destination explicitly.
+- **M8b2: public-server menu.** Replace that temporary destination with the two
+  native moving options, selected About/registration navigation and safe page
+  replacement. Load its three menu images at this consumer. Membership remains
+  the next bounded page before the registration form.
 - Follow with remaining public-server pages, registration, gateway selection/
   connection and startup/resume policy in separate bounded slices. Recover each
   contract before selecting its APIs;
   effects/music remain M10 dependencies rather than invented audio success.
 
-M8 remains in progress. M8a1 through M8a4 provide ownership, status, diagrams,
-dialling and acknowledgement, with no `game_firsttime` writes or complete onboarding.
+M8 remains in progress. Initial loading and About are implemented locally, with
+no `game_firsttime` writes or complete onboarding.
 M7c3 restoration still depends on the later destinations and identity-aware persistence.
 
 ## Migration acceptance

@@ -106,6 +106,9 @@ void ButtonManager::requestTooltip(std::string text, std::uint32_t now) {
     if (_tooltipBar) _tooltipBar->request(std::move(text), now);
     _tooltip.swap(requested);
 }
+void ButtonManager::validateTooltip(std::string_view text) const {
+    if (_tooltipBar) _tooltipBar->prepare(std::string(text));
+}
 void ButtonManager::updateTooltip(std::uint32_t now, bool animations) {
     if (_tooltipBar) _tooltipBar->update(now, animations);
 }

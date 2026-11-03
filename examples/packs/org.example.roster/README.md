@@ -9,7 +9,7 @@ It changes the default policy deliberately; no profile is opened or modified.
 Append `--profiles ACTIVE_DIRECTORY --pack DIRECTORY` to live `--login`.
 Use `--locale fr` and explicit fallback fonts when needed. The example installs
 under `share/hacker-elite/examples/packs/org.example.roster`, with project
-COPYING in `licenses/`. It depends exactly on base `0.10.0` and requires
+COPYING in `licenses/`. It depends exactly on base `0.11.0` and requires
 `login-roster-v1`. It contains no retail assets or recovered text.
 
 Keep its manifest, script, catalogs and license/provenance notices when copying

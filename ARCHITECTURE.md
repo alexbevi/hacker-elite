@@ -1549,6 +1549,48 @@ records native phone/Script92 control flow, exact strings and deliberate limits.
 Audio, first-time preferences, world/session creation and persistent onboarding
 remain later work. There is no fake public-server handoff after the timer.
 
+## M8b1 public-server About page and handoff
+
+Selected initial-loading Lua now requests the public-server page after its strict
+acknowledgement timer. Frontend consumes that owned intent after the active-screen
+update, prepares PublicServerAbout and its view, then replaces loading. Constructor,
+metadata, script-start or view preparation failures retain loading and common
+feedback. Return creates fresh login. There is one concrete active screen, with no
+shared callback registry or generic screen hierarchy. No world/session is created.
+
+[PublicServerAbout](src/ui/public_server_about.h) owns its controls, caption,
+dialogs/tooltips and selected `onboarding.public-server-about` VM. Its start/activate
+exports use staged present, menu-request or message effects, at most one per
+successful explicit nil call. C++ owns the fixed message-page layout and rendering;
+Lua owns catalog selection, reveal duration and OK/Return policy. Failed exported
+calls discard staged effects, stop that VM/caption and preserve accepted visible
+state with common feedback. Custom suppression and errors never run the base rule.
+
+Default About uses native title/subtitle fonts, colors, rectangles and baselines,
+text-button wrapping and 2000-ms body reveal. Reference English keeps native byte
+layout; custom/localized text uses measured Unicode with whole-grapheme reveal,
+retained catalog locale/provider and a stable body baseline. Unusable labels/body/
+tooltips reject before publication; tooltip preflight registers no controls and
+starts no animation. The page draws no login/loading art and requires no new
+retail images. Menu art moves to its actual consumer in M8b2, rather than inheriting
+the source controller's early preload.
+
+Mouse-up, Return and keypad Enter invoke selected activate, including during body
+reveal; Escape has no action. The engine-owned Return control remains separate.
+The next menu page is not implemented in this slice, so accepted menu intents get
+explicit unavailable feedback while About stays usable. This is a temporary
+destination boundary, not native menu behavior. Callback dispatch returns before
+any screen replacement; queued input is not replayed into a newly prepared page.
+
+Base `0.11.0` adds `initial-loading-handoff-v1`, `public-server-about-v1`, the About
+behavior/script and six catalog IDs. Runtime v11 records the new host semantics;
+Lua/numeric patches, script API 1 and dependency/toolchain pins stay fixed. New
+catalogs include the native heading, subtitle, exact body, OK/tooltip and authored
+pending-menu feedback. There is no persistent schema or first-time/profile write.
+[Pack contracts](docs/CONTENT_PACKS.md#implemented-m8b1-public-server-about) define
+the APIs. [Evidence](docs/evidence/public-server-about.md) separates native
+world-generating Script32 from the source-owned UI handoff and rendering limits.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

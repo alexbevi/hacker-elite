@@ -25,16 +25,38 @@ void Frontend::enterLoading(std::uint32_t now) {
 void Frontend::enterLogin(std::uint32_t now) {
     try {
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
-        _loadingView.reset(); _loading.reset(); _login = std::move(next); _exitErrorLogged = false;
+        _loadingView.reset(); _loading.reset(); _aboutView.reset(); _about.reset(); _login = std::move(next); _exitErrorLogged = false;
     } catch (const std::exception &) {
         _failed = true;
         std::fputs("Hacker Elite: Return to login could not initialize its selected providers\n", stderr);
-        _loading->messages.show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+        auto &messages=_loading?_loading->messages:_about->messages;
+        messages.show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
     }
 }
+void Frontend::enterAbout(std::uint32_t now) {
+    std::string provider="org.hackerelite.base:onboarding.public-server-about";
+    try {
+        provider=_shared->content->behavior(provider).provider;
+        auto next=std::make_unique<PublicServerAbout>(_shared->data,*_shared->content,_shared->locale,_shared->assets->fonts,_shared->localized,now);
+        if(next->takeError())throw std::runtime_error("Selected About start failed");
+        auto view=std::make_unique<PublicServerAboutView>(*_renderer,_shared->assets->fonts,_shared->assets->theme);
+        _loadingView.reset();_loading.reset();_about=std::move(next);_aboutView=std::move(view);
+    }catch(const std::exception &){
+        _failed=true;std::fprintf(stderr,"Hacker Elite: About provider '%s' could not initialize\n",provider.c_str());
+        _loading->messages.show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
+    }
+    if(_about)consumeAbout(now);
+}
+void Frontend::consumeAbout(std::uint32_t now){
+    if(_about->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: About provider '%s' failed\n",_about->provider().c_str());}
+    if(_about->takeReturnRequest()){enterLogin(now);return;}
+    if(_about->takeMenuRequest())_about->reportMenuUnavailable(now);
+}
 void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_close) return;
+    if (_about) {_about->event(*_renderer,event,now);consumeAbout(now);return;}
     if (_loading) {
         _loading->buttons.event(*_renderer, event);
         if (_loading->takeReturnRequest()) enterLogin(now);
@@ -70,15 +92,17 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
 void Frontend::update(std::uint32_t now) {
     if (_close) return;
     if (_login) _login->update(now);
+    else if(_about){_about->update(now);consumeAbout(now);}
     else {
         _loading->update(now);
         if (_loading->takeError()) {
             _failed = true; std::fprintf(stderr, "Hacker Elite: Loading provider '%s' failed\n", _loading->provider().c_str());
         }
+        if(_loading->takePublicServerRequest())enterAbout(now);
     }
 }
 void Frontend::draw(std::int64_t unixSeconds) {
-    if (_login) _login->draw(unixSeconds); else _loadingView->draw(*_loading);
+    if (_login) _login->draw(unixSeconds); else if(_loading)_loadingView->draw(*_loading);else _aboutView->draw(*_about);
 }
-bool Frontend::animating() const { return _login ? _login->animating() : _loading->animating(); }
+bool Frontend::animating() const { return _login?_login->animating():_loading?_loading->animating():_about->animating(); }
 } // namespace HackerElite

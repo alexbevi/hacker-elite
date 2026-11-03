@@ -6,8 +6,8 @@
     "advance() -> nil"
   ],
   "feature": "initial-loading-v1",
-  "base_version": "0.10.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v10",
+  "base_version": "0.11.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v11",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -42,7 +42,7 @@
     "Wrap-safe scoped timer rather than native global callbacks.",
     "Measured localized/custom footer may use 1004x20 at 10,738.",
     "Engine-owned Return remains usable after selected-provider failure.",
-    "Holds after acknowledgement timer; public-server destination/world, preferences, audio and profile/session creation remain pending."
+    "Requests source-owned About UI after acknowledgement; native world generation, menu/registration destinations, preferences, audio and persistence remain pending."
   ],
   "scene_feature": "initial-loading-scene-v1",
   "continuation": {
@@ -61,5 +61,6 @@
     "acknowledgement_ms": 800,
     "continuation_wait_ms": 900
   },
-  "dialler_feature": "initial-loading-dialler-v1"
+  "dialler_feature": "initial-loading-dialler-v1",
+  "handoff_feature": "initial-loading-handoff-v1"
 }

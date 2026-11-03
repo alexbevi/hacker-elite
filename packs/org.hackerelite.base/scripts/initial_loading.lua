@@ -1,4 +1,4 @@
--- Initial connection through acknowledgement; public-server handoff follows later.
+-- Initial connection; page navigation is separate from world/session creation.
 local phase = 0
 local number = "234.773.0.666"
 local index = 1
@@ -50,6 +50,8 @@ return {
       host.show_dialler(400, 170)
       local now = host.uptime()
       if now > 109 then dial() else host.wait(109 - now) end
+    elseif phase == 6 then
+      host.request_public_server()
     end
     return nil
   end
