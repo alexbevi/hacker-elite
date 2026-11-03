@@ -24,6 +24,8 @@ struct HeLuaContext {
     const char *source, *name, *entry;
     size_t source_size, argument_count;
     const struct HeLuaValue *arguments;
+    const char *const *exports;
+    size_t export_count;
 };
 
 static void message(char *out, size_t capacity, const char *text) {
@@ -176,6 +178,19 @@ static int protected_call(struct HeLuaContext *context, lua_CFunction function, 
     return 0;
 }
 
+static int require_exports(lua_State *lua) {
+    struct HeLuaContext *context = context_of(lua);
+    size_t i;
+    lua_rawgeti(lua, LUA_REGISTRYINDEX, context->module);
+    for (i = 0; i < context->export_count; ++i) {
+        lua_pushstring(lua, context->exports[i]); lua_rawget(lua, -2);
+        if (!lua_isfunction(lua, -1)) return luaL_error(lua, "declared export '%s' is missing or is not a function", context->exports[i]);
+        lua_pop(lua, 1);
+    }
+    lua_pop(lua, 1);
+    return 0;
+}
+
 struct HeLuaContext *he_lua_create(const char *source, size_t size, const char *name,
         struct HeLuaLimits limits, struct HeLuaHost host, char *error, size_t capacity) {
     struct HeLuaContext *context = calloc(1, sizeof(*context));
@@ -203,3 +218,11 @@ int he_lua_invoke(struct HeLuaContext *context, const char *entry, const struct 
 }
 
 void he_lua_clear(struct HeLuaContext *context) { lua_settop(context->lua, 0); }
+
+int he_lua_require_exports(struct HeLuaContext *context, const char *const *names, size_t count, char *error, size_t capacity) {
+    int result;
+    context->exports = names; context->export_count = count;
+    result = protected_call(context, require_exports, error, capacity);
+    context->exports = NULL; context->export_count = 0;
+    return result;
+}

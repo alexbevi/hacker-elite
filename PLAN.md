@@ -187,7 +187,8 @@ scripted help/provider boundary; the static preview contains no help rule.
   Default/custom providers use the same dispatch and failure path. M5b1 first
   adds validated declarations, retained source bytes and a per-pack digest.
   M5b2 must resolve providers/dependencies/conflicts, validate activation and
-  build the resolved gameplay fingerprint before M5b is complete.
+  build the resolved gameplay fingerprint before M5b is complete. M5b1/M5b2 are
+  complete locally; native default/custom UI acceptance remains M5c.
 - **M5c: recovered help through the UI.** Recover the default help/message-box
   trigger, timing, result and cancellation contracts, implement the base Lua
   provider and replace it with custom Lua/strings through the real UI. This is

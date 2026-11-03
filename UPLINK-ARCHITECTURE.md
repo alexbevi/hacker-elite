@@ -918,6 +918,15 @@ provider resolution/activation and the resolved gameplay fingerprint remain
 M5b2. Native help recovery and the default/custom UI comparison remain M5c.
 No native rule, timing, callback or persisted state migrated in this slice.
 
+### Standalone M5b2 resolved behavior dispatch
+
+[ContentSet](src/content/content_set.h) resolves explicit default/custom providers
+and gameplay selection identity. Activation/calls use retained source, protected
+function checks and exact primitive contracts, with independent execution owners
+and no default fallback after errors. [Evidence](docs/evidence/behavior-selection.md)
+records these pack/runtime mechanisms. No native rule, help callback, timing or
+persisted state migrated. The base/custom help mapping and UI comparison remain M5c.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

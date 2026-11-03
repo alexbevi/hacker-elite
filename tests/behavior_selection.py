@@ -1,0 +1,254 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+import copy
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from behavior_fixture import OWNER, CUSTOM, behavior_fixture, behavior_pack
+from catalog_fixture import catalog_fixture, message, write_json
+
+
+class BehaviorSelection(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="hacker élite behavior ")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.owner, self.custom = behavior_fixture(self.root)
+        self.directories = [self.root / "owner", self.root / "custom"]
+
+    def invoke(self, mode=None, directories=None):
+        return subprocess.run(
+            [
+                PROBE,
+                *(mode or ["--selection"]),
+                *map(str, self.directories if directories is None else directories),
+            ],
+            cwd=self.root,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=30,
+        )
+
+    def selected(self, **kwargs):
+        result = self.invoke(**kwargs)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def rejected(self, message, **kwargs):
+        result = self.invoke(**kwargs)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn(message, result.stderr)
+        return result.stderr
+
+    def call(self, target=OWNER, operation="start", values=None):
+        arguments = self.root / "arguments.json"
+        write_json(
+            arguments,
+            values if values is not None else [{"kind": "integer", "value": 41}],
+        )
+        return ["--invoke", target, operation, str(arguments)]
+
+    def test_default_custom_dispatch_order_and_canonical_hash(self):
+        default = self.selected(mode=self.call(), directories=self.directories[:1])
+        self.assertEqual((default["value"], default["provider"]), (42, OWNER))
+        replaced = self.selected(mode=self.call())
+        self.assertEqual((replaced["value"], replaced["provider"]), (51, CUSTOM))
+        selection = self.selected()
+        self.assertEqual(selection, self.selected(directories=self.directories[::-1]))
+        self.assertEqual(selection["providers"], {OWNER: CUSTOM, CUSTOM: CUSTOM})
+        canonical = json.dumps(
+            selection["record"],
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        self.assertEqual(
+            selection["sha256"], hashlib.sha256(canonical.encode()).hexdigest()
+        )
+        self.assertEqual(replaced["selection_sha256"], selection["sha256"])
+        self.assertEqual(
+            selection["record"]["packs"]["org.example.custom"]["dependencies"],
+            ["org.example.flow"],
+        )
+
+    def test_catalog_metadata_translation_and_release_invariance(self):
+        original = self.selected()["sha256"]
+        self.owner.update(version="2.0.0", title="New display metadata é")
+        self.custom["dependencies"]["org.example.flow"] = "2.0.0"
+        write_json(self.root / "owner/manifest.json", self.owner)
+        write_json(self.root / "custom/manifest.json", self.custom)
+        catalog = json.loads(
+            (self.root / "owner/locales/en.json").read_text(encoding="utf-8")
+        )
+        catalog["messages"]["sample.text"]["text"] = "Changed English"
+        write_json(self.root / "owner/locales/en.json", catalog)
+        extra = self.root / "catalog"
+        manifest, _, _ = catalog_fixture(extra)
+        manifest["requires"].append("translations-v1")
+        manifest["dependencies"] = {"org.example.flow": "2.0.0"}
+        manifest["translations"] = [
+            {
+                "namespace": "org.example.flow",
+                "locale": "fr",
+                "path": "locales/owner-fr.json",
+                "replaces": [],
+            }
+        ]
+        write_json(extra / "manifest.json", manifest)
+        write_json(
+            extra / "locales/owner-fr.json",
+            {
+                "format_version": 1,
+                "locale": "fr",
+                "messages": {"sample.text": message("Texte traduit")},
+            },
+        )
+        self.assertEqual(
+            self.selected(directories=[extra, *self.directories])["sha256"], original
+        )
+        self.assertEqual(self.selected()["sha256"], original)
+
+    def test_gameplay_edges_code_and_provider_changes_affect_identity(self):
+        extra = self.root / "extra"
+        behavior_pack(extra, "org.example.extra")
+        directories = [*self.directories, extra]
+        original = self.selected(directories=directories)["sha256"]
+        self.owner["dependencies"]["org.example.extra"] = "1.0.0"
+        write_json(self.root / "owner/manifest.json", self.owner)
+        self.assertNotEqual(self.selected(directories=directories)["sha256"], original)
+        self.owner["dependencies"] = {}
+        write_json(self.root / "owner/manifest.json", self.owner)
+        source = self.root / "custom/scripts/flow.lua"
+        source.write_bytes(source.read_bytes() + b"\n-- revised\n")
+        self.assertNotEqual(self.selected(directories=directories)["sha256"], original)
+        self.assertNotEqual(
+            self.selected(directories=self.directories[:1])["sha256"], original
+        )
+        # Discovery/resolution never executes an enabled source, even an unbounded initializer.
+        source.write_bytes(b"while true do end")
+        self.selected()
+
+    def test_unknown_targets_contracts_competition_and_chains(self):
+        original = copy.deepcopy(self.custom)
+        for change in [
+            lambda m: m["behaviors"]["sample.flow"]["exports"]["start"].update(
+                result="number"
+            ),
+            lambda m: m["behaviors"]["sample.flow"]["exports"]["start"].update(
+                arguments=["number"]
+            ),
+            lambda m: m["behaviors"]["sample.flow"]["exports"].update(
+                extra={"function": "run", "arguments": [], "result": "nil"}
+            ),
+        ]:
+            manifest = copy.deepcopy(original)
+            change(manifest)
+            write_json(self.root / "custom/manifest.json", manifest)
+            self.rejected("incompatible public contract")
+        manifest = copy.deepcopy(original)
+        manifest["replacements"] = {"org.example.flow:absent": "sample.flow"}
+        write_json(self.root / "custom/manifest.json", manifest)
+        self.rejected("unknown behavior")
+        write_json(self.root / "custom/manifest.json", original)
+        extra = self.root / "extra"
+        manifest = behavior_pack(extra, "org.example.extra", replaces=OWNER)
+        self.rejected("competing providers", directories=[extra, *self.directories])
+        manifest["dependencies"] = {"org.example.custom": "1.0.0"}
+        manifest["replacements"] = {CUSTOM: "sample.flow"}
+        write_json(extra / "manifest.json", manifest)
+        diagnostic = self.rejected(
+            "replacement chain", directories=[extra, *self.directories]
+        )
+        self.assertIn(OWNER, diagnostic)
+        self.assertIn(CUSTOM, diagnostic)
+
+    def test_dependency_validation_and_unknown_behavior(self):
+        self.rejected("missing dependency", directories=self.directories[1:])
+        self.rejected(
+            "duplicate pack id", directories=[*self.directories, self.directories[0]]
+        )
+        self.custom["dependencies"]["org.example.flow"] = "9.0.0"
+        write_json(self.root / "custom/manifest.json", self.custom)
+        self.rejected("version")
+        self.custom["dependencies"]["org.example.flow"] = "1.0.0"
+        self.owner["dependencies"] = {"org.example.custom": "1.0.0"}
+        write_json(self.root / "custom/manifest.json", self.custom)
+        write_json(self.root / "owner/manifest.json", self.owner)
+        self.rejected("dependency cycle")
+        self.owner["dependencies"] = {}
+        write_json(self.root / "owner/manifest.json", self.owner)
+        self.rejected(
+            "unknown behavior", mode=self.call(target="org.example.flow:absent")
+        )
+
+    def test_activation_and_invocation_errors_never_fall_back(self):
+        for source, expected in [
+            ("return {run=1}", "declared export"),
+            ("syntax error(", "activation"),
+            ("while true do end", "instruction limit"),
+            ("return {run=function(x) error('custom failure') end}", "custom failure"),
+            ("return {run=function(x) return 'wrong' end}", "wrong result kind"),
+        ]:
+            (self.root / "custom/scripts/flow.lua").write_bytes(source.encode())
+            diagnostic = self.rejected(expected, mode=self.call())
+            self.assertIn(CUSTOM, diagnostic)
+            self.assertIn("scripts/flow.lua", diagnostic)
+        (self.root / "custom/scripts/flow.lua").write_bytes(
+            b"return {run=function(x) return x+10 end, extra=function() return nil end}"
+        )
+        self.rejected("undeclared operation", mode=self.call(operation="extra"))
+        self.rejected("wrong argument count", mode=self.call(values=[]))
+        self.rejected(
+            "wrong argument kind",
+            mode=self.call(values=[{"kind": "number", "value": 41.0}]),
+        )
+        # Lua names may differ while the public signature stays identical.
+        self.custom["behaviors"]["sample.flow"]["exports"]["start"]["function"] = (
+            "other"
+        )
+        write_json(self.root / "custom/manifest.json", self.custom)
+        (self.root / "custom/scripts/flow.lua").write_bytes(
+            b"return {other=function(x) return x+10 end}"
+        )
+        self.assertEqual(self.selected(mode=self.call())["value"], 51)
+
+
+if __name__ == "__main__":
+    PROBE = str(Path(sys.argv.pop(1)).resolve())
+    if sys.argv[1:2] == ["--lifecycle"]:
+        executable = Path(sys.argv[2]).resolve()
+        with tempfile.TemporaryDirectory(
+            prefix="hacker élite behavior owners "
+        ) as temporary:
+            root = Path(temporary)
+            behavior_fixture(root)
+            behavior_pack(
+                root / "bad",
+                "org.example.custom",
+                "return {run=function(x) return 'wrong' end}",
+                OWNER,
+            )
+            missing = behavior_pack(
+                root / "missing",
+                "org.example.custom",
+                "return {run=function(x) return x end}",
+                OWNER,
+            )
+            missing["behaviors"]["sample.flow"]["exports"]["start"]["function"] = (
+                "absent"
+            )
+            write_json(root / "missing/manifest.json", missing)
+            behavior_pack(
+                root / "init",
+                "org.example.custom",
+                "host.notice(); return {run=function(x) return x end}",
+                OWNER,
+            )
+            subprocess.run([str(executable), str(root)], check=True, timeout=30)
+    else:
+        unittest.main()

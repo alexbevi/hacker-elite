@@ -16,6 +16,7 @@ M4d1 adds native-backed login/dialog catalogs and their string inventory.
 M4d2 connects them to reference English and localized static login rendering.
 M5a adds isolated bounded Lua contexts and an independent script probe.
 M5b1 adds declared gameplay/source candidates and per-pack SHA-256 records.
+M5b2 resolves providers, fingerprints gameplay selections and activates typed instances.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -38,11 +39,11 @@ and record the reason beside it.
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
 | Standard types instead of ScummVM Common/OSystem | Accepted | Port the required contracts without bringing over an engine framework. |
 | PicoSHA2 v1.0.1, commit 161cb3fc | Implemented in M5b1 | Hash-pinned header-only SHA-256 for retained code/canonical gameplay records. No system crypto or extra toolchain. |
-| Lua 5.5.1 with two upstream numeric fixes | Context/probe implemented in M5a | Hash-pinned static C11; independent VMs, protected C bridge, typed primitive host calls and resource limits. Provider resolution and game/UI integration remain M5b/M5c. |
+| Lua 5.5.1 with two upstream numeric fixes | Context/probe implemented in M5a | Hash-pinned static C11; independent VMs, protected C bridge, typed primitive host calls and resource limits. M5b2 resolves/activates providers; native help/UI integration remains M5c. |
 | External UTF-8 catalogs addressed by semantic IDs | Plain JSON catalogs implemented in M4a | Translations are editable without rebuilding C++. Typed formatting/plurals and static login integration are implemented through M4d2. |
 | Incremental extraction of game rules | Accepted | A behavior must first have a bounded native contract. Preserve state transitions and explicit unsupported boundaries during migration. |
-| Default rules and custom content use the same pack contract | Accepted design, runtime pending | Replace default providers through explicit behavior IDs. Validate a custom help-flow pack in M5. |
-| Explicit replacements and reproducible pack selection | Accepted design, runtime pending | Reject conflicts and freeze gameplay providers per session. Keep retail archive precedence independent of pack selection. |
+| Default rules and custom content use the same pack contract | Dispatch implemented in M5b2; native UI use remains M5c | Replace default providers through explicit behavior IDs. Validate a custom help-flow pack in M5. |
+| Explicit replacements and reproducible pack selection | Resolution/fingerprints implemented in M5b2 | Reject conflicts and freeze gameplay providers per session. Keep retail archive precedence independent of pack selection. |
 | Save compatibility separates gameplay from translations | Accepted design, runtime pending | Record gameplay identities/state schemas; catalog-only changes must not invalidate a save. Prove persistence in M9. |
 
 Official references for the build and embedding choices: [CMake presets](https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html),
@@ -918,6 +919,31 @@ compile/execute scripts or validate their actual exports. M5b2 must resolve
 providers/dependencies/conflicts, enforce activation/call contracts and include
 the selected gameplay graph in a fingerprint. M5c still owns native help/UI
 recovery. No native rule, base script, UI callback or persistence was added.
+
+## M5b2 resolved behavior instances
+
+[ContentSet](src/content/content_set.h) composes the validated CatalogSet snapshot
+with an immutable qualified behavior/provider registry. Exact public signatures,
+known targets, explicit dependencies, single providers and no replacement chains
+are checked before publication. The gameplay record includes all enabled code
+pack digests, direct gameplay dependency edges and selected providers. Catalog-only
+packs/edges, text, locales, metadata and release strings do not enter that hash.
+Exact release requirements still validate. M9 owns persisted compatibility checks.
+
+Activation is explicit per execution owner. BehaviorInstance builds its independent
+VM from retained source, checks every declared Lua function without invoking it,
+and enforces public primitive argument/result contracts. Failed activation returns
+no instance; callers retain their previous owner until success. Runtime failures,
+cancellation and wrong result kinds close that instance without default fallback.
+Other instances retain their own state. No filesystem reads occur after discovery.
+
+The `hacker-elite-content-runtime` target joins content and scripts; catalog-only
+callers retain their existing link boundary. The pack probe now has explicit
+selection/invoke modes using the same path for default/custom providers. Typed
+JSON probe values are shared with the script probe. [Evidence](docs/evidence/behavior-selection.md)
+defines record encoding, ownership, activation/failure checks and limits.
+The app still uses its static preview. No native rule, host command, UI timing or
+save contract migrated; M5c must prove recovered default/custom help through UI.
 
 ## Owners and execution
 

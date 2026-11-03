@@ -145,4 +145,20 @@ void ScriptProgram::cancel() {
     if (!_impl->active) _impl->context.reset();
 }
 
+void ScriptProgram::requireExports(std::span<const std::string> names) {
+    if (_impl->active) throw std::logic_error("Script context cannot be reentered");
+    if (!_impl->context) throw std::runtime_error("Script '" + _impl->name + "': context closed after failure/cancellation");
+    if (names.empty() || names.size() > 32) throw std::invalid_argument("Expected 1..32 declared script exports");
+    std::array<const char *, 32> pointers;
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        if (!scriptIdentifier(names[i])) throw std::invalid_argument("Invalid declared script export name");
+        pointers[i] = names[i].c_str();
+    }
+    char error[1024];
+    if (!he_lua_require_exports(_impl->context.get(), pointers.data(), names.size(), error, sizeof(error))) {
+        _impl->context.reset();
+        throw std::runtime_error("Script '" + _impl->name + "' exports: " + error);
+    }
+}
+
 } // namespace HackerElite

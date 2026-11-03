@@ -5,7 +5,8 @@ This is the evolving design contract. M4a loads one pack's manifest and plain
 UTF-8 catalogs through a probe. M4b resolves explicit catalog selections and
 translation contributions. M4c2 adds typed formatted entries. M4d2 connects catalogs
 to the static login preview. M5a provides isolated bounded Lua contexts through
-a separate probe; pack providers and interactive UI integration remain pending.
+a separate probe. M5b1 retains declared source; M5b2 resolves providers and
+activates typed instances. Interactive UI integration remains M5c.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -855,6 +856,53 @@ Pure catalog packs have no gameplay record. The resolver must add actual
 providers/gameplay dependency relationships to form a session identity; the
 per-pack digest is not that identity or an implemented save-compatibility check.
 
+## Implemented M5b2 selection and activation
+
+[ContentSet](../src/content/content_set.h) loads one explicit enabled selection,
+reusing CatalogSet's identity/exact-version/dependency/cycle/catalog checks.
+Every owned behavior initially provides itself. A replacement must target an
+existing behavior and have exactly the same public export names and ordered
+argument/result kinds. Its Lua names, code, limits and provider-owned state schema
+may differ. Competing providers and replacement chains reject. Input order never
+selects a winner. Direct dependencies and exact versions remain required.
+
+Discovery/resolution executes no Lua. `activate(target, host, cancellation)`
+initializes only the selected provider from retained bytes and checks all declared
+Lua functions by protected raw lookup before returning a BehaviorInstance. It does
+not invoke exports to guess signatures. Calls enforce their declared kinds and
+map public names to the selected Lua names. Extra undeclared functions cannot be
+called through this interface. Default/custom providers follow the same path.
+
+A failed activation returns no instance. Construct the replacement before changing
+a live owner. Instances outlive source files and the selection, own independent
+VM state and follow M5a's thread/cancellation rules. Caller preflight errors preserve
+the context; script failures, quotas, cancellation and wrong result kinds close it.
+No failure calls a default rule. Host effects still need domain transactions.
+No new game host operation or base script is supplied by this mechanism.
+
+The canonical gameplay selection record contains the runtime-contract tag,
+all enabled gameplay pack IDs/local digests and direct gameplay dependency edges,
+and every target-to-provider mapping. Sorted compact UTF-8 JSON without a trailing
+newline is hashed with SHA-256. Pure catalog nodes/edges, translations, locales,
+display metadata and release strings are excluded; release requirements still
+validate. The record is unchanged by enabled-pack input order. M9 must persist
+and compare it before save compatibility is implemented.
+
+The installed pack probe adds:
+
+```sh
+hacker-elite-pack-probe --selection /path/to/base /path/to/custom
+hacker-elite-pack-probe --invoke org.example.flow:sample.flow start arguments.json /path/to/base /path/to/custom
+```
+
+Append `--icu ICU_DATA_FILE` for formatted catalogs. Selection mode reports the
+canonical record/hash, provider map and diagnostic pack order. Invoke mode reports
+the selected provider, typed result and selection hash. `arguments.json` uses
+M5a's array of `{"kind":"integer","value":41}` records; no host functions are bound
+by the probe. [Evidence](evidence/behavior-selection.md) records exact hashing,
+activation/failure behavior and checks. Lua syntax/export validation happens at
+activation, not discovery; a resolved candidate is not a live or tested provider.
+
 ## Strings and translation packs
 
 Scripts use qualified string IDs and typed named arguments. Catalogs belong to
@@ -940,7 +988,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
-| M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 must resolve/activate providers and form gameplay selection fingerprints. M5c must run/replace native help through the UI and check timing, dependencies/conflicts, cancellation and failures. |
+| M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c must run/replace native help through the UI and check timing, dependencies/conflicts, cancellation and failures. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |

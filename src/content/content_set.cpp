@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "content/content_set.h"
+#include "content/sha256.h"
+
+#include <nlohmann/json.hpp>
+#include <stdexcept>
+
+namespace HackerElite {
+namespace {
+[[noreturn]] void fail(const std::string &message) {
+    throw std::runtime_error("Gameplay selection: " + message);
+}
+
+bool compatible(const BehaviorDeclaration &target, const BehaviorDeclaration &provider) {
+    if (target.exports.size() != provider.exports.size()) return false;
+    for (const auto &[name, operation] : target.exports) {
+        const auto found = provider.exports.find(name);
+        if (found == provider.exports.end() || found->second.arguments != operation.arguments || found->second.result != operation.result)
+            return false;
+    }
+    return true;
+}
+}
+
+ContentSet ContentSet::load(const std::vector<std::filesystem::path> &directories, const IcuData *data) {
+    ContentSet result(CatalogSet::load(directories, data));
+    std::map<std::string, const BehaviorDeclaration *, std::less<>> declarations;
+    auto packs = nlohmann::json::object();
+    for (const auto &[id, pack] : result._catalogs._packs) {
+        if (!pack.gameplay()) continue;
+        const auto &gameplay = *pack.gameplay();
+        auto dependencies = nlohmann::json::array();
+        for (const auto &[dependency, release] : pack._dependencies) {
+            (void)release;
+            if (result._catalogs._packs.at(dependency).gameplay()) dependencies.push_back(dependency);
+        }
+        packs[id] = {{"sha256", gameplay.sha256}, {"dependencies", std::move(dependencies)}};
+        for (const auto &[name, declaration] : gameplay.behaviors) {
+            const auto qualified = id + ":" + name;
+            declarations.emplace(qualified, &declaration);
+            result._providers.emplace(qualified, qualified);
+        }
+    }
+    std::map<std::string, std::string, std::less<>> replacements;
+    for (const auto &[id, pack] : result._catalogs._packs) {
+        if (!pack.gameplay()) continue;
+        for (const auto &[target, local] : pack.gameplay()->replacements) {
+            const auto provider = id + ":" + local;
+            if (!declarations.contains(target)) fail("provider '" + provider + "' targets unknown behavior '" + target + "'");
+            if (!compatible(*declarations.at(target), *declarations.at(provider)))
+                fail("provider '" + provider + "' has an incompatible public contract for '" + target + "'");
+            const auto [other, inserted] = replacements.emplace(target, provider);
+            if (!inserted) fail("competing providers '" + other->second + "' and '" + provider + "' for '" + target + "'");
+        }
+    }
+    for (const auto &[target, provider] : replacements) {
+        if (replacements.contains(provider)) fail("replacement chain '" + target + "' -> '" + provider + "' -> '" + replacements.at(provider) + "'");
+        result._providers.at(target) = provider;
+    }
+    const nlohmann::json record{{"kind", "hacker-elite.gameplay-selection.v1"}, {"runtime_contract", scriptRuntimeContract},
+                               {"packs", std::move(packs)}, {"providers", result._providers}};
+    result._canonical = record.dump();
+    result._sha256 = ContentDetail::sha256(result._canonical);
+    return result;
+}
+
+std::unique_ptr<BehaviorInstance> ContentSet::activate(std::string_view target, std::vector<ScriptHostFunction> host,
+                                                    ScriptCancellation cancellation) const {
+    const auto found = _providers.find(target);
+    if (found == _providers.end()) fail("unknown behavior '" + std::string(target) + "'");
+    const auto &provider = found->second;
+    const auto colon = provider.find(':');
+    const auto &pack = *_catalogs._packs.at(provider.substr(0, colon)).gameplay();
+    const auto &declaration = pack.behaviors.at(provider.substr(colon + 1));
+    return std::unique_ptr<BehaviorInstance>(new BehaviorInstance(std::string(target), provider, declaration,
+        pack.scripts.at(declaration.script), std::move(host), std::move(cancellation)));
+}
+
+BehaviorInstance::BehaviorInstance(std::string target, std::string provider, const BehaviorDeclaration &declaration,
+                                   const ScriptSnapshot &source, std::vector<ScriptHostFunction> host, ScriptCancellation cancellation)
+    : _provider(std::move(provider)), _label("Behavior '" + target + "', provider '" + _provider + "', script '" + declaration.script + "'"),
+      _exports(declaration.exports) {
+    try {
+        _program = std::make_unique<ScriptProgram>(source.source, declaration.script, std::move(host), declaration.limits, std::move(cancellation));
+        std::vector<std::string> names;
+        for (const auto &[name, operation] : _exports) { (void)name; names.push_back(operation.function); }
+        _program->requireExports(names);
+    } catch (const std::exception &error) { throw std::runtime_error(_label + " activation: " + error.what()); }
+}
+
+ScriptValue BehaviorInstance::invoke(std::string_view operation, std::span<const ScriptValue> arguments, ScriptCancellation cancellation) {
+    const auto found = _exports.find(operation);
+    const auto label = _label + ", operation '" + std::string(operation) + "'";
+    if (found == _exports.end()) throw std::invalid_argument(label + ": undeclared operation");
+    const auto &contract = found->second;
+    if (arguments.size() != contract.arguments.size()) throw std::invalid_argument(label + ": wrong argument count");
+    for (std::size_t i = 0; i < arguments.size(); ++i)
+        if (arguments[i].index() != static_cast<std::size_t>(contract.arguments[i])) throw std::invalid_argument(label + ": wrong argument kind (no implicit coercion)");
+    try {
+        auto result = _program->invoke(contract.function, arguments, std::move(cancellation));
+        if (result.index() != static_cast<std::size_t>(contract.result)) {
+            _program->cancel();
+            throw std::runtime_error("wrong result kind (no implicit coercion)");
+        }
+        return result;
+    } catch (const std::exception &error) { throw std::runtime_error(label + ": " + error.what()); }
+}
+
+void BehaviorInstance::cancel() { _program->cancel(); }
+
+} // namespace HackerElite

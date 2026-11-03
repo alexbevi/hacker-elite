@@ -38,6 +38,8 @@ public:
     ScriptProgram(const ScriptProgram &) = delete;
     ScriptProgram &operator=(const ScriptProgram &) = delete;
     ScriptValue invoke(std::string_view entry, std::span<const ScriptValue> arguments = {}, ScriptCancellation cancellation = {});
+    // Raw function checks only; no export is invoked. A failed check closes the context.
+    void requireExports(std::span<const std::string> names);
     // Safe during a host callback; destruction must wait until invoke returns.
     void cancel();
 

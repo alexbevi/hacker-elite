@@ -87,7 +87,10 @@ target_include_directories(hacker-elite-scripts PUBLIC src)
 target_link_libraries(hacker-elite-scripts PRIVATE he-lua)
 set_target_properties(hacker-elite-scripts PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
 add_executable(hacker-elite-pack-probe tools/pack_probe.cpp)
-target_link_libraries(hacker-elite-pack-probe PRIVATE hacker-elite-content nlohmann_json::nlohmann_json)
+add_library(hacker-elite-content-runtime STATIC src/content/content_set.cpp)
+target_include_directories(hacker-elite-content-runtime PUBLIC src)
+target_link_libraries(hacker-elite-content-runtime PRIVATE hacker-elite-content hacker-elite-scripts nlohmann_json::nlohmann_json)
+target_link_libraries(hacker-elite-pack-probe PRIVATE hacker-elite-content-runtime nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-script-probe tools/script_probe.cpp)
 target_link_libraries(hacker-elite-script-probe PRIVATE hacker-elite-scripts hacker-elite-content nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-message-probe tools/message_probe.cpp)
@@ -98,7 +101,11 @@ target_link_libraries(hacker-elite-text-probe PRIVATE hacker-elite-i18n hacker-e
 set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-elite-probe
     hacker-elite-fonts hacker-elite-font-probe hacker-elite-content hacker-elite-catalog-probe
     hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout hacker-elite-login hacker-elite-scripts hacker-elite-script-probe hacker-elite-pack-probe)
+list(APPEND project_targets hacker-elite-content-runtime)
 if(BUILD_TESTING)
+    add_executable(behavior-lifecycle tests/behavior_lifecycle.cpp)
+    target_link_libraries(behavior-lifecycle PRIVATE hacker-elite-content-runtime)
+    list(APPEND project_targets behavior-lifecycle)
     add_executable(gameplay-pack-contract tests/gameplay_pack.cpp)
     target_link_libraries(gameplay-pack-contract PRIVATE hacker-elite-content hacker-elite-scripts)
     list(APPEND project_targets gameplay-pack-contract)
@@ -261,6 +268,12 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME behavior-selection COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/behavior_selection.py"
+        "$<TARGET_FILE:hacker-elite-pack-probe>")
+    set_tests_properties(behavior-selection PROPERTIES TIMEOUT 120)
+    add_test(NAME behavior-lifecycle COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/behavior_selection.py"
+        "$<TARGET_FILE:hacker-elite-pack-probe>" --lifecycle "$<TARGET_FILE:behavior-lifecycle>")
+    set_tests_properties(behavior-lifecycle PROPERTIES TIMEOUT 40)
     add_test(NAME gameplay-pack-probe COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/gameplay_pack.py"
         "$<TARGET_FILE:hacker-elite-pack-probe>")
     set_tests_properties(gameplay-pack-probe PROPERTIES TIMEOUT 180)

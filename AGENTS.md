@@ -54,9 +54,10 @@ For each recovered game-logic slice:
 3. Map the evidence to stable pack/behavior IDs, script entry points, host
    operations/events, qualified string IDs and persistent-state schemas. Choose
    observable behavior boundaries; do not mirror every native function in Lua.
-4. Dispatch through the resolved pack provider. Defaults use the same public
-   API as custom packs. Register replacements explicitly; never bypass lookup,
-   patch globals or silently call a default rule after a custom-provider error.
+4. Create game-owned instances through [ContentSet::activate](src/content/content_set.h).
+   Defaults use the same public API as custom packs. Register replacements
+   explicitly; never bypass lookup, patch globals or silently call a default
+   rule after a custom-provider error.
 5. Check default-pack behavior against the native contract and test custom
    replacement separately where the slice changes an extension point. Preserve
    numeric/RNG/order semantics in the default provider; label custom differences.

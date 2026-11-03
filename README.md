@@ -759,14 +759,39 @@ that exports match the declared functions.
 
 The local digest excludes catalogs/locales, release/title/provenance, root paths
 and dependency release strings. It changes with code/contracts/schema/limits/
-replacement declarations. It is not a resolved gameplay or save identity; M5b2
-must add actual provider/dependency resolution and activation checks. The app
-still runs its static catalog preview, with no base-pack Lua flow.
+replacement declarations. Single-pack mode is not a resolved gameplay or save
+identity; use the selection mode below for resolved providers and explicit
+activation. The app still runs its static catalog preview, with no base-pack Lua flow.
 
-Run `ctest --preset dev -R '^gameplay-pack'` for snapshot/fingerprint contracts.
+Run `ctest --preset dev -R '^gameplay-pack'` for candidate/digest contracts.
 [Evidence](docs/evidence/gameplay-pack-candidates.md) records byte encoding,
 limits, the PicoSHA2 source/license pin, validation and remaining boundaries.
 Existing build/install presets and minimum toolchains are unchanged.
+
+## Resolve and call a behavior
+
+M5b2 adds explicit selection and invocation to the installed pack probe:
+
+```sh
+out/dev/bin/hacker-elite-pack-probe --selection /path/to/owner /path/to/custom
+out/dev/bin/hacker-elite-pack-probe --invoke org.example.flow:sample.flow start arguments.json /path/to/owner /path/to/custom
+```
+
+For the second command, `arguments.json` can contain
+`[{"kind":"integer","value":41}]` when the declared operation takes one integer.
+Use packs declaring that example behavior, or substitute their qualified ID and
+public operation. Append `--icu ICU_DATA_FILE` for formatted catalogs.
+
+Selection reports providers and a reproducible gameplay fingerprint. Invocation
+activates retained source, checks declared functions and enforces exact argument/
+result kinds. The probe binds no host functions. Conflicts/chains reject; errors
+never call a default rule. [The pack guide](docs/CONTENT_PACKS.md#implemented-m5b2-selection-and-activation)
+records the schema and lifecycle. There is no base Lua flow or interactive help yet.
+
+Run `ctest --preset dev -R '^behavior-|^gameplay-pack|^script-'` for the affected
+contracts. Catalog-only changes/packs do not change gameplay identity; persistent
+save compatibility still needs M9. Linux/Windows CI includes these checks;
+execution results and current platform limits are in PROGRESS.md.
 
 ## Working documents
 

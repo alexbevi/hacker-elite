@@ -24,6 +24,7 @@ public:
     const std::vector<std::string> &order() const { return _order; }
 
 private:
+    friend class ContentSet;
     CatalogSet() = default;
     CatalogSelection resolve(std::string_view locale, std::string_view qualifiedId,
                              const MessageArguments *arguments) const;

@@ -23,6 +23,7 @@ M4d1 adds native-backed login/dialog catalogs and a source/string inventory.
 M4d2 connects the catalog to reference English and localized static login rendering.
 M5a supplies isolated bounded Lua contexts and an independent probe.
 M5b1 adds behavior declarations, retained source bytes and local gameplay digests.
+M5b2 resolves providers, fingerprints selections and activates typed instances.
 No game flows or base-pack Lua policies have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
@@ -35,7 +36,7 @@ in progress through M4/M5, with persistence scheduled for M9.
 | M2 resource loading | Complete locally; platform execution remains pending |
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
-| M5 scripted flow and custom replacement | In progress: M5a runtime and M5b1 candidates/digests complete locally; provider resolution/activation and default/custom help UI remain |
+| M5 scripted flow and custom replacement | In progress: M5a runtime and M5b1/M5b2 candidates/resolution/activation complete locally; native default/custom help UI remains |
 | M6 interactive login | Not started |
 | M7 roster and profiles | Not started |
 | M8 onboarding | Not started |
@@ -1425,6 +1426,55 @@ not repeated.
 M5b1 is complete locally. Next is **M5b2**, resolving providers against these
 immutable candidates and producing the gameplay selection identity. M5b/M5
 remain in progress.
+
+## M5b2 resolved providers and typed activation, 2026-11-03
+
+ContentSet composes the existing catalog snapshot with a qualified behavior
+registry. Known replacement targets, exact public signatures, single providers
+and no replacement chains are enforced independently of enabled-directory order.
+Its canonical SHA-256 record includes enabled gameplay pack digests, direct
+code-to-code dependency edges and every selected provider. Catalog-only nodes/
+edges, text, locales, metadata and release strings are excluded; exact-version
+requirements still validate. M9 must persist/compare this record for saves.
+
+BehaviorInstance activates retained source in an independent VM and checks all
+declared Lua functions through protected raw lookups without calling an export.
+Public operations enforce exact primitive arity/kinds and map to the selected
+Lua names. Failed activation publishes no instance; runtime/result failures and
+cancellation close that instance without default fallback. Caller preflight
+errors preserve it. Instances survive selection/files; host effects still need
+domain transactions. The pack probe exposes explicit selection/invoke modes.
+Typed JSON parsing/output is shared with the existing script probe.
+[Evidence](docs/evidence/behavior-selection.md) records ownership, encoding and
+failure contracts. No dependency/toolchain floor changed.
+
+Checks on Intel macOS 26.7.1, AppleClang 21/SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15:
+
+- The Dev build and affected Release/ASan/UBSan targets compiled. All six CTest
+  entries selected by `'^behavior-|^gameplay-pack|^script-'` passed on each preset.
+  They check default/custom dispatch, input-order/hash invariance, translation/
+  release separation, gameplay edges, conflicts/chains, activation and exact calls.
+- Lifecycle checks activate after source removal, retain instances after selection
+  destruction, isolate state/cancellation, preserve a live instance after failed
+  activation, reject initializer host calls, recover from caller preflight errors
+  and close after wrong results. Existing VM/candidate regressions also passed.
+- Installed behavior (six cases), candidate (seven cases) and script (two cases)
+  probe checks passed outside the checkout under a Unicode/spaces prefix. README
+  selection/invocation commands matched; formatted base catalogs resolved with no
+  gameplay providers. The installed shell passed present/close. Dynamic probe
+  dependencies were system-only. CI includes these checks; remote jobs were not run.
+- Python lint/format, workflow parsing, local documentation targets, original
+  inventory/architecture hash and staged diff/whitespace checks passed. Source
+  HEAD/status and all 149 C++ source/test hashes stayed unchanged.
+
+M5b2 is complete locally. The unrelated full suite was not repeated. These checks
+establish the pack/runtime mechanism, not native help or save compatibility.
+
+No base Lua rule, game host operation, UI callback/timing or persisted state
+migrated. The app remains a static catalog preview. Linux, Windows, arm64 macOS,
+minimum toolchains and remote CI execution remain untested. M5c must recover and
+prove native/default and custom help through the real UI; M5 remains in progress.
 
 ## Recording subsequent slices
 

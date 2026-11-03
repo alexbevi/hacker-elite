@@ -41,6 +41,7 @@ public:
 
 private:
     friend class CatalogSet;
+    friend class ContentSet;
     ContentPack() = default;
     struct Entry {
         std::string text, context;
