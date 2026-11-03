@@ -104,3 +104,8 @@ The shared legacy wrapping helper in src/ui/legacy_text.cpp retains the ScummVM
 source notice previously carried in message_box.cpp. Login editing adapts the
 verified manager/login field contracts with standalone Unicode preparation;
 docs/evidence/login-input.md records provenance and deliberate extensions.
+
+Tooltip registration/caching adapts the source animation_manager and button_manager
+contracts at that revision, with independent native checks recorded in
+docs/evidence/tooltips.md. The shared legacy helper keeps its original notice;
+Unicode layout and the scoped tooltip service are standalone adaptations.

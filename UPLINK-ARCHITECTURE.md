@@ -1074,6 +1074,13 @@ are not yet implemented here.
 
 ## Caption animations and tooltips
 
+Standalone M6c1 supplies the shared tooltip through manager-owned CPU state and a
+separate [TooltipView](src/ui/tooltip.h). [Evidence](docs/evidence/tooltips.md)
+records reverified native cache/clear rules, placement, passive dispatch and
+stacking. It reuses whole-grapheme CaptionReveal; localized bars grow upward for
+measured wrapping. No generic animation queue, movement/resize or action rule is
+adopted. The following queue/byte description remains the ScummVM source reference.
+
 ButtonAnimation implements caption changes, straight-line movement and resizing from Linux
 ECL animations in one ordered slot array.
 ButtonManager receives the screen height at construction; a zero height leaves

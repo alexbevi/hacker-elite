@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/catalog_login.h"
+#include "ui/tooltip.h"
 #include "ui/button_manager.h"
 #include "i18n/text_buffer.h"
 
@@ -115,8 +116,8 @@ CatalogLoginPreview::CatalogLoginPreview(SDL_Renderer &renderer, const LoginAsse
         _text[i] = std::make_unique<TextRenderer>(renderer, assets.fonts.cascade(static_cast<FontRole>(i)));
 }
 
-void CatalogLoginPreview::draw(const ButtonManager *buttons) {
-    if (_reference) { _reference->draw(_scene->referenceText(), buttons); return; }
+void CatalogLoginPreview::draw(const ButtonManager *buttons, TooltipView *tooltips) {
+    if (_reference) { _reference->draw(_scene->referenceText(), buttons, tooltips); return; }
     const auto background = _assets->theme.color("Background").rgb();
     const auto foreground = _assets->theme.color("DefaultText").rgb();
     const auto title = _assets->theme.color("TitleText").rgb();
@@ -125,6 +126,7 @@ void CatalogLoginPreview::draw(const ButtonManager *buttons) {
     check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
     check(SDL_SetRenderDrawColor(_renderer, background.r, background.g, background.b, 255));
     check(SDL_RenderClear(_renderer));
+    if (buttons && tooltips) tooltips->draw(*buttons);
     const SDL_Rect logo{342, 75, 425, 60};
     check(SDL_SetRenderClipRect(_renderer, &logo));
     _images[0]->draw(logo.x, logo.y, ImageDrawMode::Opaque);

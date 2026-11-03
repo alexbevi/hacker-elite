@@ -13,6 +13,11 @@
 
 namespace HackerElite {
 
+class IcuData;
+class FontSet;
+class Tooltip;
+class TooltipView;
+
 enum class PointerAction { Move, Down, Up };
 enum class ButtonState { Normal, Highlighted, Pressed };
 
@@ -41,7 +46,8 @@ struct ButtonPresentation {
 class ButtonManager {
 public:
     // Owner thread. Default callbacks borrow this stable manager.
-    ButtonManager() = default;
+    ButtonManager();
+    ~ButtonManager();
     ButtonManager(const ButtonManager &) = delete;
     ButtonManager &operator=(const ButtonManager &) = delete;
     std::shared_ptr<Button> add(std::string id, SDL_Rect bounds);
@@ -59,19 +65,29 @@ public:
     std::shared_ptr<Button> highlighted() const { return _highlighted.lock(); }
     // Whole-second native cursor clock. Only eligible text draws advance it.
     bool cursorVisible(std::int64_t now);
+    // Fonts outlive the manager. Configuration survives clear(); the bar is lazy.
+    void enableTooltips(const IcuData &data, const FontSet &fonts, std::string locale,
+                        int screenHeight, bool referenceEnglish);
+    void requestTooltip(std::string text, std::uint32_t now);
+    void updateTooltip(std::uint32_t now, bool animations = true);
+    bool tooltipAnimating() const;
     // Copies the event before SDL conversion. Only this renderer's window and left-button
     // input participate. Motion still updates hover while a button is held.
     bool event(SDL_Renderer &renderer, SDL_Event event);
     ButtonState state(const std::shared_ptr<Button> &button) const;
     std::vector<ButtonPresentation> drawing() const;
+    // Last request, with one-space clearing exposed as empty; not the visible prefix.
     const std::string &tooltip() const { return _tooltip; }
 
 private:
+    friend class Tooltip;
+    friend class TooltipView;
     std::vector<std::shared_ptr<Button>> _buttons;
     std::vector<std::string> _editable;
     std::int64_t _cursorDeadline = 0;
     std::weak_ptr<Button> _highlighted, _pressed;
     std::string _tooltip;
+    std::unique_ptr<Tooltip> _tooltipBar;
 };
 
 } // namespace HackerElite

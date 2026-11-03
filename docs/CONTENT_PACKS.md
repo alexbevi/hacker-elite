@@ -1050,6 +1050,22 @@ as an argument. Rejection requests the shared Close box and preserves an already
 visible box. No new Lua API, gameplay digest input or version change is involved.
 [Evidence](evidence/login-composition.md) defines event ownership and limitations.
 
+## Implemented M6c1 tooltip mechanism
+
+Default hover and shared message-box controls now request the manager-owned
+tooltip using their already selected catalog text. Equal requests retain reveal;
+one space clears and empty text preserves the visible prefix. The shared UI
+service owns the default 50-ms-per-grapheme pace and validates complete text
+before replacement. Localized bars wrap and grow upward within the logical screen.
+Coverage/fit errors are explicit and do not select another locale.
+
+No new text, behavior, Lua feature, runtime tag, pack version or persistent state
+is introduced. The tooltip is transient UI state; initial help still uses the
+selected `login.help` instance. Future actions may request clearing through
+ButtonManager::requestTooltip; do not write its internal caption/cache directly.
+Action policy and its host API remain M6c2. [Evidence](evidence/tooltips.md) records
+source/native mappings and the deliberate Unicode/layout extensions.
+
 ## Strings and translation packs
 
 Scripts use qualified string IDs and typed named arguments. Catalogs belong to

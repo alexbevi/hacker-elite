@@ -120,6 +120,15 @@ drawing and signed deadline comparisons were checked again in Ghidra. IME
 presentation and the two rejection strings are authored extensions, not recovered
 native behavior or wording. No later source reset/text-limit code is imported.
 
+### M6c1 source check, 2026-11-03
+
+The source remains clean at the same revision. The
+[tooltip revision record](source-revisions/2026-11-03-tooltips.json) compares lazy
+registration, caching, hover dispatch and wrapping inputs with the initial
+inventory. Native tooltip/update, hover/outside dispatch and drawing were checked
+again in Ghidra. Later reset/text-limit changes and generic animation queues are
+excluded; standalone tooltips reuse the existing caption/text mechanisms.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

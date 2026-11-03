@@ -35,7 +35,7 @@ class CatalogLoginPreview {
 public:
     // Main thread. Renderer, assets and prepared scene outlive this texture cache.
     CatalogLoginPreview(SDL_Renderer &renderer, const LoginAssets &assets, const CatalogLogin &scene);
-    void draw(const ButtonManager *buttons = nullptr);
+    void draw(const ButtonManager *buttons = nullptr, TooltipView *tooltips = nullptr);
 
 private:
     SDL_Renderer *_renderer;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/login_preview.h"
+#include "ui/tooltip.h"
 #include "ui/button_manager.h"
 
 #include <stdexcept>
@@ -63,7 +64,7 @@ void LoginAssets::loadPointerImages(const Resources &resources) {
     pointerImages = std::move(staged);
 }
 
-void LoginPreview::draw(const LoginPreviewText &text, const ButtonManager *buttons) {
+void LoginPreview::draw(const LoginPreviewText &text, const ButtonManager *buttons, TooltipView *tooltips) {
     const auto background = _theme->color("Background").rgb();
     const auto title = _theme->color("TitleText").rgb();
     const auto foreground = _theme->color("DefaultText").rgb();
@@ -72,6 +73,7 @@ void LoginPreview::draw(const LoginPreviewText &text, const ButtonManager *butto
     check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
     check(SDL_SetRenderDrawColor(_renderer, background.r, background.g, background.b, 255));
     check(SDL_RenderClear(_renderer));
+    if (buttons && tooltips) tooltips->draw(*buttons);
     const auto image = [&](std::size_t index, SDL_Rect bounds) {
         check(SDL_SetRenderClipRect(_renderer, &bounds));
         const ImageTexture *texture = _images[index].get();

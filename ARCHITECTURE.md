@@ -1098,6 +1098,30 @@ dependency, runtime tag, pack version or persistence contract changes.
 [Evidence](docs/evidence/login-composition.md) records the native clock/disassembly,
 IME extensions, authored string provenance and queued-event validation limits.
 
+## M6c1 shared tooltips
+
+ButtonManager optionally owns a CPU Tooltip service with retained ICU data and
+borrowed fonts. Live login configures it; the passive back control is lazy.
+Default hover requests synchronously, preserving replacement order within an
+event batch. Equal strings do not restart; one space clears immediately and an
+empty target preserves visible text. Source removal leaves copied work alive;
+target removal/clear cancels by identity while retaining service configuration.
+
+TooltipView owns renderer textures. Scene renderers draw it after clearing and
+before controls, so even a tall localized bar stays behind foreground content.
+English keeps the native 500x15 strip and legacy wrapping. Localized text uses
+measured bidi/fallback wrapping and grows upward with stable full-target metrics.
+Coverage/layout prepare before replacement; unsupported targets fail explicitly.
+TextBox preparation and legacy wrapping now live in the UI library alongside
+their three consumers. UI depends on paragraph layout; layout does not depend
+on UI. Existing rendering/link checks validate that dependency direction.
+
+The shared caption mechanism owns the default tooltip pace of 50 ms per grapheme.
+Catalog IDs and selected `login.help` remain unchanged. No action rule, Lua API,
+runtime tag, dependency version or saved schema changes.
+[Evidence](docs/evidence/tooltips.md) records native triggers, geometry, cache and
+lifetime rules, localization extensions and executed-check limitations.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

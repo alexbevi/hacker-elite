@@ -13,7 +13,8 @@ Live `--login` runs base/custom Lua help through the selected content provider.
 Live login also provides mouse hover/press feedback through shared controls and
 message boxes. Name/Code accept committed UTF-8 text, with hover/Tab focus,
 grapheme Backspace, masked Code/preedit, composition marks and a Name cursor.
-Rejected input shows catalog-owned feedback. Tooltips, login actions and profiles
+Rejected input shows catalog-owned feedback. Hover tooltips reveal along the
+bottom of the screen. Login actions and profiles
 remain later migration work. The migration starts from the
 ScummVM Uplink implementation, including its pending work. Original game data is
 not included.
@@ -67,6 +68,13 @@ and Code has no committed cursor. Candidate anchors follow the drawn cluster edg
 See [input evidence](docs/evidence/login-input.md) and
 [composition checks/limits](docs/evidence/login-composition.md). Queued-event
 checks do not establish interactive IME behavior on every OS.
+
+Live tooltips use existing catalog text, preserve native hover/clear timing and
+reveal whole graphemes. The English strip keeps native wrapping/clipping;
+localized bars grow upward for measured text. Passive controls and Tab preserve
+the previous tooltip. Run `ctest --preset dev -R '^tooltip-contract$'` for the
+focused checks. [Tooltip evidence](docs/evidence/tooltips.md) records ownership,
+native mappings and validation limits.
 
 ## Build requirements
 

@@ -26,6 +26,7 @@ namespace HackerElite {
 LoginControls::LoginControls(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs,
                              std::string_view locale, const CatalogLogin &scene)
     : messages(data, buttons, fonts, catalogs, locale, 1024, 768, !scene.referenceEnglish()) {
+    buttons.enableTooltips(data, fonts, std::string(locale), 768, scene.referenceEnglish());
     const auto text = [&](std::string_view id) { return catalogs.lookup(locale, "org.hackerelite.base:" + std::string(id)).message.text; };
     const auto passive = [&](std::string id, SDL_Rect bounds) {
         auto b = buttons.add(std::move(id), bounds);

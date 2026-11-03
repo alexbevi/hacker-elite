@@ -9,6 +9,7 @@
 #include "app/catalog_login_options.h"
 #include "ui/text_renderer.h"
 #include "ui/login_input.h"
+#include "ui/tooltip.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -103,6 +104,7 @@ int runApp(int argc, char *argv[]) {
     std::optional<HackerElite::CatalogLoginPreview> loginPreview;
     std::optional<HackerElite::MessageBoxView> messageView;
     std::optional<HackerElite::LoginInput> loginInput;
+    std::optional<HackerElite::TooltipView> tooltipView;
     if (preview || previewFont || login || unicode) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set preview canvas");
@@ -119,6 +121,7 @@ int runApp(int argc, char *argv[]) {
                 login->controls = std::make_unique<HackerElite::LoginControls>(login->data, login->assets->fonts,
                     login->content->catalogs(), login->locale, login->help->scene());
                 messageView.emplace(*renderer, login->assets->fonts, login->assets->theme);
+                tooltipView.emplace(*renderer, login->assets->fonts, login->assets->theme);
                 loginInput.emplace(*window, *renderer, login->data, login->assets->fonts, login->controls->buttons, login->controls->messages, login->content->catalogs(),
                     login->assets->theme, login->locale, login->help->scene().referenceEnglish());
             } else loginPreview.emplace(*renderer, *login->assets, *login->scene);
@@ -131,7 +134,7 @@ int runApp(int argc, char *argv[]) {
     bool running = true;
     while (running) {
         if (loginPreview) {
-            loginPreview->draw(login->controls ? &login->controls->buttons : nullptr);
+            loginPreview->draw(login->controls ? &login->controls->buttons : nullptr, tooltipView ? &*tooltipView : nullptr);
             if (loginInput) loginInput->draw(static_cast<std::int64_t>(std::time(nullptr)));
             if (messageView) messageView->draw(login->controls->messages);
         } else {
@@ -167,7 +170,7 @@ int runApp(int argc, char *argv[]) {
 
         SDL_Event event{};
         const bool animating = (loginInput && loginInput->animating()) || (login && ((login->help && login->help->active())
-            || (login->controls && login->controls->messages.animating())));
+            || (login->controls && (login->controls->messages.animating() || login->controls->buttons.tooltipAnimating()))));
         bool received = false;
         if (animating) {
             SDL_ClearError();
@@ -192,6 +195,7 @@ int runApp(int argc, char *argv[]) {
         if (login && login->controls) {
             if (!running) login->controls->messages.close();
             else login->controls->messages.update(static_cast<std::uint32_t>(SDL_GetTicks()));
+            if (running) login->controls->buttons.updateTooltip(static_cast<std::uint32_t>(SDL_GetTicks()));
         }
     }
 

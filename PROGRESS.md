@@ -30,6 +30,7 @@ M5c3 supplies shared Close/YesNo boxes with localized text and safe responses.
 M6a connects shared controls and SDL pointer input to live login feedback.
 M6b1 adds committed Unicode field edits, focus and clipped field rendering.
 M6b2 adds composition marks/candidate anchors, Name blinking and localized rejection.
+M6c1 supplies shared hover tooltips with native caching and localized bar layout.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -42,7 +43,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
-| M6 interactive login | In progress: pointer controls and field input/composition complete locally; tooltips and actions remain |
+| M6 interactive login | In progress: pointer controls, field input/composition and tooltips complete locally; actions remain |
 | M7 roster and profiles | Not started |
 | M8 onboarding | Not started |
 | M9 session, saves and boot | Not started |
@@ -1795,6 +1796,67 @@ coverage or native interactive parity. Long fields clip without scrolling;
 committed selection/navigation/clipboard commands remain absent as in native.
 Next: **M6c**, tooltip timing/presentation followed by selected-provider actions.
 Profile/retirement policy stays in M7; no game action was bound in this slice.
+
+## M6c1 shared tooltips, 2026-11-03
+
+Live login and message boxes now share one lazy tooltip owned by ButtonManager.
+Repeated requests retain their reveal; one space clears immediately, while empty
+text preserves the visible prefix. Passive hits and Tab do not request another
+tooltip. Removing a source leaves copied text alive; target removal/clear cancels
+by identity. Explicit requests update the manager's reported request as well as
+the bar. English retains native placement, clipping and wrapping; localized text
+grows upward using measured full-target geometry and whole-grapheme reveal.
+
+TooltipView owns textures separately and draws after the scene clear, before
+foreground controls. TextBox preparation and legacy wrapping now belong to the
+shared UI library. Paragraph layout remains independent of UI. No action rule,
+new string, Lua feature, dependency version, runtime tag, pack version or saved
+schema changes. Initial base/custom help still uses its selected provider.
+
+[Evidence](docs/evidence/tooltips.md) records the reverified Linux reference,
+tooltip/cache callback, hover/outside dispatch, default pace, background and back
+stacking. The [source record](docs/source-revisions/2026-11-03-tooltips.json)
+compares five inputs against the original inventory. Later reset/text-limit code
+and the source's generic animation queue remain excluded.
+
+Validation on Intel macOS with AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Shared Dev/Release/ASan presets configured/built with populated, disconnected
+  dependencies. CMake/CTest used `uv run --no-project --with cmake==3.28.4`.
+  Thirteen affected entries passed on all three: `window-lifecycle`,
+  `text-rendering`, `login-rendering`, `unicode-rendering`, `pseudo-locale-contract`,
+  `catalog-login-rendering`, `caption-reveal-contract`, `login-help-contract`,
+  `login-help-window`, `tooltip-contract`, `login-input-contract`,
+  `login-pointer-contract` and `message-box-contract`. The unrelated full suite
+  was not repeated. Link ordering was adjusted for the UI/layout dependency;
+  final build logs reported no compiler/linker warnings.
+- The tooltip contract checks 50/51-ms boundaries, equal/empty/space requests,
+  same-batch replacement, passive hits, Tab, source/target/stale removal, clear/
+  recreation, disabled completion, native pixels, overflow and partial clip state.
+  Localized cases check selected catalog text, stable full-target geometry,
+  grapheme prefixes, failed replacement rollback and foreground stacking. Final
+  checks also route queued SDL hover and message-box teardown through the shared
+  manager. Synthetic fixtures contain no retail assets.
+- After unifying explicit requests with the reported request state, final
+  tooltip/input/pointer/message-box/lifecycle rebuilds and reruns passed on all
+  three presets. No runtime strings or policy changes were needed for that fix.
+- Installed under `/tmp/hacker élite M6c1 install` and ran outside the checkout.
+  Final Cocoa/Metal tooltip checks passed with installed ICU/base catalogs, as
+  did all three native-window base/custom/pseudo help tests. The installed
+  asset-free shell and live login with Linux retail resources presented and
+  closed. Installed NOTICE matched its source. These are lifecycle checks,
+  not gameplay acceptance.
+- Source HEAD/status and all 149 captured file hashes remained unchanged. The
+  retail executable hash matched imported Ghidra metadata. Documentation links,
+  original inventory/architecture checksum, provenance and staged diff/whitespace
+  checks passed. No retail assets were added.
+
+M6c1 is complete locally. All 48 CTest entries are configured for CI, but remote
+CI, Linux, Windows, arm64 macOS and minimum toolchains remain unexecuted. These
+checks do not prove OS mouse injection, native interactive parity, audio or
+readable coverage for every language. M6c/M6 remain in progress. Next: **M6c2**,
+selected-provider login actions and explicit host/result contracts. Profile/
+retirement policy stays in M7 and New User flow in M8.
 
 ## Recording subsequent slices
 

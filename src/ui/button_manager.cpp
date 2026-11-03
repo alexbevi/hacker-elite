@@ -20,6 +20,7 @@
  */
 
 #include "ui/button_manager.h"
+#include "ui/tooltip.h"
 
 #include <algorithm>
 #include <cmath>
@@ -28,6 +29,9 @@
 #include <stdexcept>
 
 namespace HackerElite {
+
+ButtonManager::ButtonManager() = default;
+ButtonManager::~ButtonManager() = default;
 
 void Button::on(PointerAction action, Callback callback) {
     _callbacks.at(static_cast<std::size_t>(action)) = callback ? std::make_shared<Callback>(std::move(callback)) : nullptr;
@@ -38,7 +42,10 @@ std::shared_ptr<Button> ButtonManager::add(std::string id, SDL_Rect bounds) {
     if (bounds.w < 0 || bounds.h < 0) throw std::invalid_argument("Button extents must be nonnegative");
     auto button = std::shared_ptr<Button>(new Button(std::move(id), bounds));
     button->on(PointerAction::Down, [this](Button &b) { _pressed = get(b.id()); });
-    button->on(PointerAction::Move, [this](Button &b) { _highlighted = get(b.id()); _tooltip = b.tooltip; });
+    button->on(PointerAction::Move, [this](Button &b) {
+        _highlighted = get(b.id());
+        requestTooltip(b.tooltip, static_cast<std::uint32_t>(SDL_GetTicks()));
+    });
     _buttons.push_back(button);
     return button;
 }
@@ -57,8 +64,12 @@ void ButtonManager::remove(const std::shared_ptr<Button> &button) {
     if (_highlighted.lock() == button) _highlighted.reset();
     if (_pressed.lock() == button) _pressed.reset();
     std::erase(_buttons, button);
+    if (_tooltipBar && _tooltipBar->_button == button) _tooltipBar->reset();
 }
-void ButtonManager::clear() { _highlighted.reset(); _pressed.reset(); _tooltip.clear(); _editable.clear(); _buttons.clear(); }
+void ButtonManager::clear() {
+    _highlighted.reset(); _pressed.reset(); _tooltip.clear(); _editable.clear(); _buttons.clear();
+    if (_tooltipBar) _tooltipBar->reset();
+}
 
 void ButtonManager::makeEditable(std::string_view id) { if (get(id)) _editable.emplace_back(id); }
 bool ButtonManager::editable(std::string_view id) const {
@@ -80,6 +91,21 @@ bool ButtonManager::cursorVisible(std::int64_t now) {
     return true;
 }
 
+void ButtonManager::enableTooltips(const IcuData &data, const FontSet &fonts, std::string locale,
+                                  int height, bool referenceEnglish) {
+    if (_tooltipBar) throw std::logic_error("Tooltips are already configured");
+    _tooltipBar = std::make_unique<Tooltip>(*this, data, fonts, std::move(locale), height, referenceEnglish);
+}
+void ButtonManager::requestTooltip(std::string text, std::uint32_t now) {
+    auto requested = text == " " ? std::string{} : text;
+    if (_tooltipBar) _tooltipBar->request(std::move(text), now);
+    _tooltip.swap(requested);
+}
+void ButtonManager::updateTooltip(std::uint32_t now, bool animations) {
+    if (_tooltipBar) _tooltipBar->update(now, animations);
+}
+bool ButtonManager::tooltipAnimating() const { return _tooltipBar && _tooltipBar->active(); }
+
 void ButtonManager::activate(std::string_view id) {
     const auto button = get(id);
     if (!button) return;
@@ -95,7 +121,10 @@ bool ButtonManager::pointer(PointerAction action, int x, int y) {
             && y >= b.y && std::int64_t{y} <= std::int64_t{b.y} + b.h) { selected = *i; break; }
     }
     if (!selected) {
-        if (action == PointerAction::Move) { _highlighted.reset(); _tooltip.clear(); }
+        if (action == PointerAction::Move) {
+            _highlighted.reset();
+            requestTooltip(" ", static_cast<std::uint32_t>(SDL_GetTicks()));
+        }
         return false;
     }
     const auto callback = selected->_callbacks.at(static_cast<std::size_t>(action));

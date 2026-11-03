@@ -217,9 +217,12 @@ scripted help/provider boundary; the static preview contains no help rule.
 - **M6c: tooltips and actions.** Connect tooltip timing and selected-provider
   login actions through a documented Lua/host contract. Keep profile/retirement
   policy in M7 and New User flow in M8; report unsupported operations explicitly.
+  M6c1 supplies the shared hover tooltip, timing and localized bar presentation.
+  M6c2 then supplies selected-provider actions and their host/result contracts.
+  M6c1 is complete locally; M6c2 remains before M6c/M6 can finish.
 
-M6a/M6b are complete locally. M6c and other platform execution remain pending;
-field editing alone does not complete M6.
+M6a/M6b/M6c1 are complete locally. M6c2 and other platform execution remain pending;
+field editing and tooltips alone do not complete M6.
 
 ## Migration acceptance
 
