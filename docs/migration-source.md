@@ -76,6 +76,11 @@ verified in Ghidra. M4d1 imports only the catalog wording, not those implementat
 changes or new save/reload strings. Their ownership/recovery remains for later
 save/session slices. Keep the initial manifest inventory intact.
 
+M4d2 rechecked the same HEAD/status and 149 C++ source/test hashes without
+adopting further source changes. The catalog-driven preview is a standalone
+presentation mechanism; its three extra labels come from the pinned retail
+raster inventory rather than new ScummVM code.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

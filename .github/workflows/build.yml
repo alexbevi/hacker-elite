@@ -122,4 +122,6 @@ jobs:
           base_pack = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "packs" / "org.hackerelite.base"
           native_inventory = base_pack / "provenance" / "login-strings.json"
           subprocess.run([sys.executable, str(base_catalog), str(catalog_probe), str(icu_data), str(base_pack), str(native_inventory)], check=True, timeout=90)
+          login_preview = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "catalog_login.py"
+          subprocess.run([sys.executable, str(login_preview), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
           PY

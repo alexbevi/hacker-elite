@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "2bdd7d5befeb2aaf4ad172af429b4ad1d7955d30e17110a2ef5a63f4f011457e",
+    "sha256": "de7ac6f50e46d34320a6e9ae07ce7f78d5d31e03fb185dca73d2876c3f7c8f34",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -819,7 +819,8 @@
       "Added standalone M4c3b4 ordered fallback-font selection and ownership boundary",
       "Added standalone M4c3b5 positioned glyph drawing and Unicode preview boundary",
       "Added standalone M4c3c authored pseudo-locale pipeline and verification boundary",
-      "Added standalone M4d1 native login/dialog catalog mapping and source drift record"
+      "Added standalone M4d1 native login/dialog catalog mapping and source drift record",
+      "Added standalone M4d2 catalog-driven reference/localized login preview and raster-label mapping"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

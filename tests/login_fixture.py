@@ -6,10 +6,12 @@ from resources_probe import NAMES
 from tiff_probe import tiff
 
 
-def login_dataset(root):
+def login_dataset(root, font=None):
     for name in NAMES[:6]:
         (root / name).write_bytes(archive([]))
-    (root / "fonts.dat").write_bytes(archive([("fonts/dungeon.ttf", font_bytes())]))
+    (root / "fonts.dat").write_bytes(
+        archive([("fonts/dungeon.ttf", font_bytes() if font is None else font)])
+    )
     images = [
         ("mainmenu/uplinklogo.tif", 340, 60),
         ("mainmenu/newgame.tif", 40, 40),
@@ -33,6 +35,3 @@ def login_dataset(root):
             ("graphics/" + name, tiff(width, height, 4, color * width * height))
         )
     (root / "graphics.dat").write_bytes(archive(members))
-    text = root / "preview text.txt"
-    text.write_bytes(b"A\nA\nA\nA\nA\n" + b"A" * 50 + b"\nA\nA\nA\n")
-    return text

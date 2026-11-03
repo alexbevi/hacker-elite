@@ -20,6 +20,7 @@ M4c3b4 adds explicit fallback fonts with whole-grapheme coverage and selected-fa
 M4c3b5 draws shaped lines through SDL and an asset-free Unicode window preview.
 M4c3c checks an authored LTR pseudo-locale through formatting/reveal/layout/drawing.
 M4d1 adds native-backed login/dialog catalogs and a source/string inventory.
+M4d2 connects the catalog to reference English and localized static login rendering.
 No game flows or Lua have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
@@ -31,7 +32,7 @@ in progress through M4/M5, with persistence scheduled for M9.
 | M1 application shell | Complete locally; cross-platform CI configured |
 | M2 resource loading | Complete locally; platform execution remains pending |
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
-| M4 pack-owned catalogs and Unicode text | In progress: catalog/Unicode mechanisms, authored LTR pseudo-locale and native login/dialog catalogs complete locally; catalog-driven preview integration remains |
+| M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
 | M7 roster and profiles | Not started |
@@ -1251,6 +1252,65 @@ the Linux build. Linux, Windows, arm64 macOS and minimum toolchains remain untes
 M4d1 is complete locally. Next is **M4d2**, catalog-driven login preview with
 explicit help-line composition, English/expanded layout checks and a localization
 solution for raster English in the authorization/Proceed images. M4 remains open.
+
+## M4d2 catalog-driven login preview, 2026-11-02
+
+The static login preview now selects pack-owned captions with explicit retail,
+ICU data, base pack, locale, contributor and fallback-font inputs. The temporary
+nine-line input is removed. Base release `0.1.1` adds three authorization labels
+transcribed from the pinned retail image, separately from the 23 executable-backed
+messages. Default base English preserves the reference renderer; pseudo/custom
+text and `--localized` use measured Unicode layout with themed panel/button
+regions instead of English raster labels. The logo/icons remain unchanged.
+
+FontSet owns an explicit primary-first cascade at each existing 7/8/12pt role.
+Hard-line composition preserves separators, blank/final lines and original UTF-8
+cluster offsets. Region fit uses shaping, actual glyph ink and selected-face
+metrics, with bounded input and no silent clipping/provider substitution.
+The app retains ICU/catalog/assets/scene owners through renderer teardown.
+No dependency/floor, manifest schema, Lua rule/API, timer or save contract changed.
+[Evidence](docs/evidence/catalog-login-preview.md) records the native/source checks,
+layout allocations, ownership, optional retail inputs and remaining boundaries.
+
+Verification on Intel macOS 26.7.1, AppleClang 21/SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15:
+
+- `cmake --build --preset PRESET` and `ctest --preset PRESET` ran for
+  `dev`, `release` and `asan`; builds passed. ASan/UBSan passed all 35 tests.
+  Dev/Release initially exposed the new fixture's
+  exact-version dependency after the base release bump. That fixture was fixed;
+  `ctest --preset PRESET -R '^catalog-login'` passed on each preset. The other 33 entries
+  passed their full runs. Strengthened retained-art/custom-label assertions were
+  included in the final focused reruns. Final compiler/sanitizer logs were clean.
+- `catalog-login-rendering` checks whole-frame English RGB against the existing
+  reference renderer, preserved logo/icons, themed empty fields, visible catalog
+  ink, fit, original cluster/range offsets and custom English/CRLF/blank/Unicode
+  hard lines. `catalog-login-preview` checks present/close, locale fallback,
+  explicit pseudo fonts/custom packs and useful input/coverage/overflow failures.
+  Base catalog checks now cover all 26 English/pseudo entries, with raster origin
+  distinct from executable addresses.
+- Real window English/`en-xa` present/close checks passed with both local retail
+  resource variants and explicit developer fonts. Separately inspected software
+  captures passed reference English comparison and expanded/custom layout checks.
+  The two variants produced identical pseudo RGB for these inputs. These are
+  resource/renderer checks, not native OpenGL, gameplay or executable parity.
+- Installed shell, catalog-driven app and base probe ran outside the checkout
+  under a Unicode/spaces prefix. Installed catalog/provenance/license bytes and
+  ICU hash matched source. `otool -L` showed only system libraries/frameworks.
+  CI configures both new tests and the installed preview; remote jobs were not run.
+- Python lint/format, workflow parsing, local doc targets/anchors, preserved source
+  manifest/architecture hash and staged diff/whitespace checks passed.
+  Source HEAD/status and all 149 C++ source/test hashes stayed unchanged.
+
+Captions remain fully revealed, fields empty and actions/profiles/audio absent.
+Whole-language coverage, full RTL panel mirroring, input/IME, native reveal timing,
+Linux/Windows execution, arm64 macOS and minimum toolchains remain untested.
+Base English edited directly needs `--localized` to adapt layout/raster labels.
+
+M4d2 and M4 are complete locally within these limits. Next is **M5a**, selecting
+and pinning the bounded Lua runtime and proving its ownership/resource/host-call
+contracts. Provider resolution and the real default/custom help UI follow in
+M5b/M5c; the static preview introduces no competing help rule.
 
 ## Recording subsequent slices
 

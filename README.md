@@ -7,8 +7,8 @@ scripts, with display text in separately localizable string tables.
 The first standalone shell opens a resizable window and exits on window-close
 or application-quit events. It needs no retail assets. A separate asset probe
 reads individual archives or a selected retail dataset. Developer previews draw
-images, text or a static login screen with supplied text. A catalog probe loads
-pack manifests and resolves plain or typed formatted UTF-8 translation selections.
+images, text or a static login screen with pack-owned catalog text. A catalog
+probe loads pack manifests and resolves plain or typed formatted UTF-8 selections.
 Game systems and Lua remain planned. The migration starts from the ScummVM Uplink
 implementation, including its pending work. Original game data is not included.
 
@@ -307,8 +307,8 @@ Use the usual application path on Linux/Windows and select the resource variant
 explicitly. Prefix `--smoke-test` for upload/present/close. The command draws the
 supplied legacy bytes in white at baseline (20,40) on the 1024x768 logical canvas.
 It is a developer preview. The static login preview below adds theme colors and
-composition; catalog text remains M4. Image-only `--blend`, `--scale` and `--alpha`
-flags do not apply here.
+composition; M4d2 adds selected catalog text. Image-only `--blend`, `--scale` and
+`--alpha` flags do not apply here.
 
 CTest checks full-frame RGB against generated glyph geometry, including holes,
 clipping, caller state, color changes and 2x renderer scaling. It also checks the
@@ -326,34 +326,51 @@ The macOS application now ships the FreeType notices within its standalone bundl
 
 ## Preview the static login screen
 
+After installing, use explicit retail, ICU data and base-pack paths:
+
 ```sh
-out/dev/hacker-elite.app/Contents/MacOS/hacker-elite --login-preview macos /path/to/Uplink/Resources /path/to/login-text.txt
+out/dev/hacker-elite.app/Contents/MacOS/hacker-elite --login-preview macos /path/to/Uplink/Resources out/dev/share/hacker-elite/icu/icudt79l.dat out/dev/share/hacker-elite/packs/org.hackerelite.base
 ```
 
-Select `windows-linux` for that dataset. Use the usual application path on
-Linux/Windows; prefix `--smoke-test` to present and close. The preview loads the
-retail theme, Dungeon font profiles and normal login images. It has empty fields,
-no profile access, input actions, caption animation or audio.
+Select `windows-linux` for that dataset. Linux/Windows use the installed `bin`
+application path. Prefix `--smoke-test` to draw, present and close. The no-argument
+shell still needs no files. The temporary nine-line input has been removed.
 
-The temporary developer text file has exactly nine legacy-byte lines, in order:
-four sidebar labels, roster heading, three separate help lines, version. Lines
-may be empty, use LF/CRLF and optionally end with a final newline. NUL, embedded
-CR, extra/missing lines and lines longer than 65,536 bytes are errors. Supply
-your own text; the executable contains no fallback login captions. This file
-will be replaced by pack-owned catalogs in M4. It is not a localization format
-and does not decode UTF-8. Retail panel/proceed artwork still contains English
-raster labels.
+Default base-owned `en` preserves the reference rendering and retail artwork.
+For authored expanded text, append:
 
-CTest compares a generated 1024x768 login frame pixel by pixel. With a display,
-repeat it through the selected native renderer:
+```sh
+--locale en-xa --fallback /path/to/covering-font.ttf
+```
+
+Repeat `--fallback` for an explicit ordered list of up to 15 SFNT fonts after the
+retail Dungeon face. Fonts must cover the selected text; the engine does not
+search the host or choose another translation when glyphs are missing. Supply
+fonts separately; none are bundled. Each 7/8/12pt role retains the same order.
+
+`--pack /path/to/translation-pack` enables a declared catalog contributor.
+Custom providers, other requested locales and `--localized` use measured Unicode
+layout with a themed authorization panel and drawn labels instead of English
+panel/Proceed bitmaps. `--localized` also opts edited base-owned English into
+this layout. Overlong captions fail with their ID instead of silently clipping.
+Absent locales retain the selected entry's actual fallback locale for shaping.
+
+The preview has empty fields, fully revealed help and no profile access, actions,
+timing or audio. It does not start a Lua behavior. The footer `1.55` identifies
+the Linux native reference, independently of pack/engine versions. Full RTL
+mirroring, input/IME and whole-language coverage are not established.
+
+Run `ctest --preset dev -R 'catalog-login|base-catalog|login-rendering'` for
+English reference pixels, catalog/expanded/custom layout and window lifecycle.
+The original synthetic reference check can also use the native renderer:
 
 ```sh
 python3 tests/login_rendering.py build/dev/login-rendering --native
 ```
 
-The native check uses a 1024x768 target texture before window presentation.
-[Login evidence](docs/evidence/login-preview.md) records ownership, native
-geometry, text limits and validation boundaries.
+[Preview evidence](docs/evidence/catalog-login-preview.md) records ownership,
+layout choices, retail checks and limits; [earlier evidence](docs/evidence/login-preview.md)
+records the reference geometry.
 
 ## Validate a catalog pack
 
@@ -370,8 +387,7 @@ translation falls back to that pack's declared default. Empty text is valid.
 [CONTENT_PACKS.md](docs/CONTENT_PACKS.md#implemented-m4a-manifest-and-plain-catalogs)
 contains a complete original example, exact format/path limits and diagnostics.
 Plain lookup keeps text literal. Formatted entries are available through the
-explicit mode below. Unicode layout and GUI integration remain M4 work.
-The login preview still uses its temporary developer text file. No base pack is shipped.
+explicit mode below. The installed base pack also drives the static login preview.
 
 The JSON parser is nlohmann/json 3.12.0, pinned by release archive/hash in
 [JSON.cmake](cmake/JSON.cmake). Its MIT notice is installed with the project
@@ -445,8 +461,8 @@ any selection containing formatted entries without an explicit data owner.
 
 The catalog probe now links the pinned static formatter. No new dependency or
 minimum toolchain changed. Its data/ICU notices use the same install paths as the
-standalone message probe. The application still uses its developer text file;
-Unicode layout and native base-string integration remain M4c3/M4d work.
+standalone message probe. Unicode layout and native base-string preview
+integration are implemented below.
 
 ## Inspect Unicode text edits and reveal
 
@@ -631,7 +647,7 @@ Unusual ink can extend beyond font metrics and is clipped at the preview region.
 The fixtures test geometry, not readable typography. Supply licensed fonts to
 inspect actual language text. [Drawing evidence](docs/evidence/unicode-drawing.md)
 records pixel checks, ownership and remaining UI/language limits. Catalog-driven
-login text and pseudo-locale checks still follow; this is developer input.
+login text and pseudo-locale integration follow below; this is developer input.
 
 ## Check pseudo-localized content
 
@@ -650,15 +666,15 @@ runs that pipeline with installed executables. These are original rectangle-font
 fixtures, not readable game fonts or a production translation. Pseudo text is
 authored in an ordinary catalog; the engine does not transform strings or caller
 arguments automatically. [Evidence](docs/evidence/pseudo-locale.md) records checks
-and limits. Native base-string extraction and catalog-driven login are next.
+and limits. Native base-string extraction and catalog-driven login follow below.
 
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Its 23 English login/dialog
-messages are checked against the Linux native reference, with an authored
-`en-xa` catalog for expansion checks. The application preview still uses developer
-text input; catalog-driven login integration follows in M4d2.
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.1.1` has 23 English
+login/dialog messages checked against the Linux native executable and three
+authorization labels transcribed from retail art. An authored `en-xa` catalog
+checks expansion through the static login preview.
 
 After installing, create an `arguments.json` containing `{}` and inspect the help:
 
@@ -674,7 +690,7 @@ locales report English fallback; font coverage remains a separate layout error.
 
 Run `ctest --preset dev -R '^base-catalog'` for native-text/format/probe checks.
 [Evidence](docs/evidence/login-strings.md) describes the source/ELF verification
-and remaining English raster labels. The installed pack includes its native
+and the origin of the English raster labels. The installed pack includes native
 inventory and license/notices; no retail images or executables are bundled.
 
 ## Working documents

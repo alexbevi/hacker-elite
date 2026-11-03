@@ -32,7 +32,7 @@ include(cmake/JSON.cmake)
 include(cmake/ICU.cmake)
 include(CTest)
 
-add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp)
+add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp src/app/catalog_login_options.cpp)
 add_library(hacker-elite-resources STATIC
     src/resources/archive.cpp src/resources/detail.cpp src/resources/resources.cpp
     src/resources/image.cpp src/resources/scale.cpp src/resources/tiff.cpp)
@@ -77,6 +77,9 @@ add_library(hacker-elite-layout STATIC src/ui/text_paragraph.cpp src/ui/detail/f
 target_include_directories(hacker-elite-layout PUBLIC src)
 target_compile_definitions(hacker-elite-layout PRIVATE U_HIDE_DRAFT_API)
 target_link_libraries(hacker-elite-layout PRIVATE hacker-elite-fonts hacker-elite-i18n he-icu-common)
+add_library(hacker-elite-login STATIC src/ui/catalog_login.cpp)
+target_include_directories(hacker-elite-login PUBLIC src)
+target_link_libraries(hacker-elite-login PUBLIC hacker-elite-content hacker-elite-layout hacker-elite-ui)
 add_executable(hacker-elite-message-probe tools/message_probe.cpp)
 target_link_libraries(hacker-elite-message-probe PRIVATE hacker-elite-i18n hacker-elite-resources)
 add_executable(hacker-elite-text-probe tools/text_probe.cpp)
@@ -84,7 +87,7 @@ target_link_libraries(hacker-elite-text-probe PRIVATE hacker-elite-i18n hacker-e
 
 set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-elite-probe
     hacker-elite-fonts hacker-elite-font-probe hacker-elite-content hacker-elite-catalog-probe
-    hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout)
+    hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout hacker-elite-login)
 if(BUILD_TESTING)
     add_executable(resources-lifecycle tests/resources_lifecycle.cpp)
     target_link_libraries(resources-lifecycle PRIVATE hacker-elite-resources)
@@ -143,6 +146,9 @@ if(BUILD_TESTING)
     add_executable(pseudo-locale-contract tests/pseudo_locale.cpp)
     target_link_libraries(pseudo-locale-contract PRIVATE hacker-elite-content hacker-elite-layout hacker-elite-ui)
     list(APPEND project_targets pseudo-locale-contract)
+    add_executable(catalog-login-rendering tests/catalog_login_rendering.cpp)
+    target_link_libraries(catalog-login-rendering PRIVATE hacker-elite-login)
+    list(APPEND project_targets catalog-login-rendering)
     add_executable(base-catalog-contract tests/base_catalog.cpp)
     target_link_libraries(base-catalog-contract PRIVATE hacker-elite-content nlohmann_json::nlohmann_json)
     list(APPEND project_targets base-catalog-contract)
@@ -164,7 +170,7 @@ set_target_properties(hacker-elite PROPERTIES
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
 )
-target_link_libraries(hacker-elite PRIVATE hacker-elite-layout hacker-elite-ui)
+target_link_libraries(hacker-elite PRIVATE hacker-elite-login)
 
 option(HACKER_ELITE_SANITIZERS "Enable address and undefined-behavior sanitizers" OFF)
 if(HACKER_ELITE_SANITIZERS)
@@ -336,6 +342,15 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:hacker-elite-catalog-probe>" "$<TARGET_FILE:hacker-elite-text-probe>"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}")
     set_tests_properties(pseudo-locale-preview PROPERTIES TIMEOUT 150
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
+    add_test(NAME catalog-login-rendering COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_login.py"
+        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        --render "$<TARGET_FILE:catalog-login-rendering>")
+    set_tests_properties(catalog-login-rendering PROPERTIES TIMEOUT 45
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
+    add_test(NAME catalog-login-preview COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_login.py"
+        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(catalog-login-preview PROPERTIES TIMEOUT 180
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME base-catalog-contract COMMAND base-catalog-contract "${icu_data_file}"
         "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" "${CMAKE_CURRENT_SOURCE_DIR}/docs/evidence/login-strings.json")

@@ -18,7 +18,7 @@ struct LoginPreviewText {
 
 class LoginAssets {
 public:
-    explicit LoginAssets(const Resources &resources);
+    explicit LoginAssets(const Resources &resources, const std::vector<std::vector<std::uint8_t>> &fallbacks = {});
     Theme theme;
     FontSet fonts;
     std::array<Image, 7> images;

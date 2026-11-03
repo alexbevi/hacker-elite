@@ -170,8 +170,23 @@ PROGRESS.md. No interactive flow or Lua provider has migrated yet.
   reviewable before changing presentation. It must compose explicit help line
   breaks and account for raster English in the authorization/Proceed images.
 
-M4 remains in progress until translation selection, formatting, Unicode and
-the real preview integration meet its acceptance boundary.
+M4 is complete locally through M4d2 for the catalog/Unicode contracts and static
+preview. Other platform execution, whole-language support, interactive input and
+native caption timing remain outside that result. M5 next implements the
+scripted help/provider boundary; the static preview contains no help rule.
+
+## M5 slices
+
+- **M5a: bounded Lua runtime.** Select/pin Lua and validate explicit runtime
+  ownership, isolated contexts, allowed libraries, typed host boundaries and
+  execution/memory limits with a small harness. No game rule or second help path.
+- **M5b: behavior providers.** Extend the pack contract with versioned behavior
+  declarations, dependencies/replacements, conflicts and gameplay fingerprints.
+  Default/custom providers use the same dispatch and failure path.
+- **M5c: recovered help through the UI.** Recover the default help/message-box
+  trigger, timing, result and cancellation contracts, implement the base Lua
+  provider and replace it with custom Lua/strings through the real UI. This is
+  M5's acceptance boundary; runtime/loader checks alone do not complete it.
 
 ## Migration acceptance
 

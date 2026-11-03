@@ -13,6 +13,7 @@ M4c3b4 adds explicit ordered fallback fonts to paragraph and line layout.
 M4c3b5 draws positioned Unicode glyphs and adds an asset-free window preview.
 M4c3c checks an authored pseudo-locale through the complete text pipeline.
 M4d1 adds native-backed login/dialog catalogs and their string inventory.
+M4d2 connects them to reference English and localized static login rendering.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -29,13 +30,13 @@ and record the reason beside it.
 | SDL 3.4.18 | Shell implemented in M1 | Hash-pinned source archive, static linkage, SDL main entry point, window, renderer and events. Audio remains later work. |
 | miniz 3.1.2 | Implemented in M2a | Hash-pinned amalgamated release, static C target, ZIP reading without archive-writing APIs. Independent synthetic fixtures and retail byte/CRC comparisons validate the reader. |
 | libtiff 4.7.2 | Implemented in M3a | Hash-pinned static C library, raw/LZW/PackBits only. Native Image::LoadTIF uses the RGBA reader boundary. The wrapper selects supported layouts and retains associated samples. |
-| HarfBuzz 15.0.0 | Shaping/layout/drawing implemented through M4c3b5, pseudo-locale checked in M4c3c | Hash-pinned static build with existing FreeType; explicit OpenType backend, script/language/direction and caller-supplied fonts. Native catalog preview integration remains pending. |
+| HarfBuzz 15.0.0 | Shaping/layout/drawing implemented through M4c3b5, pseudo-locale checked in M4c3c | Hash-pinned static build with existing FreeType; explicit OpenType backend, script/language/direction and caller-supplied fonts. Native catalog preview integration is implemented in M4d2. |
 | nlohmann/json 3.12.0 | Implemented in M4a | Hash-pinned header-only parser for the catalog manifest/probe. Strict UTF-8, duplicate-key/depth checks and explicit schema validation. |
-| ICU4C 79.1, stable MessageFormat 1 | Formatter implemented in M4c1 | Typed named arguments, CLDR plurals and explicit locale/data ownership. Catalog formatting and signature compatibility are implemented in M4c2; grapheme editing/reveal is implemented in M4c3a; layout remains M4c3b. |
+| ICU4C 79.1, stable MessageFormat 1 | Formatter implemented in M4c1 | Typed named arguments, CLDR plurals and explicit locale/data ownership. Catalog formatting, grapheme editing/reveal, bidi/line analysis and the static catalog preview are implemented through M4d2. |
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
 | Standard types instead of ScummVM Common/OSystem | Accepted | Port the required contracts without bringing over an engine framework. |
 | Lua embedded through its C API | Preferred, validate in M5 | Keep bindings small and game rules editable. Select and pin the Lua release then; the 5.4 manual is a design reference, not a version requirement. |
-| External UTF-8 catalogs addressed by semantic IDs | Plain JSON catalogs implemented in M4a | Translations are editable without rebuilding C++. Message formatting/plurals and GUI integration remain M4 work. |
+| External UTF-8 catalogs addressed by semantic IDs | Plain JSON catalogs implemented in M4a | Translations are editable without rebuilding C++. Typed formatting/plurals and static login integration are implemented through M4d2. |
 | Incremental extraction of game rules | Accepted | A behavior must first have a bounded native contract. Preserve state transitions and explicit unsupported boundaries during migration. |
 | Default rules and custom content use the same pack contract | Accepted design, runtime pending | Replace default providers through explicit behavior IDs. Validate a custom help-flow pack in M5. |
 | Explicit replacements and reproducible pack selection | Accepted design, runtime pending | Reject conflicts and freeze gameplay providers per session. Keep retail archive precedence independent of pack selection. |
@@ -54,9 +55,9 @@ Other library choices remain to be demonstrated by their named slices.
 | Need | Starting point | Acceptance evidence |
 | --- | --- | --- |
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
-| Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | Integrate native base catalogs with the preview next. Synthetic shaping/pixel tests do not prove whole-language UI support. |
+| Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | M4d2 integrates native base catalogs with the preview. Synthetic shaping/pixel tests do not prove whole-language UI support. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
-| Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode UI integration remains pending. |
+| Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode static login integration is implemented in M4d2. |
 | Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON and ICU | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
 
@@ -372,12 +373,10 @@ The preview owns frame draw/clip state and has no input, profiles or transitions
 [Login evidence](docs/evidence/login-preview.md) records native anchors, source
 checks, exact synthetic frames and deliberate differences.
 
-`--login-preview` takes a temporary nine-line developer text file. Display text
-is caller-owned and fully revealed; there is no English fallback or second game
-catalog in C++. This byte input is not a pack schema. M4 replaces it with
-catalog lookup, wrapping and locale layout. M5 owns scripted help; M6 adds
-interactive controls. Retail artwork still contains English raster labels and
-needs a separate asset-localization decision.
+M3d2 originally accepted a temporary nine-line developer file. M4d2 removes that
+input and supplies catalog lookup, wrapping and locale layout below. M5 owns
+scripted help; M6 adds interactive controls. The reference renderer retains
+English raster art; localized presentation replaces the panel/button images.
 
 M3 is complete locally for image/theme/font mechanisms and static composition.
 Software and Metal checks do not prove original framebuffer/rasterizer parity
@@ -794,7 +793,7 @@ string extraction and catalog-driven preview integration in M4d.
 `packs/org.hackerelite.base` now supplies 23 native-backed English messages and
 authored `en-xa` entries through the existing catalog schema/reader. This is the
 first text-only subset of the default pack, release `0.1.0`; it has no scripts or
-behavior registration. The application preview is not connected to it yet.
+behavior registration. M4d2 connects the preview below.
 Custom packs use the same reader/namespace/selection rules. No manifest version,
 host API, dependency pin, toolchain floor or saved-state contract changed.
 
@@ -817,8 +816,56 @@ use sites, source hashes, formatter checks and optional ELF verification. The
 catalog adaptation preserves provenance; it does not re-license native material.
 The help trigger maps to planned `org.hackerelite.base:login.help` in M5, while
 UI labels/tooltips and profile policy remain for M6/M7. No duplicate C++ rule or
-Lua stub was introduced. M4d2 must connect catalogs to the preview, compose hard
-lines and account for English embedded in the retail panel/Proceed images.
+Lua stub was introduced. M4d2 below connects catalogs to the preview, composes
+hard lines and replaces English panel/Proceed images in localized layout.
+
+## M4d2 catalog-driven login preview
+
+[CatalogLogin](src/ui/catalog_login.h) resolves ten visible qualified IDs through
+CatalogSet and prepares an immutable, fully revealed scene before SDL starts.
+The app owner retains ICU data, the catalog snapshot, assets/font cascades and
+scene; the SDL texture cache borrows them and dies before the renderer. No rule,
+provider registration, clock or profile state is introduced. M5 still owns the
+`login.help` behavior; the preview supplies no competing implementation.
+
+Base-owned ASCII `en` uses LoginPreview's existing art, geometry and legacy glyph
+placement. Other requested locales, selected custom providers and `--localized`
+use the Unicode renderer. Directly edited base English needs `--localized` for
+adapted layout, including its raster-label replacements. This preserves a useful
+reference path without presenting it as a general translation layout.
+
+Localized layout keeps the brand image and four wordless icons, and draws a
+neutral themed panel, empty fields and Proceed button. It omits both English
+panel/Proceed images. Base release `0.1.1` adds `login.panel.heading`,
+`login.username.label` and `login.password.label`, transcribed from the pinned
+retail image; Proceed already has a native-backed ID. Raster evidence is separate
+from executable string addresses. No font, image or capture is bundled.
+
+FontSet now owns a primary-first FontCascade for each 7/8/12pt role at 96 DPI.
+Explicit fallback files are shared in order across roles, independently owned
+at each size. There are at most 16 faces and 64 MiB of source bytes per role;
+SFNT/shaping validation covers every face. There is no host font discovery.
+Missing coverage fails with the caption ID and does not alter catalog selection.
+The reference renderer continues using each role's primary face.
+
+The compositor preserves CRLF/CR/LF/VT/FF/NEL/LS/PS hard breaks, including blank
+and final lines, then uses TextParagraph's measured wrapping inside each region.
+Shaped ranges/clusters retain offsets in the selected whole message. Tabs remain
+unsupported. The selected entry's actual locale drives shaping/line breaking.
+Used-face metrics and glyph ink, including offsets/negative bearings, determine
+fit; labels can step from 12 to 8 to 7pt, never below 7pt. Help stays at 7pt.
+Unfittable text fails before video initialization rather than being truncated.
+Bounds are 128 hard parts, 4096 wrapped lines and 262144 glyphs per caption,
+within existing catalog/layout limits. No aggregate GPU allocation promise.
+
+[Evidence](docs/evidence/catalog-login-preview.md) records allocations, checks
+and deliberate visual differences. Default English is compared against the
+reference renderer separately from pseudo/custom layout. Hard-line composition,
+fallback, actual drawing, teardown and malformed/unfittable input are checked.
+The CLI requires explicit retail root, ICU data and base pack, with optional
+locale/contributors/fonts. No dependency pin, toolchain floor, manifest schema,
+Lua API or persistence contract changed. RTL line shaping exists, but whole-panel
+mirroring, input/IME, native timing and full language coverage remain unverified.
 
 ## Owners and execution
 

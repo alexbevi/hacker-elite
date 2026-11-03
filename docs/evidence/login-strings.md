@@ -4,8 +4,9 @@ M4d1 adds the first text-only `org.hackerelite.base` catalog. The [machine-reada
 inventory](login-strings.json) records 23 message IDs, original literals, addresses,
 references and exclusions. English wording comes from the GPL ScummVM Uplink
 source and was checked against the native executable. `en-xa` is authored layout
-test text. The application still uses its developer-input preview; M4d2 connects
-the catalog. No login action, timer, profile operation or Lua provider migrated.
+test text. M4d2 adds three raster-derived panel labels and connects the catalog
+to the [static preview](catalog-login-preview.md). No login action, timer, profile
+operation or Lua provider migrated.
 
 ## Verified reference
 
@@ -80,7 +81,7 @@ safe caption reveal. Retirement/profile policy remains for M7; the catalog does
 not implement membership checks, deletion or confirmation lifetime. There is no
 new persistent state/schema or gameplay fingerprint in this slice.
 
-## Non-catalog text and remaining presentation work
+## Raster text and presentation
 
 The footer `1.55` is reference build/variant data. Empty captions are initial
 state. Agent names, `PASSWORD`, control IDs, resource paths and protocol/save
@@ -99,11 +100,11 @@ Current Windows/Linux retail resources were extracted read-only and inspected:
 | `graphics/mainmenu/uplinklogo.tif` | `2d0108e173ed64589eb01eb292d834fea472d51664a2dd4ea4ad787cddce3f89` | Uplink wordmark, retained as brand art. |
 
 The panel is 220x120 and the current reader decoded RGBA CRC-32 `8cf5e968`.
-No retail image or capture is tracked. M4d2 must account for embedded English
-when localizing the panel/button; catalog lookup alone cannot replace pixels.
-It must also compose the help's explicit hard lines, which TextParagraph requires
-callers to split, and check expanded text against actual bounds. Those are open
-acceptance requirements, not a claim that installing this catalog localizes UI.
+No retail image or capture is tracked. M4d2 draws catalog captions in themed
+regions instead of these two English images; reference English retains the art.
+Its compositor splits explicit hard lines and checks expanded text against the
+allocated regions. The M4d2 evidence records those preview checks;
+interactive controls, timing and other screens remain separate work.
 
 ## Checks and reproduction
 

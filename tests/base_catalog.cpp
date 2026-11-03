@@ -21,7 +21,9 @@ void run(const IcuData &data, const std::filesystem::path &pack, const std::file
     const auto catalogs = CatalogSet::load({pack}, &data);
     const std::string owner = "org.hackerelite.base";
     std::size_t checked = 0;
-    for (const auto &entry : inventory.at("messages")) {
+    auto entries = inventory.at("messages");
+    for (const auto &entry : inventory.at("raster_messages")) entries.push_back(entry);
+    for (const auto &entry : entries) {
         const auto id = owner + ":" + entry.at("id").get<std::string>();
         const auto native = entry.at("native_text").get<std::string>();
         const auto compare = [&](const MessageArguments &arguments, const std::string &expected) {

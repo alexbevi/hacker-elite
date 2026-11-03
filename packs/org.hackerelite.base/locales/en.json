@@ -122,6 +122,21 @@
       "format": "plain",
       "text": "No",
       "context": "Shared No response caption and tooltip."
+    },
+    "login.panel.heading": {
+      "format": "plain",
+      "text": "User authorisation required",
+      "context": "Authorization heading embedded in graphics/userid.tif; Unicode layout draws catalog text instead."
+    },
+    "login.username.label": {
+      "format": "plain",
+      "text": "Name",
+      "context": "Visible username label embedded in graphics/userid.tif; independent of the field tooltip."
+    },
+    "login.password.label": {
+      "format": "plain",
+      "text": "Code",
+      "context": "Visible access-code label embedded in graphics/userid.tif; independent of the field tooltip."
     }
   }
 }

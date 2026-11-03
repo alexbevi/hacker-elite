@@ -6,9 +6,8 @@
 #include "app/image_options.h"
 #include "app/font_options.h"
 #include "app/unicode_preview.h"
+#include "app/catalog_login_options.h"
 #include "ui/text_renderer.h"
-#include "ui/login_preview.h"
-#include "resources/detail.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -17,7 +16,6 @@
 #include <exception>
 #include <memory>
 #include <optional>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -33,30 +31,6 @@ int fail(const char *operation) {
     return 1;
 }
 
-HackerElite::LoginPreviewText readLoginText(const char *filename) {
-    const std::string_view path(filename);
-    const auto bytes = HackerElite::Detail::readFile(
-        std::filesystem::path(std::u8string(path.begin(), path.end())), 9 * 65538);
-    std::istringstream input{std::string(bytes.begin(), bytes.end())};
-    HackerElite::LoginPreviewText text;
-    const std::array<std::string *, 9> rows{
-        &text.sidebar[0], &text.sidebar[1], &text.sidebar[2], &text.sidebar[3],
-        &text.rosterTitle, &text.help[0], &text.help[1], &text.help[2], &text.version
-    };
-    for (auto *row : rows) {
-        if (!std::getline(input, *row))
-            throw std::runtime_error("Login preview text: expected nine lines");
-        if (!row->empty() && row->back() == '\r')
-            row->pop_back();
-        if (row->size() > 65536 || row->find_first_of(std::string_view("\0\r", 2)) != row->npos)
-            throw std::runtime_error("Login preview text: invalid legacy byte line");
-    }
-    std::string extra;
-    if (std::getline(input, extra))
-        throw std::runtime_error("Login preview text: expected nine lines");
-    return text;
-}
-
 int runApp(int argc, char *argv[]) {
     const bool smokeTest = argc > 1 && std::string_view(argv[1]) == "--smoke-test";
     int first = smokeTest ? 2 : 1;
@@ -69,7 +43,7 @@ int runApp(int argc, char *argv[]) {
         && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
     const bool textMode = remaining == 5 && std::string_view(argv[first]) == "--text-preview"
         && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
-    const bool loginMode = remaining == 4 && std::string_view(argv[first]) == "--login-preview"
+    const bool loginMode = remaining >= 5 && std::string_view(argv[first]) == "--login-preview"
         && (std::string_view(argv[first + 1]) == "windows-linux" || std::string_view(argv[first + 1]) == "macos");
     const bool unicodeMode = remaining >= 8 && std::string_view(argv[first]) == "--unicode-preview";
     if ((!previewMode && !textMode && !loginMode && !unicodeMode && (remaining != 0 || blend || options.size || options.opacity))
@@ -77,7 +51,7 @@ int runApp(int argc, char *argv[]) {
         std::fputs("Usage: hacker-elite [--smoke-test] [--blend] [--scale WIDTH HEIGHT] [--alpha OPACITY]\n"
                    "                    [--preview windows-linux|macos DIRECTORY MEMBER]\n"
                    "       hacker-elite [--smoke-test] --text-preview windows-linux|macos DIRECTORY POINTS HEX_BYTES\n"
-                   "       hacker-elite [--smoke-test] --login-preview windows-linux|macos DIRECTORY TEXT_FILE\n"
+                   "       hacker-elite [--smoke-test] --login-preview windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized]\n"
                    "       hacker-elite [--smoke-test] --unicode-preview ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE WIDTH_PIXELS UTF8_FILE [--fallback FONT_FILE]...\n", stderr);
         return 2;
     }
@@ -85,11 +59,11 @@ int runApp(int argc, char *argv[]) {
     std::optional<HackerElite::Image> preview;
     std::optional<HackerElite::Font> previewFont;
     std::string previewText;
-    std::unique_ptr<HackerElite::LoginAssets> loginAssets;
-    HackerElite::LoginPreviewText loginText;
+    std::unique_ptr<HackerElite::CatalogLoginData> login;
+    if (loginMode) login = HackerElite::loadCatalogLogin(argc, argv, first);
     std::unique_ptr<HackerElite::UnicodePreview> unicode;
     if (unicodeMode) unicode = std::make_unique<HackerElite::UnicodePreview>(argc, argv, first);
-    if (previewMode || textMode || loginMode) {
+    if (previewMode || textMode) {
         HackerElite::Resources resources;
         const auto variant = std::string_view(argv[first + 1]) == "macos"
             ? HackerElite::ResourceVariant::MacOS : HackerElite::ResourceVariant::WindowsLinux;
@@ -102,9 +76,6 @@ int runApp(int argc, char *argv[]) {
             const auto points = HackerElite::parseFontNumber(argv[first + 3], 10);
             previewText = HackerElite::decodeLegacyHex(argv[first + 4]);
             previewFont.emplace(resources.read("fonts/dungeon.ttf"), points);
-        } else {
-            loginText = readLoginText(argv[first + 3]);
-            loginAssets = std::make_unique<HackerElite::LoginAssets>(resources);
         }
     }
 
@@ -123,8 +94,8 @@ int runApp(int argc, char *argv[]) {
         return fail("Create renderer");
     std::optional<HackerElite::ImageTexture> texture;
     std::optional<HackerElite::TextRenderer> textRenderer;
-    std::optional<HackerElite::LoginPreview> loginPreview;
-    if (preview || previewFont || loginAssets || unicode) {
+    std::optional<HackerElite::CatalogLoginPreview> loginPreview;
+    if (preview || previewFont || login || unicode) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set preview canvas");
         if (preview) {
@@ -132,8 +103,8 @@ int runApp(int argc, char *argv[]) {
             preview.reset();
         } else if (previewFont) {
             textRenderer.emplace(*renderer, *previewFont);
-        } else if (loginAssets) {
-            loginPreview.emplace(*renderer, *loginAssets);
+        } else if (login) {
+            loginPreview.emplace(*renderer, *login->assets, *login->scene);
         } else {
             textRenderer.emplace(*renderer, unicode->fonts);
         }
@@ -143,7 +114,7 @@ int runApp(int argc, char *argv[]) {
     bool running = true;
     while (running) {
         if (loginPreview) {
-            loginPreview->draw(loginText);
+            loginPreview->draw();
         } else {
             if (!SDL_SetRenderDrawColor(renderer.get(), 12, 18, 28, 255)
                 || !SDL_RenderClear(renderer.get()))

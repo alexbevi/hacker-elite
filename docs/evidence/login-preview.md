@@ -113,3 +113,7 @@ both resource variants; this does not establish macOS executable behavior.
 [PROGRESS.md](../../PROGRESS.md) records the backends and installed lifecycle
 checks. Original framebuffer/rasterizer parity, interactive login, animation,
 profiles, audio, Unicode shaping and unexecuted platforms remain outside M3.
+
+M4d2 supersedes the temporary nine-line CLI with catalog selection. See
+[catalog preview evidence](catalog-login-preview.md) for current inputs and
+localized presentation; the reference renderer and geometry above remain tested.

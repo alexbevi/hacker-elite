@@ -68,6 +68,8 @@ redistribution rights.
 The initial org.hackerelite.base catalog adapts login/dialog wording from the
 GPL ScummVM Uplink source and verifies it against the Linux native reference.
 Its manifest and installed provenance/login-strings.json record the source,
-native identity and use sites. The pseudo-locale text and catalog mapping are
-authored project content; native wording is not re-licensed by that adaptation.
+native identity and use sites. Three authorization labels are transcribed from
+the hashed retail panel image; that image is not included. The pseudo-locale text
+and catalog mapping are authored project content; native wording is not
+re-licensed by that adaptation.
 The installed pack carries project license/notices under its licenses directory.

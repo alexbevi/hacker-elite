@@ -466,7 +466,7 @@
         "Name",
         "Code"
       ],
-      "reason": "English is embedded in retail pixels. M4d2 must account for a localized presentation; catalog lookup alone cannot replace these pixels."
+      "reason": "Excluded from executable-literal addresses: wording is embedded in retail pixels. M4d2 supplies catalog captions and replaces these images in localized layout; reference English retains the original art."
     },
     {
       "kind": "raster-text",
@@ -476,7 +476,7 @@
         "Proceed"
       ],
       "catalog_id": "login.proceed.label",
-      "reason": "Also supplied as a native caption, but the existing preview draws the bitmap."
+      "reason": "Proceed also has an executable caption under login.proceed.label. Localized layout omits this English bitmap and draws that selected caption; reference English retains the original art."
     },
     {
       "kind": "brand-image",
@@ -492,6 +492,29 @@
       "kind": "source-only-save-failure",
       "function": "MessageBox::showSaveError",
       "reason": "Added since the initial source snapshot; its new save/reload messages and policy are not native login text. See the dated source revision record."
+    }
+  ],
+  "raster_messages": [
+    {
+      "id": "login.panel.heading",
+      "native_text": "User authorisation required",
+      "resource": "graphics/userid.tif",
+      "resource_sha256": "c685d2ea8dab1e69ba0c49a29a16051650e380342eb4869b7edfadc5f0595015",
+      "evidence": "Read-only visual inspection of the decoded retail image. No executable string address is claimed."
+    },
+    {
+      "id": "login.username.label",
+      "native_text": "Name",
+      "resource": "graphics/userid.tif",
+      "resource_sha256": "c685d2ea8dab1e69ba0c49a29a16051650e380342eb4869b7edfadc5f0595015",
+      "evidence": "Read-only visual inspection of the decoded retail image. No executable string address is claimed."
+    },
+    {
+      "id": "login.password.label",
+      "native_text": "Code",
+      "resource": "graphics/userid.tif",
+      "resource_sha256": "c685d2ea8dab1e69ba0c49a29a16051650e380342eb4869b7edfadc5f0595015",
+      "evidence": "Read-only visual inspection of the decoded retail image. No executable string address is claimed."
     }
   ]
 }

@@ -3,7 +3,8 @@
 Content packs hold recovered game rules, custom missions and localizable text.
 This is the evolving design contract. M4a loads one pack's manifest and plain
 UTF-8 catalogs through a probe. M4b resolves explicit catalog selections and
-translation contributions. M4c2 adds typed formatted entries. Lua bindings and UI
+translation contributions. M4c2 adds typed formatted entries. M4d2 connects catalogs
+to the static login preview. Lua bindings and interactive UI
 catalog integration remain pending.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
@@ -634,7 +635,8 @@ single-player login/dialog strings listed in [the inventory](evidence/login-stri
 Its manifest declares existing `catalogs-v1` and `messageformat-v1` capabilities,
 default `en`, authored `en-xa` and pack release `0.1.0`. This release number is
 independent of the native reference footer `1.55` and the future script API.
-The text-only pack contains no behavior provider and does not yet drive the UI.
+The text-only pack contains no behavior provider. M4d2 connects it to the static
+preview and adds three raster-derived labels in release `0.1.1`.
 
 Use qualified IDs such as `org.hackerelite.base:login.help.body` and
 `org.hackerelite.base:login.retire.confirm`. The latter takes `{agent}` as a typed
@@ -646,9 +648,10 @@ reorder wording while preserving the owner's format/argument signature.
 Keep native control/row IDs, resource paths, agent names, masked `PASSWORD`
 placeholder and version data outside translation. The help body preserves two
 English hard breaks; the presentation layer must compose them rather than pass
-separators to a single TextParagraph. English embedded in the retail authorization
-panel/Proceed images needs a presentation solution in M4d2. Lookup does not
-translate pixels. The inventory records those assets and their hashes.
+separators to a single TextParagraph. M4d2 supplies that compositor and replaces
+the English authorization/Proceed images in localized layout with themed regions
+and drawn captions. The inventory records raster wording separately from native
+executable literals, including the original asset hashes.
 
 Installation includes catalog files, native provenance and project license/
 notices. The public catalog probe uses explicit ICU data and `--format` with `{}`
@@ -657,6 +660,38 @@ Missing locales use owner-default English; coverage errors do not change provide
 M5 must dispatch the recovered initial-help trigger through `login.help` using
 the same provider lookup/API as custom rules. Host operations, Lua entry points
 and persisted state remain unimplemented; no rule was duplicated in C++ here.
+
+## M4d2 preview selection and presentation
+
+`--login-preview VARIANT RETAIL_ROOT ICU_DATA_FILE BASE_PACK` loads an explicit
+CatalogSet before preparing the scene. `--locale` defaults to `en`; repeat
+`--pack DIRECTORY` to enable declared contributors. Existing dependency,
+replacement, conflict and owner-default fallback rules apply without a UI bypass.
+Missing glyphs or an oversized caption fail with its ID; they do not choose
+another catalog/provider. Shaping uses each selected entry's actual locale.
+
+The visible text IDs are the four sidebar `.label` entries, `login.roster.title`,
+`login.help.body`, `login.panel.heading`, `login.username.label`,
+`login.password.label` and `login.proceed.label`, all in `org.hackerelite.base`.
+The three panel IDs come from the retail raster, not executable string addresses.
+Tooltips, dialogs and dynamic profile values remain for their interactive slices.
+The technical reference footer stays outside translation.
+
+Base-owned ASCII English preserves the reference rendering. Other requested
+locales and custom providers use measured Unicode text and themed replacements
+for English panel/Proceed art. Use `--localized` when editing base English or
+checking its expansion. It never draws those English bitmaps behind translations.
+The brand logo remains an image. Explicit ordered `--fallback FONT_FILE` inputs
+supply coverage after Dungeon, with no host font discovery or pack font schema.
+
+Messages retain hard paragraph breaks, blank/final lines and original UTF-8
+cluster offsets. The compositor wraps using the selected locale and checks ink
+as well as advance/face metrics. It tries the region's allowed 12/8/7pt roles and
+rejects overflow. This is a static LTR panel with bidi text support, not complete
+RTL UI mirroring. Captions are fully revealed; no input, native reveal timer or
+Lua help policy is active. [Preview evidence](evidence/catalog-login-preview.md)
+records the allocations, bounded inputs and validation limits. No script API,
+manifest feature or gameplay/save identity changed.
 
 ## Selection and replacement
 
@@ -695,12 +730,8 @@ M2 implements retail dataset mounts and loose-file overrides through the C++
 providers. CatalogSet resolves text separately; script behavior resolution
 remains M5 work.
 
-M3d2's static login preview accepts a temporary developer file containing nine
-legacy-byte display lines. That file is not a pack or catalog format. M4 must
-replace it with qualified catalog lookup rather than keep a parallel fallback.
-The retail panel/proceed images also contain English raster labels; translating
-catalogs does not alter those images. Record them in the text inventory and
-resolve asset localization through a separate declared replacement contract.
+M4d2's static login preview resolves the selected catalog directly. M3d2's
+temporary nine-line developer input is removed; it was never a pack format.
 
 ## Host API and mission lifecycle
 
@@ -810,7 +841,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | Stage | Work and acceptance |
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
-| M4 | Catalog/Unicode mechanisms and an authored pseudo-locale are checked through M4c3c. M4d1 adds the native login/dialog inventory and base catalogs. M4d2 must still integrate catalog-driven login, hard-line composition and localized presentation of embedded English. |
+| M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
 | M5 | Freeze the first versioned manifest/API contract, implement behavior registration/resolution and bounded execution, and document fingerprints. Run default login help, replace it with a small custom Lua/string pack, and check conflicts, missing dependencies, cancellation and failures. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |

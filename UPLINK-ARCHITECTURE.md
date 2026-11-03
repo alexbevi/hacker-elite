@@ -886,6 +886,19 @@ unchanged. This slice activates no rule, input, timer or profile operation.
 M4d2 connects catalogs to the preview; M5 owns the initial-help provider and M6/M7
 integrate the remaining UI/profile use sites through the same content boundary.
 
+### Standalone M4d2 catalog-driven preview
+
+[CatalogLogin](src/ui/catalog_login.h) now resolves visible text through CatalogSet;
+[the app](src/app/catalog_login_options.cpp) retains explicit ICU/pack/font owners.
+Base English preserves the M3d2 reference renderer. Localized/custom text uses
+Unicode wrapping/drawing and a themed panel instead of the English userid/Proceed
+images. `login.panel.heading`, `login.username.label` and `login.password.label`
+record the raster wording separately from the executable-literal inventory.
+[Evidence](docs/evidence/catalog-login-preview.md) records layout choices and checks.
+This is fully revealed presentation only: no help timing, input, profile operation
+or C++ game rule was added. M5 retains ownership of `login.help` provider recovery
+and registration; M6/M7 own interactive labels/tooltips and profile behavior.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

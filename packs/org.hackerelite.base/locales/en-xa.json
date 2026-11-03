@@ -122,6 +122,21 @@
       "format": "plain",
       "text": "⟦Nóó⟧",
       "context": "Shared No response caption and tooltip."
+    },
+    "login.panel.heading": {
+      "format": "plain",
+      "text": "⟦UUséér ááuthóóriisáátiióón rééquuiirééd⟧",
+      "context": "Authorization heading embedded in graphics/userid.tif; Unicode layout draws catalog text instead."
+    },
+    "login.username.label": {
+      "format": "plain",
+      "text": "⟦Nááméé⟧",
+      "context": "Visible username label embedded in graphics/userid.tif; independent of the field tooltip."
+    },
+    "login.password.label": {
+      "format": "plain",
+      "text": "⟦Cóódéé⟧",
+      "context": "Visible access-code label embedded in graphics/userid.tif; independent of the field tooltip."
     }
   }
 }
