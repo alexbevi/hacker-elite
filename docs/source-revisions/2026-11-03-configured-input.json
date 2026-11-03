@@ -1,0 +1,27 @@
+{
+  "date": "2026-11-03",
+  "scope": "M8b4a configured input mechanism and registration field rendering",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/registration.cpp",
+      "baseline_sha256": "ab9c81acbcba012788ca53516eb6d7e04af61b6085f97d10af56d4ad6624724c",
+      "inspected_sha256": "ab9c81acbcba012788ca53516eb6d7e04af61b6085f97d10af56d4ad6624724c",
+      "review": "Reviewed three editable fields, Name/password styles, order and retained Done callback. No form or submission policy imported."
+    },
+    {
+      "path": "engines/uplink/button.cpp",
+      "baseline_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "inspected_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "review": "Reviewed full-width Text/Password background, password white glyph/border, text TextBorder and login-specific inset/color distinction."
+    },
+    {
+      "path": "engines/uplink/button_manager.cpp",
+      "baseline_sha256": "720b96a68e6b843eb503df0a5627518e97ade90fe1948df0c1519d0b04ff18a0",
+      "inspected_sha256": "018bbc29f0becd533648aabbaae01937f8baccb6980105b2620dbd97eff2fb6e",
+      "review": "Reviewed editable order, retained activation and field removal. Later textLimit/resetInteraction additions are outside the adopted path."
+    }
+  ]
+}

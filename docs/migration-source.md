@@ -292,6 +292,16 @@ login. Initial loading still occurs at the actual menu consumer. Later source
 autosave/field-limit changes are outside this slice. No source hierarchy, Common,
 registration form, world, audio or storage model is imported.
 
+### M8b4a source check, 2026-11-03
+
+The [configured-input record](source-revisions/2026-11-03-configured-input.json)
+compares registration field roles and shared button/input behavior with the
+original inventory. Source HEAD/status and 149 captured hashes remain unchanged.
+The existing standalone Unicode editor gains explicit field roles and a submit
+control; no second editor, source hierarchy, form/submission, profile or storage
+code is imported. Native byte masking becomes the existing whole-grapheme Unicode
+extension. Later source text-limit/reset additions remain outside this slice.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

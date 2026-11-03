@@ -47,6 +47,7 @@ M8a4 adds Lua-owned dialling and acknowledgement with staged keypad presentation
 M8b1 hands acknowledgement to selected public-server About text and OK/Return controls.
 M8b2 adds the animated public-server menu and selected About/membership requests.
 M8b3 adds immediate membership text, Cancel and retained Continue/Enter dispatch.
+M8b4a supplies the shared three-field registration input mechanism.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -2919,6 +2920,60 @@ preference, financial or audio state is created. Native runtime raster/timing,
 audible and whole-language parity remain unverified. Linux, Windows, arm64 macOS,
 remote CI and minimum compiler execution were not tested. No personal profiles
 or retail data were changed.
+
+## M8b4a configured registration input, 2026-11-03
+
+The existing Unicode/IME input owner now accepts explicit field IDs/styles and
+an Enter target. Three fields retain independent values, masking, composition and
+focus without duplicating the editor. Text/Password roles supply native
+registration colors and full-width coverage; the legacy constructor retains
+login Name/Code/Proceed behavior. The two-target caption API rejects other field
+counts before indexing or replacing its work. No live registration form or
+submission policy is added yet.
+
+[Evidence](docs/evidence/configured-input.md) records read-only Ghidra identity,
+saved revision, password clear/white glyph/border, small-font fallback and disabled
+blending. The [source record](docs/source-revisions/2026-11-03-configured-input.json)
+compares three files with the original inventory. Whole-grapheme masking retains
+the existing Unicode extension to native byte counts. Doctor retains its known
+basename/path mismatch. No source hierarchy or second editor is imported.
+
+M8b4 was split because registration needs three fields and password styling beyond
+the two login IDs. M8b4b still includes the native form/text, selected Done/Enter
+validation, storage preflight and owned draft handoff. Base `0.13.0`, runtime v13,
+catalogs, dependencies and toolchain pins remain unchanged; no script host, saved
+schema, profile or financial operation is added.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev/Release/ASan each passed 25 affected UI entries after pinned CMake/uv builds
+  with `--parallel 2`, selected by
+  `ctest --preset PRESET -R 'configured-input|login-|field-captions|window-lifecycle|tooltip|preview|message-box'`.
+  Final compiler/linker logs had no warnings. Unaffected full-suite entries were
+  not repeated. CI configures 73 entries; remote jobs were not run.
+- The new contract checks three independent Unicode values, Tab/wrap/removal,
+  whole-grapheme deletion/masks, masked preedit and IME confirmation, a configured
+  submit callback that destroys its owner, rejected construction isolation and
+  the two-field animation guard. Pixel checks prove full-width Background,
+  TextBorder and opaque white password glyphs/border under a contrasting theme.
+  Existing input/caption/login/lifetime regressions passed.
+- Installed under `/tmp/hacker élite M8b4a install`. From `/tmp`, configured input,
+  login input, captions and screen-lifetime contracts passed on Cocoa/Metal using
+  installed ICU/base. The manual screen check initially used the wrong fixture
+  driver; rerunning with `tests/login_screen.py` passed. The installed-resource
+  onboarding controller and asset-free/retail login smokes passed. NOTICE copies,
+  unchanged base/provenance and four examples match source. No native executable
+  raster or whole-language IME parity is established.
+- Source HEAD/status, 149 captured hashes and three consulted hashes remain
+  unchanged; the retail executable matches Ghidra identity. Documentation targets,
+  preserved source inventory/architecture checksum, staged JSON, complete diff,
+  staged/working bytes and whitespace checks passed. No Python/YAML was changed.
+
+M8b4a is complete locally. Next: **M8b4b**, the live registration form and selected
+submission policy. Membership Continue remains explicitly unavailable until that
+page lands. Profile/session persistence, later onboarding and M7c3 restoration
+remain pending. Linux, Windows, arm64 macOS, remote CI and minimum compiler
+execution were not tested. No personal profiles or retail data were changed.
 
 ## Recording subsequent slices
 

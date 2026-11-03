@@ -12,6 +12,13 @@
 
 namespace HackerElite {
 
+enum class InputFieldStyle { LoginName, LoginCode, Text, Password };
+struct InputFieldBinding { std::string id; InputFieldStyle style; };
+struct InputConfiguration {
+    std::vector<InputFieldBinding> fields;
+    std::string submit;
+};
+
 class FieldCaptions {
 public:
     ~FieldCaptions();
@@ -34,6 +41,10 @@ public:
     LoginInput(SDL_Window &window, SDL_Renderer &renderer, const IcuData &data, const FontSet &fonts,
                ButtonManager &buttons, MessageBox &messages, const CatalogSet &catalogs,
                const Theme &theme, std::string locale, bool referenceEnglish);
+    // Explicit field roles and Enter target; editable registration order stays with the manager.
+    LoginInput(SDL_Window &window, SDL_Renderer &renderer, const IcuData &data, const FontSet &fonts,
+               ButtonManager &buttons, MessageBox &messages, const CatalogSet &catalogs,
+               const Theme &theme, std::string locale, bool referenceEnglish, InputConfiguration configuration);
     ~LoginInput();
     LoginInput(const LoginInput &) = delete;
     LoginInput &operator=(const LoginInput &) = delete;
@@ -42,7 +53,7 @@ public:
     void draw(std::int64_t now);
     bool animating() const;
     bool replace(std::string_view id, std::string text);
-    // Validates both targets before replacing pending work. Caller retains the guard;
+    // Two configured fields only. Validates both targets before replacing pending work. Caller retains the guard;
     // its cancellation/destruction cannot cancel a newer request. No focus change.
     std::unique_ptr<FieldCaptions> animateFields(std::string name, std::string code,
                                                std::int64_t millisecondsPerGrapheme, std::uint32_t now);
@@ -54,6 +65,7 @@ public:
 private:
     struct Field {
         std::shared_ptr<Button> button;
+        InputFieldStyle style;
         TextBuffer value;
         bool legacy;
         std::vector<std::string> lines;
@@ -65,7 +77,10 @@ private:
         std::unique_ptr<Field> preview;
         std::size_t first = 0, cursor = 0, last = 0;
     };
-    std::unique_ptr<Field> prepare(const std::shared_ptr<Button> &button, std::string text, bool composition = false) const;
+    std::unique_ptr<Field> prepare(const std::shared_ptr<Button> &button, InputFieldStyle style,
+                                 std::string text, bool composition = false) const;
+    struct Colors { Rgb background, text, border; int rightInset; };
+    Colors colors(InputFieldStyle style) const;
     Field *focused() const;
     void synchronize();
     void cancelComposition();
@@ -85,9 +100,10 @@ private:
     CatalogSelection _rejectionTitle, _rejectionBody;
     std::string _locale;
     bool _reference;
-    Rgb _background, _foreground;
+    Rgb _background, _foreground, _pageBackground, _textBorder;
     TextRenderer _text;
-    std::array<std::unique_ptr<Field>, 2> _fields;
+    std::vector<std::unique_ptr<Field>> _fields;
+    std::string _submit;
     std::weak_ptr<FieldCaptions::State> _captions;
     std::optional<std::string> _active;
     std::optional<Composition> _composition;

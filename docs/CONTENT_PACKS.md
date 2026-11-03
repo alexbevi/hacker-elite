@@ -1821,6 +1821,16 @@ presents membership and emits navigation intents; financial state remains separa
 [Evidence](evidence/public-server-membership.md) records native/default/custom
 checks, source provenance and remaining registration/world/persistence boundaries.
 
+## M8b4a registration input mechanism
+
+The C++ input owner now supports configured field IDs, Text/Password roles and a
+Done/Enter target, with the existing Unicode/IME and control-lifetime contracts.
+This adds no script host, behavior, catalog entry or saved schema. Base `0.13.0`
+and runtime v13 are unchanged. Default/custom registration rules, initial text,
+validation order and owned draft handoff remain M8b4b; the live registration form
+is still unavailable. [Evidence](evidence/configured-input.md) separates native
+password rendering from the inherited whole-grapheme masking extension.
+
 ## Strings and translation packs
 
 Scripts use qualified string IDs and typed named arguments. Catalogs belong to

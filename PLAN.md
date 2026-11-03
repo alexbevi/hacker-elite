@@ -306,9 +306,12 @@ those destinations and compatibility checks exist.
 - **M8b3: membership.** Add native membership text, Cancel-to-menu and selected
   Continue/Enter requests, with safe replacement. The registration form follows
   as M8b4. Complete locally.
-- **M8b4: registration form.** Add native Name/password/confirmation fields,
-  explanatory text and selected Done/Enter validation/navigation. Keep source-owned
-  profile staging and later save/session work explicit.
+- **M8b4a: configured registration input.** Extend the existing Unicode/IME
+  editor to three explicit field roles and a Done/Enter target. Preserve login
+  behavior and add native registration password colors/coverage. Complete locally.
+- **M8b4b: registration form and submission.** Use that editor for native Name/
+  password/confirmation fields, explanatory text and selected Done/Enter validation/
+  navigation. Keep source-owned profile staging and later save/session work explicit.
 - Follow with remaining public-server pages, registration, gateway selection/
   connection and startup/resume policy in separate bounded slices. Recover each
   contract before selecting its APIs;

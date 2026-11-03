@@ -2016,6 +2016,21 @@ durations and delegation to existing ECL animation semantics. Remote title
 callbacks are 0x080af550/0x080af4a0. Game::NewGame 0x0805b6f0 establishes the
 world-generation work and additional ringout that this UI-only handoff defers.
 
+## Standalone M8b4a registration input mechanism
+
+[LoginInput](src/ui/login_input.h) now accepts explicit field styles and an Enter
+target, reusing its existing Unicode editing, focus and composition owner. Text
+supports the native registration Name palette/border; Password supports opaque
+white stars/border on a full-width Background clear. The login constructor retains
+its existing field roles. Hidden Unicode values and IME preview use one star per
+whole grapheme, an explicit extension to native byte masking. The two-target login
+caption API rejects three-field configurations before changing work.
+
+[Evidence](docs/evidence/configured-input.md) records reverified password drawing,
+clear/border, font fallback and disabled blend state. This supplies the three-field
+mechanism only; the source registration form and selected submission policy below
+remain M8b4b. No base/runtime/catalog, profile, world or storage change is added.
+
 ## Agent registration form
 
 RegistrationInterface derives from RemoteInterface with no asset bundle or

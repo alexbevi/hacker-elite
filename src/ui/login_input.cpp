@@ -7,10 +7,12 @@
 #include <cmath>
 #include <iterator>
 #include <limits>
+#include <set>
 
 namespace HackerElite {
 namespace {
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
+bool masked(InputFieldStyle style) { return style == InputFieldStyle::LoginCode || style == InputFieldStyle::Password; }
 
 struct Cluster {
     std::size_t first, last;
@@ -55,16 +57,27 @@ bool FieldCaptions::active() const {
 LoginInput::LoginInput(SDL_Window &window, SDL_Renderer &renderer, const IcuData &data, const FontSet &fonts,
                        ButtonManager &buttons, MessageBox &messages, const CatalogSet &catalogs,
                        const Theme &theme, std::string locale, bool referenceEnglish)
+    : LoginInput(window, renderer, data, fonts, buttons, messages, catalogs, theme, std::move(locale), referenceEnglish,
+        {{{"userid_name",InputFieldStyle::LoginName},{"userid_code",InputFieldStyle::LoginCode}},"userid_proceed"}) {}
+
+LoginInput::LoginInput(SDL_Window &window, SDL_Renderer &renderer, const IcuData &data, const FontSet &fonts,
+                       ButtonManager &buttons, MessageBox &messages, const CatalogSet &catalogs,
+                       const Theme &theme, std::string locale, bool referenceEnglish, InputConfiguration configuration)
     : _window(&window), _renderer(&renderer), _data(data), _fonts(&fonts), _buttons(&buttons),
       _messages(&messages),
       _rejectionTitle(catalogs.lookup(locale, "org.hackerelite.base:ui.input.rejected.title")),
       _rejectionBody(catalogs.lookup(locale, "org.hackerelite.base:ui.input.rejected.body")),
       _locale(std::move(locale)), _reference(referenceEnglish), _background(theme.color("PasswordBoxBackground").rgb()),
-      _foreground(theme.color("DefaultText").rgb()), _text(renderer, fonts.cascade(FontRole::Small)) {
-    const auto name = buttons.get("userid_name"), code = buttons.get("userid_code");
-    if (!name || !code) throw std::invalid_argument("Login input requires registered Name and Code fields");
-    _fields[0] = prepare(name, name->caption);
-    _fields[1] = prepare(code, code->caption);
+      _foreground(theme.color("DefaultText").rgb()), _pageBackground(theme.color("Background").rgb()),
+      _textBorder(theme.color("TextBorder").rgb()), _text(renderer, fonts.cascade(FontRole::Small)), _submit(std::move(configuration.submit)) {
+    if (configuration.fields.empty() || _submit.empty()) throw std::invalid_argument("Input requires fields and a submit control ID");
+    std::set<std::string> ids;
+    for (const auto &binding : configuration.fields) {
+        if (binding.id.empty() || !ids.insert(binding.id).second) throw std::invalid_argument("Input field IDs must be nonempty and unique");
+        const auto button = buttons.get(binding.id);
+        if (!button) throw std::invalid_argument("Input requires registered field controls");
+        _fields.push_back(prepare(button, binding.style, button->caption));
+    }
 }
 LoginInput::~LoginInput() {
     *_alive = false;
@@ -72,22 +85,23 @@ LoginInput::~LoginInput() {
     if (_active) SDL_StopTextInput(_window);
 }
 
-std::unique_ptr<LoginInput::Field> LoginInput::prepare(const std::shared_ptr<Button> &button, std::string text, bool composition) const {
+std::unique_ptr<LoginInput::Field> LoginInput::prepare(const std::shared_ptr<Button> &button, InputFieldStyle style, std::string text, bool composition) const {
+    (void)colors(style);
     // Both legacy metrics and one shaped run already have this rendering byte ceiling.
     if (text.size() > 65536) throw std::runtime_error("Input exceeds the 65536-byte rendering limit");
     TextBuffer value(_data, std::move(text));
     if (std::any_of(value.text().begin(), value.text().end(), [](unsigned char c) { return c < 32 || c == 127 || c == '`'; })
         || splitTextLines(value.text()).size() != 1)
         throw std::runtime_error("Input contains a reserved or control character");
-    const bool masked = button->id() == "userid_code";
-    const std::string display = masked ? std::string(value.graphemes(), '*') : value.text();
+    const bool hidden = masked(style);
+    const std::string display = hidden ? std::string(value.graphemes(), '*') : value.text();
     const bool legacy = !composition && _reference && std::all_of(display.begin(), display.end(), [](unsigned char c) { return c < 128; });
-    auto result = std::make_unique<Field>(Field{button, std::move(value), legacy, {}, {}, {}});
+    auto result = std::make_unique<Field>(Field{button, style, std::move(value), legacy, {}, {}, {}});
     if (legacy) {
         const auto &font = _fonts->get(FontRole::Small);
-        if (masked) result->lines.push_back(display);
+        if (hidden) result->lines.push_back(display);
         else result->lines = wrapLegacyText(display, button->bounds.w, font);
-        if (!masked) result->cursorLines = wrapLegacyText(display + "_", button->bounds.w, font);
+        if (!hidden) result->cursorLines = wrapLegacyText(display + "_", button->bounds.w, font);
         for (const auto &line : result->cursorLines) {
             font.shapeRun(line, {TextDirection::LeftToRight, "Latn", "en"});
             font.layoutLegacy(line);
@@ -116,7 +130,7 @@ bool LoginInput::replace(std::string_view id, std::string text) {
     for (auto &field : _fields) {
         if (field->button->id() != id || !_buttons->contains(field->button)) continue;
         try {
-            auto staged = prepare(field->button, std::move(text));
+            auto staged = prepare(field->button, field->style, std::move(text));
             std::string caption = staged->value.text();
             if (_composition && _composition->button == field->button) cancelComposition();
             field->button->caption.swap(caption);
@@ -136,6 +150,7 @@ void LoginInput::reject(std::string diagnostic) {
 
 std::unique_ptr<FieldCaptions> LoginInput::animateFields(std::string name, std::string code,
                                                        std::int64_t millisecondsPerGrapheme, std::uint32_t now) {
+    if (_fields.size() != 2) throw std::logic_error("Caption animation requires two configured fields");
     constexpr auto maximum = std::numeric_limits<std::int32_t>::max();
     if (millisecondsPerGrapheme < 0 || millisecondsPerGrapheme > maximum)
         throw std::invalid_argument("Field caption pace must be 0..2147483647 milliseconds per grapheme");
@@ -144,7 +159,7 @@ std::unique_ptr<FieldCaptions> LoginInput::animateFields(std::string name, std::
     std::array<std::string, 2> values{std::move(name), std::move(code)};
     for (std::size_t i = 0; i < _fields.size(); ++i) {
         if (!_buttons->contains(_fields[i]->button)) throw std::runtime_error("Animated input field is not registered");
-        const auto target = prepare(_fields[i]->button, values[i]);
+        const auto target = prepare(_fields[i]->button, _fields[i]->style, values[i]);
         const auto duration = target->value.graphemes() * static_cast<std::uint64_t>(millisecondsPerGrapheme);
         if (duration > static_cast<std::uint64_t>(maximum))
             throw std::invalid_argument("Field caption duration must be below 2^31 milliseconds");
@@ -173,7 +188,7 @@ void LoginInput::updateCaptions(std::uint32_t now, bool enabled) {
             if (!_buttons->contains(_fields[i]->button)) { caption.cancel(); continue; }
             caption.update(now, enabled);
             if (pending->writes[i]) {
-                prepared[i] = prepare(_fields[i]->button, caption.text());
+                prepared[i] = prepare(_fields[i]->button, _fields[i]->style, caption.text());
                 captions[i] = prepared[i]->value.text();
             }
         }
@@ -206,13 +221,13 @@ void LoginInput::composition(const SDL_TextEditingEvent &event, const Field &fie
         if (start >= scalars.size() || length > scalars.size() - 1 - start)
             throw std::invalid_argument("IME selection exceeds the composition");
         const auto prefix = field.value.text().size();
-        auto preview = prepare(field.button, field.value.text() + preedit.text(), true);
+        auto preview = prepare(field.button, field.style, field.value.text() + preedit.text(), true);
         const auto &offsets = preview->value.byteOffsets();
-        const bool masked = field.button->id() == "userid_code";
+        const bool hidden = masked(field.style);
         const auto snap = [&](std::size_t offset, bool end) {
             auto it = end ? std::lower_bound(offsets.begin(), offsets.end(), offset)
                           : std::prev(std::upper_bound(offsets.begin(), offsets.end(), offset));
-            return masked ? static_cast<std::size_t>(it - offsets.begin()) : *it;
+            return hidden ? static_cast<std::size_t>(it - offsets.begin()) : *it;
         };
         _composition->first = snap(prefix, false);
         _composition->cursor = snap(prefix + scalars[start], false);
@@ -233,7 +248,7 @@ int LoginInput::baseline(const Field &field) const {
 int LoginInput::caretX(const Field &field, std::size_t offset) const {
     const auto &b = field.button->bounds;
     if (field.legacy) {
-        if (field.button->id() == "userid_name" && field.lines.size() > 2) return b.x + b.w - 1;
+        if (!masked(field.style) && field.lines.size() > 2) return b.x + b.w - 1;
         const auto &line = field.lines.front();
         return b.x + 10 + static_cast<int>(std::ceil(_fonts->get(FontRole::Small).layoutLegacy(line).advance));
     }
@@ -258,7 +273,8 @@ void LoginInput::decorate(const Field &field, const Composition &composition) {
     const auto &b = field.button->bounds;
     const auto &box = *field.shaped;
     const int origin = originX(field), y = std::min(b.y + b.h - 2, baseline(field) + box.below);
-    check(SDL_SetRenderDrawColor(_renderer, _foreground.r, _foreground.g, _foreground.b, 255));
+    const auto color = colors(field.style).text;
+    check(SDL_SetRenderDrawColor(_renderer, color.r, color.g, color.b, 255));
     for (const auto &span : clusters(box)) {
         if (span.last <= composition.first) continue;
         const float left = static_cast<float>(origin + span.left), right = static_cast<float>(origin + span.right);
@@ -274,7 +290,7 @@ bool LoginInput::animating() const {
     if (const auto pending = _captions.lock(); pending && !pending->cancelled
         && (pending->captions[0]->active() || pending->captions[1]->active())) return true;
     const auto field = _windowFocused ? focused() : nullptr;
-    return !_composition && field && field->button->id() == "userid_name"
+    return !_composition && field && !masked(field->style)
         && _buttons->state(field->button) != ButtonState::Pressed;
 }
 
@@ -294,7 +310,7 @@ void LoginInput::synchronize() {
             } properties;
             check(properties.id != 0);
             check(SDL_SetNumberProperty(properties.id, SDL_PROP_TEXTINPUT_TYPE_NUMBER,
-                *desired == "userid_code" ? SDL_TEXTINPUT_TYPE_TEXT_PASSWORD_HIDDEN : SDL_TEXTINPUT_TYPE_TEXT_USERNAME));
+                masked(field->style) ? SDL_TEXTINPUT_TYPE_TEXT_PASSWORD_HIDDEN : SDL_TEXTINPUT_TYPE_TEXT_USERNAME));
             check(SDL_SetNumberProperty(properties.id, SDL_PROP_TEXTINPUT_CAPITALIZATION_NUMBER, SDL_CAPITALIZE_NONE));
             check(SDL_SetBooleanProperty(properties.id, SDL_PROP_TEXTINPUT_AUTOCORRECT_BOOLEAN, false));
             check(SDL_SetBooleanProperty(properties.id, SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, false));
@@ -331,7 +347,7 @@ bool LoginInput::event(const SDL_Event &event) {
             cancelComposition();
         }
         if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER) {
-            _buttons->activate("userid_proceed");
+            _buttons->activate(_submit);
             return true; // Activation may destroy this session; do not synchronize after calling out.
         }
         if (event.key.key == SDLK_TAB) { _buttons->highlightNextEditable(); synchronize(); return true; }
@@ -370,6 +386,16 @@ bool LoginInput::event(const SDL_Event &event) {
     return handled;
 }
 
+LoginInput::Colors LoginInput::colors(InputFieldStyle style) const {
+    switch (style) {
+    case InputFieldStyle::LoginName:
+    case InputFieldStyle::LoginCode: return {_background,_foreground,_foreground,_reference?1:0};
+    case InputFieldStyle::Text: return {_pageBackground,_foreground,_textBorder,0};
+    case InputFieldStyle::Password: return {_pageBackground,{255,255,255},{255,255,255},0};
+    }
+    throw std::invalid_argument("Unknown input field style");
+}
+
 void LoginInput::draw(std::int64_t now) {
     synchronize();
     const bool enabled = SDL_RenderClipEnabled(_renderer); SDL_Rect previous{};
@@ -383,29 +409,30 @@ void LoginInput::draw(std::int64_t now) {
         const auto *field = _composition && _composition->button == stored->button && _composition->preview
             ? _composition->preview.get() : stored.get();
         const bool cursor = !_composition && _windowFocused && focused() == stored.get()
-            && field->button->id() == "userid_name" && _buttons->state(field->button) != ButtonState::Pressed
+            && !masked(field->style) && _buttons->state(field->button) != ButtonState::Pressed
             && _buttons->cursorVisible(now);
         const auto &b = field->button->bounds;
+        const auto palette = colors(field->style);
         auto clip = b;
         if (enabled && !SDL_GetRectIntersection(&clip, &previous, &clip)) clip = {0, 0, 0, 0};
         check(SDL_SetRenderClipRect(_renderer, &clip));
         check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
-        check(SDL_SetRenderDrawColor(_renderer, _background.r, _background.g, _background.b, 255));
-        const SDL_FRect fill{static_cast<float>(b.x), static_cast<float>(b.y), static_cast<float>(b.w - (_reference ? 1 : 0)), static_cast<float>(b.h)};
+        check(SDL_SetRenderDrawColor(_renderer, palette.background.r, palette.background.g, palette.background.b, 255));
+        const SDL_FRect fill{static_cast<float>(b.x), static_cast<float>(b.y), static_cast<float>(b.w - palette.rightInset), static_cast<float>(b.h)};
         check(SDL_RenderFillRect(_renderer, &fill));
         if (_buttons->state(field->button) != ButtonState::Normal) {
-            check(SDL_SetRenderDrawColor(_renderer, _foreground.r, _foreground.g, _foreground.b, 255));
+            check(SDL_SetRenderDrawColor(_renderer, palette.border.r, palette.border.g, palette.border.b, 255));
             const SDL_FRect border{fill.x, fill.y, static_cast<float>(b.w), fill.h}; check(SDL_RenderRect(_renderer, &border));
         }
         if (field->legacy) {
             int baseline = b.y + 10;
-            for (const auto &line : cursor ? field->cursorLines : field->lines) { _text.drawLegacy(line, b.x + 10, baseline, _foreground); baseline += 15; }
+            for (const auto &line : cursor ? field->cursorLines : field->lines) { _text.drawLegacy(line, b.x + 10, baseline, palette.text); baseline += 15; }
         } else {
             const auto &box = *field->shaped; const auto &line = box.lines.front();
-            _text.drawShaped(line.shaped.runs, originX(*field), baseline(*field), _foreground);
+            _text.drawShaped(line.shaped.runs, originX(*field), baseline(*field), palette.text);
             if (cursor) {
                 const int x = std::clamp(caretX(*field, field->value.text().size()), b.x, b.x + b.w - 1);
-                check(SDL_SetRenderDrawColor(_renderer, _foreground.r, _foreground.g, _foreground.b, 255));
+                check(SDL_SetRenderDrawColor(_renderer, palette.text.r, palette.text.g, palette.text.b, 255));
                 check(SDL_RenderLine(_renderer, static_cast<float>(x), static_cast<float>(b.y + 2),
                     static_cast<float>(x), static_cast<float>(b.y + b.h - 2)));
             }

@@ -128,6 +128,10 @@ records page handoff. [Menu evidence](docs/evidence/public-server-menu.md) recor
 option movement/navigation. [Membership evidence](docs/evidence/public-server-membership.md)
 records the description, keyboard callback, Cancel and pending registration boundary.
 Use `ctest --preset dev -R 'public-server|initial-loading'` for those checks.
+The upcoming registration form now has a shared three-field Unicode/IME input
+mechanism, checked with `ctest --preset dev -R 'configured-input|login-input|field-captions'`.
+[Input evidence](docs/evidence/configured-input.md) records the native password
+palette and limits. The live form and submission policy remain the next slice.
 
 ## Build requirements
 

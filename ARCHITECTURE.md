@@ -1662,6 +1662,34 @@ profile/session, preferences, audio or saved schema is added. The
 [pack guide](docs/CONTENT_PACKS.md#implemented-m8b3-membership) defines the API;
 [evidence](docs/evidence/public-server-membership.md) records the native/source map.
 
+## M8b4a configured input fields
+
+LoginInput now accepts an InputConfiguration containing field IDs/styles and the
+Enter target. Its existing constructor delegates to the Name/Code/Proceed setup.
+Field values, shaping and composition retain their own style rather than deriving
+masking from login IDs. The caller still owns controls and editable registration
+order; construction assigns no initial focus. Duplicate/missing field IDs and
+unknown styles reject before changing another owner's platform input state.
+
+Four presentation roles cover the actual callers. LoginName/LoginCode retain
+PasswordBoxBackground, DefaultText and reference right-column coverage. Text uses
+Background, DefaultText and TextBorder, with native wrapping/blinking. Password
+uses full-width Background and opaque white mask/border, without wrapping or
+blinking. Both hidden styles mask whole graphemes, including IME preview; original
+secret bytes never become preview glyphs. This preserves the existing Unicode
+extension to native byte masking. Composition and SDL input hints use each role.
+Enter invokes the configured mouse-up callback after IME confirmation; callbacks
+may destroy the input owner. The existing two-field caption API rejects other
+field counts before editing or indexing its two-target state.
+
+This is the input mechanism required for registration's three fields. The live
+form, its initial/localized text, selected validation, storage preflight and owned
+draft remain M8b4b. There is no registration success, profile write or new script
+host. Base 0.13.0/runtime v13, catalogs, dependencies and toolchains remain fixed.
+[Evidence](docs/evidence/configured-input.md) records native rendering and source
+mapping. The configured-input contract checks three fields, independent values,
+Tab/removal, masked IME, exact palette pixels and callback teardown on real SDL.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now
