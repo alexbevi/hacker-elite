@@ -9,13 +9,14 @@
 #include "resources/resources.h"
 
 namespace HackerElite {
+using PublicServerMenuImages = std::array<std::shared_ptr<const Image>,3>;
 enum class PublicServerDestination { About, Membership };
 class PublicServerMenu {
 public:
     // Shared content/fonts/resources outlive this page and its selected VM.
     PublicServerMenu(const IcuData &data, const ContentSet &content, std::string locale,
         const FontSet &fonts, bool forceLocalized, std::uint32_t now, const Resources *resources,
-        ScriptCancellation cancellation = {});
+        ScriptCancellation cancellation = {}, std::shared_ptr<const PublicServerMenuImages> images = {});
     ~PublicServerMenu();
     PublicServerMenu(const PublicServerMenu &) = delete;
     PublicServerMenu &operator=(const PublicServerMenu &) = delete;
@@ -27,7 +28,8 @@ public:
     std::optional<PublicServerDestination> takeRequest();
     std::optional<std::string> takeError();
     const std::string &provider() const;
-    void reportMembershipUnavailable(std::uint32_t now);
+    // Share accepted CPU images across page replacement; no renderer ownership.
+    std::shared_ptr<const PublicServerMenuImages> images() const;
     ButtonManager buttons;
     MessageBox messages;
 private:

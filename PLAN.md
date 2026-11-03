@@ -305,14 +305,17 @@ those destinations and compatibility checks exist.
   the next bounded page before the registration form. Complete locally.
 - **M8b3: membership.** Add native membership text, Cancel-to-menu and selected
   Continue/Enter requests, with safe replacement. The registration form follows
-  as M8b4.
+  as M8b4. Complete locally.
+- **M8b4: registration form.** Add native Name/password/confirmation fields,
+  explanatory text and selected Done/Enter validation/navigation. Keep source-owned
+  profile staging and later save/session work explicit.
 - Follow with remaining public-server pages, registration, gateway selection/
   connection and startup/resume policy in separate bounded slices. Recover each
   contract before selecting its APIs;
   effects/music remain M10 dependencies rather than invented audio success.
 
-M8 remains in progress. Initial loading and About are implemented locally, with
-no `game_firsttime` writes or complete onboarding.
+M8 remains in progress. Initial loading, About, menu and membership are implemented
+locally, with no `game_firsttime` writes or complete onboarding.
 M7c3 restoration still depends on the later destinations and identity-aware persistence.
 
 ## Migration acceptance

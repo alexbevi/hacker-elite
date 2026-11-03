@@ -1626,6 +1626,42 @@ pins are unchanged. Current examples pin base `0.12.0`. The
 [pack guide](docs/CONTENT_PACKS.md#implemented-m8b2-public-server-menu) defines the
 API; [evidence](docs/evidence/public-server-menu.md) records native/source boundaries.
 
+## M8b3 public-server membership
+
+PublicServerMembership is the next concrete screen owner. It presents the native
+package description immediately, reusing RemoteText, themed buttons and scoped
+message/tooltip services. Default Lua chooses native catalog IDs and maps Cancel
+to the menu and Continue to registration. C++ owns the fixed dialog geometry,
+validated text/layout and owned intent delivery. Enter/keypad Enter activates the
+registered Continue mouse-up callback without a synthetic pointer-down; Escape
+has no action. Engine Return creates fresh login state. No assets are required
+beyond the shared fonts/theme.
+
+Frontend prepares the selected model/view before replacing the menu. Failure
+keeps the menu with common feedback and Return. Exported calls stage one page,
+destination or scoped message until successful nil return. Failed actions stop
+that VM and retain accepted text/controls without default fallback. A custom
+provider can suppress presentation, change action policy or replace text; it uses
+the same activation and scoped lookup path. Start redirects wait for a later
+event/update pass. Registration still reports its pending destination until M8b4.
+
+Frontend retains the first accepted menu CPU image bundle across About/menu/
+membership navigation. Each screen keeps its own controls, movement and renderer
+textures. Cancel therefore restarts movement with fresh control identities and
+requires no new retail reads. Failed candidates cannot publish a replacement
+bundle. Successful Return to login releases this onboarding bundle; reentry can
+load a fresh one. This follows source page-to-page sharing while retaining M8b2's
+deliberate first-load boundary at the actual menu consumer.
+
+Base `0.13.0`/runtime v13 add `public-server-membership-v1`, its behavior/script,
+six native catalog IDs and registration feedback. The temporary membership
+feedback entry is removed. Current examples pin base `0.13.0`. Lua/numeric patches,
+API 1 and dependency/toolchain pins stay fixed. The description retains the native
+fixed 3000-credit wording but performs no financial state change. No world,
+profile/session, preferences, audio or saved schema is added. The
+[pack guide](docs/CONTENT_PACKS.md#implemented-m8b3-membership) defines the API;
+[evidence](docs/evidence/public-server-membership.md) records the native/source map.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

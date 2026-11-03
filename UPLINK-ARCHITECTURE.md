@@ -1927,6 +1927,23 @@ Base 0.12.0/runtime v12 add the selected menu hosts and native strings. About
 navigation works; membership reports its pending destination until M8b3. No native
 world generation, security filtering, audio, preferences or persistence is added.
 
+## Standalone M8b3 membership
+
+[PublicServerMembership](src/ui/public_server_membership.h) now follows the menu.
+Default Lua selects the native immediate description and Cancel/Continue policy.
+The passive 100,110,380x270 text region, two 100x20 actions and remote headings
+reuse verified reference/Unicode rendering. Enter/keypad Enter invokes Continue's
+retained mouse-up callback, without pointer-down; Escape has no action. Cancel
+prepares a fresh animated menu using retained CPU images, with no new retail reads.
+Return creates fresh login state and releases the onboarding image bundle.
+
+[Evidence](docs/evidence/public-server-membership.md) records generator text,
+DialogScreen/Create/Return/Escape/next-page anchors and source lifetime checks.
+Base 0.13.0/runtime v13 add the selected membership API and catalog IDs. Failed
+preparation preserves the menu; failed actions retain accepted controls. Continue
+reports pending registration until M8b4. The native 3000-credit wording has no
+financial effect here. No world, profile/session, preference or audio work is added.
+
 ## Public-server pages
 
 PublicServerPage implements the shared About us, Public server Main Menu and

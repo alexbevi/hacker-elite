@@ -10,7 +10,7 @@ namespace HackerElite {
 namespace {
 constexpr auto behavior = "org.hackerelite.base:onboarding.public-server-menu";
 constexpr SDL_Rect titleBounds{80,60,350,25}, subtitleBounds{80,80,350,20}, returnBounds{864,10,150,20};
-using Images = std::array<std::shared_ptr<const Image>,3>;
+using Images = PublicServerMenuImages;
 struct Row {
     RemoteText label;
     std::string tooltip;
@@ -18,7 +18,7 @@ struct Row {
     float iconRateX, iconRateY, textRateX, textRateY;
     bool moving = true;
 };
-struct Page { RemoteText title, subtitle; std::array<Row,2> rows; Images images; };
+struct Page { RemoteText title, subtitle; std::array<Row,2> rows; std::shared_ptr<const Images> images; };
 struct MenuMessage { CatalogSelection title, body; };
 using Effect = std::variant<Page,PublicServerDestination,MenuMessage>;
 std::string iconId(int row) { return "publicserver_icon" + std::to_string(row); }
@@ -40,6 +40,7 @@ struct PublicServerMenu::State {
     const ContentSet *content;
     const FontSet *fonts;
     const Resources *resources;
+    std::shared_ptr<const Images> cachedImages;
     std::string locale;
     bool reference;
     ButtonManager *buttons;
@@ -54,8 +55,8 @@ struct PublicServerMenu::State {
     std::uint32_t invocationTime=0;
     bool invoking=false, cancelled=false, failed=false, returning=false;
     State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, const Resources *mount,
-        std::string language, bool force, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token)
-        : data(runtime), content(&packs), fonts(&faces), resources(mount), locale(std::move(language)),
+        std::string language, bool force, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token, std::shared_ptr<const Images> images)
+        : data(runtime), content(&packs), fonts(&faces), resources(mount), cachedImages(std::move(images)), locale(std::move(language)),
           reference(!force && locale=="en"), buttons(&controls), messages(&dialogs), cancellation(std::move(token)),
           back{{},RemoteTextStyle::Button,FontRole::Small,returnBounds,false,{},{}} {}
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
@@ -63,8 +64,9 @@ struct PublicServerMenu::State {
     RemoteText prepare(std::string_view id, RemoteTextStyle style, SDL_Rect bounds) const {
         return prepareRemoteText(data,*fonts,lookup(id),style,bounds,reference);
     }
-    Images loadImages() const {
+    std::shared_ptr<const Images> loadImages() const {
         if(page) return page->images;
+        if(cachedImages) return cachedImages;
         if(!resources) throw std::runtime_error("Public-server menu requires the selected retail resources");
         Images images;
         const std::array paths{"menuscreenoption.tif","menuscreenoption_h.tif","menuscreenoption_c.tif"};
@@ -72,7 +74,7 @@ struct PublicServerMenu::State {
             auto image=std::make_shared<Image>(decodeTiff(resources->read("graphics/"+std::string(paths[i])),paths[i]));
             image->setAlpha(0.85f); images[i]=std::move(image);
         }
-        return images;
+        return std::make_shared<const Images>(std::move(images));
     }
     void stage(Effect effect) {
         if(!invoking || stopped()) throw std::runtime_error("Menu hosts require an exported invocation");
@@ -124,7 +126,7 @@ struct PublicServerMenu::State {
     }
 };
 PublicServerMenu::PublicServerMenu(const IcuData &data,const ContentSet &content,std::string locale,const FontSet &fonts,
-    bool force,std::uint32_t now,const Resources *resources,ScriptCancellation cancellation)
+    bool force,std::uint32_t now,const Resources *resources,ScriptCancellation cancellation,std::shared_ptr<const PublicServerMenuImages> images)
     : messages(data,buttons,fonts,content.catalogs(),locale,1024,768,force) {
     const auto selected=content.behavior(behavior);
     if(!selected.requirements.contains("public-server-menu-v1") || selected.declaration.exports.size()!=2)
@@ -135,7 +137,7 @@ PublicServerMenu::PublicServerMenu(const IcuData &data,const ContentSet &content
         if(found==selected.declaration.exports.end() || found->second.arguments!=args || found->second.result!=ScriptKind::Nil)
             throw std::runtime_error("Menu provider requires start() -> nil and activate(string) -> nil");
     }
-    _state=std::make_shared<State>(data,content,fonts,resources,locale,force,buttons,messages,std::move(cancellation));_state->self=_state;
+    _state=std::make_shared<State>(data,content,fonts,resources,locale,force,buttons,messages,std::move(cancellation),std::move(images));_state->self=_state;
     _state->back=prepareRemoteText(data,fonts,content.catalogs().lookup(locale,"org.hackerelite.base:onboarding.return.label"),RemoteTextStyle::Button,returnBounds,_state->reference);
     auto back=buttons.add("onboarding_return",returnBounds);back->caption=_state->back.text;
     back->tooltip=content.catalogs().lookup(locale,"org.hackerelite.base:onboarding.return.tooltip").message.text;
@@ -194,17 +196,15 @@ bool PublicServerMenu::takeReturnRequest(){return std::exchange(_state->returnin
 std::optional<PublicServerDestination> PublicServerMenu::takeRequest(){auto request=std::exchange(_state->request,{});return _state->stopped()?std::nullopt:request;}
 std::optional<std::string> PublicServerMenu::takeError(){return std::exchange(_state->error,{});}
 const std::string &PublicServerMenu::provider() const{return _state->instance->provider();}
-void PublicServerMenu::reportMembershipUnavailable(std::uint32_t now) {
-    if(_state->stopped())return;
-    messages.show(_state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:ui.action.unavailable.title"),
-        _state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:public-server.membership.unavailable"),now);
+std::shared_ptr<const PublicServerMenuImages> PublicServerMenu::images() const {
+    return _state->page?_state->page->images:_state->cachedImages;
 }
 PublicServerMenuView::PublicServerMenuView(SDL_Renderer &renderer,const FontSet &fonts,const Theme &theme,const PublicServerMenu &menu)
     :_renderer(&renderer),_fonts(&fonts),_background(theme.color("Background").rgb()),_text(renderer,fonts,theme),
      _buttons(renderer,theme),_tooltips(renderer,fonts,theme),_messages(renderer,fonts,theme){prepareImages(menu);}
 void PublicServerMenuView::prepareImages(const PublicServerMenu &menu) {
     if(!menu._state->page)return;
-    const auto &images=menu._state->page->images;
+    const auto &images=*menu._state->page->images;
     for(std::size_t i=0;i<images.size();++i)if(_images[i]!=images[i]) {
         auto texture=std::make_unique<ImageTexture>(*_renderer,*images[i]);_images[i]=images[i];_textures[i]=std::move(texture);
     }

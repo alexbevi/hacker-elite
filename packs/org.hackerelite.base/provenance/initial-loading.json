@@ -6,8 +6,8 @@
     "advance() -> nil"
   ],
   "feature": "initial-loading-v1",
-  "base_version": "0.12.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v12",
+  "base_version": "0.13.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v13",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -42,7 +42,7 @@
     "Wrap-safe scoped timer rather than native global callbacks.",
     "Measured localized/custom footer may use 1004x20 at 10,738.",
     "Engine-owned Return remains usable after selected-provider failure.",
-    "Requests source-owned About UI after acknowledgement; native world generation, membership/registration destinations, preferences, audio and persistence remain pending."
+    "Requests source-owned About UI after acknowledgement; native world generation, registration destination, preferences, audio and persistence remain pending."
   ],
   "scene_feature": "initial-loading-scene-v1",
   "continuation": {

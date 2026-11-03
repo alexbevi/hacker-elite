@@ -6,8 +6,8 @@
     "start() -> nil",
     "activate(action: string) -> nil"
   ],
-  "base_version": "0.12.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v12",
+  "base_version": "0.13.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v13",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -37,6 +37,6 @@
     "Source renderer suppresses negative-origin drawing and uses opaque RGB image states.",
     "Localized/custom text uses validated Unicode layout.",
     "Engine-owned Return is a source extension.",
-    "Membership reports unavailable until M8b3; audio, preferences and persistent onboarding remain pending."
+    "Membership is available; registration remains pending; audio, preferences and persistent onboarding remain pending."
   ]
 }

@@ -6,6 +6,7 @@
 #include "ui/first_loading.h"
 #include "ui/public_server_about.h"
 #include "ui/public_server_menu.h"
+#include "ui/public_server_membership.h"
 
 namespace HackerElite {
 class Frontend {
@@ -23,6 +24,7 @@ public:
     FirstLoading *loading() const { return _loading.get(); }
     PublicServerAbout *about() const { return _about.get(); }
     PublicServerMenu *publicMenu() const { return _menu.get(); }
+    PublicServerMembership *membership() const { return _membership.get(); }
 private:
     void enterLoading(std::uint32_t now);
     void enterLogin(std::uint32_t now);
@@ -30,6 +32,9 @@ private:
     void consumeAbout(std::uint32_t now);
     void enterMenu(std::uint32_t now);
     void consumeMenu(std::uint32_t now);
+    void enterMembership(std::uint32_t now);
+    void consumeMembership(std::uint32_t now);
+    MessageBox &activeMessages();
     SDL_Window *_window;
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
@@ -40,6 +45,9 @@ private:
     std::unique_ptr<PublicServerAboutView> _aboutView;
     std::unique_ptr<PublicServerMenu> _menu;
     std::unique_ptr<PublicServerMenuView> _menuView;
+    std::unique_ptr<PublicServerMembership> _membership;
+    std::unique_ptr<PublicServerMembershipView> _membershipView;
+    std::shared_ptr<const PublicServerMenuImages> _menuImages;
     bool _close = false, _failed = false, _exitErrorLogged = false;
 };
 } // namespace HackerElite

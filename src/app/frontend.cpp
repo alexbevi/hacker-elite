@@ -25,12 +25,12 @@ void Frontend::enterLoading(std::uint32_t now) {
 void Frontend::enterLogin(std::uint32_t now) {
     try {
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
-        _loadingView.reset(); _loading.reset(); _aboutView.reset(); _about.reset(); _menuView.reset(); _menu.reset(); _login = std::move(next); _exitErrorLogged = false;
+        _loadingView.reset(); _loading.reset(); _aboutView.reset(); _about.reset(); _menuView.reset(); _menu.reset();
+        _membershipView.reset(); _membership.reset(); _menuImages.reset(); _login = std::move(next); _exitErrorLogged = false;
     } catch (const std::exception &) {
         _failed = true;
         std::fputs("Hacker Elite: Return to login could not initialize its selected providers\n", stderr);
-        auto &messages=_loading?_loading->messages:_about?_about->messages:_menu->messages;
-        messages.show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+        activeMessages().show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
     }
 }
@@ -44,8 +44,7 @@ void Frontend::enterAbout(std::uint32_t now) {
         _loadingView.reset();_loading.reset();_menuView.reset();_menu.reset();_about=std::move(next);_aboutView=std::move(view);
     }catch(const std::exception &){
         _failed=true;std::fprintf(stderr,"Hacker Elite: About provider '%s' could not initialize\n",provider.c_str());
-        auto &messages=_loading?_loading->messages:_menu->messages;
-        messages.show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
+        activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
     }
 }
@@ -59,13 +58,14 @@ void Frontend::enterMenu(std::uint32_t now) {
     try {
         provider=_shared->content->behavior(provider).provider;
         auto next=std::make_unique<PublicServerMenu>(_shared->data,*_shared->content,_shared->locale,_shared->assets->fonts,
-            _shared->localized,now,_shared->resources.get());
+            _shared->localized,now,_shared->resources.get(),ScriptCancellation{},_menuImages);
         if(next->takeError())throw std::runtime_error("Selected menu start failed");
         auto view=std::make_unique<PublicServerMenuView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
-        _aboutView.reset();_about.reset();_menu=std::move(next);_menuView=std::move(view);
+        _menuImages=next->images();
+        _aboutView.reset();_about.reset();_membershipView.reset();_membership.reset();_menu=std::move(next);_menuView=std::move(view);
     } catch(const std::exception &) {
         _failed=true;std::fprintf(stderr,"Hacker Elite: Menu provider '%s' could not initialize\n",provider.c_str());
-        _about->messages.show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
+        activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
     }
 }
@@ -74,11 +74,43 @@ void Frontend::consumeMenu(std::uint32_t now) {
     if(_menu->takeReturnRequest()){enterLogin(now);return;}
     if(const auto request=_menu->takeRequest()) {
         if(*request==PublicServerDestination::About)enterAbout(now);
-        else _menu->reportMembershipUnavailable(now);
+        else enterMembership(now);
+    }
+}
+MessageBox &Frontend::activeMessages() {
+    if(_login)return _login->controls.messages;
+    if(_loading)return _loading->messages;
+    if(_about)return _about->messages;
+    if(_menu)return _menu->messages;
+    if(_membership)return _membership->messages;
+    throw std::logic_error("Frontend has no active screen");
+}
+void Frontend::enterMembership(std::uint32_t now) {
+    std::string provider="org.hackerelite.base:onboarding.public-server-membership";
+    try {
+        provider=_shared->content->behavior(provider).provider;
+        auto next=std::make_unique<PublicServerMembership>(_shared->data,*_shared->content,_shared->locale,
+            _shared->assets->fonts,_shared->localized,now);
+        if(next->takeError())throw std::runtime_error("Selected membership start failed");
+        auto view=std::make_unique<PublicServerMembershipView>(*_renderer,_shared->assets->fonts,_shared->assets->theme);
+        _menuView.reset();_menu.reset();_membership=std::move(next);_membershipView=std::move(view);
+    }catch(const std::exception &){
+        _failed=true;std::fprintf(stderr,"Hacker Elite: Membership provider '%s' could not initialize\n",provider.c_str());
+        activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
+    }
+}
+void Frontend::consumeMembership(std::uint32_t now) {
+    if(_membership->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: Membership provider '%s' failed\n",_membership->provider().c_str());}
+    if(_membership->takeReturnRequest()){enterLogin(now);return;}
+    if(const auto request=_membership->takeRequest()) {
+        if(*request==MembershipDestination::Menu)enterMenu(now);
+        else _membership->reportRegistrationUnavailable(now);
     }
 }
 void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_close) return;
+    if (_membership) {_membership->event(*_renderer,event,now);consumeMembership(now);return;}
     if (_menu) {_menu->event(*_renderer,event,now);consumeMenu(now);return;}
     if (_about) {_about->event(*_renderer,event,now);consumeAbout(now);return;}
     if (_loading) {
@@ -116,6 +148,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
 void Frontend::update(std::uint32_t now) {
     if (_close) return;
     if (_login) _login->update(now);
+    else if(_membership){_membership->update(now);consumeMembership(now);}
     else if(_menu){_menu->update(now);consumeMenu(now);}
     else if(_about){_about->update(now);consumeAbout(now);}
     else {
@@ -127,7 +160,8 @@ void Frontend::update(std::uint32_t now) {
     }
 }
 void Frontend::draw(std::int64_t unixSeconds) {
-    if (_login) _login->draw(unixSeconds); else if(_loading)_loadingView->draw(*_loading);else if(_about)_aboutView->draw(*_about);else _menuView->draw(*_menu);
+    if (_login) _login->draw(unixSeconds); else if(_loading)_loadingView->draw(*_loading);else if(_about)_aboutView->draw(*_about);
+    else if(_menu)_menuView->draw(*_menu);else _membershipView->draw(*_membership);
 }
-bool Frontend::animating() const { return _login?_login->animating():_loading?_loading->animating():_about?_about->animating():_menu->animating(); }
+bool Frontend::animating() const { return _login?_login->animating():_loading?_loading->animating():_about?_about->animating():_menu?_menu->animating():_membership->animating(); }
 } // namespace HackerElite

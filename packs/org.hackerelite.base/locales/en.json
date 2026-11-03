@@ -303,9 +303,39 @@
       "text": "Click to register yourself as a new Uplink Agent",
       "context": "Native registration option tooltip shared by icon and label."
     },
-    "public-server.membership.unavailable": {
+    "public-server.membership.subtitle": {
       "format": "plain",
-      "text": "The membership page is not implemented yet.",
+      "text": "Registration",
+      "context": "Native generated membership-page subtitle, before the registration form."
+    },
+    "public-server.membership.body": {
+      "format": "plain",
+      "text": "Your Uplink membership package includes : \n\n- A Gateway computer at a secure location.  You will connect to this machine from your home computer when you are working for Uplink.  You can have it upgraded at a later stage if necessary.\n\n- A low interest loan of 3000 credits with Uplink International Bank, to get you started.\n\n- Access to our Bulletin Board system - the usual place for Uplink Agents to find work.\n\n- You will be officially rated as an Uplink Agent, and we will monitor your progress.  As your rating increases you will find new avenues of work become available.",
+      "context": "Native generated membership description, including the fixed 3000-credit loan; immediate passive text. This page performs no financial state change."
+    },
+    "public-server.membership.cancel": {
+      "format": "plain",
+      "text": "Cancel",
+      "context": "Native membership action caption; returns to menu page 1."
+    },
+    "public-server.membership.cancel-tooltip": {
+      "format": "plain",
+      "text": "Cancel registration",
+      "context": "Native membership Cancel tooltip."
+    },
+    "public-server.membership.continue": {
+      "format": "plain",
+      "text": "Continue",
+      "context": "Native membership action caption; requests registration page 3."
+    },
+    "public-server.membership.continue-tooltip": {
+      "format": "plain",
+      "text": "Continue registration",
+      "context": "Native membership Continue tooltip."
+    },
+    "public-server.registration.unavailable": {
+      "format": "plain",
+      "text": "The registration form is not implemented yet.",
       "context": "Authored temporary destination feedback; not native wording."
     }
   }

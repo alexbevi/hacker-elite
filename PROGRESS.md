@@ -46,6 +46,7 @@ M8a3 extends that selected rule through connection diagrams and server movement.
 M8a4 adds Lua-owned dialling and acknowledgement with staged keypad presentation.
 M8b1 hands acknowledgement to selected public-server About text and OK/Return controls.
 M8b2 adds the animated public-server menu and selected About/membership requests.
+M8b3 adds immediate membership text, Cancel and retained Continue/Enter dispatch.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -60,7 +61,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
-| M8 onboarding | In progress: initial loading, About and public-server menu complete locally; membership and registration remain |
+| M8 onboarding | In progress: loading, About, menu and membership complete locally; registration and later flows remain |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
@@ -2853,6 +2854,71 @@ world/session, preference, audio or persistence work is added. Native runtime
 raster/timing, audible and whole-language parity remain unverified. Linux,
 Windows, arm64 macOS, remote CI and minimum compiler execution were not tested.
 No personal profiles or retail data were changed.
+
+## M8b3 membership, 2026-11-03
+
+Register as an Agent now opens the complete native membership description
+immediately. Cancel prepares a fresh animated menu using retained CPU images;
+Continue, Enter and keypad Enter request registration. The keyboard path invokes
+Continue's registered mouse-up callback without pointer-down. Escape has no
+action. Engine Return creates fresh login state and releases the onboarding image
+bundle. The registration form remains M8b4, with explicit pending feedback.
+
+Base `0.13.0` adds `public-server-membership-v1`, its behavior/script, six native
+catalog entries and registration feedback, removing the temporary membership
+feedback. Runtime advances to v13; Lua/numeric patches, API 1 and dependency/
+toolchain pins remain fixed. Current examples/fixtures pin base `0.13.0`. Selected
+Lua owns text/action policy; C++ owns fixed layout, validation, controls and scoped
+intents. Failed candidates retain the menu and its image bundle. Failed actions
+retain accepted text/controls with common feedback and no default fallback.
+
+[Evidence](docs/evidence/public-server-membership.md) records exact-path read-only
+Ghidra identity/revision, generator wording, immediate type-2 text, type-5 actions,
+Return/Escape configuration and retained callback dispatch. The reconstructed
+579-byte body matches native strings around the integer 3000 exactly. It describes
+a loan without creating financial state. Doctor retains its known basename/path
+mismatch. The seven-path
+[source record](docs/source-revisions/2026-11-03-public-server-membership.json)
+separates page/image lifetime and registration requests from later source autosave,
+field-limit, world and storage work. No source hierarchy or Common is imported.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev passed 72/72. Selected Release/ASan passed 40/40 each after pinned CMake/uv
+  builds with `--parallel 2`. Selection covered public-server/loading, login,
+  lifecycle, dialogs, fields, tooltips, previews, behavior/gameplay/script and base
+  catalogs. Final compiler/linker logs had no warnings. Full Release/ASan suites
+  were not repeated. CI configures 72 entries and an installed membership check;
+  remote jobs were not run.
+- The membership contract checks immediate text/geometry/tooltips, passive body,
+  release-position Cancel/Continue, keyboard/window/Escape behavior and a replaced
+  Continue callback. Custom checks cover French/pseudo catalogs, frozen source/VM
+  state, suppression, re-presentation, start redirects, scoped messages and staged
+  rollback after metadata/host/type/result/budget/layout/glyph/tooltip failures.
+  Rejected candidates retain the menu. Cancel succeeds with the graphics directory
+  removed, retaining image identity while restarting controls/movement. A weak
+  owner check proves Return releases the image bundle. Cancellation drops pending
+  intents; disposable profiles and retirement stay unchanged. Loading regressions
+  reach membership, Cancel/reentry, pending registration and Return/Exit.
+- Installed under `/tmp/hacker élite M8b3 install`. From `/tmp`, four build-tree
+  contract executables passed on Cocoa/Metal using installed ICU/base, including
+  the retail-resource membership/Cancel/reentry/Return/Exit path with disposable
+  profiles. App drivers, exact installed CI blocks and asset-free/retail login
+  smokes passed. NOTICE copies, current base/provenance and four examples match.
+  The retail-resource membership capture was inspected; all text/actions fit.
+- Source HEAD/status, 149 captured hashes and seven consulted hashes remain
+  unchanged; the retail executable matches Ghidra identity. Documentation links/
+  provenance, staged JSON/Python, workflow YAML/embedded Python and affected-driver
+  Ruff/format checks passed. Version-only catalog-login/message-box edits retain
+  four identical pre-existing Ruff diagnostics. Complete staged diff, byte and
+  whitespace checks passed.
+
+M8b3 is complete locally. Next: **M8b4**, the registration form and selected
+Done/Enter policy, followed by gateway selection/connection. No profile/session,
+preference, financial or audio state is created. Native runtime raster/timing,
+audible and whole-language parity remain unverified. Linux, Windows, arm64 macOS,
+remote CI and minimum compiler execution were not tested. No personal profiles
+or retail data were changed.
 
 ## Recording subsequent slices
 

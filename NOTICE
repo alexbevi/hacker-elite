@@ -164,3 +164,7 @@ The public-server menu catalogs follow reverified native generator captions and
 tooltips; their wording is not re-licensed. The standalone menu follows the
 source renderer's bitmap states and negative-origin drawing boundary.
 provenance/public-server-menu.json records the native/source mapping.
+
+The public-server membership catalogs follow reverified native generated dialog
+text, including its fixed loan description; their wording is not re-licensed.
+provenance/public-server-membership.json records the native/source mapping.

@@ -281,6 +281,17 @@ Images load at the actual menu consumer. No source hierarchy, Common services,
 world/audio or storage model is imported. Selected Lua owns text/timing/action
 policy; C++ owns fixed layout, rendering and scoped lifetime.
 
+### M8b3 source check, 2026-11-03
+
+The [membership record](source-revisions/2026-11-03-public-server-membership.json)
+compares seven files with the original inventory. Source HEAD/status and 149
+captured hashes remain unchanged. Standalone adopts native immediate text,
+Cancel/Continue and retained Return-key callback behavior. Source page-to-page
+image sharing becomes an onboarding-scoped CPU bundle, released on Return to
+login. Initial loading still occurs at the actual menu consumer. Later source
+autosave/field-limit changes are outside this slice. No source hierarchy, Common,
+registration form, world, audio or storage model is imported.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.
