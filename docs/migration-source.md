@@ -156,6 +156,15 @@ matching and storage roles were reverified in Ghidra. Standalone discovery uses
 an explicit directory rather than the ScummVM flat target namespace. No codecs,
 profile contents, copy/remove logic or roster UI are imported in this slice.
 
+### M7a2a source check, 2026-11-03
+
+The source remains clean at the same revision. The
+[field-caption record](source-revisions/2026-11-03-field-captions.json) compares
+login, manager and animation inputs with the original inventory. Native selection,
+caption registration/update, keyboard setter and Proceed ordering were reverified.
+Standalone input reuses CaptionReveal and owns field validation/lifetime;
+the source's generic animation queue and default selection policy remain excluded.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

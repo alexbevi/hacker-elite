@@ -224,6 +224,7 @@ int runApp(int argc, char *argv[]) {
             if (!running) login->help->cancel();
             else login->help->update(static_cast<std::uint32_t>(SDL_GetTicks()));
         }
+        if (running && loginInput) loginInput->updateCaptions(static_cast<std::uint32_t>(SDL_GetTicks()));
         if (login && login->controls) {
             if (!running) login->controls->messages.close();
             else login->controls->messages.update(static_cast<std::uint32_t>(SDL_GetTicks()));

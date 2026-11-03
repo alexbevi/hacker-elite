@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <limits>
 
 namespace HackerElite {
 namespace {
@@ -38,6 +39,19 @@ std::vector<Cluster> clusters(const TextBox &box) {
 }
 }
 
+struct FieldCaptions::State {
+    std::array<std::unique_ptr<CaptionReveal>, 2> captions;
+    std::array<bool, 2> writes{};
+    bool cancelled = false;
+    std::uint32_t start = 0;
+};
+FieldCaptions::FieldCaptions(std::shared_ptr<State> state) : _state(std::move(state)) {}
+FieldCaptions::~FieldCaptions() { cancel(); }
+void FieldCaptions::cancel() { _state->cancelled = true; }
+bool FieldCaptions::active() const {
+    return !_state->cancelled && (_state->captions[0]->active() || _state->captions[1]->active());
+}
+
 LoginInput::LoginInput(SDL_Window &window, SDL_Renderer &renderer, const IcuData &data, const FontSet &fonts,
                        ButtonManager &buttons, MessageBox &messages, const CatalogSet &catalogs,
                        const Theme &theme, std::string locale, bool referenceEnglish)
@@ -52,7 +66,11 @@ LoginInput::LoginInput(SDL_Window &window, SDL_Renderer &renderer, const IcuData
     _fields[0] = prepare(name, name->caption);
     _fields[1] = prepare(code, code->caption);
 }
-LoginInput::~LoginInput() { *_alive = false; if (_active) SDL_StopTextInput(_window); }
+LoginInput::~LoginInput() {
+    *_alive = false;
+    if (const auto captions = _captions.lock()) captions->cancelled = true;
+    if (_active) SDL_StopTextInput(_window);
+}
 
 std::unique_ptr<LoginInput::Field> LoginInput::prepare(const std::shared_ptr<Button> &button, std::string text, bool composition) const {
     // Both legacy metrics and one shaped run already have this rendering byte ceiling.
@@ -114,6 +132,60 @@ bool LoginInput::replace(std::string_view id, std::string text) {
 void LoginInput::reject(std::string diagnostic) {
     _error = std::move(diagnostic);
     _messages->show(_rejectionTitle, _rejectionBody, static_cast<std::uint32_t>(SDL_GetTicks()));
+}
+
+std::unique_ptr<FieldCaptions> LoginInput::animateFields(std::string name, std::string code,
+                                                       std::int64_t millisecondsPerGrapheme, std::uint32_t now) {
+    constexpr auto maximum = std::numeric_limits<std::int32_t>::max();
+    if (millisecondsPerGrapheme < 0 || millisecondsPerGrapheme > maximum)
+        throw std::invalid_argument("Field caption pace must be 0..2147483647 milliseconds per grapheme");
+    auto pending = std::make_shared<FieldCaptions::State>();
+    pending->start = now;
+    std::array<std::string, 2> values{std::move(name), std::move(code)};
+    for (std::size_t i = 0; i < _fields.size(); ++i) {
+        if (!_buttons->contains(_fields[i]->button)) throw std::runtime_error("Animated input field is not registered");
+        const auto target = prepare(_fields[i]->button, values[i]);
+        const auto duration = target->value.graphemes() * static_cast<std::uint64_t>(millisecondsPerGrapheme);
+        if (duration > static_cast<std::uint64_t>(maximum))
+            throw std::invalid_argument("Field caption duration must be below 2^31 milliseconds");
+        pending->writes[i] = !values[i].empty();
+        pending->captions[i] = std::make_unique<CaptionReveal>(_data, _fields[i]->value.text());
+        pending->captions[i]->start(std::move(values[i]), now, static_cast<std::uint32_t>(duration));
+    }
+    auto result = std::unique_ptr<FieldCaptions>(new FieldCaptions(pending));
+    cancelComposition();
+    if (const auto old = _captions.lock()) old->cancelled = true;
+    _captions = std::move(pending);
+    _error.clear();
+    return result;
+}
+
+void LoginInput::updateCaptions(std::uint32_t now, bool enabled) {
+    const auto pending = _captions.lock();
+    if (!pending || pending->cancelled) return;
+    if (enabled && static_cast<std::int32_t>(now - pending->start) < 0) return;
+    try {
+        std::array<std::unique_ptr<Field>, 2> prepared;
+        std::array<std::string, 2> captions;
+        for (std::size_t i = 0; i < _fields.size(); ++i) {
+            auto &caption = *pending->captions[i];
+            if (!caption.active()) continue;
+            if (!_buttons->contains(_fields[i]->button)) { caption.cancel(); continue; }
+            caption.update(now, enabled);
+            if (pending->writes[i]) {
+                prepared[i] = prepare(_fields[i]->button, caption.text());
+                captions[i] = prepared[i]->value.text();
+            }
+        }
+        if (_composition) for (std::size_t i = 0; i < prepared.size(); ++i)
+            if (prepared[i] && prepared[i]->button == _composition->button) { cancelComposition(); break; }
+        for (std::size_t i = 0; i < prepared.size(); ++i) if (prepared[i]) {
+            prepared[i]->button->caption.swap(captions[i]);
+            _fields[i] = std::move(prepared[i]);
+        }
+    } catch (const std::exception &failure) {
+        pending->cancelled = true; reject(failure.what());
+    }
 }
 
 void LoginInput::cancelComposition() {
@@ -199,6 +271,8 @@ void LoginInput::decorate(const Field &field, const Composition &composition) {
 }
 
 bool LoginInput::animating() const {
+    if (const auto pending = _captions.lock(); pending && !pending->cancelled
+        && (pending->captions[0]->active() || pending->captions[1]->active())) return true;
     const auto field = _windowFocused ? focused() : nullptr;
     return !_composition && field && field->button->id() == "userid_name"
         && _buttons->state(field->button) != ButtonState::Pressed;

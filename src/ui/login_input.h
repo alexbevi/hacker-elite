@@ -8,8 +8,24 @@
 #include "ui/text_renderer.h"
 #include "ui/theme.h"
 #include "ui/message_box.h"
+#include "ui/caption_reveal.h"
 
 namespace HackerElite {
+
+class FieldCaptions {
+public:
+    ~FieldCaptions();
+    FieldCaptions(const FieldCaptions &) = delete;
+    FieldCaptions &operator=(const FieldCaptions &) = delete;
+    void cancel();
+    bool active() const;
+
+private:
+    friend class LoginInput;
+    struct State;
+    explicit FieldCaptions(std::shared_ptr<State> state);
+    std::shared_ptr<State> _state;
+};
 
 class LoginInput {
 public:
@@ -26,6 +42,12 @@ public:
     void draw(std::int64_t now);
     bool animating() const;
     bool replace(std::string_view id, std::string text);
+    // Validates both targets before replacing pending work. Caller retains the guard;
+    // its cancellation/destruction cannot cancel a newer request. No focus change.
+    std::unique_ptr<FieldCaptions> animateFields(std::string name, std::string code,
+                                               std::int64_t millisecondsPerGrapheme, std::uint32_t now);
+    // Call after queued input, before the next draw. Typing does not cancel reveal.
+    void updateCaptions(std::uint32_t now, bool enabled = true);
     // Rejected edits preserve the value/frame. Diagnostics contain no entered text.
     const std::string &lastError() const { return _error; }
 
@@ -66,6 +88,7 @@ private:
     Rgb _background, _foreground;
     TextRenderer _text;
     std::array<std::unique_ptr<Field>, 2> _fields;
+    std::weak_ptr<FieldCaptions::State> _captions;
     std::optional<std::string> _active;
     std::optional<Composition> _composition;
     bool _windowFocused = true;

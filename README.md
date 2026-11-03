@@ -94,6 +94,12 @@ show their own scoped catalog message. See the
 [pack contract](docs/CONTENT_PACKS.md#implemented-m6c2b-navigation-requests).
 Run `ctest --preset dev -R '^login-actions-contract$'` for focused checks.
 
+The pending roster selection path now has guarded Name/Code caption animation.
+Run `ctest --preset dev -R '^field-captions-contract$'` for native timing, live
+editing/Proceed prefixes, Unicode masks and owner-lifetime checks through SDL.
+Roster rows and the selected Lua selection trigger are the next slice.
+[Field evidence](docs/evidence/field-captions.md) describes that boundary.
+
 ## Build requirements
 
 Use CMake 3.28 or newer and a C++20 compiler. The configured compiler floors

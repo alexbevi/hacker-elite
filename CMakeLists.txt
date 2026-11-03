@@ -111,6 +111,9 @@ set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-e
 list(APPEND project_targets hacker-elite-content-runtime)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe)
 if(BUILD_TESTING)
+    add_executable(field-captions-contract tests/field_captions.cpp)
+    target_link_libraries(field-captions-contract PRIVATE hacker-elite-login)
+    list(APPEND project_targets field-captions-contract)
     add_executable(profile-directory-contract tests/profile_directory.cpp)
     target_link_libraries(profile-directory-contract PRIVATE hacker-elite-profiles nlohmann_json::nlohmann_json)
     target_include_directories(profile-directory-contract PRIVATE tools)
@@ -457,6 +460,9 @@ if(BUILD_TESTING)
     add_test(NAME login-help-window COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_help.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(login-help-window PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
+    add_test(NAME field-captions-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_pointer.py"
+        "$<TARGET_FILE:field-captions-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(field-captions-contract PROPERTIES TIMEOUT 90 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME login-actions-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_actions.py"
         "$<TARGET_FILE:login-actions-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(login-actions-contract PROPERTIES TIMEOUT 120 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")

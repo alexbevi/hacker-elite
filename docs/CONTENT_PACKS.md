@@ -1172,6 +1172,22 @@ reveal. No new behavior/host feature, catalog, pack version, runtime tag or save
 schema is introduced by discovery. [Evidence](evidence/profile-discovery.md)
 records the mechanism/policy split and the remaining work.
 
+## Implemented M7a2a field mechanism
+
+LoginInput can prepare owned Name/Code caption animation with an explicit pace.
+Its retained FieldCaptions guard controls lifetime; stale cancellation does not
+affect a replacement. Full targets validate before pending work changes. Updates
+follow queued input, preserve live edits until the next prefix write and keep
+empty targets from overwriting values. Existing input catalogs own rejection text.
+
+This is UI mechanism only. M7a2b must create the selected roster behavior through
+ContentSet and stage a checked field request until a successful return. The
+default Lua rule will choose Name, PASSWORD and pace 50; custom rules use the same
+host API. Retain its animation guard with that game-owned instance and cancel on
+screen replacement. No Lua export/host feature, pack/runtime version, catalog or
+saved schema is introduced in M7a2a. [Evidence](evidence/field-captions.md) records
+native timing, edit ordering, Unicode/IME extensions and checks.
+
 ## Strings and translation packs
 
 Scripts use qualified string IDs and typed named arguments. Catalogs belong to

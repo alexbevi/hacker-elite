@@ -244,6 +244,11 @@ pending. M7 next supplies roster/storage and supported load/retirement consumers
   changes, preserving timing, prefix observation, focus and cancellation. Define
   explicit handling of legacy names at the UTF-8 boundary. Keep storage identity
   separate from duplicate/empty displayed names and localized tooltips.
+  M7a2a first supplies owned field-caption animation, preserving edits and Proceed
+  snapshots during reveal. M7a2b then binds roster rows and selected Lua policy.
+  This split follows the recovered queued-input/update ordering; immediate field
+  assignment would lose native prefix behavior. M7a2a is complete locally;
+  M7a2b remains before roster/selection acceptance.
 - **M7b: retirement.** Recover confirmation/current-Name reread and raw-copy/remove
   ordering. Use disposable storage, validate file identities and test failures;
   preserve opaque original bytes and explicit default/custom policy dispatch.

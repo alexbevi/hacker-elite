@@ -34,6 +34,7 @@ M6c1 supplies shared hover tooltips with native caching and localized bar layout
 M6c2a binds selected-provider Exit with staged effects and recoverable failure feedback.
 M6c2b adds selected navigation requests with explicit unavailable destinations.
 M7a1 adds read-only native profile discovery and an installed filename probe.
+M7a2a supplies guarded Name/Code caption animation before roster policy binding.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -47,7 +48,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
-| M7 roster and profiles | In progress: read-only discovery complete locally; roster interaction, retirement and load remain |
+| M7 roster and profiles | In progress: discovery and field-caption mechanism complete locally; roster binding, retirement and load remain |
 | M8 onboarding | Not started |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
@@ -2053,6 +2054,65 @@ Next: **M7a2**, roster rows and selected-policy caption changes. Storage mutatio
 retirement, profile decoding/resume, UI rendering and concurrent-scan behavior
 remain outside this slice. Linux, Windows, arm64 macOS, remote CI and minimum
 toolchain execution remain unverified.
+
+## M7a2a owned field captions, 2026-11-03
+
+LoginInput now prepares Name/Code caption requests through CaptionReveal. A
+retained unique FieldCaptions guard owns their shared state; input observes it
+weakly. Replacement/cancellation/destruction and removed field identities stop
+their own work without touching newer owners. Both full targets validate before
+pending work changes. Scheduling leaves current values/focus intact until update.
+
+Queued input precedes caption updates. Typing changes the live prefix without
+cancelling reveal; the next update can overwrite it. Proceed snapshots that live
+value. Empty targets never write, finished work stops overwriting, and Name/Code
+can finish independently. Late prefix/layout rejection cancels the pair, preserves
+both visible values and uses existing input feedback. New requests/prefix writes
+discard affected IME preedit without forcing focus. Unicode reveal/masks use
+graphemes. Pace is caller-supplied; no default Name/PASSWORD rule is added in C++.
+
+[Evidence](docs/evidence/field-captions.md) records reverified selection,
+registration, update, keyboard setter and Proceed anchors. Disassembly confirms
+the caption float product and x87 truncation. The
+[source record](docs/source-revisions/2026-11-03-field-captions.json) compares four
+inputs with the initial inventory; no general animation queue is imported.
+PLAN splits the recovered prefix dependency into M7a2a mechanism and M7a2b
+roster/selected-policy binding. No Lua surface, pack/runtime version, catalog,
+dependency or saved schema changes.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Configured/built shared Dev/Release/ASan presets with populated, disconnected
+  dependencies and `uv run --no-project --with cmake==3.28.4`. Each passed 13
+  affected entries: `window-lifecycle`, `caption-reveal-contract`,
+  `catalog-login-rendering`, `login-help-contract`, `login-help-window`,
+  `field-captions-contract`, `login-actions-contract`, `login-exit-contract`,
+  `login-exit-window`, `tooltip-contract`, `login-input-contract`,
+  `login-pointer-contract` and `message-box-contract`. The unrelated full suite
+  was not repeated. Final build logs had no compiler/linker warnings.
+- The new contract checks 50/51-ms prefixes, current-value/focus preservation,
+  live edited Proceed requests, independent completion, zero/empty/disabled
+  timing, replacement/cancellation, failed-target rollback, stale/dead owners,
+  removed/recreated fields, IME clearing, grapheme masks and SDL-rendered prefixes.
+  A final test-only addition rejects Code's localized layout after Name prepares,
+  verifying neither value publishes and existing feedback appears. Final field
+  rebuild/reruns passed all three presets.
+- Installed under `/tmp/hacker élite M7a2a install`. Final field and existing
+  Unicode input contracts passed on Cocoa/Metal with installed ICU/base data.
+  Installed asset-free shell and retail-resource login/Exit lifecycle passed
+  outside the checkout. NOTICE matched source. These remain lifecycle checks.
+- Source HEAD/status and all 149 captured hashes remained unchanged. The retail
+  executable hash matched imported Ghidra metadata. Documentation links, JSON,
+  original inventory/architecture checksum and staged diff/whitespace checks
+  passed. No retail data was added. All 54 CTest entries are configured for CI;
+  remote jobs were not executed.
+
+M7 remains in progress. Next: **M7a2b**, ordered roster rows and selected Lua
+selection using this guarded mechanism. Roster triggers, profile loading/
+retirement, legacy filename conversion and complete language/font coverage remain
+pending. The checks use controlled clocks/queued SDL input; they do not prove OS
+input injection, native interactive parity, faster-animation settings, Linux,
+Windows, arm64 macOS, remote CI or minimum-toolchain execution.
 
 ## Recording subsequent slices
 

@@ -1187,6 +1187,27 @@ contract or toolchain floor changes.
 [Evidence](docs/evidence/profile-discovery.md) records native/source differences,
 error behavior, installed tooling and host-specific verification limits.
 
+## M7a2a field caption ownership
+
+LoginInput now prepares pending Name/Code reveals through the existing
+CaptionReveal clock/grapheme mechanism. The caller retains a unique FieldCaptions
+guard; input observes its shared state weakly. Cancellation, owner destruction,
+replacement and removed control identities stop work without following stale
+names or cancelling a newer request. Use the guard on the input's owner thread.
+
+Both full targets validate before publication. Queued input finishes before
+caption updates, so Proceed snapshots current prefixes and typing can be
+overwritten by the next pending update. Empty targets preserve live values.
+Changed prefixes prepare together before publishing; layout rejection preserves
+the previous values and uses existing input feedback. IME preedit is discarded
+when a new request or prefix replaces it, while focus stays with the manager.
+
+The mechanism takes an explicit pace and contains no default Name/PASSWORD rule.
+M7a2b will supply roster rows and the selected Lua rule/host request. No Lua API,
+pack/runtime version, catalog, dependency or saved schema changes here.
+[Evidence](docs/evidence/field-captions.md) records native edit/reveal ordering,
+numeric boundaries and validation limits.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

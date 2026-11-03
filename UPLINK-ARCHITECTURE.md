@@ -1510,6 +1510,14 @@ captions use the same registration path as initial creation.
 
 ## Login action requests
 
+Standalone M7a2a adds guarded Name/Code animation to
+[LoginInput](src/ui/login_input.h), reusing CaptionReveal. It leaves current
+captions untouched until update, preserves pending work through keyboard edits
+and lets Proceed observe the current prefix. Empty targets do not write; removed
+controls and old guards cannot mutate replacement owners. The selected roster
+rule/trigger remains M7a2b. [Field evidence](docs/evidence/field-captions.md) records
+native setter/keypress checks, Unicode/IME adaptations and the future pack boundary.
+
 Standalone M6c2a binds Exit through `org.hackerelite.base:login.exit` and the
 selected [LoginExit](src/ui/login_exit.h) adapter. The default rule requests close;
 custom providers may suppress it or show a scoped catalog message. Effects stage

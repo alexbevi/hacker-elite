@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "23439ce508d42b249e03c70669ee1a6c1c1fc24843bc9c377333571a452c6027",
+    "sha256": "d0f24e080651d589c057e0cbd9e82f9dc4f5d6500c85451cd2ac2954b356e7ff",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -833,7 +833,8 @@
       "Added standalone M6c1 shared tooltip ownership, native request caching and localized bar presentation",
       "Added standalone M6c2a selected login Exit, staged script effects and versioned host contract",
       "Added standalone M6c2b selected navigation, owned Name snapshots and explicit unavailable destinations",
-      "Added standalone M7a1 read-only profile directory, native filename matching and legacy-byte probe boundary"
+      "Added standalone M7a1 read-only profile directory, native filename matching and legacy-byte probe boundary",
+      "Added standalone M7a2a owned field-caption animation, live edit/Proceed prefixes and cancellation boundary"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"
