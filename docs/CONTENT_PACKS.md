@@ -968,8 +968,32 @@ ZIP/online packaging and mission mechanics remain later work.
 
 [Evidence](evidence/scripted-login-help.md) records exact ownership, rendering,
 frame/clock checks and limits. `--login-preview` stays fully revealed and executes
-no Lua. Message-box operations/responses remain M5c3 rather than an undeclared
-extension of this host API.
+no Lua. The message-box C++ mechanism below does not extend this host API.
+
+## Implemented M5c3 message boxes
+
+[MessageBox](../src/ui/message_box.h) is a C++ presentation mechanism with Close
+or Yes/No responses. Shared captions/tooltips resolve existing qualified
+`org.hackerelite.base:ui.messagebox.*` IDs through CatalogSet. Title/body are
+owned CatalogSelection values, including already formatted results. Translation
+contributions use ordinary locale/fallback/replacement rules. Response identities
+and callbacks do not depend on translated captions.
+
+No new behavior, entry point, host function, feature, script-runtime tag or saved
+schema is introduced. `login.help` remains a caption, not a modal trigger. Future
+recovered rules must obtain title/body through their selected provider's scoped
+ContentSet lookup/formatting and request the same C++ mechanism; do not embed a
+second C++ retirement/mission rule or bypass provider lookup. Define/version any
+Lua response API when its real use case migrates. M7 still owns retirement policy.
+
+A box owns its pending caption and responses; teardown cancels without completion.
+A supplied response replaces default dismissal and decides whether to close. Its
+retained callable may close/replace/destroy the box. The reference UI default is
+50 ms per ASCII byte, extended to 50 ms per grapheme for localized text. Custom
+text uses existing Unicode layout/fallback and must fit the native region;
+errors are reported before opening rather than silently substituting default text.
+[Evidence](evidence/message-boxes.md) records geometry, input, ownership and limits.
+M6 must connect screen dispatch, keyboard behavior and tooltip presentation.
 
 ## Strings and translation packs
 
@@ -1056,7 +1080,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
-| M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c2 runs/replaces native help through the UI with timing/failure checks; M5c3 message boxes remain. |
+| M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c2 runs/replaces native help through the UI with timing/failure checks; M5c3 supplies the shared message-box response/teardown mechanism. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |

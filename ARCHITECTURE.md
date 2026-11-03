@@ -987,8 +987,37 @@ loop wakes for pending captions and otherwise blocks; smoke mode presents the
 completed live caption before close. Preview remains fully revealed. The original
 English/French [example pack](examples/packs/org.example.help/manifest.json) installs
 separately and is explicitly enabled. [Evidence](docs/evidence/scripted-login-help.md)
-records host contracts, frame/clock checks and limitations. M5c3 message boxes,
-full controls/actions and save compatibility remain pending.
+records host contracts, frame/clock checks and limitations. M5c3 below supplies
+message boxes; full controls/actions and save compatibility remain pending.
+
+## M5c3 message-box mechanism
+
+[MessageBox](src/ui/message_box.h) owns one caption/state and copied catalog
+selections. It borrows the startup fonts; its view borrows renderer/fonts and
+snapshots theme colors. Open is staged, another visible box rejects replacement,
+and Close/destruction cancel pending reveal. Default responses dismiss; supplied
+callbacks own their outcome and can replace or destroy the box. Dispatch retains
+the callable and makes no owner access after invoking it.
+
+The box paints over the screen without dimming. Logical mouse input routes to it
+before older controls, with inclusive edges and release-position activation.
+Passive hits preserve highlight/tooltip; keyboard remains with the screen.
+M6 must integrate this owner with general controls and SDL input. No artificial
+login-help modal or retirement policy is introduced to exercise the mechanism.
+
+Reference English retains native geometry, byte wrapping and clipped baselines.
+Localized/custom messages share measured [TextBox](src/ui/text_box.h) preparation
+with CatalogLogin, including fallback and bidi; full text must fit before open.
+Revealed prefixes keep the complete target's baseline/line height. These helpers
+stay in the existing login UI target, leaving paragraph/probe code independent
+of SDL. The renderer caches the recovered gradient sampling in small textures.
+Toolchains, dependencies, Lua surface and pack versions do not change.
+
+[Evidence](docs/evidence/message-boxes.md) records exact native functions,
+localization extensions, source provenance and response/lifetime checks. The
+mechanism is exercised in a real SDL window contract; application action wiring,
+tooltip animation, click sound and profile rules remain later slices. This does
+not establish native interactive or arbitrary-language rendering parity.
 
 ## Owners and execution
 

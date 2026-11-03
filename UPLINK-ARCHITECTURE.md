@@ -1377,6 +1377,16 @@ custom-theme asset selection, destination actions and audio remain unimplemented
 
 ## Message boxes
 
+Standalone M5c3 now implements this mechanism in
+[MessageBox](src/ui/message_box.h), independently of ScummVM's ButtonManager.
+[Native evidence and mapping](docs/evidence/message-boxes.md) records the
+reverified geometry, drawing, release routing and response/teardown contract.
+It reuses CaptionReveal and measured TextBox preparation for localized text;
+base catalog IDs own labels/tooltips. No Lua operation or retirement rule was
+added. M6 must wire general input/actions to this owner, preserving mouse-only
+blocking and callback lifetime. The historical component description below
+continues to describe the ScummVM implementation.
+
 Every Interface owns a MessageBox component that borrows its ButtonManager
 and screen dimensions. Construction registers nothing. show and showYesNo
 ignore requests while msgbox_background exists, preserving the current title,

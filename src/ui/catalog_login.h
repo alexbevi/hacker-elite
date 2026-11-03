@@ -4,27 +4,9 @@
 
 #include "content/catalog_set.h"
 #include "ui/login_preview.h"
-#include "ui/text_paragraph.h"
+#include "ui/text_box.h"
 
 namespace HackerElite {
-
-enum class TextAlignment { Start, Center, Right };
-
-struct LoginTextLine {
-    TextLine shaped;
-    int left, right; // Logical pen/ink extent in pixels, including overhanging bearings.
-    bool rightToLeft;
-};
-
-struct LoginTextBox {
-    std::string id, text, locale;
-    SDL_Rect bounds;
-    FontRole role;
-    TextAlignment alignment;
-    std::vector<LoginTextLine> lines;
-    int above, below, lineHeight;
-    std::optional<int> baseline;
-};
 
 class CatalogLogin {
 public:
@@ -35,7 +17,7 @@ public:
     void setHelpPrefix(std::string_view prefix);
     bool referenceEnglish() const { return _referenceEnglish; }
     const LoginPreviewText &referenceText() const { return _reference; }
-    const std::vector<LoginTextBox> &boxes() const { return _boxes; }
+    const std::vector<TextBox> &boxes() const { return _boxes; }
 
 private:
     IcuData _data;
@@ -46,7 +28,7 @@ private:
     int _helpBaseline = 0, _helpLineHeight = 0;
     bool _referenceEnglish;
     LoginPreviewText _reference;
-    std::vector<LoginTextBox> _boxes;
+    std::vector<TextBox> _boxes;
 };
 
 class CatalogLoginPreview {

@@ -9,9 +9,25 @@ or application-quit events. It needs no retail assets. A separate asset probe
 reads individual archives or a selected retail dataset. Developer previews draw
 images, text or a static login screen with pack-owned catalog text. A catalog
 probe loads pack manifests and resolves plain or typed formatted UTF-8 selections.
-An isolated Lua runtime has its own probe; game/provider integration remains
-planned. The migration starts from the ScummVM Uplink
-implementation, including its pending work. Original game data is not included.
+Live `--login` runs base/custom Lua help through the selected content provider.
+A shared message-box mechanism is checked in a real window; login actions and
+profile policy remain later migration work. The migration starts from the
+ScummVM Uplink implementation, including its pending work. Original game data is
+not included.
+
+The message-box contract uses original synthetic fonts and strings. Run its
+normal dummy/software check with `ctest --preset dev -R '^message-box-contract$'`.
+To exercise the host window/renderer from the checkout:
+
+```sh
+python3 tests/message_box.py build/dev/message-box-contract \
+  build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat \
+  packs/org.hackerelite.base --native
+```
+
+The Windows contract executable has an `.exe` suffix. The test covers mouse
+routing, callback teardown and reference/localized rendering; it does not add a
+new game action. See [message-box evidence](docs/evidence/message-boxes.md).
 
 ## Build requirements
 

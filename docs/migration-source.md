@@ -81,6 +81,18 @@ adopting further source changes. The catalog-driven preview is a standalone
 presentation mechanism; its three extra labels come from the pinned retail
 raster inventory rather than new ScummVM code.
 
+### M5c3 source check, 2026-11-03
+
+The source remains clean at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`.
+[The message-box revision record](source-revisions/2026-11-03-message-boxes.json)
+compares message-box, drawing/wrapping and dispatch files with the original
+working-tree inventory. Button gradient and text wrapping bytes are unchanged.
+Message-box additions concern save-error UI and reporting ownership/success;
+ButtonManager adds interaction reset/editing limits. This slice adapts only
+message-box ownership/drawing/wrapping and verifies pointer semantics natively.
+Save-error wording, editing and reset helpers are excluded. The standalone open
+methods report success/rejection without introducing a new game rule.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

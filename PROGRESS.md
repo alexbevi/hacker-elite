@@ -26,9 +26,10 @@ M5b1 adds behavior declarations, retained source bytes and local gameplay digest
 M5b2 resolves providers, fingerprints selections and activates typed instances.
 M5c1 supplies recovered caption timing with whole-grapheme reveal.
 M5c2 runs the first base/custom Lua flow: initial login help.
+M5c3 supplies shared Close/YesNo boxes with localized text and safe responses.
 The content-pack contract is now selected and documented in
-[docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
-in progress through M4/M5, with persistence scheduled for M9.
+[docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
+replacement contracts are implemented locally, with persistence scheduled for M9.
 
 | Stage | Status |
 | --- | --- |
@@ -37,7 +38,7 @@ in progress through M4/M5, with persistence scheduled for M9.
 | M2 resource loading | Complete locally; platform execution remains pending |
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
-| M5 scripted flow and custom replacement | In progress: Runtime, providers, caption timing and live base/custom help complete locally; M5c3 message boxes remain |
+| M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Not started |
 | M7 roster and profiles | Not started |
 | M8 onboarding | Not started |
@@ -1577,6 +1578,60 @@ before M6. Full login input/actions, profiles, audio, saves and missions have no
 migrated here. M5 remains in progress; frame/clock checks do not establish native
 interactive parity or full language support. Other platform execution remains
 unverified.
+
+## M5c3 message boxes, 2026-11-03
+
+Added one owned Close/YesNo mechanism, ready for M6 screen dispatch. It paints
+without dimming, blocks passive mouse hits, preserves inclusive release-position
+routing and cancels reveal on teardown. Supplied responses replace dismissal and
+may close/replace/destroy their owner; dispatch retains the callable without
+accessing the owner after invocation. Labels/tooltips use existing catalog IDs.
+Localized/custom text shares measured TextBox preparation with CatalogLogin,
+retaining complete-target metrics while revealing whole graphemes. No artificial
+help modal, Lua operation, profile rule or dependency/version change was added.
+
+[Evidence](docs/evidence/message-boxes.md) records the live Linux reference
+identity, drawing/input/removal functions and x87 truncation check. The
+[source record](docs/source-revisions/2026-11-03-message-boxes.json) compares five
+consulted files against the initial inventory; save-error and editing/reset
+additions are excluded. The original inventory is preserved.
+
+Checks performed on Intel macOS with AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Configured/built Dev, Release and ASan/UBSan with the shared presets and
+  populated, disconnected dependencies. No compiler warnings were reported.
+- Dev CTest entries passed for caption reveal, pseudo-locale, catalog login
+  rendering, live help, message boxes and the base-catalog contract. Release
+  and ASan/UBSan passed the four caption/static-login/live-help/message-box entries.
+  Final `ctest --preset dev -R '^message-box-contract$'` reruns passed, also
+  selecting `release` and `asan`, after truncation/clip review. CMake/CTest commands
+  used `uv run --no-project --with cmake==3.28.4`. The unrelated full suite was not
+  repeated.
+- The new contract checks passive input/pixels, native geometry/gradient samples,
+  first/full caption frames, state palettes, inclusive edges/no capture, hard-break
+  byte loss/space wrapping, translated labels, grapheme timing, rejected opens,
+  response errors, callback replacement/destruction and full/partial clipping.
+  CTest uses dummy/software; final native runs also passed on Cocoa/Metal.
+- Installed under `/tmp/hacker élite M5c3 install` and ran outside the checkout.
+  The installed shell passed its close lifecycle check. The contract passed with
+  installed ICU/base catalogs on Cocoa/Metal, using original synthetic fonts.
+  Both installed native-window base/custom login-help tests passed. Final install,
+  shell and installed-data message-box checks passed after rebuilding.
+- Python lint/format, documentation targets, original inventory/import hash and
+  staged diff/whitespace review passed. Source HEAD/status and all 149 C++/test
+  hashes remained unchanged. No retail assets were added.
+
+M5c3 and M5 are complete locally within this acceptance boundary. All 45 CTest
+entries, including the new contract, are configured for CI; remote jobs, Linux,
+Windows, arm64 macOS and minimum toolchains remain unexecuted. Tests call the
+pointer mechanism directly and render in an SDL window; SDL input integration,
+underlying keyboard/highlight handling, tooltip animation and click sound remain
+later work. There is no native-executable interactive or arbitrary-language parity
+claim. Retirement/profile policy, saves and missions remain unimplemented.
+
+Next: **M6a**, general control dispatch and real SDL pointer routing, reusing this
+message-box owner and retaining its response/teardown checks. Keep profile and
+retirement policy in M7 and define new Lua APIs only with their recovered use case.
 
 ## Recording subsequent slices
 

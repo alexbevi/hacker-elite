@@ -4,103 +4,12 @@
 #include "i18n/text_buffer.h"
 
 #include <algorithm>
-#include <cmath>
-#include <limits>
 
 namespace HackerElite {
 namespace {
 
 void check(bool result) {
     if (!result) throw std::runtime_error(std::string("Catalog login: ") + SDL_GetError());
-}
-
-std::int64_t floorPixel(std::int64_t value) { return value / 64 - (value % 64 < 0); }
-int pixel(std::int64_t value) {
-    if (value < std::numeric_limits<int>::min() || value > std::numeric_limits<int>::max())
-        throw std::runtime_error("Text ink exceeds the coordinate limit");
-    return static_cast<int>(value);
-}
-
-struct Part { std::size_t first, last, end; };
-
-std::vector<Part> hardLines(std::string_view text) {
-    std::vector<Part> result;
-    std::size_t first = 0;
-    for (std::size_t i = 0; i < text.size();) {
-        std::size_t length = 0;
-        if (text[i] == '\r') length = text.substr(i, 2) == "\r\n" ? 2 : 1;
-        else if (text[i] == '\n' || text[i] == '\v' || text[i] == '\f') length = 1;
-        else if (text.substr(i, 2) == "\xc2\x85") length = 2;
-        else if (text.substr(i, 3) == "\xe2\x80\xa8" || text.substr(i, 3) == "\xe2\x80\xa9") length = 3;
-        if (!length) { ++i; continue; }
-        if (result.size() == 127) throw std::runtime_error("Login caption exceeds 128 hard lines");
-        result.push_back({first, i, i + length});
-        i += length;
-        first = i;
-    }
-    result.push_back({first, text.size(), text.size()});
-    return result;
-}
-
-LoginTextBox prepare(const IcuData &data, const CatalogSelection &selected, std::string id,
-                     const FontSet &fonts, SDL_Rect bounds, FontRole role, TextAlignment alignment) {
-    const auto &value = selected.message;
-    const TextBuffer validated(data, value.text);
-    const auto parts = hardLines(value.text);
-    LoginTextBox box{std::move(id), value.text, value.locale, bounds, role, alignment, {}, 0, 0, 1, {}};
-    const auto &cascade = fonts.cascade(role);
-    std::vector<bool> used(cascade.size(), false);
-    std::size_t glyphs = 0;
-    for (const auto &part : parts) {
-        const TextParagraph paragraph(data, value.text.substr(part.first, part.last - part.first), ParagraphDirection::AutoLeftToRight);
-        auto lines = paragraph.wrap(cascade, value.locale, (bounds.w - 4) * 64);
-        if (lines.size() > 4096 - box.lines.size()) throw std::runtime_error("Login caption exceeds 4096 wrapped lines");
-        for (auto &line : lines) {
-            std::int64_t x = 0, y = 0, left = 0, right = (line.advanceX + 63) / 64;
-            line.first += part.first;
-            line.last += part.first;
-            line.contentLast += part.first;
-            for (auto &run : line.runs) {
-                run.source.first += part.first;
-                run.source.last += part.first;
-                for (auto &position : run.shaped.glyphs) {
-                    if (++glyphs > 262144) throw std::runtime_error("Login caption exceeds 262144 glyphs");
-                    position.cluster += static_cast<std::uint32_t>(part.first);
-                    used[run.font] = true;
-                    const auto &glyph = cascade.get(run.font).glyphByIndex(position.index);
-                    if (glyph.width && glyph.height) {
-                        const auto l = floorPixel(x + position.xOffset) + glyph.left;
-                        const auto t = floorPixel(-y - position.yOffset) - glyph.top;
-                        left = std::min(left, l);
-                        right = std::max(right, l + glyph.width);
-                        box.above = std::max(box.above, pixel(-t));
-                        box.below = std::max(box.below, pixel(t + glyph.height));
-                    }
-                    x += position.xAdvance;
-                    y += position.yAdvance;
-                }
-            }
-            box.lines.push_back({std::move(line), pixel(left), pixel(right), (paragraph.baseLevel() & 1) != 0});
-        }
-        box.lines.back().shaped.last = part.end;
-    }
-    used[0] = true; // Empty lines retain the primary face's baseline/line metrics.
-    for (std::size_t i = 0; i < used.size(); ++i) {
-        if (!used[i]) continue;
-        const auto &metrics = cascade.get(i).metrics();
-        box.above = std::max(box.above, pixel(static_cast<std::int64_t>(std::ceil(metrics.ascent))));
-        box.below = std::max(box.below, pixel(static_cast<std::int64_t>(std::ceil(-metrics.descent))));
-        box.lineHeight = std::max(box.lineHeight, pixel(static_cast<std::int64_t>(std::ceil(metrics.height))));
-    }
-    box.lineHeight = std::max(box.lineHeight, pixel(std::int64_t{box.above} + box.below));
-    return box;
-}
-
-bool fits(const LoginTextBox &box) {
-    if (std::int64_t{box.lineHeight} * static_cast<std::int64_t>(box.lines.size() - 1) + box.above + box.below > box.bounds.h) return false;
-    return std::all_of(box.lines.begin(), box.lines.end(), [&](const auto &line) {
-        return !line.shaped.overflow && std::int64_t{line.right} - line.left <= box.bounds.w;
-    });
 }
 
 } // namespace
@@ -127,7 +36,7 @@ CatalogLogin::CatalogLogin(const IcuData &data, const CatalogSet &catalogs, std:
     for (std::size_t i = 0; i < 4; ++i) _reference.sidebar[i] = messages[i].message.text;
     _reference.rosterTitle = messages[4].message.text;
     if (_referenceEnglish) {
-        const auto parts = hardLines(messages[5].message.text);
+        const auto parts = splitTextLines(messages[5].message.text);
         if (parts.size() != 3) _referenceEnglish = false;
         else for (std::size_t i = 0; i < 3; ++i)
             _reference.help[i] = messages[5].message.text.substr(parts[i].first, parts[i].last - parts[i].first);
@@ -145,8 +54,8 @@ CatalogLogin::CatalogLogin(const IcuData &data, const CatalogSet &catalogs, std:
     const auto add = [&](std::size_t message, SDL_Rect bounds, FontRole maximum, TextAlignment alignment) {
         try {
             for (auto role = static_cast<int>(maximum); role >= 0; --role) {
-                auto box = prepare(data, messages[message], std::string(keys[message]), fonts, bounds, static_cast<FontRole>(role), alignment);
-                if (fits(box)) { _boxes.push_back(std::move(box)); return; }
+                auto box = prepareTextBox(data, messages[message].message.text, messages[message].message.locale, std::string(keys[message]), fonts, bounds, static_cast<FontRole>(role), alignment);
+                if (textFits(box)) { _boxes.push_back(std::move(box)); return; }
             }
         } catch (const std::exception &error) {
             throw std::runtime_error(std::string(keys[message]) + ": " + error.what());
@@ -165,8 +74,8 @@ CatalogLogin::CatalogLogin(const IcuData &data, const CatalogSet &catalogs, std:
     add(8, {374, 514, 276, 14}, FontRole::Small, TextAlignment::Start);
     add(9, {518, 568, 126, 16}, FontRole::Medium, TextAlignment::Center);
     const CatalogSelection version{{_reference.version, "Reference build datum", "en", false}, {}, {}};
-    auto footer = prepare(data, version, "reference.version", fonts, {984, 753, 40, 15}, FontRole::Small, TextAlignment::Start);
-    if (!fits(footer)) throw std::runtime_error("Reference version does not fit the footer");
+    auto footer = prepareTextBox(data, version.message.text, version.message.locale, "reference.version", fonts, {984, 753, 40, 15}, FontRole::Small, TextAlignment::Start);
+    if (!textFits(footer)) throw std::runtime_error("Reference version does not fit the footer");
     _boxes.push_back(std::move(footer));
 }
 
@@ -176,7 +85,7 @@ void CatalogLogin::setHelpPrefix(std::string_view prefix) {
     if (prefix == _shownHelp) return;
     std::string shown(prefix); // A caller may borrow the current box/line text.
     if (_referenceEnglish) {
-        const auto parts = hardLines(prefix);
+        const auto parts = splitTextLines(prefix);
         std::array<std::string, 3> lines;
         for (std::size_t i = 0; i < parts.size(); ++i) lines[i] = prefix.substr(parts[i].first, parts[i].last - parts[i].first);
         _reference.help = std::move(lines);
@@ -184,10 +93,10 @@ void CatalogLogin::setHelpPrefix(std::string_view prefix) {
         auto selected = _help;
         selected.message.text = prefix;
         const auto &old = _boxes[5];
-        auto partial = prepare(_data, selected, old.id, *_fonts, old.bounds, old.role, old.alignment);
+        auto partial = prepareTextBox(_data, selected.message.text, selected.message.locale, old.id, *_fonts, old.bounds, old.role, old.alignment);
         partial.lineHeight = _helpLineHeight;
         partial.baseline = _helpBaseline;
-        if (!fits(partial) || partial.above + partial.below > _helpLineHeight || _helpBaseline - partial.above < old.bounds.y
+        if (!textFits(partial) || partial.above + partial.below > _helpLineHeight || _helpBaseline - partial.above < old.bounds.y
             || _helpBaseline + (partial.lines.size() - 1) * _helpLineHeight + partial.below > static_cast<unsigned>(old.bounds.y + old.bounds.h))
             throw std::runtime_error("login.help.body: revealed text/ink does not fit the login region");
         _boxes[5] = std::move(partial);

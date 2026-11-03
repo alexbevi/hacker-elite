@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#pragma once
+
+#include "content/catalog_set.h"
+#include "ui/caption_reveal.h"
+#include "ui/text_box.h"
+#include "ui/text_renderer.h"
+#include "ui/theme.h"
+
+#include <functional>
+#include <map>
+
+namespace HackerElite {
+
+enum class PointerAction { Move, Down, Up };
+
+class MessageBox {
+public:
+    using Callback = std::function<void()>;
+    // Owner thread. Fonts outlive the box; shared labels and selected messages are copied.
+    // One box per screen. Route logical mouse coordinates here before underlying controls.
+    MessageBox(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs,
+               std::string_view locale, int width, int height, bool forceLocalized = false);
+    ~MessageBox();
+    MessageBox(const MessageBox &) = delete;
+    MessageBox &operator=(const MessageBox &) = delete;
+
+    // A visible box rejects another request before inspecting it. Callbacks replace dismissal.
+    bool show(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now, Callback close = {});
+    bool showYesNo(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
+                   Callback yes = {}, Callback no = {});
+    void close();
+    void update(std::uint32_t now, bool animations = true);
+    // Inclusive hit edges, release-position dispatch, no capture. Keyboard is not blocked.
+    // A response may close/replace/destroy this owner; no state is touched after calling out.
+    bool pointer(PointerAction action, int x, int y);
+    bool visible() const { return bool(_state); }
+    bool animating() const;
+    std::string_view text() const;
+    std::string_view tooltip() const;
+
+private:
+    friend class MessageBoxView;
+    struct State;
+    bool open(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
+              bool yesNo, Callback first, Callback second);
+    IcuData _data;
+    const FontSet *_fonts;
+    std::array<CatalogSelection, 4> _labels;
+    int _width, _height;
+    bool _forceLocalized;
+    std::unique_ptr<State> _state;
+};
+
+class MessageBoxView {
+public:
+    // Main thread; renderer/fonts outlive this cache. Theme colors are snapshotted.
+    MessageBoxView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme);
+    // Draws over the existing frame, with no screen clear or dimming; restores the clip.
+    void draw(const MessageBox &box);
+
+private:
+    void background(SDL_Rect bounds, int palette);
+    SDL_Renderer *_renderer;
+    const FontSet *_fonts;
+    Rgb _textColor, _border;
+    std::array<std::array<ThemeColor, 2>, 4> _palettes;
+    TextRenderer _text;
+    std::map<std::array<int, 3>, std::unique_ptr<ImageTexture>> _backgrounds;
+};
+
+} // namespace HackerElite

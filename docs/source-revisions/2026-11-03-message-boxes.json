@@ -1,0 +1,39 @@
+{
+  "date": "2026-11-03",
+  "scope": "M5c3 message-box mechanism; no game/profile policy",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/message_box.cpp",
+      "baseline_sha256": "6488538facd04dae1939970a24b213ef5537bbfc3bee5a226d2da96c975d5290",
+      "inspected_sha256": "a434b8bd24392535337cf8980ccd823479f478e72d38f20ad9f66fcc4ccc6cd5",
+      "review": "Adapts Close/YesNo ownership and callback semantics, checked natively. Success/rejection is reported by the standalone open methods. The later save-error helper and its strings are excluded."
+    },
+    {
+      "path": "engines/uplink/message_box.h",
+      "baseline_sha256": "d77f2a3c425ca02b9fae157b3bd251c70e87dd65685e4ab00308a50d24cb4220",
+      "inspected_sha256": "00304c92c159f99dff556f99e499be02187cdd308e8763ec94806042dffc21ed",
+      "review": "Inspected the added save-error declaration, success result and ownsControls accessor. No save-error helper, Common type or ButtonManager registration API is imported."
+    },
+    {
+      "path": "engines/uplink/button.cpp",
+      "baseline_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "inspected_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "review": "Hash matches the original captured working tree. Adapts gradient sampling and fixed caption/border geometry."
+    },
+    {
+      "path": "engines/uplink/text.cpp",
+      "baseline_sha256": "ae85fff0f7d398b384861316f13dc7a3486eff07d272525c12ff668379277e3c",
+      "inspected_sha256": "ae85fff0f7d398b384861316f13dc7a3486eff07d272525c12ff668379277e3c",
+      "review": "Hash matches the original captured working tree. Adapts ASCII LF/space wrapping and the native hard-break byte loss; Unicode uses measured layout."
+    },
+    {
+      "path": "engines/uplink/button_manager.cpp",
+      "baseline_sha256": "720b96a68e6b843eb503df0a5627518e97ade90fe1948df0c1519d0b04ff18a0",
+      "inspected_sha256": "018bbc29f0becd533648aabbaae01937f8baccb6980105b2620dbd97eff2fb6e",
+      "review": "Inspected pointer dispatch/lifetime as a reference and verified the native routing. New resetInteraction/editing-limit code is excluded; no manager implementation is imported."
+    }
+  ]
+}

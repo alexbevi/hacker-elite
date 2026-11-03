@@ -197,7 +197,9 @@ scripted help/provider boundary; the static preview contains no help rule.
   evidence. M5c2 wires the base/custom help rule into the real UI. M5c3 supplies
   message boxes and their response/teardown path, required before M6. Native help
   itself is a caption created during screen setup, not a message-box trigger.
-  M5c1/M5c2 are complete locally; M5c3 remains before M5 can finish.
+  M5c1/M5c2/M5c3 are complete locally for this bounded acceptance; M6 next
+  integrates general controls and SDL input. Other platform execution remains
+  unverified.
 
 ## Migration acceptance
 
