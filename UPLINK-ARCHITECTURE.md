@@ -1717,6 +1717,25 @@ dialling/acknowledgement, public-server handoff, first-time preferences, audio a
 world generation remain pending. The full source flow described below is still
 a reference, not a standalone completion claim.
 
+## Standalone M8a3 connection diagrams and movement
+
+Selected initial-loading Lua now supplies Script31's local computer/key/link,
+800-ms wait and server/lock/link arrival with three 500-ms movements. Engine-owned
+[LoadingScene](src/ui/loading_scene.h) validates/stages image/link/movement commands,
+uses the retained resource mount/variant and publishes only after successful nil
+return. Image pointer defaults, passive links and Return input priority are preserved.
+Float rates and truncation of signed displacement match rechecked animation control
+flow/disassembly; equality completes movement while timer dispatch remains strict.
+
+The [evidence](docs/evidence/loading-scene.md) records Script31/DrawConnection,
+bitmap/animation anchors, resource selection, geometry and the bounded custom API.
+The [source record](docs/source-revisions/2026-11-03-loading-scene.json) distinguishes
+source movement/link sampling from independently recovered native behavior. Base
+0.9.0/runtime v9 describe this extension; no new strings or saved schema are added.
+The scene holds after movement. Dialler, central diagonal link, acknowledgement,
+public-server handoff, audio, preferences and world/session creation remain pending.
+The full source reference below must not be read as standalone completion.
+
 ## First-time loading
 
 FirstTimeLoadingInterface implements the initial New User status phase from the

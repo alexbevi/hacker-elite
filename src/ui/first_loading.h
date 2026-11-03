@@ -6,15 +6,17 @@
 #include "ui/caption_reveal.h"
 #include "ui/message_box.h"
 #include "ui/tooltip.h"
+#include "ui/loading_scene.h"
 
 namespace HackerElite {
 
 class FirstLoading {
 public:
-    // Owner thread. Content/fonts outlive this screen. The initial slice stops
-    // after its status caption; later connection/dialler phases are not implied.
+    // Owner thread. Content/fonts/resources outlive this screen.
+    // Dialling and the later handoff are not implemented yet.
     FirstLoading(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-                 bool forceLocalized, std::uint32_t now, ScriptCancellation cancellation = {});
+                 bool forceLocalized, std::uint32_t now, ScriptCancellation cancellation = {},
+                 const Resources *resources = nullptr, ResourceVariant variant = ResourceVariant::WindowsLinux);
     ~FirstLoading();
     FirstLoading(const FirstLoading &) = delete;
     FirstLoading &operator=(const FirstLoading &) = delete;
@@ -47,5 +49,6 @@ private:
     ButtonBackgrounds _buttons;
     TooltipView _tooltips;
     MessageBoxView _messages;
+    LoadingSceneView _scene;
 };
 } // namespace HackerElite

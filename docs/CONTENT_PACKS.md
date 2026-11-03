@@ -11,6 +11,7 @@ M6 supplies shared input/animation and selected Exit/navigation requests;
 M7a adds read-only discovery and selected roster animation; M7b adds selected
 retirement. M7c1 reads source-owned onboarding records through a probe; M7c2 adds selected
 load feedback. M8a2 adds selected initial loading and engine-owned Return;
+M8a3 adds staged diagrams and movement;
 restoration and subsequent destinations remain M7c3/M8/M9.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
@@ -968,7 +969,7 @@ stay frozen until a new selection. M9 still owns save compatibility.
 The installed original [example](../examples/packs/org.example.help/manifest.json)
 provides its own `custom.help` declaration, `help.body` catalogs in English/French
 and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
-base `0.8.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
+base `0.9.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
 C++ need not be rebuilt. Keep every declared file and provenance/license notice.
 ZIP/online packaging and mission mechanics remain later work.
 
@@ -1100,7 +1101,7 @@ This host addition advances `scriptRuntimeContract` to
 `org.hackerelite.lua-5.5.1.v3`. Lua release/numeric patches are unchanged. Base
 version/declarations/scripts/features and the tag change gameplay fingerprints;
 no saved schema is introduced. The help example and fixtures now depend exactly
-on base `0.8.0`. Existing older exact dependencies need an explicit update.
+on base `0.9.0`. Existing older exact dependencies need an explicit update.
 Navigation requests are described below; retirement remains M7.
 [Evidence](evidence/login-exit.md) records native mapping and validation limits.
 
@@ -1143,7 +1144,7 @@ return { activate = function(name)
 end }
 ```
 
-Declare the two plain catalog entries, the feature, dependency on base `0.8.0`
+Declare the two plain catalog entries, the feature, dependency on base `0.9.0`
 and explicit replacement of `org.hackerelite.base:login.proceed`. Declare exactly
 `activate` with one string argument and nil result. Native default Proceed has
 no empty-name check; this example deliberately changes policy.
@@ -1197,7 +1198,7 @@ Base `0.5.0` adds `org.hackerelite.base:login.select-agent`. Providers require
 remain identity metadata, with no persistence transport yet. A replacement declares its
 own behavior and maps this qualified base ID through `replacements`, as in the
 [English/French example](../examples/packs/org.example.roster/README.md). Current
-examples depend exactly on base `0.8.0`; update older exact dependencies explicitly.
+examples depend exactly on base `0.9.0`; update older exact dependencies explicitly.
 M7a2b introduced runtime tag v5; M7b2 below advances it to v6, with unchanged
 Lua/numeric patches and script API. New features, declarations/scripts and runtime tag affect
 gameplay fingerprints; catalogs alone remain outside them.
@@ -1272,7 +1273,7 @@ exactly `activate(name: string) -> nil` and `confirm(name: string) -> nil`.
 Formatted catalogs additionally require `messageformat-v1`. Base state schema
 is null; persistence remains M9. M7b2 introduced runtime contract v6; M7c2 below
 advances it to v7. Lua/numeric patches and API 1 are unchanged.
-Current examples pin base `0.8.0`; update older exact dependencies explicitly.
+Current examples pin base `0.9.0`; update older exact dependencies explicitly.
 
 Default Lua chooses a nonempty Name prefix within 255 bytes, checks fresh exact
 membership and requests native confirmation/rejection IDs. Unicode prefixes stay
@@ -1403,7 +1404,7 @@ end }
 ```
 
 Declare those plain catalog IDs, the feature and an exact dependency on base
-`0.8.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
+`0.9.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
 This changes feedback only; C++ still validates every request. The
 [evidence](evidence/login-loading.md) records default/native distinctions and
 custom status/stage, localized catalog, suppression and failure checks.
@@ -1425,9 +1426,9 @@ and the independently recovered entry/timer contract.
 
 ## Implemented M8a2 initial-loading flow
 
-Base `0.8.0` adds `org.hackerelite.base:onboarding.initial-loading`, required
-feature `initial-loading-v1` and exactly `start() -> nil`/`advance() -> nil`.
-State schema is null. Runtime contract advances to
+M8a2 introduced `org.hackerelite.base:onboarding.initial-loading` in base `0.8.0`.
+It requires feature `initial-loading-v1` and exactly `start() -> nil`/`advance() -> nil`.
+State schema is null. M8a2 advanced the runtime contract to
 `org.hackerelite.lua-5.5.1.v8` for the added invocation/host semantics; Lua/numeric
 patches, API 1 and dependency pins are unchanged.
 
@@ -1484,15 +1485,79 @@ return {
 }
 ```
 
-Declare the feature, matching exports and a dependency on base `0.8.0`, with an
+Declare the feature, matching exports and a dependency on base `0.9.0`, with an
 explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
 There is no filesystem, arbitrary navigation, widget or world-generation API.
 The [evidence](evidence/initial-loading.md) records native/default and custom checks.
 
-The current scene holds its completed first caption until Return or window close.
-Diagram/movement, dialling/acknowledgement, public-server pages, first-time policy,
-audio and profile/session persistence remain later slices. The old New User
+M8a2 held its completed first caption until Return or window close. M8a3 below
+adds diagrams/movement. Dialling/acknowledgement, public-server pages, first-time
+policy, audio and profile/session persistence remain later slices. The old New User
 unavailable body is removed; Options still has its temporary unavailable route.
+
+## Implemented M8a3 loading scene
+
+Base `0.9.0` adds required feature `initial-loading-scene-v1`, which itself
+requires `initial-loading-v1`. It extends the same selected behavior and exact
+start/advance exports. Runtime v9 records the added hosts; script API 1 and Lua
+are unchanged. Custom providers without the scene feature keep the earlier
+wait/caption API. No new strings or saved schema are introduced.
+
+| Host operation | Contract |
+| --- | --- |
+| `show_image(id: string, asset: string, x: integer, y: integer, width: integer, height: integer) -> nil` | Stage a new image element using one allowed symbolic asset. Natural-size opaque RGB draw, clipped to the rectangle; no resampling. |
+| `show_link(id: string, x: integer, y: integer, width: integer) -> nil` | Stage a horizontal connection with height 4 and width at least 2; passive input. |
+| `move(id: string, x: integer, y: integer, milliseconds: integer) -> nil` | Stage linear movement of an existing or newly staged element, preserving dimensions. Duration 0..2147483647; zero uses 1 ms. |
+
+IDs are screen-local, 1..64 bytes of lowercase ASCII letters, digits, underscore
+or hyphen. C++ registers them as `loading.ID`; scripts cannot address login,
+Return, status, tooltip or dialog controls through this API. Duplicate creation
+or repeated movement for one ID in an invocation fails. An accepted later call
+can retarget an element from its current sampled position. Coordinates are
+0..4096; image extents are 1..2048, and link widths 2..2048. Clipping handles
+right/bottom overflow. There are at most 64 elements and 64 scene commands per
+exported invocation.
+
+All three hosts require an exported call and stage against a candidate scene.
+Validation and image decoding happen before publication. A failed exported call
+discards its whole candidate together with staged wait/caption work, cancels
+accepted movement at its previous visible position and shows common feedback.
+It never calls a default provider. Successful calls publish registration order
+and retain VM state. Return remains an engine control above custom scene elements
+in both drawing and pointer dispatch, including overlapping art.
+
+Allowed assets are `local-computer`, `key`, `public-server` and `lock`. They map
+to the selected retail dataset's localhost_mac/localhost_linux, nonsecure,
+publicaccessserver and secure TIFFs. They are resource identifiers, not localized
+text or filesystem paths. Art loads lazily when requested; a replacement that
+uses only captions/links needs no onboarding images. A missing/corrupt resource
+fails the exported call without substituting a default image. Custom image
+packaging is not implemented by this feature.
+
+Default Lua reveals local-computer/key/link strictly after the caption's 1500-ms
+wait, waits another 800 ms and creates the server/lock/link at their native
+arrival positions. It moves all three left by 200 pixels over 500 ms. Coordinates
+and order are in the base script, not duplicated in C++. C++ stores float rates,
+truncates signed displacement and snaps at duration equality. It samples movement
+after at most one eligible timer dispatch; late frames do not backdate new work.
+The scene stops after movement, pending dialling and acknowledgement. Audio and
+first-time/profile/session writes remain absent.
+
+```lua
+return {
+  start = function()
+    host.show_image("computer", "local-computer", 230, 200, 64, 78)
+    host.show_link("link", 287, 235, 42)
+    host.move("computer", 330, 200, 500)
+    return nil
+  end,
+  advance = function() return nil end
+}
+```
+
+Declare both loading features, matching exports, dependency on base `0.9.0` and
+an explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
+[Evidence](evidence/loading-scene.md) records native/source mappings and checks.
 
 ## Strings and translation packs
 

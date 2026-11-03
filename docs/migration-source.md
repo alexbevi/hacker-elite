@@ -240,6 +240,16 @@ code is moved into a shared cache with its notice retained. No interface hierarc
 native global timer registry, first-time preferences, audio or world implementation
 is imported.
 
+### M8a3 source check, 2026-11-03
+
+Source HEAD/status and 149 captured source/test hashes remain unchanged. The
+[scene record](source-revisions/2026-11-03-loading-scene.json) compares first-loading,
+button animation and button rendering with the original inventory. Lua owns the
+reverified native Script31 phase order/geometry. LoadingScene adapts the source's
+signed float-rate interpolation and horizontal-link coverage with its notice
+retained, using existing standalone resource/image/control services. No Common
+graphics, generic animation registry, phone dialler or audio code is imported.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

@@ -63,8 +63,20 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         menu.update(3000); require(menu.loading()->text().empty(), "Equality dispatched the strict 2000-ms timer");
         menu.update(3001); require(menu.loading()->text().empty(), "Caption was backdated instead of starting at dispatch");
         menu.update(3751); require(!menu.loading()->text().empty() && native.starts_with(menu.loading()->text()) && menu.loading()->text() != native, "Caption did not reveal an intermediate prefix"); draw(menu, "partial");
-        menu.update(4501); require(menu.loading()->text() == native && !menu.animating() && !menu.failed(), "1500-ms caption failed or an unimplemented phase ran"); draw(menu, "complete");
-        menu.update(100000); require(menu.loading()->text() == native, "Initial slice invented a later phase");
+        menu.update(4501); require(menu.loading()->text() == native && menu.animating() && !menu.failed(), "1500-ms caption or continuation timer failed"); draw(menu, "complete");
+        require(!menu.loading()->buttons.get("loading.start_localhost"), "Local diagram ignored strict caption timer equality");
+        menu.update(4502);
+        require(menu.loading()->buttons.get("loading.start_localhost") && menu.loading()->buttons.get("loading.start_keylink")
+            && !menu.loading()->buttons.get("loading.start_target"), "Local diagram was skipped or later phase caught up"); draw(menu,"local");
+        menu.update(5302); require(!menu.loading()->buttons.get("loading.start_target"), "Server arrived at timer equality");
+        menu.update(5303); auto server = menu.loading()->buttons.get("loading.start_target");
+        require(server && server->bounds.x == 690 && server->bounds.y == 320 && server->bounds.w == 100 && server->bounds.h == 100, "Server arrival geometry changed"); draw(menu,"arrival");
+        menu.update(5304); require(server->bounds.x == 690, "Movement rounded a negative fractional displacement");
+        menu.update(5553); require(server->bounds.x == 590 && menu.loading()->buttons.get("loading.start_lock")->bounds.x == 550
+            && menu.loading()->buttons.get("loading.start_locklink")->bounds.x == 582, "Movement lost native offsets/rates"); draw(menu,"moving");
+        menu.update(5803); require(server->bounds.x == 490 && menu.loading()->buttons.get("loading.start_lock")->bounds.x == 450
+            && menu.loading()->buttons.get("loading.start_locklink")->bounds.x == 482 && !menu.animating(), "Movement did not finish at its exact deadline"); draw(menu,"settled");
+        menu.update(100000); require(menu.loading()->text() == native && !menu.animating() && !menu.loading()->buttons.get("dialler"), "Scene invented dialling/continuation");
         { std::ofstream added(root / "active/Second.usr"); added << "second opaque profile"; }
         release(menu, menu.loading()->buttons.get("onboarding_return")->bounds, 100001);
         require(menu.login() && !menu.loading() && menu.login()->controls.buttons.get("userid_name") != oldName, "Return did not create fresh login controls");
@@ -86,11 +98,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         return;
     }
     for (const auto start : {std::uint32_t{0}, std::uint32_t{0xfffffff0}}) {
-        FirstLoading screen(startup->data, defaults, "en", startup->assets->fonts, false, start);
+        FirstLoading screen(startup->data, defaults, "en", startup->assets->fonts, false, start, {}, startup->resources.get(), startup->resourceVariant);
         screen.update(start + 2000); require(screen.text().empty(), "Timer equality or wrap fired early");
         screen.update(start + 10000); require(screen.text().empty(), "Late frame skipped/backdated initial reveal");
         screen.update(start + 11500); require(screen.text() == native, "Late/wrapped reveal failed");
-        screen.cancel(); screen.update(start + 50000); require(!screen.animating() && !screen.buttons.get("onboarding_return"), "Cancelled loading owner retained callbacks");
+        screen.update(start + 11501); require(screen.buttons.get("loading.start_localhost") && !screen.buttons.get("loading.start_target"), "Late clock caught up past local diagram");
+        screen.update(start + 50000); require(screen.buttons.get("loading.start_target")->bounds.x == 690, "Late arrival backdated movement");
+        screen.update(start + 50250); require(screen.buttons.get("loading.start_target")->bounds.x == 590, "Wrapped movement failed");
+        screen.cancel(); screen.update(start + 51000); require(!screen.animating() && !screen.buttons.get("onboarding_return"), "Cancelled loading owner retained callbacks");
     }
     for (const auto variant : {"silent", "unicode", "custom", "maximum", "replace-failure", "advance-failure", "after-wait", "after-caption", "wrong-result",
             "duplicate-wait", "duplicate-caption", "foreign", "negative", "ambiguous-wait", "loop", "no-navigation-api", "layout"}) {
@@ -123,6 +138,60 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             screen.buttons.activate("onboarding_return"); require(screen.takeReturnRequest(), "Custom failure trapped the player");
         }
         view.draw(screen); check(SDL_RenderPresent(renderer.get()));
+    }
+    for (const auto variant : {"scene-custom", "scene-later-failure", "scene-error", "scene-duplicate", "scene-missing", "scene-unknown-image", "scene-invalid-id",
+            "scene-negative", "scene-zero", "scene-duration", "scene-duplicate-move", "scene-limit", "scene-without-feature"}) {
+        const auto content = ContentSet::load({base, root / variant}, &startup->data);
+        FirstLoading screen(startup->data, content, "en", startup->assets->fonts, false, 0, {}, startup->resources.get(), startup->resourceVariant);
+        if (std::string_view(variant) == "scene-custom") {
+            auto art = screen.buttons.get("loading.art"); require(art && art->bounds.x == 10 && art->bounds.w == 1, "Custom scene did not publish");
+            screen.update(1); require(art->bounds.x == 10 && art->bounds.y == 40, "Signed fractional movement did not truncate");
+            screen.update(2); require(art->bounds.x == 9 && art->bounds.y == 41, "Custom movement did not interpolate");
+            screen.update(4); require(art->bounds.x == 8 && art->bounds.y == 42 && !screen.animating(), "Custom movement completion failed");
+            FirstLoadingView view(*renderer, startup->assets->fonts, startup->assets->theme); view.draw(screen);
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface); check(bool(pixels));
+            Uint8 r,g,b,a; check(SDL_ReadSurfacePixel(pixels.get(),1023,50,&r,&g,&b,&a));
+            require(r==77 && g==128 && b==255, "Horizontal connection coverage/colour/clipping changed");
+            check(SDL_ReadSurfacePixel(pixels.get(),1020,50,&r,&g,&b,&a)); require(r!=77 || g!=128 || b!=255, "Connection included its excluded first column");
+            check(SDL_ReadSurfacePixel(pixels.get(),1023,52,&r,&g,&b,&a)); require(r!=77 || g!=128 || b!=255, "Connection exceeded two rows");
+            check(SDL_ReadSurfacePixel(pixels.get(),8,42,&r,&g,&b,&a)); require(r==180 && g==90 && b==30, "Image did not use native opaque RGB draw");
+            screen.buttons.pointer(PointerAction::Move,8,42); require(screen.buttons.highlighted()==art, "Image lost default pointer callbacks");
+            screen.buttons.pointer(PointerAction::Move,1023,50); require(screen.buttons.highlighted()==art, "Passive link changed hover state");
+            screen.buttons.pointer(PointerAction::Up,939,20); require(screen.takeReturnRequest(), "Custom overlapping art intercepted engine Return");
+        } else if (std::string_view(variant) == "scene-later-failure") {
+            auto accepted = screen.buttons.get("loading.accepted"); require(accepted && screen.animating(), "Accepted scene failed");
+            screen.update(1); require(screen.takeError().has_value() && !screen.buttons.get("loading.rejected") && accepted->bounds.x==10,
+                "Failed exported call published scene changes or advanced cancelled movement");
+            screen.update(1000); require(accepted->bounds.x==10, "Failed scene retained movement");
+        } else {
+            require(screen.takeError().has_value() && screen.messages.visible() && !screen.buttons.get("loading.staged")
+                && !screen.buttons.get("loading.line") && !screen.buttons.get("loading.same"), "Rejected scene command published partial controls");
+            screen.update(10000); require(!screen.buttons.get("loading.start_localhost"), "Scene failure called the default rule");
+            screen.buttons.activate("onboarding_return"); require(screen.takeReturnRequest(), "Scene failure disabled Return");
+        }
+    }
+    for (const auto variant : {ResourceVariant::MacOS, ResourceVariant::WindowsLinux}) {
+        FirstLoading screen(startup->data, defaults, "en", startup->assets->fonts, false, 0, {}, startup->resources.get(), variant);
+        screen.update(2001); screen.update(3502);
+        FirstLoadingView view(*renderer, startup->assets->fonts, startup->assets->theme); view.draw(screen);
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface); check(bool(pixels));
+        Uint8 r,g,b,a; check(SDL_ReadSurfacePixel(pixels.get(),230,200,&r,&g,&b,&a));
+        require(r==(variant==ResourceVariant::MacOS?180:80) && g==90 && b==30, "Local computer art followed the host instead of the resource variant");
+    }
+    {
+        const auto content=ContentSet::load({base,root/"scene-custom"},&startup->data);
+        const auto image=root/"graphics/analyser/nonsecure.tif", hidden=root/"graphics/analyser/nonsecure-hidden.tif";
+        fs::rename(image,hidden);
+        {
+            FirstLoading screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
+            require(screen.takeError().has_value() && !screen.buttons.get("loading.art"), "Missing resource published scene controls");
+        }
+        { std::ofstream corrupt(image); corrupt<<"invalid TIFF"; }
+        {
+            FirstLoading screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
+            require(screen.takeError().has_value() && !screen.buttons.get("loading.art"), "Corrupt resource published scene controls");
+        }
+        fs::remove(image); fs::rename(hidden,image);
     }
     for (const auto variant : {"module", "missing-feature"}) {
         const auto content = ContentSet::load({base, root / variant}, &startup->data);

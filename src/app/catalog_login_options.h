@@ -20,6 +20,8 @@ struct CatalogLoginData {
     std::optional<ProfileDirectory> profiles;
     std::optional<ProfileRetirement> retirement;
     std::optional<OnboardingProfiles> onboarding;
+    std::unique_ptr<Resources> resources{};
+    ResourceVariant resourceVariant = ResourceVariant::WindowsLinux;
 };
 
 std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first, bool live);

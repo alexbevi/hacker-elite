@@ -11,7 +11,7 @@ void Frontend::enterLoading(std::uint32_t now) {
     try {
         provider = _shared->content->behavior(provider).provider;
         auto next = std::make_unique<FirstLoading>(_shared->data, *_shared->content, _shared->locale,
-            _shared->assets->fonts, _shared->localized, now);
+            _shared->assets->fonts, _shared->localized, now, ScriptCancellation{}, _shared->resources.get(), _shared->resourceVariant);
         if (next->takeError()) throw std::runtime_error("Selected loading start failed");
         auto view = std::make_unique<FirstLoadingView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
         _login.reset(); _loading = std::move(next); _loadingView = std::move(view);

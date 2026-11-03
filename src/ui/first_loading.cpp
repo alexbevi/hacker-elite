@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <set>
 #include <utility>
 
 namespace HackerElite {
@@ -31,6 +32,11 @@ struct FirstLoading::State {
     MessageBox *messages;
     ScriptCancellation cancellation;
     CaptionReveal caption;
+    LoadingScene scene;
+    std::optional<LoadingScene> stagedScene;
+    std::set<std::string> moved;
+    std::uint32_t invocationTime = 0;
+    unsigned sceneCommands = 0;
     std::unique_ptr<BehaviorInstance> instance;
     std::optional<Timer> timer;
     std::optional<Caption> stagedCaption;
@@ -42,9 +48,9 @@ struct FirstLoading::State {
     bool invoking = false, cancelled = false, failed = false, returning = false;
 
     State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, std::string language,
-          bool force, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token)
+          bool force, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token, const Resources *resources, ResourceVariant variant)
         : data(runtime), content(&packs), fonts(&faces), locale(std::move(language)), reference(!force && locale == "en"),
-          buttons(&controls), messages(&dialogs), cancellation(std::move(token)), caption(runtime), returnLabel{{}, false, {}, {}} {}
+          buttons(&controls), messages(&dialogs), cancellation(std::move(token)), caption(runtime), scene(resources, variant), returnLabel{{}, false, {}, {}} {}
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     Prepared prepare(const CatalogSelection &message, SDL_Rect bounds, bool centered) const {
         if (message.message.text.size() > 65536) throw std::runtime_error("Loading text exceeds the rendering byte limit");
@@ -67,8 +73,14 @@ struct FirstLoading::State {
     void active() const {
         if (!invoking || stopped()) throw std::runtime_error("initial-loading-v1 requires an exported invocation");
     }
+    LoadingScene &candidate() {
+        active();
+        if (sceneCommands++ >= 64) throw std::runtime_error("Loading accepts 64 scene commands per invocation");
+        if (!stagedScene) stagedScene = scene;
+        return *stagedScene;
+    }
     void reject(const std::exception &failure, std::uint32_t now) {
-        instance->cancel(); timer.reset(); caption.cancel();
+        instance->cancel(); timer.reset(); caption.cancel(); scene.cancel();
         if (stopped()) return;
         failed = true; error = failure.what();
         messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
@@ -77,17 +89,18 @@ struct FirstLoading::State {
     void invoke(std::string_view operation, std::uint32_t now) {
         if (stopped() || failed) return;
         if (invoking) throw std::logic_error("Loading script is already running");
-        stagedCaption.reset(); stagedDelay.reset(); invoking = true;
+        stagedCaption.reset(); stagedDelay.reset(); stagedScene.reset(); moved.clear(); sceneCommands = 0; invocationTime = now; invoking = true;
         struct Invocation {
             State *state;
             explicit Invocation(State &value) : state(&value) {}
             Invocation(const Invocation &) = delete;
             Invocation &operator=(const Invocation &) = delete;
-            ~Invocation() { state->invoking = false; state->stagedCaption.reset(); state->stagedDelay.reset(); }
+            ~Invocation() { state->invoking = false; state->stagedCaption.reset(); state->stagedDelay.reset(); state->stagedScene.reset(); }
         } invocation(*this);
         try {
             instance->invoke(operation, {}, cancellation);
             if (stopped()) return;
+            if (stagedScene) { scene = std::move(*stagedScene); scene.publish(*buttons); }
             if (stagedCaption) {
                 caption.start(stagedCaption->message.message.text, now, stagedCaption->duration);
                 selected = std::move(stagedCaption->message);
@@ -100,7 +113,7 @@ struct FirstLoading::State {
     }
 };
 FirstLoading::FirstLoading(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-                           bool force, std::uint32_t now, ScriptCancellation cancellation)
+                           bool force, std::uint32_t now, ScriptCancellation cancellation, const Resources *resources, ResourceVariant variant)
     : messages(data, buttons, fonts, content.catalogs(), locale, 1024, 768, force) {
     const auto selected = content.behavior(behavior);
     const auto expected = "Loading provider '" + selected.provider + "', script '" + selected.declaration.script
@@ -111,7 +124,7 @@ FirstLoading::FirstLoading(const IcuData &data, const ContentSet &content, std::
         if (found == selected.declaration.exports.end() || !found->second.arguments.empty()
             || found->second.result != ScriptKind::Nil) throw std::runtime_error(expected);
     }
-    _state = std::make_shared<State>(data, content, fonts, locale, force, buttons, messages, std::move(cancellation));
+    _state = std::make_shared<State>(data, content, fonts, locale, force, buttons, messages, std::move(cancellation), resources, variant);
     auto status = buttons.add("firsttimeloading_text", statusBounds);
     for (const auto action : {PointerAction::Up, PointerAction::Down, PointerAction::Move}) status->on(action, {});
     const auto label = content.catalogs().lookup(locale, "org.hackerelite.base:onboarding.return.label");
@@ -138,12 +151,37 @@ FirstLoading::FirstLoading(const IcuData &data, const ContentSet &content, std::
             state->stagedCaption = State::Caption{std::move(message), static_cast<std::uint32_t>(duration), std::move(prepared)}; return {};
         }}
     };
+    if (selected.requirements.contains("initial-loading-scene-v1")) {
+        const auto integer = [](const ScriptValue &value, std::int64_t maximum) {
+            const auto number = std::get<std::int64_t>(value);
+            if (number < 0 || number > maximum) throw std::runtime_error("Loading scene integer is outside its supported range");
+            return static_cast<int>(number);
+        };
+        host.push_back({"show_image", {ScriptKind::String, ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [owner, integer](std::span<const ScriptValue> args) -> ScriptValue {
+                const auto state = owner();
+                state->candidate().image(std::get<std::string>(args[0]), std::get<std::string>(args[1]),
+                    {integer(args[2],4096), integer(args[3],4096), integer(args[4],2048), integer(args[5],2048)}); return {};
+            }});
+        host.push_back({"show_link", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [owner, integer](std::span<const ScriptValue> args) -> ScriptValue {
+                const auto state = owner();
+                state->candidate().link(std::get<std::string>(args[0]), {integer(args[1],4096),integer(args[2],4096),integer(args[3],2048),4}); return {};
+            }});
+        host.push_back({"move", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [owner, integer](std::span<const ScriptValue> args) -> ScriptValue {
+                const auto state = owner(); const auto &id = std::get<std::string>(args[0]);
+                if (!state->moved.insert(id).second) throw std::runtime_error("Loading accepts one movement per element per invocation");
+                state->candidate().move(id,integer(args[1],4096),integer(args[2],4096),state->invocationTime,
+                    static_cast<std::uint32_t>(integer(args[3],std::numeric_limits<std::int32_t>::max()))); return {};
+            }});
+    }
     _state->instance = content.activate(behavior, std::move(host), _state->cancellation);
     _state->invoke("start", now);
 }
 FirstLoading::~FirstLoading() { cancel(); }
 void FirstLoading::cancel() {
-    _state->cancelled = true; _state->timer.reset(); _state->caption.cancel();
+    _state->cancelled = true; _state->timer.reset(); _state->caption.cancel(); _state->scene.cancel();
     if (_state->instance) _state->instance->cancel();
     messages.close(); buttons.clear();
 }
@@ -154,6 +192,7 @@ void FirstLoading::update(std::uint32_t now) {
         if (elapsed < 0x80000000U && elapsed > state.timer->delay) { state.timer.reset(); state.invoke("advance", now); }
     }
     try {
+        state.scene.update(buttons, now);
         state.caption.update(now);
         if (state.selected && state.shown.text != state.caption.text()) {
             auto prefix = *state.selected; prefix.message.text = state.caption.text();
@@ -164,7 +203,7 @@ void FirstLoading::update(std::uint32_t now) {
     } catch (const std::exception &failure) { state.reject(failure, now); }
     messages.update(now); buttons.updateTooltip(now);
 }
-bool FirstLoading::animating() const { return !_state->stopped() && (_state->timer || _state->caption.active() || messages.animating() || buttons.tooltipAnimating()); }
+bool FirstLoading::animating() const { return !_state->stopped() && (_state->timer || _state->scene.animating() || _state->caption.active() || messages.animating() || buttons.tooltipAnimating()); }
 bool FirstLoading::takeReturnRequest() { return std::exchange(_state->returning, false); }
 std::optional<std::string> FirstLoading::takeError() { return std::exchange(_state->error, {}); }
 const std::string &FirstLoading::provider() const { return _state->instance->provider(); }
@@ -172,7 +211,7 @@ const std::string &FirstLoading::text() const { return _state->caption.text(); }
 
 FirstLoadingView::FirstLoadingView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
     : _renderer(&renderer), _fonts(&fonts), _background(theme.color("Background").rgb()), _foreground(theme.color("DefaultText").rgb()),
-      _text(renderer, fonts.cascade(FontRole::Small)), _buttons(renderer, theme), _tooltips(renderer, fonts, theme), _messages(renderer, fonts, theme) {}
+      _text(renderer, fonts.cascade(FontRole::Small)), _buttons(renderer, theme), _tooltips(renderer, fonts, theme), _messages(renderer, fonts, theme), _scene(renderer) {}
 void FirstLoadingView::draw(const FirstLoading &screen) {
     if (_fonts != screen._state->fonts) throw std::invalid_argument("Loading view requires its screen's fonts");
     check(SDL_SetRenderClipRect(_renderer, nullptr)); check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
@@ -195,6 +234,7 @@ void FirstLoadingView::draw(const FirstLoading &screen) {
             }
         }
     };
+    _scene.draw(screen._state->scene, screen.buttons);
     if (const auto status = screen.buttons.get("firsttimeloading_text")) draw(screen._state->shown, status->bounds, false);
     if (const auto back = screen.buttons.get("onboarding_return")) {
         check(SDL_SetRenderClipRect(_renderer, &returnBounds)); _buttons.button(returnBounds, screen.buttons.state(back));

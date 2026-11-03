@@ -57,6 +57,8 @@ public:
     // Identity check prevents stale screen owners from removing a replacement registration.
     void remove(const std::shared_ptr<Button> &button);
     void clear();
+    // Preserve control identity/state while raising its draw and hit-test order.
+    void bringToFront(std::string_view id);
     bool pointer(PointerAction action, int x, int y);
     void activate(std::string_view id);
     void makeEditable(std::string_view id);

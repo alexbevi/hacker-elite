@@ -42,6 +42,7 @@ M7c1 reads source-owned onboarding records and matching completion through a pro
 M7c2 validates live load requests and reports selected Lua status/stage feedback.
 M8a1 gives live login one concrete screen lifetime for the upcoming replacement.
 M8a2 binds selected New User entry, initial timed status and Return to fresh login.
+M8a3 extends that selected rule through connection diagrams and server movement.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -56,7 +57,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
-| M8 onboarding | In progress: screen ownership and initial New User loading complete locally; diagrams, dialling and subsequent flows remain |
+| M8 onboarding | In progress: ownership, initial status, diagrams and movement complete locally; dialling and subsequent flows remain |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
@@ -2582,6 +2583,74 @@ M8a2 is complete locally. Next: **M8a3**, connection diagrams and movement befor
 dialling/acknowledgement. No preference, profile, world or session is created;
 later onboarding, audio and M7c3 restoration remain pending. Linux, Windows,
 arm64 macOS, remote CI and minimum compiler execution were not tested. No personal
+profiles or retail data were changed.
+
+## M8a3 connection diagrams and movement, 2026-11-03
+
+Selected initial-loading Lua now reveals the local computer/key/link strictly
+after its caption timer, waits another 800 ms and creates the public server/lock/
+link with three 500-ms movements. The view holds after movement; Return still
+creates fresh login state. Lua owns geometry, order and timings. C++ owns lazy
+resource decoding, controls, clipping and signed float-rate interpolation.
+
+Base `0.9.0` adds `initial-loading-scene-v1` and staged `show_image`, `show_link`
+and `move` hosts on the existing behavior. Runtime advances to v9; Lua/numeric
+patches, script API 1, dependency and toolchain pins remain fixed. Current examples
+and fixtures pin base `0.9.0`. Earlier v1-only replacements retain wait/caption
+capabilities. There are no new catalog IDs or saved schemas. Failed exported
+calls discard candidate commands, stop accepted movement at its last visible
+position and preserve common feedback/Return without default fallback. Return
+keeps pointer priority even under overlapping custom art.
+
+CatalogLoginData retains the selected resource mount/variant outside screens.
+The four scene images load only on request; ordinary login/preview does not need
+them. Native alpha preparation and opaque RGB drawing remain distinct. The
+source-derived movement/link adaptation retains its notice. Retail raster labels
+remain English asset bytes; custom image packaging/localized replacements are
+future work.
+
+[Evidence](docs/evidence/loading-scene.md) records verified Script30/31, bitmap,
+image drawing and animation anchors. Disassembly confirms truncation of signed
+displacement before origin addition; the five-argument movement wrapper selects
+type 1. Exact-path read-only Ghidra checks verified program identity and saved
+revision. Doctor retains its known basename/path mismatch. The
+[source record](docs/source-revisions/2026-11-03-loading-scene.json) separates
+native findings from source resource variants and horizontal covered pixels.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev passed 66/66; affected Release/ASan passed 34/34 each. Builds used pinned
+  CMake/uv and `--parallel 2`. Selection covered initial loading, login, lifecycle,
+  dialogs, field captions, tooltips, previews, behavior/gameplay/script and base
+  catalogs. Final build logs had no compiler/linker warnings. The strengthened
+  resource-variant/missing/corrupt-art checks were rebuilt and both loading entries
+  passed again in all three presets, 2/2 each. Full Release/ASan suites were not run.
+- The expanded controller contract covers strict phase equality, arrival geometry,
+  intermediate/final movement, signed fractional displacement, late/wrapped clocks,
+  cancellation, Return and Exit. Custom cases check exact link pixels/clipping,
+  opaque image RGB, pointer defaults, overlapping-art Return, feature/range/ID/
+  duplicate/count errors and rollback after earlier accepted movement. Synthetic
+  variant art proves dataset selection independently of host OS. Missing/corrupt
+  resources publish no controls. Disposable profile bytes/retirement stay unchanged.
+- Installed under `/tmp/hacker élite M8a3 install`. From `/tmp`, the controller
+  passed with installed ICU/base on Cocoa/Metal, including strengthened synthetic
+  cases and the retail-resource default entry/status/diagrams/movement/Return/Exit
+  path with disposable profiles. The app driver, exact installed CI block and
+  asset-free/retail login lifecycles passed. Current NOTICE copies, base/provenance
+  and four examples match source. The settled retail capture was inspected.
+  CI still configures 66 entries; remote jobs were not run.
+- Source HEAD/status and 149 captured source/test hashes remain unchanged; the
+  retail executable matches Ghidra identity. Documentation links, original source
+  inventory/architecture checksum, JSON/YAML/embedded Python, affected-driver
+  Ruff and new-driver format checks passed. Version-only catalog-login/message-box
+  edits retain four identical pre-existing Ruff diagnostics. Complete staged diff,
+  staged/working bytes and whitespace checks passed.
+
+M8a3 is complete locally. Next: **M8a4**, phone dialling, central connection link,
+acknowledgement and cancellation before public-server handoff. Audio, preferences,
+world/session creation and M7c3 restoration remain pending. No native runtime
+raster/timing, audible or whole-language parity is claimed. Linux, Windows, arm64
+macOS, remote CI and minimum compiler execution remain untested. No personal
 profiles or retail data were changed.
 
 ## Recording subsequent slices

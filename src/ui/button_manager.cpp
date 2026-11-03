@@ -70,6 +70,10 @@ void ButtonManager::clear() {
     _highlighted.reset(); _pressed.reset(); _tooltip.clear(); _editable.clear(); _buttons.clear();
     if (_tooltipBar) _tooltipBar->reset();
 }
+void ButtonManager::bringToFront(std::string_view id) {
+    const auto found = std::find_if(_buttons.begin(), _buttons.end(), [&](const auto &button) { return button->id() == id; });
+    if (found != _buttons.end()) std::rotate(found, found + 1, _buttons.end());
+}
 
 void ButtonManager::makeEditable(std::string_view id) { if (get(id)) _editable.emplace_back(id); }
 bool ButtonManager::editable(std::string_view id) const {

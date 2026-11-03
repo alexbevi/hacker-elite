@@ -1465,6 +1465,46 @@ preferences, audio, world/session state and saves remain later work. No flags or
 profile bytes are written. [Evidence](docs/evidence/initial-loading.md) records
 native anchors, the pack contract, checks and deliberate differences.
 
+## M8a3 connection diagrams and movement
+
+The selected initial-loading rule now advances through the local computer/key
+and arriving public server/lock. Lua owns phase order, waits, element identities,
+asset names, rectangles and movement destinations/durations. The current view
+holds after movement completes; dialling, audio and the public-server handoff
+remain later work.
+
+[LoadingScene](src/ui/loading_scene.h) owns a bounded candidate scene. Its new
+`initial-loading-scene-v1` host operations stage image/link creation and movement
+alongside existing caption/wait commands. Only successful nil return publishes
+controls. Script/type/range/resource failures discard the candidate, cancel
+accepted movement at its last visible position and preserve engine-owned Return.
+Older custom initial-loading-v1 rules need not request scene capabilities.
+
+CatalogLoginData now retains its resource mount and asset variant for lazy scene
+reads. Login/preview startup does not require onboarding art. Symbolic image names
+map to four known retail resources; macOS assets select localhost_mac, while the
+Windows/Linux set selects localhost_linux regardless of host OS. Decoded images
+retain native 0.85 alpha preparation and opaque RGB drawing. No arbitrary paths,
+image scaling, custom image imports or persisted scene state are added.
+
+Scene controls preserve registration order and ordinary image pointer defaults;
+horizontal links are passive. Return is raised after publication, retaining its
+identity and input priority even when custom art overlaps it. Drawing clips images
+to their authored rectangles and links to two covered rows. The adopted source
+connection color is 77,128,255; this does not claim native OpenGL quantization parity.
+
+Movement stores float rates and truncates each signed displacement before adding
+its origin, then snaps at duration equality. Updates run after one eligible Lua
+timer dispatch. Late frames start new movement at actual dispatch without catch-up.
+Cancellation/Return destroys pending work with the scene. Resources/fonts/content
+outlive screens; view textures retain their decoded images. No global animation
+registry or generic screen hierarchy is introduced.
+
+Base `0.9.0`/runtime v9 record the expanded host contract. Lua/numeric patches,
+script API 1 and dependency/toolchain pins stay fixed. [The pack guide](docs/CONTENT_PACKS.md#implemented-m8a3-loading-scene)
+specifies bounds and signatures. [Evidence](docs/evidence/loading-scene.md)
+separates verified native phases from source rendering and deliberate extensions.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

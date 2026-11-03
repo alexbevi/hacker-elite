@@ -6,8 +6,8 @@
     "advance() -> nil"
   ],
   "feature": "initial-loading-v1",
-  "base_version": "0.8.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v8",
+  "base_version": "0.9.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v9",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -15,7 +15,9 @@
     "create": "FirstTimeLoadingInterface::Create 0x080e90f0",
     "caption": "ScriptLibrary::Script30 0x0805cc30",
     "timer": "GciTimerFunc 0x08176570 / GciMainLoop 0x08176200",
-    "text": "textbutton_draw 0x080554b0 / text_draw(Button*, bool, bool) 0x08054f10"
+    "text": "textbutton_draw 0x080554b0 / text_draw(Button*, bool, bool) 0x08054f10",
+    "scene": "ScriptLibrary::Script31 0x080609d0 / DrawConnection 0x08061560",
+    "movement": "EclRegisterAnimation 0x08178450 / EclRegisterMovement 0x081788e0 (type-1 wrapper), 0x08178870 / EclUpdateAllAnimations 0x08178a20"
   },
   "default": {
     "wait_ms": 2000,
@@ -37,6 +39,18 @@
     "Wrap-safe scoped timer rather than native global callbacks.",
     "Measured localized/custom footer may use 1004x20 at 10,738.",
     "Engine-owned Return remains usable after selected-provider failure.",
-    "Stops after the first caption; diagrams/dialling/handoff, preferences, audio and world/session creation are pending."
-  ]
+    "Stops after diagrams and movement; dialling/handoff, preferences, audio and world/session creation are pending."
+  ],
+  "scene_feature": "initial-loading-scene-v1",
+  "continuation": {
+    "caption_wait_ms": 1500,
+    "server_wait_ms": 800,
+    "movement_ms": 500,
+    "scene_geometry": "scripts/initial_loading.lua",
+    "source_link_color_rgb": [
+      77,
+      128,
+      255
+    ]
+  }
 }

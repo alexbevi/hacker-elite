@@ -52,14 +52,14 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
         total += bytes.size();
         fallbacks.push_back(std::move(bytes));
     }
-    Resources resources;
-    resources.load(path(argv[first + 2]), std::string_view(argv[first + 1]) == "macos"
-        ? ResourceVariant::MacOS : ResourceVariant::WindowsLinux);
-    auto assets = std::make_unique<LoginAssets>(resources, fallbacks);
-    if (live) assets->loadPointerImages(resources);
+    auto resources = std::make_unique<Resources>();
+    const auto variant = std::string_view(argv[first + 1]) == "macos" ? ResourceVariant::MacOS : ResourceVariant::WindowsLinux;
+    resources->load(path(argv[first + 2]), variant);
+    auto assets = std::make_unique<LoginAssets>(*resources, fallbacks);
+    if (live) assets->loadPointerImages(*resources);
     std::unique_ptr<CatalogLogin> scene;
     if (!live) scene = std::make_unique<CatalogLogin>(data, content->catalogs(), locale, assets->fonts, localized);
-    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(scene), std::move(profiles), std::move(retirement), std::move(onboarding)});
+    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(scene), std::move(profiles), std::move(retirement), std::move(onboarding), std::move(resources), variant});
 }
 
 } // namespace HackerElite

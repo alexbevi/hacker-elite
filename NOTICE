@@ -144,3 +144,8 @@ Linux retail control flow. provenance/initial-loading.json records the native
 caption and source engine-owned Return text. The caption is not re-licensed.
 Source-derived gradient sampling now lives in src/ui/button_background.cpp,
 with its ScummVM notice retained; both message boxes and Return use that cache.
+
+Connection diagram order, geometry and movement follow reverified Linux Script31
+and Eclipse animation code. src/ui/loading_scene.cpp adapts source movement and
+horizontal-link coverage with its ScummVM notice retained. The selected retail
+TIFFs remain external; their embedded English labels are not new catalog text.

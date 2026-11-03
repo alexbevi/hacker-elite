@@ -10,6 +10,7 @@ from catalog_fixture import message, write_json
 from login_actions import custom as navigation
 from login_fixture import login_dataset
 from login_help_fixture import custom_help
+from tiff_probe import tiff
 
 FIXTURES = Path(__file__).parent / "fixtures"
 REVEAL = 'host.reveal_status("org.example.intro:first", 2)'
@@ -54,7 +55,7 @@ for name, body in {
     )
 
 
-def custom(root, source, feature=True):
+def custom(root, source, feature=True, scene=False):
     (root / "scripts").mkdir(parents=True)
     (root / "locales").mkdir()
     (root / "scripts/intro.lua").write_text(source, encoding="utf-8")
@@ -63,13 +64,14 @@ def custom(root, source, feature=True):
         {
             "format_version": 1,
             "requires": ["catalogs-v1", "behaviors-v1"]
-            + (["initial-loading-v1"] if feature else []),
+            + (["initial-loading-v1"] if feature else [])
+            + (["initial-loading-scene-v1"] if scene else []),
             "id": "org.example.intro",
             "version": "1.0.0",
             "title": "Original initial-loading fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-            "dependencies": {"org.hackerelite.base": "0.8.0"},
+            "dependencies": {"org.hackerelite.base": "0.9.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {
@@ -107,13 +109,67 @@ def custom(root, source, feature=True):
         )
 
 
+SCENES = {
+    "scene-custom": 'host.show_image("art","key",10,40,1,1); host.show_link("edge",1020,50,10); host.move("art",8,42,4); host.show_image("overlay","key",864,10,150,20)',
+    "scene-later-failure": 'host.show_link("accepted",10,50,10); host.move("accepted",110,50,100); host.wait(0)',
+    "scene-error": 'host.show_link("staged",10,50,10); host.wait(0); error("discard")',
+    "scene-duplicate": 'host.show_link("same",10,50,10); host.show_link("same",20,50,10)',
+    "scene-missing": 'host.move("missing",10,50,1)',
+    "scene-unknown-image": 'host.show_image("art","../private",10,40,1,1)',
+    "scene-invalid-id": 'host.show_link("../private",10,50,10)',
+    "scene-negative": 'host.show_link("line",-1,50,10)',
+    "scene-zero": 'host.show_image("art","key",10,40,0,1)',
+    "scene-duration": 'host.show_link("line",10,50,10); host.move("line",0,0,2147483648)',
+    "scene-duplicate-move": 'host.show_link("line",10,50,10); host.move("line",0,0,1); host.move("line",1,1,1)',
+    "scene-limit": 'for i=1,65 do host.show_link("line"..i,10,50,10) end',
+    "scene-without-feature": 'host.show_link("line",10,50,10)',
+}
+
+
+def scene_images(root):
+    for name, width, height in (
+        ("start/localhost_mac", 64, 78),
+        ("start/localhost_linux", 64, 78),
+        ("analyser/nonsecure", 32, 32),
+        ("start/publicaccessserver", 100, 100),
+        ("analyser/secure", 32, 32),
+    ):
+        path = root / "graphics" / (name + ".tif")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(
+            tiff(
+                width,
+                height,
+                4,
+                bytes([80 if name.endswith("_linux") else 180, 90, 30, 15])
+                * width
+                * height,
+            )
+        )
+
+
 def fixtures(root):
     login_dataset(root, (FIXTURES / "pseudo-primary.ttf").read_bytes())
+    scene_images(root)
     (root / "active").mkdir()
     (root / "retired").mkdir()
     (root / "active/Agent.usr").write_bytes(b"opaque\x00\xff")
     for name, source in VARIANTS.items():
         custom(root / name, source, name != "missing-feature")
+    for name, body in SCENES.items():
+        custom(
+            root / name,
+            "return {start=function() "
+            + body
+            + "; return nil end,advance=function() "
+            + (
+                'host.show_link("rejected",20,60,10); host.move("accepted",200,50,1); error("discard")'
+                if name == "scene-later-failure"
+                else "return nil"
+            )
+            + " end}",
+            scene=name != "scene-without-feature",
+        )
     navigation(
         root / "skip",
         "return {activate=function() return nil end}",
