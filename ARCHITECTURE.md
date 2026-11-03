@@ -12,6 +12,7 @@ M4c3b3 adds measured wrapping and line-specific bidi/reshaping.
 M4c3b4 adds explicit ordered fallback fonts to paragraph and line layout.
 M4c3b5 draws positioned Unicode glyphs and adds an asset-free window preview.
 M4c3c checks an authored pseudo-locale through the complete text pipeline.
+M4d1 adds native-backed login/dialog catalogs and their string inventory.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -787,6 +788,37 @@ or demonstrate a complete language's UI. No dependency/floor, gameplay state,
 Lua API or pack identity policy changed. [Pseudo-locale evidence](docs/evidence/pseudo-locale.md)
 records cases, sources and platform limits. M4 remains open for native base
 string extraction and catalog-driven preview integration in M4d.
+
+## M4d1 base login catalogs
+
+`packs/org.hackerelite.base` now supplies 23 native-backed English messages and
+authored `en-xa` entries through the existing catalog schema/reader. This is the
+first text-only subset of the default pack, release `0.1.0`; it has no scripts or
+behavior registration. The application preview is not connected to it yet.
+Custom packs use the same reader/namespace/selection rules. No manifest version,
+host API, dependency pin, toolchain floor or saved-state contract changed.
+
+[The inventory](docs/evidence/login-strings.json) maps semantic IDs to verified
+Linux literals/functions and records exclusions. Captions/tooltips are separate
+from control IDs, paths, profile names, masked placeholders and reference version
+data. The two retirement prompts use typed string `{agent}` with ICU quoting that
+preserves native apostrophes around arbitrary literal values. The initial help
+remains one message with two explicit English LF breaks. Whole-message ownership
+allows translators to reorder text without changing controls or game identities.
+
+Installation places the pack under `share/hacker-elite/packs/org.hackerelite.base`,
+with its native inventory in `provenance/` and project license/notices in `licenses/`.
+The probe uses explicit installed ICU data even for plain lookups because the
+pack validates its formatted entries before publication. Default English and
+authored pseudo selection use the same public CatalogSet API.
+
+[Evidence](docs/evidence/login-strings.md) records live Ghidra identity, raw bytes,
+use sites, source hashes, formatter checks and optional ELF verification. The
+catalog adaptation preserves provenance; it does not re-license native material.
+The help trigger maps to planned `org.hackerelite.base:login.help` in M5, while
+UI labels/tooltips and profile policy remain for M6/M7. No duplicate C++ rule or
+Lua stub was introduced. M4d2 must connect catalogs to the preview, compose hard
+lines and account for English embedded in the retail panel/Proceed images.
 
 ## Owners and execution
 

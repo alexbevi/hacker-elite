@@ -652,6 +652,31 @@ authored in an ordinary catalog; the engine does not transform strings or caller
 arguments automatically. [Evidence](docs/evidence/pseudo-locale.md) records checks
 and limits. Native base-string extraction and catalog-driven login are next.
 
+## Inspect the base login catalog
+
+The initial base pack installs under
+`share/hacker-elite/packs/org.hackerelite.base`. Its 23 English login/dialog
+messages are checked against the Linux native reference, with an authored
+`en-xa` catalog for expansion checks. The application preview still uses developer
+text input; catalog-driven login integration follows in M4d2.
+
+After installing, create an `arguments.json` containing `{}` and inspect the help:
+
+```sh
+out/dev/bin/hacker-elite-catalog-probe --format out/dev/share/hacker-elite/icu/icudt79l.dat arguments.json en org.hackerelite.base:login.help.body out/dev/share/hacker-elite/packs/org.hackerelite.base
+```
+
+Use the corresponding `out/windows` paths and `.exe` on Windows. The probe needs
+ICU data even for plain entries because the pack also contains compiled formats.
+For `login.retire.confirm` or `login.retire.impossible`, supply a string `agent`
+argument. Names containing apostrophes, braces or `%s` stay literal. Missing
+locales report English fallback; font coverage remains a separate layout error.
+
+Run `ctest --preset dev -R '^base-catalog'` for native-text/format/probe checks.
+[Evidence](docs/evidence/login-strings.md) describes the source/ELF verification
+and remaining English raster labels. The installed pack includes its native
+inventory and license/notices; no retail images or executables are bundled.
+
 ## Working documents
 
 | Document | Purpose |

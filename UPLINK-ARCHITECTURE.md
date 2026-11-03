@@ -873,6 +873,19 @@ records fixtures and scope. No native string, rule, timing, input dispatch or
 save state changed. M4d must still establish the native login/help inventory and
 connect its base catalogs to the preview.
 
+### Standalone M4d1 native login catalog boundary
+
+The [base pack](packs/org.hackerelite.base/README.md) now owns 23 native-backed
+English login/dialog messages and authored pseudo entries. [Evidence](docs/evidence/login-strings.md)
+and the [literal inventory](docs/evidence/login-strings.json) record verified Linux
+use sites, raw bytes, source hashes and semantic IDs. `%s` retirement names map to
+typed literal `{agent}` arguments; the initial help keeps its hard breaks.
+Control IDs, profile data, masked placeholders, version data and embedded raster
+English are classified separately. The source checkout and native database were
+unchanged. This slice activates no rule, input, timer or profile operation.
+M4d2 connects catalogs to the preview; M5 owns the initial-help provider and M6/M7
+integrate the remaining UI/profile use sites through the same content boundary.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

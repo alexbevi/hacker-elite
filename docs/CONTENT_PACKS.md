@@ -627,6 +627,37 @@ fixture is not a production translation or a full language/RTL audit. Test fonts
 and this fixture pack are not installed game content. M4d must still recover base
 strings and feed selected catalogs directly into the login preview.
 
+## M4d1 base login text
+
+The first [base pack](../packs/org.hackerelite.base/README.md) now owns the native
+single-player login/dialog strings listed in [the inventory](evidence/login-strings.json).
+Its manifest declares existing `catalogs-v1` and `messageformat-v1` capabilities,
+default `en`, authored `en-xa` and pack release `0.1.0`. This release number is
+independent of the native reference footer `1.55` and the future script API.
+The text-only pack contains no behavior provider and does not yet drive the UI.
+
+Use qualified IDs such as `org.hackerelite.base:login.help.body` and
+`org.hackerelite.base:login.retire.confirm`. The latter takes `{agent}` as a typed
+literal string; quote it with ICU `''{agent}''` to retain the native punctuation.
+Keep the sidebar Retire label separate from its dialog title, and retain the
+native singular/plural distinction between Retire tooltips. Translations may
+reorder wording while preserving the owner's format/argument signature.
+
+Keep native control/row IDs, resource paths, agent names, masked `PASSWORD`
+placeholder and version data outside translation. The help body preserves two
+English hard breaks; the presentation layer must compose them rather than pass
+separators to a single TextParagraph. English embedded in the retail authorization
+panel/Proceed images needs a presentation solution in M4d2. Lookup does not
+translate pixels. The inventory records those assets and their hashes.
+
+Installation includes catalog files, native provenance and project license/
+notices. The public catalog probe uses explicit ICU data and `--format` with `{}`
+for plain entries, since the whole pack's formatted entries validate up front.
+Missing locales use owner-default English; coverage errors do not change providers.
+M5 must dispatch the recovered initial-help trigger through `login.help` using
+the same provider lookup/API as custom rules. Host operations, Lua entry points
+and persisted state remain unimplemented; no rule was duplicated in C++ here.
+
 ## Selection and replacement
 
 Resolve one explicit enabled-pack selection before starting a session:
@@ -779,7 +810,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | Stage | Work and acceptance |
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
-| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. M4c1/M4c2 add typed formatting and translation signature checks; M4c3a adds grapheme editing/reveal, M4c3b1/b2 add shaping/paragraphs, M4c3b3 adds wrapping/line bidi, M4c3b4 adds explicit fallback fonts, M4c3b5 draws positioned glyphs and M4c3c checks an authored pseudo-locale through the pipeline. Native-string extraction and catalog-driven login integration remain pending. |
+| M4 | Catalog/Unicode mechanisms and an authored pseudo-locale are checked through M4c3c. M4d1 adds the native login/dialog inventory and base catalogs. M4d2 must still integrate catalog-driven login, hard-line composition and localized presentation of embedded English. |
 | M5 | Freeze the first versioned manifest/API contract, implement behavior registration/resolution and bounded execution, and document fingerprints. Run default login help, replace it with a small custom Lua/string pack, and check conflicts, missing dependencies, cancellation and failures. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |

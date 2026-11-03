@@ -61,6 +61,23 @@ its addresses. Host operating system and game-resource variant are independent.
 
 ## Provenance
 
+### M4d1 source check, 2026-11-02
+
+The inspected checkout is now clean at
+`46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`. The pending-work description above
+records the original captured state. This inspection does not replace that
+baseline or adopt unrelated later work.
+
+[The dated revision record](source-revisions/2026-11-02-login-strings.json)
+compares the login/dialog files used for M4d1. `interfaces/login.cpp` is unchanged;
+`message_box.cpp` adds a source-specific save-error helper and a success return
+from showYesNo. Shared Close/Yes/No wording remains unchanged and was independently
+verified in Ghidra. M4d1 imports only the catalog wording, not those implementation
+changes or new save/reload strings. Their ownership/recovery remains for later
+save/session slices. Keep the initial manifest inventory intact.
+
+### Original import
+
 The architecture import adds a provenance preface and rebases 142 source links.
 The working copy condenses historical verification notes while retaining native
 contracts and runtime evidence. The manifest records the initial import and

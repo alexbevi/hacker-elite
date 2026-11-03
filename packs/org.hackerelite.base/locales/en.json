@@ -1,0 +1,127 @@
+{
+  "format_version": 1,
+  "locale": "en",
+  "messages": {
+    "login.new-user.label": {
+      "format": "plain",
+      "text": "New User",
+      "context": "Sidebar label for creating an agent account."
+    },
+    "login.new-user.tooltip": {
+      "format": "plain",
+      "text": "Create a new user's account",
+      "context": "Shared tooltip for the New User icon and label."
+    },
+    "login.retire.label": {
+      "format": "plain",
+      "text": "Retire",
+      "context": "Sidebar action label; remove an agent from the roster."
+    },
+    "login.retire.icon-tooltip": {
+      "format": "plain",
+      "text": "Remove agents from the roster",
+      "context": "Retire icon tooltip; native uses the plural agents."
+    },
+    "login.retire.label-tooltip": {
+      "format": "plain",
+      "text": "Remove an agent from the roster",
+      "context": "Retire label tooltip; native uses singular an agent."
+    },
+    "login.options.label": {
+      "format": "plain",
+      "text": "Options",
+      "context": "Sidebar label for advanced options."
+    },
+    "login.options.tooltip": {
+      "format": "plain",
+      "text": "Advanced options",
+      "context": "Shared tooltip for the Options icon and label."
+    },
+    "login.exit.label": {
+      "format": "plain",
+      "text": "Exit",
+      "context": "Sidebar label for leaving the application."
+    },
+    "login.exit.tooltip": {
+      "format": "plain",
+      "text": "Exit Uplink",
+      "context": "Shared tooltip for the Exit icon and label."
+    },
+    "login.username.tooltip": {
+      "format": "plain",
+      "text": "Enter your userID here",
+      "context": "Username-field tooltip; userID capitalization follows the native text."
+    },
+    "login.password.tooltip": {
+      "format": "plain",
+      "text": "Enter your access code here",
+      "context": "Masked access-code field tooltip."
+    },
+    "login.proceed.label": {
+      "format": "plain",
+      "text": "Proceed",
+      "context": "Native button caption; Proceed is also embedded in its retail bitmap."
+    },
+    "login.proceed.tooltip": {
+      "format": "plain",
+      "text": "Click here when done",
+      "context": "Proceed button tooltip."
+    },
+    "login.help.body": {
+      "format": "plain",
+      "text": "If you are registered as an Uplink Agent,\nenter your username and password below.\nOtherwise, click on the New User button.",
+      "context": "Initial login help caption. Preserve its two explicit line breaks in English; localized wrapping is a separate presentation choice."
+    },
+    "login.roster.title": {
+      "format": "plain",
+      "text": "Valid User Names",
+      "context": "Heading above the existing-agent roster."
+    },
+    "login.roster.agent-tooltip": {
+      "format": "plain",
+      "text": "Log in as this Agent",
+      "context": "Shared tooltip for a row whose caption is the actual agent name."
+    },
+    "login.retire.title": {
+      "format": "plain",
+      "text": "Retire",
+      "context": "Title shared by retirement confirmation and rejection dialogs; distinct from the sidebar action label."
+    },
+    "login.retire.confirm": {
+      "format": "icu-mf1",
+      "text": "Are you sure you want to remove ''{agent}'' from the roster?",
+      "context": "Retirement confirmation. agent is literal display text from the Name field, not a control/save ID. ICU doubled apostrophes preserve the native quotes.",
+      "arguments": {
+        "agent": "string"
+      }
+    },
+    "login.retire.impossible": {
+      "format": "icu-mf1",
+      "text": "Impossible to remove ''{agent}'' from the roster.",
+      "context": "Retirement rejection. agent is literal display text; preserve quotes around the argument using ICU doubled apostrophes.",
+      "arguments": {
+        "agent": "string"
+      }
+    },
+    "ui.messagebox.close": {
+      "format": "plain",
+      "text": "Close",
+      "context": "Close response caption in the shared message box."
+    },
+    "ui.messagebox.close-tooltip": {
+      "format": "plain",
+      "text": "Close the message box",
+      "context": "Tooltip for the message-box title and Close response."
+    },
+    "ui.messagebox.yes": {
+      "format": "plain",
+      "text": "Yes",
+      "context": "Shared Yes response caption and tooltip."
+    },
+    "ui.messagebox.no": {
+      "format": "plain",
+      "text": "No",
+      "context": "Shared No response caption and tooltip."
+    }
+  }
+}

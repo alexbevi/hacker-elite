@@ -1,0 +1,497 @@
+{
+  "format_version": 1,
+  "scope": "Linux retail single-player login, retirement text and shared message-box responses",
+  "checked": "2026-11-02",
+  "program": {
+    "project": "/Users/alex/Uplink.gpr",
+    "path": "/Linux/uplink.bin.x86",
+    "language": "x86:LE:32:default",
+    "compiler": "gcc",
+    "image_base": "0x08048000",
+    "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+    "saved_revision": "1792877132011:770c9b27:3"
+  },
+  "source": {
+    "head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+    "files": {
+      "engines/uplink/interfaces/login.cpp": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
+      "engines/uplink/message_box.cpp": "a434b8bd24392535337cf8980ccd823479f478e72d38f20ad9f66fcc4ccc6cd5"
+    },
+    "revision_record": "docs/source-revisions/2026-11-02-login-strings.json"
+  },
+  "functions": {
+    "LoginInterface::Create": "0x080eb6f0",
+    "LoginInterface::CreateExistingGames": "0x080eb560",
+    "LoginInterface::RetireAgentClick": "0x080eb300",
+    "create_msgbox": "0x08052570",
+    "create_yesnomsgbox": "0x08052280",
+    "EclRegisterCaptionChange": "0x08178780",
+    "LoginInterface::UserNameClick": "0x080ea9a0"
+  },
+  "messages": [
+    {
+      "id": "login.new-user.label",
+      "native_text": "New User",
+      "address": "0x081a94d3",
+      "uses": [
+        "LoginInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080eb82d",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.new-user.tooltip",
+      "native_text": "Create a new user's account",
+      "address": "0x081a9474",
+      "uses": [
+        "LoginInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080eb7be",
+          "function": "Create"
+        },
+        {
+          "instruction": "0x080eb825",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.retire.label",
+      "native_text": "Retire",
+      "address": "0x081a9458",
+      "uses": [
+        "LoginInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080eb39c",
+          "function": "RetireAgentClick"
+        },
+        {
+          "instruction": "0x080eb4a3",
+          "function": "RetireAgentClick"
+        },
+        {
+          "instruction": "0x080eb8ee",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.retire.icon-tooltip",
+      "native_text": "Remove agents from the roster",
+      "address": "0x081a94dc",
+      "uses": [
+        "LoginInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080eb885",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.retire.label-tooltip",
+      "native_text": "Remove an agent from the roster",
+      "address": "0x081a96e4",
+      "uses": [
+        "LoginInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080eb8e6",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.options.label",
+      "native_text": "Options",
+      "address": "0x081a9594",
+      "uses": [
+        "LoginInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080eba4a",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.options.tooltip",
+      "native_text": "Advanced options",
+      "address": "0x081a9540",
+      "uses": [
+        "LoginInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080eb9b8",
+          "function": "Create"
+        },
+        {
+          "instruction": "0x080eba42",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.exit.label",
+      "native_text": "Exit",
+      "address": "0x0819e047",
+      "uses": [
+        "LoginInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080ebb37",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.exit.tooltip",
+      "native_text": "Exit Uplink",
+      "address": "0x081a959c",
+      "uses": [
+        "LoginInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080ebaa5",
+          "function": "Create"
+        },
+        {
+          "instruction": "0x080ebb2f",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.username.tooltip",
+      "native_text": "Enter your userID here",
+      "address": "0x081a19d5",
+      "uses": [
+        "LoginInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080ebbfc",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.password.tooltip",
+      "native_text": "Enter your access code here",
+      "address": "0x081a19ec",
+      "uses": [
+        "LoginInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080ebc68",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.proceed.label",
+      "native_text": "Proceed",
+      "address": "0x0819b2e6",
+      "uses": [
+        "LoginInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080ebd2d",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.proceed.tooltip",
+      "native_text": "Click here when done",
+      "address": "0x0819b679",
+      "uses": [
+        "LoginInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080ebd25",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.help.body",
+      "native_text": "If you are registered as an Uplink Agent,\nenter your username and password below.\nOtherwise, click on the New User button.",
+      "address": "0x081a9704",
+      "uses": [
+        "LoginInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080ebe09",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.roster.title",
+      "native_text": "Valid User Names",
+      "address": "0x081a95a8",
+      "uses": [
+        "LoginInterface::Create"
+      ],
+      "references": [
+        {
+          "instruction": "0x080ebe72",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.roster.agent-tooltip",
+      "native_text": "Log in as this Agent",
+      "address": "0x081a945f",
+      "uses": [
+        "LoginInterface::CreateExistingGames"
+      ],
+      "references": [
+        {
+          "instruction": "0x080eb615",
+          "function": "CreateExistingGames"
+        }
+      ]
+    },
+    {
+      "id": "login.retire.title",
+      "native_text": "Retire",
+      "address": "0x081a9458",
+      "uses": [
+        "LoginInterface::RetireAgentClick"
+      ],
+      "references": [
+        {
+          "instruction": "0x080eb39c",
+          "function": "RetireAgentClick"
+        },
+        {
+          "instruction": "0x080eb4a3",
+          "function": "RetireAgentClick"
+        },
+        {
+          "instruction": "0x080eb8ee",
+          "function": "Create"
+        }
+      ]
+    },
+    {
+      "id": "login.retire.confirm",
+      "native_text": "Are you sure you want to remove '%s' from the roster?",
+      "address": "0x081a9610",
+      "uses": [
+        "LoginInterface::RetireAgentClick"
+      ],
+      "arguments": {
+        "agent": "string"
+      },
+      "references": [
+        {
+          "instruction": "0x080eb465",
+          "function": "RetireAgentClick"
+        },
+        {
+          "instruction": "0x080eb524",
+          "function": "RetireAgentClick"
+        }
+      ]
+    },
+    {
+      "id": "login.retire.impossible",
+      "native_text": "Impossible to remove '%s' from the roster.",
+      "address": "0x081a9648",
+      "uses": [
+        "LoginInterface::RetireAgentClick"
+      ],
+      "arguments": {
+        "agent": "string"
+      },
+      "references": [
+        {
+          "instruction": "0x080eb366",
+          "function": "RetireAgentClick"
+        },
+        {
+          "instruction": "0x080eb4b8",
+          "function": "RetireAgentClick"
+        }
+      ]
+    },
+    {
+      "id": "ui.messagebox.close",
+      "native_text": "Close",
+      "address": "0x0818e8f5",
+      "uses": [
+        "create_msgbox"
+      ],
+      "references": [
+        {
+          "instruction": "0x08052799",
+          "function": "create_msgbox"
+        }
+      ]
+    },
+    {
+      "id": "ui.messagebox.close-tooltip",
+      "native_text": "Close the message box",
+      "address": "0x0818e8d8",
+      "uses": [
+        "create_msgbox",
+        "create_yesnomsgbox"
+      ],
+      "references": [
+        {
+          "instruction": "0x080523dc",
+          "function": "create_yesnomsgbox"
+        },
+        {
+          "instruction": "0x080526c6",
+          "function": "create_msgbox"
+        },
+        {
+          "instruction": "0x08052791",
+          "function": "create_msgbox"
+        }
+      ]
+    },
+    {
+      "id": "ui.messagebox.yes",
+      "native_text": "Yes",
+      "address": "0x0818e8ee",
+      "uses": [
+        "create_yesnomsgbox"
+      ],
+      "references": [
+        {
+          "instruction": "0x080524aa",
+          "function": "create_yesnomsgbox"
+        },
+        {
+          "instruction": "0x080524b2",
+          "function": "create_yesnomsgbox"
+        }
+      ]
+    },
+    {
+      "id": "ui.messagebox.no",
+      "native_text": "No",
+      "address": "0x0818e8f2",
+      "uses": [
+        "create_yesnomsgbox"
+      ],
+      "references": [
+        {
+          "instruction": "0x080524fe",
+          "function": "create_yesnomsgbox"
+        },
+        {
+          "instruction": "0x08052506",
+          "function": "create_yesnomsgbox"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "kind": "reference-version",
+      "text": "1.55",
+      "address": "0x081a95b9",
+      "use": "LoginInterface::Create",
+      "reason": "Reference build/variant datum, separate from translated text and the pack/engine release version."
+    },
+    {
+      "kind": "empty-caption",
+      "text": "",
+      "address": "0x081b7ef1",
+      "reason": "Empty initial fields/captions and tooltips are UI state, not catalog keys."
+    },
+    {
+      "kind": "masked-placeholder",
+      "text": "PASSWORD",
+      "use": "LoginInterface::UserNameClick",
+      "reason": "Native selection placeholder in the masked Code field; preserve independently of translation during M6."
+    },
+    {
+      "kind": "dynamic-agent-name",
+      "use": "LoginInterface::CreateExistingGames",
+      "reason": "Roster/field captions come from profile/user data; never translate or use them as control IDs."
+    },
+    {
+      "kind": "identity-and-path",
+      "examples": [
+        "userid_name",
+        "texthelp",
+        "username %d",
+        "mainmenu/newgame.tif"
+      ],
+      "reason": "Control/row IDs and resource paths remain independent of catalog text."
+    },
+    {
+      "kind": "unsupported-dumb-client",
+      "texts": [
+        "COMMS",
+        "STATUS",
+        "Run as a dumb client, showing the communications status",
+        "Run as a dumb client, showing your characters status"
+      ],
+      "use": "LoginInterface::Create",
+      "reason": "Network mode +0x38 == 1 branch is not in the supported single-player migration scope."
+    },
+    {
+      "kind": "raster-text",
+      "member": "graphics/userid.tif",
+      "sha256": "c685d2ea8dab1e69ba0c49a29a16051650e380342eb4869b7edfadc5f0595015",
+      "texts": [
+        "User authorisation required",
+        "Name",
+        "Code"
+      ],
+      "reason": "English is embedded in retail pixels. M4d2 must account for a localized presentation; catalog lookup alone cannot replace these pixels."
+    },
+    {
+      "kind": "raster-text",
+      "member": "graphics/proceed.tif",
+      "sha256": "ef40fcd2e06601fa315fb2f8530cbef4a379aece3f5eaed968e266d509f07032",
+      "texts": [
+        "Proceed"
+      ],
+      "catalog_id": "login.proceed.label",
+      "reason": "Also supplied as a native caption, but the existing preview draws the bitmap."
+    },
+    {
+      "kind": "brand-image",
+      "member": "graphics/mainmenu/uplinklogo.tif",
+      "sha256": "2d0108e173ed64589eb01eb292d834fea472d51664a2dd4ea4ad787cddce3f89",
+      "reason": "Uplink wordmark remains a brand image, not a translated string."
+    },
+    {
+      "kind": "diagnostics-and-successor-screens",
+      "reason": "Assertion/file/console diagnostics, loading, options, onboarding and session screens require their own native inventories."
+    },
+    {
+      "kind": "source-only-save-failure",
+      "function": "MessageBox::showSaveError",
+      "reason": "Added since the initial source snapshot; its new save/reload messages and policy are not native login text. See the dated source revision record."
+    }
+  ]
+}

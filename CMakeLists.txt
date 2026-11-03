@@ -143,6 +143,9 @@ if(BUILD_TESTING)
     add_executable(pseudo-locale-contract tests/pseudo_locale.cpp)
     target_link_libraries(pseudo-locale-contract PRIVATE hacker-elite-content hacker-elite-layout hacker-elite-ui)
     list(APPEND project_targets pseudo-locale-contract)
+    add_executable(base-catalog-contract tests/base_catalog.cpp)
+    target_link_libraries(base-catalog-contract PRIVATE hacker-elite-content nlohmann_json::nlohmann_json)
+    list(APPEND project_targets base-catalog-contract)
 endif()
 
 foreach(target IN LISTS project_targets)
@@ -179,6 +182,12 @@ install(TARGETS hacker-elite-probe hacker-elite-font-probe hacker-elite-catalog-
 install(TARGETS hacker-elite-message-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-text-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-shape-probe RUNTIME DESTINATION bin)
+install(DIRECTORY packs/org.hackerelite.base DESTINATION share/hacker-elite/packs)
+install(FILES docs/evidence/login-strings.json
+    DESTINATION share/hacker-elite/packs/org.hackerelite.base/provenance)
+install(FILES docs/source-revisions/2026-11-02-login-strings.json
+    DESTINATION share/hacker-elite/packs/org.hackerelite.base/provenance)
+install(FILES COPYING NOTICE DESTINATION share/hacker-elite/packs/org.hackerelite.base/licenses)
 if(APPLE)
     set(license_directory "hacker-elite.app/Contents/Resources/licenses")
 else()
@@ -328,4 +337,11 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}")
     set_tests_properties(pseudo-locale-preview PROPERTIES TIMEOUT 150
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
+    add_test(NAME base-catalog-contract COMMAND base-catalog-contract "${icu_data_file}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" "${CMAKE_CURRENT_SOURCE_DIR}/docs/evidence/login-strings.json")
+    set_tests_properties(base-catalog-contract PROPERTIES TIMEOUT 30)
+    add_test(NAME base-catalog-probe COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/base_catalog.py"
+        "$<TARGET_FILE:hacker-elite-catalog-probe>" "${icu_data_file}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" "${CMAKE_CURRENT_SOURCE_DIR}/docs/evidence/login-strings.json")
+    set_tests_properties(base-catalog-probe PROPERTIES TIMEOUT 90)
 endif()

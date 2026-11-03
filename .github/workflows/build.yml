@@ -118,4 +118,8 @@ jobs:
           subprocess.run([sys.executable, str(unicode_preview), str(executable), str(icu_data)], check=True, timeout=60)
           pseudo_locale = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "pseudo_locale.py"
           subprocess.run([sys.executable, str(pseudo_locale), str(catalog_probe), str(text_probe), str(executable), str(icu_data)], check=True, timeout=150)
+          base_catalog = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "base_catalog.py"
+          base_pack = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "packs" / "org.hackerelite.base"
+          native_inventory = base_pack / "provenance" / "login-strings.json"
+          subprocess.run([sys.executable, str(base_catalog), str(catalog_probe), str(icu_data), str(base_pack), str(native_inventory)], check=True, timeout=90)
           PY

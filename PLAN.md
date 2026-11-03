@@ -165,9 +165,10 @@ PROGRESS.md. No interactive flow or Lua provider has migrated yet.
   M3's temporary developer text input. Check default English separately from
   expanded/non-ASCII layout. Account for English raster labels in retail art.
   M4d1 establishes the native login/help inventory, semantic IDs and base catalog
-  with provenance and probe checks. M4d2 connects that catalog to the real preview
+  with provenance and probe checks, complete locally. M4d2 connects that catalog to the real preview
   and validates English/expanded text separately. This keeps native extraction
-  reviewable before changing presentation.
+  reviewable before changing presentation. It must compose explicit help line
+  breaks and account for raster English in the authorization/Proceed images.
 
 M4 remains in progress until translation selection, formatting, Unicode and
 the real preview integration meet its acceptance boundary.

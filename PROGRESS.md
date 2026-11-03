@@ -19,6 +19,7 @@ M4c3b3 adds measured wrapping, line bidi and reshaping with source byte ranges.
 M4c3b4 adds explicit fallback fonts with whole-grapheme coverage and selected-face metrics.
 M4c3b5 draws shaped lines through SDL and an asset-free Unicode window preview.
 M4c3c checks an authored LTR pseudo-locale through formatting/reveal/layout/drawing.
+M4d1 adds native-backed login/dialog catalogs and a source/string inventory.
 No game flows or Lua have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
@@ -30,7 +31,7 @@ in progress through M4/M5, with persistence scheduled for M9.
 | M1 application shell | Complete locally; cross-platform CI configured |
 | M2 resource loading | Complete locally; platform execution remains pending |
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
-| M4 pack-owned catalogs and Unicode text | In progress: catalog/Unicode mechanisms and authored LTR pseudo-locale checks complete locally; native base-string extraction and catalog-driven login integration remain |
+| M4 pack-owned catalogs and Unicode text | In progress: catalog/Unicode mechanisms, authored LTR pseudo-locale and native login/dialog catalogs complete locally; catalog-driven preview integration remains |
 | M5 scripted flow and custom replacement | Not started |
 | M6 interactive login | Not started |
 | M7 roster and profiles | Not started |
@@ -1194,6 +1195,62 @@ new focused checks rather than repeating the full unrelated suite.
 M4c3c is complete locally. Next is **M4d1**, the Ghidra-backed native login/help
 string inventory, semantic IDs and base catalog with provenance/probe checks.
 M4d2 then connects the catalog to the real preview. M4 remains in progress.
+
+## M4d1 native login/dialog catalogs, 2026-11-02
+
+Added the text-only `org.hackerelite.base` pack, release `0.1.0`, with 23 verified
+English messages and authored `en-xa` entries. Semantic IDs separate captions/
+tooltips from controls, paths, profile data and reference version values. The
+initial help preserves two LF breaks; retirement formats use typed literal
+`{agent}` arguments with ICU quoting that retains native apostrophes. Pack files,
+the native inventory, dated source revision and project license/notices install
+under the shared pack directory. The existing reader/probe handles the pack;
+no runtime C++ rule, Lua provider, dependency/floor or save contract changed.
+
+[Native evidence](docs/evidence/login-strings.md) and the [inventory](docs/evidence/login-strings.json)
+record live Ghidra identity, source hashes, string addresses/references, exclusions
+and the planned help-provider boundary. The preview still uses developer input.
+
+Verification on Intel macOS 26.7.1, AppleClang 21, SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15.0:
+
+- Ghidra project/program, language, gcc/base, analysis state and imported SHA-256
+  matched the expected Linux retail reference. Current executable bytes matched
+  that hash. Bounded caller/decompiler/disassembly/xref reads established text
+  roles; 28 NUL-terminated literals were read back, including short literals
+  omitted by string search.
+  The saved program revision stayed unchanged with no unsaved changes.
+- Dev, Release and ASan/UBSan builds and both new CTest entries passed with
+  `ctest --preset PRESET -R '^base-catalog' --output-on-failure`. Checks compare
+  every English entry with recovered text, default-locale fallback, pseudo
+  selection and native `%s` outputs for names containing apostrophes, braces,
+  percent sequences and non-ASCII bytes. Compiler/linker/sanitizer logs were clean.
+- Optional ELF verification matched the pinned binary and 25 message/datum
+  mappings in file-backed memory. A mismatched synthetic binary was rejected
+  before mapping reads. Normal tests require no executable, Ghidra or ScummVM.
+- Installed and relocated pack/probe checks passed outside the checkout under a
+  Unicode/spaces path. The README query, ICU data hash, catalog/provenance bytes
+  and project license/notices matched source. CI adds installed base-pack checks.
+- Current retail panel/Proceed/logo TIFFs were inspected read-only and hashed.
+  The panel's decoded RGBA CRC-32 matched `8cf5e968`. No image/capture is tracked.
+- Ruff, actionlint 1.7.7, local doc links/anchors, preserved initial manifest,
+  architecture hash and staged diff/whitespace checks passed. Relevant files and
+  catalog outputs were checked; the unrelated full suite was not repeated.
+
+The source checkout's HEAD/status and all 149 C++ source/test hashes stayed
+unchanged during this slice. Login still matches the initial source inventory;
+message_box.cpp had already gained a save-error helper/success return. Its diff
+and unchanged shared wording are recorded in the [dated revision](docs/source-revisions/2026-11-02-login-strings.json).
+No new save/reload policy or wording was imported. Manager doctor still confuses
+the qualified program path with its basename; exact MCP identity was verified.
+
+These checks establish text/provenance/formatting, not UI, timing, profile actions
+or native-frame parity. Windows/macOS executable variants were not inferred from
+the Linux build. Linux, Windows, arm64 macOS and minimum toolchains remain untested.
+
+M4d1 is complete locally. Next is **M4d2**, catalog-driven login preview with
+explicit help-line composition, English/expanded layout checks and a localization
+solution for raster English in the authorization/Proceed images. M4 remains open.
 
 ## Recording subsequent slices
 
