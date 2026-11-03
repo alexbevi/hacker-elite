@@ -14,8 +14,8 @@ Live login also provides mouse hover/press feedback through shared controls and
 message boxes. Name/Code accept committed UTF-8 text, with hover/Tab focus,
 grapheme Backspace, masked Code/preedit, composition marks and a Name cursor.
 Rejected input shows catalog-owned feedback. Hover tooltips reveal along the
-bottom of the screen. Login actions and profiles
-remain later migration work. The migration starts from the
+bottom of the screen. Exit runs through its selected Lua provider. Other login
+actions and profiles remain later migration work. The migration starts from the
 ScummVM Uplink implementation, including its pending work. Original game data is
 not included.
 
@@ -75,6 +75,15 @@ localized bars grow upward for measured text. Passive controls and Tab preserve
 the previous tooltip. Run `ctest --preset dev -R '^tooltip-contract$'` for the
 focused checks. [Tooltip evidence](docs/evidence/tooltips.md) records ownership,
 native mappings and validation limits.
+
+Exit now closes after the selected `org.hackerelite.base:login.exit` rule returns
+successfully. To try a different rule/text, add
+`--pack examples/packs/org.example.exit` to a live login command. The example
+shows a reminder on the first Exit click; dismiss it and click Exit again to leave.
+Its [guide](examples/packs/org.example.exit/README.md) describes the scoped host
+contract. Run `ctest --preset dev -R '^login-exit-(contract|window)$'` for checks.
+Live smoke mode exercises Exit; if a custom rule keeps the app open, it waits for
+message presentation and closes through the ordinary window-close path.
 
 ## Build requirements
 
@@ -157,9 +166,9 @@ Python environment, select a persistent test interpreter with
 
 ## Lifecycle checks and installation
 
-`--smoke-test` creates the window and renderer, presents a frame, then queues a
-window-close request through the normal event loop. CTest runs this mode with
-SDL's dummy video/software renderer and a ten-second timeout. This checks
+Without live login, `--smoke-test` creates the window and renderer, presents a
+frame, then queues a window-close request through the normal event loop. CTest
+runs this mode with SDL's dummy video/software renderer and a ten-second timeout. This checks
 startup, event handling and teardown without needing a display server or assets.
 It does not establish native visual or game behavior parity.
 
@@ -735,7 +744,7 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.2.0` includes scripted
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.3.0` includes scripted Exit,
 initial help, 23 English login/dialog messages checked against the Linux native
 executable and three
 authorization labels transcribed from retail art. An authored `en-xa` catalog
@@ -891,9 +900,12 @@ API. Add `--locale fr` for its French briefing. Supply `--fallback FONT_FILE` if
 the chosen fonts lack a required glyph. The example has no retail assets.
 
 `--smoke-test` in live mode waits for startup help to complete, presents it and
-queues a normal close event. The existing preview and asset-free shell keep their
-first-frame smoke close. Script failures report the selected provider and stop;
-there is no default-provider fallback or live file reload.
+exercises the selected Exit action. A replacement that keeps the app open gets
+ordinary window close after message presentation. The preview and asset-free
+shell keep their first-frame smoke close. Startup failures report the selected
+provider and stop. Runtime Exit failures disable that context, show catalog-owned
+feedback and leave login open; smoke mode returns an error status after closing.
+There is no default-provider fallback or live file reload.
 
 [The pack guide](docs/CONTENT_PACKS.md#implemented-m5c2-live-help) defines
 `login-help-v1`, namespace permissions and the narrow host operation.

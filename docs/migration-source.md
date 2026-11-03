@@ -129,6 +129,15 @@ inventory. Native tooltip/update, hover/outside dispatch and drawing were checke
 again in Ghidra. Later reset/text-limit changes and generic animation queues are
 excluded; standalone tooltips reuse the existing caption/text mechanisms.
 
+### M6c2a source check, 2026-11-03
+
+The source remains clean at the same revision. The
+[Exit revision record](source-revisions/2026-11-03-login-exit.json) compares login,
+request and loop inputs with the initial inventory. Native Exit registration,
+App::Close and neighboring destination callbacks were checked in Ghidra. Only
+login Exit is adopted here; source save-aware controller behavior remains for
+session/desktop work. The base Lua rule is authored from that evidence.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

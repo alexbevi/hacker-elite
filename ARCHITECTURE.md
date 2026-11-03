@@ -1122,6 +1122,30 @@ runtime tag, dependency version or saved schema changes.
 [Evidence](docs/evidence/tooltips.md) records native triggers, geometry, cache and
 lifetime rules, localization extensions and executed-check limitations.
 
+## M6c2a selected login Exit
+
+Base `0.3.0` adds `org.hackerelite.base:login.exit`, with `activate() -> nil` and
+required feature `login-exit-v1`. LoginExit activates that selected instance before
+binding both icon and label. Its VM owns transient Lua state; control/host callbacks
+hold weak references, so cancellation or an old owner's destruction cannot remove
+a replacement binding. Content selection and the shared MessageBox outlive it.
+
+Host `request_close()` and `show_message(title_id, body_id)` stage at most one
+effect per call. Only a successful nil return publishes it. No request suppresses
+Exit; failures cancel the context, show fixed catalog-owned feedback and keep
+login open without invoking the default provider. Strings use the selected
+provider/dependency scope. The default rule requests immediate
+close; the installed reminder example replaces it with custom Lua and catalogs.
+
+The event loop observes close after dispatch, stops before the next queued event
+and unwinds through RAII. Platform quit remains a separate lifecycle path. Live
+smoke mode exercises the selected Exit route and a second queued release; a custom
+rule that keeps the window open gets ordinary window close after UI presentation.
+The new host surface advances the runtime tag to `org.hackerelite.lua-5.5.1.v3`.
+Lua/numeric patches and script API version 1 are unchanged; gameplay fingerprints
+change. [Evidence](docs/evidence/login-exit.md) records staging, lifetime, version
+and validation contracts. Other actions, profiles and onboarding remain later work.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

@@ -1501,6 +1501,16 @@ captions use the same registration path as initial creation.
 
 ## Login action requests
 
+Standalone M6c2a binds Exit through `org.hackerelite.base:login.exit` and the
+selected [LoginExit](src/ui/login_exit.h) adapter. The default rule requests close;
+custom providers may suppress it or show a scoped catalog message. Effects stage
+until a successful nil return, and the app stops before the next queued input.
+Failed providers discard requests and leave login open with authored catalog
+feedback; the selected default rule is never invoked as a fallback.
+[Evidence](docs/evidence/login-exit.md) records native Create/ExitGameClick/Close,
+ownership, host/version contracts and the remaining action/profile dependencies.
+The following MainMenuRequest/controller description is the ScummVM reference.
+
 LoginInterface holds a non-owning reference to its owning MainMenu. Each sidebar
 icon/label pair shares one callback, and Proceed/Return share the same retained
 userid_proceed mouse-up callback. Proceed snapshots the current Name caption

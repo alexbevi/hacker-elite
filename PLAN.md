@@ -219,9 +219,14 @@ scripted help/provider boundary; the static preview contains no help rule.
   policy in M7 and New User flow in M8; report unsupported operations explicitly.
   M6c1 supplies the shared hover tooltip, timing and localized bar presentation.
   M6c2 then supplies selected-provider actions and their host/result contracts.
-  M6c1 is complete locally; M6c2 remains before M6c/M6 can finish.
+  M6c2a first binds the complete Exit route, with staged host effects and a custom
+  Lua/string replacement. M6c2b then supplies the remaining navigation/request
+  contracts; destination/profile/onboarding work remains in M7/M8. This split
+  follows the recovered native dependencies rather than reporting unimplemented
+  destinations as successful actions. M6c1/M6c2a are complete locally; the remaining
+  action contracts are required before M6c/M6 can finish.
 
-M6a/M6b/M6c1 are complete locally. M6c2 and other platform execution remain pending;
+M6a/M6b/M6c1/M6c2a are complete locally. M6c2b and other platform execution remain pending;
 field editing and tooltips alone do not complete M6.
 
 ## Migration acceptance

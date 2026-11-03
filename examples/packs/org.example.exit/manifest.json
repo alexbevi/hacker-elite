@@ -1,0 +1,42 @@
+{
+  "format_version": 1,
+  "requires": [
+    "catalogs-v1",
+    "behaviors-v1",
+    "login-exit-v1"
+  ],
+  "id": "org.example.exit",
+  "version": "1.0.0",
+  "title": "Exit reminder",
+  "default_locale": "en",
+  "catalogs": {
+    "en": "locales/en.json",
+    "fr": "locales/fr.json"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "dependencies": {
+    "org.hackerelite.base": "0.3.0"
+  },
+  "behaviors": {
+    "reminder": {
+      "script": "scripts/exit.lua",
+      "exports": {
+        "activate": {
+          "function": "activate",
+          "arguments": [],
+          "result": "nil"
+        }
+      },
+      "state_schema": null
+    }
+  },
+  "replacements": {
+    "org.hackerelite.base:login.exit": "reminder"
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original example; no retail assets or recovered game wording."
+  }
+}

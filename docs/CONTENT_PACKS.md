@@ -925,8 +925,9 @@ published in M5c1; the existing preview remains fully revealed.
 Base pack `0.2.0` registers `org.hackerelite.base:login.help` with exactly one
 public export, `start`: no arguments, nil result. The owned state schema is null.
 It declares `behaviors-v1` and `login-help-v1`, script API 1, Lua language 5.5.
-The runtime-contract tag is now `org.hackerelite.lua-5.5.1.v2`; this host addition
-changes gameplay fingerprints while leaving Lua release/patch bytes unchanged.
+M5c2 introduced runtime tag `org.hackerelite.lua-5.5.1.v2`; the current Exit host
+surface uses v3 as described below. These additions change gameplay fingerprints
+while leaving Lua release/patch bytes unchanged.
 
 `--login` creates one execution owner at screen setup through ContentSet. The
 base rule is:
@@ -962,7 +963,7 @@ stay frozen until a new selection. M9 still owns save compatibility.
 The installed original [example](../examples/packs/org.example.help/manifest.json)
 provides its own `custom.help` declaration, `help.body` catalogs in English/French
 and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
-base `0.2.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
+base `0.3.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
 C++ need not be rebuilt. Keep every declared file and provenance/license notice.
 ZIP/online packaging and mission mechanics remain later work.
 
@@ -1065,6 +1066,38 @@ selected `login.help` instance. Future actions may request clearing through
 ButtonManager::requestTooltip; do not write its internal caption/cache directly.
 Action policy and its host API remain M6c2. [Evidence](evidence/tooltips.md) records
 source/native mappings and the deliberate Unicode/layout extensions.
+
+## Implemented M6c2a Exit actions
+
+Base `0.3.0` adds `org.hackerelite.base:login.exit` with exactly one public export,
+`activate() -> nil`, state schema null, script API 1 and required feature
+`login-exit-v1`. A replacement declares a compatible export and the same feature.
+The engine creates it through ContentSet before binding the Exit icon/label.
+
+The scoped host exposes `request_close() -> nil` and
+`show_message(title_id, body_id) -> nil`. IDs must be qualified plain catalog
+entries in the selected provider or a direct declared dependency. Each activation
+may request close or one existing Close box; at most one effect is accepted.
+Requests stage until a successful explicit `return nil`. No request suppresses
+Exit. Type/scope/budget/script errors discard requests, cancel the action context
+and never call the base rule. Runtime failure requests fixed engine feedback
+through `ui.action.failed.title`/`.body`, preserving an existing box and keeping
+login open. These authored catalog entries contain no technical diagnostic or
+entered value. There is no native default confirmation or field input.
+
+The default Lua rule calls request_close. The installed
+[reminder example](../examples/packs/org.example.exit/README.md) replaces the first
+click with its own message, then closes on a later click after dismissal. The
+example's local flag lasts only for that window. Game policy stays in Lua;
+message rendering, staging and clean event-loop shutdown stay in C++.
+
+This host addition advances `scriptRuntimeContract` to
+`org.hackerelite.lua-5.5.1.v3`. Lua release/numeric patches are unchanged. Base
+version/declarations/scripts/features and the tag change gameplay fingerprints;
+no saved schema is introduced. The help example and fixtures now depend exactly
+on base `0.3.0`. Existing `0.2.0` custom dependencies need an explicit update.
+Proceed/New User/Options/retirement remain later action/profile/onboarding work.
+[Evidence](evidence/login-exit.md) records native mapping and validation limits.
 
 ## Strings and translation packs
 

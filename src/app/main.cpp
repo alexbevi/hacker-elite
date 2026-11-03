@@ -9,6 +9,7 @@
 #include "app/catalog_login_options.h"
 #include "ui/text_renderer.h"
 #include "ui/login_input.h"
+#include "ui/login_exit.h"
 #include "ui/tooltip.h"
 
 #include <SDL3/SDL.h>
@@ -105,6 +106,7 @@ int runApp(int argc, char *argv[]) {
     std::optional<HackerElite::MessageBoxView> messageView;
     std::optional<HackerElite::LoginInput> loginInput;
     std::optional<HackerElite::TooltipView> tooltipView;
+    std::optional<HackerElite::LoginExit> loginExit;
     if (preview || previewFont || login || unicode) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set preview canvas");
@@ -124,6 +126,7 @@ int runApp(int argc, char *argv[]) {
                 tooltipView.emplace(*renderer, login->assets->fonts, login->assets->theme);
                 loginInput.emplace(*window, *renderer, login->data, login->assets->fonts, login->controls->buttons, login->controls->messages, login->content->catalogs(),
                     login->assets->theme, login->locale, login->help->scene().referenceEnglish());
+                loginExit.emplace(*login->content, login->locale, login->controls->buttons, login->controls->messages);
             } else loginPreview.emplace(*renderer, *login->assets, *login->scene);
         } else {
             textRenderer.emplace(*renderer, unicode->fonts);
@@ -131,6 +134,8 @@ int runApp(int argc, char *argv[]) {
     }
 
     bool closeRequested = false;
+    bool smokeExitSent = false;
+    bool exitErrorLogged = false;
     bool running = true;
     while (running) {
         if (loginPreview) {
@@ -159,13 +164,23 @@ int runApp(int argc, char *argv[]) {
         if (!SDL_RenderPresent(renderer.get()))
             return fail("Present frame");
 
-        if (smokeTest && !closeRequested && (!login || !login->help || !login->help->active())) {
-            SDL_Event close{};
-            close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
-            close.window.windowID = SDL_GetWindowID(window.get());
-            if (!SDL_PushEvent(&close))
-                return fail("Queue close event");
-            closeRequested = true;
+        if (smokeTest && !closeRequested && (!login || !login->help || !login->help->active())
+            && (!login || !login->controls || !login->controls->messages.animating())) {
+            if (loginExit && !smokeExitSent) {
+                const auto &bounds = login->controls->buttons.get("exitgame")->bounds;
+                SDL_Event release{}; release.type = SDL_EVENT_MOUSE_BUTTON_UP;
+                release.button.windowID = SDL_GetWindowID(window.get()); release.button.button = SDL_BUTTON_LEFT;
+                if (!SDL_RenderCoordinatesToWindow(renderer.get(), bounds.x + bounds.w / 2.0f, bounds.y + bounds.h / 2.0f,
+                                                   &release.button.x, &release.button.y)) return fail("Convert smoke exit position");
+                // An accepted Exit must stop dispatch before the second release.
+                if (!SDL_PushEvent(&release) || !SDL_PushEvent(&release)) return fail("Queue smoke exit");
+                smokeExitSent = true;
+            } else {
+                SDL_Event close{}; close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+                close.window.windowID = SDL_GetWindowID(window.get());
+                if (!SDL_PushEvent(&close)) return fail("Queue close event");
+                closeRequested = true;
+            }
         }
 
         SDL_Event event{};
@@ -186,7 +201,12 @@ int runApp(int argc, char *argv[]) {
                     && event.window.windowID == SDL_GetWindowID(window.get())))
                 running = false;
             else if (loginInput) loginInput->event(event);
-            received = SDL_PollEvent(&event);
+            if (loginExit && loginExit->failed() && !exitErrorLogged) {
+                std::fprintf(stderr, "Hacker Elite: %s\n", loginExit->lastError().c_str());
+                exitErrorLogged = true;
+            }
+            if (loginExit && loginExit->closeRequested()) running = false;
+            if (running) received = SDL_PollEvent(&event);
         }
         if (login && login->help) {
             if (!running) login->help->cancel();
@@ -199,7 +219,7 @@ int runApp(int argc, char *argv[]) {
         }
     }
 
-    return 0;
+    return smokeTest && loginExit && loginExit->failed() ? 1 : 0;
 }
 
 } // namespace

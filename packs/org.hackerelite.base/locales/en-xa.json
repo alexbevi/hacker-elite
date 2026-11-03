@@ -147,6 +147,16 @@
       "format": "plain",
       "text": "⟦Thíís tééxt cáánnóót béé ééntéérééd. Try dííffééréént tééxt óór áá súúppóórtííng fóónt.⟧",
       "context": "Authored standalone input feedback. No entered text is interpolated; this is not a native Uplink string."
+    },
+    "ui.action.failed.title": {
+      "format": "plain",
+      "text": "⟦Ááctiióón fááiilééd⟧",
+      "context": "Authored standalone action failure feedback. No script diagnostic or entered value is interpolated."
+    },
+    "ui.action.failed.body": {
+      "format": "plain",
+      "text": "⟦Chééck théé cóóntéént páácks áánd rééstáárt théé gááméé.⟧",
+      "context": "Authored standalone action failure feedback. No script diagnostic or entered value is interpolated."
     }
   }
 }

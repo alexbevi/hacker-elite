@@ -81,7 +81,7 @@ add_library(hacker-elite-layout STATIC src/ui/text_paragraph.cpp src/ui/detail/f
 target_include_directories(hacker-elite-layout PUBLIC src)
 target_compile_definitions(hacker-elite-layout PRIVATE U_HIDE_DRAFT_API)
 target_link_libraries(hacker-elite-layout PRIVATE hacker-elite-fonts hacker-elite-i18n he-icu-common)
-add_library(hacker-elite-login STATIC src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
+add_library(hacker-elite-login STATIC src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
 target_include_directories(hacker-elite-login PUBLIC src)
 target_link_libraries(hacker-elite-login PUBLIC hacker-elite-content hacker-elite-layout hacker-elite-ui)
 target_link_libraries(hacker-elite-login PRIVATE hacker-elite-content-runtime)
@@ -106,6 +106,9 @@ set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-e
     hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout hacker-elite-login hacker-elite-scripts hacker-elite-script-probe hacker-elite-pack-probe)
 list(APPEND project_targets hacker-elite-content-runtime)
 if(BUILD_TESTING)
+    add_executable(login-exit-contract tests/login_exit.cpp)
+    target_link_libraries(login-exit-contract PRIVATE hacker-elite-login)
+    list(APPEND project_targets login-exit-contract)
     add_executable(tooltip-contract tests/tooltip.cpp)
     target_link_libraries(tooltip-contract PRIVATE hacker-elite-login)
     list(APPEND project_targets tooltip-contract)
@@ -237,6 +240,7 @@ install(TARGETS hacker-elite-shape-probe RUNTIME DESTINATION bin)
 install(DIRECTORY packs/org.hackerelite.base DESTINATION share/hacker-elite/packs)
 install(DIRECTORY examples/packs DESTINATION share/hacker-elite/examples)
 install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.help/licenses)
+install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.exit/licenses)
 install(FILES docs/evidence/login-strings.json
     DESTINATION share/hacker-elite/packs/org.hackerelite.base/provenance)
 install(FILES docs/source-revisions/2026-11-02-login-strings.json
@@ -435,6 +439,13 @@ if(BUILD_TESTING)
     add_test(NAME login-help-window COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_help.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(login-help-window PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
+    add_test(NAME login-exit-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_exit.py"
+        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        --contract "$<TARGET_FILE:login-exit-contract>")
+    set_tests_properties(login-exit-contract PROPERTIES TIMEOUT 90 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
+    add_test(NAME login-exit-window COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_exit.py"
+        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(login-exit-window PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME tooltip-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_pointer.py"
         "$<TARGET_FILE:tooltip-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(tooltip-contract PROPERTIES TIMEOUT 90 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")

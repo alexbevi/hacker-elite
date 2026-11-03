@@ -4,10 +4,11 @@
     "catalogs-v1",
     "messageformat-v1",
     "behaviors-v1",
-    "login-help-v1"
+    "login-help-v1",
+    "login-exit-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -29,6 +30,17 @@
       "exports": {
         "start": {
           "function": "start",
+          "arguments": [],
+          "result": "nil"
+        }
+      },
+      "state_schema": null
+    },
+    "login.exit": {
+      "script": "scripts/login_exit.lua",
+      "exports": {
+        "activate": {
+          "function": "activate",
           "arguments": [],
           "result": "nil"
         }

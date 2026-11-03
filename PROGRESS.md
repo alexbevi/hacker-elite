@@ -31,6 +31,7 @@ M6a connects shared controls and SDL pointer input to live login feedback.
 M6b1 adds committed Unicode field edits, focus and clipped field rendering.
 M6b2 adds composition marks/candidate anchors, Name blinking and localized rejection.
 M6c1 supplies shared hover tooltips with native caching and localized bar layout.
+M6c2a binds selected-provider Exit with staged effects and recoverable failure feedback.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -43,7 +44,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
-| M6 interactive login | In progress: pointer controls, field input/composition and tooltips complete locally; actions remain |
+| M6 interactive login | In progress: controls, editing, tooltips and selected-provider Exit complete locally; other actions remain |
 | M7 roster and profiles | Not started |
 | M8 onboarding | Not started |
 | M9 session, saves and boot | Not started |
@@ -1857,6 +1858,76 @@ checks do not prove OS mouse injection, native interactive parity, audio or
 readable coverage for every language. M6c/M6 remain in progress. Next: **M6c2**,
 selected-provider login actions and explicit host/result contracts. Profile/
 retirement policy stays in M7 and New User flow in M8.
+
+## M6c2a selected login Exit, 2026-11-03
+
+Exit icon/label now share the selected `org.hackerelite.base:login.exit` instance.
+The default Lua rule requests immediate close. C++ stages close or one scoped
+catalog message until `activate` returns a single nil; no request suppresses Exit.
+Callbacks hold weak state, so cancellation, failed construction and stale owner
+teardown preserve replacement bindings. The event loop stops before another
+queued input after accepted close, then cancels help and releases owners through
+RAII. No Name/Code values enter the Exit context.
+
+Runtime script errors discard requests, disable the context and show fixed
+catalog-owned feedback while leaving login usable. Technical diagnostics log
+once; they are not interpolated into UI text. Cancellation produces no error box.
+Startup contract failures still fail explicitly. Live smoke mode exercises two
+queued Exit releases; custom suppression/message paths later close through the
+ordinary window event. Runtime failure makes smoke report status 1 after feedback.
+
+Base `0.3.0` adds `login-exit-v1`; runtime contract advances to
+`org.hackerelite.lua-5.5.1.v3` for the added host surface. Lua/numeric patches and
+script API version 1 stay unchanged. Existing help example/fixtures now depend
+on base `0.3.0`; external exact `0.2.0` dependencies need updating. Fingerprints
+change; no saved schema is introduced. The installed English/French reminder
+example replaces first-click close with its own message, then closes on a later
+click after dismissal. Common action-error strings are authored standalone text.
+
+[Evidence](docs/evidence/login-exit.md) records native Create/ExitGameClick/Close,
+neighboring destination dependencies, ownership, staging and pack mappings.
+[Source provenance](docs/source-revisions/2026-11-03-login-exit.json) compares three
+inputs against the initial inventory. Later save-aware controller behavior is
+excluded from this login-only slice. Proceed/New User/Options/retirement remain
+later actions, with profile/onboarding destinations in M7/M8.
+
+Checks on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Configured/built shared Dev/Release/ASan presets using populated, disconnected
+  dependencies and `uv run --no-project --with cmake==3.28.4`. After the final
+  runtime-error handling change, all 50 Dev CTest entries passed. Release and
+  ASan/UBSan passed 17 affected script/pack/selection, lifecycle and login UI
+  entries. Build logs reported no compiler/linker warnings.
+- Final `login-exit-contract`/`login-exit-window` reruns passed on all three presets
+  after adding persistent pseudo-locale failure coverage. The window driver runs
+  six cases. Owner/window checks cover native icon/label routing, early dispatch
+  stop, custom suppression without fallback, staged rollback, scoped strings,
+  budget/cancellation, dead/stale callbacks, retained Lua state and error-dialog
+  rendering/dismissal back to the original frame.
+- The first focused run caught missing explicit nil returns; new rules/fixtures
+  were corrected without relaxing the ABI. Review also caught runtime errors
+  reaching the fatal handler; final checks verify live-screen recovery instead.
+- New Python driver lint and formatting passed. Existing version-only helpers
+  remain formatted; their four pre-existing import/subprocess lint findings match
+  HEAD and were kept outside this behavior change.
+- Installed under `/tmp/hacker élite M6c2a install` and ran outside the checkout.
+  Cocoa/Metal passed the Exit owner contract and all six application cases,
+  including pseudo-locale error feedback. Installed English/French reminder
+  packs, asset-free shell and Linux-retail login/Exit lifecycle checks passed.
+  The retail command was corrected from `linux` to the documented
+  `windows-linux` variant. Installed example license, Exit provenance and NOTICE
+  matched their sources. These checks establish lifecycle, not gameplay parity.
+- Source HEAD/status and all 149 captured hashes remained unchanged; the retail
+  executable hash matched the imported Ghidra metadata. Documentation links,
+  original inventory/architecture checksum, JSON and staged diff/whitespace
+  checks passed. No retail assets were added.
+
+M6c2a is complete locally; M6c/M6 remain in progress. All 50 CTest entries are
+configured for CI, but remote jobs, Linux, Windows, arm64 macOS and minimum
+toolchains remain unexecuted. Tests do not establish OS input injection, native
+interactive parity, gameplay save-before-exit or audio shutdown. Next: **M6c2b**,
+remaining selected-provider navigation/request contracts. Profile/retirement and
+onboarding policy stay in M7/M8.
 
 ## Recording subsequent slices
 

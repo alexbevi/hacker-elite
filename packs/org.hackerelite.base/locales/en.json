@@ -147,6 +147,16 @@
       "format": "plain",
       "text": "This text cannot be entered. Try different text or a font that supports it.",
       "context": "Authored standalone input feedback. No entered text is interpolated; this is not a native Uplink string."
+    },
+    "ui.action.failed.title": {
+      "format": "plain",
+      "text": "Action failed",
+      "context": "Authored standalone action failure feedback. No script diagnostic or entered value is interpolated."
+    },
+    "ui.action.failed.body": {
+      "format": "plain",
+      "text": "Check the enabled content packs, then restart the game.",
+      "context": "Authored standalone action failure feedback. No script diagnostic or entered value is interpolated."
     }
   }
 }
