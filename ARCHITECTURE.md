@@ -46,7 +46,7 @@ and record the reason beside it.
 | Incremental extraction of game rules | Accepted | A behavior must first have a bounded native contract. Preserve state transitions and explicit unsupported boundaries during migration. |
 | Default rules and custom content use the same pack contract | Dispatch implemented in M5b2; live help implemented in M5c2 | Replace default providers through explicit behavior IDs. Validate a custom help-flow pack in M5. |
 | Explicit replacements and reproducible pack selection | Resolution/fingerprints implemented in M5b2 | Reject conflicts and freeze gameplay providers per session. Keep retail archive precedence independent of pack selection. |
-| Save compatibility separates gameplay from translations | Accepted design, runtime pending | Record gameplay identities/state schemas; catalog-only changes must not invalidate a save. Prove persistence in M9. |
+| Save compatibility separates gameplay from translations | Checkpoint identity implemented in M8b5b; session restoration pending | Standalone onboarding records persist resolved identities/schema versions. M9 must apply compatibility and migrations before restoring sessions. |
 
 Official references for the build and embedding choices: [CMake presets](https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html),
 [SDL3 CMake support](https://wiki.libsdl.org/SDL3/README-cmake),
@@ -1759,16 +1759,54 @@ uses the shared whole-grapheme caption owner for the native 2000-ms reveal.
 Release-position routing, inclusive edges, passive map/help and unbound map keys
 use the existing ButtonManager. Audio remains M10.
 
-M8b5a completes presentation and selected requests. Source profile publication
-must succeed before committing a city choice; M8b5b owns that storage/identity
-boundary and later connection handoff. Current city requests show pending
-persistence feedback and retain the draft. They create no record, chosen gateway,
-world mutation or connection. Base 0.15.0/runtime v15 add gateway-selection-v1
+M8b5a completes presentation and selected requests. M8b5b below adds checked
+publication and one-time choice. World mutation and connection handoff remain
+later work. Base 0.15.0/runtime v15 add gateway-selection-v1
 through the same public API as custom packs; Lua/numeric patches, API 1 and all
 dependency/toolchain pins remain fixed. Current examples/fixtures advance their
 exact base pins. [Evidence](docs/evidence/gateway-map.md) records native/source
 mapping; [the pack guide](docs/CONTENT_PACKS.md#implemented-m8b5a-gateway-map)
 defines the implemented hosts and persistence limit.
+
+## M8b5b checked gateway publication
+
+Frontend prepares an owned checkpoint and frozen content identity after a selected
+map request. OnboardingProfiles::create rechecks the name, writes/closes a staged
+record and publishes it without replacing an existing file. Only success commits
+the frontend checkpoint and locks further marker activations, including after the
+request is consumed. Failure retains registration/map and permits retry; Return
+clears in-memory ownership but leaves a published checkpoint intact. Feedback is
+catalog-owned. A feedback error cannot undo an already published record.
+
+New writes use `HEONBD01`, a separate standalone format with UTF-8 registration,
+canonical gateway slot/map, checkpoint stage, resolved ContentSet canonical record
+and SHA-256, selected-provider schema versions and diagnostic release versions.
+Catalogs/locales remain outside gameplay identity. Schema versions describe declared
+state contracts, not captured Lua VM state. The decoder accepts matching completion
+records but no standalone completion writer or destination restoration exists yet.
+
+The writer uses a private staging directory under the explicit existing root,
+checks stream write/flush/close, then creates a hard link to the final `.usr`.
+Unsupported links fail without fallback. It removes only its staging data; failed
+cleanup after publication preserves success and produces a diagnostic. POSIX
+staging/files have owner-only permissions. This is complete-file publication,
+not a power-loss durability guarantee. Portable case-folded reservations require
+a quiescent namespace; concurrent exact-path publication has one winner. Hostile
+directory replacement and storage changes during a transaction are unsupported.
+
+The old `UPLKONBD` reader stays byte-preserving and carries no identity. New saves
+never use that format or infer a legacy provider. onboardingCompatibility requires
+a decoded record and an active snapshot: canonical identity/digest/schema versions
+must match; release diagnostics do not participate. Legacy records require explicit
+import. M7c3/M9 must apply that check before live restoration and define supported
+legacy conversion and persisted rule-state transport. Current Proceed still only
+decodes and reports the pending destination; it does not restore either format.
+
+No Lua host, feature, script, runtime tag, base version, dependency or toolchain
+changes. The existing request host remains a staged intent; C++ supplies file/state
+integrity through the same consumer for default and custom providers.
+[Publication evidence](docs/evidence/gateway-publication.md) records the format,
+native/source boundary, checks and storage limits.
 
 ## Owners and execution
 

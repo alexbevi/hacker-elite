@@ -50,9 +50,11 @@ M8b3 adds immediate membership text, Cancel and retained Continue/Enter dispatch
 M8b4a supplies the shared three-field registration input mechanism.
 M8b4b adds the live form, selected validation and read-only draft acceptance.
 M8b5a opens the selected gateway map and emits location intents.
+M8b5b publishes identity-bearing checkpoints before committing one gateway choice.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
-replacement contracts are implemented locally, with persistence scheduled for M9.
+replacement contracts are implemented locally. Onboarding identity is persisted;
+full session persistence/restoration remains M9.
 
 | Stage | Status |
 | --- | --- |
@@ -64,7 +66,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
-| M8 onboarding | In progress: loading, About, menu, membership, registration and map presentation complete locally; gateway publication and later flows remain |
+| M8 onboarding | In progress: loading, public-server pages, registration and checked gateway choice complete locally; connection/startup and restoration remain |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
@@ -3109,6 +3111,83 @@ transition needed by M7c3/M9. Connection, session and later stages remain pendin
 Native runtime raster/timing, audio and whole-language parity remain unverified.
 Linux, Windows, arm64 macOS, remote CI and minimum compiler execution were not
 tested. No personal profiles or retail data were changed.
+
+## M8b5b checked gateway publication, 2026-11-03
+
+A selected city now publishes a standalone checkpoint before committing the live
+choice. Frontend freezes registration, canonical slot/map and the resolved content
+identity; OnboardingProfiles rechecks reservations, writes/closes private staging
+and hard-links the complete file without replacement. Failure retains the draft
+and permits retry. Success locks further marker activations after request
+consumption. Return clears live owners while preserving the file and fresh roster.
+Connection remains explicitly pending in catalog feedback.
+
+[Evidence](docs/evidence/gateway-publication.md) records fresh Ghidra identity and
+ClickLocation control flow: native sets physical location then changes screens,
+with no save here. The source adds save-before-choice and its persistent guard.
+The eight-path [source record](docs/source-revisions/2026-11-03-gateway-publication.json)
+compares those boundaries and tests; backend/controller autosave/session work is
+excluded. Doctor retains its known basename/path mismatch; exact-path queries and
+PID 9614's Uplink.rep handles establish the active project. No Ghidra mutation.
+
+New HEONBD01 records contain bounded UTF-8 JSON plus CRC32: registration, gateway,
+stage, the full canonical resolved gameplay record/SHA-256, selected provider schema
+versions and diagnostic releases. Catalog-only changes remain compatible; changed
+runtime/gameplay/provider/schema metadata does not. Legacy UPLKONBD remains a
+byte-preserving read format with no inferred identity. The comparison helper does
+not authorize restoration or serialize VM locals. M7c3/M9 must apply it before
+live replacement and implement explicit legacy import/state transport. Current
+Proceed only decodes and reports the pending destination.
+
+No Lua host/export/feature, source script, runtime v15, base 0.15.0, dependency or
+toolchain change. Six authored English/pseudo-locale feedback entries replace the
+temporary saving-unavailable entry. C++ supplies publication/state integrity for
+both default and custom selected intents; there is no default fallback.
+
+Validation on Intel macOS, AppleClang 21, pinned CMake 3.28.4 and Ninja 1.13.2:
+
+- `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`
+  built Dev/Release/ASan. `ctest --preset dev` passed **75/75**. Selected Release/ASan passed
+  **8/8** each: gateway, registration, onboarding reader/writer/probe, login loading,
+  login lifetime, retirement storage and behavior selection. After extending
+  custom/pseudo/restart coverage, gateway and onboarding contract/probe passed
+  **3/3 in all three configurations**. Final affected builds had no compiler/linker
+  warnings. The existing HarfBuzz CMake advisory remains. Full Release/ASan suites
+  and remote CI were not run; CI retains 75 configured entries. CTest used the
+  same pinned uv command as the builds. Selected runs used PRESET release/asan
+  with `-R '^(gateway-selection-contract|registration-contract|onboarding-profile-(contract|probe)|login-loading-contract|login-screen-contract|profile-retirement-contract|behavior-selection)$'`.
+  Final runs used all three presets with
+  `-R '^(gateway-selection-contract|onboarding-profile-(contract|probe))$'`.
+- Profile contracts cover independent Python encoding/C++ reading and C++ encoding/
+  Python decoding, plus a fresh probe process after publication. They check UTF-8,
+  CRC/hash/schema/type/size failures, legacy preservation, mixed completion formats,
+  diagnostic-release independence, missing roots, late reservations, no replacement,
+  exact-path competing publication, POSIX permissions and successful staging cleanup.
+- Frontend contracts check conflict and missing-directory retry, missing storage,
+  write-before-choice file/live agreement, one-time guard and Return. A custom
+  provider's message-only call creates no file; its later request uses the common
+  writer and retains provider/schema identity. Pseudo-locale saved feedback draws.
+  Actual resolved selections distinguish catalog-only edits from changed Lua and
+  a missing custom provider. The first focused run caught a stale pseudo-locale
+  key after removing temporary feedback; both catalogs were corrected before passes.
+- Installed under `/tmp/hacker élite M8b5b install`. From /tmp, installed ICU/base
+  passed gateway publication contracts on Cocoa/Metal with both Linux DEFCON and
+  macOS original-map retail resources. Registration, asset-free app and both retail
+  login smokes passed. The saved-feedback capture was inspected. The installed
+  profile probe read a newly published checkpoint after the writer process exited.
+  Installed base bytes, four examples and all three NOTICE copies match source.
+- Source HEAD/status, 149 captured hashes and eight consulted inputs remain
+  unchanged; the reference executable matches Ghidra SHA-256. JSON/Python syntax,
+  affected-driver Ruff/format, documentation links, immutable inventory/architecture
+  checksum and staged whitespace/byte review passed.
+
+M8b5b is complete locally. Next: **M8b6 gateway explanation**, with preparation
+before replacing the published-choice map. Connection/startup, M7c3 restoration,
+M9 sessions and M10 audio remain pending. Hard-link support is required; unsupported
+filesystems, short writes/close errors and cleanup failures were not fault-injected.
+There is no power-loss durability or multi-writer case-alias guarantee. Linux,
+Windows, arm64 macOS, minimum compilers, native runtime save/raster parity and full
+language support were not tested. No personal profiles or retail data were changed.
 
 ## Recording subsequent slices
 

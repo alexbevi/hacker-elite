@@ -10,7 +10,7 @@
 
 namespace HackerElite::ContentDetail {
 
-// Internal parser shared by catalog files and the probe's argument input.
+// Bounded strict parser for catalogs, checkpoints and probe arguments.
 nlohmann::json parseJson(std::span<const std::uint8_t> bytes, std::string_view context);
 
 } // namespace HackerElite::ContentDetail

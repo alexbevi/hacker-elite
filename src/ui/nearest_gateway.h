@@ -30,7 +30,9 @@ public:
     std::optional<std::string> takeError();
     const std::string &provider() const;
     const std::string &text() const;
-    void reportSelectionUnavailable(std::uint32_t now);
+    // The owner calls this only after publishing the checkpoint. Further marker
+    // activations stay inert even after the request has been consumed.
+    void commitSelection();
     ButtonManager buttons;
     MessageBox messages;
 private:

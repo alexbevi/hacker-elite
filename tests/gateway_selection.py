@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,14 @@ PRESENT = 'host.present("org.example.about:title","org.example.about:body",2); h
 
 def fixtures(root, base):
     registration_fixtures(root, base)
+    for name in ("catalog-base", "changed-base"):
+        shutil.copytree(base, root / name)
+    path = root / "catalog-base/locales/en.json"
+    catalog = json.loads(path.read_text())
+    catalog["messages"]["gateway.title"]["text"] = "Translated gateway title"
+    write_json(path, catalog)
+    path = root / "changed-base/scripts/gateway_selection.lua"
+    path.write_text(path.read_text() + "\n-- Edited gameplay source.\n")
     variants = {
         "custom": "local count=0; return {start=function() "
         + PRESENT
@@ -84,6 +93,12 @@ def fixtures(root, base):
                 "context": "Original custom location tooltip; keep the city argument.",
             }
             write_json(path, catalog)
+    target = root / "gateway-publication"
+    shutil.copytree(root / "gateway-custom", target)
+    path = target / "manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["behaviors"]["page"]["state_schema"] = 3
+    write_json(path, manifest)
 
 
 if __name__ == "__main__":

@@ -321,6 +321,17 @@ independently. Standalone uses linear GPU sampling at the display rectangle;
 source pre-scaling and profile publication are not imported. No later autosave,
 session or field-limit work is adopted. The source checkout remains unchanged.
 
+### M8b5b source check, 2026-11-03
+
+The source HEAD/status and 149 captured hashes remain unchanged. The eight-path
+[publication record](source-revisions/2026-11-03-gateway-publication.json) compares
+checked profile writing, one-choice ownership and retry tests with the initial
+inventory. Standalone follows that ordering but writes a new UTF-8 format with
+resolved content identity, using standard filesystem staging/hard-link publication.
+No ScummVM save backend, native world save, controller autosave or session promotion
+is copied. Native ClickLocation was reverified separately: its physical-location
+mutation/navigation does not establish the source-owned save boundary.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

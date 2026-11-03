@@ -26,7 +26,7 @@ void Frontend::enterLogin(std::uint32_t now) {
     try {
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
         _gatewayView.reset(); _gateway.reset(); _gatewayPending=false;
-        _registration.reset(); _registrationDraft.reset();
+        _registration.reset(); _registrationDraft.reset(); _onboardingProfile.reset();
         _loadingView.reset(); _loading.reset(); _aboutView.reset(); _about.reset(); _menuView.reset(); _menu.reset();
         _membershipView.reset(); _membership.reset(); _menuImages.reset(); _login = std::move(next); _exitErrorLogged = false;
     } catch (const std::exception &) {
@@ -152,7 +152,42 @@ void Frontend::enterGateway(std::uint32_t now) {
 void Frontend::consumeGateway(std::uint32_t now) {
     if(_gateway->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: Gateway provider '%s' failed\n",_gateway->provider().c_str());}
     if(_gateway->takeReturnRequest()){enterLogin(now);return;}
-    if(_gateway->takeRequest())_gateway->reportSelectionUnavailable(now);
+    const auto choice = _gateway->takeRequest();
+    if (!choice || _onboardingProfile) return;
+    OnboardingWriteResult result{OnboardingWriteError::Io, {}, {}};
+    if (_shared->onboarding && _registrationDraft) {
+        try {
+            OnboardingIdentity identity{_shared->content->canonical(), _shared->content->sha256(), {}, {}};
+            for (const auto &[target, provider] : _shared->content->providers()) {
+                const auto selected = _shared->content->behavior(target);
+                if (selected.declaration.stateSchema) identity.stateSchemas.emplace(provider, *selected.declaration.stateSchema);
+            }
+            for (const auto &id : _shared->content->catalogs().order())
+                identity.releases.emplace(id, _shared->content->catalogs().identity(id).version);
+            std::optional<OnboardingProfile> prepared{OnboardingProfile{*_registrationDraft, *choice,
+                OnboardingProfile::Stage::GatewaySelected, std::move(identity)}};
+            result = _shared->onboarding->create(*prepared);
+            if (result.succeeded()) {
+                _onboardingProfile.swap(prepared);
+                _gateway->commitSelection();
+            }
+        } catch (const std::exception &) {
+            std::fputs("Hacker Elite: Could not prepare the onboarding checkpoint\n", stderr);
+        }
+    }
+    if (result.cleanup) std::fputs("Hacker Elite: Onboarding staging cleanup failed\n", stderr);
+    const char *id = result.succeeded() ? "gateway.selection.saved"
+        : !_shared->onboarding ? "gateway.save.unavailable"
+        : result.cleanup ? "gateway.save.cleanup"
+        : result.error == OnboardingWriteError::Duplicate ? "gateway.save.duplicate" : "gateway.save.failed";
+    try {
+        _gateway->messages.show(_shared->content->catalogs().lookup(_shared->locale,
+            result.succeeded() ? "org.hackerelite.base:gateway.selection.saved.title" : "org.hackerelite.base:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, std::string("org.hackerelite.base:") + id), now);
+    } catch (const std::exception &) {
+        _failed=true;
+        std::fputs("Hacker Elite: Could not display gateway storage feedback\n", stderr);
+    }
 }
 void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_close) return;

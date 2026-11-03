@@ -473,11 +473,6 @@
       "text": "Could not open the gateway map. Restore resources and close to retry; restart after changing packs.",
       "context": "Authored recoverable destination failure; Return discards the registration draft."
     },
-    "gateway.selection.unavailable": {
-      "format": "plain",
-      "text": "Saving a gateway selection is not implemented yet. No profile has been created.",
-      "context": "Authored temporary persistence boundary; a requested location has not been committed."
-    },
     "gateway.city.london": {
       "format": "plain",
       "text": "London",
@@ -525,6 +520,36 @@
       "arguments": {
         "city": "string"
       }
+    },
+    "gateway.selection.saved.title": {
+      "format": "plain",
+      "text": "Gateway saved",
+      "context": "Authored successful checkpoint title."
+    },
+    "gateway.selection.saved": {
+      "format": "plain",
+      "text": "Your gateway choice has been saved. The connection flow is not available yet.",
+      "context": "Authored checkpoint boundary; no gateway connection or world creation has occurred."
+    },
+    "gateway.save.unavailable": {
+      "format": "plain",
+      "text": "Choose an existing profile directory before saving a gateway.",
+      "context": "Authored missing explicit storage configuration."
+    },
+    "gateway.save.duplicate": {
+      "format": "plain",
+      "text": "This agent name is now in use. Return to login and choose another name.",
+      "context": "Authored fresh reservation failure; no existing profile was replaced."
+    },
+    "gateway.save.failed": {
+      "format": "plain",
+      "text": "Could not save the gateway choice. Check the profile folder and try again.",
+      "context": "Authored recoverable storage failure; registration and map remain available."
+    },
+    "gateway.save.cleanup": {
+      "format": "plain",
+      "text": "Could not save or clear temporary data. Check the profile folder before retrying.",
+      "context": "Authored write failure whose staging cleanup also failed."
     }
   }
 }

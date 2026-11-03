@@ -318,9 +318,14 @@ those destinations and compatibility checks exist.
 - **M8b5b: checked gateway choice.** Define the onboarding record/content identity
   transition and publish the chosen registration/location before committing a
   choice. Preserve write-error retry and source ownership. No legacy-compatible
-  file alone proves identity-aware restoration. Follow with connection/startup
-  flows in bounded slices, recovering each contract before selecting APIs;
-  effects/music remain M10 dependencies rather than invented audio success.
+  file alone proves identity-aware restoration. Complete locally: HEONBD01 stores
+  the frozen resolved identity; checked publication gates one-time choice. Legacy
+  reads remain explicit and do not authorize restore.
+- **M8b6: gateway explanation.** Consume the published choice with the source's
+  prepare-before-replace destination. Recover generated page 5 wording/geometry,
+  Done/Enter routing and retained server art; keep policy/text selected. Follow
+  with connection/startup in bounded slices. Effects/music remain M10 dependencies
+  rather than invented audio success.
 
 M8 remains in progress. Initial loading, About, menu, membership and registration
 are implemented locally, with no `game_firsttime` writes or complete onboarding.

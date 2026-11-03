@@ -6,6 +6,9 @@ clicks emit checked selection intents. The source's write-before-choice boundary
 remains M8b5b; this slice reports pending persistence and creates no profile or
 committed choice. It does not mutate a native world or enter connection pages.
 
+[M8b5b](gateway-publication.md) subsequently adds checked standalone publication
+and one-time choice. This record describes the earlier presentation checkpoint.
+
 ## Native evidence
 
 Read-only manager status/instances and exact-path MCP queries verified project

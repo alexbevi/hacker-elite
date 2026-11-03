@@ -30,6 +30,7 @@ public:
     NearestGateway *gateway() const { return _gateway.get(); }
     RegistrationScreen *registration() const { return _registration.get(); }
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
+    const std::optional<OnboardingProfile> &onboardingProfile() const { return _onboardingProfile; }
 private:
     void enterGateway(std::uint32_t now);
     void consumeGateway(std::uint32_t now);
@@ -53,6 +54,7 @@ private:
     std::unique_ptr<NearestGatewayView> _gatewayView;
     bool _gatewayPending = false;
     std::optional<AgentRegistration> _registrationDraft;
+    std::optional<OnboardingProfile> _onboardingProfile;
     std::unique_ptr<FirstLoading> _loading;
     std::unique_ptr<FirstLoadingView> _loadingView;
     std::unique_ptr<PublicServerAbout> _about;

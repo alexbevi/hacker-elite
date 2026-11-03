@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "67ba9d8c47e060a4731bbf6a004ff8fed622b108e19f3bdbe3d57540cf8521f4",
+    "sha256": "3f2206efa0d47292e8442e9559d23b35e1118ff408b9fe937f15864c0370d63e",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -849,7 +849,8 @@
       "Added standalone M8b3 selected immediate membership, retained Continue keyboard callback and onboarding-scoped menu image sharing with pending registration",
       "Added standalone M8b4a configured field roles and submit target with native registration password palette, preserving the existing Unicode/IME owner",
       "Added standalone M8b4b selected registration form, ordered Lua validation, read-only name preflight and owned draft with deferred gateway/profile/world work",
-      "Added standalone M8b5a selected gateway map, native coordinate tables, linear texture sampling and staged selection intents with explicit pending publication"
+      "Added standalone M8b5a selected gateway map, native coordinate tables, linear texture sampling and staged selection intents with explicit pending publication",
+      "Added standalone M8b5b checked gateway publication, UTF-8 identity-bearing checkpoints and one-time choice with an explicit legacy/restoration boundary"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

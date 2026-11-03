@@ -2238,8 +2238,23 @@ city tables/markers, tooltip/help text and clicks to selected base Lua/catalogs.
 NearestGateway owns accepted presentation; Frontend retains registration while
 preparing the model and texture. Linear SDL texture sampling follows the native
 GL_LINEAR path; fixed integer rational projection matches all 16 native points.
-Source write-before-choice and connection handoff remain M8b5b. Current requests
-report pending persistence without creating a record or committed gateway.
+M8b5b below adds checked publication and a committed choice. Connection handoff
+starts in M8b6.
+
+## Standalone M8b5b checked gateway choice
+
+[Publication evidence](docs/evidence/gateway-publication.md) rechecks native
+ClickLocation at 0x080a61c0: physical-location mutation precedes RunScreen, with
+no immediate save here. The source engine adds createOnboarding before committing
+MainMenu's one-time gateway choice. Standalone preserves that write gate through
+selected map intents and an owned frontend checkpoint.
+
+New standalone HEONBD01 records store UTF-8 registration, canonical slot/map and
+resolved gameplay identity/schema metadata. UPLKONBD remains a legacy read format
+without an inferred identity. Failed writes keep map/draft retryable; successful
+publication locks further city activations. Return retains the file. No native
+VLocation/world, page 5 handoff or connection is implemented by this checkpoint.
+The subsequent source-derived destination starts in M8b6.
 
 ## Gateway connection
 

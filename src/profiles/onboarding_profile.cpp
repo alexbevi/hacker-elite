@@ -20,6 +20,7 @@
  */
 
 #include "profiles/onboarding_profile.h"
+#include "profiles/onboarding_detail.h"
 #include "profiles/profile_name.h"
 
 #include <miniz.h>
@@ -127,9 +128,9 @@ OnboardingReadResult readFile(const fs::path &file, std::string_view name, Onboa
     std::array<std::uint8_t, 8> header{}; input.read(reinterpret_cast<char *>(header.data()), header.size());
     if (input.bad()) return failure(OnboardingError::Io, ioError());
     const auto prefix = std::span(header).first(static_cast<std::size_t>(input.gcount()));
-    if (!identified(prefix) && !gzip(prefix) && !zlib(prefix)) return failure(OnboardingError::UnsupportedFormat);
+    if (!identified(prefix) && !ProfileDetail::standaloneRecord(prefix) && !gzip(prefix) && !zlib(prefix)) return failure(OnboardingError::UnsupportedFormat);
     if (identified(prefix) && size != recordSize) return failure(OnboardingError::InvalidSize);
-    if (size > maxEncodedSize) return failure(OnboardingError::EncodedSizeLimit);
+    if (size > (ProfileDetail::standaloneRecord(prefix) ? ProfileDetail::maxStandaloneSize : maxEncodedSize)) return failure(OnboardingError::EncodedSizeLimit);
     input.clear(); errno = 0; input.seekg(0);
     if (!input) return failure(OnboardingError::Io, ioError());
     std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
@@ -163,6 +164,7 @@ const char *onboardingErrorCode(OnboardingError error) {
 }
 OnboardingReadResult decodeOnboarding(std::span<const std::uint8_t> bytes, std::string_view expectedName, OnboardingProfile &output) {
     if (!registrationName(expectedName)) return failure(OnboardingError::InvalidName);
+    if (ProfileDetail::standaloneRecord(bytes)) return ProfileDetail::decodeStandalone(bytes, expectedName, output);
     if (identified(bytes)) return parse(bytes, expectedName, output);
     if (gzip(bytes) || zlib(bytes)) return inflate(bytes, expectedName, output);
     return failure(OnboardingError::UnsupportedFormat);
@@ -189,7 +191,10 @@ OnboardingReadResult OnboardingProfiles::load(std::string_view name, OnboardingP
             OnboardingProfile completed;
             result = readFile(completion, name, completed);
             if (!result.succeeded()) { result.part = OnboardingPart::Completion; return result; }
-            if (completed.registration != loaded.registration || completed.gateway != loaded.gateway
+            const bool sameIdentity = loaded.identity
+                ? onboardingCompatibility(completed, *loaded.identity) == OnboardingCompatibility::Compatible
+                : !completed.identity;
+            if (completed.registration != loaded.registration || completed.gateway != loaded.gateway || !sameIdentity
                 || completed.stage != OnboardingProfile::Stage::GatewayConnected)
                 return {OnboardingError::CompletionMismatch, OnboardingPart::Completion, {}};
             loaded = std::move(completed);

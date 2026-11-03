@@ -107,7 +107,6 @@
     "gateway.title": "Native generated public-server gateway selection title.",
     "gateway.help": "Native passive help, revealed over 2000 ms.",
     "gateway.map.failed": "Authored recoverable destination failure; Return discards the registration draft.",
-    "gateway.selection.unavailable": "Authored temporary persistence boundary; a requested location has not been committed.",
     "gateway.city.london": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
     "gateway.city.tokyo": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
     "gateway.city.los-angeles": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
@@ -116,7 +115,13 @@
     "gateway.city.moscow": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
     "gateway.city.hong-kong": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
     "gateway.city.sydney": "Native gateway city caption; its stable slot and coordinates do not depend on translation.",
-    "gateway.location-tooltip": "Native Select %s as your local Gateway; city is the selected localized location label."
+    "gateway.location-tooltip": "Native Select %s as your local Gateway; city is the selected localized location label.",
+    "gateway.selection.saved.title": "Authored successful checkpoint title.",
+    "gateway.selection.saved": "Authored checkpoint boundary; no gateway connection or world creation has occurred.",
+    "gateway.save.unavailable": "Authored missing explicit storage configuration.",
+    "gateway.save.duplicate": "Authored fresh reservation failure; no existing profile was replaced.",
+    "gateway.save.failed": "Authored recoverable storage failure; registration and map remain available.",
+    "gateway.save.cleanup": "Authored write failure whose staging cleanup also failed."
   },
   "differences": [
     "Source-owned accepted registration instead of native generated world.",
@@ -124,7 +129,7 @@
     "Linear SDL texture scaling follows native GL_LINEAR; GL_REPEAT edges/projection offset and native raster parity remain unverified.",
     "Localized labels/tooltips and help use validated Unicode layout and whole-grapheme reveal.",
     "Return and retry-on-message-dismissal are standalone lifecycle mechanisms.",
-    "Location requests report pending persistence; no saved record, committed choice, VLocation mutation or connection handoff yet."
+    "M8b5b publishes a standalone identity-bearing checkpoint before committing one gateway choice. No VLocation mutation or connection handoff is implemented."
   ],
   "checked_resources": [
     {
@@ -149,5 +154,6 @@
       ],
       "rgba_crc32": "dad36599"
     }
-  ]
+  ],
+  "checkpoint_evidence": "docs/evidence/gateway-publication.md"
 }

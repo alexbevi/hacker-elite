@@ -38,7 +38,7 @@ struct NearestGateway::State {
     std::optional<GatewaySelection> request;
     std::optional<std::string> error;
     std::uint32_t now = 0;
-    bool invoking = false, starting = false, failed = false, cancelled = false, returning = false;
+    bool invoking = false, starting = false, failed = false, cancelled = false, returning = false, selected = false;
     State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, const Resources *mount,
         std::string language, bool force, GatewayMapVariant selected, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token)
         : data(runtime), content(&packs), fonts(&faces), resources(mount), locale(std::move(language)),
@@ -83,7 +83,7 @@ struct NearestGateway::State {
         caption.start(page->help.text,now,page->duration);
     }
     void invoke(std::string_view operation, std::vector<ScriptValue> args, std::uint32_t time) {
-        if (stopped() || failed) return;
+        if (stopped() || failed || (selected && operation == "activate")) return;
         if (invoking) throw std::logic_error("Gateway script is already running");
         invoking=true; starting=operation=="start"; now=time;
         struct Invocation {
@@ -207,11 +207,7 @@ std::optional<GatewaySelection> NearestGateway::takeRequest() { auto request=std
 std::optional<std::string> NearestGateway::takeError() { return std::exchange(_state->error,{}); }
 const std::string &NearestGateway::provider() const { return _state->instance->provider(); }
 const std::string &NearestGateway::text() const { return _state->shown.text; }
-void NearestGateway::reportSelectionUnavailable(std::uint32_t now) {
-    if (_state->stopped()) return;
-    messages.show(_state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:ui.action.unavailable.title"),
-        _state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:gateway.selection.unavailable"),now);
-}
+void NearestGateway::commitSelection() { _state->selected=true; _state->request.reset(); }
 NearestGatewayView::NearestGatewayView(SDL_Renderer &renderer,const FontSet &fonts,const Theme &theme,const NearestGateway &page)
     : _renderer(&renderer), _fonts(&fonts), _background(theme.color("Background").rgb()),
       _image(page._state->page?page._state->page->image:nullptr), _map(_image?std::make_unique<ImageTexture>(renderer,*_image,ImageSampling::Linear):nullptr),

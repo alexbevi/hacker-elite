@@ -27,6 +27,37 @@ def checksum(data):
     return bytes(data[:-4]) + struct.pack("<I", zlib.crc32(data[:-4]))
 
 
+def identity():
+    return {
+        "kind": "hacker-elite.gameplay-selection.v1",
+        "runtime_contract": "test-runtime",
+        "packs": {"org.example.flow": {"dependencies": [], "sha256": "a" * 64}},
+        "providers": {"org.example.flow:mission": "org.example.flow:mission"},
+    }
+
+
+def canonical(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def standalone(**changes):
+    gameplay = identity()
+    body = {
+        "version": 1,
+        "encoding": "UTF-8",
+        "registration": {"name": "Agent", "password": PASSWORD.decode()},
+        "stage": 1,
+        "gateway": {"index": 3, "defcon": False},
+        "gameplay": gameplay,
+        "gameplay_sha256": hashlib.sha256(canonical(gameplay).encode()).hexdigest(),
+        "state_schemas": {"org.example.flow:mission": 2},
+        "releases": {"org.example.flow": "1.0.0"},
+    }
+    body.update(changes)
+    payload = b"HEONBD01" + canonical(body).encode()
+    return payload + struct.pack("<I", zlib.crc32(payload))
+
+
 def gzip_metadata(payload):
     standard = gzip.compress(payload, mtime=0)
     header = b"\x1f\x8b\x08\x1e" + bytes(6)
@@ -115,6 +146,64 @@ class ProfileRead(unittest.TestCase):
                     self.assertEqual(
                         result["gateway"], {"index": index, "defcon": bool(defcon)}
                     )
+
+    def test_standalone_identity_and_utf8_round_trip_without_credentials_in_probe(self):
+        self.profile.write_bytes(standalone())
+        profile = self.invoke()["profile"]
+        self.assertEqual(profile["format"], "hacker-elite.onboarding.v1")
+        self.assertEqual(profile["gameplay_identity"]["selection"], identity())
+        self.assertEqual(
+            profile["gameplay_identity"]["state_schemas"],
+            {"org.example.flow:mission": 2},
+        )
+        name = "Élodie"
+        path = self.active / (name + ".usr")
+        path.write_bytes(standalone(registration={"name": name, "password": "秘密"}))
+        self.assertEqual(self.invoke(name)["profile"]["name"], name)
+
+    def test_standalone_integrity_schema_identity_and_encoding_errors(self):
+        data = bytearray(standalone())
+        data[-1] ^= 1
+        self.rejects(data, "checksum_mismatch")
+        self.rejects(standalone(version=2), "unsupported_version")
+        for changes in (
+            {"encoding": "latin-1"},
+            {"stage": 1.0},
+            {"stage": 3},
+            {"gateway": {"index": 8, "defcon": False}},
+            {"gateway": {"index": 3, "defcon": 1}},
+            {"gameplay_sha256": "0" * 64},
+            {"state_schemas": {"org.example.flow:mission": -1}},
+            {"state_schemas": {"org.example.flow:mission": 2**32}},
+            {"registration": {"name": "Agent", "password": "x\0y"}},
+            {"unexpected": 1},
+        ):
+            with self.subTest(changes=changes):
+                self.rejects(standalone(**changes), "invalid_fields")
+        for payload in (
+            b'HEONBD01{"version":1,"version":1}',
+            b'HEONBD01{"password":"\xff"}',
+            b"HEONBD01" + b"[" * 33 + b"0" + b"]" * 33,
+        ):
+            self.rejects(
+                payload + struct.pack("<I", zlib.crc32(payload)), "invalid_fields"
+            )
+        self.rejects(b"HEONBD01" + bytes(256 * 1024), "encoded_size_limit")
+
+    def test_standalone_completion_requires_matching_identity_and_format(self):
+        self.profile.write_bytes(standalone())
+        self.completion.write_bytes(standalone(stage=2))
+        self.assertEqual(self.invoke()["profile"]["stage"], 2)
+        self.completion.write_bytes(
+            standalone(stage=2, releases={"org.example.flow": "1.0.1"})
+        )
+        self.assertEqual(self.invoke()["profile"]["stage"], 2)
+        self.rejects(record(stage=2), "completion_mismatch", part="completion")
+        self.rejects(
+            standalone(stage=2, state_schemas={"org.example.flow:mission": 3}),
+            "completion_mismatch",
+            part="completion",
+        )
 
     def test_unicode_names_and_ascii_case_insensitive_identity(self):
         name = "空 A\u0301"
@@ -347,6 +436,33 @@ if __name__ == "__main__":
             (root / "legacy.bin").write_bytes(
                 record(name=b"legacy\xff", password=b"secret\xff")
             )
+            selection = canonical(identity()).encode()
+            (root / "identity.json").write_bytes(selection)
+            (root / "identity.sha256").write_text(hashlib.sha256(selection).hexdigest())
             subprocess.run([binary, str(root)], cwd=root, timeout=15, check=True)
+            # Verify published C++ bytes using an independent decoder.
+            published = (root / "active" / "Élodie.usr").read_bytes()
+            assert published[:8] == b"HEONBD01"
+            assert struct.unpack("<I", published[-4:])[0] == zlib.crc32(published[:-4])
+            saved = json.loads(published[8:-4])
+            assert saved["registration"] == {"name": "Élodie", "password": "sëcret"}
+            assert saved["gameplay"] == identity()
+            assert saved["gameplay_sha256"] == hashlib.sha256(selection).hexdigest()
+            restarted = subprocess.run(
+                [PROBE, "--read", str(root / "active"), "Élodie"],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=True,
+                timeout=15,
+            )
+            assert not restarted.stderr and "sëcret" not in restarted.stdout
+            assert (
+                json.loads(restarted.stdout)["profile"]["gameplay_identity"][
+                    "selection"
+                ]
+                == identity()
+            )
     else:
         unittest.main(argv=[sys.argv[0]])

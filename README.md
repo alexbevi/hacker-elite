@@ -119,13 +119,16 @@ membership description. Cancel restarts the menu; Continue or Enter opens the
 registration form. Done or Enter validates its three fields through selected Lua.
 An accepted draft opens the gateway map, with eight city markers and help text.
 Use `--world-map defcon` or `--world-map original` to choose its variant; DEFCON
-is the default. Selecting a city currently reports pending profile publication.
-The draft stays in memory. A map loading error retains the form; close its error
-message to retry or use Return to discard the draft.
-Use `--profiles` to select an existing active-profile directory for read-only
-name preflight; registration does not create it or write files. Return creates
-fresh login fields/help and rereads the roster. No first-time preference, profile
-or session is written. A failing custom loading script cannot disable the Return control.
+is the default. Selecting a city writes a standalone onboarding checkpoint to the
+existing `--profiles` directory before committing the choice. A duplicate name
+or storage error leaves the map retryable. Successful publication locks further
+city choices; connection/session startup is still pending. Return discards the
+in-memory draft, retains the saved checkpoint and rereads the roster.
+A map loading error retains the form; close its error message to retry or use
+Return to discard the draft. Registration itself only checks names and never
+creates a directory. Publication needs filesystem hard-link support; use a
+disposable local directory while migration is active. No first-time preference
+or world session is written. A failing custom loading script cannot disable Return.
 Use `ctest --preset dev -R '^initial-loading-(contract|window)$'` for the timing,
 replacement and custom-provider checks. [Loading evidence](docs/evidence/initial-loading.md)
 records the initial status; [scene evidence](docs/evidence/loading-scene.md)
@@ -336,16 +339,20 @@ read. No files are created, changed or renamed; keep the selected storage idle.
 Use the name without a suffix. The tool does not strip ScummVM target prefixes.
 
 JSON contains `profile` or `error`, with the other null. Success includes format,
-name/name_hex, stage, gateway index/map and `gameplay_identity: null`; it never
-prints the password. Invalid UTF-8 names have null text and preserved hex bytes.
+name/name_hex, stage and gateway index/map. Legacy records report
+`gameplay_identity: null`; standalone `HEONBD01` checkpoints report their resolved
+gameplay selection, SHA-256, state-schema versions and diagnostic release versions.
+They contain bounded UTF-8 JSON plus CRC32 and are limited to 256 KiB. The probe
+never prints passwords. Legacy invalid UTF-8 names retain null text and hex bytes.
 Failures include a stable code, `profile`/`completion` record and optional numeric
 system error. Exit statuses remain 0/1/2 for success/failure/wrong arguments.
 Names must satisfy the source's 63-byte schema and portable single-file rules.
 
 Run `ctest --preset dev -R '^onboarding-profile-(contract|probe)$'` for focused
 checks. [Reader evidence](docs/evidence/onboarding-reader.md) describes the exact
-format and limits. This inspects legacy onboarding state; it does not decode
-native world saves, verify gameplay content compatibility or restore the GUI.
+format and limits. [Publication evidence](docs/evidence/gateway-publication.md)
+defines the standalone format and storage contract. Inspection does not decode
+native world saves, authorize gameplay compatibility or restore the GUI.
 Live Proceed now performs the same read checks against explicit `--profiles`.
 It reports missing/unreadable, unsupported, corrupt and future-version records
 through selected pack-owned feedback. A valid record gets stage-specific feedback

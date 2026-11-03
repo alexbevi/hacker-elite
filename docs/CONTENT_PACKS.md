@@ -12,8 +12,9 @@ M7a adds read-only discovery and selected roster animation; M7b adds selected
 retirement. M7c1 reads source-owned onboarding records through a probe; M7c2 adds selected
 load feedback. M8a2 adds selected initial loading and engine-owned Return;
 M8a3 adds staged diagrams/movement, M8a4 dialler presentation, and M8b1 the About
-page/handoff, M8b2 the menu, M8b3 membership, M8b4b registration and M8b5a the gateway map. Restoration
-and subsequent destinations remain M7c3/M8/M9.
+page/handoff, M8b2 the menu, M8b3 membership, M8b4b registration and M8b5a the gateway map.
+M8b5b publishes identity-bearing onboarding checkpoints. Restoration and subsequent
+destinations remain M7c3/M8/M9.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -1870,12 +1871,12 @@ Native wording is not re-licensed; provenance is recorded in
 [registration.json](../packs/org.hackerelite.base/provenance/registration.json).
 
 Frontend owns the accepted draft until successful Return or shutdown. M8b5a
-opens the selected map after acceptance; profile publication remains pending.
-There is no persisted provider state, record encoding, bank account, mail,
-mission or saved profile. The advisory filename scan must be repeated by future
-writes. Unicode normalization/legacy encoding and identity-aware session saves
-remain separate contracts. [Evidence](evidence/registration.md) records native
-anchors and the deliberate UTF-8/storage differences.
+opens the selected map after acceptance; M8b5b publishes its chosen checkpoint.
+There is no persisted Lua state, bank account, mail, mission or world session.
+The writer repeats the advisory filename scan. Unicode normalization/legacy
+conversion and identity-aware session restoration remain separate contracts.
+[Evidence](evidence/registration.md) records native anchors and the deliberate
+UTF-8/storage differences.
 
 ## Implemented M8b5a gateway map
 
@@ -1912,17 +1913,16 @@ requests carry canonical index/map variant. A new physical-location/save schema
 has not been defined here. Enter/keypad Enter/Escape have no map action.
 
 The `gateway.*` catalogs contain native title/help/cities and a formatted
-location-tooltip. gateway.map.failed and gateway.selection.unavailable are
-authored error/pending-operation feedback. The
+location-tooltip. gateway.map.failed is authored destination-error feedback;
+M8b5b below replaces temporary persistence feedback. The
 [provenance](../packs/org.hackerelite.base/provenance/gateway-selection.json)
 records native sources and intentional differences; wording is not re-licensed.
 
 Registration hands its owned draft to the map only after model/view preparation.
 A rejected candidate preserves that form/draft; closing feedback retries the
-same selected destination. Return discards the draft. M8b5b must implement the
-source's checked profile publication before committing any choice or connection
-handoff, with an explicit content-identity/legacy-format decision. This slice
-reports pending persistence and creates no profile or native world mutation.
+same selected destination. Return discards the in-memory draft. M8b5b below
+implements checked publication before committing the choice. Connection handoff
+and native world mutation remain pending.
 [Evidence](evidence/gateway-map.md) records the verification boundary.
 
 ## Strings and translation packs
@@ -1943,6 +1943,41 @@ locale entries without requiring a Lua VM. Replacing an existing locale/key
 requires an explicit catalog replacement declaration. Resolve competing
 providers as conflicts with the same explicit selection rule as behaviors.
 Translation contributions do not replace rules or alter game identities.
+
+## Implemented M8b5b onboarding checkpoints
+
+A successful `request_gateway` remains a selected-provider intent. Frontend stages
+registration, canonical slot/map and the immutable ContentSet identity, then asks
+OnboardingProfiles to publish a complete standalone `.usr`. Failure commits no
+choice and permits another activation after feedback closes. Success locks marker
+activation and retains the checkpoint independently of request consumption. Return
+drops live onboarding owners while keeping the file. The connection destination is
+still pending; no native world or connected checkpoint is fabricated.
+
+`HEONBD01` records persist the full M5b2 canonical gameplay selection and SHA-256,
+selected-provider state-schema versions, and release versions for diagnostics.
+Custom and default providers use exactly that resolved identity. There is no
+per-pack-digest shortcut. Catalog-only edits retain compatibility; missing/changed
+gameplay providers, runtime contracts or schema versions do not. Diagnostic releases
+and translation packs do not participate in the comparison. Selected Lua VM locals
+are not serialized: schema metadata is not persisted rule state.
+
+The C++ compatibility result is Compatible, LegacyImportRequired or GameplayMismatch.
+It applies only to validated records and does not itself restore a session. Legacy
+`UPLKONBD` records remain readable with null identity. They are never relabeled or
+written as current standalone saves. M7c3/M9 must choose an explicit import policy,
+validate the active snapshot before replacing live state, and implement supported
+state transport/migrations. The current load-feedback behavior continues to report
+only decoded stage and the pending destination.
+
+New authored catalog IDs `gateway.selection.saved.title`, `gateway.selection.saved`
+and `gateway.save.unavailable`/`.duplicate`/`.failed`/`.cleanup` replace temporary
+`gateway.selection.unavailable`. English and pseudo-locale entries share signatures.
+There is no new host/export/feature, Lua source change, runtime tag or base version.
+Storage errors and duplicate-file protection are C++ integrity mechanisms; they
+cannot call another provider. No entered text or credentials enter diagnostics.
+[Publication evidence](evidence/gateway-publication.md) specifies the format,
+limits, write protocol and tested boundaries.
 
 ## Saves and compatibility
 

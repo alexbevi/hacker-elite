@@ -180,3 +180,9 @@ interfaces/nearest_gateway.cpp, profiles.cpp and button.cpp at
 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later. Native wording
 is attributed to Introversion Software and is not re-licensed. See
 docs/evidence/gateway-map.md and base provenance/gateway-selection.json.
+
+Checked gateway publication follows the source engine's save-before-choice,
+retry and one-choice ownership contract at the same revision. The standalone
+HEONBD01 format, resolved content identity and standard-filesystem staging/link
+publication are original project code. No ScummVM save backend is copied. See
+docs/evidence/gateway-publication.md and its dated source revision record.
