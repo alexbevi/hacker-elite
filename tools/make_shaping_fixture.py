@@ -10,7 +10,15 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 
 def make_font(path, profile="full"):
-    if profile not in {"full", "primary", "fallback", "broken-liga", "marks-only"}:
+    if profile not in {
+        "full",
+        "primary",
+        "fallback",
+        "broken-liga",
+        "marks-only",
+        "pseudo-primary",
+        "pseudo-fallback",
+    }:
         raise ValueError("Unknown fixture profile")
     names = [
         ".notdef",
@@ -44,7 +52,7 @@ def make_font(path, profile="full"):
         glyphs[name] = pen.glyph()
     font.setupGlyf(glyphs)
     metrics = {name: (640, 0) for name in names}
-    if profile == "fallback":
+    if profile in {"fallback", "pseudo-fallback"}:
         metrics = {name: (768, 0) for name in names}
     metrics.update(
         space=(256, 0), f=(512, 0), i=(256, 0), fi=(640, 0), acuteComb=(0, 0)
@@ -75,6 +83,12 @@ def make_font(path, profile="full"):
         cmap = {32: "space", 0x301: "acuteComb"}
     elif profile == "fallback":
         cmap[0x64E] = "acuteComb"
+    elif profile in {"pseudo-primary", "pseudo-fallback"}:
+        # ASCII aliases test whole catalog output; these rectangles are not a readable font.
+        cmap = {code: cmap.get(code, "A") for code in range(32, 127)}
+        if profile == "pseudo-fallback":
+            cmap.update({ord(char): "A" for char in "éóáë·"})
+            cmap.update({0x301: "acuteComb", 0x27E6: "parenleft", 0x27E7: "parenright"})
     font.setupCharacterMap(cmap)
     suffix = "" if profile == "full" else "-" + profile
     font.setupNameTable(

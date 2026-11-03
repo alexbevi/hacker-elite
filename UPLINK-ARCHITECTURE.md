@@ -862,6 +862,17 @@ policy, pixel/lifetime checks and limits. This does not replace a recovered
 native text flow, change caption timing/input or extract catalog strings.
 Pseudo-locales and M4d's native catalog/preview integration still follow.
 
+### Standalone M4c3c pseudo-locale boundary
+
+An original `en-xa` fixture now checks CatalogSet formatting, TextBuffer reveal,
+TextParagraph wrapping and TextRenderer pixels together. CLI checks connect the
+actual probes to the asset-free window. Expanded/marked text uses explicit fonts
+and selected-entry locale; missing pseudo entries retain English fallback metadata,
+while missing glyphs remain errors. [Evidence](docs/evidence/pseudo-locale.md)
+records fixtures and scope. No native string, rule, timing, input dispatch or
+save state changed. M4d must still establish the native login/help inventory and
+connect its base catalogs to the preview.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

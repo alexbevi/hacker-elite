@@ -116,4 +116,6 @@ jobs:
           subprocess.run([sys.executable, str(fallbacks), str(shape_probe), str(icu_data)], check=True, timeout=45)
           unicode_preview = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "unicode_preview.py"
           subprocess.run([sys.executable, str(unicode_preview), str(executable), str(icu_data)], check=True, timeout=60)
+          pseudo_locale = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "pseudo_locale.py"
+          subprocess.run([sys.executable, str(pseudo_locale), str(catalog_probe), str(text_probe), str(executable), str(icu_data)], check=True, timeout=150)
           PY

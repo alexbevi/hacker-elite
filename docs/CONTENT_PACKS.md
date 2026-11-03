@@ -605,6 +605,28 @@ must not switch catalog/provider. [Drawing evidence](evidence/unicode-drawing.md
 records pixel/lifetime checks and limits. No catalog/manifest/Lua/save schema
 changed; pseudo-locale and native inventory integration remain required.
 
+## M4c3c pseudo-locale convention
+
+The original [fixture pack](../tests/fixtures/pseudo-pack/README.md) declares
+`en-xa` as an ordinary catalog. Authored text adds accented/decomposed characters,
+expansion and bracket markers. Keep the owner's IDs, format kind, typed argument
+signature and required plural branches. Keep caller arguments literal; pseudo
+text must not rename arguments or turn inserted values into format syntax.
+No engine-side transformation, special lookup or host-locale selection occurs.
+
+Use the selected entry's reported locale for formatting/layout. A missing pseudo
+entry returns owner-default text with its actual default locale/fallback flag.
+An incomplete font is a layout error, never permission to silently select English.
+The existing `CatalogSet`, `TextBuffer`, `TextParagraph` and `TextRenderer` APIs
+now have combined pseudo-locale checks, including exact pixels for a combining
+argument revealed atomically. [Evidence](evidence/pseudo-locale.md) records scope.
+
+When adding a catalog flow, add an expanded pseudo entry alongside its original
+text and exercise reveal/wrapping/drawing through that flow. The authored LTR
+fixture is not a production translation or a full language/RTL audit. Test fonts
+and this fixture pack are not installed game content. M4d must still recover base
+strings and feed selected catalogs directly into the login preview.
+
 ## Selection and replacement
 
 Resolve one explicit enabled-pack selection before starting a session:
@@ -757,7 +779,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | Stage | Work and acceptance |
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
-| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. M4c1/M4c2 add typed formatting and translation signature checks; M4c3a adds grapheme editing/reveal, M4c3b1/b2 add shaping/paragraphs, M4c3b3 adds wrapping/line bidi, M4c3b4 adds explicit fallback fonts and M4c3b5 draws positioned glyphs in a developer preview. Pseudo-locales and native-string extraction/integration remain pending. |
+| M4 | M4a/M4b implement plain catalog candidates, explicit selections and translation contributions above. M4c1/M4c2 add typed formatting and translation signature checks; M4c3a adds grapheme editing/reveal, M4c3b1/b2 add shaping/paragraphs, M4c3b3 adds wrapping/line bidi, M4c3b4 adds explicit fallback fonts, M4c3b5 draws positioned glyphs and M4c3c checks an authored pseudo-locale through the pipeline. Native-string extraction and catalog-driven login integration remain pending. |
 | M5 | Freeze the first versioned manifest/API contract, implement behavior registration/resolution and bounded execution, and document fingerprints. Run default login help, replace it with a small custom Lua/string pack, and check conflicts, missing dependencies, cancellation and failures. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |

@@ -140,6 +140,9 @@ if(BUILD_TESTING)
     add_executable(unicode-rendering tests/unicode_rendering.cpp)
     target_link_libraries(unicode-rendering PRIVATE hacker-elite-layout hacker-elite-ui)
     list(APPEND project_targets unicode-rendering)
+    add_executable(pseudo-locale-contract tests/pseudo_locale.cpp)
+    target_link_libraries(pseudo-locale-contract PRIVATE hacker-elite-content hacker-elite-layout hacker-elite-ui)
+    list(APPEND project_targets pseudo-locale-contract)
 endif()
 
 foreach(target IN LISTS project_targets)
@@ -316,5 +319,13 @@ if(BUILD_TESTING)
     add_test(NAME unicode-preview COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unicode_preview.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}")
     set_tests_properties(unicode-preview PROPERTIES TIMEOUT 60
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
+    add_test(NAME pseudo-locale-contract COMMAND pseudo-locale-contract "${icu_data_file}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/pseudo-pack")
+    set_tests_properties(pseudo-locale-contract PROPERTIES TIMEOUT 30)
+    add_test(NAME pseudo-locale-preview COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/pseudo_locale.py"
+        "$<TARGET_FILE:hacker-elite-catalog-probe>" "$<TARGET_FILE:hacker-elite-text-probe>"
+        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}")
+    set_tests_properties(pseudo-locale-preview PROPERTIES TIMEOUT 150
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
 endif()

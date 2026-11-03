@@ -1,0 +1,32 @@
+{
+  "format_version": 1,
+  "locale": "en",
+  "messages": {
+    "sample.queue": {
+      "format": "icu-mf1",
+      "text": "Welcome, {user}. {count,plural,one{# task}other{# tasks}}",
+      "context": "Original queue text; keep user and count argument names and both plural branches.",
+      "arguments": {
+        "user": "string",
+        "count": "integer"
+      }
+    },
+    "sample.reveal": {
+      "format": "icu-mf1",
+      "text": "{letter}",
+      "context": "Original combining-caption fixture. Keep the letter argument literal and reveal it as a whole grapheme.",
+      "arguments": {
+        "letter": "string"
+      }
+    },
+    "sample.default": {
+      "format": "icu-mf1",
+      "text": "Default: {user}, {count,plural,one{# task}other{# tasks}}",
+      "context": "Original queue text; keep user and count argument names and both plural branches.",
+      "arguments": {
+        "user": "string",
+        "count": "integer"
+      }
+    }
+  }
+}

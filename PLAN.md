@@ -158,11 +158,16 @@ PROGRESS.md. No interactive flow or Lua provider has migrated yet.
   explicit fallback-font selection, complete locally. M4c3b5 adds positioned
   Unicode drawing using the selected faces and shaped offsets, complete locally.
   M4c3c adds pseudo-locale checks through formatting, grapheme reveal and actual
-  layout/drawing. Native base-catalog/preview integration still follows in M4d.
+  layout/drawing, complete locally for the authored LTR fixture. Native base-catalog/
+  preview integration still follows in M4d.
 - **M4d: base login strings and catalog preview.** Recheck native use sites,
   extract the login/help inventory into qualified base-pack IDs and replace
   M3's temporary developer text input. Check default English separately from
   expanded/non-ASCII layout. Account for English raster labels in retail art.
+  M4d1 establishes the native login/help inventory, semantic IDs and base catalog
+  with provenance and probe checks. M4d2 connects that catalog to the real preview
+  and validates English/expanded text separately. This keeps native extraction
+  reviewable before changing presentation.
 
 M4 remains in progress until translation selection, formatting, Unicode and
 the real preview integration meet its acceptance boundary.

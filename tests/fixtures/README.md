@@ -59,3 +59,25 @@ remain test inputs, not installed game fonts. The fallback's wider advance also
 changes the A+acute anchor offset to -512; its space/f/i/fi/acute metrics retain
 their original special values. `broken-liga.ttf` exercises coverage discovered
 after adjacent graphemes coalesce, rather than simulating a corrupt font file.
+
+## Pseudo-locale profiles
+
+M4c3c adds two original GPL profiles for the [pseudo-locale pack](pseudo-pack/README.md).
+Both preserve the same fourteen rectangle/empty glyph IDs. Printable ASCII maps
+to existing glyphs; the fallback also covers é/ó/á/ë, middle dot, acute and bracket
+markers U+27E6/U+27E7. Generic letter aliases are geometry fixtures, not letterforms.
+The fallback keeps its 768-unit ordinary advances; the primary uses 640.
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `pseudo-primary.ttf` | 2460 | `fb089e8bd729b634f363919ff589710f0c31edbd32860a746580c2096e43d29e` |
+| `pseudo-fallback.ttf` | 2528 | `ac1d23e34a6daf98950d7a4bc6aab4609921de696ee0b3e7b5ae33d07197bc18` |
+
+```sh
+uv run --no-project --with fonttools==4.68.0 python tools/make_shaping_fixture.py tests/fixtures/pseudo-primary.ttf pseudo-primary
+uv run --no-project --with fonttools==4.68.0 python tools/make_shaping_fixture.py tests/fixtures/pseudo-fallback.ttf pseudo-fallback
+```
+
+All seven profiles regenerate byte-for-byte with the pinned optional tool. The
+five earlier files remain unchanged. Normal builds/tests need no fontTools, and
+these test fonts are not installed as game fonts.

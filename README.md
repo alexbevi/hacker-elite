@@ -633,6 +633,25 @@ inspect actual language text. [Drawing evidence](docs/evidence/unicode-drawing.m
 records pixel checks, ownership and remaining UI/language limits. Catalog-driven
 login text and pseudo-locale checks still follow; this is developer input.
 
+## Check pseudo-localized content
+
+The original [pseudo pack](tests/fixtures/pseudo-pack/README.md) exercises `en-xa`
+selection with expanded accented text, combining sequences, bracket markers and
+typed plural arguments. After building, run:
+
+```sh
+ctest --preset dev -R '^pseudo-locale'
+```
+
+The C++ check connects formatting, grapheme reveal, wrapping and exact pixels.
+The CLI check passes actual catalog/text-probe output into the Unicode window
+preview, including missing-entry fallback and incomplete-font rejection. CI also
+runs that pipeline with installed executables. These are original rectangle-font
+fixtures, not readable game fonts or a production translation. Pseudo text is
+authored in an ordinary catalog; the engine does not transform strings or caller
+arguments automatically. [Evidence](docs/evidence/pseudo-locale.md) records checks
+and limits. Native base-string extraction and catalog-driven login are next.
+
 ## Working documents
 
 | Document | Purpose |

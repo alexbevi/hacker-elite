@@ -11,6 +11,7 @@ M4c3b2 adds paragraph bidi/script itemization and contextual shaping.
 M4c3b3 adds measured wrapping and line-specific bidi/reshaping.
 M4c3b4 adds explicit ordered fallback fonts to paragraph and line layout.
 M4c3b5 draws positioned Unicode glyphs and adds an asset-free window preview.
+M4c3c checks an authored pseudo-locale through the complete text pipeline.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -27,7 +28,7 @@ and record the reason beside it.
 | SDL 3.4.18 | Shell implemented in M1 | Hash-pinned source archive, static linkage, SDL main entry point, window, renderer and events. Audio remains later work. |
 | miniz 3.1.2 | Implemented in M2a | Hash-pinned amalgamated release, static C target, ZIP reading without archive-writing APIs. Independent synthetic fixtures and retail byte/CRC comparisons validate the reader. |
 | libtiff 4.7.2 | Implemented in M3a | Hash-pinned static C library, raw/LZW/PackBits only. Native Image::LoadTIF uses the RGBA reader boundary. The wrapper selects supported layouts and retains associated samples. |
-| HarfBuzz 15.0.0 | Shaping/layout/drawing implemented through M4c3b5 | Hash-pinned static build with existing FreeType; explicit OpenType backend, script/language/direction and caller-supplied fonts. Catalog preview/pseudo-locales remain pending. |
+| HarfBuzz 15.0.0 | Shaping/layout/drawing implemented through M4c3b5, pseudo-locale checked in M4c3c | Hash-pinned static build with existing FreeType; explicit OpenType backend, script/language/direction and caller-supplied fonts. Native catalog preview integration remains pending. |
 | nlohmann/json 3.12.0 | Implemented in M4a | Hash-pinned header-only parser for the catalog manifest/probe. Strict UTF-8, duplicate-key/depth checks and explicit schema validation. |
 | ICU4C 79.1, stable MessageFormat 1 | Formatter implemented in M4c1 | Typed named arguments, CLDR plurals and explicit locale/data ownership. Catalog formatting and signature compatibility are implemented in M4c2; grapheme editing/reveal is implemented in M4c3a; layout remains M4c3b. |
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
@@ -52,7 +53,7 @@ Other library choices remain to be demonstrated by their named slices.
 | Need | Starting point | Acceptance evidence |
 | --- | --- | --- |
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
-| Shaping and international layout | HarfBuzz/FreeType/ICU analysis and SDL drawing implemented through M4c3b5 | Check pseudo-locales and catalog preview integration next. Synthetic shaping/pixel tests do not prove whole-language UI support. |
+| Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | Integrate native base catalogs with the preview next. Synthetic shaping/pixel tests do not prove whole-language UI support. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode UI integration remains pending. |
 | Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON and ICU | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
@@ -762,6 +763,30 @@ an explicit shared installation input. No-argument startup still needs no assets
 or ICU file. [Drawing evidence](docs/evidence/unicode-drawing.md) records pixel/
 lifecycle checks and limits. Next are pseudo-locales, then M4d's native base
 strings and catalog preview integration; visual carets/IME remain later work.
+
+## M4c3c pseudo-locale checks
+
+The original [pseudo pack](tests/fixtures/pseudo-pack/README.md) uses ordinary
+`en`/`en-xa` catalogs and the existing named-argument/plural schema. Its authored
+pseudo text adds accents, combining sequences, expansion and bracket markers.
+Typed argument names/branches and caller values remain intact. Locale selection
+is explicit; a missing pseudo entry resolves to the owner's English default and
+reports that actual locale. Font coverage failure does not change the catalog.
+No runtime pseudo-transformation or new schema/capability was added.
+
+The C++ check connects CatalogSet formatting to TextBuffer reveal, TextParagraph
+wrapping and TextRenderer drawing. Exact pixel frames show that a formatted
+combining argument appears as a complete grapheme. Expanded queue text produces
+more wrapped lines than English at the same width. The CLI check passes actual
+catalog/text-probe output to the application window. Two original font profiles
+make these checks asset-free; they do not provide readable multilingual fonts.
+
+This validates the existing mechanisms with an LTR pseudo-locale. It does not
+extract Uplink text, connect catalogs to the login screen, recover caption timing
+or demonstrate a complete language's UI. No dependency/floor, gameplay state,
+Lua API or pack identity policy changed. [Pseudo-locale evidence](docs/evidence/pseudo-locale.md)
+records cases, sources and platform limits. M4 remains open for native base
+string extraction and catalog-driven preview integration in M4d.
 
 ## Owners and execution
 
