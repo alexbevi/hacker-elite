@@ -44,7 +44,7 @@ The public tests caught and verified that diagnostic boundary.
 
 ## Runtime ownership and checks
 
-[CatalogPack](../../src/content/catalog_pack.h) owns identity/provenance and all
+[ContentPack](../../src/content/content_pack.h) owns identity/provenance and all
 declared message maps. It borrows no file handles or JSON DOM data. Loading
 validates the entire staged value before returning it; lookup returns owned
 text/context/locale and a fallback flag. It does not consult Resources, SDL,

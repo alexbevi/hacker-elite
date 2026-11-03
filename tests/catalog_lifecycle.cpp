@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "content/catalog_pack.h"
+#include "content/content_pack.h"
 
 #include <fstream>
 #include <iostream>
@@ -14,7 +14,7 @@ void require(bool condition, const char *message) {
 }
 
 void run(const std::filesystem::path &root) {
-    const auto original = HackerElite::CatalogPack::load(root);
+    const auto original = HackerElite::ContentPack::load(root);
     require(original.identity().id == "org.example.fixture", "Expected the synthetic fixture before mutation");
     const auto translated = original.lookup("fr", "org.example.fixture:sample.greeting");
     {
@@ -24,7 +24,7 @@ void run(const std::filesystem::path &root) {
     }
     bool failed = false;
     try {
-        const auto replacement = HackerElite::CatalogPack::load(root);
+        const auto replacement = HackerElite::ContentPack::load(root);
         (void)replacement;
     } catch (const std::exception &) {
         failed = true;

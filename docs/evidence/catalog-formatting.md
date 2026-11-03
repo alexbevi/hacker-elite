@@ -13,7 +13,7 @@ The [M4c1 evidence](message-formatting.md) remains authoritative for the pinned
 ICU API/build/data decision and supported syntax. No dependency or toolchain
 minimum changed. Plain catalogs retain their literal-text contract.
 
-CatalogPack compiles every formatted entry with its declared locale and explicit
+ContentPack compiles every formatted entry with its declared locale and explicit
 IcuData owner. Entry stores translator context, argument signature and compiled
 Message; it discards the raw pattern after compilation. Compiled messages retain
 the shared runtime, including across snapshot copies and failed replacements.

@@ -78,3 +78,7 @@ The script runtime/probe uses Lua 5.5.1 (Lua.org, PUC-Rio), under the MIT
 license, with two upstream numeric fixes. Lua-README.html carries the complete
 notice; Lua-NOTICES.txt records the release and patch provenance. Both install
 under share/licenses/hacker-elite and in the macOS bundle license directory.
+
+Content-pack SHA-256 digests use PicoSHA2 v1.0.1 (okdshin), under the MIT
+license, pinned to commit 161cb3fc4170fa7a3eca9e582cebd27cc4d1fe29. Its complete
+notice installs as PicoSHA2-LICENSE.txt in shared and macOS bundle license paths.

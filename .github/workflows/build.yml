@@ -128,4 +128,8 @@ jobs:
           script_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / script_name
           script_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "script_probe.py"
           subprocess.run([sys.executable, str(script_checks), str(script_probe)], check=True, timeout=60)
+          pack_name = "hacker-elite-pack-probe.exe" if os.name == "nt" else "hacker-elite-pack-probe"
+          pack_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / pack_name
+          pack_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gameplay_pack.py"
+          subprocess.run([sys.executable, str(pack_checks), str(pack_probe)], check=True, timeout=180)
           PY

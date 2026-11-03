@@ -15,6 +15,7 @@ M4c3c checks an authored pseudo-locale through the complete text pipeline.
 M4d1 adds native-backed login/dialog catalogs and their string inventory.
 M4d2 connects them to reference English and localized static login rendering.
 M5a adds isolated bounded Lua contexts and an independent script probe.
+M5b1 adds declared gameplay/source candidates and per-pack SHA-256 records.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -36,6 +37,7 @@ and record the reason beside it.
 | ICU4C 79.1, stable MessageFormat 1 | Formatter implemented in M4c1 | Typed named arguments, CLDR plurals and explicit locale/data ownership. Catalog formatting, grapheme editing/reveal, bidi/line analysis and the static catalog preview are implemented through M4d2. |
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
 | Standard types instead of ScummVM Common/OSystem | Accepted | Port the required contracts without bringing over an engine framework. |
+| PicoSHA2 v1.0.1, commit 161cb3fc | Implemented in M5b1 | Hash-pinned header-only SHA-256 for retained code/canonical gameplay records. No system crypto or extra toolchain. |
 | Lua 5.5.1 with two upstream numeric fixes | Context/probe implemented in M5a | Hash-pinned static C11; independent VMs, protected C bridge, typed primitive host calls and resource limits. Provider resolution and game/UI integration remain M5b/M5c. |
 | External UTF-8 catalogs addressed by semantic IDs | Plain JSON catalogs implemented in M4a | Translations are editable without rebuilding C++. Typed formatting/plurals and static login integration are implemented through M4d2. |
 | Incremental extraction of game rules | Accepted | A behavior must first have a bounded native contract. Preserve state transitions and explicit unsupported boundaries during migration. |
@@ -48,7 +50,7 @@ Official references for the build and embedding choices: [CMake presets](https:/
 [Lua embedding API](https://www.lua.org/manual/5.5/manual.html).
 M1 followed the pinned release's [CMake guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-cmake.md)
 and [entry-point guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-main-functions.md).
-SDL, miniz, libtiff, FreeType, HarfBuzz, nlohmann/json, ICU and Lua are selected.
+SDL, miniz, libtiff, FreeType, HarfBuzz, nlohmann/json, ICU, Lua and PicoSHA2 are selected.
 Other library choices remain to be demonstrated by their named slices.
 
 ## Dependency choices still to prove
@@ -59,7 +61,7 @@ Other library choices remain to be demonstrated by their named slices.
 | Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | M4d2 integrates native base catalogs with the preview. Synthetic shaping/pixel tests do not prove whole-language UI support. |
 | Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode static login integration is implemented in M4d2. |
-| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU and Lua | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
+| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU, Lua and PicoSHA2 | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
 
 [HarfBuzz's manual](https://harfbuzz.github.io/what-does-harfbuzz-do.html) describes
@@ -385,7 +387,7 @@ or execution on untested platforms. Those limits remain recorded for M14.
 
 ## M4a catalog packs
 
-M4a's [CatalogPack](src/content/catalog_pack.h) loads one explicit directory into
+M4a's [ContentPack](src/content/content_pack.h) loads one explicit directory into
 an owned, immutable text snapshot. The manifest/catalog format and portable path
 rules live in [CONTENT_PACKS.md](docs/CONTENT_PACKS.md#implemented-m4a-manifest-and-plain-catalogs).
 `hacker-elite-content` contains the mechanism; the installed catalog probe is its
@@ -412,7 +414,7 @@ parser/diagnostic checks and ownership limits.
 ## M4b catalog selection
 
 [CatalogSet](src/content/catalog_set.h) owns one explicitly enabled selection.
-CatalogPack parses candidate identity, owned text and contributed catalogs;
+ContentPack parses candidate identity, owned text and contributed catalogs;
 CatalogSet is its narrow friend for dependency/provider resolution. A candidate
 needing dependencies/contributions rejects direct lookup. JSON stays private
 and neither class depends on SDL, Lua or game state.
@@ -892,6 +894,30 @@ still uses its static preview. No pack manifest feature, script provider, game
 rule, UI callback or persisted state was added. M5b must fingerprint the Lua
 release/patch contract with resolved content; M5c supplies the native help/UI use
 case. New host operations must validate domain data and stage compound mutations.
+
+## M5b1 declared gameplay candidates
+
+[ContentPack](src/content/content_pack.h), formerly CatalogPack, now owns immutable
+catalog data, behavior declarations and retained source bytes. `behaviors-v1`
+extends the existing manifest without activating Lua. Definitions carry export
+signatures, source paths, limits and state-schema metadata; replacements reference
+an owned provider and a direct dependency. Source spelling/containment and input
+budgets extend the existing catalog rules. Oversized declared totals reject
+before hashing; actual reads enforce the budget again.
+
+[The pack probe](tools/pack_probe.cpp) reports canonical local records and SHA-256
+using the pinned header-only PicoSHA2 dependency. The local digest excludes
+catalogs, locales, release/display metadata and filesystem roots, while retaining
+code, contracts, state schemas, limits and replacements. No system dependency or
+toolchain floor changed. Shared ScriptProgram contract/limit validation prevents
+drift between declaration loading and VM construction.
+
+[Evidence](docs/evidence/gameplay-pack-candidates.md) defines the encoding and
+checks. This digest is not a resolved session/save identity. Discovery does not
+compile/execute scripts or validate their actual exports. M5b2 must resolve
+providers/dependencies/conflicts, enforce activation/call contracts and include
+the selected gameplay graph in a fingerprint. M5c still owns native help/UI
+recovery. No native rule, base script, UI callback or persistence was added.
 
 ## Owners and execution
 

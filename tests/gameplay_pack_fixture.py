@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+from catalog_fixture import message, write_json
+
+SOURCE = "-- Original fixture é\nreturn {run=function(x) return x+1 end}\n"
+
+
+def gameplay_pack(root):
+    (root / "scripts").mkdir(parents=True)
+    (root / "locales").mkdir()
+    (root / "scripts/flow.lua").write_bytes(SOURCE.encode("utf-8"))
+    manifest = {
+        "format_version": 1,
+        "requires": ["catalogs-v1", "behaviors-v1"],
+        "id": "org.example.flow",
+        "version": "1.0.0",
+        "title": "Original fixture",
+        "default_locale": "en",
+        "catalogs": {"en": "locales/en.json"},
+        "dependencies": {},
+        "script_api": 1,
+        "lua": "5.5",
+        "behaviors": {
+            "sample.flow": {
+                "script": "scripts/flow.lua",
+                "exports": {
+                    "start": {
+                        "function": "run",
+                        "arguments": ["integer"],
+                        "result": "integer",
+                    }
+                },
+                "state_schema": None,
+            }
+        },
+        "replacements": {},
+        "provenance": {
+            "author": "Hacker Elite contributors",
+            "license": "GPL-3.0-or-later",
+            "source": "Original fixture",
+        },
+    }
+    write_json(root / "manifest.json", manifest)
+    write_json(
+        root / "locales/en.json",
+        {
+            "format_version": 1,
+            "locale": "en",
+            "messages": {"sample.text": message("Original text")},
+        },
+    )
+    return manifest

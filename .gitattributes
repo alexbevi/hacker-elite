@@ -1,0 +1,2 @@
+# Keep distributed Lua source bytes consistent across checkouts.
+*.lua text eol=lf

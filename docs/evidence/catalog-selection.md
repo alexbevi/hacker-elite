@@ -14,7 +14,7 @@ older reader cannot silently ignore it.
 
 ## Ownership and resolution
 
-[CatalogPack](../../src/content/catalog_pack.h) parses a candidate, including
+[ContentPack](../../src/content/content_pack.h) parses a candidate, including
 exact dependency versions and contributed messages. Its direct single-owner
 lookup remains available for M4a data, but rejects unresolved dependencies or
 contributions. JSON types remain private. A translation-only candidate has no

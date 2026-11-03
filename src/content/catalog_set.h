@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "content/catalog_pack.h"
+#include "content/content_pack.h"
 
 namespace HackerElite {
 
@@ -27,7 +27,7 @@ private:
     CatalogSet() = default;
     CatalogSelection resolve(std::string_view locale, std::string_view qualifiedId,
                              const MessageArguments *arguments) const;
-    std::map<std::string, CatalogPack, std::less<>> _packs;
+    std::map<std::string, ContentPack, std::less<>> _packs;
     std::vector<std::string> _order;
     std::map<std::string, std::map<std::string, std::string, std::less<>>, std::less<>> _providers;
 };

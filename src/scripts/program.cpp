@@ -13,13 +13,6 @@
 namespace HackerElite {
 namespace {
 
-bool identifier(std::string_view name) {
-    const auto letter = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; };
-    if (name.empty() || name.size() > 64 || !letter(name.front())) return false;
-    for (const auto c : name) if (!letter(c) && !(c >= '0' && c <= '9')) return false;
-    return true;
-}
-
 HeLuaValue raw(const ScriptValue &value) {
     if (value.valueless_by_exception()) throw std::invalid_argument("Script value has no active type");
     HeLuaValue result{};
@@ -94,16 +87,15 @@ struct ScriptProgram::Impl {
 ScriptProgram::ScriptProgram(std::string_view source, std::string name,
                              std::vector<ScriptHostFunction> host, ScriptLimits limits, ScriptCancellation cancellation)
     : _impl(std::make_unique<Impl>()) {
-    if (source.size() > 1024 * 1024) throw std::invalid_argument("Script source exceeds 1 MiB");
+    if (source.size() > maxScriptSourceBytes) throw std::invalid_argument("Script source exceeds 1 MiB");
     if (name.empty() || name.size() > 256 || name.find_first_of(std::string_view("\0\r\n", 3)) != name.npos)
         throw std::invalid_argument("Script name must contain 1..256 bytes without NUL or line breaks");
-    if (limits.heapBytes < 256 * 1024 || limits.heapBytes > 64 * 1024 * 1024
-        || !limits.instructions || limits.instructions > 10000000 || !limits.hostCalls || limits.hostCalls > 65536)
+    if (!limits.valid())
         throw std::invalid_argument("Script limits require 256 KiB..64 MiB heap, 1..10000000 instructions and 1..65536 host calls");
     if (host.size() > 64) throw std::invalid_argument("Script context exceeds 64 host functions");
     std::set<std::string> names;
     for (const auto &binding : host) {
-        if (!identifier(binding.name) || !names.insert(binding.name).second || !binding.call || binding.arguments.size() > 16)
+        if (!scriptIdentifier(binding.name) || !names.insert(binding.name).second || !binding.call || binding.arguments.size() > 16)
             throw std::invalid_argument("Invalid/duplicate script host binding or too many arguments");
         const auto valid = [](ScriptKind kind) { return kind >= ScriptKind::Nil && kind <= ScriptKind::String; };
         if (!valid(binding.result)) throw std::invalid_argument("Invalid host result kind");
@@ -125,7 +117,7 @@ ScriptProgram::~ScriptProgram() = default;
 ScriptValue ScriptProgram::invoke(std::string_view entry, std::span<const ScriptValue> arguments, ScriptCancellation cancellation) {
     if (_impl->active) throw std::logic_error("Script context cannot be reentered");
     if (!_impl->context) throw std::runtime_error("Script '" + _impl->name + "': context closed after failure/cancellation");
-    if (!identifier(entry) || arguments.size() > 16) throw std::invalid_argument("Invalid script export name or more than 16 arguments");
+    if (!scriptIdentifier(entry) || arguments.size() > 16) throw std::invalid_argument("Invalid script export name or more than 16 arguments");
     const std::string name(entry);
     std::array<HeLuaValue, 16> converted;
     for (std::size_t i = 0; i < arguments.size(); ++i) converted[i] = raw(arguments[i]);

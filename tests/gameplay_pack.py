@@ -1,0 +1,257 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+import copy
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from catalog_fixture import write_json
+from gameplay_pack_fixture import SOURCE, gameplay_pack
+
+
+class GameplayPack(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="hacker élite pack ")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.manifest = gameplay_pack(self.root)
+
+    def invoke(self):
+        write_json(self.root / "manifest.json", self.manifest)
+        return subprocess.run(
+            [PROBE, str(self.root)],
+            cwd=self.root,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=60,
+        )
+
+    def selected(self):
+        result = self.invoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def rejected(self, message):
+        result = self.invoke()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(message, result.stderr)
+
+    def test_canonical_bytes_and_source_hashes(self):
+        result = self.selected()["gameplay"]
+        record = result["record"]
+        expected_source = hashlib.sha256(SOURCE.encode()).hexdigest()
+        self.assertEqual(record["scripts"], {"scripts/flow.lua": expected_source})
+        self.assertEqual(
+            result["scripts"]["scripts/flow.lua"],
+            {"bytes": len(SOURCE.encode()), "sha256": expected_source},
+        )
+        canonical = json.dumps(
+            record, sort_keys=True, ensure_ascii=False, separators=(",", ":")
+        )
+        self.assertEqual(
+            result["sha256"], hashlib.sha256(canonical.encode()).hexdigest()
+        )
+        self.assertEqual(record["requires"], ["behaviors-v1"])
+        self.assertEqual(
+            record["behaviors"]["sample.flow"]["limits"],
+            {"heap_bytes": 8388608, "instructions": 100000, "host_calls": 256},
+        )
+        for size in [55, 56, 63, 64, 65, 1000000]:
+            source = b"--" + b"x" * (size - 2)
+            (self.root / "scripts/flow.lua").write_bytes(source)
+            record = self.selected()["gameplay"]["record"]
+            self.assertEqual(
+                record["scripts"]["scripts/flow.lua"],
+                hashlib.sha256(source).hexdigest(),
+            )
+
+    def test_translation_release_metadata_order_and_relocation_do_not_change_digest(
+        self,
+    ):
+        original = self.selected()["gameplay"]["sha256"]
+        self.manifest["title"] = "Changed title é"
+        self.manifest["version"] = "2.0.0"
+        self.manifest["provenance"]["source"] = "Changed metadata"
+        self.manifest["requires"].reverse()
+        self.manifest["catalogs"]["fr"] = "locales/fr.json"
+        self.manifest["default_locale"] = "fr"
+        catalog = {
+            "format_version": 1,
+            "locale": "fr",
+            "messages": {
+                "sample.text": {
+                    "format": "plain",
+                    "text": "Autre texte",
+                    "context": "Translation",
+                }
+            },
+        }
+        write_json(self.root / "locales/fr.json", catalog)
+        self.manifest["behaviors"]["sample.flow"]["limits"] = {
+            "heap_bytes": 8388608,
+            "instructions": 100000,
+            "host_calls": 256,
+        }
+        self.assertEqual(self.selected()["gameplay"]["sha256"], original)
+        with tempfile.TemporaryDirectory(prefix="hacker élite relocated ") as temporary:
+            relocated = Path(temporary) / "pack"
+            shutil.copytree(self.root, relocated)
+            result = subprocess.run(
+                [PROBE, str(relocated)],
+                cwd=temporary,
+                capture_output=True,
+                encoding="utf-8",
+                timeout=15,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["gameplay"]["sha256"], original)
+
+    def test_gameplay_changes_and_shared_modules(self):
+        original = self.selected()["gameplay"]["sha256"]
+        for change in [
+            lambda d: d.update(state_schema=1),
+            lambda d: d["exports"]["start"].update(result="number"),
+            lambda d: d.update(
+                limits={"heap_bytes": 8388608, "instructions": 99999, "host_calls": 256}
+            ),
+        ]:
+            before = copy.deepcopy(self.manifest)
+            change(self.manifest["behaviors"]["sample.flow"])
+            self.assertNotEqual(self.selected()["gameplay"]["sha256"], original)
+            self.manifest = before
+        (self.root / "scripts/flow.lua").write_bytes(
+            (SOURCE + "-- changed code\n").encode("utf-8")
+        )
+        self.assertNotEqual(self.selected()["gameplay"]["sha256"], original)
+        self.manifest["behaviors"]["second"] = copy.deepcopy(
+            self.manifest["behaviors"]["sample.flow"]
+        )
+        self.assertEqual(len(self.selected()["gameplay"]["scripts"]), 1)
+        self.manifest["dependencies"] = {"org.example.owner": "1.0.0"}
+        self.manifest["replacements"] = {"org.example.owner:sample.flow": "second"}
+        replaced = self.selected()["gameplay"]["sha256"]
+        self.manifest["dependencies"]["org.example.owner"] = "1.0.1"
+        self.assertEqual(self.selected()["gameplay"]["sha256"], replaced)
+        self.manifest["catalogs"] = {}
+        self.manifest["default_locale"] = None
+        self.selected()
+
+    def test_discovery_does_not_execute_lua(self):
+        (self.root / "scripts/flow.lua").write_text(
+            "while true do end", encoding="utf-8"
+        )
+        self.selected()
+
+    def test_bad_declarations(self):
+        original = copy.deepcopy(self.manifest)
+        mutations = [
+            (lambda m: m.update(script_api=2), "script_api"),
+            (lambda m: m.update(lua="5.4"), "Lua language"),
+            (lambda m: m["requires"].remove("behaviors-v1"), "behaviors-v1"),
+            (lambda m: m.update(behaviors={}), "1..256"),
+            (
+                lambda m: m["behaviors"]["sample.flow"]["exports"]["start"].update(
+                    result="table"
+                ),
+                "result kind",
+            ),
+            (
+                lambda m: m["behaviors"]["sample.flow"]["exports"]["start"].update(
+                    function="bad.name"
+                ),
+                "function name",
+            ),
+            (
+                lambda m: m["behaviors"]["sample.flow"].update(state_schema=-1),
+                "state_schema",
+            ),
+            (
+                lambda m: m["behaviors"]["sample.flow"].update(
+                    limits={"heap_bytes": 1, "instructions": 100000, "host_calls": 256}
+                ),
+                "limits",
+            ),
+            (
+                lambda m: m["behaviors"]["sample.flow"].update(
+                    limits={
+                        "heap_bytes": 8388608,
+                        "instructions": 100000,
+                        "host_calls": 4294967297,
+                    }
+                ),
+                "host_calls",
+            ),
+            (
+                lambda m: m.update(
+                    replacements={"org.example.owner:sample.flow": "sample.flow"}
+                ),
+                "direct dependency",
+            ),
+            (
+                lambda m: (
+                    m.update(dependencies={"org.example.owner": "1.0.0"}),
+                    m.update(replacements={"org.example.owner:sample.flow": "absent"}),
+                ),
+                "unknown local",
+            ),
+            (
+                lambda m: m["behaviors"]["sample.flow"].update(script="../flow.lua"),
+                "portable path",
+            ),
+            (
+                lambda m: m["behaviors"]["sample.flow"].update(
+                    script="locales/en.json"
+                ),
+                "file role",
+            ),
+        ]
+        for mutate, message in mutations:
+            with self.subTest(message=message):
+                self.manifest = copy.deepcopy(original)
+                mutate(self.manifest)
+                self.rejected(message)
+
+    def test_combined_source_input_budget(self):
+        payload = b"--" + b"x" * (1024 * 1024 - 2)
+        for i in range(65):
+            declaration = copy.deepcopy(self.manifest["behaviors"]["sample.flow"])
+            declaration["script"] = f"scripts/source{i:03}.lua"
+            (self.root / declaration["script"]).write_bytes(payload)
+            self.manifest["behaviors"][f"source{i:03}"] = declaration
+        self.rejected("64 MiB pack input")
+
+    def test_source_constraints(self):
+        for source, message in [
+            (b"", "text-only"),
+            (b"\x1bLua", "text-only"),
+            (b"--\0", "text-only"),
+            (b"--\xff", "UTF-8"),
+            (b"x" * (1024 * 1024 + 1), "limit"),
+        ]:
+            (self.root / "scripts/flow.lua").write_bytes(source)
+            self.rejected(message)
+        (self.root / "scripts/flow.lua").unlink()
+        outside = self.root / "outside.lua"
+        outside.write_text(SOURCE, encoding="utf-8")
+        try:
+            (self.root / "scripts/flow.lua").symlink_to(outside)
+        except OSError:
+            return
+        self.rejected("symlink")
+
+
+if __name__ == "__main__":
+    PROBE = str(Path(sys.argv.pop(1)).resolve())
+    if sys.argv[1:2] == ["--lifecycle"]:
+        executable = Path(sys.argv[2]).resolve()
+        with tempfile.TemporaryDirectory(prefix="hacker élite snapshot ") as temporary:
+            root = Path(temporary)
+            gameplay_pack(root)
+            subprocess.run([str(executable), str(root)], check=True, timeout=30)
+    else:
+        unittest.main()

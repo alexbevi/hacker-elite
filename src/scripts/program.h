@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "scripts/contract.h"
+
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -18,19 +20,12 @@ namespace HackerElite {
 // Request cancellation with store(true); do not reset the shared flag.
 using ScriptCancellation = std::shared_ptr<const std::atomic_bool>;
 using ScriptValue = std::variant<std::monostate, bool, std::int64_t, double, std::string>;
-enum class ScriptKind { Nil, Boolean, Integer, Number, String };
 
 struct ScriptHostFunction {
     std::string name;
     std::vector<ScriptKind> arguments;
     ScriptKind result;
     std::function<ScriptValue(std::span<const ScriptValue>)> call;
-};
-
-struct ScriptLimits {
-    std::size_t heapBytes = 8 * 1024 * 1024;
-    std::uint64_t instructions = 100000;
-    unsigned hostCalls = 256;
 };
 
 class ScriptProgram {

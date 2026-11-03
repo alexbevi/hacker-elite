@@ -3,6 +3,7 @@
 #pragma once
 
 #include "i18n/message.h"
+#include "content/gameplay_pack.h"
 
 #include <filesystem>
 #include <map>
@@ -16,7 +17,7 @@ namespace HackerElite {
 
 struct PackIdentity {
     std::string id, version, title;
-    std::string defaultLocale; // Empty for translation-only packs.
+    std::string defaultLocale; // Empty without owned catalogs.
     std::string author, license, source;
 };
 
@@ -25,12 +26,14 @@ struct CatalogText {
     bool usedFallback;
 };
 
-class CatalogPack {
+class ContentPack {
 public:
-    // Parses one candidate and all its catalogs. CatalogSet resolves dependencies/providers.
+    // Parses a catalog/source candidate. CatalogSet resolves text; gameplay providers remain separate.
     // Formatted entries require data during loading and retain its shared runtime afterward.
-    static CatalogPack load(const std::filesystem::path &directory, const IcuData *data = nullptr);
+    static ContentPack load(const std::filesystem::path &directory, const IcuData *data = nullptr);
     const PackIdentity &identity() const { return _identity; }
+    // Borrowed immutable candidate data; this owner never executes Lua.
+    const std::optional<GameplayPack> &gameplay() const { return _gameplay; }
     // Single-owner compatibility path; rejects candidates needing selection resolution.
     CatalogText lookup(std::string_view locale, std::string_view qualifiedId) const;
     CatalogText format(std::string_view locale, std::string_view qualifiedId,
@@ -38,7 +41,7 @@ public:
 
 private:
     friend class CatalogSet;
-    CatalogPack() = default;
+    ContentPack() = default;
     struct Entry {
         std::string text, context;
         MessageSignature signature;
@@ -56,6 +59,7 @@ private:
     CatalogText lookupOwned(std::string_view locale, std::string_view qualifiedId,
                             const MessageArguments *arguments = nullptr) const;
     PackIdentity _identity;
+    std::optional<GameplayPack> _gameplay;
     std::map<std::string, std::map<std::string, Entry, std::less<>>, std::less<>> _catalogs;
     std::map<std::string, std::string, std::less<>> _dependencies;
     std::vector<Translation> _translations;

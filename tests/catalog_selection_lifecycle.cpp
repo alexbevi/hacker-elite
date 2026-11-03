@@ -19,7 +19,7 @@ void run(const std::filesystem::path &root) {
     require(before.provider == "org.example.french", "Expected synthetic translated fixture before mutation");
     bool failed = false;
     try {
-        const auto candidate = HackerElite::CatalogPack::load(root / "french");
+        const auto candidate = HackerElite::ContentPack::load(root / "french");
         candidate.lookup("fr", "org.example.french:sample.greeting");
     } catch (const std::exception &) { failed = true; }
     require(failed, "Candidate lookup bypassed unresolved namespace dependencies");

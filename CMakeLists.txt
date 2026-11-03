@@ -29,6 +29,7 @@ include(cmake/TIFF.cmake)
 include(cmake/FreeType.cmake)
 include(cmake/HarfBuzz.cmake)
 include(cmake/JSON.cmake)
+include(cmake/PicoSHA2.cmake)
 include(cmake/ICU.cmake)
 include(cmake/Lua.cmake)
 include(CTest)
@@ -63,10 +64,10 @@ target_link_libraries(hacker-elite-font-probe PRIVATE hacker-elite-fonts hacker-
 add_executable(hacker-elite-shape-probe tools/shape_probe.cpp)
 target_link_libraries(hacker-elite-shape-probe PRIVATE hacker-elite-layout hacker-elite-fonts
     hacker-elite-i18n hacker-elite-resources miniz nlohmann_json::nlohmann_json)
-add_library(hacker-elite-content STATIC src/content/catalog_pack.cpp src/content/catalog_set.cpp
-    src/content/json_detail.cpp)
+add_library(hacker-elite-content STATIC src/content/content_pack.cpp src/content/catalog_set.cpp
+    src/content/json_detail.cpp src/content/sha256.cpp)
 target_include_directories(hacker-elite-content PUBLIC src)
-target_link_libraries(hacker-elite-content PRIVATE hacker-elite-resources hacker-elite-i18n nlohmann_json::nlohmann_json)
+target_link_libraries(hacker-elite-content PRIVATE hacker-elite-resources hacker-elite-i18n nlohmann_json::nlohmann_json he-picosha2)
 add_executable(hacker-elite-catalog-probe tools/catalog_probe.cpp)
 target_link_libraries(hacker-elite-catalog-probe PRIVATE hacker-elite-content nlohmann_json::nlohmann_json)
 add_library(hacker-elite-i18n STATIC src/i18n/icu_data.cpp src/i18n/message.cpp
@@ -85,6 +86,8 @@ add_library(hacker-elite-scripts STATIC src/scripts/program.cpp src/scripts/deta
 target_include_directories(hacker-elite-scripts PUBLIC src)
 target_link_libraries(hacker-elite-scripts PRIVATE he-lua)
 set_target_properties(hacker-elite-scripts PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES C_EXTENSIONS OFF)
+add_executable(hacker-elite-pack-probe tools/pack_probe.cpp)
+target_link_libraries(hacker-elite-pack-probe PRIVATE hacker-elite-content nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-script-probe tools/script_probe.cpp)
 target_link_libraries(hacker-elite-script-probe PRIVATE hacker-elite-scripts hacker-elite-content nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-message-probe tools/message_probe.cpp)
@@ -94,8 +97,11 @@ target_link_libraries(hacker-elite-text-probe PRIVATE hacker-elite-i18n hacker-e
 
 set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-elite-probe
     hacker-elite-fonts hacker-elite-font-probe hacker-elite-content hacker-elite-catalog-probe
-    hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout hacker-elite-login hacker-elite-scripts hacker-elite-script-probe)
+    hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout hacker-elite-login hacker-elite-scripts hacker-elite-script-probe hacker-elite-pack-probe)
 if(BUILD_TESTING)
+    add_executable(gameplay-pack-contract tests/gameplay_pack.cpp)
+    target_link_libraries(gameplay-pack-contract PRIVATE hacker-elite-content hacker-elite-scripts)
+    list(APPEND project_targets gameplay-pack-contract)
     add_executable(script-program-contract tests/script_program.cpp)
     target_link_libraries(script-program-contract PRIVATE hacker-elite-scripts)
     list(APPEND project_targets script-program-contract)
@@ -195,6 +201,7 @@ endif()
 
 install(TARGETS hacker-elite BUNDLE DESTINATION . RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-probe hacker-elite-font-probe hacker-elite-catalog-probe RUNTIME DESTINATION bin)
+install(TARGETS hacker-elite-pack-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-script-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-message-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-text-probe RUNTIME DESTINATION bin)
@@ -212,6 +219,7 @@ else()
 endif()
 install(FILES COPYING NOTICE DESTINATION "${license_directory}")
 install(FILES LICENSES/SGI-B-2.0.txt DESTINATION "${license_directory}")
+install(FILES "${picosha2_source_SOURCE_DIR}/LICENSE" DESTINATION share/licenses/hacker-elite RENAME PicoSHA2-LICENSE.txt)
 install(FILES LICENSES/Lua-NOTICES.txt DESTINATION share/licenses/hacker-elite)
 install(FILES "${lua_source_SOURCE_DIR}/doc/readme.html"
     DESTINATION share/licenses/hacker-elite RENAME Lua-README.html)
@@ -233,6 +241,7 @@ install(FILES "${json_source_SOURCE_DIR}/LICENSE.MIT"
     DESTINATION share/licenses/hacker-elite RENAME nlohmann-json-LICENSE.MIT)
 install(FILES LICENSES/nlohmann-json-NOTICES.txt DESTINATION share/licenses/hacker-elite)
 if(APPLE)
+    install(FILES "${picosha2_source_SOURCE_DIR}/LICENSE" DESTINATION "${license_directory}" RENAME PicoSHA2-LICENSE.txt)
     install(FILES LICENSES/Lua-NOTICES.txt DESTINATION "${license_directory}")
     install(FILES "${lua_source_SOURCE_DIR}/doc/readme.html" DESTINATION "${license_directory}" RENAME Lua-README.html)
     install(FILES "${icu_source_SOURCE_DIR}/LICENSE" DESTINATION "${license_directory}" RENAME ICU-LICENSE.txt)
@@ -252,6 +261,12 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME gameplay-pack-probe COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/gameplay_pack.py"
+        "$<TARGET_FILE:hacker-elite-pack-probe>")
+    set_tests_properties(gameplay-pack-probe PROPERTIES TIMEOUT 180)
+    add_test(NAME gameplay-pack-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/gameplay_pack.py"
+        "$<TARGET_FILE:hacker-elite-pack-probe>" --lifecycle "$<TARGET_FILE:gameplay-pack-contract>")
+    set_tests_properties(gameplay-pack-contract PROPERTIES TIMEOUT 40)
     add_test(NAME script-probe COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/script_probe.py"
         "$<TARGET_FILE:hacker-elite-script-probe>")
     set_tests_properties(script-probe PROPERTIES TIMEOUT 60)

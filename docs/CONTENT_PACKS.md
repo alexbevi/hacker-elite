@@ -323,7 +323,7 @@ and 256 contributions per pack, and 256 MiB of combined manifest/catalog input.
 Per-file/per-pack M4a limits still apply. These are input limits, not a total
 allocation budget. Parsing/resolution stages a new owned snapshot. Failure
 preserves the caller's existing selection; lookup reads no files. An unresolved
-CatalogPack candidate with dependencies/contributions rejects direct lookup.
+ContentPack candidate with dependencies/contributions rejects direct lookup.
 
 This is catalog selection only. There is no Lua VM, behavior registry, live
 reload, gameplay fingerprint or save-compatibility implementation. Exact catalog
@@ -419,7 +419,7 @@ Context and pattern wording may differ. Malformed patterns, unsupported formats,
 unknown formatted-entry languages and incompatible signatures fail the whole
 load before publication, including content that was not queried.
 
-`CatalogPack::load` and `CatalogSet::load` accept an optional `const IcuData *`.
+`ContentPack::load` and `CatalogSet::load` accept an optional `const IcuData *`.
 Any formatted entry requires it during loading. Compiled values retain the shared
 runtime; the caller need not keep its original owner alive afterward. Plain-only
 loads continue without data initialization. No catalog field controls the engine
@@ -783,6 +783,78 @@ strings, timing, results and owner cancellation through the selected provider.
 Default/custom flows must use the same dispatch path; completing the VM does not
 complete M5 or establish native gameplay parity.
 
+## Implemented M5b1 behavior candidates
+
+ContentPack now owns catalog and gameplay candidate data; it replaces the former
+CatalogPack class name. Manifest `format_version` stays 1. `behaviors-v1` enables
+and requires `script_api`, `lua`, `behaviors`, `replacements` and `dependencies`.
+`catalogs-v1` remains required. There may be up to 32 unique supported required
+features; unknown features/fields still fail. Dependencies no longer require
+`translations-v1` when `behaviors-v1` is present; translation contributions still
+do. Script-only packs use empty catalogs and null default locale.
+
+A behavior-enabled manifest adds these fields to the common identity/provenance
+and catalog fields:
+
+```json
+{
+  "requires": ["catalogs-v1", "behaviors-v1"],
+  "script_api": 1,
+  "lua": "5.5",
+  "dependencies": {},
+  "behaviors": {
+    "demo.echo": {
+      "script": "scripts/echo.lua",
+      "exports": {
+        "start": {"function":"enter", "arguments":["string"], "result":"string"}
+      },
+      "state_schema": null
+    }
+  },
+  "replacements": {}
+}
+```
+
+`script_api` is exactly unsigned integer 1, independently of the pack release.
+Lua language is exactly `5.5`; the engine pins its release/patch execution
+contract separately. This describes the primitive invocation mechanism, not a
+new game-command API. Game host operations still need their recovered use case.
+There are 1..256 local behavior IDs using the existing local-ID spelling, and
+1..32 public exports per behavior. Public/Lua function names are 1..64-byte ASCII
+identifiers (letter/underscore, then letters/digits/underscores). Each export
+requires `function`, `arguments` and `result`; at most 16 argument kinds, chosen
+from `nil`, `boolean`, `integer`, `number`, `string`. Result is one of those kinds.
+The declaration does not prove the source actually exports/returns that contract;
+activation and invocation must enforce it in M5b2.
+
+`state_schema` is required: null for stateless declarations, otherwise a positive
+32-bit schema version. This is identity metadata; saved-state transport,
+validation and migration remain M9. Optional `limits` requires all three keys:
+`heap_bytes`, `instructions`, `host_calls`, using M5a's supported ranges/defaults.
+Normalization records defaults explicitly in the digest. Host APIs must still
+bound C/host work; these limits do not promise a wall-clock deadline.
+
+Source paths use existing portable root/role rules. Shared modules are read once;
+each must be nonempty UTF-8 text without NUL/binary prefix, at most 1 MiB. The
+64 MiB pack and 256 MiB catalog-selection input totals include source bytes.
+ContentPack retains those exact bytes and hashes. It does not compile/execute
+Lua or select a live provider. No lazy filesystem reads or module search paths.
+
+`replacements` maps qualified targets to owned local behavior IDs. For example,
+`"org.example.original:demo.echo": "custom.echo"` requires a direct dependency on
+`org.example.original` and a local `custom.echo` declaration. There are at most
+256 mappings. Target existence, exact public-contract compatibility, competition
+and replacement-chain policy remain M5b2. Discovery alone does not authorize a
+replacement or mutate the current session.
+
+[Candidate evidence](evidence/gameplay-pack-candidates.md) defines the canonical
+per-pack record and SHA-256 encoding. Catalogs, locales, release/display metadata,
+root paths and dependency release strings do not affect that local digest.
+Code, behavior contracts, state schemas, resource limits and replacements do.
+Pure catalog packs have no gameplay record. The resolver must add actual
+providers/gameplay dependency relationships to form a session identity; the
+per-pack digest is not that identity or an implemented save-compatibility check.
+
 ## Strings and translation packs
 
 Scripts use qualified string IDs and typed named arguments. Catalogs belong to
@@ -868,7 +940,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | --- | --- |
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
-| M5 | M5a supplies isolated bounded execution and a probe. M5b must freeze the manifest/API, resolve behavior providers and define fingerprints. M5c must run/replace native help through the UI and check timing, dependencies/conflicts, cancellation and failures. |
+| M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 must resolve/activate providers and form gameplay selection fingerprints. M5c must run/replace native help through the UI and check timing, dependencies/conflicts, cancellation and failures. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
 | M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |

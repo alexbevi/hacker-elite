@@ -85,6 +85,9 @@ of a new modding API. Define that API explicitly from the recovered use case.
   paste reverse-engineering sessions into source. Use plain, concise prose in
   docs and commit messages. Keep diagnostics disabled by default and focused on
   failures or meaningful state changes. Avoid per-frame and entered-text logs.
+- Update `scriptRuntimeContract` when Lua, its numeric patches, binding semantics
+  or the exposed VM surface change. Gameplay digests rely on that execution
+  contract; do not use a per-pack digest as a resolved session identity.
 - Preserve license notices and record copied-code provenance. Keep retail
   executables, archives, captures and personal saves outside tracked files.
 

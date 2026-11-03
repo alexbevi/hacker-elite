@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "0125a9a5f549d02b1b493db2cf3b22e24e8ebc55c4aaf3ab4d7f946c5274ab3a",
+    "sha256": "5e53efabe71912460e0299b849222281f0506f074d5b98e240715d226c5ad8c3",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -821,7 +821,8 @@
       "Added standalone M4c3c authored pseudo-locale pipeline and verification boundary",
       "Added standalone M4d1 native login/dialog catalog mapping and source drift record",
       "Added standalone M4d2 catalog-driven reference/localized login preview and raster-label mapping",
-      "Added standalone M5a Lua context/probe boundary without native rule migration"
+      "Added standalone M5a Lua context/probe boundary without native rule migration",
+      "Added standalone M5b1 behavior/source candidates and per-pack digest boundary"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

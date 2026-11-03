@@ -738,6 +738,36 @@ Run `ctest --preset dev -R '^script-'`. Lua MIT and patch notices install under
 record upstream provenance. M5b/M5c still need provider resolution, fingerprints
 and real default/custom help through the UI.
 
+## Inspect a gameplay candidate
+
+After installing:
+
+```sh
+out/dev/bin/hacker-elite-pack-probe /path/to/pack
+```
+
+Use the Windows `.exe`/`out/windows` path there. Add `--icu ICU_DATA_FILE` if the
+candidate has formatted catalogs, including the current base pack. Catalog-only
+packs report `gameplay: null`. The probe needs no retail assets or system Lua.
+
+[CONTENT_PACKS.md](docs/CONTENT_PACKS.md#implemented-m5b1-behavior-candidates)
+defines `behaviors-v1`: explicit Lua modules, exported primitive signatures,
+state-schema declarations, limits and replacement targets. Source bytes are
+retained once and hashed; the probe prints a reproducible canonical record plus
+module sizes/hashes. It does not execute Lua, activate replacements or certify
+that exports match the declared functions.
+
+The local digest excludes catalogs/locales, release/title/provenance, root paths
+and dependency release strings. It changes with code/contracts/schema/limits/
+replacement declarations. It is not a resolved gameplay or save identity; M5b2
+must add actual provider/dependency resolution and activation checks. The app
+still runs its static catalog preview, with no base-pack Lua flow.
+
+Run `ctest --preset dev -R '^gameplay-pack'` for snapshot/fingerprint contracts.
+[Evidence](docs/evidence/gameplay-pack-candidates.md) records byte encoding,
+limits, the PicoSHA2 source/license pin, validation and remaining boundaries.
+Existing build/install presets and minimum toolchains are unchanged.
+
 ## Working documents
 
 | Document | Purpose |

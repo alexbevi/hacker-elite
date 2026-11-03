@@ -32,13 +32,13 @@ void run(const std::filesystem::path &root, const std::filesystem::path &dataFil
     CatalogSelection retained;
     {
         const IcuData data(dataFile);
-        const auto candidate = CatalogPack::load(owner, &data);
+        const auto candidate = ContentPack::load(owner, &data);
         require(candidate.format("fr", "org.example.fixture:sample.greeting", zero).text == "0 tâche",
                 "Single-owner formatted candidate failed");
         require(candidate.format("fr", "org.example.fixture:sample.fallback", zero).text == "other",
                 "Fallback used requested-locale plural rules");
         fails([&] { candidate.lookup("fr", "org.example.fixture:sample.greeting"); }, "requires format()");
-        const auto contributor = CatalogPack::load(french, &data);
+        const auto contributor = ContentPack::load(french, &data);
         fails([&] { contributor.format("fr", "org.example.fixture:sample.greeting", zero); }, "requires CatalogSet");
         active.emplace(CatalogSet::load({owner, french}, &data));
         retained = active->format("fr", "org.example.fixture:sample.greeting", zero);

@@ -753,7 +753,7 @@ entry, pack API, game rule or saved state was added by this rendering checkpoint
 
 ### Standalone M4a catalog boundary
 
-[CatalogPack](src/content/catalog_pack.cpp) now reads a new manifest/plain UTF-8
+[ContentPack](src/content/content_pack.cpp) now reads a new manifest/plain UTF-8
 catalog format and resolves qualified IDs within one selected owner. Its probe
 validates eager loading, owner-default fallback and content errors with original
 synthetic strings. [Catalog evidence](docs/evidence/catalogs.md) records this new
@@ -785,7 +785,7 @@ qualified base-pack IDs remain M4d. No script entry or saved state changed.
 
 ### Standalone M4c2 catalog formatting boundary
 
-CatalogPack/CatalogSet now compile formatted entries eagerly and validate owned/
+ContentPack/CatalogSet now compile formatted entries eagerly and validate owned/
 contributed signatures against original owner defaults. The shared resolver
 preserves provider/fallback reporting while the selected entry's locale supplies
 plural/number rules. [Catalog-format evidence](docs/evidence/catalog-formatting.md)
@@ -907,6 +907,16 @@ records the pinned runtime, typed host bridge, cancellation/failure semantics an
 limits. No native game rule, help timing, input or persisted state migrated.
 The native `login.help` use case remains M5c after M5b's explicit provider resolver;
 default/custom providers must use the same host API and catalog ownership rules.
+
+### Standalone M5b1 declared gameplay candidates
+
+[ContentPack](src/content/content_pack.h), formerly CatalogPack, now retains
+validated behavior declarations and declared Lua source bytes with a canonical
+per-pack SHA-256 record. [Evidence](docs/evidence/gameplay-pack-candidates.md)
+records this mechanism and its limits. No source is executed during discovery;
+provider resolution/activation and the resolved gameplay fingerprint remain
+M5b2. Native help recovery and the default/custom UI comparison remain M5c.
+No native rule, timing, callback or persisted state migrated in this slice.
 
 ### ScummVM button drawing and image preparation
 

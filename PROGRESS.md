@@ -22,6 +22,7 @@ M4c3c checks an authored LTR pseudo-locale through formatting/reveal/layout/draw
 M4d1 adds native-backed login/dialog catalogs and a source/string inventory.
 M4d2 connects the catalog to reference English and localized static login rendering.
 M5a supplies isolated bounded Lua contexts and an independent probe.
+M5b1 adds behavior declarations, retained source bytes and local gameplay digests.
 No game flows or base-pack Lua policies have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
@@ -34,7 +35,7 @@ in progress through M4/M5, with persistence scheduled for M9.
 | M2 resource loading | Complete locally; platform execution remains pending |
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
-| M5 scripted flow and custom replacement | In progress: isolated bounded runtime/probe complete locally; provider resolution and default/custom help UI remain |
+| M5 scripted flow and custom replacement | In progress: M5a runtime and M5b1 candidates/digests complete locally; provider resolution/activation and default/custom help UI remain |
 | M6 interactive login | Not started |
 | M7 roster and profiles | Not started |
 | M8 onboarding | Not started |
@@ -1367,6 +1368,63 @@ immutable source snapshots, explicit provider/dependency/conflict resolution and
 gameplay fingerprints including the Lua release/patch contract. M5c must then
 prove native/default and custom Lua help through the real UI, including timing
 and cancellation. M5 remains in progress.
+
+## M5b1 gameplay declarations and source snapshots, 2026-11-03
+
+ContentPack replaces the former CatalogPack name as the owner grows beyond text.
+The `behaviors-v1` extension parses explicit Lua/export/primitive-signature/limits/
+state-schema declarations and target-to-local-provider replacements. Declared
+source paths follow the existing portable containment/role rules; exact UTF-8
+bytes are retained once per module. Discovery never compiles or executes Lua.
+The installed pack probe reports a canonical local SHA-256 record and module
+sizes/hashes. Catalogs/locales, releases/display metadata, paths to pack roots and
+dependency release strings stay outside that local record.
+
+PicoSHA2 v1.0.1 is pinned by immutable commit/archive SHA-256 and used header-only.
+Its MIT notice installs in shared and macOS bundle paths. Shared ScriptProgram
+contract/limit helpers avoid parser/VM validation drift without changing M5a's
+runtime behavior. Repository Lua files use LF; fixtures write exact bytes so
+Windows newline translation cannot change expected digests.
+[Evidence](docs/evidence/gameplay-pack-candidates.md) and the updated pack guide
+record schema, encoding, ownership, budgets and explicit remaining boundaries.
+
+Checks on Intel macOS 26.7.1, AppleClang 21/SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15:
+
+- Dev, Release and ASan/UBSan builds and focused `gameplay-pack`, `script-`,
+  catalog/selection/format/login and base-catalog tests passed. New checks compare
+  exact module/canonical-record hashes with Python hashlib, including UTF-8,
+  SHA block boundaries and million-byte input. They cover metadata/translation/
+  order/relocation invariance and code/contract/schema/limit changes.
+- The C++ lifecycle check deletes source files and destroys the candidate owner,
+  then executes the retained Lua bytes. Failed replacement loading preserves the
+  retained candidate. Invalid declarations/paths/source encoding and aggregate
+  input limits reject; shared modules are retained once. Infinite Lua source is
+  inspected without execution.
+- The aggregate-budget test first exposed unnecessary hashing before rejection.
+  Declared source sizes now reject oversized input before hashing, with actual
+  reads still bounded. Catalog checks exceeded existing timeouts during host
+  load; isolated Dev and ASan reruns passed using unchanged limits.
+- Installed/relocated probes, README commands and current base-pack inspection
+  passed outside the checkout under a Unicode/spaces prefix. PicoSHA2 license
+  bytes matched in shared/bundle paths; dynamic dependencies were system-only.
+  CI configures the new and installed checks; remote jobs were not executed.
+- Python lint/format, workflow parsing, Lua Git attributes, local doc targets,
+  preserved source inventory/architecture hash and staged diff/whitespace checks
+  passed. Source HEAD/status and all 149 C++ source/test hashes stayed unchanged.
+
+No behavior is selected/activated by this candidate loader. Target existence,
+public-contract compatibility, competing providers, activation/signature checks
+and a resolved gameplay fingerprint remain **M5b2**. A local digest is not a
+session/save identity; state-schema metadata does not implement persistence.
+Native/default and custom help/UI comparison remains M5c. No base Lua rule,
+engine subsystem, native timing or save behavior migrated. Linux, Windows,
+arm64 macOS and minimum toolchains remain untested; the unrelated full suite was
+not repeated.
+
+M5b1 is complete locally. Next is **M5b2**, resolving providers against these
+immutable candidates and producing the gameplay selection identity. M5b/M5
+remain in progress.
 
 ## Recording subsequent slices
 
