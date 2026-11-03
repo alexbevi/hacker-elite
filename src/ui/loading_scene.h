@@ -17,6 +17,7 @@ public:
     LoadingScene(const Resources *resources, ResourceVariant variant) : _resources(resources), _variant(variant) {}
     void image(std::string id, std::string_view asset, SDL_Rect bounds);
     void link(std::string id, SDL_Rect bounds);
+    void diagonal(std::string id, int x, int y, int size);
     void move(std::string_view id, int x, int y, std::uint32_t now, std::uint32_t duration);
     void publish(ButtonManager &buttons) const;
     void update(ButtonManager &buttons, std::uint32_t now);
@@ -30,6 +31,7 @@ private:
         SDL_Rect bounds;
         std::shared_ptr<const Image> image;
         std::optional<Movement> movement;
+        bool diagonal = false;
     };
     void add(std::string id, SDL_Rect bounds, std::shared_ptr<const Image> image);
     const Resources *_resources;

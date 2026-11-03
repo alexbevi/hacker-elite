@@ -7,13 +7,14 @@
 #include "ui/message_box.h"
 #include "ui/tooltip.h"
 #include "ui/loading_scene.h"
+#include "ui/phone_dialler.h"
 
 namespace HackerElite {
 
 class FirstLoading {
 public:
     // Owner thread. Content/fonts/resources outlive this screen.
-    // Dialling and the later handoff are not implemented yet.
+    // The public-server handoff remains deferred.
     FirstLoading(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
                  bool forceLocalized, std::uint32_t now, ScriptCancellation cancellation = {},
                  const Resources *resources = nullptr, ResourceVariant variant = ResourceVariant::WindowsLinux);
@@ -50,5 +51,6 @@ private:
     TooltipView _tooltips;
     MessageBoxView _messages;
     LoadingSceneView _scene;
+    PhoneDiallerView _dialler;
 };
 } // namespace HackerElite

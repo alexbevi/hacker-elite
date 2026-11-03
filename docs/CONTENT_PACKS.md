@@ -11,7 +11,7 @@ M6 supplies shared input/animation and selected Exit/navigation requests;
 M7a adds read-only discovery and selected roster animation; M7b adds selected
 retirement. M7c1 reads source-owned onboarding records through a probe; M7c2 adds selected
 load feedback. M8a2 adds selected initial loading and engine-owned Return;
-M8a3 adds staged diagrams and movement;
+M8a3 adds staged diagrams/movement and M8a4 adds dialler presentation;
 restoration and subsequent destinations remain M7c3/M8/M9.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
@@ -969,7 +969,7 @@ stay frozen until a new selection. M9 still owns save compatibility.
 The installed original [example](../examples/packs/org.example.help/manifest.json)
 provides its own `custom.help` declaration, `help.body` catalogs in English/French
 and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
-base `0.9.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
+base `0.10.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
 C++ need not be rebuilt. Keep every declared file and provenance/license notice.
 ZIP/online packaging and mission mechanics remain later work.
 
@@ -1101,7 +1101,7 @@ This host addition advances `scriptRuntimeContract` to
 `org.hackerelite.lua-5.5.1.v3`. Lua release/numeric patches are unchanged. Base
 version/declarations/scripts/features and the tag change gameplay fingerprints;
 no saved schema is introduced. The help example and fixtures now depend exactly
-on base `0.9.0`. Existing older exact dependencies need an explicit update.
+on base `0.10.0`. Existing older exact dependencies need an explicit update.
 Navigation requests are described below; retirement remains M7.
 [Evidence](evidence/login-exit.md) records native mapping and validation limits.
 
@@ -1144,7 +1144,7 @@ return { activate = function(name)
 end }
 ```
 
-Declare the two plain catalog entries, the feature, dependency on base `0.9.0`
+Declare the two plain catalog entries, the feature, dependency on base `0.10.0`
 and explicit replacement of `org.hackerelite.base:login.proceed`. Declare exactly
 `activate` with one string argument and nil result. Native default Proceed has
 no empty-name check; this example deliberately changes policy.
@@ -1198,7 +1198,7 @@ Base `0.5.0` adds `org.hackerelite.base:login.select-agent`. Providers require
 remain identity metadata, with no persistence transport yet. A replacement declares its
 own behavior and maps this qualified base ID through `replacements`, as in the
 [English/French example](../examples/packs/org.example.roster/README.md). Current
-examples depend exactly on base `0.9.0`; update older exact dependencies explicitly.
+examples depend exactly on base `0.10.0`; update older exact dependencies explicitly.
 M7a2b introduced runtime tag v5; M7b2 below advances it to v6, with unchanged
 Lua/numeric patches and script API. New features, declarations/scripts and runtime tag affect
 gameplay fingerprints; catalogs alone remain outside them.
@@ -1273,7 +1273,7 @@ exactly `activate(name: string) -> nil` and `confirm(name: string) -> nil`.
 Formatted catalogs additionally require `messageformat-v1`. Base state schema
 is null; persistence remains M9. M7b2 introduced runtime contract v6; M7c2 below
 advances it to v7. Lua/numeric patches and API 1 are unchanged.
-Current examples pin base `0.9.0`; update older exact dependencies explicitly.
+Current examples pin base `0.10.0`; update older exact dependencies explicitly.
 
 Default Lua chooses a nonempty Name prefix within 255 bytes, checks fresh exact
 membership and requests native confirmation/rejection IDs. Unicode prefixes stay
@@ -1404,7 +1404,7 @@ end }
 ```
 
 Declare those plain catalog IDs, the feature and an exact dependency on base
-`0.9.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
+`0.10.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
 This changes feedback only; C++ still validates every request. The
 [evidence](evidence/login-loading.md) records default/native distinctions and
 custom status/stage, localized catalog, suppression and failure checks.
@@ -1485,7 +1485,7 @@ return {
 }
 ```
 
-Declare the feature, matching exports and a dependency on base `0.9.0`, with an
+Declare the feature, matching exports and a dependency on base `0.10.0`, with an
 explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
 There is no filesystem, arbitrary navigation, widget or world-generation API.
 The [evidence](evidence/initial-loading.md) records native/default and custom checks.
@@ -1497,9 +1497,9 @@ unavailable body is removed; Options still has its temporary unavailable route.
 
 ## Implemented M8a3 loading scene
 
-Base `0.9.0` adds required feature `initial-loading-scene-v1`, which itself
-requires `initial-loading-v1`. It extends the same selected behavior and exact
-start/advance exports. Runtime v9 records the added hosts; script API 1 and Lua
+M8a3 introduced required feature `initial-loading-scene-v1`, which itself
+requires `initial-loading-v1`. Base was `0.9.0` at introduction. It extends the
+same selected behavior and exact start/advance exports. Runtime v9 records the added hosts; script API 1 and Lua
 are unchanged. Custom providers without the scene feature keep the earlier
 wait/caption API. No new strings or saved schema are introduced.
 
@@ -1540,8 +1540,8 @@ arrival positions. It moves all three left by 200 pixels over 500 ms. Coordinate
 and order are in the base script, not duplicated in C++. C++ stores float rates,
 truncates signed displacement and snaps at duration equality. It samples movement
 after at most one eligible timer dispatch; late frames do not backdate new work.
-The scene stops after movement, pending dialling and acknowledgement. Audio and
-first-time/profile/session writes remain absent.
+M8a3 stopped after movement; M8a4 below adds dialling and acknowledgement. Audio
+and first-time/profile/session writes remain absent.
 
 ```lua
 return {
@@ -1555,9 +1555,78 @@ return {
 }
 ```
 
-Declare both loading features, matching exports, dependency on base `0.9.0` and
+Declare both loading features, matching exports, dependency on base `0.10.0` and
 an explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
 [Evidence](evidence/loading-scene.md) records native/source mappings and checks.
+
+## Implemented M8a4 dialler presentation
+
+Base `0.10.0` adds required feature `initial-loading-dialler-v1`, requiring
+`initial-loading-scene-v1` and its existing prerequisites. The same selected
+`onboarding.initial-loading` behavior still exports exactly start/advance() -> nil.
+Runtime v10 records the added hosts/clock; script API 1 and Lua are unchanged.
+Providers without this feature keep their earlier hosts. No saved schema is added.
+
+| Host operation | Contract |
+| --- | --- |
+| `uptime() -> integer` | Read the caller-supplied uint32 millisecond tick for this exported invocation. No wall clock or filesystem access. |
+| `show_dialler(x: integer, y: integer) -> nil` | Stage the fixed keypad/number widget. Origin 10..4096 on each axis. Repeated show while visible retains its geometry and caption. |
+| `set_dialler(prefix: string, digit: integer) -> nil` | Stage displayed protocol text and key highlight. Prefix is at most 63 printable ASCII bytes; digit is 1..9. Requires a staged or accepted visible widget. |
+| `hide_dialler() -> nil` | Stage removal of the widget's own eleven control identities. Hidden removal is harmless. |
+| `show_diagonal(id: string, x: integer, y: integer, size: integer) -> nil` | Stage a square down-right connection, size 3..2048. Other scene ID/coordinate/count rules apply. |
+
+All hosts require an exported invocation. Each show/set/hide operation may occur
+once per invocation; they share the 64-command presentation limit with scene
+operations. Commands validate and decode before successful explicit nil return
+publishes effects. Any failed exported call discards the whole staged batch,
+cancels its timer/caption/movement work and retains accepted widget state with
+common feedback, without default fallback. Completion publishes accepted scene,
+caption and timer before removing dialler controls. Return stays above both
+widget and scene in drawing and input. Scripts cannot address its controls.
+
+Dialler origin is the first 29x29 key; keys have 36-pixel spacing. The panel is
+120x140 at origin-10,-10; the number is 101x15 at origin+0,+108. These are engine
+widget geometry, not a general widget API. The eighteen symbolic key TIFFs load
+lazily from the selected retail mount. Pressed/highlighted use the same `_h` art.
+Keys and number retain native hover/press/release handling, without editing or
+changing the scripted prefix. Highlight does not request a tooltip. Display uses
+clipped, centered legacy protocol text, independently of locale; player-facing
+acknowledgement text uses the usual catalogs/Unicode layout. Missing/corrupt art
+or unusable prefix glyphs fail the exported call before controls are published.
+
+Default Lua owns `234.773.0.666`, byte position, strict >109-ms pace and completion.
+It scans skipped bytes until a digit 1..9 or end, includes punctuation/zeroes in
+a valid digit's displayed prefix and selects one key. Repeated digits still
+produce display operations. Trailing invalid bytes consume a pass without changing
+the prefix; a following eligible pass completes. An empty number completes on its
+first eligible pass. First eligibility is relative to uptime zero, matching native
+DialNumber's reset; all later waits start at actual invocation time. A late frame
+advances once. The host itself contains no digit scanning or pace constants.
+
+On completion, Lua adds `start_link` at 354,244,104x104, reveals
+`org.hackerelite.base:onboarding.loading.acknowledging` over 800 ms, schedules
+900 ms and hides the widget. The catalog text follows native Script92. The current
+continuation consumes the strict timer and holds the view; public-server handoff,
+world generation, first-time/profile writes and audio are not implemented here.
+
+Custom rules can compose these hosts with scene/wait/caption commands:
+
+```lua
+return {
+  start = function()
+    host.show_dialler(400, 170)
+    host.set_dialler("123.0.4", 4)
+    host.wait(500)
+    return nil
+  end,
+  advance = function() host.hide_dialler(); return nil end
+}
+```
+
+Declare all three loading features, the matching exports, dependency on base
+`0.10.0` and explicit replacement of the base initial-loading behavior.
+[Evidence](evidence/loading-dialler.md) separates recovered default behavior,
+custom contracts, rendering and the pending destination/audio boundaries.
 
 ## Strings and translation packs
 

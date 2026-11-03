@@ -75,8 +75,30 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         menu.update(5553); require(server->bounds.x == 590 && menu.loading()->buttons.get("loading.start_lock")->bounds.x == 550
             && menu.loading()->buttons.get("loading.start_locklink")->bounds.x == 582, "Movement lost native offsets/rates"); draw(menu,"moving");
         menu.update(5803); require(server->bounds.x == 490 && menu.loading()->buttons.get("loading.start_lock")->bounds.x == 450
-            && menu.loading()->buttons.get("loading.start_locklink")->bounds.x == 482 && !menu.animating(), "Movement did not finish at its exact deadline"); draw(menu,"settled");
-        menu.update(100000); require(menu.loading()->text() == native && !menu.animating() && !menu.loading()->buttons.get("dialler"), "Scene invented dialling/continuation");
+            && menu.loading()->buttons.get("loading.start_locklink")->bounds.x == 482 && menu.animating(), "Movement did not finish at its exact deadline"); draw(menu,"settled");
+        menu.update(6103); require(!menu.loading()->buttons.get("dialler.bg"), "Dialler appeared at strict timer equality");
+        menu.update(6104); auto number = menu.loading()->buttons.get("dialler.number");
+        require(number && number->caption == "2" && number->bounds.x==400 && number->bounds.y==278 && number->bounds.w==101 && number->bounds.h==15,
+            "Dialler did not consume its first digit on creation at native geometry");
+        const auto panel=menu.loading()->buttons.get("dialler.bg");
+        require(panel && panel->bounds.x==390 && panel->bounds.y==160 && panel->bounds.w==120 && panel->bounds.h==140, "Dialler panel geometry changed");
+        draw(menu,"dialler");
+        const std::array<const char *,9> prefixes{"2","23","234","234.7","234.77","234.773","234.773.0.6","234.773.0.66","234.773.0.666"};
+        const std::array<const char *,9> keys{"two","three","four","seven","seven","three","six","six","six"};
+        for (std::size_t i=0;i<prefixes.size();++i) {
+            const auto now=6104+static_cast<std::uint32_t>(i)*110;
+            if (i) { menu.update(now-1); require(number->caption==prefixes[i-1],"Digit advanced at 109-ms equality"); menu.update(now); }
+            require(number->caption==prefixes[i] && menu.loading()->buttons.highlighted()==menu.loading()->buttons.get(std::string("dialler.")+keys[i]),
+                "Dialler lost digit, skipped punctuation/zero prefix or repeated-key highlight");
+        }
+        menu.update(7093); require(menu.loading()->buttons.get("dialler.number")==number, "Dialler completed without its extra eligible pass");
+        menu.update(7094); require(!menu.loading()->buttons.get("dialler.number") && menu.loading()->buttons.get("loading.start_link")
+            && menu.loading()->text().empty(), "Completion failed to publish acknowledgement and remove dialler"); draw(menu,"ack-start");
+        menu.update(7494); require(!menu.loading()->text().empty() && menu.loading()->text()!="Awaiting connection acknowledgment from UPLINK...", "Acknowledgement did not reveal");
+        menu.update(7894); require(menu.loading()->text()=="Awaiting connection acknowledgment from UPLINK..." && menu.animating(), "Acknowledgement missed 800-ms completion or its 900-ms timer"); draw(menu,"acknowledged");
+        menu.update(7994); require(menu.animating(), "Continuation timer dispatched at 900-ms equality");
+        menu.update(7995); require(!menu.animating() && !menu.failed(), "Acknowledgement continuation failed");
+        menu.update(100000); require(menu.loading() && !menu.animating(), "Deferred destination invented a later phase");
         { std::ofstream added(root / "active/Second.usr"); added << "second opaque profile"; }
         release(menu, menu.loading()->buttons.get("onboarding_return")->bounds, 100001);
         require(menu.login() && !menu.loading() && menu.login()->controls.buttons.get("userid_name") != oldName, "Return did not create fresh login controls");
@@ -86,10 +108,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(bool(menu.loading()), "New User label did not use the same route");
         release(menu, menu.loading()->buttons.get("onboarding_return")->bounds, 100003);
         menu.update(200000); require(menu.login() && !menu.loading(), "Discarded loading timer followed a new screen");
+        release(menu,menu.login()->controls.buttons.get("newgame")->bounds,200001);
+        for (const auto now : {202002U,203503U,204304U,205105U}) menu.update(now);
+        require(menu.loading() && menu.loading()->buttons.get("dialler.number"),"Reentry did not reach a fresh dialler");
+        release(menu,menu.loading()->buttons.get("onboarding_return")->bounds,205106);
+        menu.update(300000); require(menu.login() && !menu.loading(),"Return during dialling retained a pending tick");
         const auto newBounds = menu.login()->controls.buttons.get("newgame")->bounds;
-        release(menu, menu.login()->controls.buttons.get("exitgame")->bounds, 200001);
+        release(menu, menu.login()->controls.buttons.get("exitgame")->bounds, 300001);
         require(menu.closeRequested(), "Exit lost its close request");
-        release(menu, newBounds, 200002); require(menu.login() && !menu.loading(), "A later queued release escaped Exit termination");
+        release(menu, newBounds, 300002); require(menu.login() && !menu.loading(), "A later queued release escaped Exit termination");
     }
     if (!retail.empty()) {
         require(Detail::readFile(root / "active/Agent.usr", 1024) == original && fs::is_empty(root / "retired"), "Retail resource check changed disposable profiles");
@@ -170,6 +197,65 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             screen.buttons.activate("onboarding_return"); require(screen.takeReturnRequest(), "Scene failure disabled Return");
         }
     }
+    for (const auto variant : {"dialler-custom", "dialler-redial", "dialler-rollback", "dialler-later-failure", "dialler-missing", "dialler-bad-digit", "dialler-bad-prefix",
+            "dialler-long-prefix", "dialler-duplicate", "dialler-origin", "dialler-without-feature", "dialler-small-diagonal"}) {
+        const auto content=ContentSet::load({base,root/variant},&startup->data);
+        FirstLoading screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
+        FirstLoadingView view(*renderer,startup->assets->fonts,startup->assets->theme);
+        if (std::string_view(variant)=="dialler-custom") {
+            auto number=screen.buttons.get("dialler.number"); require(number && number->caption=="1.0.22" && screen.buttons.highlighted()==screen.buttons.get("dialler.two"), "Custom dialler policy did not publish");
+            view.draw(screen);
+            std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface); check(bool(pixels));
+            Uint8 r,g,b,a; check(SDL_ReadSurfacePixel(pixels.get(),436,170,&r,&g,&b,&a));
+            require(r==210 && g==30 && b==40,"Programmatic highlight did not draw the highlighted bitmap");
+            screen.buttons.pointer(PointerAction::Down,400,170); view.draw(screen);
+            screen.buttons.pointer(PointerAction::Up,400,170); require(number->caption=="1.0.22","Manual keypad release edited the scripted prefix");
+            screen.update(0); require(screen.buttons.get("dialler.number")==number,"Zero wait advanced at equality");
+            screen.update(1); require(!screen.buttons.get("dialler.bg") && !screen.buttons.get("dialler.number") && screen.buttons.get("loading.done"),"Custom completion did not remove widget");
+            view.draw(screen); pixels.reset(SDL_RenderReadPixels(renderer.get(),nullptr)); check(bool(pixels));
+            check(SDL_ReadSurfacePixel(pixels.get(),1011,761,&r,&g,&b,&a)); require(r==77 && g==128 && b==255,"Diagonal first covered pixel changed");
+            check(SDL_ReadSurfacePixel(pixels.get(),1011,762,&r,&g,&b,&a)); require(r==77 && g==128 && b==255,"Diagonal lost its second covered row");
+            check(SDL_ReadSurfacePixel(pixels.get(),1010,760,&r,&g,&b,&a)); require(r!=77 || g!=128 || b!=255,"Diagonal included its excluded origin");
+        } else if (std::string_view(variant)=="dialler-redial") {
+            auto number=screen.buttons.get("dialler.number"); screen.update(1);
+            require(number && number->caption=="1" && number->bounds.x==400 && screen.buttons.get("dialler.number")==number,"Visible redial changed retained geometry/caption");
+            screen.update(2); auto replacement=screen.buttons.get("dialler.number");
+            require(replacement && replacement!=number && replacement->bounds.x==410 && replacement->bounds.y==288 && replacement->caption=="3","Hide/show did not recreate widget controls");
+        } else if (std::string_view(variant)=="dialler-later-failure") {
+            const auto number=screen.buttons.get("dialler.number"); require(number && number->caption=="1","Initial widget failed");
+            screen.update(1); require(screen.takeError().has_value() && screen.buttons.get("dialler.number")==number && number->caption=="1"
+                && !screen.buttons.get("loading.rejected"),"Failed call published widget removal or diagonal");
+        } else require(screen.takeError().has_value() && !screen.buttons.get("dialler.bg") && !screen.buttons.get("loading.bad"),"Invalid dialler command published controls");
+        screen.buttons.activate("onboarding_return"); require(screen.takeReturnRequest(),"Dialler failure disabled Return");
+    }
+    for (const auto variant : {"number-empty", "number-trailing", "number-invalid"}) {
+        const auto content=ContentSet::load({base,root/variant},&startup->data);
+        FirstLoading screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
+        for (const auto now : {2001U,3502U,4303U,5104U}) screen.update(now);
+        if (std::string_view(variant)=="number-empty") require(screen.buttons.get("loading.start_link") && !screen.buttons.get("dialler.number"),"Empty number did not complete in its first eligible pass");
+        else {
+            auto number=screen.buttons.get("dialler.number"); require(bool(number),"Nonempty number failed to show widget");
+            require(number->caption==(std::string_view(variant)=="number-trailing"?"1":""),"Invalid suffix changed the displayed prefix");
+            screen.update(5213); require(screen.buttons.get("dialler.number")==number,"Skipped bytes ignored strict pacing");
+            screen.update(5214);
+            if (std::string_view(variant)=="number-trailing") {
+                require(screen.buttons.get("dialler.number")==number && number->caption=="1","Trailing invalid bytes did not consume a pass");
+                screen.update(5324);
+            }
+            require(!screen.buttons.get("dialler.number") && screen.buttons.get("loading.start_link"),"Skipped suffix failed to complete on its following pass");
+        }
+        require(!screen.takeError(),"Default number progression failed");
+    }
+    {
+        const std::uint32_t start=0U-5104U;
+        FirstLoading screen(startup->data,defaults,"en",startup->assets->fonts,false,start,{},startup->resources.get(),startup->resourceVariant);
+        for (const auto offset : {2001U,3502U,4303U,5104U}) screen.update(start+offset);
+        auto number=screen.buttons.get("dialler.number"); require(number && number->caption.empty(),"Dialler ignored zero-origin first-interval gating after wrap");
+        screen.update(109); require(number->caption.empty(),"First digit advanced at uptime equality");
+        screen.update(110); require(number->caption=="2","First digit did not advance after startup-origin interval");
+        screen.update(10000); require(number->caption=="23","Late frame caught up through multiple digits");
+        screen.cancel(); screen.update(20000); require(!screen.buttons.get("dialler.number") && !screen.animating(),"Cancellation retained dialler work");
+    }
     for (const auto variant : {ResourceVariant::MacOS, ResourceVariant::WindowsLinux}) {
         FirstLoading screen(startup->data, defaults, "en", startup->assets->fonts, false, 0, {}, startup->resources.get(), variant);
         screen.update(2001); screen.update(3502);
@@ -178,18 +264,20 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         Uint8 r,g,b,a; check(SDL_ReadSurfacePixel(pixels.get(),230,200,&r,&g,&b,&a));
         require(r==(variant==ResourceVariant::MacOS?180:80) && g==90 && b==30, "Local computer art followed the host instead of the resource variant");
     }
-    {
-        const auto content=ContentSet::load({base,root/"scene-custom"},&startup->data);
-        const auto image=root/"graphics/analyser/nonsecure.tif", hidden=root/"graphics/analyser/nonsecure-hidden.tif";
+    for (const auto prefix : {"graphics/analyser/nonsecure", "graphics/dialler/one_h"}) {
+        const bool dialler=std::string_view(prefix).find("dialler")!=std::string_view::npos;
+        const auto content=ContentSet::load({base,root/(dialler?"dialler-custom":"scene-custom")},&startup->data);
+        const auto control=dialler?"dialler.bg":"loading.art";
+        const auto image=root/(std::string(prefix)+".tif"), hidden=root/(std::string(prefix)+"-hidden.tif");
         fs::rename(image,hidden);
         {
             FirstLoading screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
-            require(screen.takeError().has_value() && !screen.buttons.get("loading.art"), "Missing resource published scene controls");
+            require(screen.takeError().has_value() && !screen.buttons.get(control), "Missing resource published presentation controls");
         }
         { std::ofstream corrupt(image); corrupt<<"invalid TIFF"; }
         {
             FirstLoading screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
-            require(screen.takeError().has_value() && !screen.buttons.get("loading.art"), "Corrupt resource published scene controls");
+            require(screen.takeError().has_value() && !screen.buttons.get(control), "Corrupt resource published presentation controls");
         }
         fs::remove(image); fs::rename(hidden,image);
     }
@@ -215,9 +303,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(std::string_view(variant) == "skip" ? !menu.failed() : menu.failed(), "Provider failure and intentional suppression were confused");
     }
     {
-        FirstLoading screen(startup->data, defaults, "en-xa", startup->assets->fonts, false, 0);
+        FirstLoading screen(startup->data, defaults, "en-xa", startup->assets->fonts, false, 0, {}, startup->resources.get(), startup->resourceVariant);
         FirstLoadingView view(*renderer, startup->assets->fonts, startup->assets->theme);
         screen.update(2001); screen.update(3501); require(!screen.takeError() && screen.text().starts_with("⟦"), "Pseudo status failed Unicode/layout validation");
+        view.draw(screen); check(SDL_RenderPresent(renderer.get()));
+        for (const auto now : {3502U,4303U,5104U,5214U,5324U,5434U,5544U,5654U,5764U,5874U,5984U,6094U,6894U}) screen.update(now);
+        require(!screen.takeError() && screen.text().starts_with("⟦") && screen.text().find("acknowledgment")!=std::string::npos,
+            "Pseudo acknowledgement failed its catalog/reveal/layout route");
         view.draw(screen); check(SDL_RenderPresent(renderer.get()));
     }
     {

@@ -33,6 +33,9 @@ struct FirstLoading::State {
     ScriptCancellation cancellation;
     CaptionReveal caption;
     LoadingScene scene;
+    PhoneDialler dialler;
+    std::optional<PhoneDialler> stagedDialler;
+    std::set<std::string> diallerCommands;
     std::optional<LoadingScene> stagedScene;
     std::set<std::string> moved;
     std::uint32_t invocationTime = 0;
@@ -50,7 +53,7 @@ struct FirstLoading::State {
     State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, std::string language,
           bool force, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token, const Resources *resources, ResourceVariant variant)
         : data(runtime), content(&packs), fonts(&faces), locale(std::move(language)), reference(!force && locale == "en"),
-          buttons(&controls), messages(&dialogs), cancellation(std::move(token)), caption(runtime), scene(resources, variant), returnLabel{{}, false, {}, {}} {}
+          buttons(&controls), messages(&dialogs), cancellation(std::move(token)), caption(runtime), scene(resources, variant), dialler(resources, faces.get(FontRole::Small)), returnLabel{{}, false, {}, {}} {}
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     Prepared prepare(const CatalogSelection &message, SDL_Rect bounds, bool centered) const {
         if (message.message.text.size() > 65536) throw std::runtime_error("Loading text exceeds the rendering byte limit");
@@ -79,6 +82,13 @@ struct FirstLoading::State {
         if (!stagedScene) stagedScene = scene;
         return *stagedScene;
     }
+    PhoneDialler &diallerCandidate(std::string command) {
+        active();
+        if (sceneCommands++ >= 64) throw std::runtime_error("Loading accepts 64 presentation commands per invocation");
+        if (!diallerCommands.insert(std::move(command)).second) throw std::runtime_error("Loading accepts each dialler command once per invocation");
+        if (!stagedDialler) stagedDialler = dialler;
+        return *stagedDialler;
+    }
     void reject(const std::exception &failure, std::uint32_t now) {
         instance->cancel(); timer.reset(); caption.cancel(); scene.cancel();
         if (stopped()) return;
@@ -89,13 +99,13 @@ struct FirstLoading::State {
     void invoke(std::string_view operation, std::uint32_t now) {
         if (stopped() || failed) return;
         if (invoking) throw std::logic_error("Loading script is already running");
-        stagedCaption.reset(); stagedDelay.reset(); stagedScene.reset(); moved.clear(); sceneCommands = 0; invocationTime = now; invoking = true;
+        stagedCaption.reset(); stagedDelay.reset(); stagedScene.reset(); stagedDialler.reset(); diallerCommands.clear(); moved.clear(); sceneCommands = 0; invocationTime = now; invoking = true;
         struct Invocation {
             State *state;
             explicit Invocation(State &value) : state(&value) {}
             Invocation(const Invocation &) = delete;
             Invocation &operator=(const Invocation &) = delete;
-            ~Invocation() { state->invoking = false; state->stagedCaption.reset(); state->stagedDelay.reset(); state->stagedScene.reset(); }
+            ~Invocation() { state->invoking = false; state->stagedCaption.reset(); state->stagedDelay.reset(); state->stagedScene.reset(); state->stagedDialler.reset(); }
         } invocation(*this);
         try {
             instance->invoke(operation, {}, cancellation);
@@ -107,6 +117,9 @@ struct FirstLoading::State {
                 target = std::move(stagedCaption->full);
             }
             if (stagedDelay) timer = Timer{now, *stagedDelay};
+            // Completion publishes its scene/caption/timer before dialler removal.
+            if (stagedDialler) dialler = std::move(*stagedDialler);
+            if (stagedDialler || stagedScene) dialler.publish(*buttons);
         } catch (const std::exception &failure) {
             reject(failure, now);
         }
@@ -176,6 +189,31 @@ FirstLoading::FirstLoading(const IcuData &data, const ContentSet &content, std::
                     static_cast<std::uint32_t>(integer(args[3],std::numeric_limits<std::int32_t>::max()))); return {};
             }});
     }
+    if (selected.requirements.contains("initial-loading-dialler-v1")) {
+        const auto coordinate = [](const ScriptValue &value, int maximum) {
+            const auto number = std::get<std::int64_t>(value);
+            if (number < 0 || number > maximum) throw std::runtime_error("Loading presentation integer is outside its supported range");
+            return static_cast<int>(number);
+        };
+        host.push_back({"uptime", {}, ScriptKind::Integer, [owner](std::span<const ScriptValue>) -> ScriptValue {
+            return static_cast<std::int64_t>(owner()->invocationTime);
+        }});
+        host.push_back({"show_dialler", {ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [owner, coordinate](std::span<const ScriptValue> args) -> ScriptValue {
+                owner()->diallerCandidate("show").show(coordinate(args[0],4096),coordinate(args[1],4096)); return {};
+            }});
+        host.push_back({"set_dialler", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
+            [owner, coordinate](std::span<const ScriptValue> args) -> ScriptValue {
+                owner()->diallerCandidate("display").display(std::get<std::string>(args[0]),coordinate(args[1],9)); return {};
+            }});
+        host.push_back({"hide_dialler", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
+            owner()->diallerCandidate("hide").hide(); return {};
+        }});
+        host.push_back({"show_diagonal", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [owner, coordinate](std::span<const ScriptValue> args) -> ScriptValue {
+                owner()->candidate().diagonal(std::get<std::string>(args[0]),coordinate(args[1],4096),coordinate(args[2],4096),coordinate(args[3],2048)); return {};
+            }});
+    }
     _state->instance = content.activate(behavior, std::move(host), _state->cancellation);
     _state->invoke("start", now);
 }
@@ -183,6 +221,7 @@ FirstLoading::~FirstLoading() { cancel(); }
 void FirstLoading::cancel() {
     _state->cancelled = true; _state->timer.reset(); _state->caption.cancel(); _state->scene.cancel();
     if (_state->instance) _state->instance->cancel();
+    _state->dialler.hide(); _state->dialler.publish(buttons);
     messages.close(); buttons.clear();
 }
 void FirstLoading::update(std::uint32_t now) {
@@ -211,7 +250,7 @@ const std::string &FirstLoading::text() const { return _state->caption.text(); }
 
 FirstLoadingView::FirstLoadingView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
     : _renderer(&renderer), _fonts(&fonts), _background(theme.color("Background").rgb()), _foreground(theme.color("DefaultText").rgb()),
-      _text(renderer, fonts.cascade(FontRole::Small)), _buttons(renderer, theme), _tooltips(renderer, fonts, theme), _messages(renderer, fonts, theme), _scene(renderer) {}
+      _text(renderer, fonts.cascade(FontRole::Small)), _buttons(renderer, theme), _tooltips(renderer, fonts, theme), _messages(renderer, fonts, theme), _scene(renderer), _dialler(renderer, fonts.get(FontRole::Small), theme) {}
 void FirstLoadingView::draw(const FirstLoading &screen) {
     if (_fonts != screen._state->fonts) throw std::invalid_argument("Loading view requires its screen's fonts");
     check(SDL_SetRenderClipRect(_renderer, nullptr)); check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
@@ -235,6 +274,7 @@ void FirstLoadingView::draw(const FirstLoading &screen) {
         }
     };
     _scene.draw(screen._state->scene, screen.buttons);
+    _dialler.draw(screen._state->dialler, screen.buttons);
     if (const auto status = screen.buttons.get("firsttimeloading_text")) draw(screen._state->shown, status->bounds, false);
     if (const auto back = screen.buttons.get("onboarding_return")) {
         check(SDL_SetRenderClipRect(_renderer, &returnBounds)); _buttons.button(returnBounds, screen.buttons.state(back));

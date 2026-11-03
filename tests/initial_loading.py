@@ -55,7 +55,7 @@ for name, body in {
     )
 
 
-def custom(root, source, feature=True, scene=False):
+def custom(root, source, feature=True, scene=False, dialler=False):
     (root / "scripts").mkdir(parents=True)
     (root / "locales").mkdir()
     (root / "scripts/intro.lua").write_text(source, encoding="utf-8")
@@ -65,13 +65,14 @@ def custom(root, source, feature=True, scene=False):
             "format_version": 1,
             "requires": ["catalogs-v1", "behaviors-v1"]
             + (["initial-loading-v1"] if feature else [])
-            + (["initial-loading-scene-v1"] if scene else []),
+            + (["initial-loading-scene-v1"] if scene or dialler else [])
+            + (["initial-loading-dialler-v1"] if dialler else []),
             "id": "org.example.intro",
             "version": "1.0.0",
             "title": "Original initial-loading fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-            "dependencies": {"org.hackerelite.base": "0.9.0"},
+            "dependencies": {"org.hackerelite.base": "0.10.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {
@@ -126,6 +127,22 @@ SCENES = {
 }
 
 
+DIALLERS = {
+    "dialler-custom": 'host.show_dialler(400,170); host.set_dialler("1.0.22",2); host.wait(0)',
+    "dialler-redial": 'host.show_dialler(400,170); host.set_dialler("1",1); host.wait(0)',
+    "dialler-rollback": 'host.show_dialler(400,170); host.set_dialler("1",1); host.wait(0); error("discard")',
+    "dialler-later-failure": 'host.show_dialler(400,170); host.set_dialler("1",1); host.wait(0)',
+    "dialler-missing": 'host.set_dialler("1",1)',
+    "dialler-bad-digit": 'host.show_dialler(400,170); host.set_dialler("1",0)',
+    "dialler-bad-prefix": "host.show_dialler(400,170); host.set_dialler(string.char(10),1)",
+    "dialler-long-prefix": 'host.show_dialler(400,170); host.set_dialler(string.rep("1",64),1)',
+    "dialler-duplicate": "host.show_dialler(400,170); host.show_dialler(410,170)",
+    "dialler-origin": "host.show_dialler(9,170)",
+    "dialler-without-feature": "host.show_dialler(400,170)",
+    "dialler-small-diagonal": 'host.show_diagonal("bad",10,10,2)',
+}
+
+
 def scene_images(root):
     for name, width, height in (
         ("start/localhost_mac", 64, 78),
@@ -148,9 +165,31 @@ def scene_images(root):
         )
 
 
+def dialler_images(root):
+    for name in (
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+    ):
+        for suffix, color in (
+            ("", bytes([40, 60, 80, 15])),
+            ("_h", bytes([210, 30, 40, 15])),
+        ):
+            path = root / "graphics/dialler" / (name + suffix + ".tif")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(tiff(29, 29, 4, color * 29 * 29))
+
+
 def fixtures(root):
     login_dataset(root, (FIXTURES / "pseudo-primary.ttf").read_bytes())
     scene_images(root)
+    dialler_images(root)
     (root / "active").mkdir()
     (root / "retired").mkdir()
     (root / "active/Agent.usr").write_bytes(b"opaque\x00\xff")
@@ -170,6 +209,35 @@ def fixtures(root):
             + " end}",
             scene=name != "scene-without-feature",
         )
+    for name, body in DIALLERS.items():
+        advance = (
+            'host.hide_dialler(); host.show_diagonal("done",1010,760,20); return nil'
+        )
+        if name == "dialler-later-failure":
+            advance = 'host.hide_dialler(); host.show_diagonal("rejected",20,20,10); error("discard")'
+        if name == "dialler-redial":
+            advance = 'if not redial then redial=true; host.show_dialler(410,180); host.wait(0) else host.hide_dialler(); host.show_dialler(410,180); host.set_dialler("3",3) end; return nil'
+        custom(
+            root / name,
+            "local redial=false; return {start=function() "
+            + body
+            + "; return nil end,advance=function() "
+            + advance
+            + " end}",
+            dialler=name != "dialler-without-feature",
+        )
+    for name, number in (
+        ("number-empty", ""),
+        ("number-trailing", "1.0"),
+        ("number-invalid", ".0"),
+    ):
+        source = (Path(BASE) / "scripts/initial_loading.lua").read_text(
+            encoding="utf-8"
+        )
+        source = source.replace(
+            'local number = "234.773.0.666"', 'local number = "' + number + '"'
+        )
+        custom(root / name, source, dialler=True)
     navigation(
         root / "skip",
         "return {activate=function() return nil end}",

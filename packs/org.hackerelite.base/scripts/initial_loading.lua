@@ -1,11 +1,34 @@
--- Initial connection scene; dialling and acknowledgement follow later.
+-- Initial connection through acknowledgement; public-server handoff follows later.
 local phase = 0
+local number = "234.773.0.666"
+local index = 1
+
+local function dial()
+  if index > #number then
+    host.show_diagonal("start_link", 354, 244, 104)
+    host.reveal_status("org.hackerelite.base:onboarding.loading.acknowledging", 800)
+    host.wait(900)
+    host.hide_dialler()
+    phase = 5
+    return
+  end
+  local digit
+  repeat
+    digit = string.byte(number, index)
+    index = index + 1
+  until (digit >= 49 and digit <= 57) or index > #number
+  if digit >= 49 and digit <= 57 then
+    host.set_dialler(string.sub(number, 1, index - 1), digit - 48)
+  end
+  host.wait(109)
+end
 return {
   start = function()
     host.wait(2000)
     return nil
   end,
   advance = function()
+    if phase == 4 then dial(); return nil end
     phase = phase + 1
     if phase == 1 then
       host.reveal_status("org.hackerelite.base:onboarding.loading.connecting", 1500)
@@ -22,6 +45,11 @@ return {
       host.move("start_target", 490, 320, 500)
       host.move("start_lock", 450, 340, 500)
       host.move("start_locklink", 482, 355, 500)
+      host.wait(800)
+    elseif phase == 4 then
+      host.show_dialler(400, 170)
+      local now = host.uptime()
+      if now > 109 then dial() else host.wait(109 - now) end
     end
     return nil
   end

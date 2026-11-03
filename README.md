@@ -111,13 +111,16 @@ profile storage remain available for a fresh screen. The focused lifetime check 
 New User replaces login with a blank loading view. After the strict 2000-ms delay,
 selected Lua reveals the connection caption over 1500 ms, followed by the local
 computer/key and arriving server/lock. The server group moves into place over
-500 ms. The view stops there; dialling and registration follow later. Return to
-login creates fresh fields/help and rereads the roster. No first-time preference,
-profile or session is written. A failing custom loading script cannot disable the Return control.
+500 ms, followed by the keypad, digit progression and acknowledgement caption.
+The view stops after that delay; public-server pages and registration follow
+later. Return to login creates fresh fields/help and rereads the roster. No
+first-time preference, profile or session is written. A failing custom loading
+script cannot disable the Return control.
 Use `ctest --preset dev -R '^initial-loading-(contract|window)$'` for the timing,
 replacement and custom-provider checks. [Loading evidence](docs/evidence/initial-loading.md)
 records the initial status; [scene evidence](docs/evidence/loading-scene.md)
-records diagrams, movement and the current continuation boundary.
+records diagrams/movement; [dialler evidence](docs/evidence/loading-dialler.md)
+records progression, acknowledgement and the current continuation boundary.
 
 ## Build requirements
 
@@ -884,7 +887,7 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.9.0` includes scripted
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.10.0` includes scripted
 initial loading, load feedback, retirement, roster selection, navigation, Exit, help,
 23 English login/dialog
 messages checked against the Linux native executable and three authorization

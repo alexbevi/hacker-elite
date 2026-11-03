@@ -1505,6 +1505,50 @@ script API 1 and dependency/toolchain pins stay fixed. [The pack guide](docs/CON
 specifies bounds and signatures. [Evidence](docs/evidence/loading-scene.md)
 separates verified native phases from source rendering and deliberate extensions.
 
+## M8a4 dialling and acknowledgement
+
+The selected loading Lua now owns the public-server number, byte scan, digit
+pace, completion and acknowledgement. It waits strictly more than 800 ms after
+server arrival, shows the dialler and consumes at most one eligible digit per
+invocation. Zeroes/punctuation stay in displayed prefixes but do not select keys.
+A following eligible pass completes the number. Acknowledgement creates the
+square diagonal link, reveals the catalog caption over 800 ms and schedules a
+strict 900-ms timer. The current continuation then holds until Return/window close;
+public-server navigation and world generation are not implied.
+
+One [PhoneDialler](src/ui/phone_dialler.h) per loading screen holds copyable
+candidate presentation without digit clock, parsing or completion rules. It borrows
+the retained resource mount
+and font, lazily decodes eighteen key images and stages widget show/display/hide.
+Its fixed composite geometry is a C++ UI mechanism like a message box. Candidate
+commands share the loading invocation's successful-nil publication boundary.
+Rejected commands retain accepted controls/prefix and cancel selected pending work.
+Accepted scene/caption/timer effects publish before dialler removal. Teardown
+removes only retained widget control identities, then the screen's remaining work.
+
+Keys and the number control retain ordinary pointer defaults; clicks never edit
+the scripted prefix. Programmatic highlighting does not request a tooltip. Normal
+and highlighted TIFFs use opaque RGB drawing; pressed shares highlighted art.
+Visible redial retains geometry/caption. Hide/show recreates controls; stale
+identities cannot remove a replacement. The view owns textures and retained image
+handles and renders the panel/number with existing theme/text services. Return
+keeps drawing and pointer priority above widget/scene content.
+
+`initial-loading-dialler-v1` extends the existing behavior with show/set/hide,
+a square down-right connection primitive and caller-supplied uint32 uptime.
+The clock is readable only during an exported invocation. Lua uses it to preserve
+native's first interval from zero; later waits start at actual dispatch without
+catch-up. A prefix is protocol text, limited to 63 printable ASCII bytes matching
+the supported native buffer, not a catalog message. The acknowledgement is a new
+qualified base catalog ID. Runtime v10/base `0.10.0` record the expanded contract;
+Lua/numeric patches, API 1, dependencies and toolchain pins are unchanged.
+
+[The pack guide](docs/CONTENT_PACKS.md#implemented-m8a4-dialler-presentation)
+specifies hosts, bounds and staging. [Evidence](docs/evidence/loading-dialler.md)
+records native phone/Script92 control flow, exact strings and deliberate limits.
+Audio, first-time preferences, world/session creation and persistent onboarding
+remain later work. There is no fake public-server handoff after the timer.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

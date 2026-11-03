@@ -6,8 +6,8 @@
     "advance() -> nil"
   ],
   "feature": "initial-loading-v1",
-  "base_version": "0.9.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v9",
+  "base_version": "0.10.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v10",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -17,7 +17,9 @@
     "timer": "GciTimerFunc 0x08176570 / GciMainLoop 0x08176200",
     "text": "textbutton_draw 0x080554b0 / text_draw(Button*, bool, bool) 0x08054f10",
     "scene": "ScriptLibrary::Script31 0x080609d0 / DrawConnection 0x08061560",
-    "movement": "EclRegisterAnimation 0x08178450 / EclRegisterMovement 0x081788e0 (type-1 wrapper), 0x08178870 / EclUpdateAllAnimations 0x08178a20"
+    "movement": "EclRegisterAnimation 0x08178450 / EclRegisterMovement 0x081788e0 (type-1 wrapper), 0x08178870 / EclUpdateAllAnimations 0x08178a20",
+    "dialler": "PhoneDialler::Create 0x0807d0a0 / DialNumber 0x0807d460 / UpdateDisplay 0x0807cc60 / UpdateSpecial 0x0807cfa0 / Remove 0x0807cff0",
+    "acknowledgement": "ScriptLibrary::Script92 0x0805cc80 / Script32 0x0805fce0 (deferred destination/world)"
   },
   "default": {
     "wait_ms": 2000,
@@ -33,13 +35,14 @@
   "catalogs": {
     "onboarding.loading.connecting": "Native Script30 caption; native wording is not re-licensed.",
     "onboarding.return.label": "Source engine-owned return extension at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; not native wording.",
-    "onboarding.return.tooltip": "Source engine-owned return extension at the same revision; not native wording."
+    "onboarding.return.tooltip": "Source engine-owned return extension at the same revision; not native wording.",
+    "onboarding.loading.acknowledging": "Native Script92 caption; native wording is not re-licensed."
   },
   "differences": [
     "Wrap-safe scoped timer rather than native global callbacks.",
     "Measured localized/custom footer may use 1004x20 at 10,738.",
     "Engine-owned Return remains usable after selected-provider failure.",
-    "Stops after diagrams and movement; dialling/handoff, preferences, audio and world/session creation are pending."
+    "Holds after acknowledgement timer; public-server destination/world, preferences, audio and profile/session creation remain pending."
   ],
   "scene_feature": "initial-loading-scene-v1",
   "continuation": {
@@ -51,6 +54,12 @@
       77,
       128,
       255
-    ]
-  }
+    ],
+    "dialler_wait_ms": 800,
+    "digit_interval_ms": 109,
+    "digit_strict_deadline": true,
+    "acknowledgement_ms": 800,
+    "continuation_wait_ms": 900
+  },
+  "dialler_feature": "initial-loading-dialler-v1"
 }

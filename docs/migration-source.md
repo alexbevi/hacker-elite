@@ -250,6 +250,16 @@ signed float-rate interpolation and horizontal-link coverage with its notice
 retained, using existing standalone resource/image/control services. No Common
 graphics, generic animation registry, phone dialler or audio code is imported.
 
+### M8a4 source check, 2026-11-03
+
+Source HEAD/status and 149 captured source/test hashes remain unchanged. The
+[dialler record](source-revisions/2026-11-03-loading-dialler.json) compares widget
+geometry/images, visible redial, highlight and completion/removal with the original
+inventory. C++ adapts presentation and retained control lifetime with the source
+notice preserved. Digit scanning, pacing, number and acknowledgement move into
+selected Lua/catalogs from reverified native flow. No App singleton, audio service,
+world loader or source-owned phone timer is imported.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

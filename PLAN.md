@@ -294,15 +294,19 @@ those destinations and compatibility checks exist.
   Complete locally; dialler/acknowledgement and the public-server handoff follow.
 - **M8a4: dialling and acknowledgement.** Recover and implement the phone widget,
   number progression, completion/removal order, central link and acknowledgement
-  caption/timer. Keep the public-server handoff explicit until its destination lands.
-- Follow with public-server pages, registration, gateway selection/connection
-  and startup/resume policy in
-  separate bounded slices. Recover each contract before selecting its APIs;
+  caption/timer. Complete locally; public-server handoff awaits its destination.
+- **M8b1: public-server About us page.** Add the first source-owned public-server
+  destination and consume the acknowledgement request after the active-screen
+  update. Keep source navigation separate from native Script32 world creation.
+  Subsequent Main Menu/registration pages follow as bounded slices.
+- Follow with remaining public-server pages, registration, gateway selection/
+  connection and startup/resume policy in separate bounded slices. Recover each
+  contract before selecting its APIs;
   effects/music remain M10 dependencies rather than invented audio success.
 
-M8 remains in progress. M8a1 through M8a3 provide ownership, initial status and
-moving diagrams, with no `game_firsttime` writes or complete onboarding. M7c3 restoration
-still depends on the later destinations and identity-aware persistence.
+M8 remains in progress. M8a1 through M8a4 provide ownership, status, diagrams,
+dialling and acknowledgement, with no `game_firsttime` writes or complete onboarding.
+M7c3 restoration still depends on the later destinations and identity-aware persistence.
 
 ## Migration acceptance
 

@@ -247,6 +247,11 @@
       "format": "plain",
       "text": "⟦Return to the agent list⟧",
       "context": "Source engine-owned return control tooltip; not native Uplink wording."
+    },
+    "onboarding.loading.acknowledging": {
+      "format": "plain",
+      "text": "⟦Awaiting connection acknowledgment from UPLINK...⟧",
+      "context": "Native Script92 acknowledgement caption, revealed over 800 ms before a strict 900-ms continuation timer."
     }
   }
 }

@@ -43,6 +43,7 @@ M7c2 validates live load requests and reports selected Lua status/stage feedback
 M8a1 gives live login one concrete screen lifetime for the upcoming replacement.
 M8a2 binds selected New User entry, initial timed status and Return to fresh login.
 M8a3 extends that selected rule through connection diagrams and server movement.
+M8a4 adds Lua-owned dialling and acknowledgement with staged keypad presentation.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -57,7 +58,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
-| M8 onboarding | In progress: ownership, initial status, diagrams and movement complete locally; dialling and subsequent flows remain |
+| M8 onboarding | In progress: initial loading through dialling/acknowledgement complete locally; public-server pages and subsequent flows remain |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
@@ -2652,6 +2653,80 @@ world/session creation and M7c3 restoration remain pending. No native runtime
 raster/timing, audible or whole-language parity is claimed. Linux, Windows, arm64
 macOS, remote CI and minimum compiler execution remain untested. No personal
 profiles or retail data were changed.
+
+## M8a4 dialling and acknowledgement, 2026-11-03
+
+Selected loading Lua now owns the public-server address, byte scanning, completion
+and intervals strictly greater than 109 ms. It includes skipped zeroes/punctuation in valid
+prefixes, advances once per eligible call and preserves the extra completion
+pass. First eligibility remains relative to uptime zero. Completion adds the
+central diagonal, reveals the native acknowledgement over 800 ms, schedules a
+strict 900-ms continuation and removes the keypad. The current continuation
+holds before the public-server/world destination; Return remains available.
+
+PhoneDialler is staged presentation only, with no C++ digit scan/clock/completion
+rule. Its images load lazily; pointer defaults, highlighted/pressed art, themed
+panel/number and visible-redial geometry follow native/source contracts. Hide/show
+recreates retained control identities. Scene/caption/timer publish before widget
+removal. Rejected calls discard all candidate commands, cancel selected work and
+retain accepted prefix/controls with common feedback, without default fallback.
+Return during dialling destroys pending ticks with its screen owner.
+
+Base `0.10.0` adds `initial-loading-dialler-v1`, uptime/show/set/hide/diagonal hosts
+and `onboarding.loading.acknowledging`. Runtime advances to v10; Lua/numeric fixes,
+script API 1, dependencies and toolchains stay fixed. Current examples/fixtures
+pin base `0.10.0`. Older feature-limited providers retain their prior hosts.
+There is no new saved schema. Prefixes are bounded printable ASCII protocol text;
+the acknowledgement uses normal localized catalogs/Unicode layout. Raster labels
+remain asset bytes. Source notices are retained.
+
+[Evidence](docs/evidence/loading-dialler.md) records exact-path read-only Ghidra
+identity/revision, PhoneDialler/Script92/32, App completion-before-unregister,
+bitmap alpha preparation and 109-ms truncation/comparison disassembly. Doctor
+retains its known basename/path mismatch. The
+[source record](docs/source-revisions/2026-11-03-loading-dialler.json) separates
+presentation/lifetime adaptation from Lua-owned recovered policy and catalog text.
+No App singleton, audio service, Common UI or world loader is imported.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev passed 66/66; affected Release/ASan passed 34/34 each after pinned CMake/uv
+  builds with `--parallel 2`. Selection covered initial loading, login, lifecycle,
+  dialogs, field captions, tooltips, previews, behavior/gameplay/script and base
+  catalogs. Final build logs had no compiler/linker warnings. Strengthened pseudo
+  acknowledgement, Return-during-dialling and missing/corrupt-keypad checks were
+  rebuilt and both loading entries passed again in all three presets, 2/2 each.
+  Full Release/ASan suites were not repeated. CI still configures 66 entries;
+  remote jobs were not run.
+- The real controller checks default geometry/prefix/highlight progression,
+  repeated digits, strict interval equality, extra completion pass, acknowledgement
+  reveal/timer/removal and Return/Exit. Reusing the default Lua with empty/invalid
+  suffix numbers checks skipped-byte completion. Wrapped-clock startup gating,
+  late updates and cancellation pass. Custom tests cover staged rollback, failed
+  hide retaining accepted state, invalid prefixes/digits/origins/features, duplicate
+  commands, redial/hide-show identities, highlight pixels, manual release without
+  editing and diagonal coverage/clipping. Existing disposable profile bytes and
+  retirement stay unchanged.
+- Installed under `/tmp/hacker élite M8a4 install`. From `/tmp`, the controller
+  passed with installed ICU/base on Cocoa/Metal, including the strengthened
+  synthetic cases and retail-resource loading/dialling/acknowledgement/Return/Exit
+  path with disposable profiles. The app driver, exact installed CI block and
+  asset-free/retail login lifecycles passed. NOTICE copies, current base/provenance
+  and all four examples match source. Keypad and acknowledgement retail captures
+  were inspected; Return label pixels are present in both.
+- Source HEAD/status and 149 captured source/test hashes remain unchanged; the
+  retail executable matches Ghidra identity. Documentation/provenance, staged JSON,
+  Python AST/YAML/embedded Python, affected-driver Ruff and driver format checks
+  passed. Version-only catalog-login/message-box edits retain four identical
+  pre-existing Ruff diagnostics. Complete staged diff, byte and whitespace checks
+  passed. The final connection comment was clarified without changing behavior.
+
+M8a4 is complete locally. Next: **M8b1**, the public-server About us destination
+and acknowledgement handoff, followed by remaining pages/registration. Audio,
+preferences, world/session creation and M7c3 restoration remain pending. No native
+interactive raster/timing, audible or whole-language parity is claimed. Unicode
+network prefixes remain unsupported. Linux, Windows, arm64 macOS, remote CI and
+minimum compiler execution remain untested. No personal profiles or retail data were changed.
 
 ## Recording subsequent slices
 

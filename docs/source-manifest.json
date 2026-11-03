@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "ba344595420456b25b34330952840b593b6821a2e4510edc7d75e7f1ae2ff312",
+    "sha256": "c147543dfd7b4fd832c76bb667121dbb0aa3aad04781404226b5fde514aa6c88",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -842,7 +842,8 @@
       "Added standalone M7c2 fresh profile validation and selected status/stage load feedback, deferring identity-aware restoration",
       "Added standalone M8a1 concrete login-screen lifetime and recovered entry/timer boundary for subsequent New User replacement",
       "Added standalone M8a2 selected initial-loading timing/caption, concrete frontend replacement and engine-owned Return with explicit continuation limits",
-      "Added standalone M8a3 selected connection diagrams, staged scene hosts and signed float-rate movement with retained resource ownership"
+      "Added standalone M8a3 selected connection diagrams, staged scene hosts and signed float-rate movement with retained resource ownership",
+      "Added standalone M8a4 Lua-owned dialler progression, staged widget/clock/diagonal hosts and acknowledgement with deferred public-server destination"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

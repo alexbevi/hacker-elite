@@ -1736,6 +1736,27 @@ The scene holds after movement. Dialler, central diagonal link, acknowledgement,
 public-server handoff, audio, preferences and world/session creation remain pending.
 The full source reference below must not be read as standalone completion.
 
+## Standalone M8a4 dialler and acknowledgement
+
+Selected initial-loading Lua now owns the native address, digit byte scan,
+strict >109-ms intervals and completion, followed by the central diagonal link,
+800-ms acknowledgement caption and strict 900-ms timer. [PhoneDialler](src/ui/phone_dialler.h)
+is candidate presentation only; it owns no number progression or time rule.
+Show/display/hide commands publish with the existing successful-nil batch.
+Scene/caption/timer publication precedes identity-checked dialler removal.
+Return remains usable after selected-provider failures and pending work is scoped
+to the loading owner.
+
+[Evidence](docs/evidence/loading-dialler.md) records PhoneDialler Create/DialNumber/
+UpdateDisplay/UpdateSpecial/Remove, Script92/32 and DrawConnection anchors, including
+truncation/109-ms disassembly. Base 0.10.0/runtime v10 add the widget/clock/diagonal
+hosts and a catalog-owned acknowledgement. The [source record](docs/source-revisions/2026-11-03-loading-dialler.json)
+compares widget geometry/images/ownership and source completion order with the
+original inventory. No global App dialler, audio service or world loader is imported.
+The current continuation holds after the acknowledgement timer; public-server
+pages, audio, preferences and world/session generation remain pending. The source
+flow below is still a reference, not a standalone completion claim.
+
 ## First-time loading
 
 FirstTimeLoadingInterface implements the initial New User status phase from the

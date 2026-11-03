@@ -149,3 +149,8 @@ Connection diagram order, geometry and movement follow reverified Linux Script31
 and Eclipse animation code. src/ui/loading_scene.cpp adapts source movement and
 horizontal-link coverage with its ScummVM notice retained. The selected retail
 TIFFs remain external; their embedded English labels are not new catalog text.
+
+src/ui/phone_dialler.cpp adapts the source widget's geometry, images and control
+lifetime with its ScummVM notice retained. Digit progression and acknowledgement
+are authored in the base loading script from reverified PhoneDialler/Script92
+control flow. The acknowledgement wording is native text and is not re-licensed.

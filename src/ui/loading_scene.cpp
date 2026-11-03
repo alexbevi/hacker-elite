@@ -64,6 +64,10 @@ void LoadingScene::link(std::string id, SDL_Rect bounds) {
     if (bounds.h != 4 || bounds.w < 2) throw std::invalid_argument("Loading link requires width >=2 and height 4");
     add(std::move(id), bounds, {});
 }
+void LoadingScene::diagonal(std::string id, int x, int y, int size) {
+    if (size < 3) throw std::invalid_argument("Loading diagonal requires size >=3");
+    add(std::move(id), {x,y,size,size}, {}); _elements.back().diagonal = true;
+}
 void LoadingScene::move(std::string_view id, int x, int y, std::uint32_t now, std::uint32_t duration) {
     position(x, y);
     if (duration > static_cast<std::uint32_t>(std::numeric_limits<std::int32_t>::max()))
@@ -116,11 +120,18 @@ void LoadingSceneView::draw(const LoadingScene &scene, const ButtonManager &butt
             if (found == _images.end()) found = _images.emplace(item.image, std::make_unique<ImageTexture>(*_renderer, *item.image)).first;
             found->second->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
         } else {
-            // Native horizontal GL_LINES: two covered rows, first x excluded.
+            // Source connection coverage uses a two-row pen under the control clip.
             check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
             check(SDL_SetRenderDrawColor(_renderer, 77, 128, 255, 255));
-            const SDL_FRect line{static_cast<float>(bounds.x + 1), static_cast<float>(bounds.y), static_cast<float>(bounds.w - 1), 2};
-            check(SDL_RenderFillRect(_renderer, &line));
+            if (item.diagonal) {
+                for (int i = 1; i < bounds.w - 1; ++i) {
+                    const SDL_FRect pixel{static_cast<float>(bounds.x + i),static_cast<float>(bounds.y + i),1,2};
+                    check(SDL_RenderFillRect(_renderer,&pixel));
+                }
+            } else {
+                const SDL_FRect line{static_cast<float>(bounds.x + 1), static_cast<float>(bounds.y), static_cast<float>(bounds.w - 1), 2};
+                check(SDL_RenderFillRect(_renderer, &line));
+            }
         }
     }
     check(SDL_SetRenderClipRect(_renderer, nullptr));
