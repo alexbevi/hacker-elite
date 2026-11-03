@@ -228,6 +228,18 @@ remove/delete/create ordering and New User's initial status/timer contract were
 verified read-only. Initial-loading implementation remains M8a2 after this owner
 boundary is established.
 
+### M8a2 source check, 2026-11-03
+
+Source HEAD/status and 149 captured source/test hashes remain unchanged. The
+[initial-loading record](source-revisions/2026-11-03-initial-loading.json) reviews
+New User, first-loading, Return and text-button/gradient inputs against the original
+inventory. Default timing/caption are authored in Lua from reverified native
+NewGame/Create/Script30/timer/text-draw control flow. The Return label/tooltip come
+from the source engine extension, not native wording. Existing standalone gradient
+code is moved into a shared cache with its notice retained. No interface hierarchy,
+native global timer registry, first-time preferences, audio or world implementation
+is imported.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

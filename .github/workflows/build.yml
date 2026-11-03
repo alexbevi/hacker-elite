@@ -148,4 +148,6 @@ jobs:
           subprocess.run([sys.executable, str(onboarding_checks), str(profile_probe)], check=True, timeout=90)
           loading_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "login_loading.py"
           subprocess.run([sys.executable, str(loading_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
+          intro_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "initial_loading.py"
+          subprocess.run([sys.executable, str(intro_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
           PY

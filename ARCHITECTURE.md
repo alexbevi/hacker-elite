@@ -1406,7 +1406,8 @@ general engine compatibility layer.
 Draw order remains login, roster, input, messages. Update order remains help,
 field captions, messages, tooltips, now with one caller-supplied millisecond value
 for the pass. Cursor drawing retains its separate whole-second wall clock.
-Event/request dispatch and temporary destination feedback remain in the app loop.
+At M8a1, event/request dispatch and temporary feedback remained in the app loop;
+M8a2 below moves live routing into its concrete frontend controller.
 A failed replacement constructor does not publish its controls or alter another
 screen's input session. Shared startup services, window and renderer must outlive
 every screen; ICU is shared through its existing owner, never reinitialized for a
@@ -1418,6 +1419,51 @@ toolchain change. Base remains `0.7.0` and runtime v7. Native remove/delete/crea
 ordering and the initial-loading timing recovered for the next slice are recorded
 in [evidence](docs/evidence/frontend-screen-lifetime.md). M8 onboarding remains
 unimplemented after this ownership slice.
+
+## M8a2 New User and initial loading
+
+[Frontend](src/app/frontend.h) owns the active LoginScreen or FirstLoading plus
+its view. The app delegates live input, drawing and updates to that controller;
+the shell still owns SDL quit/window-close handling and presentation. A selected
+New User request prepares its replacement before dropping login. Constructor or
+start failures keep login usable with common action feedback. Return prepares a
+fresh login before tearing down loading. UI instances and pending work cannot
+follow the replacement; shared content/assets/storage persist.
+
+[FirstLoading](src/ui/first_loading.h) supplies the native blank status at
+654,738, size 370x20, on the existing 1024x768 logical canvas. It owns one scoped
+timer and CaptionReveal. Selected `onboarding.initial-loading` exports `start`
+and `advance`; staged `wait`/`reveal_status` requests commit after explicit nil
+return. Default Lua waits strictly more than 2000 ms, then reveals the catalog
+caption over 1500 ms. Late frames start from actual dispatch time. At most one
+timer fires per update; unsigned elapsed checks support wrap with observation
+gaps below 2^31 ms. There is no global timer registry or retained screen pointer.
+
+Failed exported calls discard staged commands, disable that context and retain
+prior visible state with common failure feedback. Module/init failures never
+publish the candidate screen. Return is an engine-owned source extension, with
+catalog-owned label/tooltip; it stays usable after a custom loading failure.
+It is independent of initial-loading policy, like a shared dialog's Close control.
+No provider error calls the default loading rule.
+
+Reference English preserves native text wrapping, baseline, clip and geometry.
+Localized/custom text uses measured Unicode layout and may use the full footer
+width, 10,738,1004x20, without splitting graphemes. Unusable glyphs/layout reject
+explicitly. The source-derived themed background cache now lives in
+[ButtonBackgrounds](src/ui/button_background.h), shared by message boxes and
+Return without changing gradient sampling. The loading view clears the themed
+background and draws no login art, fields or logo.
+
+Base `0.8.0` adds `initial-loading-v1` and three catalog IDs; runtime advances to
+v8 for the new host/invocation semantics. Lua/numeric fixes, API 1, dependency and
+toolchain pins are unchanged. Current examples/fixtures pin base `0.8.0`.
+The old New User unavailable consumer/body is removed; Options remains explicit.
+
+This slice stops after the first connection-status caption and permits Return.
+Diagram/movement, dialling/acknowledgement, public-server pages, first-time
+preferences, audio, world/session state and saves remain later work. No flags or
+profile bytes are written. [Evidence](docs/evidence/initial-loading.md) records
+native anchors, the pack contract, checks and deliberate differences.
 
 ## Owners and execution
 

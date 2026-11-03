@@ -130,9 +130,9 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     require(request && request->username == "Agent-custom", "Return was blocked by the message box or lost custom Name policy");
     controls.messages.close();
     rejects([&] { actions.reportUnavailable(*request, 0); }, "profile loading consumer");
-    actions.reportUnavailable({LoginDestination::NewUser, ""}, static_cast<std::uint32_t>(SDL_GetTicks()));
+    actions.reportUnavailable({LoginDestination::Options, ""}, static_cast<std::uint32_t>(SDL_GetTicks()));
     controls.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 10000);
-    require(controls.messages.text() == "New User onboarding is not implemented yet.", "Missing destination was reported as successful navigation");
+    require(controls.messages.text() == "Options are not implemented yet.", "Missing destination was reported as successful navigation");
     CatalogLoginPreview view(*renderer, assets, scene); MessageBoxView messages(*renderer, assets.fonts, assets.theme);
     view.draw(&buttons); input.draw(SDL_GetTicks() / 1000); messages.draw(controls.messages); check(SDL_RenderPresent(renderer.get()));
     controls.messages.close();
@@ -141,7 +141,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     LoginControls localized(data, assets.fonts, defaults.catalogs(), "en-xa", pseudo);
     LoginActions pseudoActions(data, defaults, "en-xa", localized.buttons, localized.messages);
     CatalogLoginPreview pseudoView(*renderer, assets, pseudo);
-    for (const auto destination : {LoginDestination::NewUser, LoginDestination::Options}) {
+    for (const auto destination : {LoginDestination::Options}) {
         pseudoActions.reportUnavailable({destination, ""}, static_cast<std::uint32_t>(SDL_GetTicks()));
         localized.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 10000);
         pseudoView.draw(&localized.buttons); messages.draw(localized.messages); check(SDL_RenderPresent(renderer.get())); localized.messages.close();

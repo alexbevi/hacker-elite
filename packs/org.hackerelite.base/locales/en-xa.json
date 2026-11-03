@@ -163,11 +163,6 @@
       "text": "⟦Unavailable⟧",
       "context": "Authored temporary destination feedback; not native Uplink wording. No entered value is interpolated."
     },
-    "ui.action.new-user-unavailable.body": {
-      "format": "plain",
-      "text": "⟦New User onboarding is not implemented yet.⟧",
-      "context": "Authored temporary destination feedback; not native Uplink wording. No entered value is interpolated."
-    },
     "ui.action.options-unavailable.body": {
       "format": "plain",
       "text": "⟦Options are not implemented yet.⟧",
@@ -237,6 +232,21 @@
       "format": "plain",
       "text": "⟦This agent has connected its gateway. Resuming that session is not available yet.⟧",
       "context": "Authored standalone load feedback; not native Uplink wording. No entered value or credential is interpolated."
+    },
+    "onboarding.loading.connecting": {
+      "format": "plain",
+      "text": "⟦Establishing connection to UPLINK public access server...⟧",
+      "context": "Native Script30 status caption, revealed over 1500 ms after a strict 2000-ms entry timer."
+    },
+    "onboarding.return.label": {
+      "format": "plain",
+      "text": "⟦Return to login⟧",
+      "context": "Source engine-owned navigation extension; not native Uplink wording."
+    },
+    "onboarding.return.tooltip": {
+      "format": "plain",
+      "text": "⟦Return to the agent list⟧",
+      "context": "Source engine-owned return control tooltip; not native Uplink wording."
     }
   }
 }

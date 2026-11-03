@@ -8,7 +8,7 @@
 #include "app/unicode_preview.h"
 #include "app/catalog_login_options.h"
 #include "ui/text_renderer.h"
-#include "app/login_screen.h"
+#include "app/frontend.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -101,7 +101,7 @@ int runApp(int argc, char *argv[]) {
     std::optional<HackerElite::ImageTexture> texture;
     std::optional<HackerElite::TextRenderer> textRenderer;
     std::optional<HackerElite::CatalogLoginPreview> loginPreview;
-    std::unique_ptr<HackerElite::LoginScreen> loginScreen;
+    std::unique_ptr<HackerElite::Frontend> frontend;
     if (preview || previewFont || login || unicode) {
         if (!SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX))
             return fail("Set preview canvas");
@@ -112,7 +112,7 @@ int runApp(int argc, char *argv[]) {
             textRenderer.emplace(*renderer, *previewFont);
         } else if (login) {
             if (liveLogin) {
-                loginScreen = std::make_unique<HackerElite::LoginScreen>(*window, *renderer, *login,
+                frontend = std::make_unique<HackerElite::Frontend>(*window, *renderer, *login,
                     static_cast<std::uint32_t>(SDL_GetTicks()));
             } else loginPreview.emplace(*renderer, *login->assets, *login->scene);
         } else {
@@ -123,11 +123,10 @@ int runApp(int argc, char *argv[]) {
     bool closeRequested = false;
     bool smokeExitSent = false;
     bool smokeRosterSent = false;
-    bool exitErrorLogged = false;
-    bool navigationFailed = false;
     bool running = true;
     while (running) {
-        if (loginScreen) loginScreen->draw(static_cast<std::int64_t>(std::time(nullptr)));
+        const auto loginScreen = frontend ? frontend->login() : nullptr;
+        if (frontend) frontend->draw(static_cast<std::int64_t>(std::time(nullptr)));
         else if (loginPreview) loginPreview->draw();
         else {
             if (!SDL_SetRenderDrawColor(renderer.get(), 12, 18, 28, 255)
@@ -178,7 +177,7 @@ int runApp(int argc, char *argv[]) {
         }
 
         SDL_Event event{};
-        const bool animating = loginScreen && loginScreen->animating();
+        const bool animating = frontend && frontend->animating();
         bool received = false;
         if (animating) {
             SDL_ClearError();
@@ -193,51 +192,14 @@ int runApp(int argc, char *argv[]) {
                 || (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED
                     && event.window.windowID == SDL_GetWindowID(window.get())))
                 running = false;
-            else if (loginScreen) loginScreen->input.event(event);
-            if (loginScreen && loginScreen->roster.takeError()) {
-                std::fprintf(stderr, "Hacker Elite: Roster unavailable for provider '%s'\n", loginScreen->roster.provider().c_str());
-                navigationFailed = true;
-            }
-            if (loginScreen) {
-                if (loginScreen->retirement.takeError()) {
-                    std::fprintf(stderr, "Hacker Elite: Retirement provider '%s' failed\n", loginScreen->retirement.provider().c_str());
-                    navigationFailed = true;
-                }
-                if (const auto result = loginScreen->retirement.takeResult(); result && !result->succeeded()) {
-                    std::fprintf(stderr, "Hacker Elite: Retirement storage failed for provider '%s' (stage %u, error %d)\n",
-                        loginScreen->retirement.provider().c_str(), static_cast<unsigned>(result->stage), result->error.value());
-                    navigationFailed = true;
-                }
-            }
-            if (loginScreen) {
-                if (auto error = loginScreen->actions.takeError()) {
-                    std::fprintf(stderr, "Hacker Elite: Login navigation provider '%s' failed\n", error->provider.c_str());
-                    navigationFailed = true;
-                }
-                if (auto request = loginScreen->actions.takeRequest()) {
-                    const auto now = static_cast<std::uint32_t>(SDL_GetTicks());
-                    if (request->destination == HackerElite::LoginDestination::Load) loginScreen->loading.load(request->username, now);
-                    else loginScreen->actions.reportUnavailable(*request, now);
-                }
-                if (loginScreen->loading.takeError()) {
-                    std::fprintf(stderr, "Hacker Elite: Load feedback provider '%s' failed\n", loginScreen->loading.provider().c_str());
-                    navigationFailed = true;
-                }
-            }
-            if (loginScreen && loginScreen->exit.failed() && !exitErrorLogged) {
-                std::fprintf(stderr, "Hacker Elite: %s\n", loginScreen->exit.lastError().c_str());
-                exitErrorLogged = true;
-            }
-            if (loginScreen && loginScreen->exit.closeRequested()) running = false;
+            else if (frontend) frontend->event(event, static_cast<std::uint32_t>(SDL_GetTicks()));
+            if (frontend && frontend->closeRequested()) running = false;
             if (running) received = SDL_PollEvent(&event);
         }
-        if (loginScreen) {
-            if (running) loginScreen->update(static_cast<std::uint32_t>(SDL_GetTicks()));
-            else { loginScreen->help.cancel(); loginScreen->controls.messages.close(); }
-        }
+        if (running && frontend) frontend->update(static_cast<std::uint32_t>(SDL_GetTicks()));
     }
 
-    return smokeTest && (navigationFailed || (loginScreen && loginScreen->exit.failed())) ? 1 : 0;
+    return smokeTest && frontend && frontend->failed() ? 1 : 0;
 }
 
 } // namespace

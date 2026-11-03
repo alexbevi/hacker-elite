@@ -138,3 +138,9 @@ Selected load feedback and its catalogs are authored project content, informed
 by the source Profiles/MenuController boundary and reverified native Proceed/
 LoadGame control flow. provenance/login-loading.json records the mapping and
 explicitly deferred native loading screen, timer and world restoration.
+
+Initial New User loading timing and caption follow independently reverified
+Linux retail control flow. provenance/initial-loading.json records the native
+caption and source engine-owned Return text. The caption is not re-licensed.
+Source-derived gradient sampling now lives in src/ui/button_background.cpp,
+with its ScummVM notice retained; both message boxes and Return use that cache.

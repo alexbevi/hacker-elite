@@ -1686,6 +1686,37 @@ observations are not a claim that loading/status/dialling migrated here. The
 [source record](docs/source-revisions/2026-11-03-screen-lifetime.json) separates
 ownership references from code import; no source implementation is copied.
 
+## Standalone M8a2 New User entry and initial status
+
+[Frontend](src/app/frontend.h) now consumes selected New User requests into a
+prepared [FirstLoading](src/ui/first_loading.h) and view, replacing the concrete
+LoginScreen only after successful initialization. Return uses the source-owned
+navigation extension and prepares fresh login state/roster before dropping the
+loading owner. Caches/input/VMs remain scoped to their own screens; no profile,
+world or first-time setting is written here.
+
+Selected `org.hackerelite.base:onboarding.initial-loading` owns the strict
+2000-ms wait and 1500-ms native connection caption through a scoped C++ timer and
+CaptionReveal. Late dispatch starts from the supplied current tick; uint32 wrap
+is handled explicitly and at most one timer advances per update. Exported calls
+stage a caption and/or next wait until successful nil return. Errors discard
+staged work and disable only that instance, with common feedback and an active
+engine-owned Return control. No default provider fallback is introduced.
+
+Reference English retains native status geometry, wrapping and baseline. Other
+catalogs use the measured Unicode footer area and reject unsupported glyph/layout
+without partial UTF-8. Source-derived button-gradient caching is shared between
+message boxes and Return with unchanged sampling. Base 0.8.0/runtime v8 describe
+the new host contract; the [pack guide](docs/CONTENT_PACKS.md#implemented-m8a2-initial-loading-flow)
+and [evidence](docs/evidence/initial-loading.md) record exact APIs, source/native
+provenance and checks. The [source record](docs/source-revisions/2026-11-03-initial-loading.json)
+compares consulted inputs with the original inventory.
+
+This slice stops after the first caption. Script31 diagrams/movement and later
+dialling/acknowledgement, public-server handoff, first-time preferences, audio and
+world generation remain pending. The full source flow described below is still
+a reference, not a standalone completion claim.
+
 ## First-time loading
 
 FirstTimeLoadingInterface implements the initial New User status phase from the

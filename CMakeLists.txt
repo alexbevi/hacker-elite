@@ -34,7 +34,7 @@ include(cmake/ICU.cmake)
 include(cmake/Lua.cmake)
 include(CTest)
 
-add_library(hacker-elite-frontend STATIC src/app/login_screen.cpp src/app/catalog_login_options.cpp)
+add_library(hacker-elite-frontend STATIC src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)
 target_include_directories(hacker-elite-frontend PUBLIC src)
 target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login)
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp)
@@ -53,7 +53,7 @@ target_include_directories(hacker-elite-fonts PUBLIC src)
 target_link_libraries(hacker-elite-fonts PRIVATE freetype harfbuzz)
 add_library(hacker-elite-ui STATIC src/ui/image_texture.cpp src/ui/text_renderer.cpp
     src/ui/theme.cpp src/ui/login_preview.cpp src/ui/caption_reveal.cpp src/ui/button_manager.cpp
-    src/ui/tooltip.cpp src/ui/text_box.cpp src/ui/legacy_text.cpp)
+    src/ui/tooltip.cpp src/ui/text_box.cpp src/ui/legacy_text.cpp src/ui/button_background.cpp)
 if(MSVC)
     set_source_files_properties(src/ui/theme.cpp PROPERTIES COMPILE_OPTIONS /fp:strict)
 else()
@@ -90,7 +90,7 @@ add_library(hacker-elite-layout STATIC src/ui/text_paragraph.cpp src/ui/detail/f
 target_include_directories(hacker-elite-layout PUBLIC src)
 target_compile_definitions(hacker-elite-layout PRIVATE U_HIDE_DRAFT_API)
 target_link_libraries(hacker-elite-layout PRIVATE hacker-elite-fonts hacker-elite-i18n he-icu-common)
-add_library(hacker-elite-login STATIC src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/login_actions.cpp src/ui/login_roster.cpp src/ui/login_retirement.cpp src/ui/login_loading.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
+add_library(hacker-elite-login STATIC src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/login_actions.cpp src/ui/login_roster.cpp src/ui/login_retirement.cpp src/ui/login_loading.cpp src/ui/first_loading.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
 target_include_directories(hacker-elite-login PUBLIC src)
 target_link_libraries(hacker-elite-login PUBLIC hacker-elite-profiles hacker-elite-content hacker-elite-layout hacker-elite-ui)
 target_link_libraries(hacker-elite-login PRIVATE hacker-elite-content-runtime)
@@ -116,6 +116,9 @@ set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-e
 list(APPEND project_targets hacker-elite-content-runtime)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(initial-loading-contract tests/initial_loading.cpp)
+    target_link_libraries(initial-loading-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets initial-loading-contract)
     add_executable(login-screen-contract tests/login_screen.cpp)
     target_link_libraries(login-screen-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets login-screen-contract)
@@ -338,6 +341,13 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME initial-loading-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/initial_loading.py"
+        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        --contract "$<TARGET_FILE:initial-loading-contract>")
+    add_test(NAME initial-loading-window COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/initial_loading.py"
+        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(initial-loading-contract initial-loading-window PROPERTIES TIMEOUT 120
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME login-screen-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_screen.py"
         "$<TARGET_FILE:login-screen-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/pseudo-fallback.ttf")

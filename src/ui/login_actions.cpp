@@ -11,7 +11,7 @@ constexpr std::array destinations{LoginDestination::Load, LoginDestination::NewU
 constexpr std::array<const char *, 3> targets{"org.hackerelite.base:login.proceed", "org.hackerelite.base:login.new-user", "org.hackerelite.base:login.options"};
 constexpr std::array<const char *, 3> controls{"userid_proceed", "newgame", "options"};
 constexpr std::array<const char *, 3> requests{"request_load", "request_new_user", "request_options"};
-constexpr std::array<const char *, 2> unavailable{"ui.action.new-user-unavailable.body", "ui.action.options-unavailable.body"};
+constexpr auto unavailable = "ui.action.options-unavailable.body";
 using ActionMessage = std::pair<CatalogSelection, CatalogSelection>;
 using Effect = std::variant<LoginRequest, ActionMessage>;
 }
@@ -30,7 +30,7 @@ struct LoginActions::State {
     ScriptCancellation cancellation;
     ActionMessage failure;
     CatalogSelection unavailableTitle;
-    std::array<CatalogSelection, 2> unavailableBody;
+    CatalogSelection unavailableBody;
     std::array<Action, 3> actions;
     std::optional<LoginRequest> pending;
     std::optional<LoginActionError> error;
@@ -88,7 +88,7 @@ LoginActions::LoginActions(const IcuData &data, const ContentSet &content, std::
     const auto text = [&](const char *id) { return content.catalogs().lookup(locale, std::string("org.hackerelite.base:") + id); };
     _state = std::make_shared<State>(State{data, &content, locale, &buttons, &messages, std::move(cancellation),
         {text("ui.action.failed.title"), text("ui.action.failed.body")}, text("ui.action.unavailable.title"),
-        {text(unavailable[0]), text(unavailable[1])}, {}, {}, {}});
+        text(unavailable), {}, {}, {}});
     const std::weak_ptr<State> weak = _state;
     for (std::size_t i = 0; i < targets.size(); ++i) {
         const auto selected = content.behavior(targets[i]);
@@ -133,10 +133,11 @@ std::optional<LoginRequest> LoginActions::takeRequest() { return std::exchange(_
 std::optional<LoginActionError> LoginActions::takeError() { return std::exchange(_state->error, {}); }
 void LoginActions::reportUnavailable(const LoginRequest &request, std::uint32_t now) {
     if (_state->cancelled) return;
-    for (std::size_t i = 1; i < destinations.size(); ++i) if (destinations[i] == request.destination) {
-        _state->messages->show(_state->unavailableTitle, _state->unavailableBody[i - 1], now); return;
+    if (request.destination == LoginDestination::Options) {
+        _state->messages->show(_state->unavailableTitle, _state->unavailableBody, now); return;
     }
-    throw std::invalid_argument("Load requests require the profile loading consumer");
+    if (request.destination == LoginDestination::Load) throw std::invalid_argument("Load requests require the profile loading consumer");
+    throw std::invalid_argument("New User requests require frontend screen replacement");
 }
 
 } // namespace HackerElite

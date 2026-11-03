@@ -41,6 +41,7 @@ M7b2 binds selected retirement confirmation/response, formatting and roster refr
 M7c1 reads source-owned onboarding records and matching completion through a probe.
 M7c2 validates live load requests and reports selected Lua status/stage feedback.
 M8a1 gives live login one concrete screen lifetime for the upcoming replacement.
+M8a2 binds selected New User entry, initial timed status and Return to fresh login.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -55,7 +56,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
-| M8 onboarding | In progress: M8a1 screen ownership complete locally; New User loading and subsequent flows remain |
+| M8 onboarding | In progress: screen ownership and initial New User loading complete locally; diagrams, dialling and subsequent flows remain |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
@@ -2519,6 +2520,69 @@ source-owned return-to-login, followed by connection diagrams/movement and diall
 First-time persistence, audio, world/session generation and M7c3 restoration remain
 pending. Linux, Windows, arm64 macOS, remote CI and minimum compiler execution were
 not tested. No personal profiles or retail data were changed.
+
+## M8a2 New User entry and initial loading, 2026-11-03
+
+Selected New User now replaces login with the blank loading view. Default Lua
+waits strictly more than 2000 ms, then reveals the native connection caption over
+1500 ms. The completed caption stays visible until Return or window close. Return
+creates fresh fields/help/roster and cancels the discarded screen's work. Candidate
+initialization failures preserve login and its active input. The app and contract
+checks use the same concrete Frontend controller, including Exit termination.
+
+Base `0.8.0` adds `onboarding.initial-loading`, `initial-loading-v1`, three catalog
+IDs and `start/advance() -> nil`. Typed `wait`/`reveal_status` commands stage until
+successful nil return. Failed calls cancel their VM/timer/caption, preserve prior
+visible state and show common feedback without default fallback. Return remains
+an engine-owned control after failure. Runtime advances to v8; Lua/numeric patches,
+API 1, dependencies and toolchains are unchanged. Current examples/fixtures pin
+base `0.8.0`. The existing gradient cache is shared with dialogs without changing
+sampling or its source notice.
+
+[Evidence](docs/evidence/initial-loading.md) records native NewGame/Create/Script30,
+strict timer and text-draw anchors, the selected pack contract and deliberate
+Unicode footer extension. Exact-path read-only Ghidra checks verified identity,
+saved revision and control flow; doctor retains its known basename/path mismatch.
+The [source record](docs/source-revisions/2026-11-03-initial-loading.json) separates
+native caption/timing from the source engine's Return label/tooltip extension.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev passed 66/66. Affected Release/ASan each passed 34/34 after builds through
+  pinned CMake/uv with `--parallel 2`. Selection covered initial loading, login,
+  lifecycle, dialogs, field captions, tooltips, previews, behavior/gameplay/script
+  and base catalogs. Final build logs had no compiler/linker warnings. After
+  strengthening the test's active-input and optional retail checks, both new
+  entries were rebuilt and passed again in all three presets, 2/2 each.
+- The new controller contract checks queued SDL icon/label entry, blank geometry,
+  strict equality, late dispatch, intermediate/full caption, uint32 wrap, maximum
+  wait, early Return, fresh state, cancellation and Exit. Custom checks cover
+  retained source/VM state, French/pseudo catalogs, whole combining graphemes,
+  suppression, metadata/module/host/result/budget/layout errors and rollback of a
+  staged replacement. Disposable profile bytes/retirement remain unchanged. The
+  app driver also checks that unused loading modules do not execute during login.
+- Installed under `/tmp/hacker élite M8a2 install`. From `/tmp`, the controller
+  passed with installed ICU/base on Cocoa/Metal, including custom cases. The
+  retail-resource entry/caption/Return/reentry/Exit path passed with disposable
+  profile storage. The installed app driver, exact added installed CI block,
+  asset-free and retail-resource login/Exit lifecycles passed. Installed NOTICE,
+  base scripts/catalogs/provenance and four examples matched source. CI configures
+  66 entries; remote jobs were not run.
+- Retail-resource blank/partial/complete captures were inspected. Return label
+  pixels match across all three frames; repeated Software/Metal checks passed.
+  This checks the standalone view, not original-executable raster or timing parity.
+  No audible behavior or whole-language typography is established.
+- Source HEAD/status and 149 captured source/test hashes remain unchanged; the
+  retail executable hash matches Ghidra metadata. Documentation/provenance,
+  JSON/YAML/embedded Python, new/behavior-driver Ruff and new-driver format checks
+  passed. Version-only catalog-login/message-box edits retain four pre-existing
+  Ruff diagnostics. Complete staged diff, byte and whitespace checks passed.
+
+M8a2 is complete locally. Next: **M8a3**, connection diagrams and movement before
+dialling/acknowledgement. No preference, profile, world or session is created;
+later onboarding, audio and M7c3 restoration remain pending. Linux, Windows,
+arm64 macOS, remote CI and minimum compiler execution were not tested. No personal
+profiles or retail data were changed.
 
 ## Recording subsequent slices
 

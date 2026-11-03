@@ -10,7 +10,8 @@ activates typed instances. M5c2 runs base/custom help through the real window.
 M6 supplies shared input/animation and selected Exit/navigation requests;
 M7a adds read-only discovery and selected roster animation; M7b adds selected
 retirement. M7c1 reads source-owned onboarding records through a probe; M7c2 adds selected
-load feedback. Restoration and destination work remain M7c3/M8/M9.
+load feedback. M8a2 adds selected initial loading and engine-owned Return;
+restoration and subsequent destinations remain M7c3/M8/M9.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -967,7 +968,7 @@ stay frozen until a new selection. M9 still owns save compatibility.
 The installed original [example](../examples/packs/org.example.help/manifest.json)
 provides its own `custom.help` declaration, `help.body` catalogs in English/French
 and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
-base `0.7.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
+base `0.8.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
 C++ need not be rebuilt. Keep every declared file and provenance/license notice.
 ZIP/online packaging and mission mechanics remain later work.
 
@@ -1099,7 +1100,7 @@ This host addition advances `scriptRuntimeContract` to
 `org.hackerelite.lua-5.5.1.v3`. Lua release/numeric patches are unchanged. Base
 version/declarations/scripts/features and the tag change gameplay fingerprints;
 no saved schema is introduced. The help example and fixtures now depend exactly
-on base `0.7.0`. Existing older exact dependencies need an explicit update.
+on base `0.8.0`. Existing older exact dependencies need an explicit update.
 Navigation requests are described below; retirement remains M7.
 [Evidence](evidence/login-exit.md) records native mapping and validation limits.
 
@@ -1142,7 +1143,7 @@ return { activate = function(name)
 end }
 ```
 
-Declare the two plain catalog entries, the feature, dependency on base `0.7.0`
+Declare the two plain catalog entries, the feature, dependency on base `0.8.0`
 and explicit replacement of `org.hackerelite.base:login.proceed`. Declare exactly
 `activate` with one string argument and nil result. Native default Proceed has
 no empty-name check; this example deliberately changes policy.
@@ -1152,8 +1153,8 @@ onboarding flags/timers and enabled music await M8/M10. The latest committed
 navigation replaces one pending slot. Consumption after dispatch returns an
 owned value and clears that slot. Suppression, messages and errors do not erase
 an earlier accepted request. M7c2 below replaces the temporary Load consumer with
-fresh validation and selected feedback. New User/Options still use authored `ui.action.unavailable.title` and
-per-destination bodies, leaving login usable until their destinations migrate. Automatic failure logs
+fresh validation and selected feedback. M8a2 below replaces the New User temporary consumer with initial loading.
+Options still uses authored `ui.action.unavailable.title` and its own body. Automatic failure logs
 use provider identity because arbitrary script diagnostics can echo Name.
 [Evidence](evidence/login-navigation.md) records native/default/custom boundaries.
 
@@ -1196,7 +1197,7 @@ Base `0.5.0` adds `org.hackerelite.base:login.select-agent`. Providers require
 remain identity metadata, with no persistence transport yet. A replacement declares its
 own behavior and maps this qualified base ID through `replacements`, as in the
 [English/French example](../examples/packs/org.example.roster/README.md). Current
-examples depend exactly on base `0.7.0`; update older exact dependencies explicitly.
+examples depend exactly on base `0.8.0`; update older exact dependencies explicitly.
 M7a2b introduced runtime tag v5; M7b2 below advances it to v6, with unchanged
 Lua/numeric patches and script API. New features, declarations/scripts and runtime tag affect
 gameplay fingerprints; catalogs alone remain outside them.
@@ -1271,7 +1272,7 @@ exactly `activate(name: string) -> nil` and `confirm(name: string) -> nil`.
 Formatted catalogs additionally require `messageformat-v1`. Base state schema
 is null; persistence remains M9. M7b2 introduced runtime contract v6; M7c2 below
 advances it to v7. Lua/numeric patches and API 1 are unchanged.
-Current examples pin base `0.7.0`; update older exact dependencies explicitly.
+Current examples pin base `0.8.0`; update older exact dependencies explicitly.
 
 Default Lua chooses a nonempty Name prefix within 255 bytes, checks fresh exact
 membership and requests native confirmation/rejection IDs. Unicode prefixes stay
@@ -1402,7 +1403,7 @@ end }
 ```
 
 Declare those plain catalog IDs, the feature and an exact dependency on base
-`0.7.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
+`0.8.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
 This changes feedback only; C++ still validates every request. The
 [evidence](evidence/login-loading.md) records default/native distinctions and
 custom status/stage, localized catalog, suppression and failure checks.
@@ -1416,11 +1417,82 @@ same frozen ContentSet and rereads the explicit roster directory. Screen-local
 Lua flags do not persist across that boundary; saved gameplay persistence still
 belongs to M9. Content selection and ICU/assets/storage outlive screens.
 
-No rule, catalog, host operation or behavior contract changes in M8a1. Base
-`0.7.0` and runtime v7 remain current. New User still gets its explicit unavailable
-destination; M8a2 will add selected initial-loading policy and its catalog with
-native provenance. [Evidence](evidence/frontend-screen-lifetime.md) records the
-ownership boundary and the independently recovered entry/timer contract.
+M8a1 introduced no rule, catalog, host operation or behavior contract change.
+Its base 0.7.0/runtime v7 checkpoint is extended by M8a2 below, which replaces
+the New User unavailable destination with selected initial-loading policy.
+[Evidence](evidence/frontend-screen-lifetime.md) records the ownership boundary
+and the independently recovered entry/timer contract.
+
+## Implemented M8a2 initial-loading flow
+
+Base `0.8.0` adds `org.hackerelite.base:onboarding.initial-loading`, required
+feature `initial-loading-v1` and exactly `start() -> nil`/`advance() -> nil`.
+State schema is null. Runtime contract advances to
+`org.hackerelite.lua-5.5.1.v8` for the added invocation/host semantics; Lua/numeric
+patches, API 1 and dependency pins are unchanged.
+
+The selected New User navigation request creates this game-owned instance through
+ContentSet::activate. Module execution is deferred until entry; declared sources
+are still captured with the content snapshot. A valid candidate and its view are
+prepared before login is removed. Constructor/module/start failure preserves
+login and reports common feedback, without calling the default provider.
+
+| Host operation | Contract |
+| --- | --- |
+| `wait(milliseconds: integer) -> nil` | Stage one next `advance`, delayed 0 through 2147483646 ms from the actual successful invocation time. |
+| `reveal_status(id: string, milliseconds: integer) -> nil` | Stage one plain scoped caption over 0 through 2147483647 ms; zero uses CaptionReveal's 1-ms minimum. |
+
+Both operations require an exported invocation. One of each may be staged in the
+same call; duplicate requests throw. Caption lookup is restricted to the selected
+provider/direct dependencies and validates UTF-8, glyphs and layout before commit.
+Text is limited to 65536 bytes. No commands publish until explicit successful nil
+return. Failed exported calls discard staged work, cancel that VM/timer and show
+common failure feedback while retaining previously accepted visible state. No
+default rule runs after custom failure.
+
+C++ owns one screen-local timer. It dispatches only when elapsed time is strictly
+greater than the delay, once per update. Late frames use actual dispatch time;
+they do not backdate a caption or skip phases. Durations and observation gaps
+must stay below 2^31 ms; elapsed checks support uint32 wrap. Cancellation and
+screen destruction remove pending work without callbacks into a replacement.
+
+Default Lua starts with `wait(2000)` and then reveals
+`onboarding.loading.connecting` over 1500 ms. The caption is native Script30
+wording. Reference English keeps the 370x20 status control at 654,738 and its
+native wrap/baseline/clip. Localized/custom text uses measured Unicode layout and
+the available 1004x20 footer at 10,738. Reveal never splits a grapheme; unusable
+glyphs or layout fail explicitly.
+
+Return to login is an engine-owned navigation control, using source extension
+catalogs `onboarding.return.label`/`.tooltip`. It is available even after a
+loading-provider failure and is not part of this behavior's host API. Like a
+shared dialog's Close control, it guarantees a way out of a partial/error view.
+Its wording is translatable through normal base-namespace contributions. Return
+prepares fresh login controls/instances and rereads the roster, retaining shared
+content/assets/storage. It writes no profile or first-time preference.
+
+Custom loading rules can suppress the wait/caption, change timing, schedule
+successive invocations and use their own catalogs:
+
+```lua
+return {
+  start = function() host.wait(0); return nil end,
+  advance = function()
+    host.reveal_status("org.example.intro:connecting", 500)
+    return nil
+  end
+}
+```
+
+Declare the feature, matching exports and a dependency on base `0.8.0`, with an
+explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
+There is no filesystem, arbitrary navigation, widget or world-generation API.
+The [evidence](evidence/initial-loading.md) records native/default and custom checks.
+
+The current scene holds its completed first caption until Return or window close.
+Diagram/movement, dialling/acknowledgement, public-server pages, first-time policy,
+audio and profile/session persistence remain later slices. The old New User
+unavailable body is removed; Options still has its temporary unavailable route.
 
 ## Strings and translation packs
 

@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "ui/first_loading.h"
+#include "ui/legacy_text.h"
+
+#include <algorithm>
+#include <limits>
+#include <utility>
+
+namespace HackerElite {
+namespace {
+constexpr auto behavior = "org.hackerelite.base:onboarding.initial-loading";
+constexpr SDL_Rect statusBounds{654, 738, 370, 20}, returnBounds{864, 10, 150, 20};
+void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
+struct Prepared {
+    std::string text;
+    bool legacy;
+    std::vector<std::string> lines;
+    std::optional<TextBox> shaped;
+};
+}
+struct FirstLoading::State {
+    struct Timer { std::uint32_t start, delay; };
+    struct Caption { CatalogSelection message; std::uint32_t duration; Prepared full; };
+    IcuData data;
+    const ContentSet *content;
+    const FontSet *fonts;
+    std::string locale;
+    bool reference;
+    ButtonManager *buttons;
+    MessageBox *messages;
+    ScriptCancellation cancellation;
+    CaptionReveal caption;
+    std::unique_ptr<BehaviorInstance> instance;
+    std::optional<Timer> timer;
+    std::optional<Caption> stagedCaption;
+    std::optional<std::uint32_t> stagedDelay;
+    std::optional<CatalogSelection> selected;
+    std::optional<Prepared> target;
+    Prepared shown{{}, true, {}, {}}, returnLabel;
+    std::optional<std::string> error;
+    bool invoking = false, cancelled = false, failed = false, returning = false;
+
+    State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, std::string language,
+          bool force, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token)
+        : data(runtime), content(&packs), fonts(&faces), locale(std::move(language)), reference(!force && locale == "en"),
+          buttons(&controls), messages(&dialogs), cancellation(std::move(token)), caption(runtime), returnLabel{{}, false, {}, {}} {}
+    bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
+    Prepared prepare(const CatalogSelection &message, SDL_Rect bounds, bool centered) const {
+        if (message.message.text.size() > 65536) throw std::runtime_error("Loading text exceeds the rendering byte limit");
+        const bool legacy = reference && message.provider == "org.hackerelite.base" && message.message.locale == "en"
+            && std::all_of(message.message.text.begin(), message.message.text.end(), [](unsigned char c) { return c < 128; });
+        Prepared value{message.message.text, legacy, {}, {}};
+        if (legacy) {
+            value.lines = wrapLegacyText(value.text, bounds.w, fonts->get(FontRole::Small));
+            for (const auto &line : value.lines) fonts->get(FontRole::Small).shapeRun(line, {TextDirection::LeftToRight, "Latn", "en"});
+        } else {
+            // Localized status may use the whole footer; the native English
+            // control retains its exact geometry and byte wrapping.
+            if (!centered) bounds = {10, 738, 1004, 20};
+            value.shaped = prepareTextBox(data, value.text, message.message.locale, "onboarding.loading", *fonts, bounds,
+                FontRole::Small, centered ? TextAlignment::Center : TextAlignment::Start);
+            if (!textFits(*value.shaped)) throw std::runtime_error("Loading text does not fit its control");
+        }
+        return value;
+    }
+    void active() const {
+        if (!invoking || stopped()) throw std::runtime_error("initial-loading-v1 requires an exported invocation");
+    }
+    void reject(const std::exception &failure, std::uint32_t now) {
+        instance->cancel(); timer.reset(); caption.cancel();
+        if (stopped()) return;
+        failed = true; error = failure.what();
+        messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
+            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now);
+    }
+    void invoke(std::string_view operation, std::uint32_t now) {
+        if (stopped() || failed) return;
+        if (invoking) throw std::logic_error("Loading script is already running");
+        stagedCaption.reset(); stagedDelay.reset(); invoking = true;
+        struct Invocation {
+            State *state;
+            explicit Invocation(State &value) : state(&value) {}
+            Invocation(const Invocation &) = delete;
+            Invocation &operator=(const Invocation &) = delete;
+            ~Invocation() { state->invoking = false; state->stagedCaption.reset(); state->stagedDelay.reset(); }
+        } invocation(*this);
+        try {
+            instance->invoke(operation, {}, cancellation);
+            if (stopped()) return;
+            if (stagedCaption) {
+                caption.start(stagedCaption->message.message.text, now, stagedCaption->duration);
+                selected = std::move(stagedCaption->message);
+                target = std::move(stagedCaption->full);
+            }
+            if (stagedDelay) timer = Timer{now, *stagedDelay};
+        } catch (const std::exception &failure) {
+            reject(failure, now);
+        }
+    }
+};
+FirstLoading::FirstLoading(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
+                           bool force, std::uint32_t now, ScriptCancellation cancellation)
+    : messages(data, buttons, fonts, content.catalogs(), locale, 1024, 768, force) {
+    const auto selected = content.behavior(behavior);
+    const auto expected = "Loading provider '" + selected.provider + "', script '" + selected.declaration.script
+        + "' requires initial-loading-v1 and start/advance() -> nil";
+    if (!selected.requirements.contains("initial-loading-v1") || selected.declaration.exports.size() != 2) throw std::runtime_error(expected);
+    for (const auto operation : {"start", "advance"}) {
+        const auto found = selected.declaration.exports.find(operation);
+        if (found == selected.declaration.exports.end() || !found->second.arguments.empty()
+            || found->second.result != ScriptKind::Nil) throw std::runtime_error(expected);
+    }
+    _state = std::make_shared<State>(data, content, fonts, locale, force, buttons, messages, std::move(cancellation));
+    auto status = buttons.add("firsttimeloading_text", statusBounds);
+    for (const auto action : {PointerAction::Up, PointerAction::Down, PointerAction::Move}) status->on(action, {});
+    const auto label = content.catalogs().lookup(locale, "org.hackerelite.base:onboarding.return.label");
+    _state->returnLabel = _state->prepare(label, returnBounds, true);
+    auto back = buttons.add("onboarding_return", returnBounds); back->caption = label.message.text;
+    back->tooltip = content.catalogs().lookup(locale, "org.hackerelite.base:onboarding.return.tooltip").message.text;
+    buttons.enableTooltips(data, fonts, locale, 768, _state->reference);
+    const std::weak_ptr<State> weak = _state;
+    back->on(PointerAction::Up, [weak](Button &) { if (const auto state = weak.lock(); state && !state->stopped()) state->returning = true; });
+    const auto owner = [weak] { const auto state = weak.lock(); if (!state) throw std::runtime_error("Loading owner is no longer active"); state->active(); return state; };
+    std::vector<ScriptHostFunction> host{
+        {"wait", {ScriptKind::Integer}, ScriptKind::Nil, [owner](std::span<const ScriptValue> args) -> ScriptValue {
+            const auto state = owner(); const auto delay = std::get<std::int64_t>(args[0]);
+            if (delay < 0 || delay >= std::numeric_limits<std::int32_t>::max()) throw std::runtime_error("Loading wait must be 0..2147483646 milliseconds");
+            if (state->stagedDelay) throw std::runtime_error("Loading accepts one wait per invocation");
+            state->stagedDelay = static_cast<std::uint32_t>(delay); return {};
+        }},
+        {"reveal_status", {ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil, [owner](std::span<const ScriptValue> args) -> ScriptValue {
+            const auto state = owner(); const auto duration = std::get<std::int64_t>(args[1]);
+            if (duration < 0 || duration > std::numeric_limits<std::int32_t>::max()) throw std::runtime_error("Loading reveal must be 0..2147483647 milliseconds");
+            if (state->stagedCaption) throw std::runtime_error("Loading accepts one caption per invocation");
+            auto message = state->content->lookup(behavior, state->locale, std::get<std::string>(args[0]));
+            auto prepared = state->prepare(message, statusBounds, false);
+            state->stagedCaption = State::Caption{std::move(message), static_cast<std::uint32_t>(duration), std::move(prepared)}; return {};
+        }}
+    };
+    _state->instance = content.activate(behavior, std::move(host), _state->cancellation);
+    _state->invoke("start", now);
+}
+FirstLoading::~FirstLoading() { cancel(); }
+void FirstLoading::cancel() {
+    _state->cancelled = true; _state->timer.reset(); _state->caption.cancel();
+    if (_state->instance) _state->instance->cancel();
+    messages.close(); buttons.clear();
+}
+void FirstLoading::update(std::uint32_t now) {
+    auto &state = *_state; if (state.stopped()) return;
+    if (state.timer) {
+        const auto elapsed = now - state.timer->start;
+        if (elapsed < 0x80000000U && elapsed > state.timer->delay) { state.timer.reset(); state.invoke("advance", now); }
+    }
+    try {
+        state.caption.update(now);
+        if (state.selected && state.shown.text != state.caption.text()) {
+            auto prefix = *state.selected; prefix.message.text = state.caption.text();
+            state.shown = prefix.message.text == state.selected->message.text ? *state.target : state.prepare(prefix, statusBounds, false);
+            const auto status = buttons.get("firsttimeloading_text");
+            status->caption = state.caption.text(); status->bounds = state.shown.shaped ? state.shown.shaped->bounds : statusBounds;
+        }
+    } catch (const std::exception &failure) { state.reject(failure, now); }
+    messages.update(now); buttons.updateTooltip(now);
+}
+bool FirstLoading::animating() const { return !_state->stopped() && (_state->timer || _state->caption.active() || messages.animating() || buttons.tooltipAnimating()); }
+bool FirstLoading::takeReturnRequest() { return std::exchange(_state->returning, false); }
+std::optional<std::string> FirstLoading::takeError() { return std::exchange(_state->error, {}); }
+const std::string &FirstLoading::provider() const { return _state->instance->provider(); }
+const std::string &FirstLoading::text() const { return _state->caption.text(); }
+
+FirstLoadingView::FirstLoadingView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
+    : _renderer(&renderer), _fonts(&fonts), _background(theme.color("Background").rgb()), _foreground(theme.color("DefaultText").rgb()),
+      _text(renderer, fonts.cascade(FontRole::Small)), _buttons(renderer, theme), _tooltips(renderer, fonts, theme), _messages(renderer, fonts, theme) {}
+void FirstLoadingView::draw(const FirstLoading &screen) {
+    if (_fonts != screen._state->fonts) throw std::invalid_argument("Loading view requires its screen's fonts");
+    check(SDL_SetRenderClipRect(_renderer, nullptr)); check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
+    check(SDL_SetRenderDrawColor(_renderer, _background.r, _background.g, _background.b, 255)); check(SDL_RenderClear(_renderer));
+    const auto draw = [&](const Prepared &text, SDL_Rect bounds, bool centered) {
+        check(SDL_SetRenderClipRect(_renderer, &bounds));
+        if (text.legacy) {
+            int baseline = bounds.y + 10;
+            for (const auto &line : text.lines) {
+                const int x = centered ? bounds.x + (bounds.w - _fonts->get(FontRole::Small).layoutLegacy(line).width) / 2 : bounds.x + 10;
+                _text.drawLegacy(line, x, centered ? bounds.y + bounds.h / 2 + 2 : baseline, _foreground); baseline += 15;
+            }
+        } else if (text.shaped) {
+            const auto &box = *text.shaped; int baseline = box.bounds.y + (box.bounds.h - box.above - box.below - static_cast<int>(box.lines.size() - 1) * box.lineHeight) / 2 + box.above;
+            for (const auto &line : box.lines) {
+                int x = box.bounds.x - line.left;
+                if (centered) x += (box.bounds.w - (line.right - line.left)) / 2;
+                else if (line.rightToLeft) x = box.bounds.x + box.bounds.w - line.right;
+                _text.drawShaped(line.shaped.runs, x, baseline, _foreground); baseline += box.lineHeight;
+            }
+        }
+    };
+    if (const auto status = screen.buttons.get("firsttimeloading_text")) draw(screen._state->shown, status->bounds, false);
+    if (const auto back = screen.buttons.get("onboarding_return")) {
+        check(SDL_SetRenderClipRect(_renderer, &returnBounds)); _buttons.button(returnBounds, screen.buttons.state(back));
+        draw(screen._state->returnLabel, returnBounds, true);
+    }
+    check(SDL_SetRenderClipRect(_renderer, nullptr)); _tooltips.draw(screen.buttons); _messages.draw(screen.messages);
+}
+} // namespace HackerElite

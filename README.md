@@ -90,8 +90,9 @@ message presentation and closes through the ordinary window-close path.
 
 Proceed, New User and Options now issue selected-provider navigation requests.
 Proceed and Return snapshot Name, without passing Code. Proceed validates records
-in explicit profile storage and reports selected load feedback. Resume, New User
-and Options destinations remain unavailable. Custom rules can suppress a request, change the requested Name or
+in explicit profile storage and reports selected load feedback. New User opens the
+initial loading view; resume and Options remain unavailable. Custom rules can
+suppress a request, change the requested Name or
 show their own scoped catalog message. See the
 [pack contract](docs/CONTENT_PACKS.md#implemented-m6c2b-navigation-requests).
 Run `ctest --preset dev -R '^login-actions-contract$'` for focused checks.
@@ -104,9 +105,17 @@ Use `--profiles` as described below to populate rows; no session is restored yet
 
 Live login state now has one screen lifetime. Closing or replacing that owner
 cancels its input, captions and selected Lua instances; shared assets/content and
-profile storage remain available for a fresh screen. This M8 preparation does not
-yet enable New User onboarding. The focused lifetime check is
+profile storage remain available for a fresh screen. The focused lifetime check is
 `ctest --preset dev -R '^login-screen-contract$'`.
+
+New User replaces login with a blank loading view. After the strict 2000-ms delay,
+selected Lua reveals the connection caption over 1500 ms. This slice stops there;
+diagrams, dialling and registration follow later. Return to login creates fresh
+fields/help and rereads the roster. No first-time preference, profile or session
+is written. A failing custom loading script cannot disable the Return control.
+Use `ctest --preset dev -R '^initial-loading-(contract|window)$'` for the timing,
+replacement and custom-provider checks. [Loading evidence](docs/evidence/initial-loading.md)
+records native findings and the current continuation boundary.
 
 ## Build requirements
 
@@ -873,8 +882,8 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.7.0` includes scripted
-load feedback, retirement, roster selection, navigation requests, Exit, initial help,
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.8.0` includes scripted
+initial loading, load feedback, retirement, roster selection, navigation, Exit, help,
 23 English login/dialog
 messages checked against the Linux native executable and three authorization
 labels transcribed from retail art. An authored `en-xa` catalog

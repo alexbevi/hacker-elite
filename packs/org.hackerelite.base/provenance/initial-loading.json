@@ -1,0 +1,42 @@
+{
+  "behavior": "org.hackerelite.base:onboarding.initial-loading",
+  "script": "scripts/initial_loading.lua",
+  "exports": [
+    "start() -> nil",
+    "advance() -> nil"
+  ],
+  "feature": "initial-loading-v1",
+  "base_version": "0.8.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v8",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "entry": "LoginInterface::NewGameClick 0x080ec110",
+    "create": "FirstTimeLoadingInterface::Create 0x080e90f0",
+    "caption": "ScriptLibrary::Script30 0x0805cc30",
+    "timer": "GciTimerFunc 0x08176570 / GciMainLoop 0x08176200",
+    "text": "textbutton_draw 0x080554b0 / text_draw(Button*, bool, bool) 0x08054f10"
+  },
+  "default": {
+    "wait_ms": 2000,
+    "strict_deadline": true,
+    "caption_ms": 1500,
+    "status_bounds": [
+      654,
+      738,
+      370,
+      20
+    ]
+  },
+  "catalogs": {
+    "onboarding.loading.connecting": "Native Script30 caption; native wording is not re-licensed.",
+    "onboarding.return.label": "Source engine-owned return extension at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; not native wording.",
+    "onboarding.return.tooltip": "Source engine-owned return extension at the same revision; not native wording."
+  },
+  "differences": [
+    "Wrap-safe scoped timer rather than native global callbacks.",
+    "Measured localized/custom footer may use 1004x20 at 10,738.",
+    "Engine-owned Return remains usable after selected-provider failure.",
+    "Stops after the first caption; diagrams/dialling/handoff, preferences, audio and world/session creation are pending."
+  ]
+}

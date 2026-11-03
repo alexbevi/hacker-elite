@@ -7,6 +7,7 @@
 #include "ui/button_manager.h"
 #include "ui/text_box.h"
 #include "ui/text_renderer.h"
+#include "ui/button_background.h"
 #include "ui/theme.h"
 
 #include <functional>
@@ -61,13 +62,11 @@ public:
     void draw(const MessageBox &box);
 
 private:
-    void background(SDL_Rect bounds, int palette);
     SDL_Renderer *_renderer;
     const FontSet *_fonts;
     Rgb _textColor, _border;
-    std::array<std::array<ThemeColor, 2>, 4> _palettes;
     TextRenderer _text;
-    std::map<std::array<int, 3>, std::unique_ptr<ImageTexture>> _backgrounds;
+    ButtonBackgrounds _background;
 };
 
 } // namespace HackerElite

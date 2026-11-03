@@ -181,30 +181,7 @@ bool MessageBox::pointer(PointerAction action, int x, int y) {
 
 MessageBoxView::MessageBoxView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
     : _renderer(&renderer), _fonts(&fonts), _textColor(theme.color("DefaultText").rgb()), _border(theme.color("PanelBorder").rgb()),
-      _text(renderer, fonts.cascade(FontRole::Small)) {
-    constexpr std::string_view names[]{"PanelBackground", "ButtonNormal", "ButtonHighlighted", "ButtonClicked"};
-    for (std::size_t i = 0; i < _palettes.size(); ++i)
-        _palettes[i] = {theme.color(std::string(names[i]) + "A"), theme.color(std::string(names[i]) + "B")};
-}
-
-void MessageBoxView::background(SDL_Rect bounds, int palette) {
-    const std::array key{bounds.w, bounds.h, palette};
-    auto found = _backgrounds.find(key);
-    if (found == _backgrounds.end()) {
-        Image image{static_cast<std::uint32_t>(bounds.w), static_cast<std::uint32_t>(bounds.h), {}};
-        image.rgba.reserve(static_cast<std::size_t>(bounds.w) * bounds.h * 4);
-        const auto clamp = [](ThemeColor c) { return ThemeColor{std::clamp(c.red, 0.f, 1.f), std::clamp(c.green, 0.f, 1.f), std::clamp(c.blue, 0.f, 1.f)}; };
-        const auto a = clamp(_palettes[palette][0]), b = clamp(_palettes[palette][1]);
-        const float stepX = 1.f / bounds.w, stepY = 1.f / bounds.h;
-        for (int y = 0; y < bounds.h; ++y) for (int x = 0; x < bounds.w; ++x) {
-            const float weight = std::abs((x + .125f) * stepX - (y + .125f) * stepY);
-            const auto color = ThemeColor{b.red + (a.red - b.red) * weight, b.green + (a.green - b.green) * weight, b.blue + (a.blue - b.blue) * weight}.rgb();
-            image.rgba.insert(image.rgba.end(), {color.r, color.g, color.b, 255});
-        }
-        found = _backgrounds.emplace(key, std::make_unique<ImageTexture>(*_renderer, image)).first;
-    }
-    found->second->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
-}
+      _text(renderer, fonts.cascade(FontRole::Small)), _background(renderer, theme) {}
 
 void MessageBoxView::draw(const MessageBox &box) {
     if (!box.visible()) return;
@@ -218,7 +195,7 @@ void MessageBoxView::draw(const MessageBox &box) {
     };
     const auto &state = *box._state;
     if (box._buttons->contains(state.registrations[1])) {
-        clip(state.panel); background(state.panel, 0);
+        clip(state.panel); _background.panel(state.panel);
         check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
         check(SDL_SetRenderDrawColor(_renderer, _border.r, _border.g, _border.b, 255));
         const SDL_FRect panel{static_cast<float>(state.panel.x), static_cast<float>(state.panel.y), static_cast<float>(state.panel.w), static_cast<float>(state.panel.h)};
@@ -240,7 +217,7 @@ void MessageBoxView::draw(const MessageBox &box) {
         const auto registered = box._buttons->get(button.id);
         if (std::none_of(state.registrations.begin(), state.registrations.end(), [&](const auto &owned) { return owned == registered; })) continue;
         const auto selection = box._buttons->state(registered);
-        background(button.bounds, selection == ButtonState::Pressed ? 3 : selection == ButtonState::Highlighted ? 2 : 1);
+        _background.button(button.bounds, selection);
         if (button.shaped) shaped(*button.shaped);
         else {
             const auto width = _fonts->get(FontRole::Small).layoutLegacy(button.caption).width;

@@ -287,13 +287,18 @@ those destinations and compatibility checks exist.
   1500-ms caption. Keep timing/rules in selected Lua and text in catalogs. Add
   the source-owned return-to-login route with scoped teardown and fresh login.
   Declare the continuation boundary explicitly until subsequent phases land.
-- Follow with connection diagrams/movement, dialling/acknowledgement, public-server
+  Complete locally; the scene holds its first status until Return or window close.
+- **M8a3: connection diagrams and movement.** Extend the selected initial-loading
+  flow through local computer/key, arriving server/lock and their timed movement.
+  Keep coordinates/order in recovered content and interpolation/clipping in C++.
+  It precedes dialler/acknowledgement and the public-server page handoff.
+- Follow with dialling/acknowledgement, public-server
   pages, registration, gateway selection/connection and startup/resume policy in
   separate bounded slices. Recover each contract before selecting its APIs;
   effects/music remain M10 dependencies rather than invented audio success.
 
-M8 remains in progress. M8a1 prepares safe replacement; it does not display a
-loading screen, change `game_firsttime` or implement onboarding. M7c3 restoration
+M8 remains in progress. M8a1/M8a2 provide ownership and the initial loading status,
+with no `game_firsttime` writes or complete onboarding. M7c3 restoration
 still depends on the later destinations and identity-aware persistence.
 
 ## Migration acceptance
