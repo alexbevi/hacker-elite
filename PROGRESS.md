@@ -24,6 +24,7 @@ M4d2 connects the catalog to reference English and localized static login render
 M5a supplies isolated bounded Lua contexts and an independent probe.
 M5b1 adds behavior declarations, retained source bytes and local gameplay digests.
 M5b2 resolves providers, fingerprints selections and activates typed instances.
+M5c1 supplies recovered caption timing with whole-grapheme reveal.
 No game flows or base-pack Lua policies have migrated.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its runtime implementation remains
@@ -36,7 +37,7 @@ in progress through M4/M5, with persistence scheduled for M9.
 | M2 resource loading | Complete locally; platform execution remains pending |
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
-| M5 scripted flow and custom replacement | In progress: M5a runtime and M5b1/M5b2 candidates/resolution/activation complete locally; native default/custom help UI remains |
+| M5 scripted flow and custom replacement | In progress: M5a runtime and M5b1/M5b2 candidates/resolution/activation complete locally; M5c1 caption timing is complete locally; native default/custom help UI remains |
 | M6 interactive login | Not started |
 | M7 roster and profiles | Not started |
 | M8 onboarding | Not started |
@@ -1475,6 +1476,53 @@ No base Lua rule, game host operation, UI callback/timing or persisted state
 migrated. The app remains a static catalog preview. Linux, Windows, arm64 macOS,
 minimum toolchains and remote CI execution remain untested. M5c must recover and
 prove native/default and custom help through the real UI; M5 remains in progress.
+
+## M5c1 recovered help and caption timing, 2026-11-03
+
+Read-only Ghidra checks established the native initial-help trigger, caption
+registration/update/removal arithmetic and the separate message-box path. The
+expected Linux retail identity/hash, language/compiler/base, analysis state and
+saved revision were reverified. [Evidence](docs/evidence/login-help.md) records
+functions/instruction ranges, source comparison and limits. Button-animation
+implementation, caption tests and login input match the original inventory; the
+later isAnimating helper and save-error UI are excluded.
+
+CaptionReveal retains validated target text/ICU data and one request. Explicit
+durations keep the reading-pace rule out of C++. Whole-grapheme prefixes retain
+ASCII float/truncation timing. Registration preserves visible text; replacement/
+cancel is silent, and completion commits text/removes work before returning true.
+Zero/empty/disabled, future-start and uint32 wrap contracts are explicit. The UI
+target gains an i18n dependency; no new third-party library or toolchain floor.
+Adapted implementation/tests retain their GPL notices, and the upstream developer
+notice installs in shared/bundle license paths.
+
+Checks on Intel macOS 26.7.1, AppleClang 21/SDK 26.5, CMake 3.28.4,
+Ninja 1.13.2 and Python 3.15:
+
+- The Dev build passed, as did caption/text-buffer, window lifecycle and static
+  login rendering/lifecycle checks (five CTest entries). Affected Release and
+  ASan/UBSan targets built; caption/text-buffer tests passed on both presets.
+  Checks cover native 51-ms/6,100-ms boundaries, float-clock rounding, grapheme/
+  CRLF prefixes, zero/empty/disabled requests, replacement, silent cancellation,
+  rejected-input preservation, future snapshots and wrap.
+- The caption contract passed outside the checkout against installed ICU/base
+  catalogs under a Unicode/spaces prefix. Installed shell present/close passed.
+  The source, tracked and installed shared/bundle developer notices matched byte
+  for byte. Source HEAD/status and all 149 C++ source/test hashes stayed unchanged;
+  every source file in the dated provenance record also matched.
+- Documentation targets/anchors, original inventory/architecture hash and staged
+  diff/whitespace checks passed. CI includes the new CTest entry on the configured
+  GCC/MSVC/AppleClang jobs; remote execution, Linux, Windows, arm64 macOS and
+  minimum toolchains remain untested. The unrelated full suite was not repeated.
+
+M5c1 is complete locally.
+
+No default Lua, host operation, real-window timing or message-box implementation
+migrated. The existing preview remains fully revealed. M5c2 must connect native/
+default and custom help through the same provider/host path in the real UI;
+M5c3 supplies message boxes and response/teardown checks before M6. M5 remains
+in progress. Native executable interaction and other platform coverage remain
+unverified; the recovered-contract harness is not a whole-flow parity result.
 
 ## Recording subsequent slices
 

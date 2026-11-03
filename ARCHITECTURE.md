@@ -17,6 +17,7 @@ M4d2 connects them to reference English and localized static login rendering.
 M5a adds isolated bounded Lua contexts and an independent script probe.
 M5b1 adds declared gameplay/source candidates and per-pack SHA-256 records.
 M5b2 resolves providers, fingerprints gameplay selections and activates typed instances.
+M5c1 recovers the help trigger and adds timed grapheme-safe caption reveal.
 [UPLINK-ARCHITECTURE.md](UPLINK-ARCHITECTURE.md) contains imported
 native findings and ScummVM implementation mappings; those are separate from
 the decisions here. Change a decision when a working slice provides a reason,
@@ -944,6 +945,23 @@ JSON probe values are shared with the script probe. [Evidence](docs/evidence/beh
 defines record encoding, ownership, activation/failure checks and limits.
 The app still uses its static preview. No native rule, host command, UI timing or
 save contract migrated; M5c must prove recovered default/custom help through UI.
+
+## M5c1 caption reveal mechanism
+
+[CaptionReveal](src/ui/caption_reveal.h) owns visible text and one replaceable
+request. It segments the complete target through TextBuffer, retains ICU data,
+and advances whole grapheme prefixes with the recovered float-clock/rate and
+truncation arithmetic. Durations are explicit; the future base Lua flow owns the
+reading pace. Empty targets preserve text, replacement/cancel is silent, and
+completion removes pending work before returning to its caller. No callback is
+stored or invoked by this mechanism.
+
+It lives in the existing UI target, with an explicit private i18n dependency.
+[Evidence](docs/evidence/login-help.md) records native addresses, source provenance,
+clock adaptations and tested boundaries. M5c2 must connect the base/custom Lua
+help provider to this caption owner in the real window; M5c3 supplies the separate
+message-box mechanism required before M6. The current preview stays fully revealed.
+No host API, base Lua, string schema or persisted-state contract changed here.
 
 ## Owners and execution
 

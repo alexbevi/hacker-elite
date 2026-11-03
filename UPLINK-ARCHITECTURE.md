@@ -927,6 +927,16 @@ and no default fallback after errors. [Evidence](docs/evidence/behavior-selectio
 records these pack/runtime mechanisms. No native rule, help callback, timing or
 persisted state migrated. The base/custom help mapping and UI comparison remain M5c.
 
+### Standalone M5c1 caption timing
+
+[CaptionReveal](src/ui/caption_reveal.h) now supplies whole-grapheme timing,
+replacement and silent cancellation using the recovered caption arithmetic.
+[Login-help evidence](docs/evidence/login-help.md) reverifies the native creation/
+removal trigger, float instructions, initial help and separate message-box path.
+The new owner accepts explicit durations; default reading pace belongs in Lua.
+No help rule, host API or live UI migrated yet. M5c2/M5c3 must connect default/
+custom help and message boxes before M5 can pass its UI acceptance boundary.
+
 ### ScummVM button drawing and image preparation
 
 Buttons select clicked colours before highlighted colours, then normal colours.

@@ -903,6 +903,23 @@ by the probe. [Evidence](evidence/behavior-selection.md) records exact hashing,
 activation/failure behavior and checks. Lua syntax/export validation happens at
 activation, not discovery; a resolved candidate is not a live or tested provider.
 
+## M5c1 caption timing boundary
+
+[CaptionReveal](../src/ui/caption_reveal.h) provides the C++ timing/Unicode
+mechanism needed by help and message boxes. It owns one request, accepts an
+explicit duration and returns completion after committing text/removing that
+request. Cancellation, replacement and destruction never complete it. Callers
+supply the session/UI clock; no Lua, catalog lookup or reading pace is embedded.
+Targets reveal whole grapheme clusters. ASCII float/truncation behavior follows
+the recovered contract; integer-clock/wrap adaptations are explicit in
+[the native evidence](evidence/login-help.md).
+
+The future default `org.hackerelite.base:login.help` owns the initial trigger,
+`login.help.body` reference and reading pace. M5c2 must bind this through the
+resolved provider and validated, namespace-scoped host operations in the real UI.
+M5c3 adds message boxes separately. No new script feature/API or base policy is
+published in M5c1; the existing preview remains fully revealed.
+
 ## Strings and translation packs
 
 Scripts use qualified string IDs and typed named arguments. Catalogs belong to

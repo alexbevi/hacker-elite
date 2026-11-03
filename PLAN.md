@@ -193,6 +193,10 @@ scripted help/provider boundary; the static preview contains no help rule.
   trigger, timing, result and cancellation contracts, implement the base Lua
   provider and replace it with custom Lua/strings through the real UI. This is
   M5's acceptance boundary; runtime/loader checks alone do not complete it.
+  M5c1 first establishes shared caption timing and Unicode boundaries from native
+  evidence. M5c2 wires the base/custom help rule into the real UI. M5c3 supplies
+  message boxes and their response/teardown path, required before M6. Native help
+  itself is a caption created during screen setup, not a message-box trigger.
 
 ## Migration acceptance
 

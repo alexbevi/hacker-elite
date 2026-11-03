@@ -793,6 +793,21 @@ contracts. Catalog-only changes/packs do not change gameplay identity; persisten
 save compatibility still needs M9. Linux/Windows CI includes these checks;
 execution results and current platform limits are in PROGRESS.md.
 
+## Caption timing contract
+
+M5c1 adds a shared timed caption owner for the upcoming help/message-box flows:
+
+```sh
+ctest --preset dev -R '^caption-reveal-contract$|^text-buffer-contract$'
+```
+
+It preserves the recovered ASCII float/truncation timing while revealing whole
+Unicode grapheme clusters. Replacement/cancellation, empty targets, completion,
+clock wrap and rejected-input preservation are checked. [Native evidence](docs/evidence/login-help.md)
+records source/Ghidra identities and deliberate clock/Unicode adaptations.
+The app still draws its fully revealed preview; base/custom Lua help and message
+boxes remain M5c2/M5c3. There is no new runtime command or dependency to install.
+
 ## Working documents
 
 | Document | Purpose |

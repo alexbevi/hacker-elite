@@ -1,0 +1,54 @@
+{
+  "date": "2026-11-03",
+  "scope": "M5c1 caption timing adaptation and tests; login/message-box sources locate native contracts only",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/button_animation.cpp",
+      "baseline_sha256": "e74ba9eeeef59482a2943a87aee262cfec379ba3c4874d68967c65f15e6e6620",
+      "inspected_sha256": "e74ba9eeeef59482a2943a87aee262cfec379ba3c4874d68967c65f15e6e6620",
+      "unchanged_from_baseline": true
+    },
+    {
+      "path": "engines/uplink/button_animation.h",
+      "baseline_sha256": "e8eabc23b30c9564c51103fbb8f128d06cb6683740aac1b25c9745e1c20b9eb3",
+      "inspected_sha256": "e8eabc23b30c9564c51103fbb8f128d06cb6683740aac1b25c9745e1c20b9eb3",
+      "unchanged_from_baseline": true
+    },
+    {
+      "path": "engines/uplink/animation_manager.cpp",
+      "baseline_sha256": "dd8c5922da5b24935f6a8394012df51619a32c447e9e415cd3ceec86d8c52b41",
+      "inspected_sha256": "4b03defa79a36bc15a8d357db227eb6a4dc6241ed3f522e7421b9c1f6c01ecbf",
+      "unchanged_from_baseline": false,
+      "review": "Only adds isAnimating since baseline; excluded. Caption registration/update/cancellation code is unchanged."
+    },
+    {
+      "path": "test/engines/uplink/caption_animation.h",
+      "baseline_sha256": "0cb3918ba7030e0ee577ca7c3cd9db2df97a533974283df67b7e4f0c3b092c26",
+      "inspected_sha256": "0cb3918ba7030e0ee577ca7c3cd9db2df97a533974283df67b7e4f0c3b092c26",
+      "unchanged_from_baseline": true
+    },
+    {
+      "path": "engines/uplink/interfaces/login.cpp",
+      "baseline_sha256": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
+      "inspected_sha256": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
+      "unchanged_from_baseline": true
+    },
+    {
+      "path": "engines/uplink/message_box.cpp",
+      "baseline_sha256": "6488538facd04dae1939970a24b213ef5537bbfc3bee5a226d2da96c975d5290",
+      "inspected_sha256": "a434b8bd24392535337cf8980ccd823479f478e72d38f20ad9f66fcc4ccc6cd5",
+      "unchanged_from_baseline": false,
+      "review": "Later save-error helper and showYesNo success result excluded. Native paths checked independently; no message-box implementation imported in M5c1."
+    },
+    {
+      "path": "COPYRIGHT",
+      "baseline_sha256": "95c3a8ed18246d6a7135d7ba0aacd4df9a0957f7e1de8f58ec8e011d84557a6b",
+      "inspected_sha256": "95c3a8ed18246d6a7135d7ba0aacd4df9a0957f7e1de8f58ec8e011d84557a6b",
+      "unchanged_from_baseline": true
+    }
+  ],
+  "adopted": "Caption timing/replacement/cancellation contracts and selected regression vectors, without Common, ButtonManager, callback arrays, movement or resizing. Existing GPL headers retained. COPYRIGHT copied unchanged as LICENSES/ScummVM-COPYRIGHT.txt.",
+  "excluded": "Later save-error UI remains excluded; native/help/default Lua and real UI integration follow in M5c2/M5c3."
+}
