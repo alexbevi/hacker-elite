@@ -142,7 +142,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         return;
     }
     for (const auto start : {std::uint32_t{0}, std::uint32_t{0xfffffff0}}) {
-        FirstLoading screen(startup->data, defaults, "en", startup->assets->fonts, false, start, {}, startup->resources.get(), startup->resourceVariant);
+        LoadingSequence screen(startup->data, defaults, "en", startup->assets->fonts, false, start, {}, startup->resources.get(), startup->resourceVariant);
         screen.update(start + 2000); require(screen.text().empty(), "Timer equality or wrap fired early");
         screen.update(start + 10000); require(screen.text().empty(), "Late frame skipped/backdated initial reveal");
         screen.update(start + 11500); require(screen.text() == native, "Late/wrapped reveal failed");
@@ -155,8 +155,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             "duplicate-wait", "duplicate-caption", "foreign", "negative", "ambiguous-wait", "loop", "no-navigation-api", "layout"}) {
         const auto content = ContentSet::load({base, root / variant}, &startup->data);
         if (std::string_view(variant) == "custom") fs::remove_all(root / variant / "scripts");
-        FirstLoading screen(startup->data, content, "fr", startup->assets->fonts, false, 0);
-        FirstLoadingView view(*renderer, startup->assets->fonts, startup->assets->theme);
+        LoadingSequence screen(startup->data, content, "fr", startup->assets->fonts, false, 0);
+        LoadingSequenceView view(*renderer, startup->assets->fonts, startup->assets->theme);
         if (std::string_view(variant) == "silent") {
             screen.update(10000); require(screen.text().empty() && !screen.animating() && !screen.takeError(), "Suppression called the default rule");
         } else if (std::string_view(variant) == "unicode") {
@@ -186,13 +186,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     for (const auto variant : {"scene-custom", "scene-later-failure", "scene-error", "scene-duplicate", "scene-missing", "scene-unknown-image", "scene-invalid-id",
             "scene-negative", "scene-zero", "scene-duration", "scene-duplicate-move", "scene-limit", "scene-without-feature"}) {
         const auto content = ContentSet::load({base, root / variant}, &startup->data);
-        FirstLoading screen(startup->data, content, "en", startup->assets->fonts, false, 0, {}, startup->resources.get(), startup->resourceVariant);
+        LoadingSequence screen(startup->data, content, "en", startup->assets->fonts, false, 0, {}, startup->resources.get(), startup->resourceVariant);
         if (std::string_view(variant) == "scene-custom") {
             auto art = screen.buttons.get("loading.art"); require(art && art->bounds.x == 10 && art->bounds.w == 1, "Custom scene did not publish");
             screen.update(1); require(art->bounds.x == 10 && art->bounds.y == 40, "Signed fractional movement did not truncate");
             screen.update(2); require(art->bounds.x == 9 && art->bounds.y == 41, "Custom movement did not interpolate");
             screen.update(4); require(art->bounds.x == 8 && art->bounds.y == 42 && !screen.animating(), "Custom movement completion failed");
-            FirstLoadingView view(*renderer, startup->assets->fonts, startup->assets->theme); view.draw(screen);
+            LoadingSequenceView view(*renderer, startup->assets->fonts, startup->assets->theme); view.draw(screen);
             std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface); check(bool(pixels));
             Uint8 r,g,b,a; check(SDL_ReadSurfacePixel(pixels.get(),1023,50,&r,&g,&b,&a));
             require(r==77 && g==128 && b==255, "Horizontal connection coverage/colour/clipping changed");
@@ -217,8 +217,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     for (const auto variant : {"dialler-custom", "dialler-redial", "dialler-rollback", "dialler-later-failure", "dialler-missing", "dialler-bad-digit", "dialler-bad-prefix",
             "dialler-long-prefix", "dialler-duplicate", "dialler-origin", "dialler-without-feature", "dialler-small-diagonal"}) {
         const auto content=ContentSet::load({base,root/variant},&startup->data);
-        FirstLoading screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
-        FirstLoadingView view(*renderer,startup->assets->fonts,startup->assets->theme);
+        LoadingSequence screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
+        LoadingSequenceView view(*renderer,startup->assets->fonts,startup->assets->theme);
         if (std::string_view(variant)=="dialler-custom") {
             auto number=screen.buttons.get("dialler.number"); require(number && number->caption=="1.0.22" && screen.buttons.highlighted()==screen.buttons.get("dialler.two"), "Custom dialler policy did not publish");
             view.draw(screen);
@@ -247,7 +247,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     for (const auto variant : {"number-empty", "number-trailing", "number-invalid"}) {
         const auto content=ContentSet::load({base,root/variant},&startup->data);
-        FirstLoading screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
+        LoadingSequence screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
         for (const auto now : {2001U,3502U,4303U,5104U}) screen.update(now);
         if (std::string_view(variant)=="number-empty") require(screen.buttons.get("loading.start_link") && !screen.buttons.get("dialler.number"),"Empty number did not complete in its first eligible pass");
         else {
@@ -265,7 +265,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         const std::uint32_t start=0U-5104U;
-        FirstLoading screen(startup->data,defaults,"en",startup->assets->fonts,false,start,{},startup->resources.get(),startup->resourceVariant);
+        LoadingSequence screen(startup->data,defaults,"en",startup->assets->fonts,false,start,{},startup->resources.get(),startup->resourceVariant);
         for (const auto offset : {2001U,3502U,4303U,5104U}) screen.update(start+offset);
         auto number=screen.buttons.get("dialler.number"); require(number && number->caption.empty(),"Dialler ignored zero-origin first-interval gating after wrap");
         screen.update(109); require(number->caption.empty(),"First digit advanced at uptime equality");
@@ -274,9 +274,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         screen.cancel(); screen.update(20000); require(!screen.buttons.get("dialler.number") && !screen.animating(),"Cancellation retained dialler work");
     }
     for (const auto variant : {ResourceVariant::MacOS, ResourceVariant::WindowsLinux}) {
-        FirstLoading screen(startup->data, defaults, "en", startup->assets->fonts, false, 0, {}, startup->resources.get(), variant);
+        LoadingSequence screen(startup->data, defaults, "en", startup->assets->fonts, false, 0, {}, startup->resources.get(), variant);
         screen.update(2001); screen.update(3502);
-        FirstLoadingView view(*renderer, startup->assets->fonts, startup->assets->theme); view.draw(screen);
+        LoadingSequenceView view(*renderer, startup->assets->fonts, startup->assets->theme); view.draw(screen);
         std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface); check(bool(pixels));
         Uint8 r,g,b,a; check(SDL_ReadSurfacePixel(pixels.get(),230,200,&r,&g,&b,&a));
         require(r==(variant==ResourceVariant::MacOS?180:80) && g==90 && b==30, "Local computer art followed the host instead of the resource variant");
@@ -288,12 +288,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto image=root/(std::string(prefix)+".tif"), hidden=root/(std::string(prefix)+"-hidden.tif");
         fs::rename(image,hidden);
         {
-            FirstLoading screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
+            LoadingSequence screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
             require(screen.takeError().has_value() && !screen.buttons.get(control), "Missing resource published presentation controls");
         }
         { std::ofstream corrupt(image); corrupt<<"invalid TIFF"; }
         {
-            FirstLoading screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
+            LoadingSequence screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
             require(screen.takeError().has_value() && !screen.buttons.get(control), "Corrupt resource published presentation controls");
         }
         fs::remove(image); fs::rename(hidden,image);
@@ -301,7 +301,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     for (const auto variant : {"module", "missing-feature"}) {
         const auto content = ContentSet::load({base, root / variant}, &startup->data);
         bool rejected = false;
-        try { FirstLoading screen(startup->data, content, "en", startup->assets->fonts, false, 0); }
+        try { LoadingSequence screen(startup->data, content, "en", startup->assets->fonts, false, 0); }
         catch (const std::exception &) { rejected = true; }
         require(rejected, "Invalid loading provider initialized");
     }
@@ -320,8 +320,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(std::string_view(variant) == "skip" ? !menu.failed() : menu.failed(), "Provider failure and intentional suppression were confused");
     }
     {
-        FirstLoading screen(startup->data, defaults, "en-xa", startup->assets->fonts, false, 0, {}, startup->resources.get(), startup->resourceVariant);
-        FirstLoadingView view(*renderer, startup->assets->fonts, startup->assets->theme);
+        LoadingSequence screen(startup->data, defaults, "en-xa", startup->assets->fonts, false, 0, {}, startup->resources.get(), startup->resourceVariant);
+        LoadingSequenceView view(*renderer, startup->assets->fonts, startup->assets->theme);
         screen.update(2001); screen.update(3501); require(!screen.takeError() && screen.text().starts_with("⟦"), "Pseudo status failed Unicode/layout validation");
         view.draw(screen); check(SDL_RenderPresent(renderer.get()));
         for (const auto now : {3502U,4303U,5104U,5214U,5324U,5434U,5544U,5654U,5764U,5874U,5984U,6094U,6894U}) screen.update(now);
@@ -331,7 +331,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         auto cancellation = std::make_shared<std::atomic_bool>(false);
-        FirstLoading screen(startup->data, defaults, "en", startup->assets->fonts, false, 0, cancellation);
+        LoadingSequence screen(startup->data, defaults, "en", startup->assets->fonts, false, 0, cancellation);
         cancellation->store(true); screen.update(10000);
         require(screen.text().empty() && !screen.takeError() && !screen.animating(), "Owner cancellation ran pending work or showed failure");
     }

@@ -19,10 +19,11 @@
     "public-server-membership-v1",
     "registration-v1",
     "gateway-selection-v1",
-    "gateway-explanation-v1"
+    "gateway-explanation-v1",
+    "gateway-connection-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -259,6 +260,22 @@
         },
         "activate": {
           "function": "activate",
+          "arguments": [],
+          "result": "nil"
+        }
+      },
+      "state_schema": null
+    },
+    "onboarding.gateway-connection": {
+      "script": "scripts/gateway_connection.lua",
+      "exports": {
+        "start": {
+          "function": "start",
+          "arguments": [],
+          "result": "nil"
+        },
+        "advance": {
+          "function": "advance",
           "arguments": [],
           "result": "nil"
         }

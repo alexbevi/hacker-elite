@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "dddc86be9241f0085d2c5cff9f0c5cfab324ecd9511035e5d735a0b98e0bd25b",
+    "sha256": "c9e8808cde98e8daee54705bf33cbe069d05ab6874ccf15c3a532cea2aaa4b22",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -851,7 +851,8 @@
       "Added standalone M8b4b selected registration form, ordered Lua validation, read-only name preflight and owned draft with deferred gateway/profile/world work",
       "Added standalone M8b5a selected gateway map, native coordinate tables, linear texture sampling and staged selection intents with explicit pending publication",
       "Added standalone M8b5b checked gateway publication, UTF-8 identity-bearing checkpoints and one-time choice with an explicit legacy/restoration boundary",
-      "Added standalone M8b6 selected gateway explanation, retained server artwork and post-publication Yes/No retry with explicit pending connection and v16 compatibility boundary"
+      "Added standalone M8b6 selected gateway explanation, retained server artwork and post-publication Yes/No retry with explicit pending connection and v16 compatibility boundary",
+      "Added standalone M8b7a selected gateway disconnect/departure/arrival, shared LoadingSequence, native current-lock repeat offset and explicit pending dialler with v17 compatibility boundary"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

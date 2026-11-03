@@ -1689,7 +1689,7 @@ ownership references from code import; no source implementation is copied.
 ## Standalone M8a2 New User entry and initial status
 
 [Frontend](src/app/frontend.h) now consumes selected New User requests into a
-prepared [FirstLoading](src/ui/first_loading.h) and view, replacing the concrete
+prepared [LoadingSequence](src/ui/loading_sequence.h) and view, replacing the concrete
 LoginScreen only after successful initialization. Return uses the source-owned
 navigation extension and prepares fresh login state/roster before dropping the
 loading owner. Caches/input/VMs remain scoped to their own screens; no profile,
@@ -2269,9 +2269,35 @@ the published-choice map. Failure retains map/checkpoint; Yes retries without a
 second write and No returns to login. Later connection assets are deferred to
 their consumer, unlike the source's eager full-bundle load. There is no new world,
 financial operation, status sequence or completion write. Native ScriptButtonClick
-runs Script34 before page 6; that sequence starts in M8b7. Runtime v16/base 0.16.0
-version the new host surface; legacy and v15 checkpoint restoration remain explicit
+runs Script34 before page 6; M8b7a below implements the disconnect/movement sequence.
+Runtime v16/base 0.16.0 version the new host surface; legacy and v15 checkpoint restoration remain explicit
 unsupported migration boundaries.
+
+## Standalone M8b7a gateway disconnect and movement
+
+[Connection evidence](docs/evidence/gateway-connection.md) maps Script34 at
+`0x0805f940` and Script35 at `0x08060610` to selected
+`org.hackerelite.base:onboarding.gateway-connection`, start/advance and the shared
+[LoadingSequence](src/ui/loading_sequence.h). Default Lua owns scene geometry,
+strict delays, previous-sample position branches and the establishing caption ID.
+C++ reuses LoadingScene interpolation/rendering and supplies scoped bounds,
+removal, ordering and cached-image operations. Initial loading uses the same owner
+with its independent behavior/host set.
+
+The status begins blank because native Script34 requests its disconnect caption
+before page 6 creates the control. Disconnect removes the diagonal after 800 ms,
+then waits 600 ms. Departure and arrival move over 500 ms with 1000-ms phase timers.
+Timer dispatch precedes movement sampling. A repeated departure uses the current
+lock x+width+200, unlike the source engine's fixed 682; disassembly verifies the
+dynamic offset. x=640 schedules nothing. Gateway replacement goes behind links.
+
+Done prepares all default images/textures before releasing explanation. Failure
+retains that page/checkpoint for Done retry; Return prepares fresh login. The
+terminal dialler intent reports its pending implementation and leaves the selected
+record/completion bytes untouched. Runtime v17/base 0.17.0 change selected gameplay
+identity without changing HEONBD01 or supplying a converter. Dialling, completion,
+startup, world and audio remain subsequent work. No native runtime/raster parity
+is claimed by these synthetic and retail-resource checks.
 
 ## Gateway connection
 

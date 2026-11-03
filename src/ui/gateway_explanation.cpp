@@ -154,10 +154,6 @@ bool GatewayExplanation::takeConnectionRequest() { return std::exchange(_state->
 std::optional<std::string> GatewayExplanation::takeError() { return std::exchange(_state->error,{}); }
 const std::string &GatewayExplanation::provider() const { return _state->instance->provider(); }
 const std::string &GatewayExplanation::text() const { return _state->page?_state->page->body.text:_state->empty; }
-void GatewayExplanation::reportConnectionUnavailable(std::uint32_t now) {
-    if (!_state->stopped()) messages.show(_state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:ui.action.unavailable.title"),
-        _state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:gateway.connection.unavailable"),now);
-}
 GatewayExplanationView::GatewayExplanationView(SDL_Renderer &renderer,const FontSet &fonts,const Theme &theme,const GatewayExplanation &page)
     : _renderer(&renderer), _fonts(&fonts), _background(theme.color("Background").rgb()),
       _image(page._state->page?page._state->page->server:nullptr), _server(_image?std::make_unique<ImageTexture>(renderer,*_image):nullptr),

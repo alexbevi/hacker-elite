@@ -108,10 +108,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         std::weak_ptr<Button> oldMap=frontend.gateway()->buttons.get("nearestgateway_largemap");
         click(frontend,frontend.gateway()->buttons.get("msgbox_yes")->bounds,1107);
         require(frontend.explanation() && !frontend.gateway() && oldMap.expired() && Detail::readFile(root/"active/Draft.usr",256*1024)==bytes,"Retry rewrote the checkpoint or failed to replace map ownership");
-        click(frontend,frontend.explanation()->buttons.get("gateway_done")->bounds,1108);frontend.explanation()->messages.update(100000);
-        require(frontend.explanation()->messages.text()==shared->content->catalogs().lookup("en","org.hackerelite.base:gateway.connection.unavailable").message.text
-            && frontend.onboardingProfile()->stage==OnboardingProfile::Stage::GatewaySelected && !fs::exists(root/"active/Draft.tmp"),"Pending connection fabricated completion");
-        click(frontend,frontend.explanation()->buttons.get("msgbox_close")->bounds,1109);click(frontend,frontend.explanation()->buttons.get("onboarding_return")->bounds,1110);
+        click(frontend,frontend.explanation()->buttons.get("gateway_done")->bounds,1108);
+        require(frontend.connection() && !frontend.explanation() && frontend.connection()->text().empty()
+            && frontend.onboardingProfile()->stage==OnboardingProfile::Stage::GatewaySelected && !fs::exists(root/"active/Draft.tmp"),"Connection handoff fabricated completion or initial status");
+        click(frontend,frontend.connection()->buttons.get("onboarding_return")->bounds,1110);
         require(frontend.login() && !frontend.explanation() && !frontend.onboardingProfile() && !frontend.registrationDraft() && Detail::readFile(root/"active/Draft.usr",256*1024)==bytes,"Return lost the record or retained live onboarding");fs::remove(root/"active/Draft.usr");
     }
     {

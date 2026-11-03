@@ -10,10 +10,10 @@ void Frontend::enterLoading(std::uint32_t now) {
     std::string provider = "org.hackerelite.base:onboarding.initial-loading";
     try {
         provider = _shared->content->behavior(provider).provider;
-        auto next = std::make_unique<FirstLoading>(_shared->data, *_shared->content, _shared->locale,
+        auto next = std::make_unique<LoadingSequence>(_shared->data, *_shared->content, _shared->locale,
             _shared->assets->fonts, _shared->localized, now, ScriptCancellation{}, _shared->resources.get(), _shared->resourceVariant);
         if (next->takeError()) throw std::runtime_error("Selected loading start failed");
-        auto view = std::make_unique<FirstLoadingView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
+        auto view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, next.get());
         _login.reset(); _loading = std::move(next); _loadingView = std::move(view);
     } catch (const std::exception &) {
         _failed = true;
@@ -25,6 +25,7 @@ void Frontend::enterLoading(std::uint32_t now) {
 void Frontend::enterLogin(std::uint32_t now) {
     try {
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
+        _connectionView.reset(); _connection.reset();
         _explanationView.reset(); _explanation.reset();
         _gatewayView.reset(); _gateway.reset(); _gatewayPending=false;
         _registration.reset(); _registrationDraft.reset(); _onboardingProfile.reset();
@@ -89,6 +90,7 @@ MessageBox &Frontend::activeMessages() {
     if(_registration)return _registration->messages;
     if(_gateway)return _gateway->messages;
     if(_explanation)return _explanation->messages;
+    if(_connection)return _connection->messages;
     throw std::logic_error("Frontend has no active screen");
 }
 void Frontend::enterMembership(std::uint32_t now) {
@@ -211,10 +213,35 @@ void Frontend::enterExplanation(std::uint32_t now) {
 void Frontend::consumeExplanation(std::uint32_t now) {
     if(_explanation->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: Gateway explanation provider '%s' failed\n",_explanation->provider().c_str());}
     if(_explanation->takeReturnRequest()){enterLogin(now);return;}
-    if(_explanation->takeConnectionRequest())_explanation->reportConnectionUnavailable(now);
+    if(_explanation->takeConnectionRequest())enterConnection(now);
+}
+void Frontend::enterConnection(std::uint32_t now) {
+    std::string provider="org.hackerelite.base:onboarding.gateway-connection";
+    try {
+        if (!_onboardingProfile || _onboardingProfile->stage!=OnboardingProfile::Stage::GatewaySelected)
+            throw std::logic_error("Gateway connection requires a selected checkpoint");
+        provider=_shared->content->behavior(provider).provider;
+        auto next=std::make_unique<LoadingSequence>(_shared->data,*_shared->content,_shared->locale,_shared->assets->fonts,
+            _shared->localized,now,ScriptCancellation{},_shared->resources.get(),_shared->resourceVariant,LoadingSequenceKind::Gateway);
+        if(next->takeError())throw std::runtime_error("Selected gateway connection failed");
+        auto view=std::make_unique<LoadingSequenceView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,next.get());
+        _explanationView.reset();_explanation.reset();_connection=std::move(next);_connectionView=std::move(view);
+    }catch(const std::exception &){
+        _failed=true;std::fprintf(stderr,"Hacker Elite: Gateway connection provider '%s' could not initialize\n",provider.c_str());
+        _explanation->messages.show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:gateway.connection.failed"),now);
+    }
+}
+void Frontend::consumeConnection(std::uint32_t now) {
+    if(_connection->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: Gateway connection provider '%s' failed\n",_connection->provider().c_str());}
+    if(_connection->takeReturnRequest()){enterLogin(now);return;}
+    if(_connection->takeGatewayDiallerRequest())_connection->messages.show(
+        _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.unavailable.title"),
+        _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:gateway.connection.dialler-unavailable"),now);
 }
 void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_close) return;
+    if (_connection) {_connection->buttons.event(*_renderer,event);consumeConnection(now);return;}
     if (_explanation) {_explanation->event(*_renderer,event,now);consumeExplanation(now);return;}
     if (_gateway) {_gateway->event(*_renderer,event,now);consumeGateway(now);return;}
     if (_registration) {_registration->event(event,now);consumeRegistration(now);return;}
@@ -256,6 +283,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
 void Frontend::update(std::uint32_t now) {
     if (_close) return;
     if (_login) _login->update(now);
+    else if(_connection){_connection->update(now);consumeConnection(now);}
     else if(_gateway){_gateway->update(now);consumeGateway(now);}
     else if(_explanation){_explanation->update(now);consumeExplanation(now);}
     else if(_registration){_registration->update(now);consumeRegistration(now);}
@@ -271,8 +299,8 @@ void Frontend::update(std::uint32_t now) {
     }
 }
 void Frontend::draw(std::int64_t unixSeconds) {
-    if (_explanation) _explanationView->draw(*_explanation); else if (_gateway) _gatewayView->draw(*_gateway); else if (_registration) _registration->draw(unixSeconds); else if (_login) _login->draw(unixSeconds); else if(_loading)_loadingView->draw(*_loading);else if(_about)_aboutView->draw(*_about);
+    if (_connection) _connectionView->draw(*_connection); else if (_explanation) _explanationView->draw(*_explanation); else if (_gateway) _gatewayView->draw(*_gateway); else if (_registration) _registration->draw(unixSeconds); else if (_login) _login->draw(unixSeconds); else if(_loading)_loadingView->draw(*_loading);else if(_about)_aboutView->draw(*_about);
     else if(_menu)_menuView->draw(*_menu);else _membershipView->draw(*_membership);
 }
-bool Frontend::animating() const { return _explanation?_explanation->animating():_gateway?_gateway->animating():_registration?_registration->animating():_login?_login->animating():_loading?_loading->animating():_about?_about->animating():_menu?_menu->animating():_membership->animating(); }
+bool Frontend::animating() const { return _connection?_connection->animating():_explanation?_explanation->animating():_gateway?_gateway->animating():_registration?_registration->animating():_login?_login->animating():_loading?_loading->animating():_about?_about->animating():_menu?_menu->animating():_membership->animating(); }
 } // namespace HackerElite

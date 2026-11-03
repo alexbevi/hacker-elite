@@ -1422,7 +1422,7 @@ unimplemented after this ownership slice.
 
 ## M8a2 New User and initial loading
 
-[Frontend](src/app/frontend.h) owns the active LoginScreen or FirstLoading plus
+[Frontend](src/app/frontend.h) owns the active LoginScreen or LoadingSequence plus
 its view. The app delegates live input, drawing and updates to that controller;
 the shell still owns SDL quit/window-close handling and presentation. A selected
 New User request prepares its replacement before dropping login. Constructor or
@@ -1430,7 +1430,7 @@ start failures keep login usable with common action feedback. Return prepares a
 fresh login before tearing down loading. UI instances and pending work cannot
 follow the replacement; shared content/assets/storage persist.
 
-[FirstLoading](src/ui/first_loading.h) supplies the native blank status at
+[LoadingSequence](src/ui/loading_sequence.h) supplies the native blank status at
 654,738, size 370x20, on the existing 1024x768 logical canvas. It owns one scoped
 timer and CaptionReveal. Selected `onboarding.initial-loading` exports `start`
 and `advance`; staged `wait`/`reveal_status` requests commit after explicit nil
@@ -1834,10 +1834,46 @@ Base 0.16.0/runtime v16 add gateway-explanation-v1 through the same public selec
 API as custom providers. Lua/numeric patches, API 1 and dependency/toolchain pins
 stay fixed. HEONBD01's format is unchanged; new gameplay identity differs from v15
 and no checkpoint converter or playable restore is supplied. M7c3/M9 must validate
-identity and define supported migrations. Done currently reports pending connection
-without changing the selected stage or writing completion. M8b7 begins that sequence.
+identity and define supported migrations. M8b7a below consumes Done with the
+connection scene while preserving the selected checkpoint.
 [Evidence](docs/evidence/gateway-explanation.md) records native/source contracts,
 text identity, host boundaries, checks and limits.
+
+## M8b7a shared loading sequences and gateway movement
+
+Done now prepares a gateway LoadingSequence before replacing GatewayExplanation.
+FirstLoading is renamed to [LoadingSequence](src/ui/loading_sequence.h) so both
+initial and gateway flows share timer order, caption reveal, staged scene effects,
+Return, errors and view ownership. An explicit Initial/Gateway kind selects one
+behavior ID and its feature-gated host set. This shares mechanisms while keeping
+the two selected rules and their replacement contracts independent.
+
+Base Lua owns disconnect/departure/arrival geometry, deadlines, position branches,
+caption catalog ID and the terminal dialler intent. LoadingScene supplies bounded cache,
+removal, bounds reads and ordering alongside its existing interpolation and pen.
+Scene changes remain invocation-local until successful nil. Removed/recreated IDs
+get new controls; reordering preserves controls and keeps art behind engine UI.
+The gateway is sent behind the lock link. Native late updates can repeat departure
+using the lock's current position; the default script preserves that dynamic offset
+rather than the source engine's fixed 682. x=640 schedules no follow-up.
+
+Candidate startup retains every default image, including the future gateway, and
+the view uploads cached textures before releasing explanation. Missing future art
+therefore leaves explanation/checkpoint retryable. Custom providers load only
+their requested allowlisted images. Later custom-created textures still prepare
+at drawing, under the existing application error boundary.
+
+The frontend consumes requests after the active call/update. A dialler request
+currently opens explicit pending feedback; the selected checkpoint is neither
+rewritten nor completed. Return prepares login first, then releases sequence/view
+and live onboarding owners. No key route, world mutation or audio is added.
+
+Base 0.17.0/runtime v17 version gateway-connection-v1 and its hosts. HEONBD01's
+format, Lua/numeric patches, API 1 and dependency/toolchain pins stay fixed. v16
+records receive no automatic identity conversion or playable restoration. The
+[pack contract](docs/CONTENT_PACKS.md#implemented-m8b7a-gateway-connection-movement)
+and [evidence](docs/evidence/gateway-connection.md) define the API, source difference,
+default/custom checks and deferred dialling/completion boundary.
 
 ## Owners and execution
 

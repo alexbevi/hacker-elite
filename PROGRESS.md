@@ -52,6 +52,7 @@ M8b4b adds the live form, selected validation and read-only draft acceptance.
 M8b5a opens the selected gateway map and emits location intents.
 M8b5b publishes identity-bearing checkpoints before committing one gateway choice.
 M8b6 opens the selected gateway explanation with retained server artwork and checked retry.
+M8b7a adds scripted gateway disconnect/departure/arrival through shared loading services.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding identity is persisted;
@@ -67,7 +68,7 @@ full session persistence/restoration remains M9.
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
-| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice and explanation complete locally; connection/startup and restoration remain |
+| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation and connection movement complete locally; dialling/completion/startup and restoration remain |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
@@ -3262,6 +3263,77 @@ Dialling, completion persistence, startup, M7c3 restoration, M9 sessions and M10
 remain pending. Native runtime/raster parity, whole-language support, Linux,
 Windows, arm64 macOS and minimum compilers were not tested. No personal profiles
 or retail data were changed.
+
+## M8b7a gateway disconnect and movement, 2026-11-03
+
+Done now opens a prepared scripted gateway connection scene. It starts with blank
+status, disconnects the diagonal, moves the public server away and brings the gateway
+behind the lock link. Arrival reports pending dialling. The selected checkpoint is
+unchanged; no completion companion, world/session or audio is created. Missing future
+gateway art retains explanation and Done for an explicit retry after closing the error.
+Return prepares fresh login and drops live onboarding owners while preserving the file.
+
+[Evidence](docs/evidence/gateway-connection.md) records fresh exact-path Ghidra
+identity and Script34/35, missing-status caption behavior, timer-before-movement
+order, strict deadlines and previous-sample branches. Disassembly proves x<640,
+x>640 and x=640's no-follow-up case. Repeated departure uses current lock x+width+200,
+where the source uses fixed 682. The seven-path
+[source record](docs/source-revisions/2026-11-03-gateway-connection.json) documents
+that deliberate native correction and excluded later source work. Doctor retains
+the known basename/path mismatch; exact queries and PID 9614's project handles
+establish identity. No Ghidra mutation or native executable run.
+
+FirstLoading is renamed LoadingSequence. Explicit Initial/Gateway kinds share its
+existing scoped VM, timer, caption, staged scene, Return and failure mechanisms.
+LoadingScene adds bounded cache/bounds/removal/ordering; defaults and custom providers
+use the same selected API. Default startup retains and uploads all needed images,
+including future gateway art, before releasing explanation. Lua owns coordinates,
+delays, branches, native caption ID and terminal intent; catalogs own display text.
+Base 0.17.0/runtime v17 add gateway-connection-v1. Current examples/fixtures pin that
+base release. The obsolete pending-connection entry is removed. HEONBD01, Lua/numeric
+patches, script API 1 and dependency/toolchain pins stay fixed. v16 identities receive
+no automatic conversion or playable restoration; M7c3/M9 retain that boundary.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`
+  passed for Dev, Release and ASan. The same pinned CMake wrapper ran CTest.
+  Full `ctest --preset dev` passed **77/77**. Selected Release and ASan passed
+  **11/11 each**, using
+  `-R '^(gateway-(connection|explanation|selection)|registration|public-server-(membership|menu|about)|initial-loading|login-screen)-contract$|^onboarding-profile-(contract|probe)$'`.
+  Final gateway connection/selection contracts passed **2/2 in Dev** after adding
+  resource-free suppression, pseudo rendering and the optional retail captures.
+  The final builds include those checks. Full Release/ASan suites were not run.
+  Compiler/linker logs have no warnings; the existing HarfBuzz configure advisory remains.
+- Default checks cover blank entry, native geometry, strict/equality/wrapped clocks,
+  one late phase per update, departure/arrival samples, repeated dynamic offset,
+  exact-640 stop, caption completion, retained future art, link layering and one
+  terminal intent. Custom checks cover French/frozen source/VM state, resource-free
+  suppression, ordering, remove/recreate identity, rollback, cancellation and host/
+  feature/type/result/work-limit failures. Pseudo status draws with fallback fonts.
+  Frontend checks missing future art, Done retry, unchanged checkpoint bytes,
+  pending feedback, Return and unrelated opaque storage. The first focused run
+  exposed missing custom fixture catalog keys; the fixture was corrected before passes.
+- `cmake --install build/dev --prefix '/tmp/hacker élite M8b7a install'` passed with
+  the pinned wrapper. From /tmp, installed ICU/base passed the connection,
+  explanation and registration contracts on Cocoa/Metal. Optional gateway checks
+  passed with Linux DEFCON and macOS original-map retail resources, through Done,
+  disconnect/departure/arrival, complete pending feedback and Return. Captures were
+  inspected. Asset-free app and both retail login smokes passed. Installed base
+  bytes, four examples and all three NOTICE copies match source.
+- Source HEAD/status, 149 captured hashes and seven consulted hashes remain unchanged;
+  the retail executable matches Ghidra SHA-256. JSON/Python syntax, workflow YAML/
+  embedded Python, affected-driver Ruff/format, documentation links, immutable source
+  inventory/architecture checksum and staged whitespace/byte review passed. Version-only
+  catalog-login/message-box changes retain the same four baseline Ruff diagnostics.
+  CI configures 77 entries plus installed connection checks; remote jobs were not run.
+
+M8b7a is complete locally. Next: **M8b7b gateway dialling and acknowledgement**, using
+the existing phone widget and selected Lua with a pending completion intent until
+its storage consumer lands. Checked completion/startup, M7c3 restoration, M9 sessions
+and M10 audio remain pending. Linux, Windows, arm64 macOS, minimum compilers, native
+runtime/raster parity and whole-language support were not tested. No personal
+profiles, retail data or original checkout state were changed.
 
 ## Recording subsequent slices
 

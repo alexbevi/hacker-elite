@@ -325,11 +325,20 @@ those destinations and compatibility checks exist.
   prepare-before-replace destination. Recover generated page 5 wording/geometry,
   Done/Enter routing and retained server art; keep policy/text selected. Complete
   locally, including failed-destination Yes/No retry without another profile write.
-- **M8b7: gateway connection.** Recover Script34/35 and implement disconnect,
-  departure/arrival movement and status through selected Lua with existing image/
-  animation services. Follow with dialling, acknowledgement, checked completion
-  and startup in bounded slices. Effects/music remain M10 dependencies rather
-  than invented audio success.
+- **M8b7a: gateway disconnect and movement.** Recover Script34/35 and implement
+  disconnect, departure/arrival and status through selected Lua with existing
+  image/animation services. Complete locally; Done prepares the scene before
+  replacing explanation. Native late-update/position branches and current-lock
+  offsets are preserved. Dialling is explicitly pending; the checkpoint stays selected.
+- **M8b7b: gateway dialling and acknowledgement.** Extend the selected connection
+  rule through the existing phone widget, native address/pacing, central-link
+  restoration and acknowledgement. Keep the following completion intent pending
+  until its storage consumer is implemented.
+- **M8b7c: checked connection completion.** Publish the supported completion
+  record before committing live completion; preserve failure/retry and content
+  identity. Recover the startup destination before replacing this scene. Split
+  persistence and startup further if they have independently reviewable boundaries.
+  Effects/music remain M10 dependencies rather than invented audio success.
 
 M8 remains in progress. Initial loading, About, menu, membership and registration
 are implemented locally, with no `game_firsttime` writes or complete onboarding.

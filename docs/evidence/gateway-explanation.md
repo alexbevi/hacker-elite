@@ -1,7 +1,7 @@
 # Gateway explanation
 
 M8b6 opens the selected explanation after successful gateway publication. Done
-or Enter requests the pending connection sequence. No connected checkpoint,
+or Enter requests the connection sequence implemented in [M8b7a](gateway-connection.md). No connected checkpoint,
 financial operation, world mutation or audio is created by this page.
 
 ## Native evidence
@@ -72,8 +72,8 @@ Default Lua owns five native catalog IDs, the server-art choice and Done's
 connection intent. C++ supplies fixed presentation, checked effects and ownership.
 There is one public host path for defaults and custom providers, with no fallback.
 The [pack guide](../CONTENT_PACKS.md#implemented-m8b6-gateway-explanation) defines
-the complete authoring contract. Default Done currently reports an explicit pending
-sequence; it never advances the record's selected stage or creates `.tmp`.
+the complete authoring contract. M8b7a now consumes Done with a prepared connection
+scene; it never advances the record's selected stage or creates `.tmp`.
 
 Base `0.16.0`/runtime v16 add gateway-explanation-v1. Lua 5.5.1/numeric patches,
 script API 1 and dependency/toolchain pins stay fixed. HEONBD01's format is unchanged.
@@ -105,5 +105,5 @@ now cover the live destination; the optional retail route captures explanation
 with both resource variants on the host. No retail data or personal profiles change.
 
 PROGRESS records commands and results. Native runtime/raster parity, other host
-platforms, connection movement/dialling, completion persistence, sessions, audio
+platforms, dialling, completion persistence, sessions, audio
 and whole-language support remain unverified or pending.

@@ -343,6 +343,18 @@ movement/dialling/audio, completion writer and newer controller autosave/session
 work are excluded. Native generated page 5, dialog dispatch and retained-server
 removal order were independently reverified in the exact Linux program.
 
+### M8b7a source check, 2026-11-03
+
+The seven-path [connection record](source-revisions/2026-11-03-gateway-connection.json)
+compares disconnect/movement, image/pen/animation ownership and failure/Return
+contracts with the original inventory. Source HEAD/status and all 149 captured
+hashes remain unchanged. Native Script34/35 independently establish timing,
+previous-sample branches and the repeated departure's dynamic lock-link target;
+standalone follows that formula instead of the source's fixed 682. Initial and
+gateway loading share the existing migrated sequence/scene mechanisms. Later
+controller/session/autosave work, dialling, completion storage and audio remain
+excluded. No original file or Git state is changed.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "ui/first_loading.h"
+#include "ui/loading_sequence.h"
 #include "ui/legacy_text.h"
 
 #include <algorithm>
@@ -10,7 +10,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:onboarding.initial-loading";
 constexpr SDL_Rect statusBounds{654, 738, 370, 20}, returnBounds{864, 10, 150, 20};
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 struct Prepared {
@@ -20,12 +19,13 @@ struct Prepared {
     std::optional<TextBox> shaped;
 };
 }
-struct FirstLoading::State {
+struct LoadingSequence::State {
     struct Timer { std::uint32_t start, delay; };
     struct Caption { CatalogSelection message; std::uint32_t duration; Prepared full; };
     IcuData data;
     const ContentSet *content;
     const FontSet *fonts;
+    const char *behavior, *statusId;
     std::string locale;
     bool reference;
     ButtonManager *buttons;
@@ -49,10 +49,12 @@ struct FirstLoading::State {
     Prepared shown{{}, true, {}, {}}, returnLabel;
     std::optional<std::string> error;
     bool invoking = false, cancelled = false, failed = false, returning = false, publicServer = false, stagedPublicServer = false;
+    bool gatewayDialler = false, stagedGatewayDialler = false;
 
     State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, std::string language,
-          bool force, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token, const Resources *resources, ResourceVariant variant)
-        : data(runtime), content(&packs), fonts(&faces), locale(std::move(language)), reference(!force && locale == "en"),
+          bool force, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token, const Resources *resources, ResourceVariant variant,
+          const char *targetBehavior, const char *status)
+        : data(runtime), content(&packs), fonts(&faces), behavior(targetBehavior), statusId(status), locale(std::move(language)), reference(!force && locale == "en"),
           buttons(&controls), messages(&dialogs), cancellation(std::move(token)), caption(runtime), scene(resources, variant), dialler(resources, faces.get(FontRole::Small)), returnLabel{{}, false, {}, {}} {}
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     Prepared prepare(const CatalogSelection &message, SDL_Rect bounds, bool centered) const {
@@ -74,7 +76,7 @@ struct FirstLoading::State {
         return value;
     }
     void active() const {
-        if (!invoking || stopped()) throw std::runtime_error("initial-loading-v1 requires an exported invocation");
+        if (!invoking || stopped()) throw std::runtime_error("Loading hosts require an exported invocation");
     }
     LoadingScene &candidate() {
         active();
@@ -99,7 +101,7 @@ struct FirstLoading::State {
     void invoke(std::string_view operation, std::uint32_t now) {
         if (stopped() || failed) return;
         if (invoking) throw std::logic_error("Loading script is already running");
-        stagedCaption.reset(); stagedDelay.reset(); stagedScene.reset(); stagedDialler.reset(); stagedPublicServer = false; diallerCommands.clear(); moved.clear(); sceneCommands = 0; invocationTime = now; invoking = true;
+        stagedCaption.reset(); stagedDelay.reset(); stagedScene.reset(); stagedDialler.reset(); stagedPublicServer = false; stagedGatewayDialler = false; diallerCommands.clear(); moved.clear(); sceneCommands = 0; invocationTime = now; invoking = true;
         struct Invocation {
             State *state;
             explicit Invocation(State &value) : state(&value) {}
@@ -121,25 +123,31 @@ struct FirstLoading::State {
             if (stagedDialler) dialler = std::move(*stagedDialler);
             if (stagedDialler || stagedScene) dialler.publish(*buttons);
             if (stagedPublicServer) publicServer = true;
+            if (stagedGatewayDialler) gatewayDialler = true;
         } catch (const std::exception &failure) {
             reject(failure, now);
         }
     }
 };
-FirstLoading::FirstLoading(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-                           bool force, std::uint32_t now, ScriptCancellation cancellation, const Resources *resources, ResourceVariant variant)
+LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
+                           bool force, std::uint32_t now, ScriptCancellation cancellation, const Resources *resources, ResourceVariant variant, LoadingSequenceKind kind)
     : messages(data, buttons, fonts, content.catalogs(), locale, 1024, 768, force) {
+    if (kind != LoadingSequenceKind::Initial && kind != LoadingSequenceKind::Gateway) throw std::invalid_argument("Unknown loading sequence kind");
+    const bool gateway = kind == LoadingSequenceKind::Gateway;
+    const auto behavior = gateway ? "org.hackerelite.base:onboarding.gateway-connection" : "org.hackerelite.base:onboarding.initial-loading";
+    const auto feature = gateway ? "gateway-connection-v1" : "initial-loading-v1";
     const auto selected = content.behavior(behavior);
     const auto expected = "Loading provider '" + selected.provider + "', script '" + selected.declaration.script
-        + "' requires initial-loading-v1 and start/advance() -> nil";
-    if (!selected.requirements.contains("initial-loading-v1") || selected.declaration.exports.size() != 2) throw std::runtime_error(expected);
+        + "' requires " + feature + " and start/advance() -> nil";
+    if (!selected.requirements.contains(feature) || selected.declaration.exports.size() != 2) throw std::runtime_error(expected);
     for (const auto operation : {"start", "advance"}) {
         const auto found = selected.declaration.exports.find(operation);
         if (found == selected.declaration.exports.end() || !found->second.arguments.empty()
             || found->second.result != ScriptKind::Nil) throw std::runtime_error(expected);
     }
-    _state = std::make_shared<State>(data, content, fonts, locale, force, buttons, messages, std::move(cancellation), resources, variant);
-    auto status = buttons.add("firsttimeloading_text", statusBounds);
+    _state = std::make_shared<State>(data, content, fonts, locale, force, buttons, messages, std::move(cancellation), resources, variant,
+        behavior, gateway ? "gatewayconnecting_text" : "firsttimeloading_text");
+    auto status = buttons.add(_state->statusId, statusBounds);
     for (const auto action : {PointerAction::Up, PointerAction::Down, PointerAction::Move}) status->on(action, {});
     const auto label = content.catalogs().lookup(locale, "org.hackerelite.base:onboarding.return.label");
     _state->returnLabel = _state->prepare(label, returnBounds, true);
@@ -160,20 +168,21 @@ FirstLoading::FirstLoading(const IcuData &data, const ContentSet &content, std::
             const auto state = owner(); const auto duration = std::get<std::int64_t>(args[1]);
             if (duration < 0 || duration > std::numeric_limits<std::int32_t>::max()) throw std::runtime_error("Loading reveal must be 0..2147483647 milliseconds");
             if (state->stagedCaption) throw std::runtime_error("Loading accepts one caption per invocation");
-            auto message = state->content->lookup(behavior, state->locale, std::get<std::string>(args[0]));
+            auto message = state->content->lookup(state->behavior, state->locale, std::get<std::string>(args[0]));
             auto prepared = state->prepare(message, statusBounds, false);
             state->stagedCaption = State::Caption{std::move(message), static_cast<std::uint32_t>(duration), std::move(prepared)}; return {};
         }}
     };
-    if (selected.requirements.contains("initial-loading-scene-v1")) {
+    if (gateway || selected.requirements.contains("initial-loading-scene-v1")) {
         const auto integer = [](const ScriptValue &value, std::int64_t maximum) {
             const auto number = std::get<std::int64_t>(value);
             if (number < 0 || number > maximum) throw std::runtime_error("Loading scene integer is outside its supported range");
             return static_cast<int>(number);
         };
         host.push_back({"show_image", {ScriptKind::String, ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
-            [owner, integer](std::span<const ScriptValue> args) -> ScriptValue {
+            [owner, integer, gateway](std::span<const ScriptValue> args) -> ScriptValue {
                 const auto state = owner();
+                if (!gateway && std::get<std::string>(args[1]) == "gateway-computer") throw std::runtime_error("Gateway image requires gateway-connection-v1");
                 state->candidate().image(std::get<std::string>(args[0]), std::get<std::string>(args[1]),
                     {integer(args[2],4096), integer(args[3],4096), integer(args[4],2048), integer(args[5],2048)}); return {};
             }});
@@ -190,7 +199,7 @@ FirstLoading::FirstLoading(const IcuData &data, const ContentSet &content, std::
                     static_cast<std::uint32_t>(integer(args[3],std::numeric_limits<std::int32_t>::max()))); return {};
             }});
     }
-    if (selected.requirements.contains("initial-loading-dialler-v1")) {
+    if (!gateway && selected.requirements.contains("initial-loading-dialler-v1")) {
         const auto coordinate = [](const ScriptValue &value, int maximum) {
             const auto number = std::get<std::int64_t>(value);
             if (number < 0 || number > maximum) throw std::runtime_error("Loading presentation integer is outside its supported range");
@@ -215,25 +224,61 @@ FirstLoading::FirstLoading(const IcuData &data, const ContentSet &content, std::
                 owner()->candidate().diagonal(std::get<std::string>(args[0]),coordinate(args[1],4096),coordinate(args[2],4096),coordinate(args[3],2048)); return {};
             }});
     }
-    if (selected.requirements.contains("initial-loading-handoff-v1")) {
+    if (!gateway && selected.requirements.contains("initial-loading-handoff-v1")) {
         host.push_back({"request_public_server", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
             auto state=owner();
             if(state->stagedPublicServer)throw std::runtime_error("Loading accepts one public-server request per invocation");
             state->stagedPublicServer=true;return{};
         }});
     }
+    if (gateway) {
+        host.push_back({"cache_image", {ScriptKind::String}, ScriptKind::Nil, [owner](std::span<const ScriptValue> args) -> ScriptValue {
+            owner()->candidate().preload(std::get<std::string>(args[0])); return {};
+        }});
+        host.push_back({"remove", {ScriptKind::String}, ScriptKind::Nil, [owner](std::span<const ScriptValue> args) -> ScriptValue {
+            owner()->candidate().remove(std::get<std::string>(args[0])); return {};
+        }});
+        host.push_back({"send_to_back", {ScriptKind::String}, ScriptKind::Nil, [owner](std::span<const ScriptValue> args) -> ScriptValue {
+            owner()->candidate().sendToBack(std::get<std::string>(args[0])); return {};
+        }});
+        host.push_back({"bounds", {ScriptKind::String, ScriptKind::String}, ScriptKind::Integer, [owner](std::span<const ScriptValue> args) -> ScriptValue {
+            const auto rect = owner()->candidate().bounds(std::get<std::string>(args[0]));
+            const auto &field = std::get<std::string>(args[1]);
+            if (field == "x") return std::int64_t{rect.x};
+            if (field == "y") return std::int64_t{rect.y};
+            if (field == "width") return std::int64_t{rect.w};
+            if (field == "height") return std::int64_t{rect.h};
+            throw std::invalid_argument("Loading bounds field must be x, y, width or height");
+        }});
+        host.push_back({"show_diagonal", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+            [owner](std::span<const ScriptValue> args) -> ScriptValue {
+                const auto integer = [](const ScriptValue &value, std::int64_t max) {
+                    const auto v = std::get<std::int64_t>(value);
+                    if (v < 0 || v > max) throw std::invalid_argument("Loading diagonal value out of range");
+                    return static_cast<int>(v);
+                };
+                owner()->candidate().diagonal(std::get<std::string>(args[0]), integer(args[1],4096), integer(args[2],4096), integer(args[3],2048)); return {};
+            }});
+        host.push_back({"request_dialler", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
+            auto state = owner();
+            if (state->stagedGatewayDialler) throw std::runtime_error("Loading accepts one dialler request per invocation");
+            state->stagedGatewayDialler = true; return {};
+        }});
+    }
     _state->instance = content.activate(behavior, std::move(host), _state->cancellation);
     _state->invoke("start", now);
 }
-FirstLoading::~FirstLoading() { cancel(); }
-void FirstLoading::cancel() {
+LoadingSequence::~LoadingSequence() { cancel(); }
+void LoadingSequence::cancel() {
     _state->cancelled = true; _state->timer.reset(); _state->caption.cancel(); _state->scene.cancel();
     if (_state->instance) _state->instance->cancel();
     _state->dialler.hide(); _state->dialler.publish(buttons);
     _state->publicServer = false;
+    _state->gatewayDialler = false;
+    _state->returning = false;
     messages.close(); buttons.clear();
 }
-void FirstLoading::update(std::uint32_t now) {
+void LoadingSequence::update(std::uint32_t now) {
     auto &state = *_state; if (state.stopped()) return;
     if (state.timer) {
         const auto elapsed = now - state.timer->start;
@@ -245,23 +290,26 @@ void FirstLoading::update(std::uint32_t now) {
         if (state.selected && state.shown.text != state.caption.text()) {
             auto prefix = *state.selected; prefix.message.text = state.caption.text();
             state.shown = prefix.message.text == state.selected->message.text ? *state.target : state.prepare(prefix, statusBounds, false);
-            const auto status = buttons.get("firsttimeloading_text");
+            const auto status = buttons.get(state.statusId);
             status->caption = state.caption.text(); status->bounds = state.shown.shaped ? state.shown.shaped->bounds : statusBounds;
         }
     } catch (const std::exception &failure) { state.reject(failure, now); }
     messages.update(now); buttons.updateTooltip(now);
 }
-bool FirstLoading::animating() const { return !_state->stopped() && (_state->timer || _state->scene.animating() || _state->caption.active() || messages.animating() || buttons.tooltipAnimating()); }
-bool FirstLoading::takeReturnRequest() { return std::exchange(_state->returning, false); }
-bool FirstLoading::takePublicServerRequest() { return std::exchange(_state->publicServer,false) && !_state->stopped(); }
-std::optional<std::string> FirstLoading::takeError() { return std::exchange(_state->error, {}); }
-const std::string &FirstLoading::provider() const { return _state->instance->provider(); }
-const std::string &FirstLoading::text() const { return _state->caption.text(); }
+bool LoadingSequence::animating() const { return !_state->stopped() && (_state->timer || _state->scene.animating() || _state->caption.active() || messages.animating() || buttons.tooltipAnimating()); }
+bool LoadingSequence::takeReturnRequest() { return std::exchange(_state->returning, false) && !_state->stopped(); }
+bool LoadingSequence::takePublicServerRequest() { return std::exchange(_state->publicServer,false) && !_state->stopped(); }
+bool LoadingSequence::takeGatewayDiallerRequest() { return std::exchange(_state->gatewayDialler,false) && !_state->stopped(); }
+std::optional<std::string> LoadingSequence::takeError() { return std::exchange(_state->error, {}); }
+const std::string &LoadingSequence::provider() const { return _state->instance->provider(); }
+const std::string &LoadingSequence::text() const { return _state->caption.text(); }
 
-FirstLoadingView::FirstLoadingView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
+LoadingSequenceView::LoadingSequenceView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const LoadingSequence *candidate)
     : _renderer(&renderer), _fonts(&fonts), _background(theme.color("Background").rgb()), _foreground(theme.color("DefaultText").rgb()),
-      _text(renderer, fonts.cascade(FontRole::Small)), _buttons(renderer, theme), _tooltips(renderer, fonts, theme), _messages(renderer, fonts, theme), _scene(renderer), _dialler(renderer, fonts.get(FontRole::Small), theme) {}
-void FirstLoadingView::draw(const FirstLoading &screen) {
+      _text(renderer, fonts.cascade(FontRole::Small)), _buttons(renderer, theme), _tooltips(renderer, fonts, theme), _messages(renderer, fonts, theme), _scene(renderer), _dialler(renderer, fonts.get(FontRole::Small), theme) {
+    if (candidate) _scene.prepare(candidate->_state->scene);
+}
+void LoadingSequenceView::draw(const LoadingSequence &screen) {
     if (_fonts != screen._state->fonts) throw std::invalid_argument("Loading view requires its screen's fonts");
     check(SDL_SetRenderClipRect(_renderer, nullptr)); check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
     check(SDL_SetRenderDrawColor(_renderer, _background.r, _background.g, _background.b, 255)); check(SDL_RenderClear(_renderer));
@@ -285,7 +333,7 @@ void FirstLoadingView::draw(const FirstLoading &screen) {
     };
     _scene.draw(screen._state->scene, screen.buttons);
     _dialler.draw(screen._state->dialler, screen.buttons);
-    if (const auto status = screen.buttons.get("firsttimeloading_text")) draw(screen._state->shown, status->bounds, false);
+    if (const auto status = screen.buttons.get(screen._state->statusId)) draw(screen._state->shown, status->bounds, false);
     if (const auto back = screen.buttons.get("onboarding_return")) {
         check(SDL_SetRenderClipRect(_renderer, &returnBounds)); _buttons.button(returnBounds, screen.buttons.state(back));
         draw(screen._state->returnLabel, returnBounds, true);

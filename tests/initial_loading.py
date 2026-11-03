@@ -73,7 +73,7 @@ def custom(root, source, feature=True, scene=False, dialler=False):
             "title": "Original initial-loading fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-            "dependencies": {"org.hackerelite.base": "0.16.0"},
+            "dependencies": {"org.hackerelite.base": "0.17.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {
@@ -150,6 +150,7 @@ def scene_images(root):
         ("start/localhost_linux", 64, 78),
         ("analyser/nonsecure", 32, 32),
         ("start/publicaccessserver", 100, 100),
+        ("start/gateway", 64, 80),
         ("analyser/secure", 32, 32),
     ):
         path = root / "graphics" / (name + ".tif")

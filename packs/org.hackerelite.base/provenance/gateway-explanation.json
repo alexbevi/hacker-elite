@@ -24,8 +24,7 @@
     "gateway.explanation.body": "Native page 5 gateway allocation/risk/rental description; 300 is descriptive text, with no charge operation here.",
     "gateway.explanation.done": "Native page 5 button; Return/keypad Enter activates the same callback.",
     "gateway.explanation.done-tooltip": "Native page 5 Done tooltip.",
-    "gateway.explanation.failed": "Authored destination failure: Yes retries the saved choice, No returns to login without removing it.",
-    "gateway.connection.unavailable": "Authored pending connection boundary; no connected checkpoint or world state is written."
+    "gateway.explanation.failed": "Authored destination failure: Yes retries the saved choice, No returns to login without removing it."
   },
   "body_bytes": 601,
   "body_sha256": "88668083cc1d93727cf8a72d19f2d0813830535fad096a4b5d05e9388f85d8fa",
@@ -48,7 +47,7 @@
     "Only requested page artwork is decoded/uploaded before replacement; later connection assets remain deferred.",
     "Custom providers may suppress presentation or omit server art.",
     "Failed destination retains the published choice/map; Yes retries, No returns to login.",
-    "Done currently reports the pending connection sequence without writing completion or world state.",
+    "M8b7a now consumes Done with a prepared connection scene without writing completion or world state.",
     "Custom/localized text uses measured Unicode layout and fallback fonts."
   ]
 }

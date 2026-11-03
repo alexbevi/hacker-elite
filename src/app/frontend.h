@@ -4,7 +4,7 @@
 
 #include "app/login_screen.h"
 #include "app/registration_screen.h"
-#include "ui/first_loading.h"
+#include "ui/loading_sequence.h"
 #include "ui/nearest_gateway.h"
 #include "ui/gateway_explanation.h"
 #include "ui/public_server_about.h"
@@ -24,12 +24,13 @@ public:
     bool closeRequested() const { return _close; }
     bool failed() const { return _failed; }
     LoginScreen *login() const { return _login.get(); }
-    FirstLoading *loading() const { return _loading.get(); }
+    LoadingSequence *loading() const { return _loading.get(); }
     PublicServerAbout *about() const { return _about.get(); }
     PublicServerMenu *publicMenu() const { return _menu.get(); }
     PublicServerMembership *membership() const { return _membership.get(); }
     NearestGateway *gateway() const { return _gateway.get(); }
     GatewayExplanation *explanation() const { return _explanation.get(); }
+    LoadingSequence *connection() const { return _connection.get(); }
     RegistrationScreen *registration() const { return _registration.get(); }
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
     const std::optional<OnboardingProfile> &onboardingProfile() const { return _onboardingProfile; }
@@ -38,6 +39,8 @@ private:
     void consumeGateway(std::uint32_t now);
     void enterExplanation(std::uint32_t now);
     void consumeExplanation(std::uint32_t now);
+    void enterConnection(std::uint32_t now);
+    void consumeConnection(std::uint32_t now);
     void enterRegistration(std::uint32_t now);
     void consumeRegistration(std::uint32_t now);
     void enterLoading(std::uint32_t now);
@@ -61,8 +64,10 @@ private:
     std::optional<OnboardingProfile> _onboardingProfile;
     std::unique_ptr<GatewayExplanation> _explanation;
     std::unique_ptr<GatewayExplanationView> _explanationView;
-    std::unique_ptr<FirstLoading> _loading;
-    std::unique_ptr<FirstLoadingView> _loadingView;
+    std::unique_ptr<LoadingSequence> _connection;
+    std::unique_ptr<LoadingSequenceView> _connectionView;
+    std::unique_ptr<LoadingSequence> _loading;
+    std::unique_ptr<LoadingSequenceView> _loadingView;
     std::unique_ptr<PublicServerAbout> _about;
     std::unique_ptr<PublicServerAboutView> _aboutView;
     std::unique_ptr<PublicServerMenu> _menu;

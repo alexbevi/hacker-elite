@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-03",
+  "scope": "M8b7a selected gateway disconnect/departure/arrival, shared sequence and prepared handoff",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/gateway_connection.cpp",
+      "baseline_sha256": "29edb4df85b7633bbaad900ff37b76a7bc6cb47d930229e4bbe4f73d9362f46a",
+      "inspected_sha256": "29edb4df85b7633bbaad900ff37b76a7bc6cb47d930229e4bbe4f73d9362f46a",
+      "review": "Adapted disconnect/departure/arrival, blank status and previous-sample branch order. Native Script35 independently establishes the dynamic current-lock link target; the source uses fixed 682. Dialling/audio/completion remain deferred."
+    },
+    {
+      "path": "engines/uplink/interfaces/gateway_connection.h",
+      "baseline_sha256": "afbd1fe04425c919300ce9a1a68ef61a87d4cecf3d9a1db3bd88d1fc69c99351",
+      "inspected_sha256": "afbd1fe04425c919300ce9a1a68ef61a87d4cecf3d9a1db3bd88d1fc69c99351",
+      "review": "Reviewed phase and image ownership. Standalone shares LoadingSequence with initial loading and prepares default future artwork at the connection consumer."
+    },
+    {
+      "path": "engines/uplink/interfaces/first_time_loading.cpp",
+      "baseline_sha256": "4bbb1d3ee59914599c58494d29448fc7066061f1ea492d4956fb84338cde5fc2",
+      "inspected_sha256": "4bbb1d3ee59914599c58494d29448fc7066061f1ea492d4956fb84338cde5fc2",
+      "review": "Reviewed shared scene image roles, geometry, alpha and opaque rendering. Existing standalone adapters are reused."
+    },
+    {
+      "path": "engines/uplink/menu_controller.cpp",
+      "baseline_sha256": "bfc71293edf15a5e9d4fdb72a31d64a726a1fcd08ed1dbd25966c473fb86f8c8",
+      "inspected_sha256": "f0d4fd7002366e8601bff6b929f40792d8b6dc6ddad6fffcf1510aff25b28108",
+      "review": "Reviewed prepared explanation/connection handoff. Newer autosave/session work remains excluded."
+    },
+    {
+      "path": "engines/uplink/button.cpp",
+      "baseline_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "inspected_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "review": "Reviewed connection pen and image/clip rendering. No new rasterizer or Common service is imported."
+    },
+    {
+      "path": "engines/uplink/button_manager.cpp",
+      "baseline_sha256": "720b96a68e6b843eb503df0a5627518e97ade90fe1948df0c1519d0b04ff18a0",
+      "inspected_sha256": "018bbc29f0becd533648aabbaae01937f8baccb6980105b2620dbd97eff2fb6e",
+      "review": "Reviewed movement sampling, stored float rates and ordering. Existing standalone interpolation is reused; scoped send-to-back preserves control identities. Later resetInteraction and field-limit changes are excluded."
+    },
+    {
+      "path": "test/engines/uplink/gateway_connection.h",
+      "baseline_sha256": "a447349727d153e03548cab0cc5b33cfdee037ba64e307033407b2e0a5a5a331",
+      "inspected_sha256": "a447349727d153e03548cab0cc5b33cfdee037ba64e307033407b2e0a5a5a331",
+      "review": "Reviewed timed disconnect, late/640 branches, movement, resource failures and Return expectations. Later dialler/completion/fault cases are deferred."
+    }
+  ]
+}

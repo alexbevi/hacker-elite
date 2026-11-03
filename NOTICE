@@ -193,3 +193,13 @@ The page wording is native Introversion Software text and is not re-licensed.
 Standalone Lua policy, scoped host bindings, retry ownership and tests use the
 existing migrated UI/resource services. See docs/evidence/gateway-explanation.md
 and base provenance/gateway-explanation.json.
+
+Gateway disconnect/departure/arrival follow the same ScummVM Uplink
+interfaces/gateway_connection.cpp, first_time_loading.cpp and button animation
+contracts, checked independently against native Script34/35. Existing migrated
+LoadingScene notices are retained; FirstLoading is now the shared LoadingSequence.
+The default Lua rule preserves the native current-lock offset on repeated departure
+where the source uses a fixed position. See docs/evidence/gateway-connection.md
+and base provenance/gateway-connection.json. The caption is native Introversion
+Software text and is not re-licensed. No audio, dialler completion or storage backend
+is copied in this slice.

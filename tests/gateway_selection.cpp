@@ -229,7 +229,20 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         if(const auto directory=std::getenv("HACKER_ELITE_CAPTURE_DIR")) {std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> image(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);check(bool(image));check(SDL_SaveBMP(image.get(),(fs::path(directory)/"gateway-explanation.bmp").string().c_str()));}
         require(frontend.explanation() && !frontend.gateway(),"Retail choice did not open explanation");
         check(SDL_RenderPresent(renderer.get()));
-        click(frontend,frontend.explanation()->buttons.get("onboarding_return")->bounds,20002);require(frontend.login(),"Retail map Return failed");
+        click(frontend,frontend.explanation()->buttons.get("gateway_done")->bounds,20002);
+        require(frontend.connection() && !frontend.explanation(),"Retail Done did not prepare gateway connection");
+        const auto capture=[&](const char *name){
+            frontend.draw(0);
+            if(const auto directory=std::getenv("HACKER_ELITE_CAPTURE_DIR")){std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> image(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);check(bool(image));check(SDL_SaveBMP(image.get(),(fs::path(directory)/name).string().c_str()));}
+            check(SDL_RenderPresent(renderer.get()));
+        };
+        capture("gateway-disconnect.bmp");
+        frontend.update(20803);frontend.update(21404);frontend.update(21654);capture("gateway-departure.bmp");
+        frontend.update(21904);frontend.update(22405);frontend.update(22655);capture("gateway-arrival.bmp");
+        frontend.update(22905);frontend.update(23406);frontend.update(43406);capture("gateway-dialler-pending.bmp");
+        require(frontend.connection()->messages.visible() && !frontend.failed() && actual.onboarding->load("Draft",saved).succeeded() && saved==*frontend.onboardingProfile() && saved.stage==OnboardingProfile::Stage::GatewaySelected && !fs::exists(root/"active/Draft.tmp"),"Retail movement changed the selected checkpoint or fabricated completion");
+        click(frontend,frontend.connection()->buttons.get("msgbox_close")->bounds,43407);
+        click(frontend,frontend.connection()->buttons.get("onboarding_return")->bounds,43408);require(frontend.login(),"Retail connection Return failed");
         fs::remove(root/"active/Draft.usr");
     }
     require(Detail::readFile(root/"active/Agent.usr",1024)==original && shared->profiles->list().entries.size()==1,"Gateway page changed profile storage");

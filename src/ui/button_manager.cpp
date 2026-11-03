@@ -74,6 +74,10 @@ void ButtonManager::bringToFront(std::string_view id) {
     const auto found = std::find_if(_buttons.begin(), _buttons.end(), [&](const auto &button) { return button->id() == id; });
     if (found != _buttons.end()) std::rotate(found, found + 1, _buttons.end());
 }
+void ButtonManager::sendToBack(std::string_view id) {
+    const auto found = std::find_if(_buttons.begin(), _buttons.end(), [&](const auto &button) { return button->id() == id; });
+    if (found != _buttons.end()) std::rotate(_buttons.begin(), found, found + 1);
+}
 void ButtonManager::highlight(const std::shared_ptr<Button> &button) { if (contains(button)) _highlighted = button; }
 
 void ButtonManager::makeEditable(std::string_view id) { if (get(id)) _editable.emplace_back(id); }

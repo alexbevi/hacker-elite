@@ -10,39 +10,41 @@
 #include "ui/phone_dialler.h"
 
 namespace HackerElite {
+enum class LoadingSequenceKind { Initial, Gateway };
 
-class FirstLoading {
+class LoadingSequence {
 public:
     // Owner thread. Content/fonts/resources outlive this screen.
-    // The public-server handoff remains deferred.
-    FirstLoading(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
+    LoadingSequence(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
                  bool forceLocalized, std::uint32_t now, ScriptCancellation cancellation = {},
-                 const Resources *resources = nullptr, ResourceVariant variant = ResourceVariant::WindowsLinux);
-    ~FirstLoading();
-    FirstLoading(const FirstLoading &) = delete;
-    FirstLoading &operator=(const FirstLoading &) = delete;
+                 const Resources *resources = nullptr, ResourceVariant variant = ResourceVariant::WindowsLinux,
+                 LoadingSequenceKind kind = LoadingSequenceKind::Initial);
+    ~LoadingSequence();
+    LoadingSequence(const LoadingSequence &) = delete;
+    LoadingSequence &operator=(const LoadingSequence &) = delete;
     void update(std::uint32_t now);
     void cancel();
     bool animating() const;
     bool takeReturnRequest();
     bool takePublicServerRequest();
+    bool takeGatewayDiallerRequest();
     std::optional<std::string> takeError();
     const std::string &provider() const;
     const std::string &text() const;
     ButtonManager buttons;
     MessageBox messages;
 private:
-    friend class FirstLoadingView;
+    friend class LoadingSequenceView;
     struct State;
     std::shared_ptr<State> _state;
 };
 
-class FirstLoadingView {
+class LoadingSequenceView {
 public:
     // Renderer/fonts outlive the view. Drawing owns the whole logical canvas,
     // clears its background and leaves no clip; it does not present the frame.
-    FirstLoadingView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme);
-    void draw(const FirstLoading &screen);
+    LoadingSequenceView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const LoadingSequence *candidate = nullptr);
+    void draw(const LoadingSequence &screen);
 private:
     SDL_Renderer *_renderer;
     const FontSet *_fonts;

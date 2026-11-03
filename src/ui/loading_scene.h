@@ -7,6 +7,7 @@
 #include "ui/image_texture.h"
 #include <map>
 #include <optional>
+#include <set>
 
 namespace HackerElite {
 
@@ -19,7 +20,11 @@ public:
     void link(std::string id, SDL_Rect bounds);
     void diagonal(std::string id, int x, int y, int size);
     void move(std::string_view id, int x, int y, std::uint32_t now, std::uint32_t duration);
-    void publish(ButtonManager &buttons) const;
+    void preload(std::string_view asset);
+    SDL_Rect bounds(std::string_view id) const;
+    void remove(std::string_view id);
+    void sendToBack(std::string_view id);
+    void publish(ButtonManager &buttons);
     void update(ButtonManager &buttons, std::uint32_t now);
     void cancel();
     bool animating() const;
@@ -34,15 +39,18 @@ private:
         bool diagonal = false;
     };
     void add(std::string id, SDL_Rect bounds, std::shared_ptr<const Image> image);
+    std::shared_ptr<const Image> loadImage(std::string_view asset);
     const Resources *_resources;
     ResourceVariant _variant;
     std::map<std::string, std::shared_ptr<const Image>> _images;
     std::vector<Element> _elements;
+    std::set<std::string> _removed;
 };
 
 class LoadingSceneView {
 public:
     explicit LoadingSceneView(SDL_Renderer &renderer) : _renderer(&renderer) {}
+    void prepare(const LoadingScene &scene);
     void draw(const LoadingScene &scene, const ButtonManager &buttons);
 private:
     SDL_Renderer *_renderer;

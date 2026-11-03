@@ -27,7 +27,6 @@ public:
     std::optional<std::string> takeError();
     const std::string &provider() const;
     const std::string &text() const;
-    void reportConnectionUnavailable(std::uint32_t now);
     ButtonManager buttons;
     MessageBox messages;
 private:

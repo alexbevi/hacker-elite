@@ -44,12 +44,13 @@ void LoadingScene::add(std::string id, SDL_Rect bounds, std::shared_ptr<const Im
         throw std::invalid_argument("Loading extents must be 1..2048");
     _elements.push_back({std::move(id), bounds, std::move(image), {}});
 }
-void LoadingScene::image(std::string id, std::string_view asset, SDL_Rect bounds) {
+std::shared_ptr<const Image> LoadingScene::loadImage(std::string_view asset) {
     std::string path;
     if (asset == "local-computer") path = _variant == ResourceVariant::MacOS ? "start/localhost_mac.tif" : "start/localhost_linux.tif";
     else if (asset == "key") path = "analyser/nonsecure.tif";
     else if (asset == "public-server") path = "start/publicaccessserver.tif";
     else if (asset == "lock") path = "analyser/secure.tif";
+    else if (asset == "gateway-computer") path = "start/gateway.tif";
     else throw std::invalid_argument("Unknown loading image");
     if (!_resources) throw std::runtime_error("Loading images require the selected retail resources");
     auto found = _images.find(path);
@@ -58,7 +59,27 @@ void LoadingScene::image(std::string id, std::string_view asset, SDL_Rect bounds
         image->setAlpha(0.85f);
         found = _images.emplace(path, std::move(image)).first;
     }
-    add(std::move(id), bounds, found->second);
+    return found->second;
+}
+void LoadingScene::image(std::string id, std::string_view asset, SDL_Rect bounds) {
+    add(std::move(id), bounds, loadImage(asset));
+}
+void LoadingScene::preload(std::string_view asset) { loadImage(asset); }
+SDL_Rect LoadingScene::bounds(std::string_view id) const {
+    const auto found = std::find_if(_elements.begin(), _elements.end(), [&](const auto &item) { return item.id == id; });
+    if (found == _elements.end()) throw std::invalid_argument("Loading bounds require an existing element");
+    return found->bounds;
+}
+void LoadingScene::remove(std::string_view id) {
+    const auto found = std::find_if(_elements.begin(), _elements.end(), [&](const auto &item) { return item.id == id; });
+    if (found == _elements.end()) throw std::invalid_argument("Loading removal requires an existing element");
+    if (_removed.size() == 64 && !_removed.contains(found->id)) throw std::invalid_argument("Loading pending removal limit exceeded");
+    _removed.insert(found->id); _elements.erase(found);
+}
+void LoadingScene::sendToBack(std::string_view id) {
+    const auto found = std::find_if(_elements.begin(), _elements.end(), [&](const auto &item) { return item.id == id; });
+    if (found == _elements.end()) throw std::invalid_argument("Loading ordering requires an existing element");
+    std::rotate(_elements.begin(), found, found + 1);
 }
 void LoadingScene::link(std::string id, SDL_Rect bounds) {
     if (bounds.h != 4 || bounds.w < 2) throw std::invalid_argument("Loading link requires width >=2 and height 4");
@@ -79,13 +100,18 @@ void LoadingScene::move(std::string_view id, int x, int y, std::uint32_t now, st
         static_cast<float>(static_cast<double>(x - found->bounds.x) / duration),
         static_cast<float>(static_cast<double>(y - found->bounds.y) / duration), now, duration};
 }
-void LoadingScene::publish(ButtonManager &buttons) const {
+void LoadingScene::publish(ButtonManager &buttons) {
+    for (const auto &id : _removed) buttons.remove(control(id));
+    _removed.clear();
     for (const auto &item : _elements) {
         const auto id = control(item.id);
         if (buttons.get(id)) continue;
         auto button = buttons.add(id, item.bounds); button->caption = " "; button->tooltip = " ";
         if (!item.image) for (const auto action : {PointerAction::Down, PointerAction::Move}) button->on(action, {});
     }
+    // Scene art stays behind engine-owned controls, with the same relative
+    // draw and pointer order. Reordering preserves accepted control identities.
+    for (auto it = _elements.rbegin(); it != _elements.rend(); ++it) buttons.sendToBack(control(it->id));
     buttons.bringToFront("onboarding_return");
 }
 void LoadingScene::update(ButtonManager &buttons, std::uint32_t now) {
@@ -109,16 +135,19 @@ void LoadingScene::cancel() { for (auto &item : _elements) item.movement.reset()
 bool LoadingScene::animating() const {
     return std::any_of(_elements.begin(), _elements.end(), [](const auto &item) { return item.movement.has_value(); });
 }
+void LoadingSceneView::prepare(const LoadingScene &scene) {
+    for (const auto &[path, image] : scene._images)
+        if (!_images.contains(image)) _images.emplace(image, std::make_unique<ImageTexture>(*_renderer, *image));
+}
 void LoadingSceneView::draw(const LoadingScene &scene, const ButtonManager &buttons) {
+    prepare(scene);
     for (const auto &item : scene._elements) {
         const auto button = buttons.get(control(item.id));
         if (!button) continue;
         const auto bounds = button->bounds;
         check(SDL_SetRenderClipRect(_renderer, &bounds));
         if (item.image) {
-            auto found = _images.find(item.image);
-            if (found == _images.end()) found = _images.emplace(item.image, std::make_unique<ImageTexture>(*_renderer, *item.image)).first;
-            found->second->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
+            _images.at(item.image)->draw(bounds.x, bounds.y, ImageDrawMode::Opaque);
         } else {
             // Source connection coverage uses a two-row pen under the control clip.
             check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));

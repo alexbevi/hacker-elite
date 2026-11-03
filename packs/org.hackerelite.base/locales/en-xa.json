@@ -571,10 +571,20 @@
       "text": "⟦Your choice was saved, but the gateway page could not open. Restore resources; changed packs need a restart. Try again? No returns to login.⟧",
       "context": "Authored destination failure: Yes retries the saved choice, No returns to login without removing it."
     },
-    "gateway.connection.unavailable": {
+    "gateway.connection.establishing": {
       "format": "plain",
-      "text": "⟦The gateway connection sequence is not available yet. Your saved choice is unchanged.⟧",
-      "context": "Authored pending connection boundary; no connected checkpoint or world state is written."
+      "text": "⟦Establishing connection to your GATEWAY computer...⟧",
+      "context": "Native Script35 caption, revealed over 600 ms on every departure dispatch."
+    },
+    "gateway.connection.failed": {
+      "format": "plain",
+      "text": "⟦Could not start the gateway connection. Restore resources or restart after changing packs, then try Done again.⟧",
+      "context": "Authored candidate failure; the explanation and selected checkpoint remain intact."
+    },
+    "gateway.connection.dialler-unavailable": {
+      "format": "plain",
+      "text": "⟦Gateway movement is complete. Dialling and connection completion are not available yet. Your saved choice is unchanged.⟧",
+      "context": "Authored temporary boundary after arrival; no dialler, completion or world operation is claimed."
     }
   }
 }

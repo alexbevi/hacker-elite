@@ -37,7 +37,7 @@ without importing the source hierarchy, global timers, preferences, audio or wor
 ## Ownership and content contract
 
 [Frontend](../../src/app/frontend.h) owns either the existing LoginScreen or a
-[FirstLoading](../../src/ui/first_loading.h) plus its view. New User comes from the
+[LoadingSequence](../../src/ui/loading_sequence.h) plus its view. New User comes from the
 same selected `login.new-user` rule as before. Module/start/view preparation must
 succeed before old login is destroyed. Failure keeps login and its fields usable
 with common feedback. Return prepares fresh login before dropping loading, sharing
