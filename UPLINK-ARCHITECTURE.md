@@ -2327,6 +2327,38 @@ changing HEONBD01 or supplying a converter. The terminal intent reports pending
 completion and preserves selected bytes/stage. Checked completion, session/startup
 and M10 audio remain pending; no native runtime/raster or other-host parity is claimed.
 
+## Standalone M8b7c checked completion and retry
+
+[Completion evidence](docs/evidence/gateway-completion.md) distinguishes native
+Script93/36 from source-owned onboarding storage. Fresh Script93 at `0x0805cac0`
+schedules Script36 after 3500 ms. Script36 at `0x08060500` removes the scene,
+resets the player's connection, enters its remote page 5 and schedules startup.
+It does not establish the source engine's onboarding file or completion writer.
+
+Standalone follows Profiles::completeOnboarding and GatewayConnectionInterface's
+save-before-commit/retry order, using its existing HEONBD01 format. The selected
+Lua completion intent reaches a fresh read and registration/gateway/gameplay/schema
+comparison. A matching connected record is idempotent; a selected record produces
+stage-2 .tmp through the existing closed-file/hard-link publisher. .usr and existing
+companions remain untouched. Legacy, malformed or mismatching records do not authorize
+conversion or publication. Diagnostic releases remain outside compatibility.
+
+Failure keeps selected live state and accepted art, stops remaining script/timer
+work and leaves a screen-owned Retry at 270,380,100x20. Close preserves Retry;
+Return/keypad Enter invokes its callback for post-event storage consumption.
+There is no automatic replay/write retry. Success commits live stage after storage,
+then removes scene/status/dialler/retry controls. Until the real session destination
+exists, saved feedback and engine Return remain available. Cancellation suppresses
+queued retries. Native policy stays in selected Lua; C++ owns storage/integrity/UI
+recovery. No Lua/API/runtime/schema change is introduced. Base 0.18.1 identifies
+updated UI catalogs; runtime v18 gameplay identity remains compatible.
+
+The source controller opens GameSession before choosing boot/desktop; open restores
+or creates and persists validated state before publishing it. The remaining startup
+handoff therefore depends on M9 session/persistence work. No placeholder world or
+boot success is reported. Source autosave/preferences, native world reset/startup,
+M7c3 restoration and M10 audio remain deferred.
+
 ## Gateway connection
 
 GatewayConnectionInterface owns the generated public-server explanation page 5

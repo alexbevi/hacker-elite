@@ -22,12 +22,16 @@ public:
     ~LoadingSequence();
     LoadingSequence(const LoadingSequence &) = delete;
     LoadingSequence &operator=(const LoadingSequence &) = delete;
+    void event(SDL_Renderer &renderer, const SDL_Event &event);
     void update(std::uint32_t now);
     void cancel();
     bool animating() const;
     bool takeReturnRequest();
     bool takePublicServerRequest();
     bool takeGatewayCompletionRequest();
+    bool takeCompletionRetry();
+    void reportCompletionFailure(std::string_view messageId, std::uint32_t now);
+    void commitCompletion(std::uint32_t now);
     std::optional<std::string> takeError();
     const std::string &provider() const;
     const std::string &text() const;

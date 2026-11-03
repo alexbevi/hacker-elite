@@ -10,7 +10,7 @@
 
 namespace HackerElite {
 namespace {
-constexpr SDL_Rect statusBounds{654, 738, 370, 20}, returnBounds{864, 10, 150, 20};
+constexpr SDL_Rect statusBounds{654, 738, 370, 20}, returnBounds{864, 10, 150, 20}, retryBounds{270,380,100,20};
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 struct Prepared {
     std::string text;
@@ -48,6 +48,9 @@ struct LoadingSequence::State {
     std::optional<Prepared> target;
     Prepared shown{{}, true, {}, {}}, returnLabel;
     std::optional<std::string> error;
+    std::optional<Prepared> retryLabel;
+    std::string retryTooltip;
+    bool completionFailed = false, completionRetry = false, completed = false;
     bool invoking = false, cancelled = false, failed = false, returning = false, publicServer = false, stagedPublicServer = false;
     bool gatewayCompletion = false, stagedGatewayCompletion = false;
 
@@ -99,7 +102,7 @@ struct LoadingSequence::State {
             content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now);
     }
     void invoke(std::string_view operation, std::uint32_t now) {
-        if (stopped() || failed) return;
+        if (stopped() || failed || completionFailed || completed) return;
         if (invoking) throw std::logic_error("Loading script is already running");
         stagedCaption.reset(); stagedDelay.reset(); stagedScene.reset(); stagedDialler.reset(); stagedPublicServer = false; stagedGatewayCompletion = false; diallerCommands.clear(); moved.clear(); sceneCommands = 0; invocationTime = now; invoking = true;
         struct Invocation {
@@ -154,6 +157,11 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
     auto back = buttons.add("onboarding_return", returnBounds); back->caption = label.message.text;
     back->tooltip = content.catalogs().lookup(locale, "org.hackerelite.base:onboarding.return.tooltip").message.text;
     buttons.enableTooltips(data, fonts, locale, 768, _state->reference);
+    if (gateway) {
+        _state->retryLabel = _state->prepare(content.catalogs().lookup(locale,"org.hackerelite.base:gateway.completion.retry"),retryBounds,true);
+        _state->retryTooltip = content.catalogs().lookup(locale,"org.hackerelite.base:gateway.completion.retry-tooltip").message.text;
+        buttons.validateTooltip(_state->retryTooltip);
+    }
     const std::weak_ptr<State> weak = _state;
     back->on(PointerAction::Up, [weak](Button &) { if (const auto state = weak.lock(); state && !state->stopped()) state->returning = true; });
     const auto owner = [weak] { const auto state = weak.lock(); if (!state) throw std::runtime_error("Loading owner is no longer active"); state->active(); return state; };
@@ -283,8 +291,38 @@ void LoadingSequence::cancel() {
     _state->dialler.hide(); _state->dialler.publish(buttons);
     _state->publicServer = false;
     _state->gatewayCompletion = false;
-    _state->returning = false;
+    _state->returning = false; _state->completionRetry = false;
     messages.close(); buttons.clear();
+}
+void LoadingSequence::event(SDL_Renderer &renderer, const SDL_Event &event) {
+    if (_state->stopped()) return;
+    if (_state->completionFailed && event.type == SDL_EVENT_KEY_DOWN
+        && event.key.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&renderer))
+        && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) buttons.activate("gateway_retry");
+    else buttons.event(renderer,event);
+}
+bool LoadingSequence::takeCompletionRetry() { return std::exchange(_state->completionRetry,false) && !_state->stopped() && !_state->completed; }
+void LoadingSequence::reportCompletionFailure(std::string_view messageId, std::uint32_t now) {
+    auto &state=*_state; if (state.stopped() || state.completed) return;
+    if (!state.retryLabel) throw std::logic_error("Completion retry requires a gateway sequence");
+    state.completionFailed=true; state.completionRetry=false; state.instance->cancel(); state.timer.reset(); state.caption.cancel(); state.scene.cancel();
+    if (!buttons.get("gateway_retry")) {
+        auto retry=buttons.add("gateway_retry",retryBounds); retry->caption=state.retryLabel->text; retry->tooltip=state.retryTooltip;
+        const std::weak_ptr<State> weak=_state;
+        retry->on(PointerAction::Up,[weak](Button &) { if (const auto owner=weak.lock();owner && !owner->stopped() && !owner->completed) owner->completionRetry=true; });
+    }
+    messages.close(); messages.show(state.content->catalogs().lookup(state.locale,"org.hackerelite.base:ui.action.failed.title"),
+        state.content->catalogs().lookup(state.locale,messageId),now);
+}
+void LoadingSequence::commitCompletion(std::uint32_t now) {
+    auto &state=*_state; if (state.stopped() || state.completed) return;
+    if (!state.retryLabel) throw std::logic_error("Completion requires a gateway sequence");
+    state.completed=true; state.completionFailed=false; state.completionRetry=false; state.gatewayCompletion=false;
+    state.instance->cancel(); state.timer.reset(); state.caption.cancel(); state.scene.clear(buttons);
+    state.dialler.hide(); state.dialler.publish(buttons); messages.close();
+    buttons.remove(state.statusId); buttons.remove("gateway_retry");
+    messages.show(state.content->catalogs().lookup(state.locale,"org.hackerelite.base:gateway.completion.saved-title"),
+        state.content->catalogs().lookup(state.locale,"org.hackerelite.base:gateway.completion.startup-unavailable"),now);
 }
 void LoadingSequence::update(std::uint32_t now) {
     auto &state = *_state; if (state.stopped()) return;
@@ -307,7 +345,7 @@ void LoadingSequence::update(std::uint32_t now) {
 bool LoadingSequence::animating() const { return !_state->stopped() && (_state->timer || _state->scene.animating() || _state->caption.active() || messages.animating() || buttons.tooltipAnimating()); }
 bool LoadingSequence::takeReturnRequest() { return std::exchange(_state->returning, false) && !_state->stopped(); }
 bool LoadingSequence::takePublicServerRequest() { return std::exchange(_state->publicServer,false) && !_state->stopped(); }
-bool LoadingSequence::takeGatewayCompletionRequest() { return std::exchange(_state->gatewayCompletion,false) && !_state->stopped(); }
+bool LoadingSequence::takeGatewayCompletionRequest() { return std::exchange(_state->gatewayCompletion,false) && !_state->stopped() && !_state->completed; }
 std::optional<std::string> LoadingSequence::takeError() { return std::exchange(_state->error, {}); }
 const std::string &LoadingSequence::provider() const { return _state->instance->provider(); }
 const std::string &LoadingSequence::text() const { return _state->caption.text(); }
@@ -345,6 +383,10 @@ void LoadingSequenceView::draw(const LoadingSequence &screen) {
     if (const auto back = screen.buttons.get("onboarding_return")) {
         check(SDL_SetRenderClipRect(_renderer, &returnBounds)); _buttons.button(returnBounds, screen.buttons.state(back));
         draw(screen._state->returnLabel, returnBounds, true);
+    }
+    if (const auto retry=screen.buttons.get("gateway_retry")) {
+        check(SDL_SetRenderClipRect(_renderer,&retryBounds)); _buttons.button(retryBounds,screen.buttons.state(retry));
+        draw(*screen._state->retryLabel,retryBounds,true);
     }
     check(SDL_SetRenderClipRect(_renderer, nullptr)); _tooltips.draw(screen.buttons); _messages.draw(screen.messages);
 }

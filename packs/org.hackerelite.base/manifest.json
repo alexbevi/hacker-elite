@@ -24,7 +24,7 @@
     "gateway-connection-dialler-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {

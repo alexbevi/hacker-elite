@@ -1,8 +1,10 @@
 # Gateway dialling and acknowledgement
 
 M8b7b extends the selected gateway rule through the existing phone widget and
-acknowledgement. Its final request reports pending checked completion. The selected
-checkpoint stays unchanged; session startup, audio and completion writing are later work.
+acknowledgement, originally holding at a pending completion request.
+[M8b7c](gateway-completion.md) now supplies checked completion and retry. Session
+startup and audio remain later work. The unchanged-checkpoint results below describe
+the M8b7b checkpoint before that consumer landed.
 
 ## Native evidence
 

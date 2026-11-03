@@ -242,11 +242,14 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         frontend.update(22905);frontend.update(23406);capture("gateway-dialling.bmp");
         for(const auto t:{23516u,23626u,23736u,23846u})frontend.update(t);
         frontend.update(24546);capture("gateway-acknowledgement.bmp");
-        frontend.update(27347);frontend.update(43406);capture("gateway-completion-pending.bmp");
-        require(frontend.connection()->messages.visible() && !frontend.failed() && actual.onboarding->load("Draft",saved).succeeded() && saved==*frontend.onboardingProfile() && saved.stage==OnboardingProfile::Stage::GatewaySelected && !fs::exists(root/"active/Draft.tmp"),"Retail acknowledgement changed the selected checkpoint or fabricated completion");
+        fs::create_directory(root/"active/Draft.tmp");frontend.update(27347);frontend.update(37347);capture("gateway-completion-retry.bmp");
+        require(frontend.onboardingProfile()->stage==OnboardingProfile::Stage::GatewaySelected && frontend.connection()->buttons.get("gateway_retry") && fs::is_directory(root/"active/Draft.tmp"),"Retail completion failure advanced state or deleted the blocker");
+        fs::remove(root/"active/Draft.tmp");click(frontend,frontend.connection()->buttons.get("msgbox_close")->bounds,37348);click(frontend,frontend.connection()->buttons.get("gateway_retry")->bounds,37349);
+        frontend.update(43406);capture("gateway-completed.bmp");
+        require(frontend.connection()->messages.visible() && !frontend.failed() && actual.onboarding->load("Draft",saved).succeeded() && saved==*frontend.onboardingProfile() && saved.stage==OnboardingProfile::Stage::GatewayConnected && fs::is_regular_file(root/"active/Draft.tmp") && !frontend.connection()->buttons.get("loading.start_target2"),"Retail completion did not publish before advancing live state");
         click(frontend,frontend.connection()->buttons.get("msgbox_close")->bounds,43407);
         click(frontend,frontend.connection()->buttons.get("onboarding_return")->bounds,43408);require(frontend.login(),"Retail connection Return failed");
-        fs::remove(root/"active/Draft.usr");
+        fs::remove(root/"active/Draft.usr");fs::remove(root/"active/Draft.tmp");
     }
     require(Detail::readFile(root/"active/Agent.usr",1024)==original && shared->profiles->list().entries.size()==1,"Gateway page changed profile storage");
     shared.reset();

@@ -439,6 +439,13 @@ if __name__ == "__main__":
             selection = canonical(identity()).encode()
             (root / "identity.json").write_bytes(selection)
             (root / "identity.sha256").write_text(hashlib.sha256(selection).hexdigest())
+            other = identity()
+            other["runtime_contract"] = "different-runtime"
+            other_selection = canonical(other).encode()
+            (root / "other-identity.json").write_bytes(other_selection)
+            (root / "other-identity.sha256").write_text(
+                hashlib.sha256(other_selection).hexdigest()
+            )
             subprocess.run([binary, str(root)], cwd=root, timeout=15, check=True)
             # Verify published C++ bytes using an independent decoder.
             published = (root / "active" / "Élodie.usr").read_bytes()
@@ -448,6 +455,16 @@ if __name__ == "__main__":
             assert saved["registration"] == {"name": "Élodie", "password": "sëcret"}
             assert saved["gameplay"] == identity()
             assert saved["gameplay_sha256"] == hashlib.sha256(selection).hexdigest()
+            completion = (root / "active" / "Élodie.tmp").read_bytes()
+            assert completion[:8] == b"HEONBD01"
+            assert struct.unpack("<I", completion[-4:])[0] == zlib.crc32(
+                completion[:-4]
+            )
+            connected = json.loads(completion[8:-4])
+            assert connected["stage"] == 2 and saved["stage"] == 1
+            assert {
+                key: value for key, value in connected.items() if key != "stage"
+            } == {key: value for key, value in saved.items() if key != "stage"}
             restarted = subprocess.run(
                 [PROBE, "--read", str(root / "active"), "Élodie"],
                 cwd=root,
@@ -458,6 +475,7 @@ if __name__ == "__main__":
                 timeout=15,
             )
             assert not restarted.stderr and "sëcret" not in restarted.stdout
+            assert json.loads(restarted.stdout)["profile"]["stage"] == 2
             assert (
                 json.loads(restarted.stdout)["profile"]["gameplay_identity"][
                     "selection"

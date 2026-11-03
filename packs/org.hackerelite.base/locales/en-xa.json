@@ -586,10 +586,35 @@
       "text": "⟦Awaiting connection acknowledgment from GATEWAY...⟧",
       "context": "Native Script93 acknowledgement, revealed over 700 ms before the strict 3500-ms completion delay."
     },
-    "gateway.connection.completion-unavailable": {
+    "gateway.completion.retry": {
       "format": "plain",
-      "text": "⟦Gateway acknowledgement is complete. Saving connection completion and starting the session are not available yet. Your saved choice is unchanged.⟧",
-      "context": "Authored temporary completion boundary; the checkpoint remains selected and has no completion companion."
+      "text": "⟦Retry⟧",
+      "context": "Source engine recovery control; retries completion storage without replaying connection phases."
+    },
+    "gateway.completion.retry-tooltip": {
+      "format": "plain",
+      "text": "⟦Retry saving the agent profile⟧",
+      "context": "Source engine completion retry tooltip, separate from the native connection script."
+    },
+    "gateway.completion.failed": {
+      "format": "plain",
+      "text": "⟦Could not save the connection. Check the profile folder, then use Retry.⟧",
+      "context": "Authored completion write/read failure. Keep selected live state and connection artwork; retry explicitly."
+    },
+    "gateway.completion.mismatch": {
+      "format": "plain",
+      "text": "⟦The saved agent does not match this connection. Restore its profile, then use Retry.⟧",
+      "context": "Authored registration, gateway or gameplay-identity mismatch. Existing files must not be changed."
+    },
+    "gateway.completion.saved-title": {
+      "format": "plain",
+      "text": "⟦Gateway saved⟧",
+      "context": "Authored confirmation after checked completion publication."
+    },
+    "gateway.completion.startup-unavailable": {
+      "format": "plain",
+      "text": "⟦Gateway saved. Session startup is not available yet. Return to login keeps the checkpoint.⟧",
+      "context": "Authored pending startup boundary after connected checkpoint publication; no session or world exists yet."
     }
   }
 }

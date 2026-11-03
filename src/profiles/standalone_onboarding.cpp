@@ -85,6 +85,41 @@ struct Staging {
     }
     ~Staging() { clear(); }
 };
+OnboardingWriteResult publish(const fs::path &root, std::string_view filename, std::span<const std::uint8_t> bytes) {
+    Staging staging;
+    const auto fail = [&](OnboardingWriteError error, std::error_code system = {}) {
+        return OnboardingWriteResult{error, system, staging.clear()};
+    };
+    try {
+        std::error_code error;
+        std::random_device entropy;
+        static std::atomic_uint sequence{0};
+        for (unsigned attempt = 0; attempt < 32 && staging.directory.empty(); ++attempt) {
+            const auto candidate = root / (".he-onboarding-" + std::to_string(entropy()) + "-" + std::to_string(sequence.fetch_add(1)));
+            if (fs::create_directory(candidate, error)) staging.directory = candidate;
+            else if (error) return fail(OnboardingWriteError::Io, error);
+        }
+        if (staging.directory.empty()) return fail(OnboardingWriteError::Io, std::make_error_code(std::errc::file_exists));
+        fs::permissions(staging.directory, fs::perms::owner_all, fs::perm_options::replace, error);
+        if (error) return fail(OnboardingWriteError::Io, error);
+        const auto temporary = staging.directory / "profile";
+        errno = 0; std::ofstream output(temporary, std::ios::binary);
+        if (!output) return fail(OnboardingWriteError::Io, ioError());
+        errno = 0; output.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size())); output.flush();
+        const auto written = !output.fail(); const auto writeError = written ? std::error_code{} : ioError();
+        errno = 0; output.close();
+        if (!written || output.fail()) return fail(OnboardingWriteError::Io, written ? ioError() : writeError);
+        fs::permissions(temporary, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace, error);
+        if (error) return fail(OnboardingWriteError::Io, error);
+        // Linking a closed file publishes all bytes at once and fails if the
+        // destination exists. rename() would replace it on POSIX.
+        fs::create_hard_link(temporary, root / fs::path(std::u8string(filename.begin(), filename.end())), error);
+        if (error) return fail(error == std::errc::file_exists ? OnboardingWriteError::Duplicate : OnboardingWriteError::Io, error);
+        return {OnboardingWriteError::None, {}, staging.clear()};
+    } catch (const fs::filesystem_error &error) { return fail(OnboardingWriteError::Io, error.code()); }
+    catch (const std::runtime_error &) { return fail(OnboardingWriteError::Io); }
+}
+
 }
 
 namespace ProfileDetail {
@@ -139,42 +174,46 @@ OnboardingWriteResult OnboardingProfiles::create(const OnboardingProfile &profil
     } catch (const Json::exception &) { return {OnboardingWriteError::InvalidFields, {}, {}}; }
     catch (const std::runtime_error &) { return {OnboardingWriteError::InvalidIdentity, {}, {}}; }
     if (bytes.size() > ProfileDetail::maxStandaloneSize) return {OnboardingWriteError::InvalidIdentity, {}, {}};
-    Staging staging;
-    const auto fail = [&](OnboardingWriteError error, std::error_code system = {}) {
-        return OnboardingWriteResult{error, system, staging.clear()};
-    };
     try {
-        std::error_code error;
-        const auto root = fs::canonical(_activeDirectory, error);
-        if (error) return fail(OnboardingWriteError::Io, error);
+        std::error_code error; const auto root = fs::canonical(_activeDirectory, error);
+        if (error) return {OnboardingWriteError::Io, error, {}};
         const auto status = ProfileDirectory(root).checkNewAgent(profile.registration.name);
-        if (status != NewAgentStatus::Available) return fail(status == NewAgentStatus::Duplicate ? OnboardingWriteError::Duplicate : OnboardingWriteError::Io);
-        std::random_device entropy;
-        static std::atomic_uint sequence{0};
-        for (unsigned attempt = 0; attempt < 32 && staging.directory.empty(); ++attempt) {
-            const auto candidate = root / (".he-onboarding-" + std::to_string(entropy()) + "-" + std::to_string(sequence.fetch_add(1)));
-            if (fs::create_directory(candidate, error)) staging.directory = candidate;
-            else if (error) return fail(OnboardingWriteError::Io, error);
+        if (status != NewAgentStatus::Available) return {status == NewAgentStatus::Duplicate ? OnboardingWriteError::Duplicate : OnboardingWriteError::Io, {}, {}};
+        return publish(root, profile.registration.name + ".usr", bytes);
+    } catch (const fs::filesystem_error &error) { return {OnboardingWriteError::Io, error.code(), {}}; }
+}
+
+OnboardingWriteResult OnboardingProfiles::complete(const OnboardingProfile &expected) const {
+    if (!validRegistration(expected.registration) || expected.gateway.index >= 8
+        || (expected.stage != OnboardingProfile::Stage::GatewaySelected && expected.stage != OnboardingProfile::Stage::GatewayConnected))
+        return {OnboardingWriteError::InvalidFields, {}, {}};
+    try {
+        if (!expected.identity || !validIdentity(*expected.identity)) return {OnboardingWriteError::InvalidIdentity, {}, {}};
+        Json({expected.registration.name, expected.registration.password}).dump();
+        std::error_code error; const auto root = fs::canonical(_activeDirectory, error);
+        if (error) return {OnboardingWriteError::Io, error, {}};
+        const OnboardingProfiles saved(root);
+        const auto matches = [&](const OnboardingProfile &current) {
+            return current.registration == expected.registration && current.gateway == expected.gateway
+                && onboardingCompatibility(current, *expected.identity) == OnboardingCompatibility::Compatible;
+        };
+        OnboardingProfile current; const auto read = saved.load(expected.registration.name, current);
+        if (!read.succeeded()) return {OnboardingWriteError::ReadFailed, read.system, {}};
+        if (!matches(current)) return {OnboardingWriteError::Mismatch, {}, {}};
+        if (current.stage == OnboardingProfile::Stage::GatewayConnected) return {};
+        current.stage = OnboardingProfile::Stage::GatewayConnected;
+        const auto bytes = encode(current);
+        if (bytes.size() > ProfileDetail::maxStandaloneSize) return {OnboardingWriteError::InvalidIdentity, {}, {}};
+        auto result = publish(root, expected.registration.name + ".tmp", bytes);
+        // A concurrent matching publisher is also an idempotent completion.
+        if (result.error == OnboardingWriteError::Duplicate) {
+            OnboardingProfile winner;
+            if (saved.load(expected.registration.name, winner).succeeded() && matches(winner)
+                && winner.stage == OnboardingProfile::Stage::GatewayConnected) { result.error = OnboardingWriteError::None; result.system.clear(); }
         }
-        if (staging.directory.empty()) return fail(OnboardingWriteError::Io, std::make_error_code(std::errc::file_exists));
-        fs::permissions(staging.directory, fs::perms::owner_all, fs::perm_options::replace, error);
-        if (error) return fail(OnboardingWriteError::Io, error);
-        const auto temporary = staging.directory / "profile";
-        errno = 0; std::ofstream output(temporary, std::ios::binary);
-        if (!output) return fail(OnboardingWriteError::Io, ioError());
-        errno = 0; output.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size())); output.flush();
-        const auto written = !output.fail(); const auto writeError = written ? std::error_code{} : ioError();
-        errno = 0; output.close();
-        if (!written || output.fail()) return fail(OnboardingWriteError::Io, written ? ioError() : writeError);
-        fs::permissions(temporary, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace, error);
-        if (error) return fail(OnboardingWriteError::Io, error);
-        const auto filename = profile.registration.name + ".usr";
-        // Linking a closed file publishes all bytes at once and fails if the
-        // destination exists. rename() would replace it on POSIX.
-        fs::create_hard_link(temporary, root / fs::path(std::u8string(filename.begin(), filename.end())), error);
-        if (error) return fail(error == std::errc::file_exists ? OnboardingWriteError::Duplicate : OnboardingWriteError::Io, error);
-        return {OnboardingWriteError::None, {}, staging.clear()};
-    } catch (const fs::filesystem_error &error) { return fail(OnboardingWriteError::Io, error.code()); }
-    catch (const std::runtime_error &) { return fail(OnboardingWriteError::Io); }
+        return result;
+    } catch (const fs::filesystem_error &error) { return {OnboardingWriteError::Io, error.code(), {}}; }
+    catch (const Json::exception &) { return {OnboardingWriteError::InvalidFields, {}, {}}; }
+    catch (const std::runtime_error &) { return {OnboardingWriteError::InvalidIdentity, {}, {}}; }
 }
 } // namespace HackerElite

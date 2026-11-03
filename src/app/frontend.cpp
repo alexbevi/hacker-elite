@@ -230,18 +230,34 @@ void Frontend::enterConnection(std::uint32_t now) {
         _failed=true;std::fprintf(stderr,"Hacker Elite: Gateway connection provider '%s' could not initialize\n",provider.c_str());
         _explanation->messages.show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:gateway.connection.failed"),now);
+        return;
     }
+    consumeConnection(now);
 }
 void Frontend::consumeConnection(std::uint32_t now) {
     if(_connection->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: Gateway connection provider '%s' failed\n",_connection->provider().c_str());}
     if(_connection->takeReturnRequest()){enterLogin(now);return;}
-    if(_connection->takeGatewayCompletionRequest())_connection->messages.show(
-        _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.unavailable.title"),
-        _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:gateway.connection.completion-unavailable"),now);
+    if(_connection->takeGatewayCompletionRequest() || _connection->takeCompletionRetry()) completeConnection(now);
 }
+void Frontend::completeConnection(std::uint32_t now) {
+    if (!_onboardingProfile || _onboardingProfile->stage==OnboardingProfile::Stage::GatewayConnected) return;
+    OnboardingWriteResult result{OnboardingWriteError::Io,{},{}};
+    try {
+        auto prepared=_onboardingProfile; prepared->stage=OnboardingProfile::Stage::GatewayConnected;
+        if (_shared->onboarding) result=_shared->onboarding->complete(*_onboardingProfile);
+        if (result.succeeded()) _onboardingProfile.swap(prepared);
+    } catch (const std::exception &) { std::fputs("Hacker Elite: Could not prepare onboarding completion\n",stderr); }
+    if (result.cleanup) std::fputs("Hacker Elite: Onboarding completion staging cleanup failed\n",stderr);
+    if (result.succeeded()) { _connection->commitCompletion(now); return; }
+    const auto id=result.error==OnboardingWriteError::Mismatch || result.error==OnboardingWriteError::InvalidIdentity
+        ? "org.hackerelite.base:gateway.completion.mismatch" : result.cleanup
+        ? "org.hackerelite.base:gateway.save.cleanup" : "org.hackerelite.base:gateway.completion.failed";
+    _connection->reportCompletionFailure(id,now);
+}
+
 void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_close) return;
-    if (_connection) {_connection->buttons.event(*_renderer,event);consumeConnection(now);return;}
+    if (_connection) {_connection->event(*_renderer,event);consumeConnection(now);return;}
     if (_explanation) {_explanation->event(*_renderer,event,now);consumeExplanation(now);return;}
     if (_gateway) {_gateway->event(*_renderer,event,now);consumeGateway(now);return;}
     if (_registration) {_registration->event(event,now);consumeRegistration(now);return;}

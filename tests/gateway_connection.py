@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,7 +14,22 @@ from public_server_about import pack
 
 def fixtures(root, base):
     explanation_fixtures(root, base)
+    previous = root / "base-before-completion"
+    shutil.copytree(base, previous)
+    manifest = json.loads((previous / "manifest.json").read_text())
+    manifest["version"] = "0.18.0"
+    write_json(previous / "manifest.json", manifest)
+    for locale in ("en", "en-xa"):
+        path = previous / f"locales/{locale}.json"
+        catalog = json.loads(path.read_text())
+        catalog["messages"] = {
+            key: value
+            for key, value in catalog["messages"].items()
+            if not key.startswith("gateway.completion.")
+        }
+        write_json(path, catalog)
     variants = {
+        "complete-start": 'return {start=function() host.request_completion(); host.wait(0); return nil end,advance=function() error("completion was not consumed") end}',
         "custom": 'local n=0; return {start=function() host.reveal_status("org.example.connection:first",2); host.wait(0); return nil end,advance=function() n=n+1; if n==1 then host.reveal_status("org.example.connection:second",2); host.wait(0) else host.request_completion() end; return nil end}',
         "dialler": 'return {start=function() host.cache_dialler(); host.show_dialler(420,190); host.set_dialler("9.0",9); host.wait(0); return nil end,advance=function() host.hide_dialler(); host.reveal_status("org.example.connection:second",0); host.request_completion(); return nil end}',
         "missing-dialler-feature": "return {start=function() host.show_dialler(400,170); return nil end,advance=function() return nil end}",
@@ -63,6 +79,8 @@ def fixtures(root, base):
         manifest["replacements"] = {
             "org.hackerelite.base:onboarding.gateway-connection": "page"
         }
+        if name == "complete-start":
+            manifest["behaviors"]["page"]["state_schema"] = 7
         write_json(path, manifest)
         for locale, second in (("en", "Again"), ("fr", "Reprise")):
             path = target / f"locales/{locale}.json"

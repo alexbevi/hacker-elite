@@ -41,6 +41,7 @@ private:
     void consumeExplanation(std::uint32_t now);
     void enterConnection(std::uint32_t now);
     void consumeConnection(std::uint32_t now);
+    void completeConnection(std::uint32_t now);
     void enterRegistration(std::uint32_t now);
     void consumeRegistration(std::uint32_t now);
     void enterLoading(std::uint32_t now);

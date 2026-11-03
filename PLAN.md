@@ -339,11 +339,39 @@ those destinations and compatibility checks exist.
   record before committing live completion; preserve failure/retry and content
   identity. Recover the startup destination before replacing this scene. Split
   persistence and startup further if they have independently reviewable boundaries.
+  Completion/retry is complete locally. The source controller requires a valid
+  restored or newly initialized/persisted GameSession before selecting boot, so
+  the remaining startup handoff depends on M9 rather than a placeholder screen.
   Effects/music remain M10 dependencies rather than invented audio success.
 
 M8 remains in progress. Initial loading, About, menu, membership and registration
 are implemented locally, with no `game_firsttime` writes or complete onboarding.
 M7c3 restoration still depends on the later destinations and identity-aware persistence.
+
+## M9 session prerequisites for startup
+
+Checked gateway completion is now available. Before replacing its scene with boot,
+follow the source controller's GameSession::open dependency: restore supported
+validated state or create/persist a complete session before live publication.
+This changes execution order, not M8's acceptance scope. M8 startup and M7c3 restore
+remain incomplete while these M9 prerequisites land.
+
+- **M9a: owned initialization.** Recover source/native starting state, seed/RNG and
+  clock inputs. Build a complete candidate session from a compatible connected
+  checkpoint and selected resources/content. Extract recovered defaults/rules/text
+  through the established pack API. Establish deterministic checks and reject bad
+  inputs without replacing live state. Split along recovered dependencies if needed.
+- **M9b: compatible state persistence.** Define standalone session state/provider
+  transport, versions and publication. Validate saved identity/schema before restore;
+  check missing/changed packs, catalog-only edits, failure/retry and restart without
+  double initialization. Keep unsupported legacy session formats explicit.
+- **M9c: gateway boot and handoff.** Prepare the real session/boot destination after
+  checked completion; consume the startup request once and preserve failures. Recover
+  boot controls/timing and completion writes before implementing them. This closes
+  the remaining M8 startup dependency; integrate supported M7c3 restoration afterward.
+
+Source controller autosave and later desktop/mail state remain separate slices.
+Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.
 
 ## Migration acceptance
 

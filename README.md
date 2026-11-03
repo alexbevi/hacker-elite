@@ -125,8 +125,11 @@ or storage error leaves the map retryable. Successful publication locks the city
 choice and opens the gateway explanation with its public-server artwork. Done or
 Enter opens the scripted disconnect and gateway departure/arrival sequence.
 The keypad dials 127.0.0.1, then the diagonal returns and gateway acknowledgement
-reveals over 700 ms. After its 3500-ms delay, completion/startup remains explicitly
-pending. The checkpoint stays selected.
+reveals over 700 ms. After its strict 3500-ms delay, checked completion writes a
+matching `.tmp` companion and advances the live checkpoint to connected. The selected
+`.usr` stays unchanged. A failure retains the scene and Retry; Enter or keypad Enter
+retries storage without replaying dialling. Successful completion removes the scene
+and reports pending session startup. Return preserves both checkpoint files.
 If connection assets fail to prepare, the explanation stays open. Close the error
 and retry Done after restoring resources. If the explanation cannot open, Yes retries
 the saved choice and No returns to login. Restore missing resources before retrying;
@@ -151,8 +154,10 @@ Registration uses the shared three-field Unicode/IME editor. Run
 [Registration evidence](docs/evidence/registration.md) records native rules,
 byte bounds, custom replacement and the draft/storage boundary;
 [input evidence](docs/evidence/configured-input.md) records password rendering.
+[Completion evidence](docs/evidence/gateway-completion.md) records checked storage,
+identity validation, explicit retry and the session dependency.
 [Dialling evidence](docs/evidence/gateway-dialling.md) records keypad progression,
-acknowledgement and the pending completion boundary.
+acknowledgement timing.
 [Connection evidence](docs/evidence/gateway-connection.md) records disconnect,
 movement branches and shared scene ownership.
 [Explanation evidence](docs/evidence/gateway-explanation.md) records native text,
@@ -929,7 +934,7 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.18.0` includes scripted
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.18.1` includes scripted
 gateway connection/explanation/selection, registration, initial loading, load feedback, retirement, roster selection,
 navigation, Exit, help,
 23 English login/dialog

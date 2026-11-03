@@ -9,6 +9,9 @@
 #include <barrier>
 #include <array>
 #include <vector>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 namespace {
 using namespace HackerElite;
@@ -111,7 +114,47 @@ void run(const std::filesystem::path &root) {
         require(entry.is_regular_file() && entry.path().extension() == ".usr", "Writer retained staging data"); ++count;
     }
     require(count == 3, "Unexpected checkpoint files");
-    std::cout << "Owned onboarding decoding, companion validation and failure preservation passed\n";
+    OnboardingProfile selectedAgent;require(profiles.load("Agent",selectedAgent).succeeded(),"Could not load selected completion fixture");
+    require(OnboardingProfiles(root/"absent").complete(selectedAgent).error==OnboardingWriteError::Io,"Completion created an inferred directory");
+    const auto primary=read(active/"Agent.usr");
+    auto expected=selectedAgent;expected.registration.password="different";
+    require(profiles.complete(expected).error==OnboardingWriteError::Mismatch,"Completion accepted changed credentials");
+    expected=selectedAgent;expected.gateway.index=(expected.gateway.index+1)%8;
+    require(profiles.complete(expected).error==OnboardingWriteError::Mismatch,"Completion accepted changed gateway");
+    expected=selectedAgent;expected.identity->stateSchemas.begin()->second++;
+    require(profiles.complete(expected).error==OnboardingWriteError::Mismatch,"Completion accepted changed schema identity");
+    const auto otherCanonical=read(root/"other-identity.json"), otherHash=read(root/"other-identity.sha256");
+    expected=selectedAgent;expected.identity->canonical.assign(otherCanonical.begin(),otherCanonical.end());expected.identity->sha256.assign(otherHash.begin(),otherHash.end());
+    require(profiles.complete(expected).error==OnboardingWriteError::Mismatch,"Completion accepted changed gameplay identity");
+    expected=selectedAgent;expected.identity.reset();require(profiles.complete(expected).error==OnboardingWriteError::InvalidIdentity,"Completion relabeled a legacy request");
+    auto legacyExpected=selectedAgent;legacyExpected.registration={"Agent","private-secret"};legacyExpected.gateway={3,false};
+    write(active/"Agent.usr",bytes);require(profiles.complete(legacyExpected).error==OnboardingWriteError::Mismatch && read(active/"Agent.usr")==bytes,"Completion converted/replaced a legacy profile");write(active/"Agent.usr",primary);
+    std::filesystem::create_directory(active/"Agent.tmp");require(profiles.complete(selectedAgent).error==OnboardingWriteError::ReadFailed && std::filesystem::is_directory(active/"Agent.tmp"),"Completion replaced a nonregular companion");std::filesystem::remove(active/"Agent.tmp");
+    write(active/"Agent.tmp",{1,2,3});require(profiles.complete(selectedAgent).error==OnboardingWriteError::ReadFailed && read(active/"Agent.tmp")==std::vector<std::uint8_t>({1,2,3}),"Completion replaced a corrupt companion");std::filesystem::remove(active/"Agent.tmp");
+    std::filesystem::remove(active/"Agent.usr");require(profiles.complete(selectedAgent).error==OnboardingWriteError::ReadFailed && !std::filesystem::exists(active/"Agent.tmp"),"Completion recreated a missing primary");write(active/"Agent.usr",primary);
+#ifndef _WIN32
+    if (geteuid()!=0) {
+        const auto permissions=std::filesystem::status(active).permissions();
+        std::filesystem::permissions(active,std::filesystem::perms::owner_read|std::filesystem::perms::owner_exec);
+        const auto denied=profiles.complete(selectedAgent);
+        std::filesystem::permissions(active,permissions);
+        require(denied.error==OnboardingWriteError::Io && !std::filesystem::exists(active/"Agent.tmp") && read(active/"Agent.usr")==primary,"Failed completion write altered the selected profile");
+    }
+#endif
+    std::barrier completionGate(2);
+    const auto finish=[&](unsigned i){completionGate.arrive_and_wait();results[i]=profiles.complete(selectedAgent);};
+    std::thread first(finish,0), second(finish,1);first.join();second.join();
+    require(results[0].succeeded() && results[1].succeeded() && !results[0].system && !results[1].system,"Matching concurrent completion was not idempotent");
+    require(profiles.load("Agent",output).succeeded() && output.stage==OnboardingProfile::Stage::GatewayConnected && output.identity==selectedAgent.identity && read(active/"Agent.usr")==primary,"Completion changed identity/primary or failed to publish stage 2");
+    const auto completionBytes=read(active/"Agent.tmp");const auto completionTime=std::filesystem::last_write_time(active/"Agent.tmp");
+    expected=selectedAgent;expected.identity->releases["org.example.translation"]="2.0.0";
+    require(profiles.complete(expected).succeeded() && read(active/"Agent.tmp")==completionBytes && std::filesystem::last_write_time(active/"Agent.tmp")==completionTime,"Catalog-only/idempotent retry rewrote completion");
+    require(profiles.complete(candidate).succeeded(),"UTF-8 completion failed");
+    count=0;for(const auto &entry:std::filesystem::directory_iterator(active)){require(entry.is_regular_file(),"Completion retained staging data");++count;}require(count==5,"Unexpected completion files");
+#ifndef _WIN32
+    require((std::filesystem::status(active/"Agent.tmp").permissions() & (std::filesystem::perms::group_all|std::filesystem::perms::others_all))==std::filesystem::perms::none,"Completion exposed credentials to other users");
+#endif
+    std::cout << "Onboarding creation, checked completion, idempotency and failure preservation passed\n";
 }
 }
 #ifdef _WIN32

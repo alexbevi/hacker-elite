@@ -27,6 +27,7 @@ public:
     void publish(ButtonManager &buttons);
     void update(ButtonManager &buttons, std::uint32_t now);
     void cancel();
+    void clear(ButtonManager &buttons);
     bool animating() const;
 private:
     friend class LoadingSceneView;

@@ -210,3 +210,10 @@ Its notice remains in the implementation. Prefetch/texture preparation extends
 that owner; selected Lua reconstructs native digit/timing and Script93 policy.
 No new audio, global dialler registry or completion writer is imported. See
 docs/evidence/gateway-dialling.md and base provenance/gateway-connection.json.
+
+Checked gateway completion follows the same source Profiles::completeOnboarding
+and GatewayConnectionInterface retry/teardown order. The existing standalone
+HEONBD01 encoder and staging/hard-link publisher are reused; no ScummVM save backend
+or native world save is copied. Retry label/tooltip come from the source engine;
+other completion feedback is authored. See docs/evidence/gateway-completion.md and
+its dated source revision record. Session initialization and startup are deferred.

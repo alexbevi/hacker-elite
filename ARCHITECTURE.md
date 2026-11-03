@@ -1895,8 +1895,8 @@ Initial loading retains its existing API/lazy creation behavior.
 Successful publication preserves callback-before-removal order by committing scene,
 caption and timer before hiding the dialler. Completion intent follows those effects.
 Failure discards staged changes and retains the accepted widget/control identities;
-cancelled work cannot emit a later completion request. The frontend currently shows
-explicit pending completion feedback, leaving checkpoint bytes/stage intact. Native
+cancelled work cannot emit a later completion request. The frontend now consumes that intent through
+the checked completion boundary below. Native
 Script36 connection reset, remote location/startup and source completion persistence
 are not implemented by this intent.
 
@@ -1905,6 +1905,44 @@ patches, API 1 and dependency/toolchain pins stay fixed; v17 records receive no 
 identity conversion or playable restoration. [Evidence](docs/evidence/gateway-dialling.md)
 and the [pack API](docs/CONTENT_PACKS.md#implemented-m8b7b-gateway-dialling) separate
 native policy, shared mechanisms, custom checks and deferred completion/audio work.
+
+## M8b7c checked connection completion
+
+The existing selected completion intent now reaches OnboardingProfiles::complete.
+It rereads the saved agent and checks registration, slot/map and frozen gameplay/
+schema identity before writing. It accepts matching connected state idempotently.
+Legacy or incompatible records require an explicit import/migration; they cannot
+be relabeled. The complete stage-2 HEONBD01 record is copied from validated storage
+and published to .tmp through the existing closed-file/hard-link mechanism. .usr
+and existing companions are never replaced. This shares initial-publication code
+without introducing a save-backend abstraction or multi-file transaction guarantee.
+
+Frontend prepares its live connected candidate before storage and swaps only after
+success. LoadingSequence then cancels selected work and removes scoped scene/status/
+dialler/retry controls. Until the real session destination exists, saved feedback
+and engine Return remain. Failure keeps selected state and accepted art, stops
+remaining VM/timer work and exposes Retry at 270,380,100x20. Enter/keypad Enter uses
+the retained callback; it stages one post-event storage attempt. Closing feedback
+leaves Retry; no update retries writes or replays the connection automatically.
+Cancellation suppresses queued retries. Retry label/layout and tooltip are prepared
+with the screen; feedback stays in catalogs. A rendering/allocation failure after
+publication does not undo a saved checkpoint.
+
+This is the source engine's integrity/recovery boundary, separate from native
+Script36 world/connection actions. Lua still chooses when to request completion;
+custom providers use the same writer and cannot bypass identity checks. No Lua,
+host signature, API, runtime tag, schema or dependency pin changes. Base 0.18.1
+identifies the required UI catalog update; runtime v18 gameplay remains compatible,
+with catalog-only edits and diagnostic release versions excluded from
+selection identity. [The pack guide](docs/CONTENT_PACKS.md#implemented-m8b7c-checked-completion)
+and [evidence](docs/evidence/gateway-completion.md) record failure/idempotency checks
+and publication limits.
+
+The source controller opens/restores or creates/persists GameSession before choosing
+boot or desktop. That is an M9 prerequisite for the remaining M8 startup handoff.
+Completion therefore keeps an explicit pending destination here. M9 must establish
+real state/RNG/clock ownership and compatible persistence before this scene is
+replaced by boot; M7c3 restoration also depends on that work.
 
 ## Owners and execution
 

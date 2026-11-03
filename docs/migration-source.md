@@ -366,6 +366,17 @@ gateway progression and acknowledgement through a pending completion intent. No
 source completion writer/retry/session, global dialler registry, Common or audio
 implementation is imported. The original checkout remains unchanged.
 
+### M8b7c source check, 2026-11-03
+
+The nine-path [completion record](source-revisions/2026-11-03-gateway-completion.json)
+reviews source completion/identity checks, companion publication, Retry/Enter and
+scene teardown. Source HEAD/status and all 149 captured hashes remain unchanged.
+Standalone reuses its existing HEONBD01 encoder and closed-file publisher; no source
+save backend, native world save, session state or audio code is imported. Native
+Script93/36 were reverified independently. Controller/GameSession reads establish
+that real session initialization and persistence must precede boot; those M9
+prerequisites remain separate from this saved-completion result.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

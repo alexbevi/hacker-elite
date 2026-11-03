@@ -42,7 +42,7 @@ enum class OnboardingCompatibility { Compatible, LegacyImportRequired, GameplayM
 // Call only after decoding/validating the record. This does not restore VM state.
 OnboardingCompatibility onboardingCompatibility(const OnboardingProfile &profile, const OnboardingIdentity &active);
 
-enum class OnboardingWriteError { None, InvalidFields, InvalidIdentity, Duplicate, Io };
+enum class OnboardingWriteError { None, InvalidFields, InvalidIdentity, Duplicate, Io, ReadFailed, Mismatch };
 struct OnboardingWriteResult {
     OnboardingWriteError error = OnboardingWriteError::None;
     std::error_code system, cleanup;
@@ -80,6 +80,10 @@ public:
     // existing .usr. Rechecks name reservations; requires a quiescent namespace.
     // A cleanup error after publication does not undo a successful save.
     OnboardingWriteResult create(const OnboardingProfile &profile) const;
+    // Fresh validated matching standalone record only. Publish a stage-2 .tmp
+    // without replacing .usr or an existing companion. Matching completion is
+    // idempotent; compatibility ignores diagnostic releases. No live mutation.
+    OnboardingWriteResult complete(const OnboardingProfile &expected) const;
 
 private:
     std::filesystem::path _activeDirectory;

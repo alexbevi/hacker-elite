@@ -54,6 +54,7 @@ M8b5b publishes identity-bearing checkpoints before committing one gateway choic
 M8b6 opens the selected gateway explanation with retained server artwork and checked retry.
 M8b7a adds scripted gateway disconnect/departure/arrival through shared loading services.
 M8b7b adds live gateway dialling, link restoration and acknowledgement.
+M8b7c adds identity-checked companion completion and explicit save retry.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding identity is persisted;
@@ -69,7 +70,7 @@ full session persistence/restoration remains M9.
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
-| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement and dialling/acknowledgement complete locally; checked completion/startup and restoration remain |
+| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement and checked completion complete locally; startup/restoration require M9 |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
@@ -3403,6 +3404,79 @@ write-before-live-commit, explicit retry and identity preservation. Recover the
 startup destination before replacing the scene; split persistence/startup if needed.
 M7c3 restoration, M9 sessions and M10 audio remain pending. Linux, Windows, arm64
 macOS, minimum compilers, native runtime/raster/audio parity and whole-language
+support were not tested. No personal profiles, retail data or original checkout
+state were changed.
+
+## M8b7c checked gateway completion and retry, 2026-11-03
+
+The selected completion request now validates the saved agent/gameplay identity and
+publishes a connected `.tmp` companion before advancing live state. `.usr` is unchanged.
+Matching completion is idempotent; legacy, corrupt, nonregular or mismatching records
+are preserved. Failure keeps the scene and Retry, including after Close. Enter/keypad
+Enter retries storage only, without automatic phase replay or per-update writes.
+Success removes scene/status/dialler/retry controls and reports pending startup with
+engine Return available. No world, session, preference or audio success is fabricated.
+
+[Evidence](docs/evidence/gateway-completion.md) separates fresh native Script93/36
+control flow from the source engine's completion persistence/retry extension. The
+nine-path [source record](docs/source-revisions/2026-11-03-gateway-completion.json)
+reviews profile matching, companion publication, Retry/Enter and teardown, with
+controller/GameSession reads limited to startup dependencies. Exact-path metadata/
+options/functions and PID 9614's project handles verify identity; doctor retains
+the known basename/path mismatch. No Ghidra mutation or native executable run.
+
+The existing HEONBD01 encoder and closed-file publisher are shared by creation and
+completion. No backend abstraction or record conversion is introduced. C++ owns
+integrity/recovery; the same selected Lua request reaches that consumer for defaults
+and custom providers. Completion requests from start are consumed before another Lua callback can run. A custom provider's state-schema identity survives completion.
+Base 0.18.1 identifies the new required English/pseudo UI catalogs; examples/fixtures
+pin it. Lua, host signatures, API 1, runtime v18, HEONBD01 and dependency/toolchain pins
+stay fixed. Resolved selection comparison with 0.18.0 without the new catalog entries
+proves unchanged gameplay identity. The old pending-completion entry is removed.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Pinned `uv run --no-project --with cmake==3.28.4` CMake builds with
+  `--build --preset PRESET --parallel 2` passed for Dev, Release and ASan.
+  Final `ctest --preset dev` passed **77/77**. Final Release/ASan passed **11/11 each**
+  with `-R '^(gateway-(connection|explanation|selection)|registration|public-server-(membership|menu|about)|initial-loading|login-screen)-contract$|^onboarding-profile-(contract|probe)$'`.
+  An earlier Dev suite also passed before the start-request ordering refinement and
+  catalog patch release; the final suite covers both. Full Release/ASan suites were
+  not run. Final compiler/linker logs have no warnings; the existing HarfBuzz
+  configure advisory remains. A fixture variable-name collision was corrected
+  before passing builds.
+- Storage contracts cover independent Python/C++ encoding/decoding, matching fields,
+  gameplay/schema changes, catalog-only compatibility, legacy protection, missing/
+  nonregular/corrupt inputs, unprivileged POSIX write denial, concurrent matching
+  publication, idempotent bytes/mtime, permissions and owned cleanup. Python checks
+  the connected companion and a fresh probe process after the writer exits.
+- Frontend contracts cover failure-before-live-commit, retained Retry/art, Close,
+  foreign-window/keypad retry, no automatic replay/write, one successful teardown,
+  unchanged primary, cancellation and Return. Custom immediate completion suppresses
+  a later callback deliberately set to fail; selected schema metadata survives.
+  Pseudo success and Retry render through Unicode/fallback layout.
+- Installed using the pinned wrapper with
+  `cmake --install build/dev --prefix '/tmp/hacker élite M8b7c install'`.
+  From /tmp, installed ICU/base passed connection/explanation/registration contracts
+  on Cocoa/Metal. Both Linux DEFCON and macOS original-map retail routes passed
+  through completion failure/Retry and saved feedback; captures were inspected.
+  The installed profile probe read a connected checkpoint in a fresh process.
+  Asset-free app and both retail login smokes passed. Installed base bytes, four
+  examples and all three NOTICE copies match source.
+- Source HEAD/status, 149 captured hashes and nine consulted hashes remain unchanged;
+  the executable matches Ghidra SHA-256. JSON/Python syntax, affected-driver Ruff/
+  format, documentation links, immutable inventory/architecture checksum and staged
+  whitespace/byte review passed. Version-only catalog-login/message-box edits retain
+  the same four baseline Ruff diagnostics. Existing CI includes the expanded drivers;
+  remote jobs were not run.
+
+M8b7c completion/retry is complete locally. Next: **M9a owned session initialization**,
+followed by compatible session persistence and prepared boot handoff. Source
+GameSession::open must restore or create/persist real state before choosing boot,
+so PLAN now records that prerequisite explicitly. M8 startup and M7c3 restoration
+remain incomplete. There is no power-loss durability or multi-file mutation/case-alias
+protocol; short-write/close and cleanup faults were not injected. Linux, Windows,
+arm64 macOS, minimum compilers, native runtime/raster/audio parity and whole-language
 support were not tested. No personal profiles, retail data or original checkout
 state were changed.
 

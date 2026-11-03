@@ -22,6 +22,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
     const auto &defaults=*shared->content;
+    const auto previous=ContentSet::load({root/"base-before-completion"},&shared->data);
+    require(previous.canonical()==defaults.canonical() && previous.sha256()==defaults.sha256(),"Completion catalog/release update changed gameplay identity");
     const auto page=[&](const ContentSet &content,std::string locale="en",std::uint32_t start=0,ScriptCancellation token={},bool assets=true){
         return std::make_unique<LoadingSequence>(shared->data,content,std::move(locale),shared->assets->fonts,false,start,std::move(token),assets?shared->resources.get():nullptr,shared->resourceVariant,LoadingSequenceKind::Gateway);
     };
@@ -124,20 +126,53 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
         token->store(true);screen->update(7345);require(!screen->takeGatewayCompletionRequest() && !screen->animating(),"Cancelled acknowledgement delivered completion");
     }
+    {
+        auto screen=page(defaults,"en-xa");screen->reportCompletionFailure("org.hackerelite.base:gateway.completion.failed",100);screen->update(10000);
+        require(screen->buttons.get("gateway_retry")->caption.starts_with("⟦"),"Retry bypassed pseudo-localized catalog text");
+        LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
+        screen->buttons.activate("gateway_retry");screen->cancel();require(!screen->takeCompletionRetry() && !screen->takeGatewayCompletionRequest(),"Cancellation delivered queued completion retry");
+    }
     const auto click=[&](Frontend &frontend,SDL_Rect rect,std::uint32_t now){SDL_Event event{};event.type=SDL_EVENT_MOUSE_BUTTON_UP;event.button.windowID=SDL_GetWindowID(window.get());event.button.button=SDL_BUTTON_LEFT;check(SDL_RenderCoordinatesToWindow(renderer.get(),rect.x+rect.w/2.f,rect.y+rect.h/2.f,&event.button.x,&event.button.y));check(SDL_PushEvent(&event));while(SDL_PollEvent(&event))if(event.type==SDL_EVENT_MOUSE_BUTTON_UP)frontend.event(event,now);};
+    const auto explanation=[&](Frontend &frontend,const char *name){
+        click(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,100);frontend.update(101);click(frontend,frontend.about()->buttons.get("publicserver_ok")->bounds,102);frontend.update(1102);click(frontend,frontend.publicMenu()->buttons.get("publicserver_option1")->bounds,1103);click(frontend,frontend.membership()->buttons.get("publicserver_continue")->bounds,1104);
+        auto input=frontend.registration()->input();require(input->replace("registration_name",name) && input->replace("registration_password","pw") && input->replace("registration_password2","pw"),"Could not fill registration");click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds,1106);
+    };
     shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff"},&shared->data));
     {
-        Frontend frontend(*window,*renderer,*shared,0);click(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,100);frontend.update(101);click(frontend,frontend.about()->buttons.get("publicserver_ok")->bounds,102);frontend.update(1102);click(frontend,frontend.publicMenu()->buttons.get("publicserver_option1")->bounds,1103);click(frontend,frontend.membership()->buttons.get("publicserver_continue")->bounds,1104);
-        auto input=frontend.registration()->input();require(input->replace("registration_name","Draft") && input->replace("registration_password","pw") && input->replace("registration_password2","pw"),"Could not fill registration");click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds,1106);
+        Frontend frontend(*window,*renderer,*shared,0);explanation(frontend,"Draft");
         const auto bytes=Detail::readFile(root/"active/Draft.usr",256*1024);const auto image=root/"graphics/start/gateway.tif",parked=root/"parked-gateway.tif";fs::rename(image,parked);
         const auto old=frontend.explanation()->buttons.get("gateway_done");click(frontend,old->bounds,1107);require(frontend.explanation() && !frontend.connection() && frontend.explanation()->buttons.get("gateway_done")==old && frontend.explanation()->messages.visible(),"Missing future gateway art discarded explanation");
         fs::rename(parked,image);click(frontend,frontend.explanation()->buttons.get("msgbox_close")->bounds,1108);
         const auto key=root/"graphics/dialler/nine_h.tif",parkedKey=root/"parked-nine.tif";fs::rename(key,parkedKey);click(frontend,old->bounds,1108);require(frontend.explanation() && !frontend.connection() && frontend.explanation()->messages.visible(),"Missing future keypad art discarded explanation");fs::rename(parkedKey,key);click(frontend,frontend.explanation()->buttons.get("msgbox_close")->bounds,1108);click(frontend,old->bounds,1109);require(frontend.connection() && !frontend.explanation() && frontend.onboardingProfile(),"Done retry failed to open a prepared connection scene");
         for(const auto t:{1910u,2511u,3011u,3512u,4012u,4513u})frontend.update(t);
         require(frontend.connection()->buttons.get("dialler.number") && !frontend.connection()->messages.visible(),"Frontend did not enter live gateway dialling");
+        // A nonregular companion is preserved and the live stage cannot advance.
+        fs::create_directory(root/"active/Draft.tmp");
         for(const auto t:{4623u,4733u,4843u,4953u,8454u})frontend.update(t);
-        require(frontend.connection()->messages.visible() && frontend.onboardingProfile()->stage==OnboardingProfile::Stage::GatewaySelected && !fs::exists(root/"active/Draft.tmp") && Detail::readFile(root/"active/Draft.usr",256*1024)==bytes,"Acknowledgement boundary fabricated completion or rewrote checkpoint");
-        click(frontend,frontend.connection()->buttons.get("msgbox_close")->bounds,8455);click(frontend,frontend.connection()->buttons.get("onboarding_return")->bounds,8456);require(frontend.login() && !frontend.connection() && !frontend.onboardingProfile(),"Return retained gateway connection ownership");fs::remove(root/"active/Draft.usr");
+        require(frontend.connection()->messages.visible() && frontend.connection()->buttons.get("gateway_retry") && frontend.connection()->buttons.get("loading.start_target2") && frontend.onboardingProfile()->stage==OnboardingProfile::Stage::GatewaySelected && fs::is_directory(root/"active/Draft.tmp") && Detail::readFile(root/"active/Draft.usr",256*1024)==bytes,"Failed completion changed checkpoint/live state or removed accepted scene");
+        const auto accepted=frontend.connection()->buttons.get("loading.start_target2");
+        fs::remove(root/"active/Draft.tmp");frontend.update(100000);require(!fs::exists(root/"active/Draft.tmp") && frontend.connection()->buttons.get("loading.start_target2")==accepted,"Completion retried automatically or replayed movement");
+        frontend.draw(0);check(SDL_RenderPresent(renderer.get()));
+        click(frontend,frontend.connection()->buttons.get("msgbox_close")->bounds,100001);
+        require(frontend.connection()->buttons.get("gateway_retry")!=nullptr,"Closing failure removed Retry");
+        SDL_Event retryKey{};retryKey.type=SDL_EVENT_KEY_DOWN;retryKey.key.windowID=SDL_GetWindowID(window.get())+1;retryKey.key.key=SDLK_RETURN;frontend.event(retryKey,100002);require(!fs::exists(root/"active/Draft.tmp"),"Foreign-window Enter retried storage");
+        retryKey.key.windowID=SDL_GetWindowID(window.get());retryKey.key.key=SDLK_KP_ENTER;frontend.event(retryKey,100003);
+        OnboardingProfile completed;require(shared->onboarding->load("Draft",completed).succeeded() && completed.stage==OnboardingProfile::Stage::GatewayConnected && completed==*frontend.onboardingProfile() && completed.identity && Detail::readFile(root/"active/Draft.usr",256*1024)==bytes,"Retry failed to publish completion before live commit");
+        require(!frontend.connection()->buttons.get("loading.start_target2") && !frontend.connection()->buttons.get("gatewayconnecting_text") && !frontend.connection()->buttons.get("gateway_retry") && frontend.connection()->buttons.get("onboarding_return") && frontend.connection()->messages.visible(),"Committed completion retained scene/retry or disabled recovery Return");
+        const auto savedCompletion=Detail::readFile(root/"active/Draft.tmp",256*1024);const auto savedTime=fs::last_write_time(root/"active/Draft.tmp");
+        frontend.update(200000);require(Detail::readFile(root/"active/Draft.tmp",256*1024)==savedCompletion && fs::last_write_time(root/"active/Draft.tmp")==savedTime,"Completed frontend wrote again");frontend.draw(0);check(SDL_RenderPresent(renderer.get()));
+        click(frontend,frontend.connection()->buttons.get("msgbox_close")->bounds,200001);click(frontend,frontend.connection()->buttons.get("onboarding_return")->bounds,200002);require(frontend.login() && !frontend.connection() && !frontend.onboardingProfile(),"Return retained gateway connection ownership");fs::remove(root/"active/Draft.usr");fs::remove(root/"active/Draft.tmp");
+    }
+    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff",root/"connection-complete-start"},&shared->data));
+    for(const auto locale:{"en","en-xa"}) {
+        shared->locale=locale;Frontend frontend(*window,*renderer,*shared,0);explanation(frontend,"Custom");
+        const auto identity=frontend.onboardingProfile()->identity;
+        require(identity && identity->stateSchemas.at("org.example.connection:page")==7,"Selected connection provider schema was not captured");
+        click(frontend,frontend.explanation()->buttons.get("gateway_done")->bounds,1107);frontend.update(1108);
+        OnboardingProfile saved;require(!frontend.failed() && shared->onboarding->load("Custom",saved).succeeded() && saved.stage==OnboardingProfile::Stage::GatewayConnected && saved.identity==identity && saved==*frontend.onboardingProfile() && !frontend.connection()->buttons.get("loading.start_target2"),"Custom completion bypassed identity checks or called default movement");
+        frontend.update(20000);frontend.draw(0);check(SDL_RenderPresent(renderer.get()));
+        click(frontend,frontend.connection()->buttons.get("msgbox_close")->bounds,20001);click(frontend,frontend.connection()->buttons.get("onboarding_return")->bounds,20002);require(frontend.login(),"Custom/pseudo completed Return failed");
+        fs::remove(root/"active/Custom.usr");fs::remove(root/"active/Custom.tmp");
     }
     require(Detail::readFile(root/"active/Agent.usr",1024)==original && shared->profiles->list().entries.size()==1,"Connection changed unrelated profile storage");
     std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n'<<"Gateway connection clocks, native branches, scene transactions and handoff passed\n";

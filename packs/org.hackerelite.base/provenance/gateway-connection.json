@@ -6,7 +6,7 @@
     "start() -> nil",
     "advance() -> nil"
   ],
-  "base_version": "0.18.0",
+  "base_version": "0.18.1",
   "runtime_contract": "org.hackerelite.lua-5.5.1.v18",
   "state_schema": null,
   "program": "/Linux/uplink.bin.x86",
@@ -24,16 +24,22 @@
     "gateway.connection.establishing": "Native Script35 establishing caption, revealed over 600 ms on each departure.",
     "gateway.connection.failed": "Authored candidate-start error. Keep explanation/checkpoint; Close then retry Done.",
     "gateway.connection.acknowledging": "Native Script93 acknowledgement, revealed over 700 ms before strict 3500-ms continuation.",
-    "gateway.connection.completion-unavailable": "Authored temporary completion boundary. No profile/stage/completion write or session startup."
+    "gateway.completion.retry": "Source engine recovery control; retries completion storage without replaying connection phases.",
+    "gateway.completion.retry-tooltip": "Source engine completion retry tooltip, separate from the native connection script.",
+    "gateway.completion.failed": "Authored completion write/read failure. Keep selected live state and connection artwork; retry explicitly.",
+    "gateway.completion.mismatch": "Authored registration, gateway or gameplay-identity mismatch. Existing files must not be changed.",
+    "gateway.completion.saved-title": "Authored confirmation after checked completion publication.",
+    "gateway.completion.startup-unavailable": "Authored pending startup boundary after connected checkpoint publication; no session or world exists yet."
   },
   "differences": [
     "Repeated departure uses the native current-lock x+width+200 rather than the source fixed 682.",
     "Default connection caches/uploads future gateway art before replacing explanation; the source preloads the entire bundle at the earlier explanation consumer.",
     "Native missing-status disconnect caption is invisible and has no unused catalog entry.",
     "Shared engine Return is a source extension; custom providers may suppress movement or use only links without resources.",
-    "Checked completion, startup, world mutation and audio remain unimplemented here."
+    "Checked completion uses standalone HEONBD01 and no-overwrite publication; session/startup, world mutation and audio remain deferred."
   ],
   "evidence": "docs/evidence/gateway-connection.md",
   "dialler_feature": "gateway-connection-dialler-v1",
-  "dialling_evidence": "docs/evidence/gateway-dialling.md"
+  "dialling_evidence": "docs/evidence/gateway-dialling.md",
+  "completion_evidence": "docs/evidence/gateway-completion.md"
 }

@@ -131,6 +131,10 @@ void LoadingScene::update(ButtonManager &buttons, std::uint32_t now) {
         if (auto button = buttons.get(control(item.id))) button->bounds = item.bounds;
     }
 }
+void LoadingScene::clear(ButtonManager &buttons) {
+    for (const auto &item : _elements) buttons.remove(control(item.id));
+    _elements.clear(); _images.clear(); _removed.clear();
+}
 void LoadingScene::cancel() { for (auto &item : _elements) item.movement.reset(); }
 bool LoadingScene::animating() const {
     return std::any_of(_elements.begin(), _elements.end(), [](const auto &item) { return item.movement.has_value(); });
