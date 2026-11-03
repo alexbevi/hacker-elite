@@ -1,8 +1,10 @@
 # Gateway disconnect and movement
 
-M8b7a makes Done prepare the selected connection scene. Disconnect, departure,
-arrival and status are scripted. The terminal dialler intent reports the current
-implementation boundary; it does not write completion or start a world session.
+M8b7a makes Done prepare the selected disconnect/departure/arrival scene. Its
+original terminal intent marked the then-pending dialler boundary.
+[M8b7b](gateway-dialling.md) now extends that boundary through dialling and
+acknowledgement, leaving checked completion pending. Neither slice writes completion
+or starts a world session.
 
 ## Native evidence
 
@@ -97,11 +99,11 @@ Frontend checks cover missing future art, Done retry, unchanged checkpoint bytes
 explicit pending dialling, Return and unrelated opaque profile preservation.
 
 Initial-loading contracts exercise the shared refactor. Explanation and neighboring
-onboarding/profile checks exercise ownership and destination integration. Optional
-retail gateway checks now proceed through Done and capture disconnect, departure,
-arrival and pending dialling using both Linux DEFCON and macOS original-map resources.
+onboarding/profile checks exercise ownership and destination integration. M8b7a
+retail checks captured disconnect, departure, arrival and pending dialling using
+both Linux DEFCON and macOS original-map resources; M8b7b extends that route.
 They use disposable profiles and installed ICU/base from a different working directory.
 These are resource and standalone-rendering checks on the host, not native executable
 or cross-platform parity. PROGRESS records executed commands/results separately
-from configured CI. Dialling, acknowledgement, checked completion, session/startup,
-audio and whole-language support remain pending.
+from configured CI. M8b7b supplies dialling/acknowledgement. Checked completion,
+session/startup, audio and whole-language support remain pending.

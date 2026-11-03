@@ -2299,6 +2299,34 @@ identity without changing HEONBD01 or supplying a converter. Dialling, completio
 startup, world and audio remain subsequent work. No native runtime/raster parity
 is claimed by these synthetic and retail-resource checks.
 
+## Standalone M8b7b gateway dialling and acknowledgement
+
+[Dialling evidence](docs/evidence/gateway-dialling.md) maps Script35's nextscene 2
+to the existing PhoneDialler presentation and selected gateway Lua. DialNumber at
+`0x0807d460` starts its last-update at zero; UpdateSpecial at `0x0807cfa0` requires
+truncated elapsed >109 ms. UpdateDisplay at `0x0807cc60` scans one digit 1..9 and
+retains skipped punctuation/zeroes in the prefix. The default address 127.0.0.1
+therefore displays 1, 12, 127 and 127.0.0.1. A late update advances once.
+
+At the next eligible pass, nextscene 2 invokes Script93 at `0x0805cac0` before
+dialler teardown. It restores the diagonal from current key/lock geometry, reveals
+Awaiting connection acknowledgment from GATEWAY... over 700 ms and schedules
+Script36 after 3500 ms. Neither Script93 nor Script36 requests ringout/pickup audio.
+Script36 at `0x08060500` removes the scene, resets the connection, enters the gateway
+remote page and schedules startup. It does not establish a native completion-save
+format; that source-owned persistence boundary remains the next standalone slice.
+
+The same selected onboarding.gateway-connection rule now owns these phases and a
+terminal completion intent. Shared LoadingSequence/PhoneDialler mechanisms expose
+uptime, staged show/set/hide, cache_dialler and request_completion behind the new
+gateway-connection-dialler-v1 feature. The temporary request_dialler host is removed.
+Default startup caches/uploads future keypad art before releasing explanation;
+failure retains Done/checkpoint for retry. Successful nil publishes link/caption/
+timer before widget removal. Base 0.18.0/runtime v18 change selected identity without
+changing HEONBD01 or supplying a converter. The terminal intent reports pending
+completion and preserves selected bytes/stage. Checked completion, session/startup
+and M10 audio remain pending; no native runtime/raster or other-host parity is claimed.
+
 ## Gateway connection
 
 GatewayConnectionInterface owns the generated public-server explanation page 5

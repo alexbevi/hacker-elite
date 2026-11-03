@@ -235,9 +235,9 @@ void Frontend::enterConnection(std::uint32_t now) {
 void Frontend::consumeConnection(std::uint32_t now) {
     if(_connection->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: Gateway connection provider '%s' failed\n",_connection->provider().c_str());}
     if(_connection->takeReturnRequest()){enterLogin(now);return;}
-    if(_connection->takeGatewayDiallerRequest())_connection->messages.show(
+    if(_connection->takeGatewayCompletionRequest())_connection->messages.show(
         _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.unavailable.title"),
-        _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:gateway.connection.dialler-unavailable"),now);
+        _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:gateway.connection.completion-unavailable"),now);
 }
 void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_close) return;

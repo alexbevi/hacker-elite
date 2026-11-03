@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-03",
+  "scope": "M8b7b selected gateway dialling, acknowledgement and pending completion intent",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/gateway_connection.cpp",
+      "baseline_sha256": "29edb4df85b7633bbaad900ff37b76a7bc6cb47d930229e4bbe4f73d9362f46a",
+      "inspected_sha256": "29edb4df85b7633bbaad900ff37b76a7bc6cb47d930229e4bbe4f73d9362f46a",
+      "review": "Reviewed native-address dialling at arrival, completion callback before widget removal, 700-ms acknowledgement and strict 3500-ms continuation. Completion writing, retry and session entry remain deferred."
+    },
+    {
+      "path": "engines/uplink/phone_dialler.cpp",
+      "baseline_sha256": "0b1ee3a8dc0bf88fe141af09f8448444e562c2bb47510669d4c1a2d48dc6f196",
+      "inspected_sha256": "0b1ee3a8dc0bf88fe141af09f8448444e562c2bb47510669d4c1a2d48dc6f196",
+      "review": "Reused existing standalone widget/rendering boundary; number scanning and 109-ms strict pacing stay in selected Lua. No source audio, global timer or Common service is copied."
+    },
+    {
+      "path": "engines/uplink/phone_dialler.h",
+      "baseline_sha256": "36eee07bb51aba5d3c558a5248f0a5cc6ac1bfd5be0ff6339c309ce5508d901b",
+      "inspected_sha256": "36eee07bb51aba5d3c558a5248f0a5cc6ac1bfd5be0ff6339c309ce5508d901b",
+      "review": "Reviewed image bundle, borrowed resources and screen-scoped widget ownership. Standalone extends its existing copyable presentation with explicit prefetch/texture preparation."
+    },
+    {
+      "path": "test/engines/uplink/gateway_connection.h",
+      "baseline_sha256": "a447349727d153e03548cab0cc5b33cfdee037ba64e307033407b2e0a5a5a331",
+      "inspected_sha256": "a447349727d153e03548cab0cc5b33cfdee037ba64e307033407b2e0a5a5a331",
+      "review": "Reviewed gateway prefixes, timing, callback/removal order and retained Return; completion-writing and later failure tests remain outside this slice."
+    }
+  ]
+}

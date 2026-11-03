@@ -239,8 +239,11 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         capture("gateway-disconnect.bmp");
         frontend.update(20803);frontend.update(21404);frontend.update(21654);capture("gateway-departure.bmp");
         frontend.update(21904);frontend.update(22405);frontend.update(22655);capture("gateway-arrival.bmp");
-        frontend.update(22905);frontend.update(23406);frontend.update(43406);capture("gateway-dialler-pending.bmp");
-        require(frontend.connection()->messages.visible() && !frontend.failed() && actual.onboarding->load("Draft",saved).succeeded() && saved==*frontend.onboardingProfile() && saved.stage==OnboardingProfile::Stage::GatewaySelected && !fs::exists(root/"active/Draft.tmp"),"Retail movement changed the selected checkpoint or fabricated completion");
+        frontend.update(22905);frontend.update(23406);capture("gateway-dialling.bmp");
+        for(const auto t:{23516u,23626u,23736u,23846u})frontend.update(t);
+        frontend.update(24546);capture("gateway-acknowledgement.bmp");
+        frontend.update(27347);frontend.update(43406);capture("gateway-completion-pending.bmp");
+        require(frontend.connection()->messages.visible() && !frontend.failed() && actual.onboarding->load("Draft",saved).succeeded() && saved==*frontend.onboardingProfile() && saved.stage==OnboardingProfile::Stage::GatewaySelected && !fs::exists(root/"active/Draft.tmp"),"Retail acknowledgement changed the selected checkpoint or fabricated completion");
         click(frontend,frontend.connection()->buttons.get("msgbox_close")->bounds,43407);
         click(frontend,frontend.connection()->buttons.get("onboarding_return")->bounds,43408);require(frontend.login(),"Retail connection Return failed");
         fs::remove(root/"active/Draft.usr");

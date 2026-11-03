@@ -581,10 +581,15 @@
       "text": "Could not start the gateway connection. Restore resources or restart after changing packs, then try Done again.",
       "context": "Authored candidate failure; the explanation and selected checkpoint remain intact."
     },
-    "gateway.connection.dialler-unavailable": {
+    "gateway.connection.acknowledging": {
       "format": "plain",
-      "text": "Gateway movement is complete. Dialling and connection completion are not available yet. Your saved choice is unchanged.",
-      "context": "Authored temporary boundary after arrival; no dialler, completion or world operation is claimed."
+      "text": "Awaiting connection acknowledgment from GATEWAY...",
+      "context": "Native Script93 acknowledgement, revealed over 700 ms before the strict 3500-ms completion delay."
+    },
+    "gateway.connection.completion-unavailable": {
+      "format": "plain",
+      "text": "Gateway acknowledgement is complete. Saving connection completion and starting the session are not available yet. Your saved choice is unchanged.",
+      "context": "Authored temporary completion boundary; the checkpoint remains selected and has no completion companion."
     }
   }
 }

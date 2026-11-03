@@ -15,7 +15,8 @@ M8a3 adds staged diagrams/movement, M8a4 dialler presentation, and M8b1 the Abou
 page/handoff, M8b2 the menu, M8b3 membership, M8b4b registration and M8b5a the gateway map.
 M8b5b publishes identity-bearing onboarding checkpoints; M8b6 opens the selected
 gateway explanation. M8b7a adds gateway disconnect/departure/arrival through shared
-scene mechanisms. Dialling, completion and restoration remain M7c3/M8/M9.
+scene mechanisms. M8b7b adds gateway dialling/acknowledgement. Checked completion
+and restoration remain M7c3/M8/M9.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -972,7 +973,7 @@ stay frozen until a new selection. M9 still owns save compatibility.
 The installed original [example](../examples/packs/org.example.help/manifest.json)
 provides its own `custom.help` declaration, `help.body` catalogs in English/French
 and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
-base `0.17.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
+base `0.18.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
 C++ need not be rebuilt. Keep every declared file and provenance/license notice.
 ZIP/online packaging and mission mechanics remain later work.
 
@@ -1104,7 +1105,7 @@ This host addition advances `scriptRuntimeContract` to
 `org.hackerelite.lua-5.5.1.v3`. Lua release/numeric patches are unchanged. Base
 version/declarations/scripts/features and the tag change gameplay fingerprints;
 no saved schema is introduced. The help example and fixtures now depend exactly
-on base `0.17.0`. Existing older exact dependencies need an explicit update.
+on base `0.18.0`. Existing older exact dependencies need an explicit update.
 Navigation requests are described below; retirement remains M7.
 [Evidence](evidence/login-exit.md) records native mapping and validation limits.
 
@@ -1147,7 +1148,7 @@ return { activate = function(name)
 end }
 ```
 
-Declare the two plain catalog entries, the feature, dependency on base `0.17.0`
+Declare the two plain catalog entries, the feature, dependency on base `0.18.0`
 and explicit replacement of `org.hackerelite.base:login.proceed`. Declare exactly
 `activate` with one string argument and nil result. Native default Proceed has
 no empty-name check; this example deliberately changes policy.
@@ -1201,7 +1202,7 @@ Base `0.5.0` adds `org.hackerelite.base:login.select-agent`. Providers require
 remain identity metadata, with no persistence transport yet. A replacement declares its
 own behavior and maps this qualified base ID through `replacements`, as in the
 [English/French example](../examples/packs/org.example.roster/README.md). Current
-examples depend exactly on base `0.17.0`; update older exact dependencies explicitly.
+examples depend exactly on base `0.18.0`; update older exact dependencies explicitly.
 M7a2b introduced runtime tag v5; M7b2 below advances it to v6, with unchanged
 Lua/numeric patches and script API. New features, declarations/scripts and runtime tag affect
 gameplay fingerprints; catalogs alone remain outside them.
@@ -1276,7 +1277,7 @@ exactly `activate(name: string) -> nil` and `confirm(name: string) -> nil`.
 Formatted catalogs additionally require `messageformat-v1`. Base state schema
 is null; persistence remains M9. M7b2 introduced runtime contract v6; M7c2 below
 advances it to v7. Lua/numeric patches and API 1 are unchanged.
-Current examples pin base `0.17.0`; update older exact dependencies explicitly.
+Current examples pin base `0.18.0`; update older exact dependencies explicitly.
 
 Default Lua chooses a nonempty Name prefix within 255 bytes, checks fresh exact
 membership and requests native confirmation/rejection IDs. Unicode prefixes stay
@@ -1407,7 +1408,7 @@ end }
 ```
 
 Declare those plain catalog IDs, the feature and an exact dependency on base
-`0.17.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
+`0.18.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
 This changes feedback only; C++ still validates every request. The
 [evidence](evidence/login-loading.md) records default/native distinctions and
 custom status/stage, localized catalog, suppression and failure checks.
@@ -1488,7 +1489,7 @@ return {
 }
 ```
 
-Declare the feature, matching exports and a dependency on base `0.17.0`, with an
+Declare the feature, matching exports and a dependency on base `0.18.0`, with an
 explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
 There is no filesystem, arbitrary navigation, widget or world-generation API.
 The [evidence](evidence/initial-loading.md) records native/default and custom checks.
@@ -1558,7 +1559,7 @@ return {
 }
 ```
 
-Declare both loading features, matching exports, dependency on base `0.17.0` and
+Declare both loading features, matching exports, dependency on base `0.18.0` and
 an explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
 [Evidence](evidence/loading-scene.md) records native/source mappings and checks.
 
@@ -1627,7 +1628,7 @@ return {
 ```
 
 Declare all three loading features, the matching exports, dependency on base
-`0.17.0` and explicit replacement of the base initial-loading behavior.
+`0.18.0` and explicit replacement of the base initial-loading behavior.
 [Evidence](evidence/loading-dialler.md) separates recovered default behavior,
 custom contracts, rendering and the pending destination/audio boundaries.
 
@@ -1696,7 +1697,7 @@ return {
 }
 ```
 
-Declare the About feature, exact exports, dependency on base `0.17.0` and explicit
+Declare the About feature, exact exports, dependency on base `0.18.0` and explicit
 replacement of the base About behavior. Custom title/body/action text is scoped
 to that provider and direct dependencies. [Evidence](evidence/public-server-about.md)
 records native/default/custom checks, source provenance and remaining menu/world,
@@ -1708,7 +1709,7 @@ Base `0.12.0` adds `org.hackerelite.base:onboarding.public-server-menu` and
 `public-server-menu-v1`, requiring `behaviors-v1`. Providers declare exactly
 `start() -> nil` and `activate(action: string) -> nil`. Base state schema is null.
 Runtime v12 records the new hosts; Lua/numeric patches and script API 1 are fixed.
-Current examples and fixtures pin base `0.17.0`.
+Current examples and fixtures pin base `0.18.0`.
 
 | Menu host | Contract |
 | --- | --- |
@@ -1754,7 +1755,7 @@ return {
 ```
 
 Declare these catalog entries, the feature, matching exports, dependency on base
-`0.17.0` and explicit replacement of the base menu behavior. Scoping, byte limits,
+`0.18.0` and explicit replacement of the base menu behavior. Scoping, byte limits,
 layout rejection and engine-owned Return match About. Enter/keypad Enter/Escape
 have no menu action. About/menu navigation works; M8b3 adds membership. Registration,
 security filtering, general menu widgets, world creation and saved state remain
@@ -1767,7 +1768,7 @@ Base `0.13.0` adds `org.hackerelite.base:onboarding.public-server-membership` an
 `public-server-membership-v1`, requiring `behaviors-v1`. Providers declare exactly
 `start() -> nil` and `activate(action: string) -> nil`. Base state schema is null.
 Runtime v13 records the host surface; Lua/numeric patches and script API 1 stay fixed.
-Current examples/fixtures pin base `0.17.0`.
+Current examples/fixtures pin base `0.18.0`.
 
 | Membership host | Contract |
 | --- | --- |
@@ -1818,7 +1819,7 @@ return {
 ```
 
 Declare these plain catalog entries, the feature, matching exports, dependency on
-base `0.17.0` and explicit replacement of the base membership behavior. This API
+base `0.18.0` and explicit replacement of the base membership behavior. This API
 presents membership and emits navigation intents; financial state remains separate.
 [Evidence](evidence/public-server-membership.md) records native/default/custom
 checks, source provenance and remaining registration/world/persistence boundaries.
@@ -2030,7 +2031,7 @@ return {
 ```
 
 Declare those plain entries, matching exports, the feature, dependency on base
-`0.17.0` and explicit replacement of the base explanation behavior. Custom providers
+`0.18.0` and explicit replacement of the base explanation behavior. Custom providers
 may instead stage a scoped message or suppress presentation. All providers use
 the same candidate-before-replace frontend consumer after checked publication.
 
@@ -2056,7 +2057,7 @@ Base `0.17.0` and runtime `org.hackerelite.lua-5.5.1.v17` add gateway-connection
 requiring behaviors-v1. Select `org.hackerelite.base:onboarding.gateway-connection`.
 Declare exactly `start() -> nil` and `advance() -> nil`; base state schema is null.
 Lua/numeric patches and script API 1 stay fixed. Use an explicit replacement and
-dependency on base `0.17.0` for a custom provider.
+dependency on base `0.18.0` for a custom provider.
 
 The shared LoadingSequence mechanism hosts initial and gateway rules separately.
 Gateway instances expose wait, reveal_status, show_image, show_link and move with
@@ -2069,12 +2070,12 @@ the [initial-scene bounds](#implemented-m8a3-loading-scene). They add:
 | `remove(id: string) -> nil` | Remove an existing scene element and its movement. Removing and recreating its ID publishes a fresh control after success. |
 | `send_to_back(id: string) -> nil` | Move an existing element behind the other scene elements; preserve accepted control identities. All scene art stays behind engine controls. |
 | `show_diagonal(id: string, x, y, size: integer) -> nil` | Add the existing two-row diagonal pen. Coordinates are 0..4096; size is 3..2048. |
-| `request_dialler() -> nil` | Stage one gateway-dialler intent per invocation. The current consumer reports that dialling is pending; it writes no profile/completion state. |
 
 Gateway image roles are local-computer, key, public-server, lock and gateway-computer.
 Only gateway instances accept the last role. No paths or general image imports
-are exposed. Initial dialler/public-server hosts are absent in gateway instances,
-even if a provider also declares their feature flags. The two behavior IDs remain
+are exposed. Initial dialler feature flags do not enable gateway hosts. M8b7b below enables
+the shared presentation through a gateway-specific feature; request_public_server
+remains absent in gateway instances. The two behavior IDs remain
 independent replacement targets.
 
 Every host requires an exported invocation. Each invocation accepts at most 64 scene
@@ -2098,15 +2099,62 @@ gateway behind the links, and x=640 schedules nothing. These rules stay in Lua.
 Frontend prepares the selected model and all default images/textures before
 releasing explanation. `gateway.connection.failed` keeps Done retryable after
 closing the error. A custom provider may suppress the scene or use only links
-without retail assets. `gateway.connection.dialler-unavailable` marks the current
-terminal intent. Return creates fresh login and drops live onboarding owners;
+without retail assets. M8b7b below removes the temporary request_dialler host
+and gateway.connection.dialler-unavailable entry, extending the terminal boundary
+through acknowledgement. Return creates fresh login and drops live onboarding owners;
 the selected checkpoint remains unchanged, with no `.tmp` completion companion.
 
 HEONBD01's bytes/schema stay fixed. Runtime v17 and the selected gameplay digest
 differ from v16; no automatic record conversion or playable restoration exists.
 [Evidence](evidence/gateway-connection.md) records native branches, the source's
-fixed-offset difference and separate default/custom checks. Dialling and checked
-completion require subsequent slices.
+fixed-offset difference and separate default/custom checks. M8b7b below supplies
+dialling; checked completion requires a subsequent slice.
+
+## Implemented M8b7b gateway dialling
+
+Base `0.18.0`/runtime `org.hackerelite.lua-5.5.1.v18` add
+`gateway-connection-dialler-v1`, requiring gateway-connection-v1. The same selected
+onboarding.gateway-connection behavior exports start/advance() -> nil with null
+state schema. Declare both features, exact exports, dependency on base `0.18.0`
+and explicit replacement for a custom rule. Lua/numeric patches and API 1 stay fixed.
+
+This feature exposes the existing uptime, show_dialler, set_dialler and hide_dialler
+[phone presentation contracts](#implemented-m8a4-dialler-presentation), plus:
+
+| Host | Contract |
+| --- | --- |
+| `cache_dialler() -> nil` | Retain eighteen allowlisted keypad images without controls. Candidate view preparation uploads cached textures before replacing explanation. |
+| `request_completion() -> nil` | Stage one gateway-completion intent per invocation. The current consumer shows pending completion feedback, with no profile/stage/completion write or session start. |
+
+The temporary v17 request_dialler host is removed. Scene-only gateway providers
+need no phone feature or resources; calling a phone/completion host without its
+feature fails. Initial-loading flags cannot enable gateway hosts. Each cache/show/set/hide
+command is accepted once per invocation and counts toward the shared 64-command
+limit; completion intent has its own once-per-invocation guard. Successful explicit nil publishes scene/caption/timer before dialler
+removal, then completion intent. Failure discards staged changes, retains accepted
+widget/control identities and stops selected work with common feedback. Return and
+cancellation remain engine-owned; no default fallback or broader access is granted.
+
+Base startup caches future gateway and keypad art. At arrival it shows the widget
+at 400,170 and scans 127.0.0.1 in Lua. Visible prefixes are 1, 12, 127 and 127.0.0.1,
+with highlighted keys one/two/seven/one. Normal uptime consumes the first digit in
+the creation update. Uptime <=109 waits for >109; later digits use strict 109-ms
+waits, one step per update, even after a stall. Zeroes/punctuation stay in the prefix
+but do not select keys. Prefixes remain bounded ASCII protocol text, independent
+of catalog translations.
+
+The next eligible pass restores the diagonal from current key/lock geometry,
+reveals `gateway.connection.acknowledging` over 700 ms, schedules a strict 3500-ms
+wait and hides the dialler. It then requests completion once. The authored
+`gateway.connection.completion-unavailable` message marks that boundary. Default
+Lua owns all scanning, time/geometry choices and caption IDs; C++ owns presentation,
+validation and scoped publication. No second digit clock or progression rule exists
+in C++. The old pending-dialler catalog entry is removed.
+
+HEONBD01's schema is unchanged. Runtime/gameplay identity differs from v17, with no
+automatic conversion or playable restoration. [Evidence](evidence/gateway-dialling.md)
+records exact native/source mappings and default/custom checks. Checked completion,
+retry, startup and audio remain later slices.
 
 ## Saves and compatibility
 

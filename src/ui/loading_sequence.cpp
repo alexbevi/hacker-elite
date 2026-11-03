@@ -49,7 +49,7 @@ struct LoadingSequence::State {
     Prepared shown{{}, true, {}, {}}, returnLabel;
     std::optional<std::string> error;
     bool invoking = false, cancelled = false, failed = false, returning = false, publicServer = false, stagedPublicServer = false;
-    bool gatewayDialler = false, stagedGatewayDialler = false;
+    bool gatewayCompletion = false, stagedGatewayCompletion = false;
 
     State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, std::string language,
           bool force, ButtonManager &controls, MessageBox &dialogs, ScriptCancellation token, const Resources *resources, ResourceVariant variant,
@@ -101,7 +101,7 @@ struct LoadingSequence::State {
     void invoke(std::string_view operation, std::uint32_t now) {
         if (stopped() || failed) return;
         if (invoking) throw std::logic_error("Loading script is already running");
-        stagedCaption.reset(); stagedDelay.reset(); stagedScene.reset(); stagedDialler.reset(); stagedPublicServer = false; stagedGatewayDialler = false; diallerCommands.clear(); moved.clear(); sceneCommands = 0; invocationTime = now; invoking = true;
+        stagedCaption.reset(); stagedDelay.reset(); stagedScene.reset(); stagedDialler.reset(); stagedPublicServer = false; stagedGatewayCompletion = false; diallerCommands.clear(); moved.clear(); sceneCommands = 0; invocationTime = now; invoking = true;
         struct Invocation {
             State *state;
             explicit Invocation(State &value) : state(&value) {}
@@ -123,7 +123,7 @@ struct LoadingSequence::State {
             if (stagedDialler) dialler = std::move(*stagedDialler);
             if (stagedDialler || stagedScene) dialler.publish(*buttons);
             if (stagedPublicServer) publicServer = true;
-            if (stagedGatewayDialler) gatewayDialler = true;
+            if (stagedGatewayCompletion) gatewayCompletion = true;
         } catch (const std::exception &failure) {
             reject(failure, now);
         }
@@ -199,7 +199,8 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
                     static_cast<std::uint32_t>(integer(args[3],std::numeric_limits<std::int32_t>::max()))); return {};
             }});
     }
-    if (!gateway && selected.requirements.contains("initial-loading-dialler-v1")) {
+    if ((!gateway && selected.requirements.contains("initial-loading-dialler-v1")) ||
+        (gateway && selected.requirements.contains("gateway-connection-dialler-v1"))) {
         const auto coordinate = [](const ScriptValue &value, int maximum) {
             const auto number = std::get<std::int64_t>(value);
             if (number < 0 || number > maximum) throw std::runtime_error("Loading presentation integer is outside its supported range");
@@ -219,10 +220,12 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
         host.push_back({"hide_dialler", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
             owner()->diallerCandidate("hide").hide(); return {};
         }});
-        host.push_back({"show_diagonal", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
-            [owner, coordinate](std::span<const ScriptValue> args) -> ScriptValue {
-                owner()->candidate().diagonal(std::get<std::string>(args[0]),coordinate(args[1],4096),coordinate(args[2],4096),coordinate(args[3],2048)); return {};
-            }});
+        if (!gateway) {
+            host.push_back({"show_diagonal", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
+                [owner, coordinate](std::span<const ScriptValue> args) -> ScriptValue {
+                    owner()->candidate().diagonal(std::get<std::string>(args[0]),coordinate(args[1],4096),coordinate(args[2],4096),coordinate(args[3],2048)); return {};
+                }});
+        }
     }
     if (!gateway && selected.requirements.contains("initial-loading-handoff-v1")) {
         host.push_back({"request_public_server", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
@@ -259,10 +262,15 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
                 };
                 owner()->candidate().diagonal(std::get<std::string>(args[0]), integer(args[1],4096), integer(args[2],4096), integer(args[3],2048)); return {};
             }});
-        host.push_back({"request_dialler", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
+    }
+    if (gateway && selected.requirements.contains("gateway-connection-dialler-v1")) {
+        host.push_back({"cache_dialler", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
+            owner()->diallerCandidate("cache").preload(); return {};
+        }});
+        host.push_back({"request_completion", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
             auto state = owner();
-            if (state->stagedGatewayDialler) throw std::runtime_error("Loading accepts one dialler request per invocation");
-            state->stagedGatewayDialler = true; return {};
+            if (state->stagedGatewayCompletion) throw std::runtime_error("Loading accepts one completion request per invocation");
+            state->stagedGatewayCompletion = true; return {};
         }});
     }
     _state->instance = content.activate(behavior, std::move(host), _state->cancellation);
@@ -274,7 +282,7 @@ void LoadingSequence::cancel() {
     if (_state->instance) _state->instance->cancel();
     _state->dialler.hide(); _state->dialler.publish(buttons);
     _state->publicServer = false;
-    _state->gatewayDialler = false;
+    _state->gatewayCompletion = false;
     _state->returning = false;
     messages.close(); buttons.clear();
 }
@@ -299,7 +307,7 @@ void LoadingSequence::update(std::uint32_t now) {
 bool LoadingSequence::animating() const { return !_state->stopped() && (_state->timer || _state->scene.animating() || _state->caption.active() || messages.animating() || buttons.tooltipAnimating()); }
 bool LoadingSequence::takeReturnRequest() { return std::exchange(_state->returning, false) && !_state->stopped(); }
 bool LoadingSequence::takePublicServerRequest() { return std::exchange(_state->publicServer,false) && !_state->stopped(); }
-bool LoadingSequence::takeGatewayDiallerRequest() { return std::exchange(_state->gatewayDialler,false) && !_state->stopped(); }
+bool LoadingSequence::takeGatewayCompletionRequest() { return std::exchange(_state->gatewayCompletion,false) && !_state->stopped(); }
 std::optional<std::string> LoadingSequence::takeError() { return std::exchange(_state->error, {}); }
 const std::string &LoadingSequence::provider() const { return _state->instance->provider(); }
 const std::string &LoadingSequence::text() const { return _state->caption.text(); }
@@ -307,7 +315,7 @@ const std::string &LoadingSequence::text() const { return _state->caption.text()
 LoadingSequenceView::LoadingSequenceView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const LoadingSequence *candidate)
     : _renderer(&renderer), _fonts(&fonts), _background(theme.color("Background").rgb()), _foreground(theme.color("DefaultText").rgb()),
       _text(renderer, fonts.cascade(FontRole::Small)), _buttons(renderer, theme), _tooltips(renderer, fonts, theme), _messages(renderer, fonts, theme), _scene(renderer), _dialler(renderer, fonts.get(FontRole::Small), theme) {
-    if (candidate) _scene.prepare(candidate->_state->scene);
+    if (candidate) { _scene.prepare(candidate->_state->scene); _dialler.prepare(candidate->_state->dialler); }
 }
 void LoadingSequenceView::draw(const LoadingSequence &screen) {
     if (_fonts != screen._state->fonts) throw std::invalid_argument("Loading view requires its screen's fonts");

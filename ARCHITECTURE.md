@@ -1863,9 +1863,9 @@ therefore leaves explanation/checkpoint retryable. Custom providers load only
 their requested allowlisted images. Later custom-created textures still prepare
 at drawing, under the existing application error boundary.
 
-The frontend consumes requests after the active call/update. A dialler request
-currently opens explicit pending feedback; the selected checkpoint is neither
-rewritten nor completed. Return prepares login first, then releases sequence/view
+The frontend consumes requests after the active call/update. M8b7b below replaces
+the temporary dialler request with the live widget; the selected checkpoint is
+neither rewritten nor completed. Return prepares login first, then releases sequence/view
 and live onboarding owners. No key route, world mutation or audio is added.
 
 Base 0.17.0/runtime v17 version gateway-connection-v1 and its hosts. HEONBD01's
@@ -1874,6 +1874,37 @@ records receive no automatic identity conversion or playable restoration. The
 [pack contract](docs/CONTENT_PACKS.md#implemented-m8b7a-gateway-connection-movement)
 and [evidence](docs/evidence/gateway-connection.md) define the API, source difference,
 default/custom checks and deferred dialling/completion boundary.
+
+## M8b7b gateway dialling and acknowledgement
+
+The selected gateway Lua rule now dials 127.0.0.1, restores the diagonal link and
+reveals acknowledgement over 700 ms before its strict 3500-ms completion delay.
+Address scanning, digit pacing, geometry reads and final intent stay in Lua.
+LoadingSequence exposes the existing uptime/show/set/hide presentation hosts to
+gateway providers declaring gateway-connection-dialler-v1. It requires the scene
+feature and adds cache_dialler/request_completion. The temporary request_dialler
+host is removed; initial-loading hosts and behavior selection remain independent.
+
+PhoneDialler gains explicit image prefetch and view preparation. Default start
+caches all eighteen keypad images; the candidate view uploads them before releasing
+explanation. A missing future keypad image therefore keeps Done retryable. Custom
+providers still load only requested images and may suppress presentation without
+resources. The renderer, decoder, control lifetime and widget geometry are reused.
+Initial loading retains its existing API/lazy creation behavior.
+
+Successful publication preserves callback-before-removal order by committing scene,
+caption and timer before hiding the dialler. Completion intent follows those effects.
+Failure discards staged changes and retains the accepted widget/control identities;
+cancelled work cannot emit a later completion request. The frontend currently shows
+explicit pending completion feedback, leaving checkpoint bytes/stage intact. Native
+Script36 connection reset, remote location/startup and source completion persistence
+are not implemented by this intent.
+
+Base 0.18.0/runtime v18 record the new feature and changed hosts. HEONBD01, Lua/numeric
+patches, API 1 and dependency/toolchain pins stay fixed; v17 records receive no automatic
+identity conversion or playable restoration. [Evidence](docs/evidence/gateway-dialling.md)
+and the [pack API](docs/CONTENT_PACKS.md#implemented-m8b7b-gateway-dialling) separate
+native policy, shared mechanisms, custom checks and deferred completion/audio work.
 
 ## Owners and execution
 

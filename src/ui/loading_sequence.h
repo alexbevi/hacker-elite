@@ -27,7 +27,7 @@ public:
     bool animating() const;
     bool takeReturnRequest();
     bool takePublicServerRequest();
-    bool takeGatewayDiallerRequest();
+    bool takeGatewayCompletionRequest();
     std::optional<std::string> takeError();
     const std::string &provider() const;
     const std::string &text() const;

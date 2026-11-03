@@ -30,8 +30,10 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         auto screen=page(defaults);require(!screen->takeError() && screen->text().empty() && screen->buttons.get("gatewayconnecting_text") && !screen->buttons.get("firsttimeloading_text"),"Script34 entry did not retain a blank status");
         require(x(*screen,"start_target")==490 && x(*screen,"start_localhost")==230 && x(*screen,"start_key")==330 && x(*screen,"start_lock")==450 && x(*screen,"start_locklink")==482,"Native initial connection geometry changed");
         LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());
-        // All required images, including the future gateway, are retained/uploaded.
+        // Future gateway and keypad art are retained/uploaded before replacement.
         const auto image=root/"graphics/start/gateway.tif",parked=root/"parked-gateway.tif";fs::rename(image,parked);
+        const auto keypad=root/"graphics/dialler",parkedKeypad=root/"parked-dialler";fs::rename(keypad,parkedKeypad);
+        require(!screen->buttons.get("dialler.bg"),"Prefetch published a visible dialler");
         screen->update(800);require(screen->buttons.get("loading.start_link")!=nullptr,"Disconnect dispatched at deadline equality");
         screen->update(801);require(!screen->buttons.get("loading.start_link") && screen->text().empty(),"Script34 did not remove the central link");
         screen->update(1401);require(x(*screen,"start_target")==490,"Departure dispatched at deadline equality");
@@ -45,9 +47,19 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         screen->update(2903);require(x(*screen,"start_target2")==506 && x(*screen,"start_locklink")==482,"Arrival final geometry changed");
         view.draw(*screen);std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);check(bool(pixels));
         Uint8 r,g,b,a;check(SDL_ReadSurfacePixel(pixels.get(),508,355,&r,&g,&b,&a));require(std::array{r,g,b}==std::array<Uint8,3>{77,128,255},"Arriving gateway obscured the lock link instead of going behind it");check(SDL_RenderPresent(renderer.get()));
-        screen->update(3403);require(!screen->takeGatewayDiallerRequest(),"Dialler request dispatched at deadline equality");
-        screen->update(3404);require(screen->takeGatewayDiallerRequest() && !screen->takeGatewayDiallerRequest() && !screen->takePublicServerRequest(),"Arrival did not publish one scoped dialler request");
-        screen->update(100000);require(!screen->takeGatewayDiallerRequest(),"Gateway sequence repeated its terminal request");fs::rename(parked,image);
+        screen->update(3403);require(!screen->buttons.get("dialler.number"),"Dialler appeared at deadline equality");
+        screen->update(3404);auto number=screen->buttons.get("dialler.number");require(number && number->caption=="1" && screen->buttons.highlighted()==screen->buttons.get("dialler.one") && !screen->takeGatewayCompletionRequest(),"Gateway dialler did not consume its first digit immediately");
+        view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
+        screen->update(3513);require(number->caption=="1","Gateway digit advanced at 109 ms");
+        screen->update(3514);require(number->caption=="12" && screen->buttons.highlighted()==screen->buttons.get("dialler.two"),"Second gateway digit changed");
+        screen->update(3624);require(number->caption=="127" && screen->buttons.highlighted()==screen->buttons.get("dialler.seven"),"Third gateway digit changed");
+        screen->update(3734);require(number->caption=="127.0.0.1" && screen->buttons.highlighted()==screen->buttons.get("dialler.one"),"Skipped punctuation/zeros or final digit changed");
+        screen->update(3843);require(screen->buttons.contains(number) && !screen->buttons.get("loading.start_link"),"Completion occurred at the digit deadline equality");
+        screen->update(3844);require(!screen->buttons.get("dialler.bg") && !screen->buttons.contains(number) && screen->buttons.get("loading.start_link") && screen->text().empty(),"Acknowledgement did not restore the link before removing the dialler");
+        screen->update(4544);require(screen->text()=="Awaiting connection acknowledgment from GATEWAY...","Gateway acknowledgement did not reveal over 700 ms");view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
+        screen->update(7344);require(!screen->takeGatewayCompletionRequest(),"Gateway completion fired at 3500-ms equality");
+        screen->update(7345);require(screen->takeGatewayCompletionRequest() && !screen->takeGatewayCompletionRequest() && !screen->takePublicServerRequest(),"Gateway completion intent was missing or repeated");
+        screen->update(100000);require(!screen->takeGatewayCompletionRequest(),"Gateway sequence repeated its terminal request");fs::rename(parked,image);fs::rename(parkedKeypad,keypad);
     }
     {
         auto screen=page(defaults);screen->update(801);screen->update(1402);screen->update(1502);
@@ -59,27 +71,42 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {
         auto screen=page(defaults);screen->update(801);screen->update(1402);screen->update(1777);require(x(*screen,"start_target")==640,"Exact-640 setup was not reached");
         screen->update(2403);require(x(*screen,"start_target")==690 && !screen->animating() && !screen->takeError(),"Native exact-640 branch rescheduled or stopped accepted movement");
-        screen->update(100000);require(!screen->buttons.get("loading.start_target2") && !screen->takeGatewayDiallerRequest(),"Exact-640 branch fabricated a follow-up");
+        screen->update(100000);require(!screen->buttons.get("loading.start_target2") && !screen->takeGatewayCompletionRequest(),"Exact-640 branch fabricated a follow-up");
     }
     {
         auto screen=page(defaults);screen->update(10000);require(!screen->buttons.get("loading.start_link") && x(*screen,"start_target")==490,"Late update skipped multiple phases");
         screen->update(10001);require(x(*screen,"start_target")==490,"Late work started in the past");
         const std::uint32_t start=0xfffffff0u;auto wrapped=page(defaults,"en",start);wrapped->update(start+800);require(wrapped->buttons.get("loading.start_link")!=nullptr,"Wrapped timer fired at equality");wrapped->update(start+801);require(!wrapped->buttons.get("loading.start_link"),"Wrapped timer failed to dispatch");
     }
-    for(const auto variant:{"custom","silent","rollback","ordering","replace","missing","foreign","bounds","field","path","surface","wrong-type","limit","duplicate","loop","wrong-result"}){
+    {
+        const std::uint32_t start=0U-3404U;auto screen=page(defaults,"en",start);
+        for(const auto elapsed:{801U,1402U,1902U,2403U,2903U,3404U})screen->update(start+elapsed);
+        auto number=screen->buttons.get("dialler.number");require(number && number->caption.empty(),"Wrapped zero-uptime dialler advanced immediately");
+        screen->update(109);require(number->caption.empty(),"Zero-uptime digit advanced at equality");screen->update(110);require(number->caption=="1","Zero-uptime first digit failed");
+        screen->update(10000);require(number->caption=="12","Late dialler update skipped multiple digits");screen->update(10001);require(number->caption=="12","Late digit clock was backdated");
+        screen->cancel();screen->update(100000);require(!screen->buttons.get("dialler.number") && !screen->takeGatewayCompletionRequest() && !screen->animating(),"Cancellation retained gateway dialling or completion");
+    }
+    for(const auto variant:{"custom","dialler","dialler-rollback","missing-dialler-feature","retired-host","digit","prefix","cache-type","silent","rollback","ordering","replace","missing","foreign","bounds","field","path","surface","wrong-type","limit","duplicate","loop","wrong-result"}){
         const auto content=ContentSet::load({base,root/("connection-"+std::string(variant))},&shared->data);auto screen=page(content,"fr",0,{},std::string_view(variant)!="silent");
         if(std::string_view(variant)=="custom"){
-            fs::remove_all(root/"connection-custom/scripts");screen->update(1);screen->update(4);require(!screen->takeError() && screen->text()=="Reprise" && screen->takeGatewayDiallerRequest(),"Selected caption/VM state or frozen source failed");
+            fs::remove_all(root/"connection-custom/scripts");screen->update(1);screen->update(4);require(!screen->takeError() && screen->text()=="Reprise" && screen->takeGatewayCompletionRequest(),"Selected caption/VM state or frozen source failed");
+        }else if(std::string_view(variant)=="dialler"){
+            require(screen->buttons.get("dialler.number")->caption=="9.0" && screen->buttons.get("dialler.bg")->bounds.x==410 && screen->buttons.highlighted()==screen->buttons.get("dialler.nine"),"Custom gateway dialler ignored selected policy");
+            LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
+            screen->update(1);require(!screen->buttons.get("dialler.number"),"Custom hide retained the widget");
+            screen->update(2);require(screen->text()=="Reprise" && screen->takeGatewayCompletionRequest(),"Custom caption/completion transaction failed");
+        }else if(std::string_view(variant)=="dialler-rollback"){
+            const auto accepted=screen->buttons.get("dialler.number");screen->update(1);require(screen->takeError().has_value() && screen->buttons.get("dialler.number")==accepted && accepted->caption=="1" && !screen->takeGatewayCompletionRequest(),"Failed dialler hide/request removed accepted controls");
         }else if(std::string_view(variant)=="silent"){
-            screen->update(10000);require(!screen->takeError() && screen->text().empty() && !screen->buttons.get("loading.start_target") && !screen->takeGatewayDiallerRequest(),"Suppressed custom rule called default movement");
+            screen->update(10000);require(!screen->takeError() && screen->text().empty() && !screen->buttons.get("loading.start_target") && !screen->takeGatewayCompletionRequest(),"Suppressed custom rule called default movement");
         }else if(std::string_view(variant)=="ordering"){
             LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());view.draw(*screen);
             std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);check(bool(pixels));Uint8 r,g,b,a;check(SDL_ReadSurfacePixel(pixels.get(),21,20,&r,&g,&b,&a));require(std::array{r,g,b}==std::array<Uint8,3>{77,128,255},"Custom scene send-to-back did not preserve layer order");check(SDL_RenderPresent(renderer.get()));
         }else if(std::string_view(variant)=="replace"){
             std::weak_ptr<Button> old=screen->buttons.get("loading.accepted");screen->update(1);require(old.expired() && screen->buttons.get("loading.accepted")->bounds.x==30 && !screen->takeError(),"Remove/recreate retained an old control or old geometry");
         }else if(std::string_view(variant)=="rollback"){
-            const auto accepted=screen->buttons.get("loading.accepted");screen->update(1);require(screen->takeError().has_value() && screen->buttons.get("loading.accepted")==accepted && !screen->buttons.get("loading.discard") && !screen->takeGatewayDiallerRequest(),"Failed transaction removed accepted controls or committed a request");
-        }else require(screen->takeError().has_value() && !screen->buttons.get("loading.start_target") && !screen->takeGatewayDiallerRequest(),"Rejected provider published partial scene or default fallback");
+            const auto accepted=screen->buttons.get("loading.accepted");screen->update(1);require(screen->takeError().has_value() && screen->buttons.get("loading.accepted")==accepted && !screen->buttons.get("loading.discard") && !screen->takeGatewayCompletionRequest(),"Failed transaction removed accepted controls or committed a request");
+        }else require(screen->takeError().has_value() && !screen->buttons.get("loading.start_target") && !screen->takeGatewayCompletionRequest(),"Rejected provider published partial scene or default fallback");
         screen->buttons.activate("onboarding_return");require(screen->takeReturnRequest(),"Failure disabled engine Return");
     }
     for(const auto variant:{"module","missing-feature"}){
@@ -88,7 +115,14 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     {
         auto token=std::make_shared<std::atomic_bool>(false);auto screen=page(defaults,"en-xa",0,token);screen->update(801);screen->update(1402);screen->update(1502);
         LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
-        const auto before=x(*screen,"start_target");screen->buttons.activate("onboarding_return");token->store(true);screen->update(3000);require(x(*screen,"start_target")==before && !screen->takeReturnRequest(),"Cancellation advanced accepted movement or delivered Return");screen->cancel();require(!screen->takeReturnRequest() && !screen->takeGatewayDiallerRequest() && !screen->animating() && !screen->buttons.get("loading.start_target"),"Cancelled sequence retained controls, animation or requests");
+        const auto before=x(*screen,"start_target");screen->buttons.activate("onboarding_return");token->store(true);screen->update(3000);require(x(*screen,"start_target")==before && !screen->takeReturnRequest(),"Cancellation advanced accepted movement or delivered Return");screen->cancel();require(!screen->takeReturnRequest() && !screen->takeGatewayCompletionRequest() && !screen->animating() && !screen->buttons.get("loading.start_target"),"Cancelled sequence retained controls, animation or requests");
+    }
+    {
+        auto token=std::make_shared<std::atomic_bool>(false);auto screen=page(defaults,"en-xa",0,token);
+        for(const auto now:{801U,1402U,1902U,2403U,2903U,3404U,3514U,3624U,3734U,3844U,4544U})screen->update(now);
+        require(!screen->takeError() && screen->text().starts_with("⟦Awaiting") && !screen->buttons.get("dialler.number"),"Pseudo gateway acknowledgement failed reveal/layout");
+        LoadingSequenceView view(*renderer,shared->assets->fonts,shared->assets->theme,screen.get());view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
+        token->store(true);screen->update(7345);require(!screen->takeGatewayCompletionRequest() && !screen->animating(),"Cancelled acknowledgement delivered completion");
     }
     const auto click=[&](Frontend &frontend,SDL_Rect rect,std::uint32_t now){SDL_Event event{};event.type=SDL_EVENT_MOUSE_BUTTON_UP;event.button.windowID=SDL_GetWindowID(window.get());event.button.button=SDL_BUTTON_LEFT;check(SDL_RenderCoordinatesToWindow(renderer.get(),rect.x+rect.w/2.f,rect.y+rect.h/2.f,&event.button.x,&event.button.y));check(SDL_PushEvent(&event));while(SDL_PollEvent(&event))if(event.type==SDL_EVENT_MOUSE_BUTTON_UP)frontend.event(event,now);};
     shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff"},&shared->data));
@@ -97,10 +131,13 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         auto input=frontend.registration()->input();require(input->replace("registration_name","Draft") && input->replace("registration_password","pw") && input->replace("registration_password2","pw"),"Could not fill registration");click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds,1106);
         const auto bytes=Detail::readFile(root/"active/Draft.usr",256*1024);const auto image=root/"graphics/start/gateway.tif",parked=root/"parked-gateway.tif";fs::rename(image,parked);
         const auto old=frontend.explanation()->buttons.get("gateway_done");click(frontend,old->bounds,1107);require(frontend.explanation() && !frontend.connection() && frontend.explanation()->buttons.get("gateway_done")==old && frontend.explanation()->messages.visible(),"Missing future gateway art discarded explanation");
-        fs::rename(parked,image);click(frontend,frontend.explanation()->buttons.get("msgbox_close")->bounds,1108);click(frontend,old->bounds,1109);require(frontend.connection() && !frontend.explanation() && frontend.onboardingProfile(),"Done retry failed to open a prepared connection scene");
+        fs::rename(parked,image);click(frontend,frontend.explanation()->buttons.get("msgbox_close")->bounds,1108);
+        const auto key=root/"graphics/dialler/nine_h.tif",parkedKey=root/"parked-nine.tif";fs::rename(key,parkedKey);click(frontend,old->bounds,1108);require(frontend.explanation() && !frontend.connection() && frontend.explanation()->messages.visible(),"Missing future keypad art discarded explanation");fs::rename(parkedKey,key);click(frontend,frontend.explanation()->buttons.get("msgbox_close")->bounds,1108);click(frontend,old->bounds,1109);require(frontend.connection() && !frontend.explanation() && frontend.onboardingProfile(),"Done retry failed to open a prepared connection scene");
         for(const auto t:{1910u,2511u,3011u,3512u,4012u,4513u})frontend.update(t);
-        require(frontend.connection()->messages.visible() && frontend.onboardingProfile()->stage==OnboardingProfile::Stage::GatewaySelected && !fs::exists(root/"active/Draft.tmp") && Detail::readFile(root/"active/Draft.usr",256*1024)==bytes,"Dialler boundary fabricated completion or rewrote checkpoint");
-        click(frontend,frontend.connection()->buttons.get("msgbox_close")->bounds,4514);click(frontend,frontend.connection()->buttons.get("onboarding_return")->bounds,4515);require(frontend.login() && !frontend.connection() && !frontend.onboardingProfile(),"Return retained gateway connection ownership");fs::remove(root/"active/Draft.usr");
+        require(frontend.connection()->buttons.get("dialler.number") && !frontend.connection()->messages.visible(),"Frontend did not enter live gateway dialling");
+        for(const auto t:{4623u,4733u,4843u,4953u,8454u})frontend.update(t);
+        require(frontend.connection()->messages.visible() && frontend.onboardingProfile()->stage==OnboardingProfile::Stage::GatewaySelected && !fs::exists(root/"active/Draft.tmp") && Detail::readFile(root/"active/Draft.usr",256*1024)==bytes,"Acknowledgement boundary fabricated completion or rewrote checkpoint");
+        click(frontend,frontend.connection()->buttons.get("msgbox_close")->bounds,8455);click(frontend,frontend.connection()->buttons.get("onboarding_return")->bounds,8456);require(frontend.login() && !frontend.connection() && !frontend.onboardingProfile(),"Return retained gateway connection ownership");fs::remove(root/"active/Draft.usr");
     }
     require(Detail::readFile(root/"active/Agent.usr",1024)==original && shared->profiles->list().entries.size()==1,"Connection changed unrelated profile storage");
     std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n'<<"Gateway connection clocks, native branches, scene transactions and handoff passed\n";

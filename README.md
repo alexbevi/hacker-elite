@@ -124,11 +124,13 @@ existing `--profiles` directory before committing the choice. A duplicate name
 or storage error leaves the map retryable. Successful publication locks the city
 choice and opens the gateway explanation with its public-server artwork. Done or
 Enter opens the scripted disconnect and gateway departure/arrival sequence.
-Dialling remains explicitly pending; movement never marks the checkpoint connected.
+The keypad dials 127.0.0.1, then the diagonal returns and gateway acknowledgement
+reveals over 700 ms. After its 3500-ms delay, completion/startup remains explicitly
+pending. The checkpoint stays selected.
 If connection assets fail to prepare, the explanation stays open. Close the error
 and retry Done after restoring resources. If the explanation cannot open, Yes retries
-the saved choice and No returns to login. Restore missing
-resources before retrying; pack edits require a restart. Return discards the
+the saved choice and No returns to login. Restore missing resources before retrying;
+pack edits require a restart. Return discards the
 in-memory draft, retains the saved checkpoint and rereads the roster.
 A map loading error retains the form; close its error message to retry or use
 Return to discard the draft. Registration itself only checks names and never
@@ -149,8 +151,10 @@ Registration uses the shared three-field Unicode/IME editor. Run
 [Registration evidence](docs/evidence/registration.md) records native rules,
 byte bounds, custom replacement and the draft/storage boundary;
 [input evidence](docs/evidence/configured-input.md) records password rendering.
+[Dialling evidence](docs/evidence/gateway-dialling.md) records keypad progression,
+acknowledgement and the pending completion boundary.
 [Connection evidence](docs/evidence/gateway-connection.md) records disconnect,
-movement branches, shared scene ownership and the pending dialler boundary.
+movement branches and shared scene ownership.
 [Explanation evidence](docs/evidence/gateway-explanation.md) records native text,
 artwork, selected Done and post-publication failure/retry.
 [Gateway evidence](docs/evidence/gateway-map.md) records map geometry, sampling,
@@ -925,7 +929,7 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.17.0` includes scripted
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.18.0` includes scripted
 gateway connection/explanation/selection, registration, initial loading, load feedback, retirement, roster selection,
 navigation, Exit, help,
 23 English login/dialog

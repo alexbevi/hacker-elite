@@ -355,6 +355,17 @@ gateway loading share the existing migrated sequence/scene mechanisms. Later
 controller/session/autosave work, dialling, completion storage and audio remain
 excluded. No original file or Git state is changed.
 
+### M8b7b source check, 2026-11-03
+
+The four-path [dialling record](source-revisions/2026-11-03-gateway-dialling.json)
+compares source phone/gateway and test contracts against the immutable inventory.
+Source HEAD/status and all 149 captured hashes remain unchanged. Native nextscene 2,
+digit filtering/clock, Script93 and Script36 were independently reverified. Existing
+standalone phone presentation gains explicit prefetch/texture preparation; Lua owns
+gateway progression and acknowledgement through a pending completion intent. No
+source completion writer/retry/session, global dialler registry, Common or audio
+implementation is imported. The original checkout remains unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

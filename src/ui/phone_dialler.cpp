@@ -30,9 +30,7 @@ constexpr const char *ids[]{"dialler.bg", "dialler.one", "dialler.two", "dialler
     "dialler.six", "dialler.seven", "dialler.eight", "dialler.nine", "dialler.number"};
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 }
-void PhoneDialler::show(int x, int y) {
-    if (x < 10 || y < 10 || x > 4096 || y > 4096) throw std::invalid_argument("Dialler origin must be 10..4096");
-    if (_visible) return; // Native redial retains visible geometry and caption.
+void PhoneDialler::preload() {
     if (!_resources) throw std::runtime_error("Dialler requires selected retail resources");
     if (!_images) {
         auto images = std::make_shared<Images>();
@@ -43,6 +41,11 @@ void PhoneDialler::show(int x, int y) {
         }
         _images = std::move(images);
     }
+}
+void PhoneDialler::show(int x, int y) {
+    if (x < 10 || y < 10 || x > 4096 || y > 4096) throw std::invalid_argument("Dialler origin must be 10..4096");
+    if (_visible) return; // Native redial retains visible geometry and caption.
+    preload();
     _recreate = bool(_controls[0]);
     _x = x; _y = y; _prefix.clear(); _digit = 0; _displayChanged = false; _visible = true;
 }
@@ -80,14 +83,17 @@ void PhoneDialler::publish(ButtonManager &buttons) {
 PhoneDiallerView::PhoneDiallerView(SDL_Renderer &renderer, const Font &font, const Theme &theme)
     : _renderer(&renderer), _font(&font), _foreground(theme.color("DefaultText").rgb()), _border(theme.color("PanelBorder").rgb()),
       _backgrounds(renderer, theme), _text(renderer, font) {}
-void PhoneDiallerView::draw(const PhoneDialler &dialler, const ButtonManager &buttons) {
-    if (!dialler._visible) return;
-    if (_images != dialler._images) {
+void PhoneDiallerView::prepare(const PhoneDialler &dialler) {
+    if (dialler._images && _images != dialler._images) {
         std::array<std::array<std::unique_ptr<ImageTexture>, 2>, 9> textures;
         for (std::size_t i = 0; i < 9; ++i) for (std::size_t state = 0; state < 2; ++state)
             textures[i][state] = std::make_unique<ImageTexture>(*_renderer, (*dialler._images)[i][state]);
         _textures = std::move(textures); _images = dialler._images;
     }
+}
+void PhoneDiallerView::draw(const PhoneDialler &dialler, const ButtonManager &buttons) {
+    if (!dialler._visible) return;
+    prepare(dialler);
     if (const auto &background = dialler._controls[0]; buttons.contains(background)) {
         const auto bounds = background->bounds; check(SDL_SetRenderClipRect(_renderer, &bounds));
         _backgrounds.panel(bounds); check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));

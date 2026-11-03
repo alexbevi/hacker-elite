@@ -6,8 +6,8 @@
     "start() -> nil",
     "advance() -> nil"
   ],
-  "base_version": "0.17.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v17",
+  "base_version": "0.18.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v18",
   "state_schema": null,
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
@@ -15,19 +15,25 @@
     "disconnect": "ScriptLibrary::Script34 0x0805f940",
     "movement": "ScriptLibrary::Script35 0x08060610",
     "entry_order": "DialogScreenInterface::ScriptButtonClick 0x08098820",
-    "missing_caption": "EclRegisterCaptionChange 0x08178710"
+    "missing_caption": "EclRegisterCaptionChange 0x08178710",
+    "dialler": "PhoneDialler::DialNumber 0x0807d460, UpdateDisplay 0x0807cc60, UpdateSpecial 0x0807cfa0",
+    "acknowledgement": "ScriptLibrary::Script93 0x0805cac0",
+    "next_native": "ScriptLibrary::Script36 0x08060500; connection/world/startup work remains deferred"
   },
   "catalogs": {
     "gateway.connection.establishing": "Native Script35 establishing caption, revealed over 600 ms on each departure.",
     "gateway.connection.failed": "Authored candidate-start error. Keep explanation/checkpoint; Close then retry Done.",
-    "gateway.connection.dialler-unavailable": "Authored terminal dialler boundary. No connected checkpoint or completion companion."
+    "gateway.connection.acknowledging": "Native Script93 acknowledgement, revealed over 700 ms before strict 3500-ms continuation.",
+    "gateway.connection.completion-unavailable": "Authored temporary completion boundary. No profile/stage/completion write or session startup."
   },
   "differences": [
     "Repeated departure uses the native current-lock x+width+200 rather than the source fixed 682.",
     "Default connection caches/uploads future gateway art before replacing explanation; the source preloads the entire bundle at the earlier explanation consumer.",
     "Native missing-status disconnect caption is invisible and has no unused catalog entry.",
     "Shared engine Return is a source extension; custom providers may suppress movement or use only links without resources.",
-    "Dialling, completion, startup, world mutation and audio remain unimplemented here."
+    "Checked completion, startup, world mutation and audio remain unimplemented here."
   ],
-  "evidence": "docs/evidence/gateway-connection.md"
+  "evidence": "docs/evidence/gateway-connection.md",
+  "dialler_feature": "gateway-connection-dialler-v1",
+  "dialling_evidence": "docs/evidence/gateway-dialling.md"
 }

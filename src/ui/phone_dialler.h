@@ -13,6 +13,7 @@ namespace HackerElite {
 class PhoneDialler {
 public:
     PhoneDialler(const Resources *resources, const Font &font) : _resources(resources), _font(&font) {}
+    void preload();
     void show(int x, int y);
     void display(std::string prefix, int digit);
     void hide() { _visible = false; }
@@ -32,6 +33,7 @@ private:
 class PhoneDiallerView {
 public:
     PhoneDiallerView(SDL_Renderer &renderer, const Font &font, const Theme &theme);
+    void prepare(const PhoneDialler &dialler);
     void draw(const PhoneDialler &dialler, const ButtonManager &buttons);
 private:
     SDL_Renderer *_renderer;

@@ -333,7 +333,8 @@ those destinations and compatibility checks exist.
 - **M8b7b: gateway dialling and acknowledgement.** Extend the selected connection
   rule through the existing phone widget, native address/pacing, central-link
   restoration and acknowledgement. Keep the following completion intent pending
-  until its storage consumer is implemented.
+  until its storage consumer is implemented. Complete locally, including prepared
+  keypad art, exact prefixes/clocks, selected custom replacement and cancellation.
 - **M8b7c: checked connection completion.** Publish the supported completion
   record before committing live completion; preserve failure/retry and content
   identity. Recover the startup destination before replacing this scene. Split

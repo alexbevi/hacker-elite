@@ -203,3 +203,10 @@ where the source uses a fixed position. See docs/evidence/gateway-connection.md
 and base provenance/gateway-connection.json. The caption is native Introversion
 Software text and is not re-licensed. No audio, dialler completion or storage backend
 is copied in this slice.
+
+Gateway dialling and acknowledgement reuse the existing migrated PhoneDialler
+presentation from ScummVM Uplink phone_dialler.cpp at the same source revision.
+Its notice remains in the implementation. Prefetch/texture preparation extends
+that owner; selected Lua reconstructs native digit/timing and Script93 policy.
+No new audio, global dialler registry or completion writer is imported. See
+docs/evidence/gateway-dialling.md and base provenance/gateway-connection.json.
