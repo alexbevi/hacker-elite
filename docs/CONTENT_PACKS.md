@@ -1026,13 +1026,29 @@ Programmatic field updates must use LoginInput::replace or a later validated hos
 operation, so preparation/rejection stays atomic. Future recovered row/animation
 rules must route through selected content providers and this preparation boundary;
 do not write field captions behind the editor or add a C++ default action. Input
-errors currently remain technical controller results; localized feedback,
-composition and caret handling are M6b2. [Evidence](evidence/login-input.md) records
+errors were technical controller results at M6b1; the next section records M6b2
+feedback, composition and caret handling. [Evidence](evidence/login-input.md) records
 limits and native/Unicode differences.
 
 There is no new Lua entry point, feature, signature, runtime-contract tag, persistent
 state schema or pack-version change. Initial help still uses the same selected
 provider. Existing gameplay identity/fingerprints remain unchanged.
+
+## Implemented M6b2 composition and rejection text
+
+IME preedit, cluster marks, caret timing/positioning and validation remain C++
+mechanisms. Preedit is transient window state, never a field value, script input
+or saved state. Only committed SDL text publishes through validated replacement.
+The selected gameplay provider still owns future login decisions.
+
+The base pack now supplies `ui.input.rejected.title` and `ui.input.rejected.body`,
+with English and authored `en-xa` text. These are new standalone feedback, not
+recovered native strings. [Provenance](../packs/org.hackerelite.base/provenance/login-input.json)
+records that distinction. Existing catalog selection/translation contributions
+apply, including explicit layout/coverage failures. No input/diagnostic is passed
+as an argument. Rejection requests the shared Close box and preserves an already
+visible box. No new Lua API, gameplay digest input or version change is involved.
+[Evidence](evidence/login-composition.md) defines event ownership and limitations.
 
 ## Strings and translation packs
 

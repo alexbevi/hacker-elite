@@ -1030,7 +1030,12 @@ input in [LoginInput](src/ui/login_input.h), using the shared manager and valida
 field updates. [Evidence](docs/evidence/login-input.md) records reverified native
 Tab/hover focus, Return interception, Escape and masking, with explicit grapheme
 extensions. Composition presentation, blinking caret and localized rejection
-feedback remain M6b2. The following byte/key description is the source reference.
+feedback were deferred at that checkpoint. Standalone M6b2 now supplies them in
+the same input owner. [Composition evidence](docs/evidence/login-composition.md)
+records reverified native clock comparisons, Name underscore versus Code, explicit
+Unicode/IME extensions and authored rejection strings. ButtonManager owns the
+shared deadline; no game policy or Lua operation is added. The following byte/key
+description is the source reference.
 
 Editable registration stores button names in registration order, independently
 of drawing order. Removing a button removes its first editable registration;

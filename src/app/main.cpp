@@ -12,6 +12,7 @@
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include <ctime>
 
 #include <cstdio>
 #include <exception>
@@ -83,6 +84,8 @@ int runApp(int argc, char *argv[]) {
     }
 
     const SdlLifetime sdl;
+    if (liveLogin && !SDL_SetHintWithPriority(SDL_HINT_IME_IMPLEMENTED_UI, "composition", SDL_HINT_OVERRIDE))
+        return fail("Set IME composition rendering");
     if (!SDL_Init(SDL_INIT_VIDEO))
         return fail("Initialize video");
 
@@ -116,7 +119,7 @@ int runApp(int argc, char *argv[]) {
                 login->controls = std::make_unique<HackerElite::LoginControls>(login->data, login->assets->fonts,
                     login->content->catalogs(), login->locale, login->help->scene());
                 messageView.emplace(*renderer, login->assets->fonts, login->assets->theme);
-                loginInput.emplace(*window, *renderer, login->data, login->assets->fonts, login->controls->buttons,
+                loginInput.emplace(*window, *renderer, login->data, login->assets->fonts, login->controls->buttons, login->controls->messages, login->content->catalogs(),
                     login->assets->theme, login->locale, login->help->scene().referenceEnglish());
             } else loginPreview.emplace(*renderer, *login->assets, *login->scene);
         } else {
@@ -129,7 +132,7 @@ int runApp(int argc, char *argv[]) {
     while (running) {
         if (loginPreview) {
             loginPreview->draw(login->controls ? &login->controls->buttons : nullptr);
-            if (loginInput) loginInput->draw();
+            if (loginInput) loginInput->draw(static_cast<std::int64_t>(std::time(nullptr)));
             if (messageView) messageView->draw(login->controls->messages);
         } else {
             if (!SDL_SetRenderDrawColor(renderer.get(), 12, 18, 28, 255)
@@ -163,8 +166,8 @@ int runApp(int argc, char *argv[]) {
         }
 
         SDL_Event event{};
-        const bool animating = login && ((login->help && login->help->active())
-            || (login->controls && login->controls->messages.animating()));
+        const bool animating = (loginInput && loginInput->animating()) || (login && ((login->help && login->help->active())
+            || (login->controls && login->controls->messages.animating())));
         bool received = false;
         if (animating) {
             SDL_ClearError();

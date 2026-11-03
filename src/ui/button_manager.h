@@ -4,6 +4,7 @@
 
 #include <SDL3/SDL.h>
 #include <array>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -56,6 +57,8 @@ public:
     bool editable(std::string_view id) const;
     void highlightNextEditable();
     std::shared_ptr<Button> highlighted() const { return _highlighted.lock(); }
+    // Whole-second native cursor clock. Only eligible text draws advance it.
+    bool cursorVisible(std::int64_t now);
     // Copies the event before SDL conversion. Only this renderer's window and left-button
     // input participate. Motion still updates hover while a button is held.
     bool event(SDL_Renderer &renderer, SDL_Event event);
@@ -66,6 +69,7 @@ public:
 private:
     std::vector<std::shared_ptr<Button>> _buttons;
     std::vector<std::string> _editable;
+    std::int64_t _cursorDeadline = 0;
     std::weak_ptr<Button> _highlighted, _pressed;
     std::string _tooltip;
 };

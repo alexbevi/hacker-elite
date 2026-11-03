@@ -14,6 +14,11 @@ from the authorization image. The authored `en-xa` catalog expands those message
 for layout checks. Both keep semantic IDs independent of
 native control names, resource paths and user/profile values.
 
+Two authored standalone messages, `ui.input.rejected.title` and `.body`, supply
+input rejection feedback in both catalogs. They contain no entered values or
+technical diagnostics and have no native wording claim.
+[Input provenance](provenance/login-input.json) records their origin.
+
 `login.help.body` preserves two explicit English line breaks. The two retirement
 prompts take a named string argument, `agent`. ICU doubled apostrophes keep the
 native quotes around that value; caller values remain literal. A translator may

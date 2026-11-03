@@ -137,6 +137,16 @@
       "format": "plain",
       "text": "⟦Cóódéé⟧",
       "context": "Visible access-code label embedded in graphics/userid.tif; independent of the field tooltip."
+    },
+    "ui.input.rejected.title": {
+      "format": "plain",
+      "text": "⟦IInpúút rééjééctééd⟧",
+      "context": "Authored standalone input feedback. No entered text is interpolated; this is not a native Uplink string."
+    },
+    "ui.input.rejected.body": {
+      "format": "plain",
+      "text": "⟦Thíís tééxt cáánnóót béé ééntéérééd. Try dííffééréént tééxt óór áá súúppóórtííng fóónt.⟧",
+      "context": "Authored standalone input feedback. No entered text is interpolated; this is not a native Uplink string."
     }
   }
 }

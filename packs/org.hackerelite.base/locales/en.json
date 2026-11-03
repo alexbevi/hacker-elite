@@ -137,6 +137,16 @@
       "format": "plain",
       "text": "Code",
       "context": "Visible access-code label embedded in graphics/userid.tif; independent of the field tooltip."
+    },
+    "ui.input.rejected.title": {
+      "format": "plain",
+      "text": "Input rejected",
+      "context": "Authored standalone input feedback. No entered text is interpolated; this is not a native Uplink string."
+    },
+    "ui.input.rejected.body": {
+      "format": "plain",
+      "text": "This text cannot be entered. Try different text or a font that supports it.",
+      "context": "Authored standalone input feedback. No entered text is interpolated; this is not a native Uplink string."
     }
   }
 }

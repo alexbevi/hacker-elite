@@ -29,6 +29,7 @@ M5c2 runs the first base/custom Lua flow: initial login help.
 M5c3 supplies shared Close/YesNo boxes with localized text and safe responses.
 M6a connects shared controls and SDL pointer input to live login feedback.
 M6b1 adds committed Unicode field edits, focus and clipped field rendering.
+M6b2 adds composition marks/candidate anchors, Name blinking and localized rejection.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -41,7 +42,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M3 images, theme and fonts | Complete locally for static preview; original rasterizer/platform limits recorded |
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
-| M6 interactive login | In progress: pointer controls and committed field edits complete locally; composition/caret, rejection feedback, tooltips and actions remain |
+| M6 interactive login | In progress: pointer controls and field input/composition complete locally; tooltips and actions remain |
 | M7 roster and profiles | Not started |
 | M8 onboarding | Not started |
 | M9 session, saves and boot | Not started |
@@ -1735,6 +1736,65 @@ toolchains remain unexecuted. Queued SDL text events do not establish OS keyboar
 injection, live IME or native interactive parity. Rejection feedback is not yet
 visible. Composition, caret and exact IME positioning remain **M6b2**, the next
 slice before tooltip/actions, profiles or saved state.
+
+## M6b2 composition and caret, 2026-11-03
+
+Live login now draws staged IME preedit, cluster underlines/selection marks and a
+caret without publishing the preview as a field value. Code masks preedit too.
+Scalar selection offsets convert through UTF-8/grapheme and shaped-cluster
+boundaries, including combining text, ligatures and RTL runs. Candidate anchors
+use those same edges in window coordinates. Escape cancels composition first;
+Tab/focus changes/removal also cancel. Return stays with an active IME instead
+of invoking Proceed. Committed editing still appends at the logical end.
+
+ButtonManager retains the native whole-second cursor deadline. Reference Name
+uses an appended temporary underscore before wrapping; Unicode Name uses a
+vertical caret, while Code does not blink. The event loop keeps redrawing while
+Name is eligible. Rejections preserve the value and request a shared Close box
+with two authored catalog strings, without entered values or diagnostics.
+No game rule, Lua API, dependency, runtime tag, pack version or saved schema changes.
+
+[Evidence](docs/evidence/login-composition.md) records live Linux identity,
+re-decompiled Name/Code paths, signed cursor-clock disassembly and deliberate IME
+extensions. The [source record](docs/source-revisions/2026-11-03-login-composition.json)
+preserves the initial inventory and excludes later reset/text-limit additions.
+Official SDL composition, candidate-area, cancellation and IME-UI hint guidance
+was checked against the pinned 3.4.18 headers. Live login advertises composition
+rendering before SDL initialization; native components own candidate lists.
+
+Validation on Intel macOS with AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Configured/built the shared Dev/Release/ASan presets with populated, disconnected
+  dependencies. CMake/CTest used `uv run --no-project --with cmake==3.28.4`.
+  Ten affected entries passed on all three: window lifecycle, text buffer,
+  pseudo-locale, catalog login rendering, help contract/window, input, pointer,
+  message boxes and base catalog. The unrelated full suite was not repeated.
+- A new pixel assertion reproduced a zero-length ligature-selection defect.
+  After fixing it and retaining the preceding logical edge across invisible bidi
+  runs, final input/lifecycle rebuilds and reruns passed on all three presets.
+  Existing byte-limit, masked-value, focus and callback-destruction checks remain.
+  New checks cover blink timing/pixels, composition commit/cancel, scalar/RTL
+  positions, selection marks, masked secret preedit, candidate resize coordinates
+  and English/pseudo rejection boxes with original synthetic fonts.
+- Installed under `/tmp/hacker élite M6b2 install` and ran outside the checkout.
+  The final input contract passed on Cocoa/Metal with installed ICU/base catalogs.
+  All three native-window live-help tests passed, including custom/pseudo content
+  and failure paths. The asset-free shell and a live login using Linux retail
+  resources presented and closed. Installed catalogs, input provenance and NOTICE
+  matched their sources. These lifecycle checks do not prove gameplay acceptance.
+- Source HEAD/status and all 149 captured file hashes remained unchanged; the
+  retail executable hash matched imported Ghidra metadata. Documentation targets,
+  provenance/original inventory, architecture checksum and staged diff/whitespace
+  checks passed. No retail resources were added.
+
+M6b2 and M6b are complete locally within this queued-event/rendering boundary.
+All 47 CTest entries remain configured for CI. Remote CI, Linux, Windows, arm64
+macOS and minimum toolchains remain unexecuted. Tests do not establish OS keyboard
+injection, interactive candidate selection across platform IMEs, arbitrary-language
+coverage or native interactive parity. Long fields clip without scrolling;
+committed selection/navigation/clipboard commands remain absent as in native.
+Next: **M6c**, tooltip timing/presentation followed by selected-provider actions.
+Profile/retirement policy stays in M7; no game action was bound in this slice.
 
 ## Recording subsequent slices
 

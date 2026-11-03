@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-03",
+  "scope": "M6b2 cursor, IME preedit presentation and authored input feedback",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/text.cpp",
+      "baseline_sha256": "ae85fff0f7d398b384861316f13dc7a3486eff07d272525c12ff668379277e3c",
+      "inspected_sha256": "ae85fff0f7d398b384861316f13dc7a3486eff07d272525c12ff668379277e3c",
+      "review": "Consulted native whole-second cursor comparison/update order and wrapping. The existing standalone legacy wrapper remains unchanged."
+    },
+    {
+      "path": "engines/uplink/button.cpp",
+      "baseline_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "inspected_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "review": "Consulted cursor eligibility and temporary underscore rendering. Unicode composition and rejection feedback are new mechanisms, not native policy."
+    },
+    {
+      "path": "engines/uplink/button_manager.cpp",
+      "baseline_sha256": "720b96a68e6b843eb503df0a5627518e97ade90fe1948df0c1519d0b04ff18a0",
+      "inspected_sha256": "018bbc29f0becd533648aabbaae01937f8baccb6980105b2620dbd97eff2fb6e",
+      "review": "Shared deadline ownership persists across control removal. Later reset/text-limit changes remain excluded."
+    },
+    {
+      "path": "engines/uplink/button_manager.h",
+      "baseline_sha256": "907d2e612ac1fd6b3c8be8eadd058ff630112e86bf8ae774f64bdbd654a7b60b",
+      "inspected_sha256": "ad6bc84d20c062e64bdafd19d1e223725bb79512fab90cf3454c75832b07be70",
+      "review": "Consulted cursor ownership; no ScummVM services or later field-limit API imported."
+    }
+  ]
+}

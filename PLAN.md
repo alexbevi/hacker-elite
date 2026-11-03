@@ -212,13 +212,14 @@ scripted help/provider boundary; the static preview contains no help rule.
   captions/caret. Record deliberate Unicode extensions to native byte behavior.
   M6b1 first supplies committed input, grapheme edits, masks and field rendering.
   M6b2 then supplies composition presentation, caret/IME positioning and localized
-  rejection feedback. M6b1 is complete locally; M6b2 remains before M6b can finish.
+  rejection feedback. M6b1/M6b2 are complete locally for queued SDL input and
+  rendering; OS IME and other platform execution remain unverified.
 - **M6c: tooltips and actions.** Connect tooltip timing and selected-provider
   login actions through a documented Lua/host contract. Keep profile/retirement
   policy in M7 and New User flow in M8; report unsupported operations explicitly.
 
-M6a is complete locally. M6b/M6c and other platform execution remain pending;
-pointer feedback alone does not complete M6.
+M6a/M6b are complete locally. M6c and other platform execution remain pending;
+field editing alone does not complete M6.
 
 ## Migration acceptance
 

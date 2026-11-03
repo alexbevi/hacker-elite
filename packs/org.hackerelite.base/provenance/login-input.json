@@ -1,0 +1,19 @@
+{
+  "scope": "Authored standalone input feedback, not recovered Uplink wording",
+  "ids": [
+    "ui.input.rejected.title",
+    "ui.input.rejected.body"
+  ],
+  "owner": "org.hackerelite.base",
+  "locales": [
+    "en",
+    "en-xa"
+  ],
+  "trigger": "Rejected committed edit or IME preview in LoginInput",
+  "arguments": {},
+  "native_string": null,
+  "behavior": "C++ input validation/presentation mechanism; no game rule or Lua entry point",
+  "privacy": "Fixed catalog text only; entered values and technical diagnostics are never interpolated",
+  "gameplay_identity": "Catalog-only additions; no script runtime, gameplay schema or pack version change",
+  "evidence": "docs/evidence/login-composition.md"
+}

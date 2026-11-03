@@ -111,6 +111,15 @@ Later reset/text-limit additions remain excluded. Native editable registration,
 keyboard routing and drawing were checked independently in Ghidra. Committed
 UTF-8 editing/masking is an explicit extension, with composition/caret work pending.
 
+### M6b2 source check, 2026-11-03
+
+The source HEAD/status and consulted inputs remain unchanged. The
+[composition revision record](source-revisions/2026-11-03-login-composition.json)
+records cursor timing/ownership and temporary underscore drawing. Native Name/Code
+drawing and signed deadline comparisons were checked again in Ghidra. IME
+presentation and the two rejection strings are authored extensions, not recovered
+native behavior or wording. No later source reset/text-limit code is imported.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

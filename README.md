@@ -12,9 +12,9 @@ probe loads pack manifests and resolves plain or typed formatted UTF-8 selection
 Live `--login` runs base/custom Lua help through the selected content provider.
 Live login also provides mouse hover/press feedback through shared controls and
 message boxes. Name/Code accept committed UTF-8 text, with hover/Tab focus,
-grapheme Backspace and a masked Code value. IME composition presentation, the
-blinking caret, rejection feedback, tooltips, login actions and profiles remain
-later migration work. The migration starts from the
+grapheme Backspace, masked Code/preedit, composition marks and a Name cursor.
+Rejected input shows catalog-owned feedback. Tooltips, login actions and profiles
+remain later migration work. The migration starts from the
 ScummVM Uplink implementation, including its pending work. Original game data is
 not included.
 
@@ -59,8 +59,14 @@ forward, Escape clears, and Enter/keypad Enter reaches Proceed. There is no acti
 rule bound to Proceed yet. Code retains UTF-8 and draws one asterisk per grapheme.
 Long values clip without shortening; unsupported glyphs, vertical overflow,
 reserved/control text and values over the rendering byte limit are rejected while
-retaining the old value. Rejection presentation and full IME/caret support remain
-M6b2. See [input evidence](docs/evidence/login-input.md).
+retaining the old value and showing a localized Close box. During composition,
+Escape cancels preedit first and Tab cancels before moving focus. Enter remains
+with the IME until commit/cancel. The engine draws preedit; the OS owns candidate
+lists. Reference Name blinks an underscore, Unicode Name has a vertical caret,
+and Code has no committed cursor. Candidate anchors follow the drawn cluster edge.
+See [input evidence](docs/evidence/login-input.md) and
+[composition checks/limits](docs/evidence/login-composition.md). Queued-event
+checks do not establish interactive IME behavior on every OS.
 
 ## Build requirements
 

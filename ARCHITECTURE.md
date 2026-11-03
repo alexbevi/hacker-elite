@@ -1075,9 +1075,28 @@ measured single-line bidi/fallback drawing with clipping.
 
 No library/toolchain, script API, runtime tag, pack version or saved schema changes.
 [Evidence](docs/evidence/login-input.md) records native key/focus rules, SDL guidance,
-registration/callback lifetimes, deliberate differences and tests. M6b2 must still
-supply composition presentation, caret/IME positioning and localized rejection
-feedback before M6b is complete. Game-action policy remains later M6/M7 work.
+registration/callback lifetimes, deliberate differences and tests. M6b2 supplies
+composition presentation, caret/IME positioning and localized rejection feedback
+as recorded below. Game-action policy remains later M6/M7 work.
+
+## M6b2 composition and caret
+
+LoginInput retains an independent preedit presentation; only committed SDL text
+changes the field value. Composition uses measured bidi/fallback drawing, cluster
+underlines/selection marks and a caret. Scalar offsets convert through byte and
+grapheme boundaries to shaped cluster edges. Code masks preedit too. Focus changes,
+Tab, Escape and validated replacement cancel through SDL_ClearComposition.
+SDL receives the same caret position in converted window coordinates. Live login
+advertises composition rendering before SDL initialization; the OS owns candidates.
+
+ButtonManager retains the native whole-second cursor deadline across controls.
+Reference Name draws a wrapped temporary underscore; localized Name uses a shaped
+vertical caret. Code does not blink. The app uses timed waits while Name is eligible.
+Rejected edits request a catalog-owned Close box through a borrowed MessageBox;
+entered values and technical diagnostics never become dialog text. No rule/API,
+dependency, runtime tag, pack version or persistence contract changes.
+[Evidence](docs/evidence/login-composition.md) records the native clock/disassembly,
+IME extensions, authored string provenance and queued-event validation limits.
 
 ## Owners and execution
 

@@ -74,6 +74,12 @@ void ButtonManager::highlightNextEditable() {
     _highlighted = get(_editable[next]);
 }
 
+bool ButtonManager::cursorVisible(std::int64_t now) {
+    if (now < _cursorDeadline - 1) return false;
+    if (now >= _cursorDeadline) _cursorDeadline = now + 2;
+    return true;
+}
+
 void ButtonManager::activate(std::string_view id) {
     const auto button = get(id);
     if (!button) return;
