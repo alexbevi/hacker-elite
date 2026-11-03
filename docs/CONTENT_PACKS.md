@@ -8,8 +8,9 @@ to the static login preview. M5a provides isolated bounded Lua contexts through
 a separate probe. M5b1 retains declared source; M5b2 resolves providers and
 activates typed instances. M5c2 runs base/custom help through the real window.
 M6 supplies shared input/animation and selected Exit/navigation requests;
-M7a adds read-only discovery and selected roster animation; retirement, loading
-and destination work remains M7/M8.
+M7a adds read-only discovery and selected roster animation; M7b adds selected
+retirement. M7c1 reads source-owned onboarding records through a probe; load UI
+and destination work remain M7c2/M8/M9.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -1322,6 +1323,28 @@ replaces Yes with its own formatted message and never requests file work. Share
 its directory with notices and restart to load edits; no ZIP/network distribution
 or hot reload is added. [Evidence](evidence/login-retirement.md) records checks.
 Loading remains M7c; smoke never automatically retires files.
+
+## Implemented M7c1 legacy record boundary
+
+C++ reads the source-owned `UPLKONBD` v1 schema and validates its raw/gzip/zlib
+transport, CRC, fields, filename identity and optional completion agreement.
+The resulting owned values contain legacy registration bytes, gateway index/map
+and stage. Parsing, filesystem checks and all-or-nothing output publication are
+engine integrity mechanisms; they add no behavior provider, host call or text.
+The probe reports structured errors and omits passwords. See the
+[reader evidence](evidence/onboarding-reader.md) for schema and limits.
+
+The legacy record contains no pack/provider identity, runtime contract or state
+schema digest. Probe output therefore reports `gameplay_identity: null`.
+A successful read must not start a gameplay session, select base providers or
+bypass the planned compatibility checks. M7c2 may use owned decoded state to
+report the available/unsupported destination. M8/M9 must define an explicit
+legacy import or transition before restoring it, persist the resolved gameplay
+identity for new saves and validate it before replacing live state. Catalog-only
+changes must remain independent of gameplay compatibility.
+
+No writer, migration, Lua API or application load consumer is implemented here.
+Base version `0.6.0` and runtime tag `org.hackerelite.lua-5.5.1.v6` are unchanged.
 
 ## Strings and translation packs
 

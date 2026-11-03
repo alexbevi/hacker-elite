@@ -194,6 +194,18 @@ close and file ordering were reverified through exact-path Ghidra queries. Defau
 policy is authored in Lua; existing standalone boxes, formatting and checked
 storage are reused. No later source save-error helper, codec or backend is imported.
 
+### M7c1 source check, 2026-11-03
+
+The source HEAD/status and 149 captured source/test hashes remain unchanged.
+The [reader record](source-revisions/2026-11-03-onboarding-reader.json) compares
+Profiles, source tests and load routing with the initial inventory. Compression,
+save-backend and string-comparison files outside that inventory are recorded as
+reference-only inputs with no baseline hash. Their implementations are not copied.
+The standalone reader adapts the source-owned payload/completion contract using
+standard streams and pinned miniz. Native Proceed/Script91/LoadGame checks establish
+that the original loads world state through a separate path; they do not establish
+`UPLKONBD` as a native save. No writer, load UI or restoration is imported here.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

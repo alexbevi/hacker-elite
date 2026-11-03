@@ -278,9 +278,34 @@ An empty directory differs from a missing/unreadable directory.
 
 Run `ctest --preset dev -R '^profile-directory-(contract|probe)$'` for focused
 checks. [Discovery evidence](docs/evidence/profile-discovery.md) records source/
-native mappings and filesystem limits. Retirement and profile decoding remain
-later M7 slices. Listing is not save
-validation, and no native or ScummVM profile is imported automatically.
+native mappings and filesystem limits. Listing is not save validation, and no
+native or ScummVM profile is imported automatically.
+
+To inspect a source engine-owned onboarding record without assets or a window:
+
+```sh
+out/dev/bin/hacker-elite-profile-probe --read /path/to/disposable/active-profiles Agent
+```
+
+This reads `Agent.usr` and an optional matching `Agent.tmp`. It supports the
+116-byte `UPLKONBD` v1 payload, raw or wrapped in one gzip/zlib stream, and
+validates compression, CRC, fields, filename identity and completion agreement.
+Recognized compressed input is limited to 64 KiB. A bad companion fails the whole
+read. No files are created, changed or renamed; keep the selected storage idle.
+Use the name without a suffix. The tool does not strip ScummVM target prefixes.
+
+JSON contains `profile` or `error`, with the other null. Success includes format,
+name/name_hex, stage, gateway index/map and `gameplay_identity: null`; it never
+prints the password. Invalid UTF-8 names have null text and preserved hex bytes.
+Failures include a stable code, `profile`/`completion` record and optional numeric
+system error. Exit statuses remain 0/1/2 for success/failure/wrong arguments.
+Names must satisfy the source's 63-byte schema and portable single-file rules.
+
+Run `ctest --preset dev -R '^onboarding-profile-(contract|probe)$'` for focused
+checks. [Reader evidence](docs/evidence/onboarding-reader.md) describes the exact
+format and limits. This inspects legacy onboarding state; it does not decode
+native world saves, verify gameplay content compatibility or restore the GUI.
+Login still reports the load destination unavailable until the following slices.
 
 To populate live login rows, append `--profiles` to the usual login command:
 

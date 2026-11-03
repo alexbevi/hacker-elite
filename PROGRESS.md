@@ -38,6 +38,7 @@ M7a2a supplies guarded Name/Code caption animation.
 M7a2b binds ordered roster rows and selected Lua fields/messages to explicit profiles.
 M7b1 adds checked retirement storage.
 M7b2 binds selected retirement confirmation/response, formatting and roster refresh.
+M7c1 reads source-owned onboarding records and matching completion through a probe.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally, with persistence scheduled for M9.
@@ -51,7 +52,7 @@ replacement contracts are implemented locally, with persistence scheduled for M9
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
-| M7 roster and profiles | In progress: discovery, roster/selection and retirement complete locally; supported records/load errors remain |
+| M7 roster and profiles | In progress: discovery, roster/selection, retirement and record reader complete locally; load UI/routing and later restoration remain |
 | M8 onboarding | Not started |
 | M9 session, saves and boot | Not started |
 | M10 effects and music | Not started |
@@ -2332,6 +2333,65 @@ errors, preserving Code independence and owned state. Loading/restoration,
 concurrent storage/crash recovery, native interactive parity and full language/
 font coverage remain unverified. Linux, Windows, arm64 macOS, remote CI and minimum
 compiler execution were not tested. No retail data or personal profiles changed.
+
+## M7c1 read-only onboarding reader, 2026-11-03
+
+The installed profile probe adds `--read ACTIVE_DIRECTORY NAME`. It reads the
+source engine-owned `UPLKONBD` v1 schema, raw or one gzip/zlib stream, into owned
+registration, gateway and stage values. CRC/version/field/filename checks and
+optional matching connected completion must all pass before caller output changes.
+Corrupt/unsupported files remain untouched. Recognized compressed input is bounded
+to 64 KiB with a 117-byte inflate buffer, using existing pinned miniz 3.1.2.
+The retirement filename guard is shared unchanged; the codec adds the source's
+schema restrictions. Password bytes are retained internally and omitted from
+probe output. Legacy name bytes have explicit UTF-8/null and hex representations.
+
+No gameplay identity exists in this legacy format; output reports that absence.
+Parsing does not authorize restoring a session or choosing default providers.
+M7c2 owns selected load errors/routing; M8/M9 must define the explicit legacy
+transition, destinations and content compatibility before restoration. No writer,
+GUI load consumer, Lua API, catalog, pack/runtime version or dependency/toolchain
+change lands here. M7 remains incomplete.
+
+[Evidence](docs/evidence/onboarding-reader.md) separates source-owned storage from
+native Proceed/Script91/LoadGame world restoration. Exact-path read-only Ghidra
+queries verified project/program/hash and saved revision; doctor retains its
+known basename/path mismatch. The [source record](docs/source-revisions/2026-11-03-onboarding-reader.json)
+compares adopted codec inputs and records backend/compression/string references
+outside the original inventory without importing their implementations.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev/Release/ASan builds passed through pinned CMake/uv. Each passed 13 affected
+  entries selected by `ctest --preset PRESET -R 'onboarding-profile|profile-retirement|profile-directory|archive-probe|resources-probe|resources-lifecycle|window-lifecycle|login-retirement|login-roster'`.
+  After retaining source notices and adding a direct legacy-byte assertion,
+  rebuilt each preset and reran both onboarding entries, all passing. Final build
+  logs had no compiler/linker warnings. The unrelated full suite was not repeated;
+  61 entries and installed reader checks are configured for CI, not run remotely.
+- The probe driver passed 20 methods with one filesystem skip locally. It covers
+  independent raw/gzip/zlib fixtures, optional gzip metadata, all gateway/stage/map
+  values, corruption/version/fields/identity/companion errors, malformed headers,
+  truncation/tails/concatenation, encoded/decoded limits, names/paths/nonregular
+  and unreadable files, password omission and unchanged data. macOS rejected the
+  invalid-UTF-8 filename fixture; direct C++ decoding separately checks unchanged
+  legacy name/password bytes, owned output and fresh companion/failure behavior.
+- Installed to `/tmp/hacker élite M7c1 install`. From `/tmp`, the installed probe
+  passed the reader and existing directory drivers, the owned C++ contract and
+  the exact added CI reader block. Native macOS asset-free and retail-resource
+  login/Exit lifecycles passed. Installed NOTICE copies matched. These app runs
+  are regressions; no reader is connected to the GUI yet.
+
+Source HEAD/status and 149 captured source/test hashes remain unchanged. The
+retail executable hash matches Ghidra metadata. Documentation targets, original
+inventory/architecture checksum, staged JSON, workflow YAML/embedded Python,
+new-driver Ruff/format and complete staged-diff/whitespace checks passed.
+
+Next: **M7c2**, selected load request validation, explicit unsupported/corrupt
+feedback and owned routing while preserving Code independence. World decoding,
+GUI restoration, playable content compatibility, concurrent storage and native
+interactive parity remain unverified. Linux, Windows, arm64 macOS, remote CI and
+minimum compiler execution were not tested. No personal profiles or retail data
+were changed.
 
 ## Recording subsequent slices
 

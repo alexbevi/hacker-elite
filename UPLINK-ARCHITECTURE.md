@@ -1275,6 +1275,31 @@ refreshes its cache. Uplink does not reset cloud-lock lists or bypass that cache
 The copy guard protects active files from copy errors; it does not claim atomic
 retirement or recovery from backend cache failures.
 
+### Standalone M7c1 onboarding reader
+
+[OnboardingProfiles](src/profiles/onboarding_profile.h) now reads the source-owned
+format described below into standalone values. It replaces SaveFileManager,
+Common::Serializer and Common::CRC32 services with checked standard streams,
+explicit little-endian fields and the existing miniz pin. Raw/gzip/zlib input and
+matching `.tmp` completion are supported. The installed profile probe exposes
+this read-only operation; no GUI consumer, writer or live-state restore lands here.
+
+The standalone filename is exactly `<name>.usr` with optional `<name>.tmp` in an
+explicit directory. Source target prefixes and legacy encodings are not converted.
+Portable flat-name checks and bounded transport validation are deliberate additions;
+ASCII filename agreement ignores case and high bytes compare exactly. Failure
+preserves files and caller output. No retail/native save is accepted by inference.
+
+Read-only Ghidra checks follow `LoginInterface::ProceedClick`, Script91 and both
+`App::LoadGame` overloads. Native loading restores a complete Game/world through
+its own stream path. `UPLKONBD` is a source implementation format, not a format
+recovered from those functions. Its missing gameplay-provider identity cannot
+silently authorize default-pack restoration. M7c2 supplies errors/routing; M8/M9
+own destinations and the compatibility decision. The focused
+[evidence](docs/evidence/onboarding-reader.md) and
+[source record](docs/source-revisions/2026-11-03-onboarding-reader.json) separate
+these contracts and record the checks.
+
 ### Onboarding profile format
 
 The user approved a versioned engine-owned onboarding record for this milestone.

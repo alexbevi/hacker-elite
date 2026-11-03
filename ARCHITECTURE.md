@@ -1315,6 +1315,37 @@ replaces confirmation/text without file work. The
 [evidence](docs/evidence/login-retirement.md) records policy/API mapping,
 default/custom behavior, checked storage and current verification limits.
 
+## M7c1 read-only onboarding records
+
+[OnboardingProfiles](src/profiles/onboarding_profile.h) reads the source engine's
+116-byte `UPLKONBD` v1 record into owned registration, gateway and stage values.
+These are legacy bytes and storage fields, independent of menus and Lua. This
+format was created by the ScummVM engine; it is not a native Uplink world save.
+The reader also accepts one gzip or zlib stream using already-pinned miniz 3.1.2.
+Recognized compressed input is limited to 64 KiB; decompression uses a fixed
+117-byte output buffer. Size, compression integrity, payload CRC/version/fields
+and filename identity must pass before publication. The bounds are standalone
+resource limits, not recovered game rules.
+
+The reader captures an absolute explicit directory and resolves its root afresh
+on each load. It creates nothing and reads only regular `.usr`/`.tmp` entries.
+An existing completion must independently decode, match credentials and gateway
+exactly and have connected stage 2; failure never falls back to the primary.
+All errors preserve caller state and file bytes. Paths must stay quiescent during
+the operation. The existing retirement flat-name guard is shared unchanged;
+the codec additionally applies the source schema's 63-byte name limit and syntax.
+ASCII filename/name comparison ignores case; other bytes compare exactly.
+
+The installed profile probe adds `--read ACTIVE_DIRECTORY NAME`, with structured
+record/error output and no password output. Raw legacy name bytes remain available
+as hex; no encoding or source filename namespace is guessed. The record has no
+gameplay identity. Decoder success does not authorize restoration or a default
+provider fallback. M7c2 owns load-error presentation/routing; M8/M9 must decide
+legacy migration and validate persisted content identity before a playable restore.
+No new writer, host operation, Lua API, pack/runtime version, dependency or
+toolchain is introduced. [Evidence](docs/evidence/onboarding-reader.md) records
+the schema, source/native distinction and validation limits.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

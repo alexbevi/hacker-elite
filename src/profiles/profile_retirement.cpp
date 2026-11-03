@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "profiles/profile_retirement.h"
+#include "profiles/profile_name.h"
 
 #include <algorithm>
 #include <array>
@@ -16,21 +17,6 @@ namespace {
 namespace fs = std::filesystem;
 constexpr std::array<std::string_view, 4> suffixes{".state0", ".state1", ".tmp", ".usr"};
 
-bool validName(std::string_view name) {
-    if (name.empty()) return false;
-    for (const unsigned char c : name)
-        if (c < 32 || std::string_view("<>:\"/\\|?*").find(static_cast<char>(c)) != std::string_view::npos) return false;
-    auto stem = std::string(name.substr(0, name.find('.')));
-    while (!stem.empty() && stem.back() == ' ') stem.pop_back();
-    for (auto &c : stem) if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
-    if (stem == "CON" || stem == "PRN" || stem == "AUX" || stem == "NUL") return false;
-    if (stem.starts_with("COM") || stem.starts_with("LPT")) {
-        const auto digit = std::string_view(stem).substr(3);
-        if ((digit.size() == 1 && digit[0] >= '1' && digit[0] <= '9')
-            || digit == "\xc2\xb9" || digit == "\xc2\xb2" || digit == "\xc2\xb3") return false;
-    }
-    return true;
-}
 
 std::error_code ioError() {
     return errno ? std::error_code(errno, std::generic_category()) : std::make_error_code(std::errc::io_error);
@@ -116,7 +102,7 @@ ProfileRetirement::ProfileRetirement(fs::path activeDirectory, fs::path retiredD
 
 RetirementResult ProfileRetirement::retire(std::string_view name) const {
     RetirementResult result;
-    if (!validName(name)) { result.error = std::make_error_code(std::errc::invalid_argument); return result; }
+    if (!ProfileDetail::flatName(name)) { result.error = std::make_error_code(std::errc::invalid_argument); return result; }
     try {
         std::error_code error;
         const auto active = fs::canonical(_activeDirectory, error);

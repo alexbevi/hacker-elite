@@ -1,0 +1,75 @@
+{
+  "date": "2026-11-03",
+  "scope": "M7c1 read-only source-owned onboarding codec, completion validation and installed probe",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/profiles.cpp",
+      "baseline_sha256": "f7ef0f20dcc1b48bc491d11c4558ba443a2a8c35be5d2750280652430dde52bc",
+      "inspected_sha256": "f7ef0f20dcc1b48bc491d11c4558ba443a2a8c35be5d2750280652430dde52bc",
+      "review": "Adapted UPLKONBD v1 schema, CRC/field/identity validation and matching-completion publication. Excluded writer, city tables, retirement and backend namespace."
+    },
+    {
+      "path": "engines/uplink/profiles.h",
+      "baseline_sha256": "1b3733a3cc94d07b8053c17f9ae813843a900f274050767502b73f7440e15735",
+      "inspected_sha256": "1b3733a3cc94d07b8053c17f9ae813843a900f274050767502b73f7440e15735",
+      "review": "Adapted owned registration/gateway/stage values, without source location helpers or serializer/save-manager types."
+    },
+    {
+      "path": "engines/uplink/interfaces/login.cpp",
+      "baseline_sha256": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
+      "inspected_sha256": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
+      "review": "Rechecked Proceed Name/Code independence and owned request; native loading is distinct from source-owned format."
+    },
+    {
+      "path": "engines/uplink/menu_controller.cpp",
+      "baseline_sha256": "bfc71293edf15a5e9d4fdb72a31d64a726a1fcd08ed1dbd25966c473fb86f8c8",
+      "inspected_sha256": "f0d4fd7002366e8601bff6b929f40792d8b6dc6ddad6fffcf1510aff25b28108",
+      "review": "Reviewed temporary decode before source stage/session routing. No consumer/restoration or later save-error helper imported."
+    },
+    {
+      "path": "common/compression/zlib.cpp",
+      "baseline_sha256": null,
+      "inspected_sha256": "5313323d4d3a2590f1090bfde0a819e77846c2c9f23e8326dc6ee055aee6b6ec",
+      "review": "Reference only: raw/gzip/zlib reader detection and gzip writer selection. No implementation copied."
+    },
+    {
+      "path": "common/compression/gzio.cpp",
+      "baseline_sha256": null,
+      "inspected_sha256": "ad94e150461ab63ca1673d292bed2fa70a16a18cc4932122d718bbbb1f660129",
+      "review": "Reference only: fallback reader detection and raw write path without zlib. No implementation copied."
+    },
+    {
+      "path": "backends/saves/default/default-saves.cpp",
+      "baseline_sha256": null,
+      "inspected_sha256": "ed0fd573e4dd8530182661544c892c9cbf19b10515ddd1635c3dfc9d66c14477",
+      "review": "Reference only: openForLoading/read wrapper and optional write compression. No backend/cache/cloud implementation copied."
+    },
+    {
+      "path": "common/str.cpp",
+      "baseline_sha256": null,
+      "inspected_sha256": "49275aaf99d6393730eeca3fd472756b8a424d2b3aa568ac9b0500ce10b45ece",
+      "review": "Reference only: scumm_stricmp byte-based tolower comparison. Standalone comparison explicitly uses ASCII folding."
+    },
+    {
+      "path": "test/engines/uplink/profiles.h",
+      "baseline_sha256": "ea02859c7b9d0566cd7c463b300cf40bab1110e167d0db3cafa6f7af428621d0",
+      "inspected_sha256": "ea02859c7b9d0566cd7c463b300cf40bab1110e167d0db3cafa6f7af428621d0",
+      "review": "Reviewed source codec/completion/output-preservation and routing fixtures; standalone fixtures independently generated with Python struct/zlib and standard files."
+    },
+    {
+      "path": "test/engines/uplink/profile_files.h",
+      "baseline_sha256": "bdc9044a4123609387893251773c2b28f2bf35598425a067c00c56355581dcdc",
+      "inspected_sha256": "bdc9044a4123609387893251773c2b28f2bf35598425a067c00c56355581dcdc",
+      "review": "Reviewed source codec/completion/output-preservation and routing fixtures; standalone fixtures independently generated with Python struct/zlib and standard files."
+    },
+    {
+      "path": "test/engines/uplink/menu_controller.h",
+      "baseline_sha256": "b5fd4f5d1e7d6682104684d9b6ea58dee2218641321552fab5de4e878b24a862",
+      "inspected_sha256": "b5fd4f5d1e7d6682104684d9b6ea58dee2218641321552fab5de4e878b24a862",
+      "review": "Reviewed source codec/completion/output-preservation and routing fixtures; standalone fixtures independently generated with Python struct/zlib and standard files."
+    }
+  ]
+}

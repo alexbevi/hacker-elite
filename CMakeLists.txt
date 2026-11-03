@@ -61,8 +61,10 @@ target_link_libraries(hacker-elite-ui PUBLIC hacker-elite-resources hacker-elite
 target_link_libraries(hacker-elite-ui PRIVATE hacker-elite-i18n hacker-elite-layout)
 add_executable(hacker-elite-probe tools/asset_probe.cpp)
 target_link_libraries(hacker-elite-probe PRIVATE hacker-elite-resources miniz)
-add_library(hacker-elite-profiles STATIC src/profiles/profile_directory.cpp src/profiles/profile_retirement.cpp)
+add_library(hacker-elite-profiles STATIC src/profiles/profile_directory.cpp src/profiles/profile_name.cpp
+    src/profiles/profile_retirement.cpp src/profiles/onboarding_profile.cpp)
 target_include_directories(hacker-elite-profiles PUBLIC src)
+target_link_libraries(hacker-elite-profiles PRIVATE miniz)
 add_executable(hacker-elite-profile-probe tools/profile_probe.cpp)
 target_link_libraries(hacker-elite-profile-probe PRIVATE hacker-elite-profiles nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-font-probe tools/font_probe.cpp)
@@ -111,6 +113,9 @@ set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-e
 list(APPEND project_targets hacker-elite-content-runtime)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe)
 if(BUILD_TESTING)
+    add_executable(onboarding-profile-contract tests/onboarding_profile.cpp)
+    target_link_libraries(onboarding-profile-contract PRIVATE hacker-elite-profiles)
+    list(APPEND project_targets onboarding-profile-contract)
     add_executable(login-retirement-contract tests/login_retirement.cpp)
     target_link_libraries(login-retirement-contract PRIVATE hacker-elite-login)
     list(APPEND project_targets login-retirement-contract)
@@ -324,6 +329,11 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME onboarding-profile-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/onboarding_profile.py"
+        "$<TARGET_FILE:hacker-elite-profile-probe>" --contract "$<TARGET_FILE:onboarding-profile-contract>")
+    add_test(NAME onboarding-profile-probe COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/onboarding_profile.py"
+        "$<TARGET_FILE:hacker-elite-profile-probe>")
+    set_tests_properties(onboarding-profile-contract onboarding-profile-probe PROPERTIES TIMEOUT 60)
     add_test(NAME login-retirement-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_retirement.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
         --contract "$<TARGET_FILE:login-retirement-contract>")

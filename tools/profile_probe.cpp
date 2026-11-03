@@ -11,9 +11,19 @@ int wmain(int argc, wchar_t *argv[]) {
 int main(int argc, char *argv[]) {
 #endif
     try {
-        if (argc != 2) {
-            std::cerr << "Usage: hacker-elite-profile-probe ACTIVE_DIRECTORY\n";
+        const bool read = argc > 1 && std::filesystem::path(argv[1]) == std::filesystem::path("--read");
+        if ((read && argc != 4) || (!read && argc != 2)) {
+            std::cerr << "Usage: hacker-elite-profile-probe ACTIVE_DIRECTORY\n"
+                         "       hacker-elite-profile-probe --read ACTIVE_DIRECTORY NAME\n";
             return 2;
+        }
+        if (read) {
+            const HackerElite::OnboardingProfiles profiles{std::filesystem::path(argv[2])};
+            const auto encoded = std::filesystem::path(argv[3]).u8string();
+            HackerElite::OnboardingProfile profile;
+            const auto result = profiles.load(std::string(encoded.begin(), encoded.end()), profile);
+            std::cout << HackerElite::Probe::onboardingOutput(result, profile).dump() << '\n';
+            return result.succeeded() ? 0 : 1;
         }
         const HackerElite::ProfileDirectory directory{std::filesystem::path(argv[1])};
         const auto listing = directory.list();
