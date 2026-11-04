@@ -945,7 +945,7 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.25.0` includes scripted
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.26.0` includes scripted
 gateway connection/explanation/selection, registration, initial loading, load feedback, retirement, roster selection,
 navigation, Exit, help,
 23 English login/dialog
@@ -1319,8 +1319,8 @@ already booted records remain unchanged until desktop entry lands.
 Run `ctest --preset dev -R '^session-startup-contract$'` for synthetic frontend
 journeys, including a real partial-write failure on POSIX and a custom French boot.
 No retail assets are needed for these checks. Installed-content/CI results and
-platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.25.0/runtime
-v25 adds the prepared HUD toolbar; save wire versions remain unchanged. See the
+platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.26.0/runtime
+v26 adds prepared HUD notifications; save wire versions remain unchanged. See the
 [startup contract](docs/CONTENT_PACKS.md#implemented-m9c2b-frontend-session-startup).
 
 ## Session clock
@@ -1367,11 +1367,26 @@ requests an independent menu toggle.
 Run `ctest --preset dev -R '^hud-toolbar-contract$'` for synthetic pointer,
 rendering, animation, custom-provider and lifetime checks. No retail assets are
 required. The toolbar is not wired into frontend boot yet; destination panes,
-launcher contents, notifications/CPU, map and initial Links remain pending.
-Base 0.25.0/runtime v25 reject preceding v24 gameplay records unchanged. API 1 and
-save wire formats remain fixed. See the
+launcher contents, CPU, map and initial Links remain pending. See the
 [toolbar contract](docs/CONTENT_PACKS.md#implemented-m11a2a-hud-toolbar),
 [evidence](docs/evidence/hud-toolbar.md) and [PROGRESS.md](PROGRESS.md).
+
+## Desktop notification component
+
+Prepared mail and mission icons now preserve native ordering, movement and
+localized hover. Selected Lua controls durations and open/close requests; custom
+providers can suppress clicks or show their own text. Requests carry the clicked
+index and persisted ID and are checked again before consumption. Compaction
+refreshes callbacks, and missing lower slots can reappear safely.
+
+Run `ctest --preset dev -R '^hud-notifications-contract$'` for synthetic SDL
+movement/rendering, hover, identity, custom-policy and lifetime checks. Retail
+assets are not required. This component is not wired into frontend boot; detail
+panes, CPU display, map/Links, desktop entry and new-mail sound remain pending.
+Base 0.26.0/runtime v26 reject preceding v25 gameplay records unchanged; API 1 and
+save wire formats remain fixed. See the
+[contract](docs/CONTENT_PACKS.md#implemented-m11a2b-hud-notifications),
+[evidence](docs/evidence/hud-notifications.md) and [progress](PROGRESS.md).
 
 ## Iterating
 

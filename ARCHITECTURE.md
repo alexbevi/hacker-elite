@@ -2336,6 +2336,43 @@ startup completion remain pending. See the
 [pack contract](docs/CONTENT_PACKS.md#implemented-m11a2a-hud-toolbar) and
 [evidence](docs/evidence/hud-toolbar.md).
 
+## M11a2b prepared notification rows
+
+HudNotifications shares controls/dialogs with the future desktop and borrows the
+stable GameSession owner. It prepares mail and mission icons from a candidate,
+then reads live lists through that owner. No vector-element pointer survives an
+operation. Actions carry kind/index/persisted ID; activation, acknowledgement and
+request consumption validate that identity. Agent name/seed isolate the candidate's
+session namespace. The desktop cancels components before publishing another
+session and validates requests again before opening a real detail pane.
+
+Default desktop.notifications Lua owns arrival/reflow durations and selected-click
+close policy. C++ preserves native fixed geometry, mail slot retention, delayed
+mission reflow, pointer handling, scoped text formatting and image selection.
+Refresh runs only at positive speed; already queued UI movement continues while
+paused. All new-row text/durations and registration conflicts preflight before
+refresh publishes controls. Missing lower slots are recreated; compaction rebinds
+callbacks without moving retained mail controls. Stale callbacks remove only their
+own control and expose one explicit diagnostic; stale pending requests are dropped.
+
+The selected rule stages one open/close intent for the clicked identity or a scoped
+message. Suppression and failures never call a default fallback. A failed instance
+is disabled with existing action feedback and discards outstanding intents; prior
+prepared movement may finish.
+The owner acknowledges selection after destination preparation and coordinates it
+with toolbar selection. Nothing here opens panes, writes profiles, changes clocks,
+consumes RNG or marks messages read.
+
+Six textures draw opaquely with the native selected-state swap and restore caller
+clip state. Hover formats persisted SessionText through its producer's selected
+catalog authority and the localized subject/sender pattern. Resolved hover text
+is never written into session records. Base 0.26.0/runtime v26 add desktop-notifications-v1; preceding
+v25 gameplay records reject unchanged. API 1, wire formats, Lua/numeric patches
+and toolchain/dependency pins remain fixed. CPU display, compact map, Links,
+desktop entry, audio and detail-pane consumers remain later work. See the
+[pack contract](docs/CONTENT_PACKS.md#implemented-m11a2b-hud-notifications) and
+[evidence](docs/evidence/hud-notifications.md).
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content

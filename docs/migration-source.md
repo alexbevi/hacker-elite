@@ -508,6 +508,17 @@ selected Lua policy and catalog-owned native text. Full HUD/Desktop, local panes
 software launcher, Common, audio and save consumers are not copied. No original
 checkout state or immutable inventory is changed.
 
+### M11a2b source check, 2026-11-04
+
+The clean source HEAD remains 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[four-path notification comparison](source-revisions/2026-11-04-hud-notifications.json)
+records HUD rows/hover/movement and Desktop request ownership. Fresh native HUD
+Update/click/highlight, Ecl movement and image reads separately establish default
+behavior. Existing standalone controls, images, session text and dialogs are reused;
+Lua owns duration/toggle policy. No full HUD/Desktop, reader, mission detail,
+Common, audio or save backend is copied. The original checkout and immutable
+inventory remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

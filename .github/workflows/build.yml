@@ -192,6 +192,9 @@ jobs:
           header_contract = contract_dir / ("hud-header-contract.exe" if os.name == "nt" else "hud-header-contract")
           header_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "hud_header.py"
           subprocess.run([sys.executable, str(header_checks), str(header_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
+          notification_contract = contract_dir / ("hud-notifications-contract.exe" if os.name == "nt" else "hud-notifications-contract")
+          notification_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "hud_notifications.py"
+          subprocess.run([sys.executable, str(notification_checks), str(notification_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
           toolbar_contract = contract_dir / ("hud-toolbar-contract.exe" if os.name == "nt" else "hud-toolbar-contract")
           toolbar_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "hud_toolbar.py"
           subprocess.run([sys.executable, str(toolbar_checks), str(toolbar_contract), str(icu_data), str(base_pack)], check=True, timeout=150)

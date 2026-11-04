@@ -2801,6 +2801,63 @@ This component does not yet implement panes, software launcher contents,
 notifications, CPU/tasks, desktop entry, save/logoff or audio. See
 [evidence](evidence/hud-toolbar.md) for native and custom-provider boundaries.
 
+## Implemented M11a2b HUD notifications
+
+Base 0.26.0/runtime org.hackerelite.lua-5.5.1.v26 add the replaceable target
+`org.hackerelite.base:desktop.notifications`. Replacements require behaviors-v1,
+desktop-notifications-v1, API 1/Lua 5.5, exact base 0.26.0 and these exports with
+state_schema null:
+
+| Export | Contract |
+| --- | --- |
+| duration(string, string) -> integer | Kind message/mission, phase arrival/reflow. Return 0..2147483647 UI milliseconds; zero normalizes to one. Default arrival is 1000, reflow 300. No host calls at module load or during duration. |
+| activate(string, integer, integer, boolean) -> nil | Clicked kind, zero-based index, persisted nonzero ID and whether that identity is selected. Default requests close when selected, otherwise open. |
+
+| Host, only during activate | Effect |
+| --- | --- |
+| open() -> nil | Stage opening the clicked identity, without changing selection. |
+| close() -> nil | Stage local close, retaining clicked identity for freshness validation. |
+| show_message(string, string) -> nil | Stage plain title/body selections through the selected provider's catalog authority. |
+
+One successful explicit nil publishes zero or one effect. Silence suppresses.
+Duplicate effects, errors, bad result/type/scope, instruction budget and
+cancellation publish no action and invoke no default fallback. Runtime failures
+disable the instance, discard outstanding intents and report common action feedback
+with one explicit diagnostic.
+Valid VM locals persist across clicks but are transient and have no save schema.
+A shared modal blocks activation; one outstanding request cannot be overwritten.
+No arbitrary target, save, session mutation or message-body access host is exposed.
+
+Identity is kind/index/persisted ID in the candidate's agent/seed namespace.
+Callbacks recheck live identity before invocation; pending requests recheck before
+consumption. Stale callbacks remove only their own registration and report once,
+without a player modal or provider disable. The owner prepares the destination
+before acknowledging setSelection and cancels components before another session
+publication. It must revalidate identity at consumption and clear toolbar versus
+notification selection when replacing a local pane. SessionText values retain
+their own producer authority. Dynamic hover resolves current subject/sender or
+mission description without holding vector references. Base keys are
+hud.notification.message.tooltip, .mission.tooltip and .message.hover. The last
+uses ICU string arguments subject/sender with the native quoted pattern. Captions,
+not keys/action IDs or resource paths, are translated.
+
+Rows begin at 222,height-41,24x24. Mail targets width-30-index*30 and existing slots
+do not move on compaction. Missions follow mail at width-30-(mailCount+index)*30;
+existing missions reflow only when no movement is active. New rows use arrival,
+existing mission moves use reflow. Refresh is gated by positive speed; queued UI
+movement runs independently. Stored binary32 rates, truncation before origin,
+deadline snapping, disabled-animation snapping and wrapping uint32 UI milliseconds
+follow the existing movement adapter. Before first update, rebaseClock changes
+only scalar starts, without Lua/allocation. Missing expected controls are recreated;
+foreign registrations are rejected. Cancellation discards pending intents and
+removes only owned controls/modal. Image states use native 0/1/2 or selected 2/2/0,
+copy RGB opaquely and restore caller clip. Shared overlays are handled once by the
+owner. Retail email/mission TIFFs remain external resources.
+
+This is a prepared component, not a mail/mission reader or a completed desktop.
+New-mail sound, CPU/tasks, detail actions, mission execution, map/Links and startup
+completion remain pending. See [evidence](evidence/hud-notifications.md).
+
 ## Downloaded code and failure handling
 
 Load Lua source only. Expose allowlisted host operations and pack-local module

@@ -3718,6 +3718,16 @@ selectsHUDButton identifies its slot, allowing HUD's existing normal/clicked
 image swap to render selection without another cached selector state. HUD
 refreshes notifications with its normal unpaused updates and initial create.
 
+Standalone **M11a2b** implements these notification rows in HudNotifications and
+HudNotificationsView, with selected desktop.notifications Lua duration/open/close
+policy and localized hover. Callbacks and pending requests validate index plus
+persisted ID; slot compaction rebinds ownership without moving retained mail icons.
+The consumer must prepare an actual pane before acknowledging selection. No reader,
+mission detail, new-mail sound, desktop publication or persistence consumer is added.
+See [notification evidence](docs/evidence/hud-notifications.md) and the
+[pack contract](docs/CONTENT_PACKS.md#implemented-m11a2b-hud-notifications). Other
+claims in this section continue to describe the ScummVM source engine.
+
 At 1024x768 both mail panels are (725,187), 296x534. EMAIL title is (728,190),
 289x15. Passive From/Date/Subject boxes are (728,210),289x30;
 (728,245),289x15; and (728,265),289x30. Their captions reveal over 100ms.

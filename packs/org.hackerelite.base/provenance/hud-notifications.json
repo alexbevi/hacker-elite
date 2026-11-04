@@ -1,0 +1,37 @@
+{
+  "behavior": "org.hackerelite.base:desktop.notifications",
+  "script": "scripts/desktop_notifications.lua",
+  "feature": "desktop-notifications-v1",
+  "base_version": "0.26.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v26",
+  "exports": [
+    "duration(string, string) -> integer",
+    "activate(string, integer, integer, boolean) -> nil"
+  ],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "update": "HUDInterface::Update 0x0806a710",
+    "email_click": "HUDInterface::EmailClick 0x0806bf90",
+    "email_hover": "HUDInterface::EmailHighlight 0x0806c530",
+    "mission_click": "HUDInterface::MissionClick 0x0806be50",
+    "mission_hover": "HUDInterface::MissionHighlight 0x0806bd30",
+    "selected": "HUDInterface::HighlightToolbarButton 0x0806b8e0",
+    "movement": "EclRegisterMovement 0x081788e0 / 0x08178870",
+    "images": "imagebutton_draw 0x08055b00 / Image::Draw 0x08175530"
+  },
+  "catalog_ids": [
+    "hud.notification.message.tooltip",
+    "hud.notification.mission.tooltip",
+    "hud.notification.message.hover"
+  ],
+  "text_origin": "Native HUD tooltips and quoted subject/sender pattern belong to Introversion Software. en-xa is authored. Actual subject/sender/mission text resolves saved producer-scoped SessionText.",
+  "default": "Arrival 1000ms, mission reflow 300ms; selected identity requests close, otherwise open. Mail slot geometry persists across compaction; missions reflow only after previous motion.",
+  "source": "Reference-only at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; existing standalone UI/resource/session services reused.",
+  "limits": [
+    "Prepared component only; no reader, mission details, task/CPU display, frontend desktop entry or sound.",
+    "Kind/index/persisted ID and agent/seed scope are standalone identity guards, not native UI API. Owner cancels before another publication and revalidates before opening.",
+    "Integer UI milliseconds and half-range wrap guard follow existing adapter; submillisecond/native runtime parity untested.",
+    "API 1/wire versions/pins unchanged; v25 gameplay records reject unchanged."
+  ]
+}

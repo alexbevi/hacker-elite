@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "game/game_session.h"
+#include "resources/resources.h"
+#include "ui/message_box.h"
+
+namespace HackerElite {
+enum class NotificationKind { Message, Mission };
+struct NotificationIdentity {
+    NotificationKind kind;
+    std::uint32_t index, id;
+    bool operator==(const NotificationIdentity &) const = default;
+};
+struct NotificationRequest {
+    NotificationIdentity entry;
+    bool close;
+};
+class HudNotifications {
+public:
+    // Shared services and the stable session owner outlive this component. Initial
+    // presentation can prepare from a candidate before live publication.
+    HudNotifications(const ContentSet &content, std::string locale, ButtonManager &buttons, MessageBox &messages,
+                     GameSession &session, const SessionState &initial, const Resources &resources, int width,
+                     int height, std::uint32_t now, ScriptCancellation cancellation = {});
+    ~HudNotifications();
+    HudNotifications(const HudNotifications &) = delete;
+    HudNotifications &operator=(const HudNotifications &) = delete;
+    // Route shared input/overlays only once in the desktop owner.
+    void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
+    void update(std::uint32_t now, bool animations = true);
+    void rebaseClock(std::uint32_t now) noexcept;
+    void setSelection(std::optional<NotificationIdentity> selected);
+    bool current(NotificationIdentity entry) const;
+    std::optional<NotificationRequest> takeRequest();
+    std::optional<std::string> takeError();
+    void cancel();
+
+private:
+    friend class HudNotificationsView;
+    struct State;
+    std::shared_ptr<State> _state;
+};
+class HudNotificationsView {
+public:
+    HudNotificationsView(SDL_Renderer &renderer, const HudNotifications &notifications);
+    void draw(const HudNotifications &notifications);
+
+private:
+    SDL_Renderer *_renderer;
+    std::array<std::array<std::unique_ptr<ImageTexture>, 3>, 2> _images;
+};
+} // namespace HackerElite

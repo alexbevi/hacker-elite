@@ -949,6 +949,25 @@
       "format": "plain",
       "text": "⟦Send an email⟧",
       "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+    },
+    "hud.notification.message.tooltip": {
+      "format": "plain",
+      "text": "⟦Read this message⟧",
+      "context": "Native HUD notification tooltip; en-xa is authored."
+    },
+    "hud.notification.mission.tooltip": {
+      "format": "plain",
+      "text": "⟦View this mission⟧",
+      "context": "Native HUD notification tooltip; en-xa is authored."
+    },
+    "hud.notification.message.hover": {
+      "format": "icu-mf1",
+      "text": "⟦''{subject}'', From ''{sender}''⟧",
+      "arguments": {
+        "subject": "string",
+        "sender": "string"
+      },
+      "context": "Native HUD EmailHighlight subject/sender pattern. Double apostrophes produce literal quotes in ICU. en-xa is authored."
     }
   }
 }

@@ -418,10 +418,14 @@ Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.
 - **M11a2a HUD toolbar:** complete locally for six prepared image controls,
   staggered motion, selected-image swap and selected Lua navigation intents. Actual
   pane/software-menu consumers remain separate.
-- **M11a2b remaining HUD and entry composition:** next recover notification rows
-  with message/mission identity checks and the CPU display. Then migrate remaining
-  persistent controls, compact-map prerequisites and initial Links page into owned desktop
-  components. Preserve screen/control ordering and explicit unavailable actions;
+- **M11a2b HUD notification rows:** complete locally for ordered mail/mission
+  controls, native arrival/reflow and hover, selected Lua intents and persisted-ID
+  freshness checks. Readers, detail actions and sound remain separate.
+- **M11a2c CPU display:** next recover the static title/scale without inventing
+  task utilization.
+- **M11a3 entry composition:** migrate compact-map prerequisites and the initial
+  Links page into owned desktop components. Preserve screen/control ordering and
+  explicit unavailable actions;
   do not publish an empty desktop as successful startup. Recover each boundary
   before implementing it. Add checked logoff and clock-failure feedback when the
   desktop consumer exists.
