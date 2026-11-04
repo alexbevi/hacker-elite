@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-04",
+  "scope": "M11a2c passive CPU title/scale with recovered geometry, text and fixed gradient; no task policy or gameplay identity change",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/hud.cpp",
+      "baseline_sha256": "929d9a402623e0cafc841ebb4beaa4b1123d2f984ba0502cfb46fe196641b8d9",
+      "inspected_sha256": "c70213863d45b61322e860117139411832f7b5423b6127c1d30e8cf28887c8bb",
+      "review": "Reference-only CPU registration, passive callbacks, unclipped baselines, untouched title background and fixed opposed-corner gradient. Native Svb independently checked. Existing standalone rendering is reused; no task scheduler, full HUD/Desktop, Common, audio or persistence backend imported."
+    },
+    {
+      "path": "engines/uplink/button.cpp",
+      "baseline_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "inspected_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "review": "Reference-only CPU registration, passive callbacks, unclipped baselines, untouched title background and fixed opposed-corner gradient. Native Svb independently checked. Existing standalone rendering is reused; no task scheduler, full HUD/Desktop, Common, audio or persistence backend imported."
+    }
+  ]
+}

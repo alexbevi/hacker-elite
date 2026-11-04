@@ -304,3 +304,11 @@ policy is reconstructed in selected Lua. Native tooltips and quoted subject/send
 pattern remain Introversion Software text, not re-licensed. See
 docs/evidence/hud-notifications.md and base provenance/hud-notifications.json.
 No full Desktop, reader, mission detail, Common, audio or save backend is copied.
+
+Passive CPU geometry and rendering reference ScummVM Uplink interfaces/hud.cpp
+and button.cpp at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e, independently checked
+against native Svb functions. Existing migrated font/background services retain
+their notices; the background generator is shared without changing interpolation.
+Native CPU title/legend remain Introversion Software text, not re-licensed. See
+docs/evidence/hud-cpu.md and base provenance/hud-cpu.json. No task scheduler,
+full Desktop, Common, audio or save backend is copied.

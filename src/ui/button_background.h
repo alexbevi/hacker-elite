@@ -8,12 +8,16 @@
 #include <map>
 
 namespace HackerElite {
+// Shared opposed-corner gradient used by themed controls and the fixed CPU scale.
+Image makeButtonBackground(int width, int height, ThemeColor a, ThemeColor b);
+
 class ButtonBackgrounds {
 public:
     // Renderer outlives the cache; theme colors are snapshotted.
     ButtonBackgrounds(SDL_Renderer &renderer, const Theme &theme);
     void panel(SDL_Rect bounds);
     void button(SDL_Rect bounds, ButtonState state);
+
 private:
     void background(SDL_Rect bounds, int palette);
     SDL_Renderer *_renderer;

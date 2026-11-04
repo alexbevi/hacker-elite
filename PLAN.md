@@ -421,13 +421,13 @@ Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.
 - **M11a2b HUD notification rows:** complete locally for ordered mail/mission
   controls, native arrival/reflow and hover, selected Lua intents and persisted-ID
   freshness checks. Readers, detail actions and sound remain separate.
-- **M11a2c CPU display:** next recover the static title/scale without inventing
-  task utilization.
+- **M11a2c CPU display:** complete locally for passive native title/scale, shared
+  gradient rendering and catalog-owned labels. Task execution/utilization remains
+  separate; no gameplay or Lua contract is added.
 - **M11a3 entry composition:** migrate compact-map prerequisites and the initial
   Links page into owned desktop components. Preserve screen/control ordering and
-  explicit unavailable actions;
-  do not publish an empty desktop as successful startup. Recover each boundary
-  before implementing it. Add checked logoff and clock-failure feedback when the
+  explicit unavailable actions; do not publish an empty desktop as successful
+  startup. Recover each boundary before implementing it. Add checked logoff and clock-failure feedback when the
   desktop consumer exists.
 - Then finish **M9c2c** prepare/save/retry/handoff and **M7c3b** booted restoration.
   Full map/navigation, remote/local interactions and M12 inspection remain separate.

@@ -2373,6 +2373,30 @@ desktop entry, audio and detail-pane consumers remain later work. See the
 [pack contract](docs/CONTENT_PACKS.md#implemented-m11a2b-hud-notifications) and
 [evidence](docs/evidence/hud-notifications.md).
 
+## M11a2c passive CPU display
+
+HudCpu prepares the native mask, title and scale in the desktop's shared control
+manager. All labels validate before registration; callbacks are empty, and scoped
+teardown preserves replacements and unrelated controls. HudCpuView borrows the same
+fonts, prepares a copied fixed-blue gradient texture, and draws small-font white
+text at the recovered baselines. Title/mask backgrounds remain untouched, with no
+scale border. English glyphs retain native unclipped drawing. Localized labels
+shape one complete line, clip horizontally to the fixed control width and retain
+full vertical ink, including above the five-pixel scale. Long translations may
+clip; the complete caption remains available. Caller clip state is restored.
+
+The existing opposed-corner background generator is shared with themed controls;
+its palette/clamping, float interpolation and pixel conversion remain unchanged.
+This is rendering and catalog text, with no task scheduling/utilization policy,
+Lua API, session access or persistence. Base 0.26.0/runtime v26, gameplay identity,
+API 1, wire formats and pins remain unchanged. Catalog contributions can translate
+hud.cpu.title and hud.cpu.scale without invalidating sessions. The desktop must
+preflight its first frame and owns overlay/input order. CPU preparation completes
+the current persistent HUD components; compact-map/Links and real entry composition
+are still required before publishing boot completion. See
+[evidence](docs/evidence/hud-cpu.md) and the
+[catalog contract](docs/CONTENT_PACKS.md#implemented-m11a2c-cpu-labels).
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content

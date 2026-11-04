@@ -1,0 +1,76 @@
+# Passive CPU display
+
+M11a2c adds the recovered title/scale as a prepared desktop component. Task
+execution, utilization values and real desktop entry remain separate work.
+
+## Native and source evidence
+
+Fresh manager status/instances/doctor and PID 9614 Uplink.rep handles identify
+`/Users/alex/Uplink.gpr`. Exact MCP metadata and Program Information identify
+`/Linux/uplink.bin.x86`, x86:LE:32:default, gcc, base 0x08048000, 6,710 analyzed
+functions and imported SHA-256 matching the freshly hashed original executable:
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Reads use saved revision `1792877132011:770c9b27:3`, unsaved false. Doctor retains
+only the known basename/exact-path mismatch; exact MCP calls succeed. No Ghidra
+mutation or native runtime execution was performed.
+
+| Fresh native function | Contract |
+| --- | --- |
+| HUDInterface::Create, 0x0806b010 | Call SvbCreateInterface with origin 335,15. |
+| SvbCreateInterface, 0x0817b9f0 | Register svb_mask at origin-3,-4,106x11; svb_titlebar at origin.x,origin.y-15,100x12 with CPU usage; svb_scalebar at origin,100x5 with 0...........50...........100. Mouse callbacks are null. Task columns depend on actual registered tasks. |
+| Svb_textbutton_draw, 0x0817ccd0 | Emit black vertices/glEnd without glBegin, then white GciDrawText with font 5 at x+2,y+1+h/2. No control scissor is installed. |
+| Svb_button_draw, 0x0817c9b0 | Draw opposed-corner blue quad, normal low/high 0.4/0.7, then the same white small-font baseline. No border/scissor. Alternate pointer palettes exist but passive registrations do not activate them. |
+| SvbUpdateInterface, 0x0817b6d0 | Create/remove/update real task columns; with none, do not fabricate a utilization value. |
+
+Text-draw disassembly confirms vertices at 0x0817cd0b/20/38/4d, glEnd at
+0x0817cd52 and GciDrawText at 0x0817cdab, without a glBegin call. Standalone
+preserves the background behind the title, following the existing source adapter.
+This does not establish full OpenGL/raster/font parity, including alpha state.
+
+The [two-path comparison](../source-revisions/2026-11-04-hud-cpu.json) records clean
+source HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. HUD creates the same controls;
+Button's CPU styles leave title background untouched, render white text without
+control clipping and use the existing gradient without a border. The shared
+standalone gradient generator retains that implementation and its GPL notice.
+No scheduler, full HUD/Desktop, Common, audio or save backend is copied.
+
+## Standalone mapping
+
+[HudCpu](../../src/ui/hud_cpu.h) validates both catalog labels and all control IDs
+before registering passive controls in the shared manager. Failed preparation
+removes only owned registrations. Cancellation/destruction preserves replacement
+and unrelated controls. HudCpuView borrows the same fonts, prepares a copied blue
+gradient texture and uses existing legacy/shaped text renderers. The owner must
+preflight its first unpresented frame, as for other HUD components.
+
+Reference English retains native unclipped glyphs at baselines 7 and 18. Other
+providers/locales shape complete UTF-8 lines at the same baselines, clip only
+horizontally to the 100-pixel fields, and retain full vertical ink. This explicit
+localized layout choice can clip long translations; it never shortens captions.
+Labels are single lines, including empty strings. The caller's clip is restored.
+The title/mask leave background pixels unchanged; only the scale paints its fixed
+100x5 gradient, independent of theme and input state.
+
+Base keys hud.cpu.title and hud.cpu.scale own visible text. Internal svb_* IDs are
+not translated or shown as tooltips. There is no game rule, Lua target/host, session
+reference or save schema. Base 0.26.0/runtime v26, gameplay fingerprint, API 1,
+wire formats and pins remain unchanged. Catalog-only replacements use normal
+contributions. See the [catalog guide](../CONTENT_PACKS.md#implemented-m11a2c-cpu-labels)
+and [provenance](../../packs/org.hackerelite.base/provenance/hud-cpu.json).
+
+## Checks and limits
+
+Synthetic SDL checks compare the white English masks at native baselines, unchanged
+background outside the scale, unclipped scale glyphs, four fixed gradient samples,
+no border, passive pointer behavior and caller clip restoration. Localized/empty/
+multiline catalog contributions check full UTF-8 captions, horizontal clipping,
+preparation rejection and stable gameplay identity. Duplicate IDs, cancellation,
+replacement controls, pseudo-locale drawing and unchanged storage cover ownership.
+The shared gradient extraction also runs existing UI regressions.
+
+Exact builds, suites, installed-content/renderer and preceding-v26 restore checks
+are recorded in [PROGRESS.md](../../PROGRESS.md). Public checks use authored fonts
+and data, without retail assets/personal saves. CI adds the CPU harness against
+installed content; remote jobs were not run. Task execution/utilization, map/Links,
+real desktop entry and native runtime/raster/audio/gameplay parity remain pending
+or unverified. The original checkout and captured source bytes remain unchanged.

@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "1172c904f156f5842f331d409fe821815ca1fbce77b3df652604b718197eee29",
+    "sha256": "78e5212649531a807d41c7381cee69fde1b54edce3aa0c67601d3cddd6093765",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -867,7 +867,8 @@
       "Added standalone M9d selected no-next-event session clock with strict timing, prepared VM ownership, transient restore/reset boundary, unsigned tick wrap and saturating date; desktop and event scheduler remain pending",
       "Added standalone M11a1 prepared HUD date/location and speed controls with selected pause/resume/logoff intents, scoped shared ownership and native-backed catalogs; desktop composition and persistence remain pending",
       "Added standalone M11a2a prepared animated HUD toolbar with selected duration/action Lua, native image swapping, catalog text and owned one-shot navigation intents; destinations and desktop entry remain pending",
-      "Added standalone M11a2b prepared mail/mission notification rows with native order/hover/motion, selected duration/toggle Lua and index/ID-checked navigation; detail consumers, CPU and desktop entry remain pending"
+      "Added standalone M11a2b prepared mail/mission notification rows with native order/hover/motion, selected duration/toggle Lua and index/ID-checked navigation; detail consumers, CPU and desktop entry remain pending",
+      "Added standalone M11a2c passive CPU title/scale with recovered drawing, shared gradient generation and catalog labels, preserving gameplay identity and Lua contract; task execution and desktop entry remain pending"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

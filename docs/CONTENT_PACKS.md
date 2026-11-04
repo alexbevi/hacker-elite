@@ -2858,6 +2858,28 @@ This is a prepared component, not a mail/mission reader or a completed desktop.
 New-mail sound, CPU/tasks, detail actions, mission execution, map/Links and startup
 completion remain pending. See [evidence](evidence/hud-notifications.md).
 
+## Implemented M11a2c CPU labels
+
+The passive CPU display reads base hud.cpu.title and hud.cpu.scale as plain,
+single-line catalog text. English defaults are CPU usage and the recovered
+0/50/100 dotted legend. Translations use normal catalog contributions and explicit
+replacement declarations. Empty captions are allowed; multiline captions fail
+before controls register. Technical svb_* control IDs are not display strings.
+
+The title and scale retain fixed 100-pixel widths and native small-font baselines.
+Reference English keeps unclipped glyphs; other providers/locales shape complete
+UTF-8 lines, clip horizontally to the control width and preserve full vertical
+ink. The five-pixel scale bounds do not crop glyph height. Long translations may
+clip; no string is shortened or stored in a save. Both labels remain white and
+the scale uses the fixed blue opposed-corner gradient, independent of theme or
+locale. The mask/title do not clear their backgrounds. All controls are passive;
+there is no task column, utilization value, script entry point or host operation.
+
+Base 0.26.0/runtime org.hackerelite.lua-5.5.1.v26, gameplay identity and save schemas
+remain unchanged. This slice adds rendering/catalogs and therefore does not bump
+the Lua contract or invalidate preceding v26 sessions. See
+[evidence](evidence/hud-cpu.md) for native/source mapping and compatibility checks.
+
 ## Downloaded code and failure handling
 
 Load Lua source only. Expose allowlisted host operations and pack-local module

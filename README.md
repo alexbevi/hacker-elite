@@ -1388,6 +1388,21 @@ save wire formats remain fixed. See the
 [contract](docs/CONTENT_PACKS.md#implemented-m11a2b-hud-notifications),
 [evidence](docs/evidence/hud-notifications.md) and [progress](PROGRESS.md).
 
+## Desktop CPU display
+
+The passive CPU component adds the recovered title and fixed dotted scale. Labels
+come from catalogs and localized text is shaped within the fixed width. English
+retains native unclipped glyphs; no utilization value is invented before tasks exist.
+
+Run `ctest --preset dev -R '^hud-cpu-contract$'` for synthetic rendering, passive
+control ownership, localized clipping and catalog/gameplay identity checks. No
+retail assets are needed. Base 0.26.0/runtime v26 and existing session compatibility
+remain unchanged. The component awaits desktop composition with map/Links; task
+execution and full native rendering parity remain unverified. See the
+[evidence](docs/evidence/hud-cpu.md),
+[catalog contract](docs/CONTENT_PACKS.md#implemented-m11a2c-cpu-labels) and
+[progress](PROGRESS.md).
+
 ## Iterating
 
 Ask for one slice at a time, or explicitly name a larger scope. Each slice

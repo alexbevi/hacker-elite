@@ -519,6 +519,17 @@ Lua owns duration/toggle policy. No full HUD/Desktop, reader, mission detail,
 Common, audio or save backend is copied. The original checkout and immutable
 inventory remain unchanged.
 
+### M11a2c source check, 2026-11-04
+
+The clean source HEAD remains 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[two-path CPU comparison](source-revisions/2026-11-04-hud-cpu.json) records HUD
+registration and CPU text/gradient rendering. Fresh native Svb create/update/draw
+reads and text-draw disassembly independently establish geometry, labels and the
+absent glBegin. Existing standalone fonts and gradient rendering are reused;
+labels move to catalogs without changing gameplay identity. No task scheduler,
+full HUD/Desktop, Common, audio or save backend is copied. Original checkout state
+and the immutable inventory remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

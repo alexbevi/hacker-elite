@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/hud_cpu.h"
+#include "app/catalog_login_options.h"
+#include "content/content_set.h"
+#include "resources/detail.h"
+#include <SDL3/SDL_main.h>
+#include <iostream>
+#include <map>
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+void require(bool ok, const char *why) {
+    if (!ok)
+        throw std::runtime_error(why);
+}
+void check(bool ok) {
+    if (!ok)
+        throw std::runtime_error(SDL_GetError());
+}
+template <class F> void rejects(F call) {
+    try {
+        call();
+    } catch (const std::exception &) {
+        return;
+    }
+    throw std::runtime_error("Expected CPU presentation rejection");
+}
+struct Sdl {
+    ~Sdl() { SDL_Quit(); }
+};
+std::string utf8(const fs::path &p) {
+    auto s = p.u8string();
+    return {s.begin(), s.end()};
+}
+using Files = std::map<fs::path, std::pair<std::vector<std::uint8_t>, fs::file_time_type>>;
+Files snapshot(const fs::path &root) {
+    Files files;
+    for (const auto &e : fs::directory_iterator(root))
+        files[e.path().filename()] = {Detail::readFile(e.path(), 4 * 1024 * 1024), e.last_write_time()};
+    return files;
+}
+using Surface = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
+Rgb pixel(const Surface &image, int x, int y) {
+    Uint8 r, g, b, a;
+    check(SDL_ReadSurfacePixel(image.get(), x, y, &r, &g, &b, &a));
+    return {r, g, b};
+}
+bool same(Rgb a, Rgb b) { return a.r == b.r && a.g == b.g && a.b == b.b; }
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+    const Sdl sdl;
+    check(SDL_Init(SDL_INIT_VIDEO));
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite CPU", 1024, 768, 0),
+                                                                     SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr),
+                                                                           SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    std::vector<std::string> args{"test",     "--login",  "macos",      utf8(root),
+                                  utf8(data), utf8(base), "--fallback", utf8(font)};
+    std::vector<char *> argv;
+    for (auto &s : args)
+        argv.push_back(s.data());
+    auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+    const auto files = snapshot(root / "active");
+    constexpr Rgb background{10, 20, 30};
+    const SDL_Rect area{330, 0, 220, 32};
+    const auto clear = [&] {
+        check(SDL_SetRenderClipRect(renderer.get(), nullptr));
+        check(SDL_SetRenderDrawColor(renderer.get(), 10, 20, 30, 255));
+        check(SDL_RenderClear(renderer.get()));
+    };
+    const auto capture = [&] {
+        Surface image(SDL_RenderReadPixels(renderer.get(), &area), SDL_DestroySurface);
+        check(bool(image));
+        return image;
+    };
+    ButtonManager buttons;
+    auto unrelated = buttons.add("retained", {0, 100, 20, 20});
+    HudCpuView view(*renderer, shared->assets->fonts);
+    {
+        HudCpu cpu(shared->data, shared->content->catalogs(), "en", shared->assets->fonts, buttons);
+        require(buttons.get("svb_mask")->bounds.x == 332 && buttons.get("svb_mask")->bounds.h == 11 &&
+                    buttons.get("svb_titlebar")->caption == "CPU usage" &&
+                    buttons.get("svb_scalebar")->caption == "0...........50...........100",
+                "Native CPU metadata differs");
+        buttons.highlight(unrelated);
+        buttons.requestTooltip("retained", 0);
+        for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up}) {
+            buttons.pointer(action, 337, 2);
+            buttons.pointer(action, 337, 16);
+            buttons.pointer(action, 333, 12);
+        }
+        require(buttons.highlighted() == unrelated && buttons.tooltip() == "retained" &&
+                    buttons.state(buttons.get("svb_scalebar")) == ButtonState::Normal,
+                "Passive CPU controls changed hover/press/tooltip");
+        clear();
+        const SDL_Rect clip{1, 2, 3, 4};
+        check(SDL_SetRenderClipRect(renderer.get(), &clip));
+        view.draw(cpu);
+        SDL_Rect restored{};
+        check(SDL_GetRenderClipRect(renderer.get(), &restored));
+        require(SDL_RenderClipEnabled(renderer.get()) && restored.x == 1 && restored.y == 2 && restored.w == 3 &&
+                    restored.h == 4,
+                "CPU view did not restore caller clip");
+        check(SDL_SetRenderClipRect(renderer.get(), nullptr));
+        auto actual = capture();
+        clear();
+        TextRenderer reference(*renderer, shared->assets->fonts.get(FontRole::Small));
+        reference.drawLegacy("CPU usage", 337, 7, {255, 255, 255});
+        reference.drawLegacy("0...........50...........100", 337, 18, {255, 255, 255});
+        auto expected = capture();
+        unsigned white = 0, outsideScale = 0;
+        for (int y = 0; y < area.h; ++y)
+            for (int x = 0; x < area.w; ++x) {
+                const auto e = pixel(expected, x, y), a = pixel(actual, x, y);
+                const int globalX = x + area.x;
+                const bool gradient = globalX >= 335 && globalX < 435 && y >= 15 && y < 20;
+                if (!gradient || !same(e, background))
+                    require(same(a, e), "Native CPU text baseline, clipping or untouched background differs");
+                if (same(a, {255, 255, 255})) {
+                    ++white;
+                    if (y >= 10 && y < 15)
+                        ++outsideScale;
+                }
+            }
+        require(white && outsideScale, "Scale glyphs were clipped to five-pixel control");
+        auto duplicate = buttons.get("svb_titlebar");
+        rejects([&] { HudCpu other(shared->data, shared->content->catalogs(), "en", shared->assets->fonts, buttons); });
+        require(buttons.get("svb_titlebar") == duplicate, "Duplicate CPU construction changed controls");
+        cpu.cancel();
+        auto replacement = buttons.add("svb_titlebar", {0, 0, 1, 1});
+        cpu.cancel();
+        require(buttons.contains(replacement) && buttons.contains(unrelated) && !buttons.get("svb_mask"),
+                "CPU teardown removed replacement/unrelated controls");
+        clear();
+        view.draw(cpu);
+        require(same(pixel(capture(), 10, 2), background), "Cancelled CPU view still paints");
+        buttons.remove(replacement);
+    }
+    for (const auto variant : {"empty", "localized", "multiline"}) {
+        const auto content = ContentSet::load({base, root / ("cpu-" + std::string(variant))}, &shared->data);
+        require(content.canonical() == shared->content->canonical() && content.sha256() == shared->content->sha256(),
+                "CPU catalog contribution changed gameplay identity");
+        if (std::string_view(variant) == "multiline") {
+            rejects([&] { HudCpu cpu(shared->data, content.catalogs(), "en", shared->assets->fonts, buttons); });
+            require(buttons.drawing().size() == 1, "Invalid CPU caption leaked controls");
+            continue;
+        }
+        HudCpu cpu(shared->data, content.catalogs(), "en", shared->assets->fonts, buttons);
+        clear();
+        view.draw(cpu);
+        auto image = capture();
+        if (std::string_view(variant) == "empty") {
+            require(same(pixel(image, 5, 15), {0, 0, 104}) && same(pixel(image, 104, 15), {0, 0, 176}) &&
+                        same(pixel(image, 5, 19), {0, 0, 165}) && same(pixel(image, 104, 19), {0, 0, 115}),
+                    "Fixed opposed-corner CPU gradient differs");
+            require(same(pixel(image, 4, 15), background) && same(pixel(image, 105, 15), background),
+                    "CPU scale gained a border");
+        } else {
+            require(buttons.get("svb_titlebar")->caption.size() == 120, "Localized CPU caption lost UTF-8 bytes");
+            unsigned ink = 0;
+            for (int y = 0; y < 10; ++y)
+                for (int x = 0; x < area.w; ++x) {
+                    auto c = pixel(image, x, y);
+                    if (x + area.x >= 435)
+                        require(same(c, background), "Localized CPU title spilled horizontally");
+                    else if (same(c, {255, 255, 255}))
+                        ++ink;
+                }
+            require(ink, "Localized CPU title was not shaped/rendered");
+        }
+    }
+    {
+        HudCpu pseudo(shared->data, shared->content->catalogs(), "en-xa", shared->assets->fonts, buttons);
+        clear();
+        view.draw(pseudo);
+        check(SDL_RenderPresent(renderer.get()));
+    }
+    require(buttons.drawing().size() == 1 && buttons.contains(unrelated), "CPU destruction left controls behind");
+    require(snapshot(root / "active") == files, "CPU presentation changed profiles/session storage");
+    std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
+              << '\n';
+    std::cout << "CPU baselines, unclipped English, localized clipping, passive ownership and stable gameplay identity "
+                 "passed\n";
+}
+} // namespace
+int main(int argc, char **argv) {
+    try {
+        if (argc != 5)
+            return 2;
+        const auto path = [](const char *x) {
+            std::string_view s(x);
+            return fs::path(std::u8string(s.begin(), s.end()));
+        };
+        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]));
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << e.what() << '\n';
+        return 1;
+    }
+}

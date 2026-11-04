@@ -68,6 +68,7 @@ M9d adds the owned selected no-event session clock.
 M11a1 adds the prepared date/location and speed/pause HUD header component.
 M11a2a adds the prepared animated toolbar and selected navigation intents.
 M11a2b adds prepared mail/mission notification rows with identity-checked intents.
+M11a2c adds the passive CPU title/scale with localizable labels.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
@@ -88,7 +89,7 @@ Booted restoration and desktop completion remain pending.
 | M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and booted login restoration remain pending |
 | M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; desktop completion save/retry and event simulation remain pending |
 | M10 effects and music | Not started |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar and notifications complete locally; CPU/map/Links and desktop composition pending |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications and CPU display complete locally; map/Links and desktop composition pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -4190,6 +4191,40 @@ Readers, mission detail/execution, audio, full navigation, autosave/logoff, nati
 save import and provider-state transport remain pending. Linux, Windows, arm64
 macOS, minimum compilers and native raster/timing/audio/gameplay parity were not
 tested. Retail inputs, personal profiles and the original checkout remain unchanged.
+
+## M11a2c passive CPU display, 2026-11-04
+
+HudCpu/HudCpuView now prepare passive mask/title/scale controls with catalog-owned
+text, recovered baselines, untouched title background and a borderless fixed-blue
+gradient. English glyphs remain unclipped; localized lines shape complete UTF-8,
+clip horizontally and retain vertical ink. Empty captions are supported, multiline
+captions reject before registration, and scoped teardown preserves unrelated or
+replacement controls. The shared gradient generator keeps its existing arithmetic.
+No task utilization, Lua contract, session access or persistence is added.
+
+[Evidence](docs/evidence/hud-cpu.md) records fresh Svb create/update/draw reads and
+text-draw disassembly, including the absent glBegin. The
+[two-path source comparison](docs/source-revisions/2026-11-04-hud-cpu.json) records
+HUD registration and CPU drawing; no extra ScummVM backend is copied. Base
+0.26.0/runtime v26, gameplay identity, API 1, save schemas and dependency/toolchain
+pins remain unchanged. Catalog contributions do not invalidate sessions.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed through `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`. Build logs contain no compiler/linker warnings; pins remain unchanged.
+- Focused CTest passed **17/17 on each preset** with the pinned wrapper and `ctest --preset PRESET --parallel 2 --output-on-failure -R '^hud-(cpu|notifications|toolbar|header)-contract$|^login-(screen|pointer|input)-contract$|^message-box-contract$|^catalog-login-rendering$|^public-server-(about|menu|membership)-contract$|^gateway-(boot|selection|explanation)-contract$|^base-catalog-contract$|^behavior-selection$'`. This covers CPU pixels/ownership and existing shared-gradient UI consumers; the full suite was not rerun for this rendering/catalog-only change.
+- Installed with the pinned wrapper to `/tmp/hacker élite M11a2c install`. From /tmp, the built Dev CPU harness passed against installed base/ICU with dummy/software and Cocoa/Metal. Installed asset-free lifecycle passed. Base/example bytes and three NOTICE copies match source.
+- A session created by the preceding M11a2b install restores through the new install before absent-mask/invalid-seed work, with bytes/timestamps unchanged. Both installs report gameplay SHA-256 `0def1e5d21696e42eee49210020eda2a83a2758d7df1066396901cfb5faa0b1e`. Synthetic catalog contributions also retain canonical gameplay identity.
+- Driver Ruff/formatting, affected Python/JSON, CI YAML/embedded Python and explicit C++ formatting passed. 1,298 documentation targets, immutable inventory/architecture checksum and staged diff checks passed. Existing three-platform CI adds the built CPU harness against installed content; remote jobs were not run.
+- Original HEAD/status, 149 captured hashes and two consulted hashes remain unchanged. Exact native project/program, imported/on-disk SHA-256, analysis state and PID 9614 project handles were verified. No Ghidra mutation or native runtime execution was performed.
+
+M11a2c completes the current passive CPU component. Next: **M11a3a compact map**,
+then initial Links and real desktop composition before M9c2c completion save/retry
+and M7c3b booted restoration. M7/M8/M9/M11 remain open. Tasks, readers, mission
+execution, audio, full navigation, autosave/logoff, native save import and provider-
+state transport remain pending. Linux, Windows, arm64 macOS, minimum compilers and
+native runtime/raster/timing/audio/gameplay parity were not tested. Retail inputs,
+personal profiles and the original checkout remain unchanged.
 
 ## Recording subsequent slices
 

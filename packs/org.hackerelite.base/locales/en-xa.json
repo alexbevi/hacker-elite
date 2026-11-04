@@ -968,6 +968,16 @@
         "sender": "string"
       },
       "context": "Native HUD EmailHighlight subject/sender pattern. Double apostrophes produce literal quotes in ICU. en-xa is authored."
+    },
+    "hud.cpu.title": {
+      "format": "plain",
+      "text": "⟦CPU usage⟧",
+      "context": "Native passive CPU display; labels are single lines. English keeps native unclipped glyphs; localized lines clip horizontally. en-xa is authored."
+    },
+    "hud.cpu.scale": {
+      "format": "plain",
+      "text": "⟦0...........50...........100⟧",
+      "context": "Native passive CPU display; labels are single lines. English keeps native unclipped glyphs; localized lines clip horizontally. en-xa is authored."
     }
   }
 }

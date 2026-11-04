@@ -2762,6 +2762,16 @@ attempted black rectangle does not clear pixels. kCPUText preserves the target;
 kCPUScale reuses the existing opposed-corner gradient without a border. No tasks
 are implemented, so only the native title/scale appear, with no invented load.
 
+Standalone **M11a2c** implements the passive CPU title/scale in HudCpu and
+HudCpuView. Fixed geometry, white small text, untouched title/mask background and
+blue gradient follow the recovered/source contract. Base catalogs own both labels.
+English retains unclipped glyphs; localized text clips horizontally while preserving
+vertical ink. There is no task execution, utilization value, Lua surface or session
+write. Base 0.26.0/runtime v26 and gameplay identity remain unchanged. See
+[CPU evidence](docs/evidence/hud-cpu.md) and the
+[catalog contract](docs/CONTENT_PACKS.md#implemented-m11a2c-cpu-labels). Other claims
+in this section continue to describe the ScummVM source engine.
+
 Pause sets speed 0 and opens Message / Uplink is paused / Click Close to continue.
 Both Close and the title remove the dialog and resume speed 1. The modal backdrop
 blocks other mouse targets. Return does not dismiss it. UI caption/movement
