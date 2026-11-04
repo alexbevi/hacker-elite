@@ -1,0 +1,46 @@
+{
+  "behavior": "org.hackerelite.base:desktop.header",
+  "script": "scripts/desktop_header.lua",
+  "feature": "desktop-header-v1",
+  "base_version": "0.24.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v24",
+  "exports": [
+    "select(integer) -> nil",
+    "resume() -> nil",
+    "logoff() -> nil"
+  ],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "create": "HUDInterface::Create 0x0806b010",
+    "update": "HUDInterface::Update 0x0806a710",
+    "pause": "HUDInterface::PauseButtonClick 0x0806bb50",
+    "resume": "HUDInterface::UnPauseClick 0x0806bbe0",
+    "speed": "HUDInterface::SpeedButtonClick 0x0806bc40",
+    "selected": "HUDInterface::SpeedButtonDraw 0x0806bcb0",
+    "bitmaps": "button_assignbitmaps 0x08053400",
+    "images": "imagebutton_draw 0x08055b00",
+    "opaque": "Image::Draw 0x08175530"
+  },
+  "catalog_ids": [
+    "hud.logoff.tooltip",
+    "hud.date.tooltip",
+    "hud.location.tooltip",
+    "hud.speed.paused.tooltip",
+    "hud.speed.normal.tooltip",
+    "hud.speed.fast.tooltip",
+    "hud.speed.veryfast.tooltip",
+    "hud.pause.title",
+    "hud.pause.body"
+  ],
+  "text_origin": "Recovered native HUD tooltips and pause text; en-xa is authored. Calendar catalogs are reused; route addresses remain protocol values.",
+  "default": "Select zero opens pause/speed zero; other visible indices select that speed. Both pause responses call selected resume, default speed one. Logoff emits an owned intent only.",
+  "source": "Reference-only at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; independent SDL/Lua adapters reuse existing standalone owners.",
+  "limits": [
+    "Header component only; remaining HUD/map/Links/Desktop composition and frontend entry remain pending.",
+    "No clock advancement, save/disconnect/logoff consumer, audio, task/CPU or local/remote page implementation.",
+    "UTF-8 is shaped in fixed fields; long localized captions may clip.",
+    "API 1/wire versions/pins unchanged; v23 records fail compatibility without conversion."
+  ],
+  "rendering": "Header state images copy RGB opaquely under their native bounds; loaded alpha 0.85 remains metadata, matching Image::Draw with blending disabled."
+}

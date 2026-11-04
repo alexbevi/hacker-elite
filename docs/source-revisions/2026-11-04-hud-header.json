@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-04",
+  "scope": "M11a1 prepared header component; native geometry, date/location, speed/pause and owned logoff intent, deferring remaining HUD/Desktop composition",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/desktop.cpp",
+      "baseline_sha256": "608d8da49351e52eb3bc49961e7621ce2025e2ab6297d18ef8cb053b1e752ae5",
+      "inspected_sha256": "f831df5facec294b325813dc127ae01be7d2610e056e32fab84b2756b7baf8fe",
+      "review": "Reference-only HUD/Desktop ownership, fixed header geometry, native text/assets and renderer/image-loading conventions. Independent selected Lua/SDL adapters reuse standalone controls, dialogs, clock and calendar. No Common, full Desktop/HUD, map, backend, audio or save consumer copied."
+    },
+    {
+      "path": "engines/uplink/desktop.h",
+      "baseline_sha256": "be3868c565db0d9f03f6bdad7a012d6917e60f387e727e75dafa342020b77358",
+      "inspected_sha256": "61d46703eeabb41b96c13e55924d038227bcd1db12833d25b4d1e0a38fd7540c",
+      "review": "Reference-only HUD/Desktop ownership, fixed header geometry, native text/assets and renderer/image-loading conventions. Independent selected Lua/SDL adapters reuse standalone controls, dialogs, clock and calendar. No Common, full Desktop/HUD, map, backend, audio or save consumer copied."
+    },
+    {
+      "path": "engines/uplink/interfaces/hud.cpp",
+      "baseline_sha256": "929d9a402623e0cafc841ebb4beaa4b1123d2f984ba0502cfb46fe196641b8d9",
+      "inspected_sha256": "c70213863d45b61322e860117139411832f7b5423b6127c1d30e8cf28887c8bb",
+      "review": "Reference-only HUD/Desktop ownership, fixed header geometry, native text/assets and renderer/image-loading conventions. Independent selected Lua/SDL adapters reuse standalone controls, dialogs, clock and calendar. No Common, full Desktop/HUD, map, backend, audio or save consumer copied."
+    },
+    {
+      "path": "engines/uplink/interfaces/hud.h",
+      "baseline_sha256": "0c8ca95b4ece4f0a349094bd56a4cd7a4e9731a3beffab7ea80fe5b01c45f8e3",
+      "inspected_sha256": "2923bc8a355bcf1a61ddca0a558185ec08ff163c0dc212d7746444df59cc2748",
+      "review": "Reference-only HUD/Desktop ownership, fixed header geometry, native text/assets and renderer/image-loading conventions. Independent selected Lua/SDL adapters reuse standalone controls, dialogs, clock and calendar. No Common, full Desktop/HUD, map, backend, audio or save consumer copied."
+    },
+    {
+      "path": "engines/uplink/interfaces/interface.cpp",
+      "baseline_sha256": "f7a38f218e16c2313191567eb62a97a2c4072616c689eedc4c0e7879b079f13b",
+      "inspected_sha256": "f7a38f218e16c2313191567eb62a97a2c4072616c689eedc4c0e7879b079f13b",
+      "review": "Reference-only HUD/Desktop ownership, fixed header geometry, native text/assets and renderer/image-loading conventions. Independent selected Lua/SDL adapters reuse standalone controls, dialogs, clock and calendar. No Common, full Desktop/HUD, map, backend, audio or save consumer copied."
+    },
+    {
+      "path": "engines/uplink/interfaces/interface.h",
+      "baseline_sha256": "2fb3303e832d7dcd3d725305634a8a1efb5f4d5dc688045ed8e75e2b56d78f1c",
+      "inspected_sha256": "2fb3303e832d7dcd3d725305634a8a1efb5f4d5dc688045ed8e75e2b56d78f1c",
+      "review": "Reference-only HUD/Desktop ownership, fixed header geometry, native text/assets and renderer/image-loading conventions. Independent selected Lua/SDL adapters reuse standalone controls, dialogs, clock and calendar. No Common, full Desktop/HUD, map, backend, audio or save consumer copied."
+    },
+    {
+      "path": "engines/uplink/button.cpp",
+      "baseline_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "inspected_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "review": "Reference-only HUD/Desktop ownership, fixed header geometry, native text/assets and renderer/image-loading conventions. Independent selected Lua/SDL adapters reuse standalone controls, dialogs, clock and calendar. No Common, full Desktop/HUD, map, backend, audio or save consumer copied."
+    },
+    {
+      "path": "engines/uplink/button.h",
+      "baseline_sha256": "c3852a7640d67b12cf9e8029de16d62b4f00fb1bf99c8a73e84ca0cf88550b07",
+      "inspected_sha256": "c3852a7640d67b12cf9e8029de16d62b4f00fb1bf99c8a73e84ca0cf88550b07",
+      "review": "Reference-only HUD/Desktop ownership, fixed header geometry, native text/assets and renderer/image-loading conventions. Independent selected Lua/SDL adapters reuse standalone controls, dialogs, clock and calendar. No Common, full Desktop/HUD, map, backend, audio or save consumer copied."
+    },
+    {
+      "path": "engines/uplink/image.cpp",
+      "baseline_sha256": "2e530910f014c1beb5530845a06557d5bcf5349cd000a649fb39cd1d6b998a30",
+      "inspected_sha256": "2e530910f014c1beb5530845a06557d5bcf5349cd000a649fb39cd1d6b998a30",
+      "review": "Image::draw copies without blending; Button::setImages defaults blend false. Header textures use the existing standalone opaque draw mode, retaining source image-load alpha metadata."
+    }
+  ]
+}

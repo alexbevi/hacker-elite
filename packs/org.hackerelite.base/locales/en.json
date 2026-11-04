@@ -1032,6 +1032,51 @@
       "format": "plain",
       "text": "Could not open the agent screen. Check game files and content packs, then try Proceed again.",
       "context": "Authored destination preparation or fresh-check failure; preserve fields, files and a pending candidate."
+    },
+    "hud.logoff.tooltip": {
+      "format": "plain",
+      "text": "Close any connections and log off",
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+    },
+    "hud.date.tooltip": {
+      "format": "plain",
+      "text": "Shows the current Date and Time",
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+    },
+    "hud.location.tooltip": {
+      "format": "plain",
+      "text": "Shows your current Uplink location",
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+    },
+    "hud.speed.paused.tooltip": {
+      "format": "plain",
+      "text": "Run at PAUSED speed",
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+    },
+    "hud.speed.normal.tooltip": {
+      "format": "plain",
+      "text": "Run at NORMAL speed",
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+    },
+    "hud.speed.fast.tooltip": {
+      "format": "plain",
+      "text": "Run at FAST speed",
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+    },
+    "hud.speed.veryfast.tooltip": {
+      "format": "plain",
+      "text": "Run at VERYFAST speed",
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+    },
+    "hud.pause.title": {
+      "format": "plain",
+      "text": "Message",
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+    },
+    "hud.pause.body": {
+      "format": "plain",
+      "text": "Uplink is paused\nClick Close to continue",
+      "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
     }
   }
 }

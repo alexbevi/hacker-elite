@@ -2270,6 +2270,40 @@ versions, Lua/numeric patches and dependency/toolchain pins stay fixed. See
 [clock evidence](docs/evidence/session-clock.md) and the
 [pack contract](docs/CONTENT_PACKS.md#implemented-m9d-session-clock).
 
+## M11a1 prepared HUD header
+
+[HudHeader](src/ui/hud_header.h) supplies the native date/location, logoff and four
+speed controls as a component for the future desktop. It borrows the stable
+GameSession plus desktop-wide controls/dialogs. Initial labels and fifteen icon
+images prepare from a candidate before session publication. The constructor rejects
+existing header IDs and removes only its own registrations on failure/cancellation.
+Callbacks retain weak state; teardown preserves unrelated controls and dialogs.
+
+The selected desktop.header behavior owns select/resume/logoff policy. C++ validates
+one staged effect after successful explicit nil: a supported speed, a pause modal,
+a scoped message or an owned logoff intent. Pause atomically opens the dialog and
+sets speed zero. Both Close and title invoke selected resume; default chooses one.
+Return leaves the modal open. Silent/custom/error providers never run a default
+fallback. Errors preserve speed and disable the instance with existing catalog
+feedback. Logoff is an intent, with no save/disconnect or screen replacement here.
+
+Date formatting uses existing calendar catalogs. Reference English keeps native
+small-font centering/baseline and clipped geometry. Other text uses an unwrapped
+shaped line in the same clipped field; the complete caption remains available to
+owners, but long localized dates can still clip. Location uses the current route
+endpoint or disconnected origin. Selected speed forces the pressed icon without
+changing physical pointer state. Header updates do not advance time or service
+shared tooltip/dialog animation; the desktop must do each once in frame order.
+
+The component stays in the existing shared UI library. Its view draws only header
+controls and restores the caller's clip; the desktop draws shared overlays last.
+CPU, toolbar, notifications, map, remote/local pages and checked logoff remain later
+M11/M12 work. Current frontend boot still reports the absent desktop destination.
+Base 0.24.0/runtime v24 declare the new host contract and reject v23 gameplay records
+unchanged. API 1, wire versions and library/toolchain pins stay fixed. See the
+[pack contract](docs/CONTENT_PACKS.md#implemented-m11a1-hud-header) and
+[evidence](docs/evidence/hud-header.md).
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content

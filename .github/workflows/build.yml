@@ -189,6 +189,9 @@ jobs:
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")
           startup_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_startup.py"
           subprocess.run([sys.executable, str(startup_checks), str(startup_contract), str(icu_data), str(base_pack)], check=True, timeout=180)
+          header_contract = contract_dir / ("hud-header-contract.exe" if os.name == "nt" else "hud-header-contract")
+          header_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "hud_header.py"
+          subprocess.run([sys.executable, str(header_checks), str(header_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
           clock_contract = contract_dir / ("session-clock-contract.exe" if os.name == "nt" else "session-clock-contract")
           clock_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_clock.py"
           subprocess.run([sys.executable, str(clock_checks), str(clock_contract), str(icu_data), str(base_pack)], check=True, timeout=120)

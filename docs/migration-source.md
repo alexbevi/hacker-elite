@@ -486,6 +486,17 @@ Existing standalone ownership is extended; no additional ScummVM backend is copi
 Saturation and unsigned SDL tick wrap remain standalone conventions. Desktop,
 scheduler, autosave and logoff remain separate work; the source checkout is unchanged.
 
+### M11a1 source check, 2026-11-04
+
+The clean source HEAD remains 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[header comparison](source-revisions/2026-11-04-hud-header.json) records HUD/Desktop
+ownership and header geometry, text, assets and renderer conventions. Native HUD
+functions were independently rechecked. Existing standalone controls, dialogs,
+calendar/clock and image/text drawing are reused with a selected Lua action rule.
+The full HUD/Desktop, Common, map, audio and persistence consumer are not copied.
+The component cannot authorize startup completion by itself. The original checkout
+and immutable inventory remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

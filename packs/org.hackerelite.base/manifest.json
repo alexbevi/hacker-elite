@@ -27,10 +27,11 @@
     "session-initialize-v1",
     "gateway-boot-v1",
     "login-restore-v1",
-    "session-clock-v1"
+    "session-clock-v1",
+    "desktop-header-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -362,6 +363,29 @@
             "integer"
           ],
           "result": "integer"
+        }
+      },
+      "state_schema": null
+    },
+    "desktop.header": {
+      "script": "scripts/desktop_header.lua",
+      "exports": {
+        "select": {
+          "function": "select",
+          "arguments": [
+            "integer"
+          ],
+          "result": "nil"
+        },
+        "resume": {
+          "function": "resume",
+          "arguments": [],
+          "result": "nil"
+        },
+        "logoff": {
+          "function": "logoff",
+          "arguments": [],
+          "result": "nil"
         }
       },
       "state_schema": null

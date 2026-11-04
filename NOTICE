@@ -278,3 +278,11 @@ GameSession ownership is extended; default timing policy is reconstructed in Lua
 from native Date/Game/World reads. No new ScummVM backend or display strings are
 copied. See docs/evidence/session-clock.md and base provenance/session-clock.json.
 Native event-scheduler behavior, desktop and autosave remain separate work.
+
+Prepared HUD header geometry, image/text rendering and pause/logoff boundaries
+reference ScummVM Uplink interfaces/hud.*, interfaces/interface.*, button.* and
+desktop.* at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The new adapter reuses
+standalone controls/dialogs/calendar/clock; native action policy is reconstructed
+in selected Lua. Native HUD tooltip/pause text remains Introversion Software text,
+not re-licensed. See docs/evidence/hud-header.md and base provenance/hud-header.json.
+No full Desktop, map, save backend or audio implementation is copied.

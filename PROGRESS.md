@@ -65,6 +65,7 @@ M9c2a adds the selected gateway boot screen and a completion intent.
 M9c2b connects frontend session publication and real boot entry with retained retry.
 M7c3a resumes compatible selected/connected checkpoints through selected Lua.
 M9d adds the owned selected no-event session clock.
+M11a1 adds the prepared date/location and speed/pause HUD header component.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
@@ -85,7 +86,7 @@ Booted restoration and desktop completion remain pending.
 | M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and booted login restoration remain pending |
 | M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; desktop completion save/retry and event simulation remain pending |
 | M10 effects and music | Not started |
-| M11 desktop navigation | Not started |
+| M11 desktop navigation | In progress: prepared HUD header complete locally; remaining HUD/map/Links and desktop composition pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -4072,6 +4073,49 @@ autosave/logoff, native save import and provider-state transport remain pending.
 Linux, Windows, arm64 macOS, minimum compilers and native timing/gameplay/raster/
 audio parity were not tested. Retail inputs, personal profiles and the original
 checkout remain unchanged.
+
+## M11a1 prepared HUD header, 2026-11-04
+
+HudHeader now prepares native date/location, close/corner and four speed controls
+against a candidate before publication. It borrows the stable session and shared
+controls/dialogs; weak callbacks and identity-scoped teardown preserve unrelated
+owners. All fifteen images prepare before registration. Selected desktop.header
+Lua owns speed, pause/resume and logoff decisions through one staged effect per
+successful nil. Failure preserves speed and disables that VM without fallback.
+
+Both pause title and Close resume normal speed by default; Return leaves it open.
+Saved speed zero creates no new dialog. Selected icons force pressed rendering
+without changing pointer state. Native English keeps source centering/baseline;
+UTF-8 dates use shaped clipped lines and existing calendar catalogs. Header updates
+never save, consume RNG or advance the clock. Logoff is a one-shot intent only.
+This component is not wired into frontend boot. Remaining HUD/map/Links/Desktop
+composition must precede successful startup and booted restoration.
+
+[Evidence](docs/evidence/hud-header.md) records fresh HUD/Game functions and the
+source ownership/rendering boundary. The
+[nine-path comparison](docs/source-revisions/2026-11-04-hud-header.json) retains
+clean source identity and references; no full HUD/Desktop, Common, backend, map or
+audio is copied. Base 0.24.0/runtime v24 add the host contract; v23 records fail
+compatibility unchanged. API 1, wire versions and dependency/toolchain pins stay fixed.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed through the pinned CMake wrapper. Final compiler/linker logs have no warnings; the existing HarfBuzz configure advisory remains.
+- Full Dev CTest passed **94/94** through `uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure`. Release and ASan focused CTest passed **28/28 each** through the same wrapper with `ctest --preset PRESET --parallel 2 -R '^hud-header-contract$|^session-(clock|startup|opening|storage|record|creation|start-date)-|^gateway-(boot|connection|explanation|selection)-contract$|^registration-contract$|^login-(restore|screen|loading|actions|input|pointer)-contract$|^onboarding-profile-(contract|probe)$|^profile-retirement-contract$|^message-box-contract$'`. Final header-only CTest passed on all three presets after source centering and opaque-copy corrections; the exact RGB assertion distinguishes opaque copying from blending.
+- New SDL checks cover clock/date/location, selected opaque pixels, clipping, both pause responses, modal blockers, saved pause, owned logoff, cancellation, late asset failure, duplicate IDs and unchanged profile/session bytes/timestamps. Custom checks cover speed four, suppression, French pause/resume, deferred logoff and invalid/staged/budget/scope/module outcomes.
+- Numeric catalog segments were corrected to named speed IDs. A new original calendar fallback covers ú/ç/í used by existing pseudo-month names. It and both existing pseudo profiles regenerate byte-for-byte with pinned fontTools 4.68.0; older fixtures are unchanged. Rectangles establish coverage/geometry, not readable letterforms.
+- Installed through the pinned wrapper to `/tmp/hacker élite M11a1 install`. From /tmp, the built Release header harness passed against installed base/ICU with dummy/software and Cocoa/Metal. Installed asset-free lifecycle passed. Base/example bytes and three NOTICE copies match. A preceding v23 session fails v24 compatibility before missing-mask/invalid-seed work, with bytes/timestamps unchanged. Gameplay SHA-256 is `41776d854893a78a209e15654e112d26eae52f2b4d5f5ac6ed4c3a5ce458873a`.
+- Driver Ruff/formatting, affected Python/JSON, CI YAML/embedded Python, 1,246 documentation targets, immutable inventory/architecture checksum and staged diff checks passed. Existing three-platform CI adds the built header harness against installed content; remote jobs were not run.
+- Source HEAD/status, 149 captured hashes and all nine consulted hashes remain unchanged. Native imported/on-disk identity and PID 9614 project handles were reverified; no Ghidra mutation or native runtime execution was performed.
+
+M11a1 is complete locally for this prepared header component. Next: **M11a2 remaining
+HUD and entry composition**, including compact-map prerequisites and the initial
+Links page, before M9c2c startup save/retry and M7c3b booted restoration. M7/M8/M9/M11
+remain open. CPU/tasks, broader navigation/local panes, checked logoff, autosave,
+audio, native save import and provider-state transport remain pending. Linux,
+Windows, arm64 macOS, minimum compilers and native raster/timing/audio/gameplay
+parity were not tested. The original checkout, retail inputs and personal profiles
+remain unchanged.
 
 ## Recording subsequent slices
 

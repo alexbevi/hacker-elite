@@ -81,3 +81,17 @@ uv run --no-project --with fonttools==4.68.0 python tools/make_shaping_fixture.p
 All seven profiles regenerate byte-for-byte with the pinned optional tool. The
 five earlier files remain unchanged. Normal builds/tests need no fontTools, and
 these test fonts are not installed as game fonts.
+
+## Calendar fallback profile
+
+M11a1 adds calendar-fallback.ttf for shaped HUD dates. It keeps the pseudo-fallback
+rectangles/metrics and adds ú/ç/í aliases used by the existing en-xa month names.
+These are geometry fixtures, not readable letterforms. Other profiles are unchanged.
+Regenerate with the pinned optional fontTools tool:
+
+```sh
+uv run --no-project --with fonttools==4.68.0 python tools/make_shaping_fixture.py tests/fixtures/calendar-fallback.ttf calendar-fallback
+```
+
+The calendar profile is 2,576 bytes, SHA-256
+`3bf5e27fe5aab24d087eb7d3092d47123a02569ddb51af1cb7d13bea84dfdc25`.

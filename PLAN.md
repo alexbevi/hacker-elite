@@ -410,6 +410,20 @@ separately. M8/M9 remain open through that handoff.
 Source controller autosave and later desktop/mail state remain separate slices.
 Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.
 
+## M11 entry prerequisites
+
+- **M11a1 HUD header:** complete locally for prepared date/location, native speed
+  icons, selected pause/resume and logoff intents, shared ownership and real SDL
+  drawing. This is a component, not a completed desktop destination.
+- **M11a2 remaining HUD and entry composition:** migrate the remaining persistent
+  controls, compact-map prerequisites and initial Links page into owned desktop
+  components. Preserve screen/control ordering and explicit unavailable actions;
+  do not publish an empty desktop as successful startup. Recover each boundary
+  before implementing it. Add checked logoff and clock-failure feedback when the
+  desktop consumer exists.
+- Then finish **M9c2c** prepare/save/retry/handoff and **M7c3b** booted restoration.
+  Full map/navigation, remote/local interactions and M12 inspection remain separate.
+
 ## Migration acceptance
 
 - The standalone installed application reproduces the source's supported login,

@@ -1413,7 +1413,7 @@ end }
 ```
 
 Declare those plain catalog IDs, the feature and an exact dependency on current base
-`0.23.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
+`0.24.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
 This changes feedback only; C++ still validates every request. The
 [evidence](evidence/login-loading.md) records default/native distinctions and
 custom status/stage, localized catalog, suppression and failure checks.
@@ -2703,6 +2703,51 @@ to mutate arbitrary session state. Date formatting remains the selected catalog
 contract; no display strings are introduced. Boot completion, desktop speed/pause
 controls, player-facing clock failure feedback, autosave and logoff remain separate.
 See [evidence](evidence/session-clock.md) for default/custom and ownership checks.
+
+## Implemented M11a1 HUD header
+
+Base 0.24.0/runtime org.hackerelite.lua-5.5.1.v24 add the replaceable target
+`org.hackerelite.base:desktop.header`. Declare catalogs-v1, behaviors-v1,
+desktop-header-v1, API 1/Lua 5.5, an exact base 0.24.0 dependency and precisely
+select(integer), resume() and logoff(), all returning nil. State schema is null.
+The new execution contract changes gameplay identity; v23 records fail unchanged.
+Wire formats, Lua/numeric patches and toolchain/dependency pins stay fixed.
+
+The desktop owns the stable session, shared controls and dialogs. This component
+prepares labels/images before publication and borrows live state only for actions
+and refresh. The four visible buttons call select with 0..3. Their selected image
+reflects live speed, including a saved speed zero without opening a new dialog.
+Speed 4 is supported state but has no button. The header never advances time.
+
+| Host | Scope and effect |
+| --- | --- |
+| set_speed(integer) -> nil | Select/resume only; stage one value in 0..4. A successful resume closes this header's own pause dialog before setting speed. |
+| pause(title_id, body_id) -> nil | Select only; stage a modal with selected-provider/dependency text. Successful publication sets speed zero after dialog preparation. Both title and Close invoke resume. |
+| show_message(title_id, body_id) -> nil | Select/logoff only; stage a scoped plain message, allowing custom feedback or deferred logoff. |
+| request_logoff() -> nil | Logoff only; stage a one-shot intent for the desktop consumer. No save, disconnect or screen switch occurs in this component. |
+
+One invocation may stage one effect or suppress with zero effects. Hosts require
+an active permitted export. Explicit successful nil is required; wrong types/ranges,
+module-time calls, duplicate effects, scope/budget/script errors and cancellation
+publish nothing. A failed context is disabled without default fallback. An unrelated
+modal blocks actions; cancellation closes/removes only the component's own dialog
+and controls. Resume suppression retains the pause modal. Script details remain
+separate from automatic diagnostics.
+
+Default Lua pauses when select receives zero, otherwise selects that speed. Resume
+sets speed one; logoff requests its owned intent. Pause does not reset the session
+clock boundary, and Return does not dismiss it. A custom rule may choose speed four,
+change pause text/resume speed, suppress a click or defer logoff with a message.
+Defaults and custom rules share exactly these hosts and failure boundaries.
+
+Native header tooltips and pause wording live under hud.* in base catalogs, including
+en-xa. Date presentation reuses calendar.*; route addresses remain protocol values.
+Fixed tooltips use resolved base catalogs independently of behavior selection and
+can be translated/replaced through the existing catalog contract. Non-English
+fields shape complete UTF-8 lines but retain native horizontal clipping. This does
+not establish full-language header layout. No CPU/task, toolbar, notification, map,
+remote/local page, audio or save-before-logoff implementation is added yet. See
+[evidence](evidence/hud-header.md) for native/source mappings and checks.
 
 ## Downloaded code and failure handling
 

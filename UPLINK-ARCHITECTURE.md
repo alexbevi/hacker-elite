@@ -2799,6 +2799,32 @@ Additional verified retail Linux anchors for this domain:
 | Game::Load / LoadGame / SetGameSpeed | 0x0805af20 / 0x0805b270 / 0x0805a570 | Saved speed retention and speed assignment without last-tick reset |
 | keyboard / Game::IsRunning | 0x08050e80 / 0x0805a590 | Paused speed zero bypasses remote Return routing |
 
+### Standalone M11a1 header mapping
+
+Fresh retail Linux HUDInterface Create/Update/PauseButtonClick/UnPauseClick/
+SpeedButtonClick/SpeedButtonDraw reads confirm fixed header bounds, asset names,
+current date/remote-host captions, speed assignment, forced pressed selection and
+pause's title/Close callbacks. The header uses the already migrated calendar and
+clock; native Game updates time before interface refresh. The source separates HUD
+from Desktop's remote/local owners and request consumer.
+
+Standalone HudHeader prepares fifteen images and date/location text against a
+candidate before publication. It borrows the stable GameSession plus shared controls
+and dialogs; cancellation removes only its own identities. Selected desktop.header
+Lua owns select/resume/logoff decisions. C++ stages one effect until successful nil,
+validates speed/scope and publishes pause only after its dialog prepares. The default
+pauses at zero, resumes at one and emits a logoff intent. Neither the component nor
+its renderer writes files or advances time. Native pause/header text is catalog-owned;
+reference English keeps small-font centering/clipping, while UTF-8 fields shape before
+clipping. Forced selected icons leave pointer feedback unchanged.
+
+Base 0.24.0/runtime v24 declare the host contract; earlier identities fail unchanged.
+This header component is not a complete desktop. CPU/toolbar/notifications, compact
+map, initial Links page, consumer save/retry/logoff and audio remain later work.
+[Evidence](docs/evidence/hud-header.md) and the
+[source comparison](docs/source-revisions/2026-11-04-hud-header.json) distinguish
+native observations, source lifetime/renderer references and standalone validation.
+
 ### Standalone M9d selected clock mapping
 
 Fresh Date::Update disassembly confirms signed comparisons greater than 1000/150

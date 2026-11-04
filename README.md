@@ -945,7 +945,7 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.23.0` includes scripted
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.24.0` includes scripted
 gateway connection/explanation/selection, registration, initial loading, load feedback, retirement, roster selection,
 navigation, Exit, help,
 23 English login/dialog
@@ -1319,8 +1319,8 @@ already booted records remain unchanged until desktop entry lands.
 Run `ctest --preset dev -R '^session-startup-contract$'` for synthetic frontend
 journeys, including a real partial-write failure on POSIX and a custom French boot.
 No retail assets are needed for these checks. Installed-content/CI results and
-platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.23.0/runtime
-v23 adds the selected session clock; save wire versions remain unchanged. See the
+platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.24.0/runtime
+v24 adds the prepared HUD header; save wire versions remain unchanged. See the
 [startup contract](docs/CONTENT_PACKS.md#implemented-m9c2b-frontend-session-startup).
 
 ## Session clock
@@ -1339,6 +1339,23 @@ clock. There is no event scheduler, autosave or speed-control UI in this slice.
 Base 0.23.0/runtime v23 reject preceding v22 gameplay records unchanged; save wire
 versions remain fixed. See the [clock contract](docs/CONTENT_PACKS.md#implemented-m9d-session-clock)
 and [evidence](docs/evidence/session-clock.md).
+
+## Desktop header component
+
+The prepared HUD header now displays date/location and native speed icons. Selected
+Lua handles speed, pause/resume and logoff requests. Pause closes through its title
+or Close, and resumes normal speed by default. Custom packs can change that policy
+or defer logoff with their own text. The header shares controls/dialogs with the
+future desktop and never writes profiles or advances the clock itself.
+
+Run `ctest --preset dev -R '^hud-header-contract$'` for synthetic SDL rendering,
+pointer, custom-policy and lifetime checks without retail assets. This component is
+not wired into frontend boot yet. Remaining HUD/map and the initial Links page must
+be composed before boot completion or booted restoration can enter a real desktop.
+Long localized date fields still use native clipping. Current base 0.24.0/runtime
+v24 reject v23 gameplay records unchanged. See the
+[header contract](docs/CONTENT_PACKS.md#implemented-m11a1-hud-header) and
+[evidence](docs/evidence/hud-header.md).
 
 ## Iterating
 
