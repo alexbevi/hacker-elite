@@ -427,3 +427,10 @@ the mixer master scale at revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
 The settings model, checked JSON transport, probe and frontend application are
 authored here. No ScummVM configuration backend/mixer is copied. Native music
 enable and source global controls are distinguished in docs/evidence/audio-settings.md.
+
+Expanded viewport geometry/camera and cached image drawing reference ScummVM
+engines/uplink/interfaces/world_map.cpp/.h at revision
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e and fresh Linux native reads. The
+standalone camera/view, SDL state guard and synthetic checks are authored here;
+existing image/scaler notices apply. No ScummVM interface or label-layout owner
+is copied. See docs/evidence/expanded-viewport.md and the dated source record.

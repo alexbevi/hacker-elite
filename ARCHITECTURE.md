@@ -2971,6 +2971,36 @@ music enable and source global-volume controls are distinguished in
 [evidence](docs/evidence/audio-settings.md). Physical/audible and other-platform
 acceptance remain open.
 
+## M11b1a prepared expanded-map viewport
+
+[WorldMapViewport](src/ui/world_map_viewport.h) is a copyable camera value with
+the recovered large rectangle, zoom/scroll, point projection and edge-pan clock.
+The map owner must retain it across mode changes and skip pan while hidden or
+paused. It owns no session, game RNG, control callbacks or script instance.
+Preparing a copied camera allows UI allocation before publishing a live change.
+
+WorldMapViewportView loads only the selected ordinary/DEFCON large image through
+existing Resources/TIFF support. Owned pixels survive resource-owner teardown.
+It reuses Image.scaled and ImageTexture; prepare replaces the cache only after a
+new texture exists, and drawing rejects an unprepared size. Pan reuses that cache.
+Drawing intersects the caller clip with map bounds and restores clip, blend and
+floating draw colour. Encoded RGB is opaque; the native blue border is included.
+Maximum zoom must fit the existing image budget; there is no new allocator limit.
+
+Projection preserves the native float intermediate and truncation stages. Pan
+thresholds preserve truncation of the wider product of stored double constants,
+including on platforms where long double is double. CPU bilinear scaling and an
+integer crop follow the ScummVM adaptation; they do not establish native GL
+sampling/raster parity. Other cross-platform floating-point edges remain unverified.
+
+This is a prepared component, not an expanded Desktop screen. Location labels,
+markers, shared controls, selected requests and expansion/return ownership remain
+the next slices. C++ owns viewport mechanics; selected Lua will own actions through
+an explicitly documented API. No host, string ID, persisted state or content bytes
+change. Base 0.35.0/runtime v35 and gameplay identity remain fixed. See
+[evidence](docs/evidence/expanded-viewport.md) and
+[pack boundary](docs/CONTENT_PACKS.md#m11b1a-expanded-viewport-boundary).
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content

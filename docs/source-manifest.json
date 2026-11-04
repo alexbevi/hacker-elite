@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "c6d13fc532d6b40ee18272e9a8f29813b2695c2560d86aff1345e29344719a0c",
+    "sha256": "b211e3e01093e4e826f892da76155bdb16061c9e885519f9ed267703bc86771f",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -886,7 +886,8 @@
       "Added standalone M10d3 selected shared-control click configuration, preload outcome and native quarter sample gain with shared voice budget/frontend feedback under runtime v33; onboarding effects/settings and audible/platform acceptance remain pending",
       "Added standalone M10d4a selected initial connection preload/cue commands, bounded transactional delivery and shared cache/voice execution under runtime v34; gateway/boot effects, settings and audible/platform acceptance remain pending",
       "Added standalone M10d4b selected gateway/boot sound cues with shared transactional queues and publication/save-retry lifetime under runtime v35; other UI effects, settings and audible/platform acceptance remain pending",
-      "Added standalone M10d5 checked v2 audio preferences, source master defaults and independent track/master gain with startup/read retry and save-before-apply; gameplay/runtime v35 stays fixed, Options UI and audible/platform acceptance remain pending"
+      "Added standalone M10d5 checked v2 audio preferences, source master defaults and independent track/master gain with startup/read retry and save-before-apply; gameplay/runtime v35 stays fixed, Options UI and audible/platform acceptance remain pending",
+      "Added standalone M11b1a selected large-map viewport, recovered camera/projection/pan and prepared clipped opaque drawing; base/runtime v35 stays fixed, locations/controls and Desktop mode handoff remain pending"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

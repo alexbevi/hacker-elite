@@ -565,8 +565,16 @@ enable. Frontend reads before playback, preserves cursors under mute/zero volume
 and saves before applying live changes. Track/master gains remain independent;
 base/runtime v35 and session identity stay fixed. Options UI remains unsupported.
 
-**Next: M11b1 expanded map.** Recover and prepare the source expanded map view,
-wire the selected expansion/return intents through Desktop and keep route edits
-and actual dialling in subsequent slices. Add relevant sound consumers alongside
-their destinations. Native/audible and other-platform acceptance remain separate;
-synthetic checks do not complete M10 or the migration.
+**M11b1 expanded map is split into prepared components and live integration:**
+
+- **M11b1a viewport, complete locally:** selected ordinary/DEFCON large image,
+  recovered camera geometry/projection/zoom/pan and clipped rendering. This
+  component does not change Desktop or introduce a content behavior.
+- **Next: M11b1b locations and controls:** recover label layout, markers/hover and
+  shared map controls, with selected intent policy and catalog-owned text.
+- **M11b1c mode handoff:** consume expansion/return through Desktop, preserving
+  map camera/phase ownership and remote/local lifetime. Add the close cue at its
+  real consumer. Route editing/snapshots and dialling follow in separate slices.
+
+Native/audible and other-platform acceptance remain separate; synthetic checks
+do not complete M10/M11 or the migration.

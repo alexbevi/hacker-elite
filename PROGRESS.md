@@ -106,7 +106,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; other UI effects and physical/audible acceptance remain pending |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a expanded viewport complete locally; locations/controls, mode handoff and full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -5252,6 +5252,61 @@ Silicon, minimum compilers, physical playback/listening and native sample/mix/
 latency parity remain unverified. Next is **M11b1 expanded map**, with remaining
 UI cues alongside their consumers. Remaining M10/M11/M12/M13/M14 acceptance and
 the overall migration goal stay active.
+
+## M11b1a prepared expanded viewport, 2026-11-04
+
+[WorldMapViewport/View](src/ui/world_map_viewport.h) now prepare the selected
+ordinary/DEFCON large bitmap, camera and clipped opaque background/border.
+Copyable camera state supports texture preparation before publication; pan reuses
+the cache. The component is not yet composed into Desktop. PLAN splits M11b1 into
+viewport, locations/controls and mode handoff so each has a separate checkpoint.
+
+- Fresh read-only Ghidra checks establish the pinned Linux program identity and
+  saved revision. Bounds, centre-preserving zoom, scroll clamps, strict >20ms pan,
+  inclusive edges and native float/truncation stages are recorded in
+  [evidence](docs/evidence/expanded-viewport.md). A fused residual preserves the
+  stored-double pan threshold even where long double is double. No native
+  executable was run or Ghidra annotation changed.
+- On **macOS 26.7.1 x86-64, AppleClang 21**, all dev/release/asan builds pass with
+  `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`.
+  Final build logs have no compiler/linker warnings. Pins/toolchain minima stay
+  fixed. ASan/UBSan apply to the new target through the existing project list.
+- For each preset, `uv run --no-project --with cmake==3.28.4 ctest --preset PRESET --parallel 2 --output-on-failure -R '^(world-map-viewport-contract|compact-map-contract|desktop-contract|resources-lifecycle|resources-probe|archive-probe|tiff-probe|image-rendering|image-transforms|window-lifecycle)$'`
+  passes **10/10**. These focused runs cover the new contract and shared resource,
+  image, compact-map/Desktop and shell boundaries. The entire 114-test suite was
+  not rerun for this isolated component; existing CI discovers the new CTest.
+- New synthetic checks cover projection oracles that distinguish float storage,
+  the 419-versus-420 pan threshold, zoom/scroll/clamp/finite inputs, rejection
+  atomicity, timer/no-catch-up/clock-wrap behavior, camera copying, selected-only
+  image loading, missing/corrupt rejection, opaque RGB, owned pixels after source
+  removal, staged zoom, pan cache reuse, clipping and floating render-state
+  restoration. Allocation failure is not fault-injected. The first run exposed
+  an unsupported TIFF fixture tag; it was corrected to the existing admitted
+  format before all final checks.
+- `SDL_VIDEO_DRIVER=cocoa SDL_RENDER_DRIVER=metal python3 tests/world_map_viewport.py "$PWD/build/release/world-map-viewport-contract"`
+  passes for ordinary/DEFCON authored fixtures and rejection cases. CTest uses
+  dummy/software. No retail assets, personal saves or physical input are used.
+- Installed Release with `cmake --install build/release --prefix '/tmp/hacker élite M11b1a install'`
+  through the pinned wrapper. From /tmp, the installed asset-free app's
+  `--smoke-test` passes on dummy/software and Cocoa/Metal with dummy audio.
+  These are shell lifecycle checks; the built viewport harness is separate and
+  does not establish an expanded frontend screen. Installed base bytes and all
+  three NOTICE copies match source.
+- Installed pack-probe --selection confirms resolved gameplay SHA-256
+  `24989e0d09df63923616db60dec6d76fde8375b991eba1a280e1296b75412a34`.
+  Base **0.35.0**/runtime **org.hackerelite.lua-5.5.1.v35**, API 1, Lua/numeric
+  patches, session/checkpoint wire formats and save compatibility stay fixed.
+  No host/export, string ID or persisted provider state is added.
+- C++ formatting, Python Ruff/format and affected Python/JSON syntax checks pass.
+  Source HEAD/status and all 153 captured hashes remain unchanged. The dated
+  source record, unchanged initial inventory, architecture hash, documentation
+  links and complete staged diff/whitespace checks complete this checkpoint.
+
+Remote CI, Linux, Windows, Apple Silicon, minimum compilers, native GL raster/
+sampling parity and other floating-point edges remain unverified. Next is
+**M11b1b locations and controls**, followed by Desktop expansion/return handoff.
+Route edits/snapshots and dialling follow separately. M10/M11/M12/M13/M14 acceptance
+and the overall migration goal remain active.
 
 ## Recording subsequent slices
 

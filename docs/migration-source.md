@@ -722,6 +722,17 @@ application persistence and applies those controls without importing Common,
 ConfigManager or the mixer. [Evidence](evidence/audio-settings.md) separates these
 origins and records the default gain change. Source state/inventory remain intact.
 
+### M11b1a source check, 2026-11-04
+
+Source HEAD/status and all 153 captured reference hashes remain unchanged. The
+[expanded viewport record](source-revisions/2026-11-04-expanded-viewport.json)
+compares world_map.cpp/.h with the initial working-tree inventory; both match.
+Only camera geometry/projection/panning and cached opaque large-image drawing
+are adapted here. The standalone camera/view and synthetic checks are authored
+locally; source label layout, controls, route editing and Desktop mode ownership
+remain later slices. Fresh native reads and deliberate CPU/GL differences are in
+[the viewport evidence](evidence/expanded-viewport.md).
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

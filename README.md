@@ -1767,6 +1767,22 @@ v35. Run `ctest --preset dev -R '^audio-preferences-contract$' --output-on-failu
 for storage, live gain/mute and failure/retry checks. [Evidence](docs/evidence/audio-settings.md)
 records source/native distinctions and remaining physical/platform limits.
 
+## Expanded-map viewport component
+
+[WorldMapViewport/View](src/ui/world_map_viewport.h) prepare the ordinary or
+DEFCON large map with recovered projection, zoom, edge panning and clipped opaque
+drawing. The camera can be copied and its texture prepared before publication;
+pan reuses the texture. No retail assets are needed for
+`ctest --preset dev -R '^world-map-viewport-contract$' --output-on-failure`.
+Synthetic checks cover numeric/timing boundaries, image selection, retained
+pixels, staged zoom and caller render-state restoration.
+
+Desktop still uses the compact map. Expanded labels/controls and mode handoff
+come next; route editing and dialling follow separately. This component adds no
+Lua or save contract and keeps base/runtime v35 identity fixed. Native OpenGL
+pixel parity and other-platform execution remain unverified. See
+[evidence](docs/evidence/expanded-viewport.md) and [progress](PROGRESS.md).
+
 ## Iterating
 
 Ask for one slice at a time, or explicitly name a larger scope. Each slice

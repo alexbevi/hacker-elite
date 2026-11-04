@@ -3172,6 +3172,23 @@ mode 2 is orange, otherwise white. The large route uses the compact stipple writ
 with factor two and advances once after strictly more than 200 ms. Pause freezes
 map updates through the existing HUD gate.
 
+Standalone M11b1a mapping: [WorldMapViewport/View](src/ui/world_map_viewport.h)
+now prepare only the selected large image, camera and clipped background/border.
+Fresh GetLargeMapRect/SetZoom/ScrollX/ScrollY/Update/GetScaledX/Y reads confirm
+the rectangle, centre-preserving zoom, strict >20ms pan and float projection
+intermediate. The pan clock refreshes on an eligible inside pointer even when no
+offset changes; outside pointers do not refresh it. Stored-double threshold
+products truncate before narrowing; a 1000-pixel width has edge 419, rather than
+the 420 obtained by first rounding its 0.42 product to double. The implementation
+uses a fused residual to preserve this boundary across long-double widths.
+Owned CPU pixels, cached bilinear scaling and integer cropping follow the source
+adapter; native GL filtering/repeat remains a separate parity question.
+No labels, markers, controls, mode consumer, route mutation or Lua host is added.
+The future map owner retains camera/phase across modes and gates pan while paused.
+Base/runtime v35 and gameplay/save identity stay fixed. See
+[viewport evidence](docs/evidence/expanded-viewport.md) for addresses, disassembly,
+source provenance and synthetic-check boundaries.
+
 WorldMapLayout owns label candidates and collision occupancy, without resource,
 input or session ownership. First rendering supplies measured native font widths;
 the layout caches eight native 13-pixel-high label positions that fit the map.

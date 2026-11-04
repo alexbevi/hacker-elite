@@ -3544,6 +3544,28 @@ A shared authored application-settings error caption changes without a new ID.
 Options UI remains unsupported; the probe configures next-launch settings and the
 frontend exposes checked persistence/application for future controls.
 
+## M11b1a expanded viewport boundary
+
+The prepared [viewport](../src/ui/world_map_viewport.h) owns UI camera geometry,
+projection, zoom limits, edge-pan mechanics and selected bitmap rendering in C++.
+Its pan clock is transient SDL/source wall time and consumes no gameplay RNG.
+It has no session ownership or content activation and is not yet used by Desktop.
+The owner must preserve its camera across modes and call pan only while active
+and unpaused. Candidate texture preparation precedes camera publication.
+
+No new behavior ID, Lua export/host, catalog key or persistent schema is added.
+The selected desktop.compact-map and desktop.navigation instances retain their
+existing APIs; expansion still reaches the current unavailable destination.
+Subsequent locations/controls and mode-handoff slices must route actions through
+the selected provider and map text to catalogs, with custom suppression/error
+checks. They must share map phase/VM ownership explicitly, without a second
+active default or a fallback after provider failure.
+
+Base 0.35.0/runtime org.hackerelite.lua-5.5.1.v35, API 1, Lua/numeric patches,
+wire versions and resolved gameplay identity remain fixed. Camera and render
+caches do not become persisted gameplay state. See
+[evidence](evidence/expanded-viewport.md) for the native/source mapping and limits.
+
 ## Implementation checkpoints
 
 | Stage | Work and acceptance |
