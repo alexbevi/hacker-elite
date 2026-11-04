@@ -450,3 +450,10 @@ synthetic checks are authored here. The existing standalone compact line walker
 is shared between modes. Native map wording remains Introversion Software text,
 not re-licensed. See docs/evidence/expanded-map.md, the dated six-path source record
 and base provenance/expanded-map.json. No Common or save backend is imported.
+
+Desktop map mode handoff references the same ScummVM Uplink world_map.*,
+desktop.* and hud.cpp contracts at revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
+Registration transactions, retained selected owners, Lua navigation/cue policy and
+integration checks are authored here. Existing copied map/control notices remain.
+No additional native text, sample, interface framework or backend is imported.
+See docs/evidence/map-handoff.md and base provenance/map-handoff.json.

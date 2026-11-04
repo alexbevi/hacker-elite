@@ -106,7 +106,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; other UI effects and physical/audible acceptance remain pending |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a viewport, M11b1b1 layout and M11b1b2 locations/controls complete locally; mode handoff and full navigation/inspection remain pending |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components and M11b1c Desktop expansion/return complete locally; route/snapshot/connection consumers and full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -5419,6 +5419,84 @@ expansion/return**, with prepared control replacement, retained camera/phase and
 explicit selected VM suspension/lifetime. Route mutation/snapshots, dialling,
 close/addlink audio and native access/task/trace/revelation overlays remain later
 work. M10/M11/M12/M13/M14 acceptance and the overall migration goal remain active.
+
+## M11b1c Desktop map expansion and return, 2026-11-04
+
+Desktop now publishes selected expansion/return over the retained remote page,
+preserves camera/stipple state and keeps both selected VMs with hidden owners
+suspended. The close cue reaches the existing shared frontend playback owner only
+after successful mode publication. Route edits/snapshots and connection actions
+still report unavailable through selected navigation.
+
+- Fresh read-only Ghidra project/program/options/analysis checks establish the
+  pinned Linux identity and saved revision. Create/remove, FullScreenClick,
+  LocalInterface::RunScreen, CloseClick, remote collapse and SgPlaySound reads
+  establish local clear, remote retention and quarter-gain cue differences.
+  [Evidence](docs/evidence/map-handoff.md) separates native and standalone contracts.
+  No native execution or Ghidra annotation was used.
+- ButtonManager::Replacement stages non-editable controls while retaining original
+  order; failure restores the old registrations. Commit clears interaction without
+  replacing the manager or press feedback. Reentry restores actual map priority,
+  refreshes inputs/localhost geometry and clears status. First expansion's UI time
+  seeds layout independently of gameplay RNG. Cached assets and VM locals remain
+  Desktop-owned, with session-publication guards intact.
+- Cocoa/Metal initially exposed black textured quads after queued preflight draws
+  and a frame clear. Source inspection of pinned SDL 3.4.18 identifies the clear
+  encoder/cache mismatch. Flushing pending preflights before Desktop clears the
+  frame fixes exact RGB checks; no tolerance, SDL pin or library source changes.
+  The evidence records the source path and why the public flush API is used here.
+- Base **0.37.0**/runtime **org.hackerelite.lua-5.5.1.v37** add opt-in desktop-map-v1
+  set_map/play_sound hosts to the existing selected navigation exports. API 1,
+  Lua/numeric patches, dependency/toolchain pins and save wire formats stay fixed.
+  No catalog key, sample, session field or persisted provider state is added.
+  Fixture/example exact dependencies are updated. Installed resolved gameplay is
+  `abf5d9feddf9ef1a0e7358b5b7d1e1939099976dad9e5a34625823eb0b9cddfd`.
+- On **macOS 26.7.1 x86-64, AppleClang 21**, full dev/release/asan builds pass with
+  `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`.
+  Final builds include the Metal correction. Compiler/linker logs have no warnings.
+- Full Dev CTest passes **117/117** with the pinned wrapper and
+  `ctest --preset dev --parallel 2 --output-on-failure`, before the Metal correction.
+  After the correction, focused Dev/Release/ASan each pass **16/16**, using the
+  pinned wrapper and
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(map-handoff-contract|expanded-map-contract|world-map-layout-contract|world-map-viewport-contract|compact-map-contract|desktop-contract|links-contract|login-restore-contract|session-startup-contract|login-pointer-contract|tooltip-contract|message-box-contract|base-catalog-contract|behavior-selection|behavior-lifecycle|session-record-contract)$'`.
+  These final runs cover the corrected Desktop frame boundary and boot/restoration,
+  shared controls, selected providers and map consumers. The full suite was not
+  repeated after that renderer correction.
+- The authored handoff contract checks ordinary/DEFCON overlay pixels, remote Links
+  retention/callback blocking, phase and accepted-boundary transfer, cached image
+  reopening, camera retention, paused reveal wakes, cleared status and unchanged
+  route/snapshot/RNG/files. Custom cases verify mode/cue suppression/redirection,
+  remote collapse/failed-page retention, both VM lifetimes, no hidden advances,
+  script/type/scope/budget errors and partial/missing/corrupt preparation rollback.
+  The existing Desktop frontend driver now loads an authored close WAV through
+  its real consumer and confirms commands are drained. It does not measure
+  physical output or native sample/mix parity.
+- Release install uses the pinned wrapper and
+  `cmake --install build/release --prefix '/tmp/hacker élite M11b1c install'`.
+  After reinstalling the correction, the installed shell passes dummy/software
+  and Cocoa/Metal --smoke-test with dummy audio. From /tmp, the built handoff
+  driver passes both renderers with installed ICU/base inputs; the full Frontend
+  Desktop driver also passes Cocoa/Metal with dummy audio. These built harnesses
+  are distinct from the installed application executable. All 74 source base-pack
+  files and three NOTICE copies match. Existing CI invokes the handoff driver
+  with installed inputs; remote jobs have not been run.
+- Authentic v36 checkpoint/session files from the preceding installed build reject
+  through installed v37 storage with gameplay-mismatch before absent-mask/zero-seed
+  creation. Every file's bytes/mtime remain unchanged. This checks checkpoint
+  compatibility before opening, not conversion of the old session envelope.
+- New C++ format and Python Ruff/format checks, affected Python/JSON syntax and
+  CI YAML/embedded Python parsing pass. The dated five-path record preserves the
+  original inventory; Desktop/HUD match the earlier adopted source record and
+  world_map.* match the initial inventory. Source HEAD/status and all 153 captured
+  reference hashes remain unchanged. Documentation/source hashes and the complete
+  staged diff are checked before commit; copied notices remain.
+
+Linux, Windows, Apple Silicon, minimum compilers, physical input/audio and full
+native font/random/GL parity remain unverified. Allocation failure is not
+fault-injected. Next is **M11b2 route edits and snapshots**, followed by M11b3
+connection/dialling. Later local-pane collapse exceptions and native access/task/
+trace/revelation overlays still need their own state. M10/M11/M12/M13/M14 acceptance
+and the overall migration goal remain active.
 
 ## Recording subsequent slices
 

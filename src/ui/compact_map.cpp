@@ -96,8 +96,8 @@ struct CompactMap::State {
         if (stopped() || !started)
             return nullptr;
         const auto *model = session->state();
-        return model && model->profile.registration.name == agent && session->revision() == revision &&
-                       model->profile.gateway == gateway
+        return buttons->contains(controls[0]) && model && model->profile.registration.name == agent &&
+                       session->revision() == revision && model->profile.gateway == gateway
                    ? model
                    : nullptr;
     }
@@ -306,6 +306,14 @@ std::optional<CompactMapAction> CompactMap::takeRequest() {
                : std::nullopt;
 }
 std::optional<std::string> CompactMap::takeError() { return std::exchange(_state->error, {}); }
+std::vector<std::shared_ptr<Button>> CompactMap::registrations() const {
+    return {_state->controls.begin(), _state->controls.end()};
+}
+MapAnimation CompactMap::animation() const noexcept { return {_state->phase, _state->lastUpdate}; }
+void CompactMap::setAnimation(MapAnimation value) noexcept {
+    _state->phase = value.phase;
+    _state->lastUpdate = value.boundary;
+}
 CompactMapView::CompactMapView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const CompactMap &map)
     : _renderer(&renderer), _fonts(&fonts), _image(renderer, map._state->image), _backgrounds(renderer, theme),
       _text(renderer, fonts, theme), _legacy(renderer, fonts.get(FontRole::Small)),

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
+#include "audio/resource_key.h"
+#include <cmath>
 #include <utility>
 
 namespace HackerElite {
@@ -48,50 +50,79 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
         if (_effect != Effect::None)
             throw std::runtime_error("Desktop accepts one effect per call");
     };
-    _navigation = content.activate(
-        behavior,
-        {{"show_message",
-          {ScriptKind::String, ScriptKind::String},
-          ScriptKind::Nil,
-          [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-              guard();
-              if (_candidate)
-                  throw std::runtime_error("Desktop start requires a remote page");
-              _staged = std::pair{_shared->content->lookup(behavior, _shared->locale, std::get<std::string>(args[0])),
-                                  _shared->content->lookup(behavior, _shared->locale, std::get<std::string>(args[1]))};
-              _effect = Effect::Message;
-              return {};
-          }},
-         {"show_gateway", std::vector<ScriptKind>(8, ScriptKind::String), ScriptKind::Nil,
-          [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-              guard();
-              prepareGateway(args);
-              _effect = Effect::Gateway;
-              return {};
-          }},
-         {"show_links",
-          {ScriptKind::String, ScriptKind::String},
-          ScriptKind::Nil,
-          [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-              guard();
-              if (_links)
-                  throw std::runtime_error("Links is already active");
-              const auto title = std::get<std::string>(args[0]), body = std::get<std::string>(args[1]);
-              if (title.empty() != body.empty())
-                  throw std::runtime_error("Links notice requires both catalog IDs");
-              if (!title.empty())
-                  _staged = std::pair{_shared->content->lookup(behavior, _shared->locale, title),
-                                      _shared->content->lookup(behavior, _shared->locale, body)};
-              _nextLinks =
-                  std::make_unique<Links>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
-                                          _buttons, _messages, *_session, _candidate ? *_candidate : *_session->state(),
-                                          *_shared->resources, 768, _shared->localized);
-              _nextLinksView =
-                  std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *_nextLinks);
-              _nextLinksView->draw(*_nextLinks);
-              _effect = Effect::Links;
-              return {};
-          }}});
+    std::vector<ScriptHostFunction> hosts{
+        {"show_message",
+         {ScriptKind::String, ScriptKind::String},
+         ScriptKind::Nil,
+         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
+             guard();
+             if (_candidate)
+                 throw std::runtime_error("Desktop start requires a remote page");
+             _staged = std::pair{_shared->content->lookup(behavior, _shared->locale, std::get<std::string>(args[0])),
+                                 _shared->content->lookup(behavior, _shared->locale, std::get<std::string>(args[1]))};
+             _effect = Effect::Message;
+             return {};
+         }},
+        {"show_gateway", std::vector<ScriptKind>(8, ScriptKind::String), ScriptKind::Nil,
+         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
+             guard();
+             prepareGateway(args);
+             _effect = Effect::Gateway;
+             return {};
+         }},
+        {"show_links",
+         {ScriptKind::String, ScriptKind::String},
+         ScriptKind::Nil,
+         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
+             guard();
+             if (_links)
+                 throw std::runtime_error("Links is already active");
+             const auto title = std::get<std::string>(args[0]), body = std::get<std::string>(args[1]);
+             if (title.empty() != body.empty())
+                 throw std::runtime_error("Links notice requires both catalog IDs");
+             if (!title.empty())
+                 _staged = std::pair{_shared->content->lookup(behavior, _shared->locale, title),
+                                     _shared->content->lookup(behavior, _shared->locale, body)};
+             _nextLinks =
+                 std::make_unique<Links>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
+                                         _buttons, _messages, *_session, _candidate ? *_candidate : *_session->state(),
+                                         *_shared->resources, 768, _shared->localized);
+             _nextLinksView =
+                 std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *_nextLinks);
+             _nextLinksView->draw(*_nextLinks);
+             _effect = Effect::Links;
+             return {};
+         }}};
+    if (selected.requirements.contains("desktop-map-v1")) {
+        hosts.push_back({"set_map",
+                         {ScriptKind::String},
+                         ScriptKind::Nil,
+                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
+                             guard();
+                             if (_candidate)
+                                 throw std::runtime_error("Desktop start cannot change map mode");
+                             const auto &mode = std::get<std::string>(args[0]);
+                             if (mode != "compact" && mode != "expanded")
+                                 throw std::runtime_error("Unknown map mode");
+                             _nextExpanded = mode == "expanded";
+                             _effect = Effect::Map;
+                             return {};
+                         }});
+        hosts.push_back({"play_sound",
+                         {ScriptKind::String, ScriptKind::Number},
+                         ScriptKind::Nil,
+                         [this](std::span<const ScriptValue> args) -> ScriptValue {
+                             if (!_invoking || !live() || _candidate || _effect != Effect::Map)
+                                 throw std::runtime_error("Desktop sound requires a staged map change");
+                             const auto gain = std::get<double>(args[1]);
+                             if (!std::isfinite(gain) || gain < 0 || gain > 1)
+                                 throw std::runtime_error("Desktop sound gain must be finite within 0..1");
+                             _sounds.stage(PlaySound{Detail::audioResourceKey(std::get<std::string>(args[0])),
+                                                     static_cast<float>(gain)});
+                             return {};
+                         }});
+    }
+    _navigation = content.activate(behavior, std::move(hosts));
     const auto &fonts = shared.assets->fonts;
     _buttons.enableTooltips(shared.data, fonts, shared.locale, 768, !shared.localized && shared.locale == "en");
     _map = std::make_unique<CompactMap>(shared.data, content, shared.locale, fonts, _buttons, _messages, session,
@@ -163,6 +194,7 @@ void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> ar
             owner._invoking = false;
             owner._effect = Effect::None;
             owner._staged.reset();
+            owner._sounds.discardStaged();
             owner._nextGateway.reset();
             owner._nextLinksView.reset();
             owner._nextLinks.reset();
@@ -172,7 +204,9 @@ void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> ar
         _navigation->invoke(operation, args);
         if (_candidate && _effect != Effect::Gateway && _effect != Effect::Links)
             throw std::runtime_error("Desktop start must supply a remote page");
+        _sounds.preparePublication();
         installEffect(now);
+        _sounds.publish();
     } catch (const std::exception &why) {
         if (_candidate)
             throw;
@@ -220,12 +254,51 @@ void Desktop::removeGateway() {
             _buttons.remove(b);
     _gateway.reset();
 }
+void Desktop::installMap(bool expanded) {
+    if (expanded == _expandedActive)
+        return;
+    const auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    ButtonManager::Replacement replacement(_buttons, removed);
+    if (expanded) {
+        if (!_expanded) {
+            auto next = std::make_unique<ExpandedMap>(*_renderer, _shared->data, *_shared->content, _shared->locale,
+                                                      _shared->assets->fonts, _shared->assets->theme, _buttons,
+                                                      _messages, *_session, *_session->state(), *_shared->resources,
+                                                      1024, _now, _shared->localized);
+            next->setAnimation(animation);
+            next->draw();
+            _expanded = std::move(next);
+        } else {
+            replacement.attach(_expanded->registrations());
+            _expanded->prepareResume(*_session->state());
+            _expanded->setAnimation(animation);
+            _expanded->draw();
+        }
+        replacement.commit();
+        _expanded->clearStatus();
+        _expanded->start();
+        _toolbar->setSelection(HudAction::None);
+        _notifications->setSelection({});
+    } else {
+        replacement.attach(_map->registrations());
+        _map->setAnimation(animation);
+        _mapView->draw(*_map);
+        replacement.commit();
+    }
+    _expandedActive = expanded;
+}
 void Desktop::installEffect(std::uint32_t now) {
+    if (_effect == Effect::Map) {
+        installMap(_nextExpanded);
+        return;
+    }
     if (_effect == Effect::Message) {
         _messages.show(_staged->first, _staged->second, now);
         return;
     }
     if (_effect == Effect::Links) {
+        installMap(false);
         removeGateway();
         _links = std::move(_nextLinks);
         _linksView = std::move(_nextLinksView);
@@ -237,6 +310,7 @@ void Desktop::installEffect(std::uint32_t now) {
     }
     if (_effect != Effect::Gateway)
         return;
+    installMap(false);
     removeGateway();
     _linksView.reset();
     _links.reset();
@@ -322,6 +396,9 @@ void Desktop::consume(std::uint32_t now) {
         record("desktop.notifications", *e);
     if (auto e = _map->takeError())
         record("desktop.compact-map", *e);
+    if (_expanded)
+        if (auto e = _expanded->takeError())
+            record("desktop.expanded-map", *e);
     if (_links)
         if (auto e = _links->takeError())
             record("desktop.links", *e);
@@ -339,6 +416,11 @@ void Desktop::consume(std::uint32_t now) {
                 now);
     if (auto r = _map->takeRequest())
         request("map", *r == CompactMapAction::Expand ? "expand" : "disconnect", now);
+    if (_expandedActive)
+        if (auto r = _expanded->takeRequest()) {
+            constexpr std::array names{"close", "save", "load", "reset", "edit", "connect", "disconnect"};
+            request("map", names[static_cast<unsigned>(r->action)], now);
+        }
     if (_links && _links->takeRequest())
         request("links", "connect", now);
 }
@@ -350,6 +432,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     _toolbar->setEventTime(now);
     _notifications->setEventTime(now);
     _map->setEventTime(now);
+    if (_expandedActive)
+        _expanded->setEventTime(now);
     if (_links)
         _links->setEventTime(now);
     _buttons.event(*_renderer, event);
@@ -363,7 +447,10 @@ void Desktop::update(std::uint32_t now) {
     _toolbar->update(now);
     _header->update(now);
     _notifications->update(now);
-    _map->update(now);
+    if (_expandedActive)
+        _expanded->update(now);
+    else
+        _map->update(now);
     if (_links && _session->state()->speed)
         _links->update(now);
     consume(now);
@@ -401,9 +488,14 @@ bool Desktop::takeLogoffRequest() {
     return value && live();
 }
 std::optional<std::string> Desktop::takeError() { return std::exchange(_error, {}); }
+std::vector<SoundCommand> Desktop::takeSoundCommands() {
+    auto result = _sounds.take();
+    return live() ? std::move(result) : std::vector<SoundCommand>{};
+}
 bool Desktop::animating() const {
-    return live() && (_session->state()->speed || _toolbar->animating() || _notifications->animating() ||
-                      _messages.animating() || _buttons.tooltipAnimating());
+    return live() &&
+           (_session->state()->speed || (_expandedActive && _expanded->animating()) || _toolbar->animating() ||
+            _notifications->animating() || _messages.animating() || _buttons.tooltipAnimating());
 }
 void Desktop::draw() {
     if (_started && !live())
@@ -427,6 +519,9 @@ void Desktop::draw() {
     check(SDL_SetRenderDrawBlendMode(_renderer, SDL_BLENDMODE_NONE));
     const auto background = _shared->assets->theme.color("Background").rgb();
     check(SDL_SetRenderDrawColor(_renderer, background.r, background.g, background.b, 255));
+    // Keep preflight draws out of this frame's batch. The pinned Metal clear path
+    // starts a new encoder without resetting its cached sampler bindings.
+    check(SDL_FlushRenderer(_renderer));
     check(SDL_RenderClear(_renderer));
     _mapView->draw(*_map);
     _toolbarView->draw(*_toolbar);
@@ -437,6 +532,8 @@ void Desktop::draw() {
         _linksView->draw(*_links);
     else if (_gateway)
         drawGateway(*_gateway);
+    if (_expandedActive)
+        _expanded->draw();
     _tooltips.draw(_buttons);
     _messageView.draw(_messages);
 }

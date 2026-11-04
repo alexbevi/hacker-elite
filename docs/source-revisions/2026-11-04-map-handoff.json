@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-04",
+  "scope": "M11b1c Desktop map mode handoff, retained UI state, selected cues and remote/local lifetime; no route mutation or dialling",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/world_map.cpp",
+      "baseline_sha256": "d952b2857e73903e57f5048139f990a02e69fc1b75dc57f864b04c7a2245db58",
+      "inspected_sha256": "d952b2857e73903e57f5048139f990a02e69fc1b75dc57f864b04c7a2245db58",
+      "review": "Original inventory bytes; native/source map transitions and retained camera/phase references. Reuse existing adapted map owners."
+    },
+    {
+      "path": "engines/uplink/interfaces/world_map.h",
+      "baseline_sha256": "1a6689d96e06078d0cd20d12067318cefd213f2c00ae66899f386e2c2553a02f",
+      "inspected_sha256": "1a6689d96e06078d0cd20d12067318cefd213f2c00ae66899f386e2c2553a02f"
+    },
+    {
+      "path": "engines/uplink/desktop.cpp",
+      "baseline_sha256": "608d8da49351e52eb3bc49961e7621ce2025e2ab6297d18ef8cb053b1e752ae5",
+      "inspected_sha256": "f831df5facec294b325813dc127ae01be7d2610e056e32fab84b2756b7baf8fe",
+      "review": "Same inspected bytes as the earlier desktop source record; references map replacement/local selection and HUD lifetime. No full interface or backend copied."
+    },
+    {
+      "path": "engines/uplink/desktop.h",
+      "baseline_sha256": "be3868c565db0d9f03f6bdad7a012d6917e60f387e727e75dafa342020b77358",
+      "inspected_sha256": "61d46703eeabb41b96c13e55924d038227bcd1db12833d25b4d1e0a38fd7540c",
+      "review": "Same inspected bytes as the earlier desktop source record; references map replacement/local selection and HUD lifetime. No full interface or backend copied."
+    },
+    {
+      "path": "engines/uplink/interfaces/hud.cpp",
+      "baseline_sha256": "929d9a402623e0cafc841ebb4beaa4b1123d2f984ba0502cfb46fe196641b8d9",
+      "inspected_sha256": "c70213863d45b61322e860117139411832f7b5423b6127c1d30e8cf28887c8bb",
+      "review": "Same inspected bytes as the earlier desktop source record; references map replacement/local selection and HUD lifetime. No full interface or backend copied."
+    }
+  ]
+}

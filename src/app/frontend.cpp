@@ -625,6 +625,7 @@ void Frontend::enterDesktop(std::uint32_t now) {
     }
 }
 void Frontend::consumeDesktop(std::uint32_t now) {
+    serviceSounds(_desktop->takeSoundCommands());
     if (auto error = _desktop->takeError()) {
         _failed = true;
         std::fprintf(stderr, "Hacker Elite: Desktop provider failed: %s\n", error->c_str());

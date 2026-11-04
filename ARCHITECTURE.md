@@ -3068,6 +3068,55 @@ cannot coexist in one manager. Route mutation/snapshots, dialling and map audio
 remain subsequent work. See [evidence](docs/evidence/expanded-map.md) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b1b2-expanded-map).
 
+## M11b1c Desktop map mode handoff
+
+Desktop now consumes selected compact expansion and expanded return requests.
+One selected desktop.navigation instance stages set_map and a bounded cue through
+opt-in desktop-map-v1. Default Lua chooses expanded/compact and close.wav at quarter
+gain. No default decision is duplicated in C++. The existing unavailable response
+still handles route/snapshot/connection requests without claiming success.
+
+Desktop retains both selected map VMs, creating ExpandedMap lazily on first use.
+Only the visible owner updates or accepts actions; hidden registrations are absent.
+Transient MapAnimation transfers phase and the accepted boundary between cadence
+rules. Expanded camera/layout/textures remain owned across switches. Reentry
+refreshes current inputs/localhost geometry and clears status. UI event time seeds
+layout independently of gameplay RNG. All this state ends with the Desktop.
+
+ButtonManager::Replacement detaches non-editable controls during preparation,
+retains the previous ordered registrations and restores them on failure. Candidate
+assets/text/layout/drawing complete before commit. Commit clears pointer/hover/
+press/tooltip interaction while retaining manager identity and press feedback.
+Expanded registration order is captured before suspension and restored on reentry.
+Maps are destroyed before their borrowed manager/dialogs. No general ScummVM
+interface layer is introduced.
+
+Expansion clears local selection and draws the large map over the retained remote
+page. Shared input/dialogs still dispatch once; Links callbacks remain blocked by
+large-map presence. Successful remote page replacement collapses the map without
+an implicit cue. Failed script/page preparation retains the old view. Navigation
+failure cancels once, discards staged mode/cues and requires a new Desktop; it
+neither retries automatically nor selects a default provider.
+
+Desktop flushes queued preflight rendering before its full-frame clear. The pinned
+SDL Metal backend restarts its encoder on CLEAR without invalidating cached
+sampler metadata; otherwise the composite can draw black textured quads. Exact
+Cocoa/Metal pixels reproduce the failure and verify this batch-boundary correction.
+No SDL patch/pin or color tolerance changes. Recheck it when upgrading SDL.
+
+SoundCommandQueue reserves before publication. Frontend drains only accepted live
+Desktop commands through existing EffectPlayback/AudioOutput, preserving sample
+and user master gains. Missing samples remain unavailable once per key. Default
+expansion's close cue is delayed until publication, unlike native cue-before-create.
+New code ships no sample, catalog key or persisted state. Base 0.37.0/runtime v37
+record the added host contract; API 1, Lua/numeric patches, toolchain/dependency
+pins and save wire formats stay fixed. Earlier gameplay identities reject read-only.
+
+See [evidence](docs/evidence/map-handoff.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m11b1c-desktop-map-handoff).
+Route mutation/snapshots, dialling, later local-pane collapse exceptions and full
+native raster/audio acceptance remain separate work.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content

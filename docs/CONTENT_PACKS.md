@@ -3366,7 +3366,7 @@ return {
 ```
 
 Declare feature menu-music-v1, depend on the current org.hackerelite.base version
-0.36.0 and
+0.37.0 and
 explicitly replace org.hackerelite.base:menu.music with the local behavior ID.
 All exports/host calls use the same contract as the default. A custom silent
 provider can emit no commands; errors still fail explicitly. The example's
@@ -3408,7 +3408,7 @@ master; it never changes music or another voice's sample gain. Repeated press
 requests another voice; hover, release, activate/Return, editing and passive
 controls do not request clicks. Accepted close stops effects after saving.
 
-A replacement declares ui-click-v1, depends on base 0.36.0 and explicitly replaces
+A replacement declares ui-click-v1, depends on base 0.37.0 and explicitly replaces
 org.hackerelite.base:ui.click. For example, this configures another Resources key
 at half gain through the same API:
 
@@ -3516,7 +3516,7 @@ may finish across handoff. Loading completion/failure also clears undrained
 requests. Missing samples skip through the existing once-per-owner preparation
 cache; runtime device failures remain checked errors.
 
-Current replacements pin base 0.36.0. API 1, save wire versions and catalog
+Current replacements pin base 0.37.0. API 1, save wire versions and catalog
 compatibility stay fixed. There is no persisted sound/provider state or new
 retail audio contribution format. [Evidence](evidence/gateway-sounds.md) separates
 native cue contracts from the new extension API and publication behavior.
@@ -3666,6 +3666,65 @@ current compact/expanded owners cannot share their colliding live IDs. Route
 mutation/snapshots, dialling and map audio remain later slices. See
 [evidence](evidence/expanded-map.md) and
 [provenance](../packs/org.hackerelite.base/provenance/expanded-map.json).
+
+## Implemented M11b1c Desktop map handoff
+
+Desktop now routes compact Expand and expanded Close through the same selected
+org.hackerelite.base:desktop.navigation instance that owns remote navigation.
+Its existing start(string)/request(string,string) -> nil exports and transient
+state_schema null remain fixed. Opt-in feature desktop-map-v1 requires
+desktop-navigation-v1, behaviors-v1, API 1/Lua 5.5 and exact base 0.37.0.
+It grants these additional hosts:
+
+| Host | Arguments | Contract |
+| --- | --- | --- |
+| set_map | string mode | nil; stage compact or expanded as the invocation's single presentation effect. Live request only; unavailable during start/module evaluation. |
+| play_sound | string canonical_resource, number gain | nil; requires set_map already staged in that same live invocation. Finite gain 0..1, stored as float. Existing resource-key validation and bounded sound queue apply. |
+
+set_map cannot share a call with show_message/show_gateway/show_links or another
+set_map. At most 16 sound commands may be staged per invocation and 64 may remain
+pending. Commands publish only after a successful nil result and prepared mode
+handoff, with capacity reserved first. A wrong result, duplicate effect, host/
+script/budget/asset failure discards the candidate and its cues. Failure retains
+the active map/remote view, reports once through existing action-failed feedback
+and cancels navigation without fallback or automatic retry. A new Desktop is
+required to recreate a failed navigation owner.
+
+Request events use source map and actions expand/close for the implemented mode
+consumers. Default Lua selects expanded/compact and plays sounds/close.wav at 0.25.
+A custom navigation provider may suppress by returning nil, redirect the mode,
+or choose another canonical resource/gain. A sound-only request is invalid.
+Remote page publication collapses an active expanded map in C++ without inventing
+a sound. Other expanded actions save/load/reset/edit/connect/disconnect still
+produce selected unavailable feedback and no gameplay/storage mutation. Their
+address-bearing consumers remain future work.
+
+The compact and expanded behavior instances retain their VM locals for the
+Desktop lifetime, with only the visible map updating or accepting actions.
+Expansion lazily prepares the selected large image. Reopening uses owned caches,
+refreshes current host inputs, retains camera and label placement, and clears the
+removed status caption. The shared phase and last accepted boundary transfer
+between mode-specific cadence rules; hidden time is not reset or caught up.
+Presentation queries may run during reentry preparation when inputs change, but
+hosts remain unavailable outside activate. The UI layout seed is first-expansion
+event time, independent of gameplay RNG.
+
+Local selection clears on expansion; the remote page remains underneath the
+large overlay. It is not a modal screen. Links' large-map guards block its own
+callbacks while expanded. Session publication revision, agent/gateway checks and
+shared modal ownership still apply. Registration replacement retains manager
+identity/order and clears stale pointer/highlight/press/tooltip interaction on
+successful publication. Pending cues cannot survive session retirement.
+
+Base 0.37.0/runtime org.hackerelite.lua-5.5.1.v37 record the added host contract.
+API 1, Lua 5.5.1/numeric patches and checkpoint/session wire formats stay fixed.
+No catalog key, persisted provider state or gameplay field is added; map camera,
+phase/layout and VM locals remain transient. The Desktop renderer separates queued
+preflight work from frame clears for the pinned Metal backend; this changes no
+provider API or rule outcome. Older identities reject read-only;
+translation-only changes remain outside gameplay identity. Current replacement
+examples/fixtures pin 0.37.0. See [evidence](evidence/map-handoff.md) and
+[provenance](../packs/org.hackerelite.base/provenance/map-handoff.json).
 
 ## Implementation checkpoints
 

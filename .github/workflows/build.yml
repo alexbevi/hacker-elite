@@ -181,6 +181,9 @@ jobs:
           if os.name == "nt":
               contract_dir /= "Debug"
           expanded_map_contract = contract_dir / ("expanded-map-contract.exe" if os.name == "nt" else "expanded-map-contract")
+          handoff_contract = contract_dir / ("map-handoff-contract.exe" if os.name == "nt" else "map-handoff-contract")
+          handoff_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "map_handoff.py"
+          subprocess.run([sys.executable, str(handoff_checks), str(handoff_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           expanded_map_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "expanded_map.py"
           subprocess.run([sys.executable, str(expanded_map_checks), str(expanded_map_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           music_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / ("hacker-elite-music-probe.exe" if os.name == "nt" else "hacker-elite-music-probe")

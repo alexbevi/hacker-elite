@@ -3231,6 +3231,24 @@ Base 0.36.0/runtime v36 changes gameplay identity without changing save wire for
 See [evidence](docs/evidence/expanded-map.md) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b1b2-expanded-map).
 
+Standalone M11b1c mapping: Desktop now publishes expansion/return through selected
+desktop.navigation set_map/play_sound requests. Fresh FullScreenClick,
+LocalInterface::RunScreen, Create/RemoveWorldMapInterface, CloseClick and remote
+RunScreen/CloseWorldMapInterface_Large reads establish local clear, remote
+preservation/collapse and cue differences. Prepared non-editable registrations
+replace only map controls. Both selected VMs remain owned but hidden instances
+cannot update/act; shared phase/boundary transfer and retained expanded camera
+survive mode switches. Reentry refreshes inputs/localhost and clears status.
+The overlay draws after the remote page and retains Links' callback guards.
+Quarter-gain close cues publish only after successful mode preparation through
+the shared frontend audio owner. Failed navigation retains the old view, cancels
+once and discards cues without retry/fallback. Remote replacement collapse is
+silent. Source UI lifetime, independent event-time layout seed and retained caches
+differ from native globals/random/raster details. No route/snapshot/dialling
+consumer is added. Base 0.37.0/runtime v37 changes identity with wire formats fixed.
+See [evidence](docs/evidence/map-handoff.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m11b1c-desktop-map-handoff).
+
 Clicking a disconnected non-localhost location appends it or removes that single
 existing hop from index 1 onward, preserving other hop order and localhost.
 It plays addlink.wav after either edit. Hidden or unsaved route hops remain drawn

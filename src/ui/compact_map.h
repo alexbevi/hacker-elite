@@ -3,6 +3,7 @@
 #include "game/game_session.h"
 #include "resources/resources.h"
 #include "ui/button_background.h"
+#include "ui/map_route.h"
 #include "ui/message_box.h"
 #include "ui/remote_text.h"
 
@@ -29,6 +30,10 @@ public:
     void cancel();
 
 private:
+    friend class Desktop;
+    std::vector<std::shared_ptr<Button>> registrations() const;
+    MapAnimation animation() const noexcept;
+    void setAnimation(MapAnimation value) noexcept;
     friend class CompactMapView;
     struct State;
     std::shared_ptr<State> _state;

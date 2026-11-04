@@ -756,6 +756,17 @@ synthetic fixtures are authored here. [Evidence](evidence/expanded-map.md) recor
 fresh Linux contracts, localized geometry and deferred Desktop/route consumers.
 Source HEAD/status and all 153 captured hashes remain unchanged.
 
+### M11b1c map handoff check, 2026-11-04
+
+[The five-path record](source-revisions/2026-11-04-map-handoff.json) retains the
+original inventory and identifies current reference bytes at clean source HEAD
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. world_map.cpp/.h match the original;
+Desktop/HUD match the earlier adopted desktop record. Standalone authors the
+registration transaction, retained mode owners, selected requests/cue transport
+and synthetic fixtures. Existing migrated notices remain. [Evidence](evidence/map-handoff.md)
+separates fresh native behavior, standalone failure/publication order and deferred
+consumers. Source HEAD/status and all 153 captured reference hashes are preserved.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

@@ -184,6 +184,7 @@ struct ExpandedMap::State {
     std::vector<WorldPoint> route;
     std::array<std::shared_ptr<Button>, 10> controls;
     std::map<std::string, std::shared_ptr<Button>, std::less<>> locations;
+    std::vector<std::shared_ptr<Button>> registrationOrder;
     std::array<MapText, 10> captions;
     MapText connectText, disconnectText, statusText;
     std::array<std::string, 10> tips;
@@ -827,6 +828,43 @@ ExpandedMap::ExpandedMap(SDL_Renderer &renderer, const IcuData &data, const Cont
         }
     }
     s.refresh(initial, weak);
+}
+std::vector<std::shared_ptr<Button>> ExpandedMap::registrations() const {
+    if (_state->buttons->contains(_state->controls[0])) {
+        std::vector<std::shared_ptr<Button>> result;
+        for (const auto &entry : _state->buttons->drawing()) {
+            const auto control = _state->buttons->get(entry.button->id());
+            const bool fixed = std::ranges::find(_state->controls, control) != _state->controls.end();
+            const bool location =
+                std::ranges::any_of(_state->locations, [&](const auto &pair) { return pair.second == control; });
+            if (fixed || location)
+                result.push_back(control);
+        }
+        _state->registrationOrder = std::move(result);
+    }
+    return _state->registrationOrder;
+}
+MapAnimation ExpandedMap::animation() const noexcept { return {_state->phase, _state->lastPhase}; }
+void ExpandedMap::setAnimation(MapAnimation value) noexcept {
+    _state->phase = value.phase;
+    _state->lastPhase = value.boundary;
+}
+void ExpandedMap::prepareResume(const SessionState &model) {
+    if (_state->stopped() || _state->failed)
+        throw std::runtime_error("Expanded map is retired or failed");
+    _state->refresh(model, _state);
+    const auto local = _state->locations.find("127.0.0.1");
+    if (local != _state->locations.end()) {
+        const auto point = _state->camera.project(model.findHost("127.0.0.1")->location);
+        local->second->bounds = {point.x - 3, point.y - 3, 7, 7};
+    }
+}
+void ExpandedMap::clearStatus() noexcept {
+    _state->reveal.cancel();
+    _state->statusSelection.reset();
+    _state->statusText.text.clear();
+    _state->statusBox.reset();
+    _state->controls[1]->caption.clear();
 }
 ExpandedMap::~ExpandedMap() { cancel(); }
 void ExpandedMap::start() noexcept {

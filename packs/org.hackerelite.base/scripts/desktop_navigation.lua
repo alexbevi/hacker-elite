@@ -28,6 +28,9 @@ return {
                 host.show_links(prefix .. "tutorial.title", prefix .. "tutorial.body")
                 page = "links"
             end
+        elseif source == "map" and (action == "expand" or action == "close") then
+            host.set_map(action == "expand" and "expanded" or "compact")
+            host.play_sound("sounds/close.wav", 0.25)
         elseif action ~= "none" and action ~= "close" then
             host.show_message("org.hackerelite.base:desktop.unavailable.title", "org.hackerelite.base:desktop.unavailable.body")
         end

@@ -8,6 +8,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -46,6 +47,21 @@ struct ButtonPresentation {
 
 class ButtonManager {
 public:
+    // Owner-thread replacement of non-editable controls. Rollback retains order and interaction;
+    // commit clears pointer/hover/press/tooltip state without replacing the manager.
+    class Replacement {
+    public:
+        Replacement(ButtonManager &manager, std::span<const std::shared_ptr<Button>> removed);
+        ~Replacement();
+        Replacement(const Replacement &) = delete;
+        Replacement &operator=(const Replacement &) = delete;
+        void attach(std::span<const std::shared_ptr<Button>> controls);
+        void commit() noexcept;
+    private:
+        ButtonManager *_manager;
+        std::vector<std::shared_ptr<Button>> _previous;
+        bool _committed = false;
+    };
     // Owner thread. Default callbacks borrow this stable manager.
     ButtonManager();
     ~ButtonManager();
@@ -58,6 +74,7 @@ public:
     // Identity check prevents stale screen owners from removing a replacement registration.
     void remove(const std::shared_ptr<Button> &button);
     void clear();
+    void resetInteraction() noexcept;
     // Preserve control identity/state while raising its draw and hit-test order.
     void bringToFront(std::string_view id);
     void sendToBack(std::string_view id);

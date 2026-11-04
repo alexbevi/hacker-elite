@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "app/catalog_login_options.h"
+#include "audio/sound_command.h"
 #include "game/game_session.h"
 #include "ui/compact_map.h"
+#include "ui/expanded_map.h"
 #include "ui/hud_cpu.h"
 #include "ui/hud_header.h"
 #include "ui/hud_notifications.h"
@@ -30,6 +32,7 @@ public:
     bool animating() const;
     bool takeLogoffRequest();
     std::optional<std::string> takeError();
+    std::vector<SoundCommand> takeSoundCommands();
     void reportSaveFailure(std::uint32_t now);
     void reportClockFailure(std::uint32_t now);
     ButtonManager &buttons() { return _buttons; }
@@ -38,11 +41,12 @@ public:
 
 private:
     struct Gateway;
-    enum class Effect { None, Message, Gateway, Links };
+    enum class Effect { None, Message, Gateway, Links, Map };
     bool live() const;
     void invoke(std::string_view operation, std::span<const ScriptValue> arguments, std::uint32_t now);
     void prepareGateway(std::span<const ScriptValue> arguments);
     void installEffect(std::uint32_t now);
+    void installMap(bool expanded);
     void drawGateway(const Gateway &page);
     void removeGateway();
     void consume(std::uint32_t now);
@@ -59,11 +63,14 @@ private:
     std::unique_ptr<Gateway> _gateway, _nextGateway;
     std::unique_ptr<Links> _nextLinks;
     std::unique_ptr<LinksView> _nextLinksView;
+    bool _expandedActive = false, _nextExpanded = false;
+    SoundCommandQueue _sounds;
     bool _started = false, _logoff = false, _invoking = false, _navigationFailed = false;
     bool _saveFailure = false, _clockFailure = false, _clockReported = false;
     ButtonManager _buttons;
     MessageBox _messages;
     std::unique_ptr<CompactMap> _map;
+    std::unique_ptr<ExpandedMap> _expanded;
     std::unique_ptr<HudToolbar> _toolbar;
     std::unique_ptr<HudHeader> _header;
     std::unique_ptr<HudCpu> _cpu;

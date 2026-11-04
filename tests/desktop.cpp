@@ -169,9 +169,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         desktopClick(frontend, "hud_hardware", 1130);
         require(frontend.desktop()->messages().visible(), "Unavailable destination had no explicit feedback");
         frontend.desktop()->messages().close();
+        require(!frontend.audioOutput().hasEffect("sounds/close.wav"), "Map cue loaded before its consumer");
         desktopClick(frontend, "worldmap_smallmap", 1131);
-        require(frontend.desktop()->messages().visible(), "Map expansion fabricated a destination");
-        frontend.desktop()->messages().close();
+        require(frontend.desktop()->buttons().get("worldmap_largemap") && !frontend.desktop()->messages().visible(),
+                "Map expansion did not publish the prepared overlay");
+        require(frontend.audioOutput().hasEffect("sounds/close.wav") && frontend.desktop()->takeSoundCommands().empty(),
+                "Frontend did not consume the published map cue");
+        desktopClick(frontend, "worldmap_close", 1131);
         desktopClick(frontend, "linksscreen_link 0", 1132);
         require(frontend.desktop()->messages().visible() && !frontend.session()->connected,
                 "Quick-connect fabricated a connection");

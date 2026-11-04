@@ -576,11 +576,15 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
 - **M11b1b2 locations and controls, complete locally:** composed labels, markers,
   hover, shared controls, selected presentation/intent policy and catalog text.
   The prepared owner emits checked requests without mutating routes/storage.
-- **Next: M11b1c mode handoff:** consume expansion/return through Desktop,
-  retaining camera/phase and defining suspended selected VM ownership plus a
-  prepared control registration transition. Preserve remote/local lifetime and
-  add the close cue at its real consumer. Route editing/snapshots and dialling
-  follow in separate slices.
+- **M11b1c mode handoff, complete locally:** Desktop consumes selected expansion/
+  return, retains camera/phase and both suspended VMs, replaces registrations
+  after preparation and publishes close cues through shared playback. Remote
+  pages survive the overlay; remote replacement collapses it. Failed navigation
+  retains the old view and cancels once without fallback or automatic retry.
+- **Next: M11b2 route edits and snapshots:** consume checked disconnected location
+  edits, reset and saved-route copy/restore, with selected success/error text and
+  addlink cue only after mutation. Preserve localhost, order and session identity.
+  Connect/disconnect and dialling remain separate M11b3 work.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

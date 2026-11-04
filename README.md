@@ -1664,7 +1664,7 @@ resource/gain/repeat command. The public driver authors its own resources. Nativ
 current-track repeat keeps owned input and the same SDL stream, rather than
 advancing the playlist at ordinary module EOF.
 
-The current base 0.36.0/runtime v36 rejects older gameplay records read-only.
+The current base 0.37.0/runtime v37 rejects older gameplay records read-only.
 API/wire versions stay fixed; existing examples pin the current base. [Pack contract](docs/CONTENT_PACKS.md#implemented-m10d1-menu-music)
 and [evidence](docs/evidence/menu-music.md) describe commands, custom replacement,
 failure/cancellation and limits. M10d2 connects the live frontend to the same
@@ -1777,8 +1777,8 @@ pan reuses the texture. No retail assets are needed for
 Synthetic checks cover numeric/timing boundaries, image selection, retained
 pixels, staged zoom and caller render-state restoration.
 
-Desktop still uses the compact map. The prepared ExpandedMap below supplies
-labels/controls; mode handoff, route editing and dialling follow separately.
+Desktop starts with the compact map. ExpandedMap below supplies labels/controls;
+Desktop mode handoff is implemented, with route editing and dialling still pending.
 The viewport itself adds no Lua or save contract. Native OpenGL pixel parity and
 other-platform execution remain unverified. See
 [evidence](docs/evidence/expanded-viewport.md) and [progress](PROGRESS.md).
@@ -1794,7 +1794,7 @@ Run `ctest --preset dev -R '^world-map-layout-contract$' --output-on-failure`.
 The check needs no display or retail assets. It measures overlap independently,
 checks clipping/termination, exercises timeout continuation and verifies temporary
 bookkeeping and input rejection. ExpandedMap below consumes its measured-label
-API; Desktop expansion remains pending. Exact native random choices and
+API; Desktop now consumes expansion/return. Exact native random choices and
 other-platform execution remain unverified. See [evidence](docs/evidence/map-label-layout.md).
 
 ## Prepared expanded-map locations and controls
@@ -1813,13 +1813,31 @@ ctest --preset dev -R '^(expanded-map-contract|world-map-layout-contract|world-m
 
 The fixtures are authored and require no retail data. The new driver also accepts
 a built expanded-map-contract executable, installed ICU data and installed base
-pack, as configured in CI. Base 0.36.0/runtime v36 rejects older gameplay records
+pack, as configured in CI. Base 0.37.0/runtime v37 rejects older gameplay records
 read-only; API 1 and wire versions remain unchanged.
 
-Desktop expansion/return remains the next slice. Route edits/snapshots, actual
-connection changes, map audio and native GL/font parity are not established by
-this component. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b1b2-expanded-map),
+Desktop now consumes expansion/return as described below. Route edits/snapshots,
+actual connection changes and native GL/font parity remain pending. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b1b2-expanded-map),
 [evidence](docs/evidence/expanded-map.md) and [progress](PROGRESS.md).
+
+## Desktop map expansion and return
+
+Click the compact map to expand it, then use Close or connected Cancel to return.
+The remote page remains underneath; camera and stipple phase survive switches.
+Selected Lua owns mode choice and the quarter-gain close cue. The two map VMs
+retain their locals, and only the visible one updates. Shared modal controls,
+logoff and checked shutdown keep their existing ownership.
+
+Run `ctest --preset dev -R '^(map-handoff-contract|desktop-contract)$' --output-on-failure`.
+These checks use authored images and samples, without retail assets. CI also runs
+the new driver with installed ICU/base content. Base 0.37.0/runtime v37 rejects
+older gameplay identities read-only; API 1 and save formats remain unchanged.
+
+Failed preparation retains the current view, discards cues and cancels navigation
+with explicit feedback; a new Desktop is required after that failure. Save/load/
+route editing and actual connection actions still report unavailable. Their
+consumers are the next slices. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b1c-desktop-map-handoff),
+[evidence](docs/evidence/map-handoff.md) and [progress](PROGRESS.md).
 
 ## Iterating
 

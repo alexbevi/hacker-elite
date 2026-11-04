@@ -66,6 +66,39 @@ void ButtonManager::remove(const std::shared_ptr<Button> &button) {
     std::erase(_buttons, button);
     if (_tooltipBar && _tooltipBar->_button == button) _tooltipBar->reset();
 }
+ButtonManager::Replacement::Replacement(ButtonManager &manager, std::span<const std::shared_ptr<Button>> removed)
+    : _manager(&manager), _previous(manager._buttons) {
+    for (const auto &control : removed)
+        if (!manager.contains(control) || manager.editable(control->id()))
+            throw std::runtime_error("Replacement requires registered non-editable controls");
+    for (const auto &control : removed) std::erase(manager._buttons, control);
+}
+ButtonManager::Replacement::~Replacement() {
+    if (!_committed) _manager->_buttons.swap(_previous);
+}
+void ButtonManager::Replacement::attach(std::span<const std::shared_ptr<Button>> controls) {
+    if (_committed) throw std::logic_error("Control replacement has already committed");
+    for (const auto &control : controls) {
+        if (!control || _manager->get(control->id())) throw std::runtime_error("Replacement control identity conflicts");
+        _manager->_buttons.push_back(control);
+    }
+}
+void ButtonManager::Replacement::commit() noexcept {
+    _manager->resetInteraction();
+    _committed = true;
+}
+void ButtonManager::resetInteraction() noexcept {
+    _pointer.reset();
+    _highlighted.reset();
+    _pressed.reset();
+    _tooltip.clear();
+    if (_tooltipBar) {
+        _tooltipBar->_caption.cancel();
+        std::erase(_buttons, _tooltipBar->_button);
+        _tooltipBar->_button.reset();
+        _tooltipBar->_newTarget = false;
+    }
+}
 void ButtonManager::clear() {
     _pointer.reset();
     _highlighted.reset(); _pressed.reset(); _tooltip.clear(); _editable.clear(); _buttons.clear();

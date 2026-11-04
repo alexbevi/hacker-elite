@@ -85,7 +85,7 @@ def fixtures(root, base):
         pack = root / ("expanded-" + variant)
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.expanded"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.36.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.37.0"}
         if variant != "feature":
             manifest["requires"].append("desktop-expanded-map-v1")
         declaration = {

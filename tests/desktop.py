@@ -1,20 +1,23 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import json
+import struct
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 from catalog_fixture import message, write_json
+from effect_voices import wav
 from gameplay_pack_fixture import gameplay_pack
 from session_startup import fixtures as startup_fixtures
+from tiff_probe import tiff
 
 
 def behavior_pack(root, target, feature, exports, source):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.desktop"
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.36.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.37.0"}
     manifest["behaviors"] = {
         "flow": {
             "script": "scripts/flow.lua",
@@ -48,6 +51,14 @@ def behavior_pack(root, target, feature, exports, source):
 
 def fixtures(root, base):
     startup_fixtures(root, base)
+    (root / "sounds").mkdir(exist_ok=True)
+    (root / "sounds/close.wav").write_bytes(
+        wav(struct.pack("<h", 16384) * 22050, bits=16)
+    )
+    for name in ["worldmaplarge", "worldmaplarge_defcon"]:
+        (root / f"graphics/{name}.tif").write_bytes(
+            tiff(8, 8, 3, bytes([20, 40, 60]) * 64)
+        )
     behavior_pack(
         root / "fast-boot",
         "org.hackerelite.base:session.boot",
