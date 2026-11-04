@@ -1,0 +1,39 @@
+{
+  "date": "2026-11-04",
+  "scope": "M11b1b2 prepared expanded-map locations, hover, controls and selected intent policy; Desktop mode handoff and route mutation deferred",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/world_map.cpp",
+      "baseline_sha256": "d952b2857e73903e57f5048139f990a02e69fc1b75dc57f864b04c7a2245db58",
+      "inspected_sha256": "d952b2857e73903e57f5048139f990a02e69fc1b75dc57f864b04c7a2245db58"
+    },
+    {
+      "path": "engines/uplink/interfaces/world_map.h",
+      "baseline_sha256": "1a6689d96e06078d0cd20d12067318cefd213f2c00ae66899f386e2c2553a02f",
+      "inspected_sha256": "1a6689d96e06078d0cd20d12067318cefd213f2c00ae66899f386e2c2553a02f"
+    },
+    {
+      "path": "engines/uplink/interfaces/world_map_layout.cpp",
+      "baseline_sha256": "4052c7556c886b599a4a3f955cd825c5447501cd719ec208ae627db2a9cad0c8",
+      "inspected_sha256": "4052c7556c886b599a4a3f955cd825c5447501cd719ec208ae627db2a9cad0c8"
+    },
+    {
+      "path": "engines/uplink/interfaces/world_map_layout.h",
+      "baseline_sha256": "b3fa9848c30e808d32fa56109b5d67f6eebaa1b21ee59db4c0fb2df0f3ec7b8c",
+      "inspected_sha256": "b3fa9848c30e808d32fa56109b5d67f6eebaa1b21ee59db4c0fb2df0f3ec7b8c"
+    },
+    {
+      "path": "engines/uplink/button.cpp",
+      "baseline_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "inspected_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0"
+    },
+    {
+      "path": "engines/uplink/interfaces/interface.cpp",
+      "baseline_sha256": "f7a38f218e16c2313191567eb62a97a2c4072616c689eedc4c0e7879b079f13b",
+      "inspected_sha256": "f7a38f218e16c2313191567eb62a97a2c4072616c689eedc4c0e7879b079f13b"
+    }
+  ]
+}

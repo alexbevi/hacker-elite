@@ -33,6 +33,9 @@
 namespace HackerElite {
 class WorldMapLayout {
 public:
+    struct LabelSize {
+        int width, height = 13;
+    };
     struct Location {
         std::string address;
         SDL_Point base;
@@ -45,6 +48,7 @@ public:
     // coordinates belong to the unzoomed map. This owner stores no text or model pointers.
     WorldMapLayout(SDL_Rect bounds, std::uint32_t uiSeed);
     void addLocation(std::string address, SDL_Point base, int labelWidth, bool temporary = false);
+    void addLocation(std::string address, SDL_Point base, LabelSize size, bool temporary = false);
     void removeTemporary();
     // At most 20 proposals. No allocation or clock reads; the owner gates paused/hidden updates.
     void update();

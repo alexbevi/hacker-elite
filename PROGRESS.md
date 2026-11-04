@@ -106,7 +106,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; other UI effects and physical/audible acceptance remain pending |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a expanded viewport and M11b1b1 label layout complete locally; location rendering/controls, mode handoff and full navigation/inspection remain pending |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a viewport, M11b1b1 layout and M11b1b2 locations/controls complete locally; mode handoff and full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -5352,6 +5352,73 @@ Remote CI, Linux/Windows/Apple Silicon/minimum compilers, alternate-font visual
 acceptance and exact native placement remain unverified. Next is **M11b1b2 location
 rendering and controls**, then Desktop mode handoff. M10/M11/M12/M13/M14 acceptance
 and the overall migration goal remain active.
+
+## M11b1b2 prepared expanded-map locations and controls, 2026-11-04
+
+[ExpandedMap](src/ui/expanded_map.h) composes the prepared viewport/layout with
+labels, colored markers, clipped route strips, IP/owner hover panels and shared
+controls. Selected Lua owns visibility/color, cadence and intents; catalogs own
+control/status/hover text. The component emits checked requests without changing
+routes, connection state, RNG or storage. Desktop expansion is still unavailable.
+
+- Fresh read-only Ghidra identity/options/analysis checks, create/draw/hover/action
+  reads and zoom disassembly establish the supported Linux contract. [Evidence](docs/evidence/expanded-map.md)
+  records addresses, distinct marker/control transforms, factor-two strict >200ms
+  phase, gateway action boundaries and deferred native effects. No native program
+  execution or Ghidra mutation was performed.
+- Measured label height extends the existing 13px API for localized fonts. English
+  base ASCII payloads retain source 63-byte limits; other text stays UTF-8 and
+  uses shaping/fallback, clipping and whole-grapheme reveal. Stored float reveal
+  at 50ms/unit is empty at 50ms and shows the first character at 51ms. Reveal runs
+  while paused; map animation/pan/layout pause. UI randomness remains independent.
+- Base **0.36.0**/runtime **org.hackerelite.lua-5.5.1.v36** add the transient
+  desktop-expanded-map-v1 contract through ContentSet::activate. API 1, Lua 5.5.1,
+  numeric patches, dependency/toolchain pins and save wire formats stay fixed.
+  No persisted provider state or session field is added. Fixture/example exact
+  dependencies are updated. Installed resolved gameplay SHA-256 is
+  `bb1cab970b84fb1e81d7d947289612b895f8e22b019dcddebcb5f7afa8b3c9d8`.
+- On **macOS 26.7.1 x86-64, AppleClang 21**, full dev/release/asan builds pass using
+  `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`.
+  Final compiler/linker logs have no warnings. The existing target flags apply
+  ASan/UBSan to the new contract.
+- Full Dev CTest passes **116/116** with
+  `uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure`.
+  This covers the shared pointer change and v36 content selection across existing
+  frontend, profile, session, audio and localization flows.
+- Focused Release and ASan each pass **12/12** with the pinned wrapper and
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(expanded-map-contract|world-map-layout-contract|world-map-viewport-contract|compact-map-contract|desktop-contract|login-pointer-contract|tooltip-contract|message-box-contract|base-catalog-contract|behavior-selection|behavior-lifecycle|session-record-contract)$'`.
+  The new contract covers ordinary/DEFCON pixels, geometry, marker priority,
+  hover, press feedback, clipping/floating-state restoration, strict cadence,
+  pause/no-catch-up, zoom/pan/window leave, temporary refresh, stale route/saved
+  snapshot/clicked input, same-agent republication, modal/cancel and owned assets.
+  Custom providers cover suppression/redirection, visible/hidden replacement,
+  accented reveal and scope/type/schema/budget/error rejection with discarded
+  effects, once-only feedback and no fallback. No retail/personal fixtures are used.
+- Installed Release through the pinned wrapper with
+  `cmake --install build/release --prefix '/tmp/hacker élite M11b1b2 install'`.
+  From /tmp, the built expanded-map-contract driver passes with installed ICU/base
+  on both dummy/software and Cocoa/Metal. These exercise the prepared component;
+  the installed app's separate asset-free --smoke-test passes on both renderers
+  with dummy audio. Installed base bytes and all three NOTICE copies match source.
+  Existing CI now invokes the new driver with installed content, but remote jobs
+  were not run.
+- Authentic v35 checkpoint/session files created by the preceding installed build
+  reject through installed v36 storage with gameplay-mismatch before an absent
+  mask/zero seed could invoke creation. All file bytes/mtimes stay unchanged.
+  This checks checkpoint compatibility before opening; it is not save conversion.
+- New C++ format and Python Ruff/format checks, affected Python/JSON syntax and
+  CI YAML/embedded-Python parsing pass. Six source hashes match the initial
+  inventory; source HEAD/status and all 153 captured hashes remain unchanged.
+  Documentation links, original inventory/current architecture hash and staged
+  diff/whitespace checks complete this checkpoint. Existing source notices remain.
+
+Linux, Windows, Apple Silicon, minimum compilers, physical input/audio, alternate
+language visual acceptance and exact native font/random/GL parity remain
+unverified. Allocation failure is not fault-injected. Next is **M11b1c Desktop
+expansion/return**, with prepared control replacement, retained camera/phase and
+explicit selected VM suspension/lifetime. Route mutation/snapshots, dialling,
+close/addlink audio and native access/task/trace/revelation overlays remain later
+work. M10/M11/M12/M13/M14 acceptance and the overall migration goal remain active.
 
 ## Recording subsequent slices
 

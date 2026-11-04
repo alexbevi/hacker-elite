@@ -56,7 +56,7 @@ def custom(root, source, feature=True):
             "title": "Original retirement fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json"},
-            "dependencies": {"org.hackerelite.base": "0.35.0"},
+            "dependencies": {"org.hackerelite.base": "0.36.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {

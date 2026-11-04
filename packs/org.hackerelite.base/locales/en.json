@@ -1341,6 +1341,120 @@
       "format": "plain",
       "text": "First-time settings could not be updated. The current screen and game are retained. Retry? Choose No to continue; restarting may use the older settings.",
       "context": "Authored application preference/startup failure. Yes requests one explicit retry; No retains the current destination without silently changing saved settings."
+    },
+    "map.expanded.save.label": {
+      "format": "plain",
+      "text": "Save",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.save.tooltip": {
+      "format": "plain",
+      "text": "Store the current connection settings",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.load.label": {
+      "format": "plain",
+      "text": "Load",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.load.tooltip": {
+      "format": "plain",
+      "text": "Load previously saved connection settings",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.zoom-out.label": {
+      "format": "plain",
+      "text": "-",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.zoom-out.tooltip": {
+      "format": "plain",
+      "text": "Zoom out",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.zoom.label": {
+      "format": "plain",
+      "text": "---",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.zoom.tooltip": {
+      "format": "plain",
+      "text": "Click to zoom",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.zoom-in.label": {
+      "format": "plain",
+      "text": "+",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.zoom-in.tooltip": {
+      "format": "plain",
+      "text": "Zoom in",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.cancel.label": {
+      "format": "plain",
+      "text": "Cancel",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.cancel.tooltip": {
+      "format": "plain",
+      "text": "Cancels changes made to your connection",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.connect.label": {
+      "format": "plain",
+      "text": "Connect",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.connect.tooltip": {
+      "format": "plain",
+      "text": "Establish the connection to your current remote host",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.close.tooltip": {
+      "format": "plain",
+      "text": "Close the World Map screen",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.location.localhost": {
+      "format": "plain",
+      "text": "Localhost",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.location.localhost-tooltip": {
+      "format": "plain",
+      "text": "Your physical location",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.cannot-modify": {
+      "format": "plain",
+      "text": "You cannot modify an existing connection. Disconnect first.",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.location.ip": {
+      "format": "icu-mf1",
+      "text": "IP: {address}",
+      "arguments": {
+        "address": "string"
+      },
+      "context": "Expanded-map hover text. Named arguments are literal display values; never translate the address or use a caption as a control identity."
+    },
+    "map.location.owner": {
+      "format": "icu-mf1",
+      "text": "Owner: {owner}",
+      "arguments": {
+        "owner": "string"
+      },
+      "context": "Expanded-map hover text. Named arguments are literal display values; never translate the address or use a caption as a control identity."
+    },
+    "map.location.tooltip": {
+      "format": "icu-mf1",
+      "text": "Connect to IP address {address}",
+      "arguments": {
+        "address": "string"
+      },
+      "context": "Expanded-map hover text. Named arguments are literal display values; never translate the address or use a caption as a control identity."
     }
   }
 }

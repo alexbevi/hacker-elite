@@ -40,10 +40,11 @@
     "ui-click-v1",
     "initial-loading-sounds-v1",
     "gateway-connection-sounds-v1",
-    "gateway-boot-sounds-v1"
+    "gateway-boot-sounds-v1",
+    "desktop-expanded-map-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.35.0",
+  "version": "0.36.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -574,6 +575,41 @@
         }
       },
       "state_schema": null
+    },
+    "desktop.expanded-map": {
+      "script": "scripts/desktop_expanded_map.lua",
+      "state_schema": null,
+      "exports": {
+        "present": {
+          "function": "present",
+          "arguments": [
+            "integer",
+            "boolean",
+            "boolean",
+            "boolean",
+            "boolean"
+          ],
+          "result": "string"
+        },
+        "advance": {
+          "function": "advance",
+          "arguments": [
+            "integer"
+          ],
+          "result": "boolean"
+        },
+        "activate": {
+          "function": "activate",
+          "arguments": [
+            "string",
+            "string",
+            "boolean",
+            "integer",
+            "number"
+          ],
+          "result": "nil"
+        }
+      }
     }
   }
 }

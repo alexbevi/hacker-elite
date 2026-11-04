@@ -118,6 +118,13 @@ void candidates() {
     require(noLabels.cost() == 1225, "Multiple occupancy weight changed");
     noLabels.removeTemporary();
     require(noLabels.cost() == 98, "Temporary subtraction changed overlap weight");
+    WorldMapLayout localized(bounds, 7);
+    localized.addLocation("tall-script", {50, 50}, WorldMapLayout::LabelSize{11, 24});
+    require(localized.locations()[0].positions[0].y == 25 && localized.locations()[0].positions[0].h == 24,
+            "Measured label height was replaced by the native height");
+    localized.finish([] { return 0; });
+    verify(localized, bounds);
+    rejects([&] { localized.addLocation("invalid-height", {50, 50}, WorldMapLayout::LabelSize{10, 0}); });
 }
 void annealing() {
     const SDL_Rect bounds{23, 50, 100, 100};

@@ -42,18 +42,27 @@ void WorldMapLayout::randomizePosition(Location &location) {
         location.label = location.positions[_random() % location.positions.size()];
 }
 void WorldMapLayout::addLocation(std::string address, SDL_Point base, int labelWidth, bool temporary) {
-    if (address.empty() || address.find('\0') != std::string::npos || labelWidth < 0 ||
+    addLocation(std::move(address), base, LabelSize{labelWidth}, temporary);
+}
+void WorldMapLayout::addLocation(std::string address, SDL_Point base, LabelSize size, bool temporary) {
+    if (address.empty() || address.find('\0') != std::string::npos || size.width < 0 || size.height <= 0 ||
         std::ranges::any_of(_locations, [&](const auto &location) { return location.address == address; }))
-        throw std::invalid_argument("Map label identity or width is invalid");
+        throw std::invalid_argument("Map label identity or dimensions are invalid");
     Location location{std::move(address), base, {}, {}, temporary};
-    const std::int64_t x = base.x, y = base.y, width = labelWidth;
-    const std::array<std::pair<std::int64_t, std::int64_t>, 8> offsets{
-        {{-width / 2, -14}, {-width / 2, 7}, {7, 7}, {8, 0}, {7, -12}, {-width, -12}, {-width - 2, 0}, {-width, 7}}};
+    const std::int64_t x = base.x, y = base.y, width = size.width, height = size.height;
+    const std::array<std::pair<std::int64_t, std::int64_t>, 8> offsets{{{-width / 2, -height - 1},
+                                                                        {-width / 2, 7},
+                                                                        {7, 7},
+                                                                        {8, 0},
+                                                                        {7, 1 - height},
+                                                                        {-width, 1 - height},
+                                                                        {-width - 2, 0},
+                                                                        {-width, 7}}};
     for (const auto [dx, dy] : offsets) {
         const auto left = x + dx, top = y + dy;
         if (width && left >= _bounds.x && top >= _bounds.y && left + width <= std::int64_t(_bounds.x) + _bounds.w &&
-            top + 13 <= std::int64_t(_bounds.y) + _bounds.h)
-            location.positions.push_back({static_cast<int>(left), static_cast<int>(top), labelWidth, 13});
+            top + height <= std::int64_t(_bounds.y) + _bounds.h)
+            location.positions.push_back({static_cast<int>(left), static_cast<int>(top), size.width, size.height});
     }
     randomizePosition(location);
     _locations.push_back(std::move(location));

@@ -3366,7 +3366,7 @@ return {
 ```
 
 Declare feature menu-music-v1, depend on the current org.hackerelite.base version
-0.35.0 and
+0.36.0 and
 explicitly replace org.hackerelite.base:menu.music with the local behavior ID.
 All exports/host calls use the same contract as the default. A custom silent
 provider can emit no commands; errors still fail explicitly. The example's
@@ -3408,7 +3408,7 @@ master; it never changes music or another voice's sample gain. Repeated press
 requests another voice; hover, release, activate/Return, editing and passive
 controls do not request clicks. Accepted close stops effects after saving.
 
-A replacement declares ui-click-v1, depends on base 0.35.0 and explicitly replaces
+A replacement declares ui-click-v1, depends on base 0.36.0 and explicitly replaces
 org.hackerelite.base:ui.click. For example, this configures another Resources key
 at half gain through the same API:
 
@@ -3516,7 +3516,7 @@ may finish across handoff. Loading completion/failure also clears undrained
 requests. Missing samples skip through the existing once-per-owner preparation
 cache; runtime device failures remain checked errors.
 
-Current replacements pin base 0.35.0. API 1, save wire versions and catalog
+Current replacements pin base 0.36.0. API 1, save wire versions and catalog
 compatibility stay fixed. There is no persisted sound/provider state or new
 retail audio contribution format. [Evidence](evidence/gateway-sounds.md) separates
 native cue contracts from the new extension API and publication behavior.
@@ -3582,6 +3582,90 @@ through a selected content instance. Native byte truncation must not cut a new
 UTF-8 caption. The placement API accepts dimensions only and does not truncate
 text. Base 0.35.0/runtime v35, API 1 and save compatibility stay fixed. See
 [evidence](evidence/map-label-layout.md).
+
+## Implemented M11b1b2 expanded map
+
+The prepared [ExpandedMap](../src/ui/expanded_map.h) activates exactly one selected
+`org.hackerelite.base:desktop.expanded-map`. A replacement declares behaviors-v1,
+desktop-expanded-map-v1, API 1/Lua 5.5 and exact base dependency 0.36.0. Declare
+state_schema null and exactly these exports:
+
+| Export | Arguments | Result |
+| --- | --- | --- |
+| present | integer display, boolean saved, boolean routed, boolean localhost, boolean referenced | string |
+| advance | integer elapsed_ms | boolean |
+| activate | string action, string address, boolean connected, integer hops, number proposed_zoom | nil |
+
+present returns hidden, white, orange or green. It is an input query called during
+preparation and when host inputs change, in route/remaining-links/remaining-host
+order. Results are cached. Do not use it as a clock. No host operations are available
+during present, advance or module evaluation. Default visibility is localhost,
+routed or saved-and-display>0; referenced green takes priority over display=2 orange,
+otherwise white. A replacement may hide these or expose other supported hosts.
+The route strip remains model-owned even when markers are hidden. Names/owners
+resolve through their existing producer-scoped SessionText.
+
+advance receives wrapping UI elapsed time since the last accepted phase. Returning
+true advances once and resets that boundary; there is no catch-up. Default Lua
+uses strictly >200ms. It is called only while started, live and unpaused.
+This wall clock and the separately seeded layout RNG are transient UI mechanisms.
+They do not consume session RNG or advance the simulation clock.
+
+activate actions are save, load, zoom-out, zoom, zoom-in, cancel, connect, close
+and location. Only location supplies a nonempty protocol address; localhost has
+no activation. hops includes localhost. proposed_zoom is the current camera zoom
+or the native float proposal for the activated slider/step control. A custom
+provider can suppress an action by returning nil without a host call or redirect
+it through one of these hosts:
+
+| Host | Arguments | Result and constraints |
+| --- | --- | --- |
+| request | string action, string address | nil; stage close/save/load/reset/edit/connect/disconnect. Only edit accepts an address, which must equal the clicked non-localhost input. |
+| set_zoom | number zoom | nil; finite value, clamped to 1..4 and stored as float. C++ prepares the texture before publishing camera/control positions. |
+| status | string qualified_plain_id, integer ms_per_grapheme | nil; resolve selected-provider/direct-dependency text, preflight glyphs/layout and stage reveal. |
+
+Hosts require a live activate invocation and accept at most one effect total.
+A second host call, wrong result, runtime/budget error or stale input discards the
+staged effect. Connected edit/load/reset, disconnected disconnect and connected
+connect requests reject in C++. Other requests require an empty address. The owner
+also rechecks route/connection, savedRoute for Load, clicked inputs for Edit and
+the session publication revision before delivery. No request mutates the model
+or storage; the future consumer must validate again before applying it.
+
+status requires a nonempty plain single-line caption and rate 1..60000, with total
+grapheme duration below 2^31ms. The fixed field supports measured wrapping and
+clipping. The shared reveal uses stored float rate; 50ms/unit first reveals at
+51ms. Reveal continues while paused. A provider may use its own catalog or direct
+dependency text, subject to existing lookup grants. Arbitrary text injection and
+formatted status arguments are not part of this host API.
+
+Default Lua maps zoom to set_zoom, disconnected location/load to edit/load,
+connected location/load to map.expanded.cannot-modify at 50ms/grapheme, gateway
+Cancel to reset for a planned multi-hop route and close otherwise, connect to
+connect/disconnect, and save/close to matching requests. Successful save/load/edit
+captions and close/addlink sounds wait for actual consumers. Provider failure
+freezes the owner, reports once and uses existing ui.action.failed feedback;
+no default fallback or retry occurs.
+
+New base keys map.expanded.* and map.location.* hold control/status/hover wording.
+Hover IP/owner templates use named address/owner arguments. Protocol addresses,
+resource paths and control IDs remain untranslated. English base ASCII payloads
+retain source 63-byte limits; localized names remain UTF-8 with measured dimensions,
+clipping and whole-grapheme reveal. Labels too large to fit are omitted while
+markers remain. Independent font coverage is still required for the chosen locale.
+
+Base 0.36.0/runtime org.hackerelite.lua-5.5.1.v36 record the new execution contract.
+API 1, Lua 5.5.1/numeric patches and save wire formats remain fixed. No persisted
+provider state or session field is added. Older gameplay identities reject read-only;
+translation-only changes remain outside gameplay identity. Existing example/fixture
+exact base dependencies are updated to 0.36.0.
+
+Desktop expansion still reports unavailable. Mode handoff must retain camera/phase
+and define selected VM suspension/lifetime and prepared control replacement; the
+current compact/expanded owners cannot share their colliding live IDs. Route
+mutation/snapshots, dialling and map audio remain later slices. See
+[evidence](evidence/expanded-map.md) and
+[provenance](../packs/org.hackerelite.base/provenance/expanded-map.json).
 
 ## Implementation checkpoints
 

@@ -3215,6 +3215,22 @@ correction rather than native stale counts after deletion. Labels with no fittin
 candidate are omitted safely. No location rendering, controls, provider or game
 state change is added. See [layout evidence](docs/evidence/map-label-layout.md).
 
+Standalone M11b1b2 mapping: [ExpandedMap](src/ui/expanded_map.h) composes the
+prepared viewport/layout with markers, hover panels, catalog-owned controls and
+one selected desktop.expanded-map provider. Fresh create/draw/object/hover/update,
+zoom disassembly and action/caption reads establish the native subset. Lua owns
+visibility/color, strict >200ms cadence and intent choice; C++ owns camera,
+measurement, rendering and stale-request/session-revision checks. The shared line
+walker uses factor two here and retains compact factor one. Localization adds
+measured label heights and hover rows while English 13px/63-byte payload behavior
+is retained. CaptionReveal preserves float timing and reveals UTF-8 graphemes.
+This component emits requests only; it does not execute the route/snapshot/dialling
+operations below. Desktop handoff, shared phase/camera/VM lifetime and close/addlink
+audio remain next work. Native access/task/trace/revelation overlays are unsupported.
+Base 0.36.0/runtime v36 changes gameplay identity without changing save wire formats.
+See [evidence](docs/evidence/expanded-map.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m11b1b2-expanded-map).
+
 Clicking a disconnected non-localhost location appends it or removes that single
 existing hop from index 1 onward, preserving other hop order and localhost.
 It plays addlink.wav after either edit. Hidden or unsaved route hops remain drawn

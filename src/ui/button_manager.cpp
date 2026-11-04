@@ -67,6 +67,7 @@ void ButtonManager::remove(const std::shared_ptr<Button> &button) {
     if (_tooltipBar && _tooltipBar->_button == button) _tooltipBar->reset();
 }
 void ButtonManager::clear() {
+    _pointer.reset();
     _highlighted.reset(); _pressed.reset(); _tooltip.clear(); _editable.clear(); _buttons.clear();
     if (_tooltipBar) _tooltipBar->reset();
 }
@@ -132,6 +133,7 @@ void ButtonManager::activate(std::string_view id) {
     if (callback) (*callback)(*button);
 }
 bool ButtonManager::pointer(PointerAction action, int x, int y) {
+    _pointer = SDL_Point{x, y};
     if (action == PointerAction::Up) _pressed.reset();
     std::shared_ptr<Button> selected;
     for (auto i = _buttons.rbegin(); i != _buttons.rend(); ++i) {
@@ -146,6 +148,7 @@ bool ButtonManager::pointer(PointerAction action, int x, int y) {
 }
 
 bool ButtonManager::pointerOutside(PointerAction action) {
+    _pointer.reset();
     if (action == PointerAction::Up) _pressed.reset();
     if (action == PointerAction::Move) {
         _highlighted.reset();
@@ -155,6 +158,9 @@ bool ButtonManager::pointerOutside(PointerAction action) {
 }
 
 bool ButtonManager::event(SDL_Renderer &renderer, SDL_Event event) {
+    if (event.type == SDL_EVENT_WINDOW_MOUSE_LEAVE &&
+        event.window.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&renderer)))
+        return pointerOutside(PointerAction::Move);
     PointerAction action;
     SDL_WindowID window;
     if (event.type == SDL_EVENT_MOUSE_MOTION) {

@@ -441,3 +441,12 @@ Both standalone files retain the source notice. Standard containers, SDL bounds,
 owned UI randomness, wider counters and injected timing replace Common services.
 The synthetic layout checks are authored here. See docs/evidence/map-label-layout.md
 and docs/source-revisions/2026-11-04-map-label-layout.json.
+
+Expanded-map location/hover/control composition adapts ScummVM Uplink
+interfaces/world_map.cpp/.h at revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e
+under GPL-3.0-or-later. The new adapter retains the source notice and reuses the
+migrated viewport/layout/UI services. Selected Lua policy, request validation and
+synthetic checks are authored here. The existing standalone compact line walker
+is shared between modes. Native map wording remains Introversion Software text,
+not re-licensed. See docs/evidence/expanded-map.md, the dated six-path source record
+and base provenance/expanded-map.json. No Common or save backend is imported.

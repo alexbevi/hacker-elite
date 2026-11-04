@@ -1158,6 +1158,120 @@
       "format": "plain",
       "text": "⟦First-time settings could not be updated. The current screen and game are retained. Retry? Choose No to continue; restarting may use the older settings.⟧",
       "context": "Authored application preference/startup failure. Yes requests one explicit retry; No retains the current destination without silently changing saved settings."
+    },
+    "map.expanded.save.label": {
+      "format": "plain",
+      "text": "[Sávë]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.save.tooltip": {
+      "format": "plain",
+      "text": "[Stórë thë currënt cónnëctión sëttings]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.load.label": {
+      "format": "plain",
+      "text": "[Lóád]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.load.tooltip": {
+      "format": "plain",
+      "text": "[Lóád prëvióusly sávëd cónnëctión sëttings]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.zoom-out.label": {
+      "format": "plain",
+      "text": "[-]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.zoom-out.tooltip": {
+      "format": "plain",
+      "text": "[Zóóm óut]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.zoom.label": {
+      "format": "plain",
+      "text": "[---]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.zoom.tooltip": {
+      "format": "plain",
+      "text": "[Click tó zóóm]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.zoom-in.label": {
+      "format": "plain",
+      "text": "[+]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.zoom-in.tooltip": {
+      "format": "plain",
+      "text": "[Zóóm in]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.cancel.label": {
+      "format": "plain",
+      "text": "[Cáncël]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.cancel.tooltip": {
+      "format": "plain",
+      "text": "[Cáncëls chángës mádë tó yóur cónnëctión]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.connect.label": {
+      "format": "plain",
+      "text": "[Cónnëct]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.connect.tooltip": {
+      "format": "plain",
+      "text": "[Estáblish thë cónnëctión tó yóur currënt rëmótë hóst]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.close.tooltip": {
+      "format": "plain",
+      "text": "[Clósë thë Wórld Máp scrëën]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.location.localhost": {
+      "format": "plain",
+      "text": "[Lócálhóst]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.location.localhost-tooltip": {
+      "format": "plain",
+      "text": "[Yóur physicál lócátión]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.expanded.cannot-modify": {
+      "format": "plain",
+      "text": "[Yóu cánnót módify án ëxisting cónnëctión. Discónnëct first.]",
+      "context": "Expanded-map control or hover text, recovered in docs/evidence/expanded-map.md. Control identities and protocol addresses remain untranslated."
+    },
+    "map.location.ip": {
+      "format": "icu-mf1",
+      "text": "[IP: {address}]",
+      "arguments": {
+        "address": "string"
+      },
+      "context": "Expanded-map hover text. Named arguments are literal display values; never translate the address or use a caption as a control identity."
+    },
+    "map.location.owner": {
+      "format": "icu-mf1",
+      "text": "[Ownër: {owner}]",
+      "arguments": {
+        "owner": "string"
+      },
+      "context": "Expanded-map hover text. Named arguments are literal display values; never translate the address or use a caption as a control identity."
+    },
+    "map.location.tooltip": {
+      "format": "icu-mf1",
+      "text": "[Cónnëct to IP address {address}]",
+      "arguments": {
+        "address": "string"
+      },
+      "context": "Expanded-map hover text. Named arguments are literal display values; never translate the address or use a caption as a control identity."
     }
   }
 }

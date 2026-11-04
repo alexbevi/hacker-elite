@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/compact_map.h"
+#include "ui/map_route.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -8,7 +9,7 @@
 namespace HackerElite {
 namespace {
 constexpr auto behavior = "org.hackerelite.base:desktop.compact-map";
-constexpr std::array patterns{0x1111U, 0x1111U, 0x2222U, 0x2222U, 0x4444U, 0x4444U, 0x8888U, 0x8888U};
+constexpr auto &patterns = mapRoutePatterns;
 constexpr std::array ids{"worldmap_smallmap", "worldmap_connect", "worldmap_toprightclick"};
 void check(bool ok) {
     if (!ok)
@@ -52,33 +53,7 @@ struct Pending {
     std::vector<std::string> route;
     bool connected;
 };
-std::vector<SDL_FRect> routePixels(const std::vector<SDL_Point> &points, unsigned pattern) {
-    std::vector<SDL_FRect> pixels;
-    unsigned phase = 0;
-    for (std::size_t i = 1; i < points.size(); ++i) {
-        auto [x, y] = points[i - 1];
-        const auto [endX, endY] = points[i];
-        const int dx = std::abs(endX - x), dy = -std::abs(endY - y), sx = x < endX ? 1 : -1, sy = y < endY ? 1 : -1;
-        int error = dx + dy;
-        const bool steep = -dy > dx;
-        // Walk from the submitted start, excluding the final endpoint. Pattern
-        // phase continues across the strip; each sample covers two minor-axis pixels.
-        while (x != endX || y != endY) {
-            if (pattern & (1U << (phase++ % 16)))
-                pixels.push_back({static_cast<float>(x), static_cast<float>(y), steep ? 2.f : 1.f, steep ? 1.f : 2.f});
-            const int twice = error * 2;
-            if (twice >= dy) {
-                error += dy;
-                x += sx;
-            }
-            if (twice <= dx) {
-                error += dx;
-                y += sy;
-            }
-        }
-    }
-    return pixels;
-}
+
 } // namespace
 struct CompactMap::State {
     IcuData data;
@@ -367,7 +342,7 @@ void CompactMapView::draw(const CompactMap &map) {
         check(SDL_SetRenderClipRect(_renderer, nullptr));
         check(SDL_SetRenderDrawColor(_renderer, 255, 255, 255, 255));
         if (presentation.connected) {
-            const auto pixels = routePixels(presentation.points, patterns[state.phase]);
+            const auto pixels = mapRoutePixels(presentation.points, patterns[state.phase], 1);
             if (!pixels.empty())
                 check(SDL_RenderFillRects(_renderer, pixels.data(), static_cast<int>(pixels.size())));
         }

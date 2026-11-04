@@ -1,0 +1,59 @@
+{
+  "behavior": "org.hackerelite.base:desktop.expanded-map",
+  "script": "scripts/desktop_expanded_map.lua",
+  "feature": "desktop-expanded-map-v1",
+  "base_version": "0.36.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v36",
+  "state_schema": null,
+  "exports": [
+    "present(integer, boolean, boolean, boolean, boolean) -> string",
+    "advance(integer) -> boolean",
+    "activate(string, string, boolean, integer, number) -> nil"
+  ],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "create": "WorldMapInterface::CreateWorldMapInterface_Large 0x08083520",
+    "layout": "ProgramLayoutEngine 0x08084220 / ProgramLayoutEnginePartial 0x08083dc0",
+    "objects": "DrawAllObjects 0x08086270 / WorldMapInterfaceObject::Draw 0x08088110 / CheckIP 0x08088270",
+    "draw_update": "DrawWorldMapLarge 0x08086400 / Update 0x08084b30",
+    "hover": "DrawLocation 0x08085390",
+    "zoom": "ZoomButtonDraw 0x08084e90 / ZoomButtonClick 0x08082e80 / ZoomInClick 0x08082e00 / ZoomOutClick 0x08082d80",
+    "actions": "LocationClick 0x08087060 / SaveCurrentConnection 0x08082500 / LoadConnection 0x08082390 / CancelClick 0x08086be0 / CloseClick 0x08086ba0 / ConnectClick 0x08086ed0",
+    "caption": "EclRegisterCaptionChange 0x08178780 / textbutton_draw 0x080554b0"
+  },
+  "catalog_ids": [
+    "map.expanded.save.label",
+    "map.expanded.save.tooltip",
+    "map.expanded.load.label",
+    "map.expanded.load.tooltip",
+    "map.expanded.zoom-out.label",
+    "map.expanded.zoom-out.tooltip",
+    "map.expanded.zoom.label",
+    "map.expanded.zoom.tooltip",
+    "map.expanded.zoom-in.label",
+    "map.expanded.zoom-in.tooltip",
+    "map.expanded.cancel.label",
+    "map.expanded.cancel.tooltip",
+    "map.expanded.connect.label",
+    "map.expanded.connect.tooltip",
+    "map.expanded.close.tooltip",
+    "map.location.localhost",
+    "map.location.localhost-tooltip",
+    "map.expanded.cannot-modify",
+    "map.location.ip",
+    "map.location.owner",
+    "map.location.tooltip"
+  ],
+  "text_origin": "Native map captions/tooltips and templates belong to Introversion Software and are not re-licensed. en-xa is authored.",
+  "default": "Visible localhost/route/saved displayed hosts; referenced green, display 2 orange, otherwise white. Strict >200ms phase. Staged native zoom and checked action intents; connected edit/load reveal disconnect-first text at 50ms per grapheme.",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; six-path record in docs/source-revisions/2026-11-04-expanded-map.json.",
+  "evidence": "docs/evidence/expanded-map.md",
+  "limits": [
+    "Prepared component only; no Desktop expansion/return, route mutation, snapshot success or dialling.",
+    "Native close/addlink audio and access/task/trace/revelation overlays deferred.",
+    "Independent UI RNG, CPU raster and localized measured geometry differ from native; full parity unverified.",
+    "Future mode handoff must retain camera/phase and define suspended VM/control registration ownership.",
+    "API 1 and wire formats unchanged; v35 records reject read-only."
+  ]
+}

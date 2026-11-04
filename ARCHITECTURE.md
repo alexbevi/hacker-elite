@@ -3027,6 +3027,47 @@ presentation policy and text through the future map consumer. Base/runtime v35,
 Lua surface and gameplay/save identity stay fixed. See
 [evidence](docs/evidence/map-label-layout.md).
 
+## M11b1b2 prepared expanded-map locations and controls
+
+[ExpandedMap](src/ui/expanded_map.h) composes the viewport, label solver, small
+font rendering, hover panels and shared controls. It owns textures and one
+selected transient desktop.expanded-map instance. Shared renderer, fonts, content,
+manager, dialogs and GameSession outlive it. Construction prepares a drawable
+candidate; start binds its publication revision. Cancellation removes only owned
+controls and callbacks hold weak owners. Same-agent reloads also retire the view.
+
+Lua chooses visible markers/colors, stipple cadence and action intents. C++ owns
+camera/projection, measured text/layout, input dispatch, rendering and state
+integrity. Pending requests recheck route/connection; Load also rechecks savedRoute
+and Edit its clicked inputs. No request changes session state or writes storage.
+Script effects publish only after a successful nil result and fresh context.
+Errors cancel once, discard staged effects and use existing failure feedback.
+There is no default fallback or automatic retry.
+
+The presentation query is cached until structural inputs change. Temporary-only
+changes preserve known label placement through a copied solver. The solver now
+accepts measured height while its existing width-only API retains native 13px.
+English base ASCII names/owners keep the source's 63-byte payload limit; localized
+text uses full UTF-8 with shaping/fallback and clipping. Hover templates have named
+arguments. Status uses grapheme-safe CaptionReveal and continues while paused;
+layout, pan and phase updates pause. Tooltip/modal updates remain the caller's work.
+
+ButtonManager now retains the last converted logical pointer and clears it outside
+the logical viewport/on window leave. Both slider and pan consume that value.
+The shared integer route walker retains compact factor one and uses expanded
+factor two. Draw restores clip, blend and floating color. Zoom prepares its new
+texture before publishing camera/control coordinates. No allocation-failure
+fault injection or exact native GL raster result is claimed.
+
+Base 0.36.0/runtime org.hackerelite.lua-5.5.1.v36 add desktop-expanded-map-v1.
+API 1, Lua/numeric patches and save wire formats stay fixed; previous gameplay
+identities reject read-only. This remains a prepared component. M11b1c must define
+prepared control replacement, retain camera/phase across modes and retain or
+suspend each selected VM explicitly. Compact and expanded share control IDs and
+cannot coexist in one manager. Route mutation/snapshots, dialling and map audio
+remain subsequent work. See [evidence](docs/evidence/expanded-map.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m11b1b2-expanded-map).
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content

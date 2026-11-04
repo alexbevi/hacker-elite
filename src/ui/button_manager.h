@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -67,6 +68,8 @@ public:
     // including repeats; clear() preserves configuration. Highlight/activate do not call it.
     void setPressFeedback(std::function<void()> callback);
     bool pointer(PointerAction action, int x, int y);
+    // Last accepted logical pointer. Cleared outside the logical viewport or on window leave.
+    std::optional<SDL_Point> pointerPosition() const { return _pointer; }
     void activate(std::string_view id);
     void makeEditable(std::string_view id);
     bool editable(std::string_view id) const;
@@ -98,6 +101,7 @@ private:
     std::vector<std::string> _editable;
     std::int64_t _cursorDeadline = 0;
     std::weak_ptr<Button> _highlighted, _pressed;
+    std::optional<SDL_Point> _pointer;
     std::string _tooltip;
     std::unique_ptr<Tooltip> _tooltipBar;
     std::function<void()> _pressFeedback;

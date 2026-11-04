@@ -573,11 +573,14 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
 - **M11b1b1 label layout, complete locally:** the source's separate placement
   owner uses native candidates/overlap/annealing and independent UI randomness.
   Temporary route labels preserve known placement. This is a mechanism without a renderer.
-- **Next: M11b1b2 locations and controls:** compose label placement with markers,
-  hover and shared map controls, selected intent policy and catalog-owned text.
-- **M11b1c mode handoff:** consume expansion/return through Desktop, preserving
-  map camera/phase ownership and remote/local lifetime. Add the close cue at its
-  real consumer. Route editing/snapshots and dialling follow in separate slices.
+- **M11b1b2 locations and controls, complete locally:** composed labels, markers,
+  hover, shared controls, selected presentation/intent policy and catalog text.
+  The prepared owner emits checked requests without mutating routes/storage.
+- **Next: M11b1c mode handoff:** consume expansion/return through Desktop,
+  retaining camera/phase and defining suspended selected VM ownership plus a
+  prepared control registration transition. Preserve remote/local lifetime and
+  add the close cue at its real consumer. Route editing/snapshots and dialling
+  follow in separate slices.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

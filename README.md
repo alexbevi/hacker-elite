@@ -1664,7 +1664,7 @@ resource/gain/repeat command. The public driver authors its own resources. Nativ
 current-track repeat keeps owned input and the same SDL stream, rather than
 advancing the playlist at ordinary module EOF.
 
-The current base 0.35.0/runtime v35 rejects older gameplay records read-only.
+The current base 0.36.0/runtime v36 rejects older gameplay records read-only.
 API/wire versions stay fixed; existing examples pin the current base. [Pack contract](docs/CONTENT_PACKS.md#implemented-m10d1-menu-music)
 and [evidence](docs/evidence/menu-music.md) describe commands, custom replacement,
 failure/cancellation and limits. M10d2 connects the live frontend to the same
@@ -1777,10 +1777,10 @@ pan reuses the texture. No retail assets are needed for
 Synthetic checks cover numeric/timing boundaries, image selection, retained
 pixels, staged zoom and caller render-state restoration.
 
-Desktop still uses the compact map. Expanded labels/controls and mode handoff
-come next; route editing and dialling follow separately. This component adds no
-Lua or save contract and keeps base/runtime v35 identity fixed. Native OpenGL
-pixel parity and other-platform execution remain unverified. See
+Desktop still uses the compact map. The prepared ExpandedMap below supplies
+labels/controls; mode handoff, route editing and dialling follow separately.
+The viewport itself adds no Lua or save contract. Native OpenGL pixel parity and
+other-platform execution remain unverified. See
 [evidence](docs/evidence/expanded-viewport.md) and [progress](PROGRESS.md).
 
 ## Map label placement
@@ -1793,9 +1793,33 @@ Temporary labels can be refreshed without moving completed known labels.
 Run `ctest --preset dev -R '^world-map-layout-contract$' --output-on-failure`.
 The check needs no display or retail assets. It measures overlap independently,
 checks clipping/termination, exercises timeout continuation and verifies temporary
-bookkeeping and input rejection. The location renderer, hover, controls and
-Desktop expansion remain pending. Exact native random choices and other-platform
-execution remain unverified. See [evidence](docs/evidence/map-label-layout.md).
+bookkeeping and input rejection. ExpandedMap below consumes its measured-label
+API; Desktop expansion remains pending. Exact native random choices and
+other-platform execution remain unverified. See [evidence](docs/evidence/map-label-layout.md).
+
+## Prepared expanded-map locations and controls
+
+[ExpandedMap](src/ui/expanded_map.h) now draws the selected large map, measured
+labels, colored markers, planned/connected routes, hover IP/owner panels and
+shared zoom/action controls. Selected Lua owns visibility/color, cadence and
+checked requests; catalogs own display text. It preserves source English geometry
+and uses measured UTF-8 text for localized content.
+
+Build with the existing dev preset and run:
+
+```sh
+ctest --preset dev -R '^(expanded-map-contract|world-map-layout-contract|world-map-viewport-contract|compact-map-contract)$' --output-on-failure
+```
+
+The fixtures are authored and require no retail data. The new driver also accepts
+a built expanded-map-contract executable, installed ICU data and installed base
+pack, as configured in CI. Base 0.36.0/runtime v36 rejects older gameplay records
+read-only; API 1 and wire versions remain unchanged.
+
+Desktop expansion/return remains the next slice. Route edits/snapshots, actual
+connection changes, map audio and native GL/font parity are not established by
+this component. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b1b2-expanded-map),
+[evidence](docs/evidence/expanded-map.md) and [progress](PROGRESS.md).
 
 ## Iterating
 

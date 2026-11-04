@@ -745,6 +745,17 @@ temporary-occupancy correction rather than native stale deletion counts.
 geometry/annealing. The renderer, captions and controls are not copied. Source
 HEAD/status and all 153 captured reference hashes remain unchanged.
 
+### M11b1b2 expanded map check, 2026-11-04
+
+[The six-path record](source-revisions/2026-11-04-expanded-map.json) compares
+world_map.cpp/.h, world_map_layout.cpp/.h, button.cpp and interface.cpp at clean
+source revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Their bytes match the
+original inventory. The new renderer/control adapter retains the map notice and
+reuses existing standalone owners. Selected Lua policy, staged requests and
+synthetic fixtures are authored here. [Evidence](evidence/expanded-map.md) records
+fresh Linux contracts, localized geometry and deferred Desktop/route consumers.
+Source HEAD/status and all 153 captured hashes remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.
