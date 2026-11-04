@@ -3395,6 +3395,19 @@ Verified retail Linux anchors for this group:
 | DisconnectedScreenInterface::Create / ReturnKeyPressed / Click | 0x08098e60 / 0x08099370 / 0x080993e0 | Notice text/layout, reveal and page-0 acknowledgement |
 
 
+### Standalone M11b3a mapping
+
+[Disconnection evidence](docs/evidence/desktop-disconnect.md) maps the supported
+connected-map branch to selected desktop.navigation/desktop-disconnect-v1,
+catalog-owned notice text and prepared C++ state/control publication. Base 0.40.0/
+runtime v40 implement route reset, immediate paused HUD location, expanded-mode
+preservation and OK/Return to Links. Normal Connect, destination routing and
+pending dialler lifetime described above remain ScummVM source contracts until
+their own standalone slices. Native logs/security/trace/LAN/account revocations,
+optional revoked-login notice rows and extra connection metadata remain outside
+the standalone model. Synthetic checks seed valid connected state; they do not
+establish a normal gameplay connection or native execution parity.
+
 ### Gateway saved links
 
 [LinksInterface](../scummvm-uplink/engines/uplink/interfaces/links.cpp) derives from RemoteInterface

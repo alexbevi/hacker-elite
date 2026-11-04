@@ -588,8 +588,12 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   reset and snapshot restore prepare state/layout/controls before publication.
   Localhost/order, retained controls and session identity survive; addlink cues
   publish afterward through shared playback.
-- **Next: M11b3 connection/dialling:** consume selected connect/disconnect intents
-  and recover the supported route/dialler transition, timing, errors and cues.
+- **M11b3a disconnection, complete locally:** selected connected-map requests
+  prepare route/header/notice publication, preserve expanded mode and acknowledge
+  to Links. Tests seed valid connected state; native world side effects are deferred.
+- **Next: M11b3b connection/dialling:** consume selected Connect requests and recover
+  supported destinations, live-route completion, pending keypad lifetime, pause,
+  timing, errors and cues. Split quick-link connection if independently reviewable.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

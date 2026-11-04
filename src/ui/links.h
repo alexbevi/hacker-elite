@@ -33,6 +33,8 @@ public:
     void cancel();
 
 private:
+    friend class Desktop;
+    std::vector<std::shared_ptr<Button>> registrations() const;
     friend class LinksView;
     struct State;
     std::shared_ptr<State> _state;

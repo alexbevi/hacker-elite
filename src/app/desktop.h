@@ -41,10 +41,15 @@ public:
 
 private:
     struct Gateway;
-    enum class Effect { None, Message, Gateway, Links, Map };
+    struct Disconnection;
+    enum class Effect { None, Message, Gateway, Links, Map, Disconnect };
     bool live() const;
     void invoke(std::string_view operation, std::span<const ScriptValue> arguments, std::uint32_t now);
     void prepareGateway(std::span<const ScriptValue> arguments);
+    void registerGateway(Gateway &page);
+    void installDisconnection();
+    void updateGateway(std::uint32_t now);
+    void navigationFailure(const std::exception &why, std::uint32_t now);
     void installEffect(std::uint32_t now);
     void installMap(bool expanded);
     void drawGateway(const Gateway &page);
@@ -61,6 +66,7 @@ private:
     const SessionState *_candidate = nullptr;
     Effect _effect = Effect::None;
     std::unique_ptr<Gateway> _gateway, _nextGateway;
+    std::unique_ptr<Disconnection> _nextDisconnect;
     std::unique_ptr<Links> _nextLinks;
     std::unique_ptr<LinksView> _nextLinksView;
     bool _expandedActive = false, _nextExpanded = false;

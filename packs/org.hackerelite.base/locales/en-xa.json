@@ -1277,6 +1277,16 @@
       "format": "plain",
       "text": "⟦Cóónnééctiióón sáávééd⟧",
       "context": "Expanded map feedback after copying the current route into its saved snapshot; does not write a profile."
+    },
+    "desktop.gateway.disconnected.body": {
+      "format": "plain",
+      "text": "⟦Cóónnééctiióón téérmiináátééd by Gáátééwááy⟧",
+      "context": "Gateway disconnect notice, revealed over two seconds. Gateway is the player computer."
+    },
+    "desktop.gateway.disconnected.tooltip": {
+      "format": "plain",
+      "text": "⟦Cliick tóó clóóséé thiis scréééén⟧",
+      "context": "OK on the disconnect notice; return to saved links."
     }
   }
 }

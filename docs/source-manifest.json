@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "71fc74e40ac3c044e5a552ecdf11bd43e4523a9f6eca12a364c870b565cfb431",
+    "sha256": "5243def130b82443e554a804c0756f0e9e5057978d6d364cd5498c512fd95f7c",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -892,7 +892,8 @@
       "Added standalone M11b1b2 prepared expanded-map locations, hover and selected controls with explicit deferred Desktop/route consumers",
       "Added standalone M11b1c selected Desktop map expansion/return with reversible registrations, retained camera/phase/VMs and published close cues under runtime v37",
       "Added standalone M11b2a selected ordered route snapshot and transactional localized success caption under runtime v38, preserving the existing session field and deferring edit/reset/load consumers",
-      "Added standalone M11b2b selected route edit/reset/load with prepared reversible controls, retained interaction and post-publication addlink cues under runtime v39"
+      "Added standalone M11b2b selected route edit/reset/load with prepared reversible controls, retained interaction and post-publication addlink cues under runtime v39",
+      "Added standalone M11b3a selected map disconnection, prepared route/header/notice publication and paused acknowledgement under runtime v40; normal connect/dialling and native world effects remain pending"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

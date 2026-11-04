@@ -21,13 +21,17 @@ return {
     request = function(source, action)
         if source == "gateway" and action == "continue" then
             if page == "started" then present("setup")
-            elseif page == "login" then host.show_links("", ""); page = "links" end
+            elseif page == "login" or page == "disconnected" then host.show_links("", ""); page = "links" end
         elseif source == "gateway" and page == "setup" then
             if action == "skip" then host.show_links("", ""); page = "links"
             elseif action == "tutorial" then
                 host.show_links(prefix .. "tutorial.title", prefix .. "tutorial.body")
                 page = "links"
             end
+        elseif source == "map" and action == "disconnect" then
+            host.disconnect(prefix .. "blank", prefix .. "blank", prefix .. "disconnected.body",
+                prefix .. "ok", prefix .. "disconnected.tooltip", 2000)
+            page = "disconnected"
         elseif source == "map" and (action == "expand" or action == "close") then
             host.set_map(action == "expand" and "expanded" or "compact")
             host.play_sound("sounds/close.wav", 0.25)

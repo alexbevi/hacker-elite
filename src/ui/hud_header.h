@@ -27,6 +27,13 @@ public:
     const std::string &provider() const;
 
 private:
+    friend class Desktop;
+    struct LocationPresentation {
+        RemoteText label;
+        std::string address, caption;
+    };
+    LocationPresentation prepareLocation(const SessionState &model) const;
+    void publishLocation(LocationPresentation value) noexcept;
     friend class HudHeaderView;
     struct State;
     std::shared_ptr<State> _state;

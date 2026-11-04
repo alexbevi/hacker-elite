@@ -1834,8 +1834,8 @@ the new driver with installed ICU/base content. Base 0.37.0/runtime v37 rejects
 older gameplay identities read-only; API 1 and save formats remain unchanged.
 
 Failed preparation retains the current view, discards cues and cancels navigation
-with explicit feedback; a new Desktop is required after that failure. Actual
-connection actions still report unavailable.
+with explicit feedback; a new Desktop is required after that failure. Connect
+still reports unavailable; disconnection is implemented below.
 Save is implemented as described below. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b1c-desktop-map-handoff),
 [evidence](docs/evidence/map-handoff.md) and [progress](PROGRESS.md).
 
@@ -1849,9 +1849,8 @@ Selected replacement packs can suppress or customize this action and its text.
 
 Run `ctest --preset dev -R '^(expanded-map-contract|map-handoff-contract|session-record-contract)$' --output-on-failure`.
 Authored fixtures check default behavior, custom providers and rollback; no retail
-assets are required. Current base 0.39.0/runtime v39 rejects older gameplay
-identities read-only. API 1 and save wire formats are unchanged. Actual connection
-actions remain pending. See
+assets are required. Current base 0.40.0/runtime v40 rejects older gameplay
+identities read-only. API 1 and save wire formats are unchanged. Connect/dialling remain pending. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b2a-route-snapshot) and
 [evidence](docs/evidence/route-snapshot.md).
 
@@ -1871,10 +1870,28 @@ accepted edits. Load/reset add no success caption or sound.
 
 Run `ctest --preset dev -R '^(route-edit-contract|expanded-map-contract|map-handoff-contract|desktop-contract)$' --output-on-failure`.
 Fixtures are authored; no retail assets are required. Existing CI also runs the
-route driver with installed content. Current base 0.39.0/runtime v39 rejects old
+route driver with installed content. Current base 0.40.0/runtime v40 rejects old
 gameplay identities read-only, with save wire versions unchanged. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b2b-route-edits-and-loading) and
 [evidence](docs/evidence/route-edits.md).
+
+## Map disconnection
+
+A connected map's Disconnect now resets the live route to localhost and displays
+the gateway notice. The saved route is retained. Expanded mode remains open until
+OK/Return returns to Links; Return waits while paused, while mouse OK works.
+The localized whole-grapheme caption continues revealing during pause. Default
+and custom navigation use the same checked host, with preparation failure leaving
+the previous connected page/map intact. No extra disconnect cue or save is issued.
+
+Run `ctest --preset dev -R '^(desktop-disconnect-contract|map-handoff-contract|desktop-contract)$' --output-on-failure`.
+The new contract uses authored fonts/maps and a valid connected SessionState;
+normal Connect/dialling remains the next slice. No retail assets are required.
+CI also configures the driver against installed content; that does not establish
+another platform passed. Current base 0.40.0/runtime v40 rejects older gameplay
+identities read-only. Native logs/security/trace/account side effects remain
+unsupported. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b3a-map-disconnection),
+[evidence](docs/evidence/desktop-disconnect.md) and [progress](PROGRESS.md).
 
 ## Iterating
 

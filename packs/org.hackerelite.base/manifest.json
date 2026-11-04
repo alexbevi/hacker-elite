@@ -44,10 +44,11 @@
     "desktop-expanded-map-v1",
     "desktop-route-snapshot-v1",
     "desktop-route-edit-v1",
+    "desktop-disconnect-v1",
     "desktop-map-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.39.0",
+  "version": "0.40.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {

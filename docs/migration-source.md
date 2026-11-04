@@ -787,6 +787,17 @@ The reversible control transaction, pack hosts and shared-audio forwarding are
 standalone mechanisms. Native connection/dialling and additional Reset fields
 remain unsupported. Source HEAD/status and all 153 reference hashes are preserved.
 
+### M11b3a map disconnection, 2026-11-04
+
+The source remains clean at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`.
+[The six-path record](source-revisions/2026-11-04-desktop-disconnect.json) identifies
+Desktop's already adopted revision and unchanged initial map/gateway bytes.
+The slice adapts connected route reset, expanded-mode preservation, gateway notice
+and acknowledgement. Host transactions, immediate prepared HUD location and tests
+are standalone mechanisms. Existing notices remain. [Evidence](evidence/desktop-disconnect.md)
+separates native world side effects and subsequent connect/dialling. All 153 source
+hashes and HEAD/status are checked before and after; the initial inventory remains.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

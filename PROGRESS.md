@@ -93,6 +93,10 @@ records can be persisted; frontend publication, boot entry and selected/connecte
 login restoration work. The owned clock now runs on Desktop after checked boot
 completion. Supported booted login restoration is implemented through M7c3b.
 
+M11 now includes selected expanded-map handoff, snapshots, route editing and
+disconnection/notice acknowledgement. Connect/dialling is the next bounded slice;
+native world side effects and other-platform acceptance remain open.
+
 | Stage | Status |
 | --- | --- |
 | M0 documentation and source baseline | Complete |
@@ -106,7 +110,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; other UI effects and physical/audible acceptance remain pending |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; connection consumers and full navigation/inspection remain pending |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement complete locally; Connect/dialling and full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -5634,6 +5638,75 @@ Linux, Windows, Apple Silicon, minimum compilers, physical input/listening and
 exact native font/GL/random/save parity remain unverified. Allocation failure is
 not fault-injected. Next is **M11b3 connection/dialling**, with native remote and
 additional Reset state still explicit. M10/M11/M12/M13/M14 acceptance and the
+overall migration goal remain active.
+
+## M11b3a selected map disconnection, 2026-11-04
+
+A connected compact/expanded map now disconnects through selected navigation,
+resets the live route to localhost and shows the localized gateway notice. The
+saved route remains. Expanded mode survives until acknowledgement returns to Links.
+
+- Fresh read-only Ghidra reads establish the connected ConnectClick branch,
+  Disconnect/Reset, remote replacement, generated notice and acknowledgement.
+  [Evidence](docs/evidence/desktop-disconnect.md) records exact identity/revision,
+  native addresses, source pause/Return ordering and unsupported world effects.
+  No native execution or annotations. The dated six-path source record retains
+  the initial inventory; Desktop matches its already adopted source revision.
+- Opt-in desktop-disconnect-v1 adds disconnect(five catalog IDs, duration_ms) to
+  selected desktop.navigation requests. Default Lua owns the IDs, 2000-ms reveal
+  and acknowledgement to Links. Full candidate/header/text/layout/draw preparation
+  and reversible remote/map registrations precede publication. Failures retain
+  connected state and registrations, cancel navigation once and never fall back.
+  Retained expanded camera/phase/VM is the existing standalone adaptation.
+- Header location updates immediately without a clock tick. Reveal uses real UI
+  time, including pause, and whole graphemes; Return/keypad Enter is pause-gated,
+  mouse OK is not. Retired/failed reveals cancel. No extra disconnect cue, immediate
+  save or session/provider field is added. Agent, generation/revision, clock/RNG
+  and savedRoute remain unchanged. Native logs/security/trace/LAN/account effects,
+  optional revoked-login rows and extra remote/Reset metadata remain unsupported.
+- Base **0.40.0**/runtime **org.hackerelite.lua-5.5.1.v40** record the added host.
+  API 1, Lua/numeric patches, dependency/toolchain pins and wire versions remain.
+  Installed gameplay digest is
+  `4b9b8d1f46648f67c2e7d46decff1e199b76a5b207203768a668a3ee6cc76206`.
+- On **macOS 26.7.1 x86-64, AppleClang 21**, full dev/release/asan builds pass
+  with `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel N`,
+  N=4 for dev and N=2 for release/asan. Final incremental Release/ASan builds
+  report no work; successful build logs have no compiler/linker warnings.
+- Full Development checks pass **119/119** with the pinned wrapper and
+  `ctest --preset dev --parallel 4 --output-on-failure`.
+  Focused Release passes **16/16** with the pinned wrapper and
+  `ctest --preset release --parallel 2 --output-on-failure -R '^(desktop-disconnect-contract|hud-header-contract|route-edit-contract|expanded-map-contract|map-handoff-contract|desktop-contract|links-contract|behavior-selection|behavior-lifecycle|session-record-contract|session-startup-contract|login-restore-contract|base-catalog-contract|login-pointer-contract|tooltip-contract|message-box-contract)$'`.
+  ASan/UBSan passes **16/16** with the same filter and `--preset asan`.
+- The new contract reuses the handoff executable and authored assets. Default
+  compact/expanded, immediate paused header, reveal timing/pixels, pseudo-locale,
+  early/paused acknowledgement, retained camera/control identity and untouched
+  session/files pass. Custom suppression/redirect/Unicode notice, invalid feature/
+  scope/arguments/results, budget/script errors, duplicate effects, registration
+  conflict and selected map presentation failure check replacement and rollback.
+  Failed acknowledgement retains the accepted notice/map and cancels reveal once.
+- Release installs using the pinned wrapper and
+  `cmake --install build/release --prefix '/tmp/hacker élite M11b3a install'`.
+  From /tmp, installed asset-free app --smoke-test passes dummy/software and
+  Cocoa/Metal with dummy audio. Built disconnect, handoff and Desktop drivers pass
+  Cocoa/Metal against installed ICU/base; these are separate from the installed
+  app executable. All 77 source pack files, four explicit installed provenance/
+  license files and three NOTICE copies match. CI configures the installed
+  disconnect driver; no remote job was executed.
+- Authentic v39 checkpoint/session files from the preceding installed build reject
+  through installed v40 --open with gameplay-mismatch before absent-mask/zero-seed
+  creation. All three files retain bytes and nanosecond mtimes. This proves the
+  checkpoint boundary, not conversion of an older session envelope.
+- Touched C++ format, new Python Ruff/format, changed Python/JSON syntax and CI
+  YAML/embedded Python parsing pass. Existing fixture/example edits are exact
+  base dependency updates. Source clean HEAD/status and all 153 captured hashes
+  remain unchanged. Documentation links, immutable source inventory/current
+  architecture hash and staged whitespace/diff are checked; existing notices remain.
+
+Tests seed a valid authored connected SessionState; normal Connect cannot yet
+establish it. Linux, Windows, Apple Silicon, minimum compilers, physical input/
+listening and exact native font/GL/random/save parity remain unverified. Allocation
+failure is not fault-injected. Next is **M11b3b Connect/dialling**; split quick-link
+connection if independently reviewable. M10/M11/M12/M13/M14 acceptance and the
 overall migration goal remain active.
 
 ## Recording subsequent slices

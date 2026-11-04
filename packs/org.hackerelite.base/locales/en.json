@@ -1460,6 +1460,16 @@
       "format": "plain",
       "text": "Connection saved",
       "context": "Expanded map feedback after copying the current route into its saved snapshot; does not write a profile."
+    },
+    "desktop.gateway.disconnected.body": {
+      "format": "plain",
+      "text": "Connection terminated by Gateway",
+      "context": "Gateway disconnect notice, revealed over two seconds. Gateway is the player computer."
+    },
+    "desktop.gateway.disconnected.tooltip": {
+      "format": "plain",
+      "text": "Click to close this screen",
+      "context": "OK on the disconnect notice; return to saved links."
     }
   }
 }

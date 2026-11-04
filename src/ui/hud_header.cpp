@@ -316,6 +316,20 @@ void HudHeader::update(std::uint32_t now) {
 bool HudHeader::takeLogoffRequest() { return std::exchange(_state->logoff, false) && !_state->stopped(); }
 std::optional<std::string> HudHeader::takeError() { return std::exchange(_state->error, {}); }
 const std::string &HudHeader::provider() const { return _state->instance->provider(); }
+HudHeader::LocationPresentation HudHeader::prepareLocation(const SessionState &model) const {
+    if (_state->stopped() || _state->failed || model.route.empty())
+        throw std::runtime_error("HUD location is unavailable");
+    auto address = model.connected ? model.route.back() : model.route.front();
+    auto label = _state->label({{address, "", _state->locale, false}, "org.hackerelite.base", "org.hackerelite.base"},
+                               locationBounds);
+    return {std::move(label), address, address};
+}
+void HudHeader::publishLocation(LocationPresentation value) noexcept {
+    _state->location = std::move(value.label);
+    _state->lastLocation = std::move(value.address);
+    if (auto button = _state->buttons->get("hud_location"))
+        button->caption = std::move(value.caption);
+}
 HudHeaderView::HudHeaderView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const HudHeader &header)
     : _renderer(&renderer), _fonts(&fonts), _text(renderer, fonts, theme), _backgrounds(renderer, theme),
       _legacy(renderer, fonts.get(FontRole::Small)), _foreground(theme.color("DefaultText").rgb()) {

@@ -32,7 +32,7 @@ Files snapshot(const fs::path &root) {
                                                          e.last_write_time()};
     return result;
 }
-void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font) {
+void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font, bool disconnection) {
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit {
         ~Quit() { SDL_Quit(); }
@@ -120,6 +120,242 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(play.resource == key && play.gain == gain && desktop.takeSoundCommands().empty(),
                 "Map cue changed or replayed");
     };
+    if (disconnection) {
+        const auto enter = [&](Desktop &desktop) {
+            desktop.start(0);
+            if (desktop.buttons().get("okbutton 0 0 127.0.0.1"))
+                click(desktop, "okbutton 0 0 127.0.0.1", 0);
+            require(bool(desktop.buttons().get("linksscreen_link 0")), "Disconnect fixture has no remote Links");
+        };
+        const auto key = [&](Desktop &desktop, std::uint32_t now) {
+            SDL_Event event{};
+            event.type = SDL_EVENT_KEY_DOWN;
+            event.key.windowID = SDL_GetWindowID(window.get());
+            event.key.key = SDLK_RETURN;
+            desktop.event(event, now);
+        };
+        for (unsigned test = 0; test < 5; ++test) {
+            const bool expanded = test == 2 || test == 3;
+            const bool early = test == 1 || test == 2;
+            const bool paused = test == 0 || test == 4;
+            const bool pseudo = test == 4;
+            auto shared = sharedData();
+            if (pseudo)
+                shared->locale = "en-xa";
+            GameSession session;
+            prepare(*shared, session);
+            auto &model = *session.state();
+            if (paused)
+                model.speed = 0;
+            model.savedRoute = {"127.0.0.1", model.hosts[1].address};
+            const auto saved = model.savedRoute;
+            const auto seed = model.randomSeed, date = model.date, speed = model.speed;
+            const auto generation = model.generation;
+            const auto revision = session.revision();
+            const auto files = snapshot(root / "active");
+            Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+            enter(desktop);
+            const auto oldRemote = desktop.buttons().get("linksscreen_link 0");
+            if (expanded) {
+                click(desktop, "worldmap_smallmap", 203);
+                cue(desktop);
+                click(desktop, "worldmap_zoomin", 204);
+            }
+            const auto map = desktop.buttons().get(expanded ? "worldmap_largemap" : "worldmap_smallmap");
+            const auto location = expanded ? desktop.buttons().get("worldmap " + model.hosts[1].address) : nullptr;
+            const auto bounds = location ? location->bounds : SDL_Rect{};
+            click(desktop, "worldmap_connect", 1000);
+            const auto message = desktop.buttons().get("disconnectedscreen_message");
+            const auto ok = desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1");
+            require(!model.connected && model.route == std::vector<std::string>{"127.0.0.1"} &&
+                        model.savedRoute == saved,
+                    "Disconnect did not reset only the live connection/route");
+            require(message && ok && message->caption.empty() && ok->bounds.x == 270 && ok->bounds.y == 380 &&
+                        ok->bounds.w == 100 && ok->bounds.h == 20 && message->bounds.x == 50 &&
+                        message->bounds.y == 120 && message->bounds.w == 400 && message->bounds.h == 30 &&
+                        !desktop.buttons().contains(oldRemote),
+                    "Disconnect notice ownership/geometry or initial caption changed");
+            require(desktop.buttons().get("hud_location")->caption == "127.0.0.1" && desktop.buttons().contains(map) &&
+                        bool(desktop.buttons().get("worldmap_largemap")) == expanded &&
+                        desktop.takeSoundCommands().empty() && !desktop.takeError(),
+                    "Disconnect failed to refresh HUD/map or added a cue");
+            if (expanded)
+                require(desktop.buttons().get(location->id()) == location && location->bounds.x == bounds.x &&
+                            location->bounds.y == bounds.y && !desktop.buttons().get("worldmaptempcon 0") &&
+                            desktop.buttons().get("worldmap_connect")->caption == "Connect",
+                        "Expanded disconnect reset the camera/control or retained a temporary hop");
+            else
+                require(desktop.buttons().get("worldmap_connect")->caption.empty(),
+                        "Compact disconnect retained its strip caption");
+            auto blank = frame(desktop);
+            desktop.update(1062);
+            if (!pseudo)
+                require(message->caption.empty(), "Disconnect caption advanced before its float-rate boundary");
+            desktop.update(1063);
+            if (!pseudo)
+                require(message->caption == "C", "Disconnect caption missed its first native character");
+            if (!expanded && !pseudo) {
+                auto shown = frame(desktop);
+                bool changed = false;
+                for (int y = 120; y < 150; ++y)
+                    for (int x = 50; x < 450; ++x) {
+                        const auto a = color(blank, x, y), b = color(shown, x, y);
+                        changed |= a.r != b.r || a.g != b.g || a.b != b.b;
+                    }
+                require(changed, "Disconnect caption did not draw any glyph pixels");
+            }
+            if (paused) {
+                key(desktop, 1064);
+                require(desktop.buttons().contains(message), "Paused Return acknowledged the remote screen");
+            }
+            if (!early) {
+                desktop.update(3000);
+                require(message->caption ==
+                            shared->content->catalogs()
+                                .lookup(shared->locale, "org.hackerelite.base:desktop.gateway.disconnected.body")
+                                .message.text,
+                        "Disconnect caption text/duration changed");
+                desktop.update(10000);
+                if (paused)
+                    require(!desktop.animating(), "Finished paused notice retained animation");
+            }
+            const auto retained = message->caption;
+            if (early)
+                key(desktop, 1064);
+            else {
+                if (expanded) {
+                    click(desktop, "worldmap_close", 10001);
+                    cue(desktop);
+                }
+                click(desktop, "disconnectedscreen_click 0 127.0.0.1", 10002);
+            }
+            require(!desktop.buttons().contains(message) && !desktop.buttons().get("worldmap_largemap") &&
+                        desktop.buttons().get("linksscreen_link 0") && desktop.takeSoundCommands().empty(),
+                    "Disconnect acknowledgement did not return silently to compact Links");
+            desktop.update(50000);
+            require(message->caption == retained && !model.connected && model.route.size() == 1 &&
+                        model.savedRoute == saved && model.date == date && model.randomSeed == seed &&
+                        model.speed == speed && model.generation == generation && session.revision() == revision &&
+                        snapshot(root / "active") == files && !desktop.takeError(),
+                    "Acknowledgement replayed a caption or changed session identity/RNG/storage");
+            frame(desktop);
+        }
+        for (const auto name : {"silent", "redirect", "custom", "after", "wrong", "duplicate", "second-effect",
+                                "budget", "duration", "missing", "layout", "feature", "inactive", "sound", "old-host",
+                                "present-failure", "ack-after", "conflict"}) {
+            auto shared =
+                sharedData(name == std::string_view("conflict") ? std::string{} : "disconnect-" + std::string(name));
+            GameSession session;
+            prepare(*shared, session);
+            auto &model = *session.state();
+            model.speed = 0;
+            model.savedRoute = {"127.0.0.1", model.hosts[1].address};
+            if (name == std::string_view("inactive"))
+                model.connected = false;
+            const auto route = model.route, saved = model.savedRoute;
+            const auto seed = model.randomSeed, date = model.date;
+            const auto files = snapshot(root / "active");
+            Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+            enter(desktop);
+            const bool expanded = name == std::string_view("present-failure") || name == std::string_view("ack-after");
+            if (expanded) {
+                click(desktop, "worldmap_smallmap", 203);
+                (void)desktop.takeSoundCommands();
+            }
+            const auto remote = desktop.buttons().get("linksscreen_link 0");
+            const auto map = desktop.buttons().get(expanded ? "worldmap_largemap" : "worldmap_smallmap");
+            std::shared_ptr<Button> sibling;
+            if (name == std::string_view("conflict")) {
+                sibling = desktop.buttons().add("disconnectedscreen_subtitle", {1, 700, 5, 5});
+                sibling->caption = "Preserve";
+            }
+            const auto controls = desktop.buttons().drawing();
+            if (name == std::string_view("inactive")) {
+                desktop.buttons().activate("hud_hardware");
+                desktop.update(1000);
+            } else
+                click(desktop, "worldmap_connect", 1000);
+            if (name == std::string_view("silent")) {
+                require(model.connected && model.route == route &&
+                            !desktop.buttons().get("disconnectedscreen_message") && !desktop.messages().visible() &&
+                            !desktop.takeError(),
+                        "Silent provider fell back to default disconnection");
+            } else if (name == std::string_view("redirect")) {
+                require(model.connected && model.route == route && desktop.messages().visible() && !desktop.takeError(),
+                        "Redirected disconnect changed the connection");
+            } else if (name == std::string_view("custom") || name == std::string_view("ack-after")) {
+                const auto message = desktop.buttons().get("disconnectedscreen_message");
+                require(!model.connected && model.route == std::vector<std::string>{"127.0.0.1"} && message &&
+                            !desktop.takeError(),
+                        "Custom accepted disconnect failed");
+                if (name == std::string_view("custom")) {
+                    require(desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1")->caption == "Done",
+                            "Custom notice used the default button text");
+                    desktop.update(1050);
+                    require(message->caption.empty(), "Custom reveal lost retained float rounding");
+                    desktop.update(1051);
+                    require(message->caption == "C", "Custom reveal did not start");
+                    desktop.update(1199);
+                    require(message->caption == "Caf", "Custom reveal split UTF-8");
+                    desktop.update(1201);
+                    require(message->caption == "Café", "Custom notice fell back to English");
+                    click(desktop, "disconnectedscreen_click 0 127.0.0.1", 1202);
+                    require(!desktop.buttons().contains(message) && desktop.buttons().get("linksscreen_link 0"),
+                            "Custom acknowledgement failed");
+                } else {
+                    desktop.update(1063);
+                    desktop.buttons().activate("disconnectedscreen_click 0 127.0.0.1");
+                    desktop.update(1064);
+                    require(desktop.takeError() && desktop.messages().visible() &&
+                                desktop.buttons().contains(message) && desktop.buttons().contains(map) &&
+                                !desktop.buttons().get("linksscreen_link 0"),
+                            "Failed acknowledgement replaced the active notice/map");
+                    desktop.messages().close();
+                    const auto caption = message->caption;
+                    desktop.update(10000);
+                    require(message->caption == caption && !desktop.takeError(),
+                            "Failed acknowledgement retried its reveal/navigation");
+                }
+            } else {
+                require(model.connected == (name != std::string_view("inactive")) && model.route == route &&
+                            desktop.takeError() && !desktop.takeError() && desktop.messages().visible() &&
+                            !desktop.buttons().get("disconnectedscreen_message"),
+                        "Rejected disconnection published state/notice or lost failure feedback");
+                desktop.messages().close();
+                require(desktop.buttons().contains(map) && desktop.buttons().contains(remote) &&
+                            desktop.buttons().drawing().size() == controls.size(),
+                        "Disconnection rollback lost registrations");
+                for (std::size_t i = 0; i < controls.size(); ++i)
+                    require(desktop.buttons().drawing()[i].button == controls[i].button,
+                            "Disconnection rollback reordered/replaced controls");
+                if (sibling)
+                    require(desktop.buttons().contains(sibling) && sibling->caption == "Preserve",
+                            "Conflict changed a sibling");
+                click(desktop, "worldmap_connect", 1100);
+                desktop.update(1101);
+                require(model.route == route && !desktop.takeError() && !desktop.messages().visible(),
+                        "Failed navigation retried or fell back");
+            }
+            require(model.savedRoute == saved && model.randomSeed == seed && model.date == date &&
+                        snapshot(root / "active") == files && desktop.takeSoundCommands().empty(),
+                    "Disconnect changed snapshot/RNG/storage or added sound");
+            frame(desktop);
+        }
+        for (const auto name : {"requires", "start-scope"}) {
+            bool rejected = false;
+            try {
+                auto shared = sharedData("disconnect-" + std::string(name));
+                GameSession session;
+                prepare(*shared, session);
+                Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+            } catch (const std::exception &) {
+                rejected = true;
+            }
+            require(rejected, "Invalid disconnect declaration/start scope was accepted");
+        }
+        check(SDL_RenderPresent(renderer.get()));
+        return;
+    }
     for (bool defcon : {false, true}) {
         auto shared = sharedData();
         GameSession session;
@@ -342,13 +578,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
 } // namespace
 int main(int argc, char **argv) {
     try {
-        if (argc != 5)
+        if (argc != 5 && !(argc == 6 && std::string_view(argv[5]) == "--disconnect"))
             throw std::runtime_error("Usage: map-handoff-contract FIXTURES ICU BASE FONT");
         const auto path = [&](int i) {
             const std::string s = argv[i];
             return fs::path(std::u8string(s.begin(), s.end()));
         };
-        run(path(1), path(2), path(3), path(4));
+        run(path(1), path(2), path(3), path(4), argc == 6);
         std::cout << "Map handoff checks passed\n";
         return 0;
     } catch (const std::exception &why) {

@@ -365,6 +365,19 @@ Links::Links(const IcuData &data, const ContentSet &content, std::string locale,
     state.installRows(std::move(state.rows));
 }
 Links::~Links() { cancel(); }
+std::vector<std::shared_ptr<Button>> Links::registrations() const {
+    std::vector<std::shared_ptr<Button>> result;
+    for (const auto &entry : _state->buttons->drawing()) {
+        const auto control = _state->buttons->get(entry.button->id());
+        const bool heading = std::ranges::find(_state->headingControls, control) != _state->headingControls.end();
+        const bool row = std::ranges::any_of(_state->controls, [&](const auto &buttons) {
+            return std::ranges::find(buttons, control) != buttons.end();
+        });
+        if (heading || row)
+            result.push_back(control);
+    }
+    return result;
+}
 void Links::start() noexcept {
     if (!_state->stopped() && !_state->started) {
         _state->revision = _state->session->revision();

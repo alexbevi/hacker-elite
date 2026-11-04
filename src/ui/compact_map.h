@@ -34,6 +34,7 @@ private:
     std::vector<std::shared_ptr<Button>> registrations() const;
     MapAnimation animation() const noexcept;
     void setAnimation(MapAnimation value) noexcept;
+    void clearDisconnectCaption() noexcept;
     friend class CompactMapView;
     struct State;
     std::shared_ptr<State> _state;

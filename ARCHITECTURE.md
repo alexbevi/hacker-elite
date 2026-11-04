@@ -3073,8 +3073,9 @@ remain subsequent work. See [evidence](docs/evidence/expanded-map.md) and
 Desktop now consumes selected compact expansion and expanded return requests.
 One selected desktop.navigation instance stages set_map and a bounded cue through
 opt-in desktop-map-v1. Default Lua chooses expanded/compact and close.wav at quarter
-gain. No default decision is duplicated in C++. The existing unavailable response
-still handles route/snapshot/connection requests without claiming success.
+gain. No default decision is duplicated in C++. M11b2a/b below add route/snapshot
+consumers; M11b3a adds disconnection. Connect/dialling still receives the selected
+unavailable response.
 
 Desktop retains both selected map VMs, creating ExpandedMap lazily on first use.
 Only the visible owner updates or accepts actions; hidden registrations are absent.
@@ -3114,8 +3115,8 @@ pins and save wire formats stay fixed. Earlier gameplay identities reject read-o
 
 See [evidence](docs/evidence/map-handoff.md) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b1c-desktop-map-handoff).
-Route mutation/snapshots, dialling, later local-pane collapse exceptions and full
-native raster/audio acceptance remain separate work.
+Route mutation/snapshots and disconnection are mapped below. Dialling, later
+local-pane collapse exceptions and native raster/audio acceptance remain pending.
 
 ## Owners and execution
 
@@ -3252,6 +3253,31 @@ dependency/toolchain pins and wire formats stay fixed. Old identities reject
 read-only; catalog-only changes remain compatible. Remote-specific Cancel/Reset
 state and connection/dialling remain M11b3. See [evidence](docs/evidence/route-edits.md)
 and [pack API](docs/CONTENT_PACKS.md#implemented-m11b2b-route-edits-and-loading).
+
+## M11b3a selected map disconnection
+
+Desktop consumes the selected navigation provider's checked disconnect effect.
+Default Lua owns notice text IDs, duration and acknowledgement; C++ owns connected
+state integrity, remote/control lifetime and prepared publication. The new opt-in
+host requires a live connected request. A validated candidate resets only the live
+route to localhost, retaining savedRoute. Header location is prepared independently
+of clock advancement, so a paused HUD changes immediately.
+
+The remote notice and selected expanded-map presentation/layout prepare through
+reversible registrations before state/header publication. Conflicts or provider/
+layout failures preserve the old connected page and map. Expanded mode retains
+camera/phase/VM across disconnection; normal acknowledgement collapses it silently
+and opens Links. Caption reveal uses UI time while paused, whole graphemes and the
+existing float-rate contract. Return/keypad Enter requires unpaused simulation;
+mouse acknowledgement does not. Retired/failed reveals cancel without retry.
+
+No new persistent field/schema or immediate save is added. Base 0.40.0/runtime
+v40 add desktop-disconnect-v1; API 1, Lua/numeric patches and wire versions stay
+fixed. The supported route/remote transition excludes native access-log/trace/LAN/
+account-revocation effects and metadata without a world model. Tests seed a valid
+connected state; normal Connect/dialling is the next slice. See
+[evidence](docs/evidence/desktop-disconnect.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m11b3a-map-disconnection).
 
 ## Localizable text
 

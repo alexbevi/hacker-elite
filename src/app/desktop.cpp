@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
 #include "audio/resource_key.h"
+#include "ui/caption_reveal.h"
 #include <cmath>
 #include <utility>
 
@@ -18,6 +19,13 @@ struct Desktop::Gateway {
     std::array<std::string, 2> tips;
     std::vector<std::shared_ptr<Button>> controls;
     bool second = false;
+    std::unique_ptr<CaptionReveal> reveal;
+    std::optional<CatalogSelection> message;
+};
+struct Desktop::Disconnection {
+    SessionState candidate;
+    std::vector<std::string> before;
+    HudHeader::LocationPresentation location;
 };
 Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session,
                  const SessionState &initial, std::uint32_t now, Entry entry)
@@ -122,6 +130,49 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                              return {};
                          }});
     }
+    if (selected.requirements.contains("desktop-disconnect-v1")) {
+        hosts.push_back({"disconnect",
+                         {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::String,
+                          ScriptKind::String, ScriptKind::Integer},
+                         ScriptKind::Nil,
+                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
+                             guard();
+                             const auto *model = _session->state();
+                             if (_candidate || !live() || !model->connected)
+                                 throw std::runtime_error("Disconnect requires a live connected session");
+                             const auto duration = std::get<std::int64_t>(args[5]);
+                             if (duration < 1 || duration >= 0x80000000LL)
+                                 throw std::runtime_error("Disconnect caption duration must be within 1..2^31-1 ms");
+                             auto candidate = *model;
+                             candidate.connected = false;
+                             candidate.route.resize(1);
+                             candidate.validate(*_shared->content);
+                             auto location = _header->prepareLocation(candidate);
+                             _nextDisconnect = std::make_unique<Disconnection>(
+                                 Disconnection{std::move(candidate), model->route, std::move(location)});
+                             const std::array<ScriptValue, 8> page{std::string("disconnected"),
+                                                                   args[0],
+                                                                   args[1],
+                                                                   args[2],
+                                                                   args[3],
+                                                                   args[4],
+                                                                   std::string{},
+                                                                   std::string{}};
+                             prepareGateway(page);
+                             _nextGateway->message =
+                                 _shared->content->lookup(behavior, _shared->locale, std::get<std::string>(args[2]));
+                             if (_nextGateway->message->message.text.empty())
+                                 throw std::runtime_error("Disconnect message must not be empty");
+                             _nextGateway->reveal = std::make_unique<CaptionReveal>(_shared->data);
+                             _nextGateway->reveal->start(_nextGateway->message->message.text, _now,
+                                                         static_cast<std::uint32_t>(duration));
+                             _nextGateway->text[2].text.clear();
+                             _nextGateway->text[2].lines.clear();
+                             _nextGateway->text[2].shaped.reset();
+                             _effect = Effect::Disconnect;
+                             return {};
+                         }});
+    }
     _navigation = content.activate(behavior, std::move(hosts));
     const auto &fonts = shared.assets->fonts;
     _buttons.enableTooltips(shared.data, fonts, shared.locale, 768, !shared.localized && shared.locale == "en");
@@ -184,6 +235,7 @@ void Desktop::request(std::string source, std::string action, std::uint32_t now)
     invoke("request", args, now);
 }
 void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> args, std::uint32_t now) {
+    _now = now;
     _invoking = true;
     struct Call {
         Desktop &owner;
@@ -196,6 +248,7 @@ void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> ar
             owner._staged.reset();
             owner._sounds.discardStaged();
             owner._nextGateway.reset();
+            owner._nextDisconnect.reset();
             owner._nextLinksView.reset();
             owner._nextLinks.reset();
         }
@@ -210,27 +263,37 @@ void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> ar
     } catch (const std::exception &why) {
         if (_candidate)
             throw;
-        _navigationFailed = true;
-        _navigation->cancel();
-        record(behavior, why.what());
-        _messages.show(
-            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
+        navigationFailure(why, now);
     }
+}
+void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
+    if (_navigationFailed)
+        return;
+    _navigationFailed = true;
+    _navigation->cancel();
+    if (_gateway && _gateway->reveal)
+        _gateway->reveal->cancel();
+    record(behavior, why.what());
+    _messages.show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+                   _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"),
+                   now);
 }
 void Desktop::prepareGateway(std::span<const ScriptValue> args) {
     auto page = std::make_unique<Gateway>();
     page->kind = std::get<std::string>(args[0]);
-    if (page->kind != "started" && page->kind != "setup" && page->kind != "login")
+    const bool disconnected = page->kind == "disconnected" && _nextDisconnect;
+    if (page->kind != "started" && page->kind != "setup" && page->kind != "login" && !disconnected)
         throw std::runtime_error("Unknown gateway page kind");
     const bool setup = page->kind == "setup", started = page->kind == "started";
     const std::array bounds{SDL_Rect{80, 60, 350, 25}, SDL_Rect{80, 80, 350, 20},
-                            setup ? SDL_Rect{50, 120, 400, 280}
-                                  : SDL_Rect{started ? 100 : 170, 210, started ? 340 : 270, 15},
-                            SDL_Rect{300, 350, 50, 20}, SDL_Rect{200, 350, 50, 20}};
+                            disconnected ? SDL_Rect{50, 120, 400, 30}
+                            : setup      ? SDL_Rect{50, 120, 400, 280}
+                                         : SDL_Rect{started ? 100 : 170, 210, started ? 340 : 270, 15},
+                            disconnected ? SDL_Rect{270, 380, 100, 20} : SDL_Rect{300, 350, 50, 20},
+                            SDL_Rect{200, 350, 50, 20}};
     const std::array styles{RemoteTextStyle::Title, RemoteTextStyle::Subtitle,
-                            setup ? RemoteTextStyle::Body : RemoteTextStyle::Text, RemoteTextStyle::Button,
-                            RemoteTextStyle::Button};
+                            setup || disconnected ? RemoteTextStyle::Body : RemoteTextStyle::Text,
+                            RemoteTextStyle::Button, RemoteTextStyle::Button};
     const std::array<unsigned, 5> indices{1, 2, 3, 4, 6};
     page->second = !std::get<std::string>(args[6]).empty();
     if (page->second != setup)
@@ -289,6 +352,10 @@ void Desktop::installMap(bool expanded) {
     _expandedActive = expanded;
 }
 void Desktop::installEffect(std::uint32_t now) {
+    if (_effect == Effect::Disconnect) {
+        installDisconnection();
+        return;
+    }
     if (_effect == Effect::Map) {
         installMap(_nextExpanded);
         return;
@@ -315,27 +382,44 @@ void Desktop::installEffect(std::uint32_t now) {
     _linksView.reset();
     _links.reset();
     _gateway = std::move(_nextGateway);
-    const auto passive = [this](std::string id, SDL_Rect bounds, std::string text) {
+    registerGateway(*_gateway);
+}
+void Desktop::registerGateway(Gateway &page) {
+    const auto create = [this, &page](std::string id, SDL_Rect bounds) {
+        if (_buttons.get(id))
+            throw std::runtime_error("Gateway control is already owned");
         auto b = _buttons.add(std::move(id), bounds);
-        _gateway->controls.push_back(b);
+        page.controls.push_back(b);
+        return b;
+    };
+    const auto passive = [&create](std::string id, SDL_Rect bounds, std::string text) {
+        auto b = create(std::move(id), bounds);
         b->caption = std::move(text);
         for (auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
             b->on(action, {});
         return b;
     };
-    passive("dialogscreen", {0, 0, 0, 0}, " ");
-    passive("dialogscreen_maintitle", _gateway->text[0].bounds, _gateway->text[0].text);
-    passive("dialogscreen_subtitle", _gateway->text[1].bounds, _gateway->text[1].text);
-    passive(_gateway->second ? "caption 0 0" : "text2 0 0", _gateway->text[2].bounds, _gateway->text[2].text);
+    const bool disconnected = page.kind == "disconnected";
+    if (!disconnected)
+        passive("dialogscreen", {0, 0, 0, 0}, " ");
+    passive(disconnected ? "disconnectedscreen_maintitle" : "dialogscreen_maintitle", page.text[0].bounds,
+            page.text[0].text);
+    passive(disconnected ? "disconnectedscreen_subtitle" : "dialogscreen_subtitle", page.text[1].bounds,
+            page.text[1].text);
+    passive(disconnected  ? "disconnectedscreen_message"
+            : page.second ? "caption 0 0"
+                          : "text2 0 0",
+            page.text[2].bounds, page.text[2].text);
     const std::array<std::string, 2> ids =
-        _gateway->second ? std::array<std::string, 2>{"runtutorial 43 0 127.0.0.1", "dontruntutorial 0 0 127.0.0.1"}
-                         : std::array<std::string, 2>{
-                               _gateway->kind == "started" ? "okbutton 7 0 127.0.0.1" : "okbutton 0 0 127.0.0.1", ""};
-    for (unsigned i = 0; i < (_gateway->second ? 2U : 1U); ++i) {
-        auto b = _buttons.add(ids[i], _gateway->text[i + 3].bounds);
-        _gateway->controls.push_back(b);
-        b->caption = _gateway->text[i + 3].text;
-        b->tooltip = _gateway->tips[i];
+        page.second ? std::array<std::string, 2>{"runtutorial 43 0 127.0.0.1", "dontruntutorial 0 0 127.0.0.1"}
+                    : std::array<std::string, 2>{disconnected             ? "disconnectedscreen_click 0 127.0.0.1"
+                                                 : page.kind == "started" ? "okbutton 7 0 127.0.0.1"
+                                                                          : "okbutton 0 0 127.0.0.1",
+                                                 ""};
+    for (unsigned i = 0; i < (page.second ? 2U : 1U); ++i) {
+        auto b = create(ids[i], page.text[i + 3].bounds);
+        b->caption = page.text[i + 3].text;
+        b->tooltip = page.tips[i];
         b->on(PointerAction::Down, [this](Button &button) {
             if (live() && !_messages.visible())
                 _buttons.press(_buttons.get(button.id()));
@@ -346,8 +430,52 @@ void Desktop::installEffect(std::uint32_t now) {
                 _buttons.requestTooltip(button.tooltip, _now);
             }
         });
-        const std::string action = _gateway->second ? (i ? "skip" : "tutorial") : "continue";
+        const std::string action = page.second ? (i ? "skip" : "tutorial") : "continue";
         b->on(PointerAction::Up, [this, action](Button &) { request("gateway", action, _now); });
+    }
+}
+void Desktop::installDisconnection() {
+    if (!live() || !_nextDisconnect || !_nextGateway || !_session->state()->connected ||
+        _session->state()->route != _nextDisconnect->before)
+        throw std::runtime_error("Disconnect source changed before publication");
+    auto removed = _links ? _links->registrations() : _gateway->controls;
+    const auto map = _expandedActive ? _expanded->registrations() : std::vector<std::shared_ptr<Button>>{};
+    removed.insert(removed.end(), map.begin(), map.end());
+    ButtonManager::Replacement replacement(_buttons, removed);
+    registerGateway(*_nextGateway);
+    if (_expandedActive) {
+        replacement.attach(map);
+        _expanded->prepareResume(_nextDisconnect->candidate);
+    }
+    // Destination controls and all fallible preparation precede model/header publication.
+    _header->publishLocation(std::move(_nextDisconnect->location));
+    _session->state()->route.swap(_nextDisconnect->candidate.route);
+    _session->state()->connected = false;
+    _map->clearDisconnectCaption();
+    if (_expandedActive)
+        _expanded->clearStatus();
+    removeGateway();
+    _linksView.reset();
+    _links.reset();
+    _gateway = std::move(_nextGateway);
+    replacement.commit();
+}
+void Desktop::updateGateway(std::uint32_t now) {
+    if (!_gateway || !_gateway->reveal || _navigationFailed)
+        return;
+    try {
+        _gateway->reveal->update(now);
+        if (_gateway->text[2].text == _gateway->reveal->text())
+            return;
+        auto selected = *_gateway->message;
+        selected.message.text = _gateway->reveal->text();
+        auto part = prepareRemoteText(_shared->data, _shared->assets->fonts, selected, RemoteTextStyle::Body,
+                                      _gateway->text[2].bounds, !_shared->localized && _shared->locale == "en");
+        auto caption = part.text;
+        _gateway->text[2] = std::move(part);
+        _gateway->controls[2]->caption = std::move(caption);
+    } catch (const std::exception &why) {
+        navigationFailure(why, now);
     }
 }
 void Desktop::drawGateway(const Gateway &page) {
@@ -375,7 +503,8 @@ void Desktop::drawGateway(const Gateway &page) {
             continue;
         }
         const auto b = part.bounds;
-        const auto button = page.controls.empty() ? std::shared_ptr<Button>{} : page.controls[i + 1];
+        const auto button = page.controls.empty() ? std::shared_ptr<Button>{}
+                                                  : page.controls[i + (page.kind == "disconnected" ? 0 : 1)];
         const auto appearance = _buttons.state(button);
         check(SDL_SetRenderClipRect(_renderer, &b));
         _gatewayBackgrounds.button(b, appearance);
@@ -436,6 +565,12 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _expanded->setEventTime(now);
     if (_links)
         _links->setEventTime(now);
+    if (event.type == SDL_EVENT_KEY_DOWN && _gateway && _gateway->kind == "disconnected" && !_messages.visible() &&
+        (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
+        if (_session->state()->speed)
+            request("gateway", "continue", now);
+        return;
+    }
     _buttons.event(*_renderer, event);
     consume(now);
     serviceErrors(now);
@@ -455,6 +590,7 @@ void Desktop::update(std::uint32_t now) {
         _links->update(now);
     consume(now);
     serviceErrors(now);
+    updateGateway(now);
     _messages.update(now);
     _buttons.updateTooltip(now);
 }
@@ -499,7 +635,8 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
 bool Desktop::animating() const {
     return live() &&
            (_session->state()->speed || (_expandedActive && _expanded->animating()) || _toolbar->animating() ||
-            _notifications->animating() || _messages.animating() || _buttons.tooltipAnimating());
+            _notifications->animating() || (_gateway && _gateway->reveal && _gateway->reveal->active()) ||
+            _messages.animating() || _buttons.tooltipAnimating());
 }
 void Desktop::draw() {
     if (_started && !live())

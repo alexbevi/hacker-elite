@@ -1,0 +1,37 @@
+{
+  "behavior": "org.hackerelite.base:desktop.navigation",
+  "script": "scripts/desktop_navigation.lua",
+  "feature": "desktop-disconnect-v1",
+  "base_version": "0.40.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v40",
+  "state_schema": null,
+  "added_hosts": [
+    "disconnect(string,string,string,string,string,integer) -> nil"
+  ],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "map": "WorldMapInterface::ConnectClick 0x08086ed0",
+    "disconnect": "Connection::Disconnect 0x0811fff0 / Reset 0x08120a40",
+    "remote": "RemoteInterface::RunNewLocation 0x080aed20 / RunScreen 0x080ae120",
+    "notice": "DisconnectedScreenInterface::Create 0x08098e60 / ReturnKeyPressed 0x08099370 / Click 0x080993e0",
+    "content": "WorldGenerator::GenerateLocalMachine 0x081557a0"
+  },
+  "catalog_ids_added": [
+    "desktop.gateway.disconnected.body",
+    "desktop.gateway.disconnected.tooltip"
+  ],
+  "catalog_ids_reused": [
+    "desktop.gateway.blank",
+    "desktop.gateway.ok"
+  ],
+  "default": "Connected map request resets live route to localhost, retains snapshot and map mode, reveals gateway notice over 2000 ms, then acknowledges to Links. No additional cue or immediate save.",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-04-desktop-disconnect.json",
+  "evidence": "docs/evidence/desktop-disconnect.md",
+  "limits": [
+    "Native log/security/trace/LAN/account effects, optional revoked-login rows and extra remote/Reset metadata lack a standalone model.",
+    "Tests seed connected state; ordinary connect/dialling remains subsequent work.",
+    "API 1, Lua/numeric patches and wire versions unchanged; prior gameplay identities reject read-only.",
+    "Synthetic checks do not establish native execution, physical input/audio or other-platform acceptance."
+  ]
+}
