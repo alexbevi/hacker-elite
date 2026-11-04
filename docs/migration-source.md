@@ -733,6 +733,18 @@ locally; source label layout, controls, route editing and Desktop mode ownership
 remain later slices. Fresh native reads and deliberate CPU/GL differences are in
 [the viewport evidence](evidence/expanded-viewport.md).
 
+### M11b1b1 label layout check, 2026-11-04
+
+[The three-path record](source-revisions/2026-11-04-map-label-layout.json) compares
+world_map_layout.cpp/.h and the source map consumer at clean revision
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. All match the original working-tree
+inventory. Standalone adapts the placement owner with its source notices, wider
+counters, owned UI randomness and injected clock. It retains the source's
+temporary-occupancy correction rather than native stale deletion counts.
+[Evidence](evidence/map-label-layout.md) separates those choices from recovered
+geometry/annealing. The renderer, captions and controls are not copied. Source
+HEAD/status and all 153 captured reference hashes remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

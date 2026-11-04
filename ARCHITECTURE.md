@@ -3001,6 +3001,32 @@ change. Base 0.35.0/runtime v35 and gameplay identity remain fixed. See
 [evidence](docs/evidence/expanded-viewport.md) and
 [pack boundary](docs/CONTENT_PACKS.md#m11b1a-expanded-viewport-boundary).
 
+## M11b1b1 map label placement
+
+[WorldMapLayout](src/ui/world_map_layout.h) owns measured label rectangles and
+per-pixel overlap counts for one unzoomed map. Callers supply stable identities,
+base coordinates, widths and temporary-route classification. The solver owns no
+session, captions, fonts, controls or content instance. Its eight candidates use
+the native 13-pixel height; rendering/localized measurement remain with the next
+consumer. A missing candidate omits the label while retaining its location.
+
+Layout updates propose at most 20 changes. Initial finish uses an injected
+wrapping UI clock and checks a 1500ms budget between batches; timeout retains work.
+Known additions restart placement. Temporary additions/removals maintain occupancy
+without restarting a completed layout or moving its known labels. The occupancy
+grid uses the existing 64MiB image budget, 32-bit counts and a 64-bit cost to avoid
+the source adapter's 16-bit cell and signed-cost overflow. It allocates during
+construction; updates do not allocate.
+
+An explicitly supplied UI seed initializes an owned mt19937. Modulo index choice
+and a 31-bit uniform sample give a local repeatable sequence without touching
+session randomness. This intentionally differs from native libc rand and the
+source Common::RandomSource; exact native placements are not claimed. C++ owns
+this layout mechanism; selected Lua and catalogs will supply visible locations,
+presentation policy and text through the future map consumer. Base/runtime v35,
+Lua surface and gameplay/save identity stay fixed. See
+[evidence](docs/evidence/map-label-layout.md).
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content

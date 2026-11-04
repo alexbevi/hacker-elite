@@ -570,8 +570,11 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
 - **M11b1a viewport, complete locally:** selected ordinary/DEFCON large image,
   recovered camera geometry/projection/zoom/pan and clipped rendering. This
   component does not change Desktop or introduce a content behavior.
-- **Next: M11b1b locations and controls:** recover label layout, markers/hover and
-  shared map controls, with selected intent policy and catalog-owned text.
+- **M11b1b1 label layout, complete locally:** the source's separate placement
+  owner uses native candidates/overlap/annealing and independent UI randomness.
+  Temporary route labels preserve known placement. This is a mechanism without a renderer.
+- **Next: M11b1b2 locations and controls:** compose label placement with markers,
+  hover and shared map controls, selected intent policy and catalog-owned text.
 - **M11b1c mode handoff:** consume expansion/return through Desktop, preserving
   map camera/phase ownership and remote/local lifetime. Add the close cue at its
   real consumer. Route editing/snapshots and dialling follow in separate slices.

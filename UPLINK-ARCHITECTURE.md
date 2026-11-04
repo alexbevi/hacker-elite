@@ -3203,6 +3203,18 @@ uses libc rand, so final collision choices and random consumption differ.
 A name with no fitting candidate is omitted rather than indexing an empty native
 candidate array. Font measurement and scaled-image caches are render data only.
 
+Standalone M11b1b1 mapping: [WorldMapLayout](src/ui/world_map_layout.h) now
+adapts the source's separate placement owner. Fresh Linux candidate, objective,
+start/partial/full-layout and temporary lifecycle reads confirm the geometry,
+weighted occupancy, 20-proposal batches and 1500ms initial limit. The owner stores
+only identities, coordinates and measured widths; it does not resolve or clip
+captions. Explicitly seeded UI mt19937 replaces Common::RandomSource and native
+libc rand, so final choices and random consumption differ. Wider counts/costs
+avoid source integer overflow; temporary occupancy bookkeeping follows the source
+correction rather than native stale counts after deletion. Labels with no fitting
+candidate are omitted safely. No location rendering, controls, provider or game
+state change is added. See [layout evidence](docs/evidence/map-label-layout.md).
+
 Clicking a disconnected non-localhost location appends it or removes that single
 existing hop from index 1 onward, preserving other hop order and localhost.
 It plays addlink.wav after either edit. Hidden or unsaved route hops remain drawn

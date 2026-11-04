@@ -1783,6 +1783,20 @@ Lua or save contract and keeps base/runtime v35 identity fixed. Native OpenGL
 pixel parity and other-platform execution remain unverified. See
 [evidence](docs/evidence/expanded-viewport.md) and [progress](PROGRESS.md).
 
+## Map label placement
+
+[WorldMapLayout](src/ui/world_map_layout.h) supplies the expanded map's placement
+mechanism: eight native label positions, weighted collision costs and bounded
+incremental layout. A separate UI seed leaves gameplay randomness untouched.
+Temporary labels can be refreshed without moving completed known labels.
+
+Run `ctest --preset dev -R '^world-map-layout-contract$' --output-on-failure`.
+The check needs no display or retail assets. It measures overlap independently,
+checks clipping/termination, exercises timeout continuation and verifies temporary
+bookkeeping and input rejection. The location renderer, hover, controls and
+Desktop expansion remain pending. Exact native random choices and other-platform
+execution remain unverified. See [evidence](docs/evidence/map-label-layout.md).
+
 ## Iterating
 
 Ask for one slice at a time, or explicitly name a larger scope. Each slice

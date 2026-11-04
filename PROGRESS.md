@@ -106,7 +106,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; other UI effects and physical/audible acceptance remain pending |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a expanded viewport complete locally; locations/controls, mode handoff and full navigation/inspection remain pending |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a expanded viewport and M11b1b1 label layout complete locally; location rendering/controls, mode handoff and full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -5306,6 +5306,51 @@ Remote CI, Linux, Windows, Apple Silicon, minimum compilers, native GL raster/
 sampling parity and other floating-point edges remain unverified. Next is
 **M11b1b locations and controls**, followed by Desktop expansion/return handoff.
 Route edits/snapshots and dialling follow separately. M10/M11/M12/M13/M14 acceptance
+and the overall migration goal remain active.
+
+## M11b1b1 map label placement, 2026-11-04
+
+[WorldMapLayout](src/ui/world_map_layout.h) now adapts the source's separate
+placement owner with eight candidates, weighted occupancy, bounded annealing,
+timeout continuation and temporary-route bookkeeping. It consumes coordinates
+and measured widths; rendering, text and selected controls remain next. PLAN
+records this boundary within M11b1b.
+
+- Fresh read-only Ghidra identity/options/analysis checks and candidate, objective,
+  layout, RNG and destructor reads establish the pinned Linux contract.
+  [Evidence](docs/evidence/map-label-layout.md) records addresses, float stages,
+  20-proposal updates, the 1500ms batch-boundary clock and native temporary-count
+  defect. No native executable or Ghidra mutation was used.
+- Owned seeded UI mt19937 replaces source Common::RandomSource and native libc
+  rand; no session RNG is touched. Wider counts/costs avoid source overflow.
+  Temporary occupancy repair and no-fitting-label omission retain source safety
+  choices. These differences do not establish exact native random placement.
+- On macOS 26.7.1 x86-64/AppleClang 21, full dev/release/asan builds pass through
+  `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`.
+  Final compiler/linker logs have no warnings. Toolchain/dependency pins are fixed.
+- For each preset, `uv run --no-project --with cmake==3.28.4 ctest --preset PRESET --parallel 2 --output-on-failure -R '^(world-map-layout-contract|world-map-viewport-contract|compact-map-contract|image-transforms|resources-lifecycle)$'`
+  passes **5/5**, including ASan/UBSan. The new check independently measures total
+  overlap, verifies native candidates/containment, omission/extreme coordinates,
+  crowded-layout improvement, deterministic copies, termination, temporary
+  add/remove during/after layout, timeout continuation/wrap and rejection without
+  state/RNG changes. No retail assets or display are needed by the solver check.
+  The full 115-test suite was not rerun; existing CI discovers the new target.
+- Installed Release with the pinned wrapper and
+  `cmake --install build/release --prefix '/tmp/hacker élite M11b1b1 install'`.
+  From /tmp, installed `--smoke-test` passes with dummy/software/dummy audio.
+  This checks the shell; the solver is still a separate component. Installed
+  base files and all three NOTICE copies match, preserving the source notices.
+  Installed pack-probe --selection confirms unchanged gameplay SHA-256
+  `24989e0d09df63923616db60dec6d76fde8375b991eba1a280e1296b75412a34`.
+- Base 0.35.0/runtime v35, API 1, Lua/numeric patches and save formats stay fixed;
+  no host, catalog key, content bytes or persisted field changes. C++ format,
+  affected JSON syntax, documentation links, source inventory/architecture hash
+  and complete staged diff/whitespace checks pass. Source HEAD/status and all
+  153 captured hashes remain unchanged; the adapted files retain source notices.
+
+Remote CI, Linux/Windows/Apple Silicon/minimum compilers, alternate-font visual
+acceptance and exact native placement remain unverified. Next is **M11b1b2 location
+rendering and controls**, then Desktop mode handoff. M10/M11/M12/M13/M14 acceptance
 and the overall migration goal remain active.
 
 ## Recording subsequent slices

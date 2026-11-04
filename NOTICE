@@ -434,3 +434,10 @@ engines/uplink/interfaces/world_map.cpp/.h at revision
 standalone camera/view, SDL state guard and synthetic checks are authored here;
 existing image/scaler notices apply. No ScummVM interface or label-layout owner
 is copied. See docs/evidence/expanded-viewport.md and the dated source record.
+
+WorldMapLayout adapts ScummVM engines/uplink/interfaces/world_map_layout.cpp/.h
+at revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later.
+Both standalone files retain the source notice. Standard containers, SDL bounds,
+owned UI randomness, wider counters and injected timing replace Common services.
+The synthetic layout checks are authored here. See docs/evidence/map-label-layout.md
+and docs/source-revisions/2026-11-04-map-label-layout.json.

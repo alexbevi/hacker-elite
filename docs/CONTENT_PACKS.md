@@ -3566,6 +3566,23 @@ wire versions and resolved gameplay identity remain fixed. Camera and render
 caches do not become persisted gameplay state. See
 [evidence](evidence/expanded-viewport.md) for the native/source mapping and limits.
 
+## M11b1b1 label placement boundary
+
+[WorldMapLayout](../src/ui/world_map_layout.h) is a C++ UI mechanism. It receives
+measured widths and base coordinates rather than reading session text or choosing
+which hosts appear. Its owned UI RNG, occupancy, candidates, temperature and
+partial work are transient render data. They are not provider state, save fields
+or part of gameplay identity. The native/source random sequences differ from the
+explicitly seeded standalone sequence; no session RNG draw is consumed.
+
+No Lua surface or catalog key changes. The following map consumer must resolve
+host names/owners through their existing producer-scoped SessionText, put new
+hover/control wording in catalogs and route recovered actions/presentation policy
+through a selected content instance. Native byte truncation must not cut a new
+UTF-8 caption. The placement API accepts dimensions only and does not truncate
+text. Base 0.35.0/runtime v35, API 1 and save compatibility stay fixed. See
+[evidence](evidence/map-label-layout.md).
+
 ## Implementation checkpoints
 
 | Stage | Work and acceptance |
