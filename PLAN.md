@@ -500,10 +500,15 @@ continues from the architecture docs; migration completion is not full Uplink pa
 
 ## Next bounded onboarding slice
 
-**M8c first-time preferences:** establish checked application-owned preferences
-and the startup selection boundary before completing M8. Recheck native
-`game_firsttime` reads/writes and source startup fallback; keep the source's
-profile-roster fallback distinct from native preferences. Preserve first-time
+**M8c1 preference transport is complete locally:** a bounded checked application
+record, asset-free installed probe, preserved write failure/retry and no implicit
+path/defaulting. Live startup is unchanged.
+
+**M8c2 startup selection and transition writes:** connect the checked preference
+store to application-owned path selection and the selected startup flow before
+completing M8. Recheck native `game_firsttime` reads/writes and source startup
+fallback; keep missing-option roster bootstrap distinct from later saved-flag
+selection. Preserve first-time
 routing, explicit override/retry and failed-write behavior through the existing
 selected flow. Do not claim the unimplemented Options destination. M9 acceptance
 and M10 audio remain separate checkpoints.

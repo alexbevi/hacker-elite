@@ -4066,6 +4066,26 @@ fixed. See [evidence](docs/evidence/session-exit.md), the
 [pack guide](docs/CONTENT_PACKS.md#implemented-m9e2-checked-shutdown) and
 [four-path source record](docs/source-revisions/2026-11-04-session-exit.json).
 
+### Standalone M8c1 first-time preference transport
+
+Fresh Options::CreateDefaultOptions at 0x080fb980 proves absent game_firsttime is
+seeded from ListExistingGames: true for an empty roster, false otherwise. It also
+seeds missing game_version. Run_MainMenu at 0x080fda70 uses the flag for current
+version 155, enters screen 3 and schedules Script30 after 2000 ms; otherwise it
+handles the patch path or enters login. NewGameClick at 0x080ec110 sets true before
+loading. Script42 at 0x0805fd80 clears false after local HUD construction and before
+remote page 6. The roster scan belongs to absent-option creation; later startup
+uses the saved flag.
+
+Standalone Preferences now transports only the flag through a bounded, checked
+application-owned JSON record and an installed asset-free probe. No native options
+file/backend is imported. The source controller's target-owned writes and explicit
+Return/resume clears remain reference policy; standalone startup selection and
+transition writes remain M8c2. There is no active routing/default rule in this slice,
+no new script host and no v30 save-identity change. See
+[evidence](docs/evidence/firsttime-preferences.md) and the
+[two-path source record](docs/source-revisions/2026-11-04-firsttime-preferences.json).
+
 ## Sound effects
 
 ButtonManager borrows AudioManager and requests sounds/mouseclick.wav from

@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "0e683196dfd0f18096bafed857b59bcc33f00609a7c4235512179617d5c6c14e",
+    "sha256": "9a8adfeb9b4e54770e59763373f74f89e1ead0648a5a7d8a610e77c4c59da318",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -874,7 +874,8 @@
       "Added standalone M11a3c composed Desktop and selected Started/Setup/Links navigation, with M9c2c checked completion save/retry/handoff and checked logoff; booted restoration and full destinations remain pending",
       "Added standalone M7c3b completed-session restoration into selected Login/Links Desktop with read-only publication, retained explicit retry and unchanged v29 gameplay compatibility",
       "Added standalone M9e1 selected autosave timing, checked in-session saves, paused SDL wake and semantic boot-completion freshness across local generation changes under runtime v30",
-      "Added standalone M9e2 checked F12/save-and-quit, OS/window close and selected Exit consumption, preserving live ownership and explicit retry on failure without changing v30 compatibility"
+      "Added standalone M9e2 checked F12/save-and-quit, OS/window close and selected Exit consumption, preserving live ownership and explicit retry on failure without changing v30 compatibility",
+      "Added standalone M8c1 checked application first-time preference transport and asset-free probe; selected startup routing remains M8c2 without changing v30 identity"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

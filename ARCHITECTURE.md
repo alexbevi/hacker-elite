@@ -2640,6 +2640,36 @@ runtime v30, API/wire versions and all pins stay fixed; preceding v30 saves rema
 compatible. See [evidence](docs/evidence/session-exit.md) and the
 [pack contract](docs/CONTENT_PACKS.md#implemented-m9e2-checked-shutdown).
 
+## M8c1 application preference transport
+
+Preferences owns one standalone application record in an explicitly supplied,
+existing directory. It is separate from agent/session records, pack data and
+retail options. The asset-free installed preferences probe is its first consumer;
+live startup still opens login until M8c2 connects selection and transitions.
+No platform default path, environment override or implicit working-directory write
+is introduced here.
+
+preferences.json has exactly format=hacker-elite.preferences.v1 and boolean
+game_firsttime. Missing is an unset optional, distinct from false. Reads are
+bounded to 4096 bytes and use the existing strict JSON parser. Unknown formats,
+extra/duplicate keys, invalid UTF-8/types, symlinks and hard-linked files reject;
+errors never become defaults and invalid files are never overwritten.
+
+setFirstTime rereads the current file. An unchanged flag returns without writing.
+Changes use a uniquely owned sibling staging directory, checked write/flush/close,
+a bytes/mtime freshness recheck and same-filesystem rename. Failure before
+publication preserves selected bytes; cleanup after success is reported separately.
+Staging cleanup after failure is best effort. This is a single-writer contract,
+not cross-process locking, compare-and-swap or power-loss durability. No fsync or
+native options-file import is claimed.
+
+Native default-option creation seeds the absent flag from the roster. Run_MainMenu
+then uses that saved flag plus version. The source controller retains that
+bootstrap and adds explicit Return/resume writes. Those routing rules and their
+selected Lua mapping remain M8c2; this slice implements only checked C++ transport.
+No gameplay provider, host, base/runtime version or save identity changes. See
+[evidence](docs/evidence/firsttime-preferences.md).
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content

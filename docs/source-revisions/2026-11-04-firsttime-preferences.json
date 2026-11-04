@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-04",
+  "scope": "M8c1 checked standalone first-time preference transport; startup routing remains M8c2",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/menu_controller.cpp",
+      "baseline_sha256": "bfc71293edf15a5e9d4fdb72a31d64a726a1fcd08ed1dbd25966c473fb86f8c8",
+      "inspected_sha256": "f0d4fd7002366e8601bff6b929f40792d8b6dc6ddad6fffcf1510aff25b28108",
+      "review": "Explicit target-owned first-time reads/writes; absent-option roster bootstrap and post-install transition writes. ConfMan void flush has no checked persistence result. Reference only; no backend copied."
+    },
+    {
+      "path": "engines/uplink/menu_controller.h",
+      "baseline_sha256": "8bcbfe907764b8d99e5b9c28cb1479ba95b864c75eafad886fe0c2f6729d32f7",
+      "inspected_sha256": "7657394f8d6b74521c13dd1d6aec065141248dbae1ee639d959e5f1d4225b008",
+      "review": "Controller declares the first-time setter and owns the explicit target used for configuration scoping. Reference only; no header copied."
+    }
+  ]
+}

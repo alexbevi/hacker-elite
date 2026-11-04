@@ -125,9 +125,16 @@ target_link_libraries(hacker-elite-session-probe PRIVATE hacker-elite-session nl
 add_executable(hacker-elite-session-storage-probe tools/session_storage_probe.cpp)
 target_link_libraries(hacker-elite-session-storage-probe PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
 
+add_library(hacker-elite-preferences STATIC src/config/preferences.cpp)
+target_include_directories(hacker-elite-preferences PUBLIC src)
+target_link_libraries(hacker-elite-preferences PRIVATE hacker-elite-content nlohmann_json::nlohmann_json)
+add_executable(hacker-elite-preferences-probe tools/preferences_probe.cpp)
+target_link_libraries(hacker-elite-preferences-probe PRIVATE hacker-elite-preferences nlohmann_json::nlohmann_json)
+
 set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-elite-probe
     hacker-elite-fonts hacker-elite-font-probe hacker-elite-content hacker-elite-catalog-probe
     hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout hacker-elite-login hacker-elite-scripts hacker-elite-script-probe hacker-elite-pack-probe)
+list(APPEND project_targets hacker-elite-preferences hacker-elite-preferences-probe)
 list(APPEND project_targets hacker-elite-content-runtime hacker-elite-calendar hacker-elite-date-probe)
 list(APPEND project_targets hacker-elite-session hacker-elite-session-probe)
 list(APPEND project_targets hacker-elite-session-storage-probe)
@@ -372,7 +379,7 @@ endif()
 
 install(TARGETS hacker-elite BUNDLE DESTINATION . RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-probe hacker-elite-font-probe hacker-elite-catalog-probe RUNTIME DESTINATION bin)
-install(TARGETS hacker-elite-pack-probe RUNTIME DESTINATION bin)
+install(TARGETS hacker-elite-pack-probe hacker-elite-preferences-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-profile-probe hacker-elite-date-probe hacker-elite-session-probe hacker-elite-session-storage-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-script-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-message-probe RUNTIME DESTINATION bin)
@@ -440,6 +447,9 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME preferences-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/preferences.py"
+        "$<TARGET_FILE:hacker-elite-preferences-probe>")
+    set_tests_properties(preferences-contract PROPERTIES TIMEOUT 40)
     add_test(NAME session-exit-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_exit.py"
         "$<TARGET_FILE:session-exit-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(session-exit-contract PROPERTIES TIMEOUT 210 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")

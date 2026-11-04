@@ -597,6 +597,16 @@ App::Update/Script51 special end-game branches remain excluded. Existing standal
 frontend/session/storage services are reused; no Common keymapper, save backend or
 native teardown code is copied. The original checkout and inventory remain unchanged.
 
+### M8c1 source check, 2026-11-04
+
+The clean source HEAD remains 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
+The [two-path controller record](source-revisions/2026-11-04-firsttime-preferences.json)
+checks scoped reads/writes, missing-option roster bootstrap and transition ordering.
+Fresh native default-option/startup/NewGameClick/Script42 reads establish the
+flag's role. Standalone adds authored checked JSON transport and an asset-free
+probe; it copies no ConfigManager/options backend. Startup selection remains M8c2.
+The original source checkout and immutable inventory remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

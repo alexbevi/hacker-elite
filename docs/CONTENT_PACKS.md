@@ -3188,6 +3188,21 @@ commands remain available. No Lua API, behavior source, state schema, pack versi
 wire version or runtime contract changes. Base 0.30.0/runtime v30 compatibility and
 gameplay SHA-256 remain unchanged. See [evidence](evidence/session-exit.md).
 
+## Implemented M8c1 preference transport
+
+The application preference store is C++ platform state, outside content packs and
+agent/session gameplay identities. Its only current field is optional boolean
+game_firsttime; absent and false differ. The installed probe can inspect/set it
+with checked replacement. Invalid files reject without a default or rewrite.
+No script reads/writes preferences in this slice and no new host is granted.
+
+M8c2 must map recovered startup choice to selected policy and document exactly when
+screen transitions request flag changes. Packs must not receive arbitrary config
+paths or file I/O. Native roster bootstrap, version handling and the source's
+Return/resume differences are recorded in [evidence](evidence/firsttime-preferences.md).
+The running frontend still starts at login. Base 0.30.0, runtime v30, gameplay
+fingerprints and existing session/checkpoint wire formats remain unchanged.
+
 ## Implementation checkpoints
 
 | Stage | Work and acceptance |

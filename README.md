@@ -1359,6 +1359,19 @@ See [evidence](docs/evidence/session-autosave.md),
 [authoring API](docs/CONTENT_PACKS.md#implemented-m9e1-session-autosave) and
 [actual platform results](PROGRESS.md).
 
+## Inspect first-time preferences
+
+The new asset-free `hacker-elite-preferences-probe DIRECTORY` reads the standalone
+application flag. `--first-time DIRECTORY true|false` sets it through checked staged
+replacement. Supply an existing disposable directory; no default location is
+chosen. A missing file reports `first_time: null`, distinct from false. The file is
+`preferences.json`; retail options and agent records are not read or modified.
+
+Run `ctest --preset dev -R '^preferences-contract$'` for separate-process round
+trips, invalid-file rejection, unchanged-value writes and storage failure/retry.
+The live application still starts at login: preference-based startup and transition
+writes are the next M8c2 slice. See [the contract](docs/evidence/firsttime-preferences.md).
+
 ## Save and quit
 
 F12, window close and application quit save a published session before accepting

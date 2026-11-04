@@ -81,6 +81,8 @@ M9e1 adds selected real-time autosave, checked in-session writes, paused schedul
 and deferred storage retry with visible failures.
 M9e2 adds checked F12/save-and-quit and OS/window close with retained failure/retry,
 without changing the v30 gameplay identity.
+M8c1 adds checked standalone first-time preference transport and an asset-free
+installed probe; live startup selection remains M8c2.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
@@ -98,7 +100,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
-| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and supported booted restoration are implemented; first-time preferences and acceptance audit remain pending |
+| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and supported booted restoration are implemented; first-time preference transport complete through M8c1; startup selection/transition writes and acceptance audit remain pending |
 | M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; completion save/retry and checked logoff complete through M9c2c; booted restoration complete through M7c3b; autosave and checked F12/OS/window shutdown complete through M9e1/e2; acceptance audit remains pending; full native event simulation is outside migration scope |
 | M10 effects and music | Not started |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
@@ -4502,6 +4504,56 @@ Provider-state blobs and native end-game save branches remain unsupported.
 
 Next: M8c first-time preference ownership/startup routing, then the M8/M9 acceptance
 audit. M10 audio and remaining M11 navigation/inspection stay separate slices.
+
+## M8c1, 2026-11-04
+
+Added application-owned Preferences and an asset-free installed probe. Missing
+first-time is distinct from false. The bounded strict JSON record rejects unknown
+formats/fields, duplicates, invalid types/UTF-8, oversized data and aliased/nonregular
+files without rewriting them. An equal flag preserves bytes/timestamps. Changed
+values use checked staging and rename; failed writes retain the selected record
+and permit explicit retry. Single-writer scope and lack of power-loss durability
+are explicit. No default directory or frontend startup consumer is installed yet.
+
+Fresh native Options::CreateDefaultOptions/Run_MainMenu/NewGameClick/Script42 reads
+establish missing-option roster bootstrap and later saved-flag behavior. Roster
+fallback is native only when the option is absent; the source's additional
+Return/resume clear boundaries remain distinct. See [evidence](docs/evidence/firsttime-preferences.md),
+[two-path source comparison](docs/source-revisions/2026-11-04-firsttime-preferences.json)
+and [content ownership](docs/CONTENT_PACKS.md#implemented-m8c1-preference-transport).
+No ConfigManager/options backend is copied. No Lua/API, base 0.30.0/runtime v30,
+existing save format or gameplay identity changes.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan full builds passed through
+  `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`.
+  Final logs contain no compiler/linker warnings. Each passed **3/3** focused tests
+  through the same wrapper with `ctest --preset PRESET --parallel 2 --output-on-failure -R '^preferences-contract$|^session-exit-contract$|^window-lifecycle$'`.
+  Final review added explicit rejection of empty/non-directory roots; rebuilt
+  preferences-contract passed **1/1 on each preset**, and the reinstalled probe
+  passed the expanded driver.
+- The preference driver uses separate probe processes, a disposable non-ASCII/spaced
+  directory and independent JSON/byte/timestamp checks. It covers both flag values,
+  missing/read-only/no-op, malformed/unsupported rejection, blocked staging, hard
+  links/symlinks, real partial writes and correction/retry with no abandoned staging.
+  POSIX-only checks ran locally; Windows configures the portable subset.
+- Installed Dev to `/tmp/hacker élite M8c1 install`. The installed probe passed the
+  same contract. Installed asset-free app lifecycle, compatible preceding v30 record
+  restoration before absent-mask/invalid-seed work, base/examples and three NOTICE
+  copies passed. Gameplay SHA-256 remains
+  `71d5434878e0da3c1ef3458ecd35220b0bd141939a97caddb60635ccda5b2ee0`.
+- New C++ formatting, driver Ruff/format, affected Python/JSON and CI YAML/embedded
+  Python checks passed, as did local documentation links, immutable source inventory,
+  architecture hash and staged diff checks. Source HEAD/status, 149 recorded hashes
+  and the two consulted path hashes remained unchanged.
+
+Existing Linux/GCC, Windows/MSVC and macOS/AppleClang CI now includes the installed
+probe contract; remote jobs were not executed. Windows replacement, Apple Silicon,
+minimum compilers, concurrent writers and power-loss recovery were not tested.
+No native runtime, retail assets or personal profiles were used. Live startup and
+transition writes remain unchanged and are **M8c2**, the next bounded slice.
+M8/M9 acceptance, audio and remaining desktop/mail work remain open.
 
 ## Recording subsequent slices
 
