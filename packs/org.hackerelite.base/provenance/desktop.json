@@ -1,0 +1,52 @@
+{
+  "behavior": "org.hackerelite.base:desktop.navigation",
+  "script": "scripts/desktop_navigation.lua",
+  "feature": "desktop-navigation-v1",
+  "base_version": "0.29.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v29",
+  "exports": [
+    "start(string) -> nil",
+    "request(string,string) -> nil"
+  ],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "entry": "Script42 0x0805fd80; HUDInterface::Create 0x0806b010",
+    "updates": "HUDInterface::Update 0x0806a710; Interface::Update 0x08062ef0; Game::Update 0x0805ab80",
+    "pages": "WorldGenerator::GenerateLocalMachine 0x081557a0",
+    "routing": "NextPageClick 0x08098940; ScriptButtonClick 0x08098820; Script43 0x0805f430",
+    "logoff": "HUDInterface::CloseGame 0x0806c7a0"
+  },
+  "catalog_ids": [
+    "desktop.gateway.blank",
+    "desktop.gateway.title",
+    "desktop.gateway.started",
+    "desktop.gateway.setup.subtitle",
+    "desktop.gateway.setup.body",
+    "desktop.gateway.login.subtitle",
+    "desktop.gateway.login.body",
+    "desktop.gateway.ok",
+    "desktop.gateway.continue.tooltip",
+    "desktop.gateway.yes",
+    "desktop.gateway.no",
+    "desktop.gateway.tutorial.tooltip",
+    "desktop.gateway.skip.tooltip",
+    "desktop.gateway.tutorial.title",
+    "desktop.gateway.tutorial.body",
+    "desktop.unavailable.title",
+    "desktop.unavailable.body",
+    "desktop.clock.failed",
+    "desktop.logoff.failed",
+    "session.boot.desktop-failed"
+  ],
+  "text_origin": "Gateway prompts/tooltips are Introversion Software text, not re-licensed. Unavailable/tutorial/save/clock/retry feedback and en-xa are authored.",
+  "default": "Started -> Setup -> Links; Tutorial choice opens Links with explicit unsupported feedback. Other unavailable destinations report a message without changing route/read/task state.",
+  "source": "Reference-only seven paths at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; existing standalone services reused. See docs/source-revisions/2026-11-04-desktop.json.",
+  "mechanisms": "One shared input dispatch and root clock update; preflight/save-before-transfer completion with retained retry; checked disconnected-copy logoff before retirement. Native CloseGame save is unchecked.",
+  "limits": [
+    "Booted login restoration remains M7c3b.",
+    "No tutorial execution, full destinations, event simulation, audio, autosave, quit-time saves or native-save import.",
+    "Later remote resources prepare at request, not at desktop entry. Final control-registration allocation failure is not a tested rollback contract.",
+    "Required provider state remains unsupported; API 1/wire versions/pins unchanged; v28 gameplay records reject unchanged."
+  ]
+}

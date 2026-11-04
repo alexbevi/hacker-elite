@@ -354,7 +354,7 @@ void GatewayBoot::cancel() {
     buttons.clear();
 }
 bool GatewayBoot::animating() const {
-    return !_state->stopped() && (_state->timer || (_state->shown.download && _state->shown.download->resizing) ||
+    return !_state->stopped() && (_state->completion || _state->timer || (_state->shown.download && _state->shown.download->resizing) ||
                                   messages.animating() || buttons.tooltipAnimating());
 }
 bool GatewayBoot::takeReturnRequest() {

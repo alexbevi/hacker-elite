@@ -87,4 +87,34 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
 void GameSession::updateClock(std::uint32_t now) {
     if (_state && _state->bootComplete && _clock) _clock->update(_state->date, _state->speed, now);
 }
+SessionCompletion GameSession::prepareCompletion(const ContentSet &content) const {
+    if (!_state || _state->bootComplete)
+        throw std::logic_error("Boot completion requires an unfinished live session");
+    auto candidate = std::make_unique<SessionState>(*_state);
+    candidate->bootComplete = true;
+    candidate->validate(content);
+    return SessionCompletion(std::move(candidate), encodeSessionRecord(*_state, content), _revision);
 }
+SessionPublication GameSession::complete(SessionCompletion &completion, const SessionStorage &storage,
+                                          const ContentSet &content, ScriptCancellation cancellation) {
+    checkCancellation(cancellation);
+    if (!completion._state || !_state || _revision != completion._revision ||
+        encodeSessionRecord(*_state, content) != completion._original)
+        throw SessionStorageError(SessionStorageCode::Stale);
+    const auto result = storage.save(*completion._state, content);
+    _state = std::move(completion._state);
+    ++_revision;
+    return result;
+}
+SessionPublication GameSession::logoff(const SessionStorage &storage, const ContentSet &content,
+                                        ScriptCancellation cancellation) {
+    checkCancellation(cancellation);
+    if (!_state || !_state->bootComplete)
+        throw std::logic_error("Logoff requires a completed live session");
+    auto candidate = *_state;
+    disconnect(candidate);
+    const auto result = storage.save(candidate, content);
+    reset();
+    return result;
+}
+} // namespace HackerElite

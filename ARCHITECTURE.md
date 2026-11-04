@@ -2184,14 +2184,15 @@ Retry/Enter. Once a candidate exists, retries reuse it; a connected checkpoint i
 not rewritten and acknowledgement is not replayed. Restore remains read-before-
 factory, with no mask/seed/startup rules for existing records. Unsupported saved
 provider state and incompatible/changed records receive distinct feedback.
-A saved bootComplete state is preserved until its desktop destination exists.
+A saved bootComplete state is preserved and rejected until M7c3b implements its
+login restoration route.
 
 Return first prepares login, then releases boot, pending/active state and onboarding
 owners; failed login preparation retains them. Closing the frontend releases these
-owners without extra writes. At check completion the frontend consumes one intent,
-keeps rows and leaves bootComplete false with explicit desktop-unavailable feedback.
-M9c2c must prepare real desktop entry before persisting completion. Clock/autosave,
-logoff and login restoration routing remain subsequent work.
+owners without extra writes. At check completion the frontend consumes one intent.
+M9c2b retained unfinished rows at the absent destination. M11a3c/M9c2c now
+prepare and save real desktop entry as described below. Booted login restoration,
+autosave and audio remain subsequent work.
 
 This implements lifecycle/storage integrity in C++; the actual boot rule remains
 selected base/custom Lua through gateway-boot-v1. New session rules/text retain their
@@ -2229,7 +2230,7 @@ after their destination prepares successfully.
 Failures retain login and its fields, leave saved bytes unchanged and replace only
 the restore consumer's own dialog. Successful publication transfers prebuilt owners
 without another Lua call. Booted records remain preserved with desktop-unavailable
-feedback until M7c3b/M9c2c can enter a real desktop. There is no native save import,
+feedback until M7c3b adds booted login restoration. There is no native save import,
 converter, login loading animation, native 1-ms scheduling or music in this slice.
 
 Base 0.22.0/runtime v22 record the new host and default rule. API 1, wire versions,
@@ -2297,8 +2298,8 @@ shared tooltip/dialog animation; the desktop must do each once in frame order.
 
 The component stays in the existing shared UI library. Its view draws only header
 controls and restores the caller's clip; the desktop draws shared overlays last.
-CPU, toolbar, notifications, map, remote/local pages and checked logoff remain later
-M11/M12 work. Current frontend boot still reports the absent desktop destination.
+Later component sections and M11a3c below compose this header into Desktop with
+checked logoff. Remaining destination consumers belong to later M11/M12 work.
 Base 0.24.0/runtime v24 declare the new host contract and reject v23 gameplay records
 unchanged. API 1, wire versions and library/toolchain pins stay fixed. See the
 [pack contract](docs/CONTENT_PACKS.md#implemented-m11a1-hud-header) and
@@ -2330,9 +2331,8 @@ RNG, clock, persistence or screen replacement is available to these hosts.
 
 Base 0.25.0/runtime v25 add desktop-toolbar-v1. Preceding v24 gameplay records fail
 compatibility unchanged; API 1, wire formats, Lua/numeric patches and toolchain pins
-remain fixed. This is a prepared component, not a frontend desktop destination.
-Notification/CPU controls, compact map, initial Links, navigation consumers and
-startup completion remain pending. See the
+remain fixed. M11a3c below composes this prepared component into Desktop.
+Remaining navigation consumers are separate work. See the
 [pack contract](docs/CONTENT_PACKS.md#implemented-m11a2a-hud-toolbar) and
 [evidence](docs/evidence/hud-toolbar.md).
 
@@ -2371,8 +2371,8 @@ clip state. Hover formats persisted SessionText through its producer's selected
 catalog authority and the localized subject/sender pattern. Resolved hover text
 is never written into session records. Base 0.26.0/runtime v26 add desktop-notifications-v1; preceding
 v25 gameplay records reject unchanged. API 1, wire formats, Lua/numeric patches
-and toolchain/dependency pins remain fixed. CPU display, compact map, Links,
-desktop entry, audio and detail-pane consumers remain later work. See the
+and toolchain/dependency pins remain fixed. M11a3c composes these rows into Desktop;
+audio and detail-pane consumers remain later work. See the
 [pack contract](docs/CONTENT_PACKS.md#implemented-m11a2b-hud-notifications) and
 [evidence](docs/evidence/hud-notifications.md).
 
@@ -2431,8 +2431,8 @@ explicitly preserve or transfer the map's transient phase/VM ownership.
 
 Base 0.27.0/runtime v27 add desktop-compact-map-v1. Preceding v26 gameplay records
 reject unchanged; API 1, save wire versions, Lua/numeric patches and dependency/
-toolchain pins remain fixed. Initial Links and real desktop composition remain
-prerequisites to boot completion. See [evidence](docs/evidence/compact-map.md) and
+toolchain pins remain fixed. M11a3b supplies initial Links; M11a3c/M9c2c below
+supply real desktop composition and boot completion. See [evidence](docs/evidence/compact-map.md) and
 [pack contract](docs/CONTENT_PACKS.md#implemented-m11a3a-compact-map).
 
 ## M11a3b prepared initial Links
@@ -2469,16 +2469,77 @@ Lists with count >= trunc((height-265)/15) reject before control registration,
 instead of hiding entries or implying filter/scroll support. Filtering/scrollbar,
 all-host/store-link pages and expired hosts remain later navigation work. Base
 0.28.0/runtime v28 add desktop-links-v1; preceding v27 gameplay records reject
-unchanged. API 1, wire versions and pins remain fixed. Real desktop composition
-is next; completion persistence and booted restoration still wait for it. See
+unchanged. API 1, wire versions and pins remain fixed. M11a3c/M9c2c below supply
+composition and completion persistence; booted restoration remains M7c3b. See
 [evidence](docs/evidence/links.md) and
 [pack contract](docs/CONTENT_PACKS.md#implemented-m11a3b-initial-links).
+
+## M11a3c desktop entry and M9c2c completion
+
+[Desktop](src/app/desktop.h) composes the prepared compact map, toolbar, header,
+CPU and notification rows with a gateway/Links remote page. It owns one shared
+ButtonManager, MessageBox and overlay views. CatalogLoginData, the renderer and
+the stable GameSession outlive it. Preparation registers controls in native HUD
+order and renders a first frame before publication. Each destination prepares
+its own resources; Links images are loaded when that page is requested. A later
+page failure preserves the current page rather than claiming all destinations
+were preflighted at entry.
+
+Selected `desktop.navigation` owns remote transitions and unavailable-action
+feedback. The default enters native page 6 Started, then page 7 Setup, then page
+0 Links. Yes requests the unsupported tutorial and opens Links with explicit
+feedback; No opens Links. The login acknowledgement page is available to selected
+policy, but booted login restoration remains M7c3b. C++ supplies typed page geometry,
+controls and validated catalog lookup, not a second transition rule. One staged
+page/message effect commits only after a successful nil result. A failed request
+cancels navigation, preserves its last page and reports the error once; header
+logoff remains available. Custom silence and custom initial pages have no default
+fallback. See the [pack API](docs/CONTENT_PACKS.md#implemented-m11a3c-desktop-navigation).
+
+Frontend consumes the completed boot intent after dispatch. SessionCompletion owns
+a completed copy plus the original encoded state and publication revision. The
+frontend prepares Desktop and its first frame against that copy, then saves it
+through SessionStorage. Only successful save transfers the state, increments the
+revision and starts the prebuilt Desktop. These post-save steps allocate nothing
+and invoke no Lua. Failure retains boot rows, unfinished live state, the candidate
+and any fully prepared Desktop. Explicit Yes/No retry reuses them without replaying
+checks, initialization, RNG draws or delivery. Return first prepares login and
+then discards transient ownership, preserving saved files. Stale completion rejects
+if the original revision or encoded live state changed. No wire field is added.
+
+Desktop supplies scalar event times to its children, then dispatches the shared
+manager once. Frontend advances the session clock once before Desktop updates.
+Toolbar/notification motion and overlays continue while paused; world-dependent
+map/Links work respects speed. A positive speed keeps the SDL timeout loop awake;
+a quiescent paused desktop can wait for input. Immediate custom boot completion
+also keeps the loop awake until the frontend consumes its intent. Retired session
+revisions disable the aggregate. Drawing restores caller clip/blend and places
+tooltips and modal messages last.
+
+Selected header logoff first prepares and draws fresh login. GameSession then
+saves a disconnected copy with a home-only active route, preserving saved route,
+date, speed and supported world fields. Success retires the session and Desktop;
+failure leaves them live and reports a catalog-owned error. Retry requires another
+logoff action. This checked save-before-retire order deliberately strengthens
+native CloseGame's unchecked save. Clock failures freeze the selected clock and
+queue one visible message without substituting a default rule.
+
+Base 0.29.0/runtime v29 add desktop-navigation-v1. The base now declares 33 required
+features; the manifest permits at most 64, retaining its known-feature whitelist,
+duplicate rejection and 32-byte feature-name limit. API 1, HEONBD01/HESESS01 wire
+versions, Lua/numeric patches and toolchain/dependency pins remain unchanged.
+Preceding v28 gameplay records reject unchanged; catalog-only changes remain
+compatible. [Evidence](docs/evidence/desktop.md) separates native observations,
+source references and standalone storage decisions. This closes composition and
+completion handoff, not booted restoration, full navigation, tutorial execution,
+world simulation, audio, autosave or quit-time saving.
 
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content
 execution, frontend screens and prepared session ownership are implemented.
-Desktop/audio roles remain design contracts. Retain source class names when
+Desktop entry is implemented below the navigation/inspection boundary; audio
+roles remain design contracts. Retain source class names when
 their responsibility still fits.
 
 - The application owns platform services, resources, the script runtime and the

@@ -1,0 +1,446 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/frontend.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include <SDL3/SDL_main.h>
+#include <iostream>
+#include <map>
+#ifndef _WIN32
+#include <csignal>
+#include <sys/resource.h>
+#endif
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+void require(bool ok, const char *why) {
+    if (!ok)
+        throw std::runtime_error(why);
+}
+void check(bool ok) {
+    if (!ok)
+        throw std::runtime_error(SDL_GetError());
+}
+template <class F> void rejects(F f) {
+    try {
+        f();
+    } catch (const std::exception &) {
+        return;
+    }
+    throw std::runtime_error("Expected rejection");
+}
+std::string utf8(const fs::path &p) {
+    auto s = p.u8string();
+    return {s.begin(), s.end()};
+}
+using Files = std::map<fs::path, std::pair<std::vector<std::uint8_t>, fs::file_time_type>>;
+Files snapshot(const fs::path &root) {
+    Files result;
+    for (const auto &e : fs::directory_iterator(root))
+        if (e.is_regular_file())
+            result[e.path().filename()] = {Detail::readFile(e.path(), 4 * 1024 * 1024), e.last_write_time()};
+    return result;
+}
+struct Sdl {
+    ~Sdl() { SDL_Quit(); }
+};
+#ifndef _WIN32
+class WriteLimit {
+public:
+    WriteLimit() {
+        require(getrlimit(RLIMIT_FSIZE, &old) == 0, "Cannot read write limit");
+        signal = std::signal(SIGXFSZ, SIG_IGN);
+        auto next = old;
+        next.rlim_cur = 0;
+        require(setrlimit(RLIMIT_FSIZE, &next) == 0, "Cannot set write limit");
+    }
+    ~WriteLimit() {
+        setrlimit(RLIMIT_FSIZE, &old);
+        std::signal(SIGXFSZ, signal);
+    }
+
+private:
+    rlimit old{};
+    using Signal = void (*)(int);
+    Signal signal;
+};
+#endif
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+    const Sdl sdl;
+    check(SDL_Init(SDL_INIT_VIDEO));
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
+        SDL_CreateWindow("Hacker Elite desktop", 1024, 768, 0), SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr),
+                                                                           SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    unsigned serial = 0;
+    const auto sharedData = [&](std::string_view variant = {}) {
+        const auto profiles = root / ("desktop-active-" + std::to_string(++serial));
+        fs::create_directory(profiles);
+        std::vector<std::string> args{"test",     "--login",    "macos",        utf8(root),   utf8(data),
+                                      utf8(base), "--profiles", utf8(profiles), "--fallback", utf8(font)};
+        std::vector<char *> argv;
+        for (auto &s : args)
+            argv.push_back(s.data());
+        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        std::vector<fs::path> packs{base, root / "handoff", root / "connection-skip", root / "fast-boot"};
+        if (!variant.empty())
+            packs.push_back(root / ("desktop-" + std::string(variant)));
+        shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
+        return std::pair{std::move(shared), profiles};
+    };
+    const auto click = [&](Frontend &frontend, SDL_Rect area, std::uint32_t now) {
+        SDL_Event e{};
+        e.type = SDL_EVENT_MOUSE_BUTTON_UP;
+        e.button.windowID = SDL_GetWindowID(window.get());
+        e.button.button = SDL_BUTTON_LEFT;
+        check(SDL_RenderCoordinatesToWindow(renderer.get(), area.x + 1.f, area.y + 1.f, &e.button.x, &e.button.y));
+        frontend.event(e, now);
+    };
+    const auto desktopClick = [&](Frontend &frontend, std::string_view id, std::uint32_t now) {
+        require(frontend.desktop() != nullptr, "Desktop absent before click");
+        auto b = frontend.desktop()->buttons().get(id);
+        require(bool(b), "Missing desktop control");
+        click(frontend, b->bounds, now);
+    };
+    const auto reachBoot = [&](Frontend &frontend) {
+        click(frontend, frontend.login()->controls.buttons.get("newgame")->bounds, 100);
+        frontend.update(101);
+        click(frontend, frontend.about()->buttons.get("publicserver_ok")->bounds, 102);
+        frontend.update(1102);
+        click(frontend, frontend.publicMenu()->buttons.get("publicserver_option1")->bounds, 1103);
+        click(frontend, frontend.membership()->buttons.get("publicserver_continue")->bounds, 1104);
+        auto input = frontend.registration()->input();
+        require(input->replace("registration_name", "Agent") &&
+                    input->replace("registration_password", "desktop-private-key") &&
+                    input->replace("registration_password2", "desktop-private-key"),
+                "Cannot register desktop fixture");
+        click(frontend, frontend.registration()->buttons.get("registration_done")->bounds, 1105);
+        click(frontend, frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds, 1106);
+        click(frontend, frontend.explanation()->buttons.get("gateway_done")->bounds, 1107);
+        require(frontend.boot() && frontend.session() && !frontend.session()->bootComplete &&
+                    frontend.session()->generation == 1,
+                "Boot did not retain its first saved session");
+        require(frontend.animating(), "Immediate completion would stall the application event loop");
+    };
+    const auto enter = [&](Frontend &frontend) {
+        reachBoot(frontend);
+        frontend.update(1110);
+        require(frontend.desktop() && !frontend.boot() && frontend.session()->bootComplete &&
+                    frontend.session()->generation == 2,
+                "Boot did not hand off after checked completion save");
+    };
+    const auto links = [&](Frontend &frontend, bool tutorial = false) {
+        require(frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1") &&
+                    !frontend.desktop()->buttons().get("linksscreen_link 0"),
+                "Native started acknowledgement was skipped");
+        desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
+        require(frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1") &&
+                    !frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1"),
+                "Native setup prompt was skipped or old controls survived");
+        desktopClick(frontend, tutorial ? "runtutorial 43 0 127.0.0.1" : "dontruntutorial 0 0 127.0.0.1", 1121);
+        require(frontend.desktop()->buttons().get("linksscreen_link 0") &&
+                    !frontend.desktop()->buttons().get("dialogscreen_maintitle"),
+                "Gateway prompt did not install initial Links");
+    };
+    const auto draw = [&](Frontend &frontend) {
+        frontend.draw(0);
+        check(SDL_RenderPresent(renderer.get()));
+    };
+    {
+        auto [shared, profiles] = sharedData();
+        Frontend frontend(*window, *renderer, *shared, 0);
+        enter(frontend);
+        const auto profile = frontend.session()->profile;
+        auto saved = shared->sessions->load(profile, *shared->content);
+        require(saved && saved->state.bootComplete && saved->state.generation == 2 &&
+                    saved->state.messages.size() == 1 && saved->state.missions.size() == 1,
+                "Completion save did not precede visible desktop or duplicated delivery");
+        require(
+            frontend.desktop()->buttons().get("svb_titlebar") && frontend.desktop()->buttons().get("hud_mainmenu") &&
+                frontend.desktop()->buttons().get("worldmap_smallmap") &&
+                frontend.desktop()->buttons().get("hud_hardware") && frontend.desktop()->buttons().get("hud_message 0"),
+            "Desktop omitted an adopted HUD component");
+        links(frontend);
+        draw(frontend);
+        const auto files = snapshot(profiles);
+        desktopClick(frontend, "hud_hardware", 1130);
+        require(frontend.desktop()->messages().visible(), "Unavailable destination had no explicit feedback");
+        frontend.desktop()->messages().close();
+        desktopClick(frontend, "worldmap_smallmap", 1131);
+        require(frontend.desktop()->messages().visible(), "Map expansion fabricated a destination");
+        frontend.desktop()->messages().close();
+        desktopClick(frontend, "linksscreen_link 0", 1132);
+        require(frontend.desktop()->messages().visible() && !frontend.session()->connected,
+                "Quick-connect fabricated a connection");
+        frontend.desktop()->messages().close();
+        require(snapshot(profiles) == files, "UI navigation implicitly saved");
+        const auto date = frontend.session()->date;
+        desktopClick(frontend, "hud_speed 0", 1140);
+        require(frontend.session()->speed == 0 && frontend.desktop()->messages().visible(),
+                "Pause did not use shared modal");
+        desktopClick(frontend, "hud_mainmenu", 1141);
+        require(frontend.desktop() && frontend.session(), "Shared pause modal leaked logoff input");
+        frontend.update(200000);
+        require(frontend.session()->date == date && !frontend.animating(),
+                "Paused desktop advanced time or failed to finish UI animations");
+        desktopClick(frontend, "msgbox_close", 200001);
+        require(frontend.session()->speed == 1 && frontend.animating(), "Pause did not resume scheduler");
+        frontend.update(200002);
+        require(frontend.session()->date == date + 1, "Resume caught up or updated the clock twice");
+        desktopClick(frontend, "linksscreen_deletelink 0", 200003);
+        require(frontend.session()->links.size() == 4 && snapshot(profiles) == files,
+                "Links mutation saved early or failed");
+        const auto expectedDate = frontend.session()->date;
+        std::weak_ptr<Button> old = frontend.desktop()->buttons().get("hud_mainmenu");
+        desktopClick(frontend, "hud_mainmenu", 200004);
+        require(frontend.login() && !frontend.desktop() && !frontend.session() && old.expired(),
+                "Checked logoff did not transfer owners to login");
+        saved = shared->sessions->load(profile, *shared->content);
+        require(saved && saved->state.links.size() == 4 && saved->state.date == expectedDate &&
+                    saved->state.speed == 1 && !saved->state.connected &&
+                    saved->state.route == std::vector<std::string>{"127.0.0.1"},
+                "Logoff lost supported state");
+        draw(frontend);
+    }
+    {
+        auto [shared, profiles] = sharedData();
+        Frontend frontend(*window, *renderer, *shared, 0);
+        enter(frontend);
+        links(frontend, true);
+        frontend.update(10000);
+        require(frontend.desktop()->messages().visible() &&
+                    frontend.desktop()->messages().text().find("tutorial") != std::string_view::npos,
+                "Tutorial choice did not report its unsupported execution");
+        draw(frontend);
+    }
+    {
+        auto [shared, profiles] = sharedData();
+        Frontend frontend(*window, *renderer, *shared, 0);
+        reachBoot(frontend);
+        const auto before = snapshot(profiles);
+        const auto state = encodeSessionRecord(*frontend.session(), *shared->content);
+        const auto blocked = profiles / "Agent.state1";
+        fs::create_directory(blocked);
+        frontend.update(1110);
+        require(frontend.boot() && !frontend.desktop() && !frontend.session()->bootComplete &&
+                    frontend.boot()->messages.visible() && snapshot(profiles) == before,
+                "Failed completion published state or damaged records");
+        frontend.update(30000);
+        require(snapshot(profiles) == before && frontend.boot(), "Completion save retried automatically");
+        const auto image = root / "graphics/worldmapsmall_defcon.tif", parked = root / "parked-desktop-map.tif";
+        fs::rename(image, parked);
+        fs::remove(blocked);
+        auto yes = frontend.boot()->buttons.get("msgbox_yes");
+        require(bool(yes), "Completion failure did not offer explicit retry");
+        click(frontend, yes->bounds, 30001);
+        require(frontend.desktop() && !frontend.boot() && frontend.session()->generation == 2,
+                "Retained desktop/completion did not survive retry without its source image");
+        auto expected = decodeSessionRecord(state, frontend.session()->profile, *shared->content);
+        expected.bootComplete = true;
+        expected.generation = 2;
+        require(encodeSessionRecord(*frontend.session(), *shared->content) ==
+                    encodeSessionRecord(expected, *shared->content),
+                "Completion retry regenerated or changed the world");
+        fs::rename(parked, image);
+        draw(frontend);
+    }
+#ifndef _WIN32
+    {
+        auto [shared, profiles] = sharedData();
+        Frontend frontend(*window, *renderer, *shared, 0);
+        reachBoot(frontend);
+        const auto before = snapshot(profiles);
+        {
+            const WriteLimit limit;
+            frontend.update(1110);
+        }
+        require(frontend.boot() && !frontend.desktop() && snapshot(profiles) == before &&
+                    !frontend.session()->bootComplete,
+                "Partial completion write leaked publication");
+        click(frontend, frontend.boot()->buttons.get("msgbox_yes")->bounds, 1111);
+        require(frontend.desktop() && frontend.session()->generation == 2, "Partial completion write could not retry");
+    }
+#endif
+    {
+        auto [shared, profiles] = sharedData();
+        Frontend frontend(*window, *renderer, *shared, 0);
+        enter(frontend);
+        const auto profile = frontend.session()->profile;
+        const auto before = snapshot(profiles);
+        const auto state = encodeSessionRecord(*frontend.session(), *shared->content);
+        const auto parked = profiles / "parked-state";
+        fs::rename(profiles / "Agent.state0", parked);
+        fs::create_directory(profiles / "Agent.state0");
+        desktopClick(frontend, "hud_mainmenu", 1120);
+        require(frontend.desktop() && !frontend.login() &&
+                    encodeSessionRecord(*frontend.session(), *shared->content) == state &&
+                    frontend.desktop()->messages().visible(),
+                "Failed logoff changed active session or removed desktop");
+        fs::remove(profiles / "Agent.state0");
+        fs::rename(parked, profiles / "Agent.state0");
+        require(snapshot(profiles) == before, "Failed logoff damaged session bytes/timestamps");
+        frontend.desktop()->messages().close();
+        desktopClick(frontend, "hud_mainmenu", 1121);
+        require(frontend.login() && !frontend.session() &&
+                    shared->sessions->load(profile, *shared->content)->state.generation == 3,
+                "Explicit logoff retry failed");
+    }
+    for (const auto variant : {"silent", "defer", "duplicate", "after-page", "after-links", "wrong", "foreign",
+                               "budget", "custom", "direct-links"}) {
+        auto [shared, profiles] = sharedData(variant);
+        Frontend frontend(*window, *renderer, *shared, 0);
+        enter(frontend);
+        const auto files = snapshot(profiles);
+        const std::string name = variant;
+        if (name == "direct-links")
+            require(frontend.desktop()->buttons().get("linksscreen_link 0") != nullptr, "Custom start was bypassed");
+        else {
+            if (name == "custom")
+                require(frontend.desktop()->buttons().get("text2 0 0")->caption == "Écran du Gateway",
+                        "Custom page catalog was bypassed");
+            desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
+            if (name == "silent")
+                require(!frontend.desktop()->messages().visible() &&
+                            frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1"),
+                        "Silent navigation fell back");
+            else if (name == "defer") {
+                frontend.desktop()->messages().update(30000);
+                require(frontend.desktop()->messages().text() == "Choisissez encore",
+                        "Custom message authority failed");
+                frontend.desktop()->messages().close();
+                desktopClick(frontend, "okbutton 7 0 127.0.0.1", 30001);
+                require(frontend.desktop()->buttons().get("linksscreen_link 0") != nullptr,
+                        "Navigation VM state was reset");
+            } else if (name == "custom")
+                require(frontend.desktop()->buttons().get("linksscreen_link 0") != nullptr,
+                        "Custom direct navigation was bypassed");
+            else {
+                require(frontend.failed() && frontend.desktop()->messages().visible() &&
+                            frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1") &&
+                            !frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1") &&
+                            !frontend.desktop()->buttons().get("linksscreen_link 0"),
+                        "Failed navigation leaked a staged page/links or fell back");
+                frontend.desktop()->messages().close();
+                desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1121);
+                require(!frontend.desktop()->messages().visible(), "Failed navigation provider retried");
+            }
+        }
+        require(snapshot(profiles) == files, "Custom navigation wrote session files");
+        draw(frontend);
+    }
+    for (const auto variant : {"no-start", "bad-start", "module"}) {
+        auto [shared, profiles] = sharedData(variant);
+        Frontend frontend(*window, *renderer, *shared, 0);
+        reachBoot(frontend);
+        const auto before = snapshot(profiles);
+        frontend.update(1110);
+        require(frontend.boot() && !frontend.desktop() && !frontend.session()->bootComplete &&
+                    snapshot(profiles) == before,
+                "Invalid desktop provider fabricated startup success");
+        frontend.boot()->messages.close();
+        click(frontend, frontend.boot()->buttons.get("onboarding_return")->bounds, 1111);
+        require(frontend.login() && !frontend.session() && snapshot(profiles) == before,
+                "Canceling desktop preparation changed saved state");
+    }
+    {
+        auto [shared, profiles] = sharedData("header-count");
+        Frontend frontend(*window, *renderer, *shared, 0);
+        enter(frontend);
+        desktopClick(frontend, "hud_speed 2", 1120);
+        require(frontend.session()->speed == 1, "Shared pointer event invoked the selected header more than once");
+    }
+    {
+        auto [shared, profiles] = sharedData("clock-count");
+        Frontend frontend(*window, *renderer, *shared, 0);
+        enter(frontend);
+        const auto date = frontend.session()->date;
+        frontend.update(2000);
+        require(frontend.session()->date == date + 1,
+                "Desktop update invoked the selected session clock more than once");
+    }
+    {
+        auto [shared, profiles] = sharedData("clock-failure");
+        Frontend frontend(*window, *renderer, *shared, 0);
+        enter(frontend);
+        const auto date = frontend.session()->date;
+        frontend.update(3000);
+        require(frontend.failed() && frontend.desktop()->messages().visible() && frontend.session()->date == date,
+                "Clock failure lost desktop feedback or changed time");
+        frontend.desktop()->messages().close();
+        frontend.update(100000);
+        require(frontend.session()->date == date && !frontend.desktop()->messages().visible(),
+                "Failed clock retried or used a default fallback");
+        draw(frontend);
+    }
+    {
+        auto [shared, profiles] = sharedData();
+        OnboardingProfile profile{{"Direct", "desktop-private-key"},
+                                  {3, true},
+                                  OnboardingProfile::Stage::GatewaySelected,
+                                  captureOnboardingIdentity(*shared->content)};
+        require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
+                "Cannot create transition fixture");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        GameSession session;
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, [&](ScriptCancellation token) {
+            return createSession(*shared->content, profile,
+                                 Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
+                                 std::move(token));
+        });
+        session.publish(opening, *shared->content);
+        const auto before = snapshot(profiles);
+        const auto revision = session.revision();
+        auto completion = session.prepareCompletion(*shared->content);
+        rejects([&] {
+            session.complete(completion, *shared->sessions, *shared->content, std::make_shared<std::atomic_bool>(true));
+        });
+        require(session.revision() == revision && !session.state()->bootComplete && completion.state() &&
+                    snapshot(profiles) == before,
+                "Canceled completion changed ownership/storage");
+        session.state()->speed = 2;
+        rejects([&] { session.complete(completion, *shared->sessions, *shared->content); });
+        require(completion.state() && !session.state()->bootComplete, "Stale completion was consumed");
+        session.state()->speed = 1;
+        session.complete(completion, *shared->sessions, *shared->content);
+        require(!completion.state() && session.state()->bootComplete && session.revision() == revision + 1,
+                "Completion ownership transfer differs");
+        auto &model = *session.state();
+        model.route = {"127.0.0.1", model.links[0]};
+        model.connected = true;
+        model.savedRoute = model.route;
+        const auto route = model.savedRoute;
+        const auto date = model.date;
+        const auto files = snapshot(profiles);
+        rejects([&] { session.logoff(*shared->sessions, *shared->content, std::make_shared<std::atomic_bool>(true)); });
+        require(session.state()->connected && snapshot(profiles) == files, "Canceled logoff changed state/files");
+        session.logoff(*shared->sessions, *shared->content);
+        auto saved = shared->sessions->load(profile, *shared->content);
+        require(!session.state() && saved && !saved->state.connected &&
+                    saved->state.route == std::vector<std::string>{"127.0.0.1"} && saved->state.savedRoute == route &&
+                    saved->state.date == date && saved->state.speed == 1,
+                "Logoff did not preserve saved route/date/speed");
+    }
+    std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
+              << '\n';
+    std::cout << "Desktop entry/pages, single input/update ownership, checked completion/logoff and selected failure "
+                 "contracts passed\n";
+}
+} // namespace
+int main(int argc, char **argv) {
+    try {
+        if (argc != 5)
+            return 2;
+        const auto path = [](const char *x) {
+            std::string_view s(x);
+            return fs::path(std::u8string(s.begin(), s.end()));
+        };
+        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]));
+        return 0;
+    } catch (const std::exception &why) {
+        std::cerr << why.what() << '\n';
+        return 1;
+    }
+}

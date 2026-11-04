@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "app/catalog_login_options.h"
+#include "game/game_session.h"
+#include "ui/compact_map.h"
+#include "ui/hud_cpu.h"
+#include "ui/hud_header.h"
+#include "ui/hud_notifications.h"
+#include "ui/hud_toolbar.h"
+#include "ui/links.h"
+#include "ui/tooltip.h"
+
+namespace HackerElite {
+class Desktop {
+public:
+    // Shared services, renderer and stable session outlive this owner. Preparation
+    // can draw the candidate's first frame without changing the active boot.
+    Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session, const SessionState &initial,
+            std::uint32_t now);
+    ~Desktop();
+    Desktop(const Desktop &) = delete;
+    Desktop &operator=(const Desktop &) = delete;
+    // After checked completion publication. Scalar-only; no Lua or allocation.
+    void start(std::uint32_t now) noexcept;
+    void event(const SDL_Event &event, std::uint32_t now);
+    // The frontend advances the session clock once, before this UI pass.
+    void update(std::uint32_t now);
+    void draw();
+    bool animating() const;
+    bool takeLogoffRequest();
+    std::optional<std::string> takeError();
+    void reportSaveFailure(std::uint32_t now);
+    void reportClockFailure(std::uint32_t now);
+    const ButtonManager &buttons() const { return _buttons; }
+    MessageBox &messages() { return _messages; }
+
+private:
+    struct Gateway;
+    enum class Effect { None, Message, Gateway, Links };
+    bool live() const;
+    void invoke(std::string_view operation, std::span<const ScriptValue> arguments, std::uint32_t now);
+    void prepareGateway(std::span<const ScriptValue> arguments);
+    void installEffect(std::uint32_t now);
+    void drawGateway(const Gateway &page);
+    void removeGateway();
+    void consume(std::uint32_t now);
+    void request(std::string source, std::string action, std::uint32_t now);
+    void serviceErrors(std::uint32_t now);
+    void record(std::string_view target, const std::string &why);
+    SDL_Renderer *_renderer;
+    const CatalogLoginData *_shared;
+    GameSession *_session;
+    std::uint64_t _revision = 0;
+    std::uint32_t _now = 0;
+    const SessionState *_candidate = nullptr;
+    Effect _effect = Effect::None;
+    std::unique_ptr<Gateway> _gateway, _nextGateway;
+    std::unique_ptr<Links> _nextLinks;
+    std::unique_ptr<LinksView> _nextLinksView;
+    bool _started = false, _logoff = false, _invoking = false, _navigationFailed = false;
+    bool _saveFailure = false, _clockFailure = false, _clockReported = false;
+    ButtonManager _buttons;
+    MessageBox _messages;
+    std::unique_ptr<CompactMap> _map;
+    std::unique_ptr<HudToolbar> _toolbar;
+    std::unique_ptr<HudHeader> _header;
+    std::unique_ptr<HudCpu> _cpu;
+    std::unique_ptr<HudNotifications> _notifications;
+    std::unique_ptr<Links> _links;
+    std::unique_ptr<CompactMapView> _mapView;
+    std::unique_ptr<HudToolbarView> _toolbarView;
+    std::unique_ptr<HudHeaderView> _headerView;
+    std::unique_ptr<HudCpuView> _cpuView;
+    std::unique_ptr<HudNotificationsView> _notificationView;
+    std::unique_ptr<LinksView> _linksView;
+    RemoteTextPainter _gatewayPainter;
+    TextRenderer _gatewayLegacy;
+    ButtonBackgrounds _gatewayBackgrounds;
+    TooltipView _tooltips;
+    MessageBoxView _messageView;
+    std::unique_ptr<BehaviorInstance> _navigation;
+    std::optional<std::pair<CatalogSelection, CatalogSelection>> _staged;
+    std::optional<std::string> _error;
+};
+} // namespace HackerElite

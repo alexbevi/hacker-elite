@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "e75d6536bb665ee6fbe65793ad5d74195f7bf4a4331cba642104fdc0cf3e857f",
+    "sha256": "84ea58b5754a7674213c38237d5e4777147d10ac23554c520b2ad4ae14e21447",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -870,7 +870,8 @@
       "Added standalone M11a2b prepared mail/mission notification rows with native order/hover/motion, selected duration/toggle Lua and index/ID-checked navigation; detail consumers, CPU and desktop entry remain pending",
       "Added standalone M11a2c passive CPU title/scale with recovered drawing, shared gradient generation and catalog labels, preserving gameplay identity and Lua contract; task execution and desktop entry remain pending",
       "Added standalone M11a3a compact-map component, selected timing/action intents and publication-safe map/notification lifetime",
-      "Added standalone M11a3b prepared initial Links, selected protected deletion/display mutations and publication-checked connection intents; scrolling/filtering and desktop consumers remain pending"
+      "Added standalone M11a3b prepared initial Links, selected protected deletion/display mutations and publication-checked connection intents; scrolling/filtering and desktop consumers remain pending",
+      "Added standalone M11a3c composed Desktop and selected Started/Setup/Links navigation, with M9c2c checked completion save/retry/handoff and checked logoff; booted restoration and full destinations remain pending"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

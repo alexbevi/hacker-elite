@@ -3975,6 +3975,34 @@ See [startup evidence](docs/evidence/session-startup.md),
 [pack contract](docs/CONTENT_PACKS.md#implemented-m9c2b-frontend-session-startup) and
 [three-path comparison](docs/source-revisions/2026-11-03-session-startup.json).
 
+### Standalone M11a3c desktop and M9c2c completion mapping
+
+[Desktop](src/app/desktop.h) now composes the prepared HUD/map and selected remote
+page. Fresh native Script42/HUD/Interface/Game reads establish local-before-remote
+entry and header/notification update dependencies. GenerateLocalMachine and dialog
+callbacks prove page 6 Started -> page 7 Setup -> page 0 Links; Script43 requests
+Tutorial before the next page. Default `desktop.navigation` Lua owns those
+transitions and catalog keys. Tutorial execution and other destinations remain
+explicitly unavailable. C++ supplies typed layout, shared input/overlays and state
+integrity. The clock runs once in Frontend before UI; each event dispatches the
+shared manager once. Positive speed keeps the app loop awake; UI motion can finish
+while paused.
+
+SessionCompletion prepares a bootComplete copy and captures original state/revision.
+Frontend preflights Desktop and its first frame, saves, then transfers owners with
+no Lua/allocation. Failure retains boot rows/candidate/prepared destination for
+explicit retry without regenerating the world. Logoff preflights login and saves
+a disconnected copy before retiring the session. Native HUD::CloseGame performs
+an unchecked save; this stronger failure boundary follows the source controller's
+supported contract. It does not adopt native audio, autosave, quit-time saves or
+world/task simulation. Booted login restoration remains M7c3b.
+
+Base 0.29.0/runtime v29 add desktop-navigation-v1; wire/API versions and pins remain
+fixed. v28 gameplay records reject unchanged. See the [native/source evidence](docs/evidence/desktop.md),
+[pack API](docs/CONTENT_PACKS.md#implemented-m11a3c-desktop-navigation) and
+[seven-path comparison](docs/source-revisions/2026-11-04-desktop.json). Earlier
+component checkpoints above remain historical; they now share this owner.
+
 ## Sound effects
 
 ButtonManager borrows AudioManager and requests sounds/mouseclick.wav from

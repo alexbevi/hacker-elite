@@ -4,6 +4,7 @@
 #include "profiles/onboarding_identity.h"
 #include "game/session_creation.h"
 #include <cstdio>
+#include <utility>
 
 namespace HackerElite {
 namespace {
@@ -34,6 +35,9 @@ void Frontend::enterLoading(std::uint32_t now) {
 void Frontend::enterLogin(std::uint32_t now) {
     try {
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
+        _pendingDesktop.reset();
+        _completion.reset();
+        _retryDesktop = false;
         _bootView.reset(); _boot.reset(); _opening.reset(); _restoreProfile.reset(); _session.reset();
         _connectionView.reset(); _connection.reset();
         _explanationView.reset(); _explanation.reset();
@@ -92,6 +96,7 @@ void Frontend::consumeMenu(std::uint32_t now) {
     }
 }
 MessageBox &Frontend::activeMessages() {
+    if (_desktop) return _desktop->messages();
     if(_boot)return _boot->messages;
     if(_login)return _login->controls.messages;
     if(_loading)return _loading->messages;
@@ -365,19 +370,80 @@ void Frontend::consumeBoot(std::uint32_t now) {
         enterLogin(now);
         return;
     }
-    if (_boot->takeCompletionRequest()) {
-        // Completion persistence follows real desktop preparation.
-        _boot->messages.show(
-            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:session.boot.pending-title"),
-            _shared->content->catalogs().lookup(_shared->locale,
-                                                "org.hackerelite.base:session.boot.desktop-unavailable"),
-            now);
+    const bool retry = std::exchange(_retryDesktop, false);
+    if (_boot->takeCompletionRequest() || retry)
+        enterDesktop(now);
+}
+
+void Frontend::enterDesktop(std::uint32_t now) {
+    const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
+    try {
+        if (!_shared->sessions)
+            throw std::runtime_error("Desktop completion requires session storage");
+        if (!_completion)
+            _completion.emplace(_session.prepareCompletion(*_shared->content));
+        if (!_pendingDesktop)
+            _pendingDesktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_completion->state(), now);
+        _pendingDesktop->draw();
+        const auto result = _session.complete(*_completion, *_shared->sessions, *_shared->content);
+        _pendingDesktop->start(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
+        _desktop = std::move(_pendingDesktop);
+        _completion.reset();
+        _retryDesktop = false;
+        _bootView.reset();
+        _boot.reset();
+        if (result.cleanup)
+            std::fputs("Hacker Elite: Boot completed; staging cleanup needs attention\n", stderr);
+    } catch (const std::exception &why) {
+        _failed = true;
+        std::fprintf(stderr, "Hacker Elite: Desktop preparation/publication failed: %s\n", why.what());
+        const auto failedAt = now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
+        _boot->messages.showYesNo(
+            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:session.boot.desktop-failed"),
+            failedAt,
+            [this] {
+                _boot->messages.close();
+                _retryDesktop = true;
+            },
+            [this] { _boot->messages.close(); });
+    }
+}
+void Frontend::consumeDesktop(std::uint32_t now) {
+    if (auto error = _desktop->takeError()) {
+        _failed = true;
+        std::fprintf(stderr, "Hacker Elite: Desktop provider failed: %s\n", error->c_str());
+    }
+    if (!_desktop->takeLogoffRequest())
+        return;
+    try {
+        if (!_shared->sessions)
+            throw std::runtime_error("Logoff requires session storage");
+        auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
+        next->draw(0);
+        const auto result = _session.logoff(*_shared->sessions, *_shared->content);
+        _desktop.reset();
+        _onboardingProfile.reset();
+        _registrationDraft.reset();
+        _login = std::move(next);
+        _exitErrorLogged = false;
+        if (result.cleanup)
+            std::fputs("Hacker Elite: Logged off; staging cleanup needs attention\n", stderr);
+    } catch (const std::exception &why) {
+        _failed = true;
+        std::fprintf(stderr, "Hacker Elite: Logoff failed; desktop retained: %s\n", why.what());
+        _desktop->reportSaveFailure(now);
     }
 }
 
 void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_close)
         return;
+    if (_desktop) {
+        _desktop->event(event, now);
+        consumeDesktop(now);
+        return;
+    }
     if (_boot) {_boot->event(*_renderer,event);consumeBoot(now);return;}
     if (_connection) {_connection->event(*_renderer,event);consumeConnection(now);return;}
     if (_explanation) {_explanation->event(*_renderer,event,now);consumeExplanation(now);return;}
@@ -424,11 +490,16 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
 void Frontend::update(std::uint32_t now) {
     if (_close) return;
     try { _session.updateClock(now); }
-    catch (const std::exception &) {
+    catch (const std::exception &why) {
         _failed = true;
-        std::fputs("Hacker Elite: Session clock failed; time is stopped until session reload\n", stderr);
+        std::fprintf(stderr, "Hacker Elite: Session clock failed; time is stopped: %s\n", why.what());
+        if (_desktop) _desktop->reportClockFailure(now);
     }
-    if (_boot) {_boot->update(now);consumeBoot(now);}
+    if (_desktop) {
+        _desktop->update(now);
+        consumeDesktop(now);
+    }
+    else if (_boot) {_boot->update(now);consumeBoot(now);}
     else if (_login) _login->update(now);
     else if(_connection){_connection->update(now);consumeConnection(now);}
     else if(_gateway){_gateway->update(now);consumeGateway(now);}
@@ -446,8 +517,29 @@ void Frontend::update(std::uint32_t now) {
     }
 }
 void Frontend::draw(std::int64_t unixSeconds) {
-    if (_boot) _bootView->draw(*_boot); else if (_connection) _connectionView->draw(*_connection); else if (_explanation) _explanationView->draw(*_explanation); else if (_gateway) _gatewayView->draw(*_gateway); else if (_registration) _registration->draw(unixSeconds); else if (_login) _login->draw(unixSeconds); else if(_loading)_loadingView->draw(*_loading);else if(_about)_aboutView->draw(*_about);
-    else if(_menu)_menuView->draw(*_menu);else _membershipView->draw(*_membership);
+    if (_desktop) _desktop->draw();
+    else if (_boot) _bootView->draw(*_boot);
+    else if (_connection) _connectionView->draw(*_connection);
+    else if (_explanation) _explanationView->draw(*_explanation);
+    else if (_gateway) _gatewayView->draw(*_gateway);
+    else if (_registration) _registration->draw(unixSeconds);
+    else if (_login) _login->draw(unixSeconds);
+    else if (_loading) _loadingView->draw(*_loading);
+    else if (_about) _aboutView->draw(*_about);
+    else if (_menu) _menuView->draw(*_menu);
+    else _membershipView->draw(*_membership);
 }
-bool Frontend::animating() const { return _boot?_boot->animating():_connection?_connection->animating():_explanation?_explanation->animating():_gateway?_gateway->animating():_registration?_registration->animating():_login?_login->animating():_loading?_loading->animating():_about?_about->animating():_menu?_menu->animating():_membership->animating(); }
+bool Frontend::animating() const {
+    if (_desktop) return _desktop->animating();
+    if (_boot) return _boot->animating();
+    if (_connection) return _connection->animating();
+    if (_explanation) return _explanation->animating();
+    if (_gateway) return _gateway->animating();
+    if (_registration) return _registration->animating();
+    if (_login) return _login->animating();
+    if (_loading) return _loading->animating();
+    if (_about) return _about->animating();
+    if (_menu) return _menu->animating();
+    return _membership->animating();
+}
 } // namespace HackerElite

@@ -210,6 +210,7 @@ void HudToolbar::cancel() {
     for (const auto &control : _state->controls)
         _state->buttons->remove(control);
 }
+void HudToolbar::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 void HudToolbar::event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now) {
     if (!_state->stopped()) {
         _state->now = now;

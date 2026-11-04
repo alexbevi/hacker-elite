@@ -32,10 +32,11 @@
     "desktop-toolbar-v1",
     "desktop-notifications-v1",
     "desktop-compact-map-v1",
-    "desktop-links-v1"
+    "desktop-links-v1",
+    "desktop-navigation-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -469,6 +470,27 @@
             "string",
             "string",
             "integer"
+          ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null
+    },
+    "desktop.navigation": {
+      "script": "scripts/desktop_navigation.lua",
+      "exports": {
+        "start": {
+          "function": "start",
+          "arguments": [
+            "string"
+          ],
+          "result": "nil"
+        },
+        "request": {
+          "function": "request",
+          "arguments": [
+            "string",
+            "string"
           ],
           "result": "nil"
         }

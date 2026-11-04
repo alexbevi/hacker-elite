@@ -164,18 +164,20 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto saved = snapshot(root / "active");
         require(shared->sessions->load(state.profile, *shared->content)->state.generation == 1,
                 "Boot preceded the first saved session");
+        const auto mapImage = root / "graphics/worldmapsmall_defcon.tif", parkedMap = root / "parked-small-map.tif";
+        fs::rename(mapImage, parkedMap);
         for (std::uint32_t now = 2000; now < 20000; now += 101)
             frontend.update(now);
-        require(frontend.boot()->messages.visible() &&
-                    frontend.boot()->messages.text().find("desktop") != std::string_view::npos &&
+        require(frontend.boot() && frontend.boot()->messages.visible() && !frontend.desktop() &&
                     !frontend.session()->bootComplete && snapshot(root / "active") == saved,
-                "Pending desktop boundary fabricated completion or wrote session state");
+                "Failed desktop preparation changed completion or session storage");
         frontend.draw(0);
         check(SDL_RenderPresent(renderer.get()));
         frontend.boot()->messages.close();
         frontend.update(50000);
-        require(!frontend.boot()->messages.visible() && snapshot(root / "active") == saved,
-                "Boot completion intent repeated after dismissal");
+        require(!frontend.desktop() && !frontend.boot()->messages.visible() && snapshot(root / "active") == saved,
+                "Failed desktop preparation retried without consent");
+        fs::rename(parkedMap, mapImage);
         leave(frontend, 50001);
         require(snapshot(root / "active") == saved, "Return rewrote the unfinished session");
         removeAgent("Fresh");
@@ -318,6 +320,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     frontend.boot()->buttons.get("downloadingUOS_title")->caption == "Écran",
                 "Frontend bypassed selected boot provider or French text");
         const auto saved = snapshot(root / "active");
+        const auto mapImage = root / "graphics/worldmapsmall_defcon.tif", parkedMap = root / "parked-small-map.tif";
+        fs::rename(mapImage, parkedMap);
         frontend.update(3000);
         frontend.update(4000);
         frontend.update(5000);
@@ -326,6 +330,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Custom boot bypassed checked completion boundary");
         frontend.draw(0);
         check(SDL_RenderPresent(renderer.get()));
+        fs::rename(parkedMap, mapImage);
         leave(frontend, 5001);
         removeAgent("Élodie");
     }

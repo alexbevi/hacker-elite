@@ -382,6 +382,7 @@ void Links::cancel() {
         for (const auto &b : row)
             _state->buttons->remove(b);
 }
+void Links::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 void Links::event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now) {
     if (_state->live()) {
         _state->now = now;

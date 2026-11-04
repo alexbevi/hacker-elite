@@ -16,6 +16,7 @@ public:
     HudToolbar(const HudToolbar &) = delete;
     HudToolbar &operator=(const HudToolbar &) = delete;
     // The desktop routes shared pointer input once and services shared overlays.
+    void setEventTime(std::uint32_t now) noexcept;
     void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now, bool animations = true);
     // Before first update, after destination preparation/publication. No Lua or allocation.

@@ -1,0 +1,36 @@
+local prefix = "org.hackerelite.base:desktop.gateway."
+local page
+local function present(kind)
+    if kind == "started" then
+        host.show_gateway(kind, prefix .. "blank", prefix .. "blank", prefix .. "started",
+            prefix .. "ok", prefix .. "continue.tooltip", "", "")
+    elseif kind == "setup" then
+        host.show_gateway(kind, prefix .. "title", prefix .. "setup.subtitle", prefix .. "setup.body",
+            prefix .. "yes", prefix .. "tutorial.tooltip", prefix .. "no", prefix .. "skip.tooltip")
+    elseif kind == "login" then
+        host.show_gateway(kind, prefix .. "title", prefix .. "login.subtitle", prefix .. "login.body",
+            prefix .. "ok", prefix .. "continue.tooltip", "", "")
+    end
+    page = kind
+end
+return {
+    start = function(kind)
+        present(kind)
+        return nil
+    end,
+    request = function(source, action)
+        if source == "gateway" and action == "continue" then
+            if page == "started" then present("setup")
+            elseif page == "login" then host.show_links("", ""); page = "links" end
+        elseif source == "gateway" and page == "setup" then
+            if action == "skip" then host.show_links("", ""); page = "links"
+            elseif action == "tutorial" then
+                host.show_links(prefix .. "tutorial.title", prefix .. "tutorial.body")
+                page = "links"
+            end
+        elseif action ~= "none" and action ~= "close" then
+            host.show_message("org.hackerelite.base:desktop.unavailable.title", "org.hackerelite.base:desktop.unavailable.body")
+        end
+        return nil
+    end
+}

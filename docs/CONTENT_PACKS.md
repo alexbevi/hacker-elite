@@ -17,8 +17,9 @@ M8b5b publishes identity-bearing onboarding checkpoints; M8b6 opens the selected
 gateway explanation. M8b7a adds gateway disconnect/departure/arrival through shared
 scene mechanisms. M8b7b adds gateway dialling/acknowledgement; M8b7c adds checked
 completion and explicit retry. M9c2b enters boot after session publication;
-M7c3a resumes compatible selected/connected checkpoints. Desktop, clock and
-booted-session restoration remain pending.
+M7c3a resumes compatible selected/connected checkpoints. M9d supplies the selected
+clock; M11a3c/M9c2c compose Desktop and save completion before handoff. Booted-session
+restoration remains M7c3b.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -1478,7 +1479,7 @@ existing unbooted session without initialization, or creates and publishes one
 only when both slots are absent. Explicit Proceed retries retain a complete
 candidate after failure. Fresh checkpoint checks gate publication; scripts cannot
 choose a different agent, skip compatibility or write files. Booted sessions remain
-unchanged with desktop-unavailable feedback until the desktop exists. No password
+unchanged with destination feedback until M7c3b adds booted restoration. No password
 comparison, native save import, automatic conversion or persisted Lua locals are
 provided. See [evidence](evidence/login-restore.md) for default/custom checks and
 [architecture](../ARCHITECTURE.md#m7c3a-login-restoration) for ownership.
@@ -2623,12 +2624,11 @@ login before discarding pending/live ownership and never deletes saved records.
 Required saved provider state remains unsupported with distinct feedback; changed,
 foreign or incompatible records never become a missing-session fallback.
 
-The frontend consumes boot's completion intent once, retaining rows and the saved
-unfinished state while the desktop destination is unavailable. It does not set
-bootComplete or increment generation at that boundary. A stored bootComplete state
-is left unchanged and rejected until its destination can be prepared. M9c2c must
-supply checked completion save/retry and real desktop handoff. Supported login
-restoration routing, clock/autosave/logoff and audio remain later slices.
+The frontend consumes boot's completion intent once. M11a3c/M9c2c below now prepare
+Desktop and save bootComplete before handoff, retaining unfinished rows on failure.
+A stored bootComplete session is still left unchanged and rejected by login until
+M7c3b supplies its separate restoration path. Selected/connected restoration and
+the selected clock are implemented; autosave and audio remain later slices.
 
 New session.open.* and session.boot.* entries are authored engine feedback, with
 matching en-xa entries. The earlier gateway-completion pending popup is no longer
@@ -2805,7 +2805,7 @@ notifications, CPU/tasks, desktop entry, save/logoff or audio. See
 
 Base 0.26.0/runtime org.hackerelite.lua-5.5.1.v26 add the replaceable target
 `org.hackerelite.base:desktop.notifications`. Replacements require behaviors-v1,
-desktop-notifications-v1, API 1/Lua 5.5, current exact base 0.28.0 and these exports with
+desktop-notifications-v1, API 1/Lua 5.5, current exact base 0.29.0 and these exports with
 state_schema null:
 
 | Export | Contract |
@@ -3025,6 +3025,72 @@ observable behavior with explicit inputs/outcomes. Preserve verified branch,
 numeric, RNG and callback order in the default provider. Keep reference tests
 able to identify that provider. Custom variants remain explicitly custom.
 
+## Implemented M11a3c desktop navigation
+
+Base 0.29.0/runtime `org.hackerelite.lua-5.5.1.v29` add the target
+`org.hackerelite.base:desktop.navigation`. A replacement declares catalogs-v1,
+behaviors-v1, desktop-navigation-v1, API 1/Lua 5.5 and exact base 0.29.0. Export
+exactly `start(string) -> nil` and `request(string,string) -> nil`, with
+`state_schema: null`. Locals last for this Desktop owner, not across save/reload.
+
+The frontend currently starts with `started`. The default provider selects the
+Started acknowledgement, Setup/tutorial choice and initial Links in that order.
+A replacement may choose another supported first page or Links directly. Start
+must prepare a page; silence or a message alone rejects entry before completion
+is saved. Requests may suppress a transition by returning nil without a host call.
+
+| Host | Effect |
+| --- | --- |
+| `show_gateway(kind,title,subtitle,body,first_label,first_tip,second_label,second_tip) -> nil` | Eight strings. Kind is started/setup/login; all other nonempty strings are provider-authorized plain catalog IDs. Setup requires a second label and resolving tip. The other kinds pass an empty second label and ignore the second tip. Title/subtitle/body/first label/first tip must resolve. Use a catalog entry containing a space for a blank heading. Geometry and internal control IDs remain C++ mechanisms. |
+| `show_links(notice_title,notice_body) -> nil` | Prepare the selected initial Links component/view. Both IDs empty means no notice; otherwise both must resolve through navigation-provider authority. Commits the page plus optional notice as one effect. Rejects while Links is already active. |
+| `show_message(title,body) -> nil` | Prepare a plain provider-authorized shared modal. Not accepted during start, which must supply a remote page. |
+
+Hosts are available only during the selected exported call while the owner is
+live, or while its initial candidate is being prepared. At most one effect is
+accepted per call. Resolve text, build the next page and prepare drawing before
+replacing current controls. Wrong result types, errors, duplicate effects,
+unowned text, illegal module calls and exhausted budgets discard staged ownership.
+Failed requests cancel navigation and report one common error; they never call
+the base provider. Header, clock and other HUD providers keep their own scopes.
+C++ allocation failure during final control registration is not a tested rollback
+contract. A selected behavior is not granted raw session or filesystem access.
+
+| Source argument | Action argument |
+| --- | --- |
+| gateway | continue for Started/Login; tutorial or skip for Setup |
+| toolbar | none, hardware, memory, status, finance, send-mail, software |
+| notification | mail, mission, close |
+| map | expand, disconnect |
+| links | connect |
+
+The default reports unavailable destinations through its catalogs. It does not
+change route/connection, mark mail read, execute missions or create placeholder
+panes. Tutorial Yes opens Links with explicit unavailable feedback. Notification
+close and toolbar none produce no message. This API currently passes destination
+categories, not mail IDs, clicked addresses or a general mission callback API;
+those consumers need separately recovered contracts.
+
+`desktop.gateway.*` owns recovered native prompts/tooltips plus authored tutorial
+feedback. `desktop.unavailable.*` is authored base-policy text. Engine-owned
+`session.boot.desktop-failed`, `desktop.logoff.failed` and `desktop.clock.failed`
+explain storage/clock failures through the base catalog. Both en and en-xa carry
+the entries. IDs, geometry and protocol values do not depend on translations.
+
+M9c2c completion prepares a completed candidate and Desktop before saving. Failure
+retains the candidate, prepared destination and unfinished boot rows for explicit
+Yes/No retry. A nil result is not itself proof of save success. Checked logoff saves
+a disconnected copy before owner retirement; failure preserves live state and
+requires another explicit logoff. The frontend alone advances the clock and the
+shared manager alone dispatches each input event. These mechanisms grant no new
+Lua persistence capability. Required provider state remains unsupported.
+
+The manifest now accepts at most 64 required features because the base uses 33;
+unknown/duplicate flags and names longer than 32 bytes still reject. This is a
+bounded loader capacity change, not an unknown-feature opt-in. Runtime v29 changes
+gameplay identity and rejects v28 records unchanged. Catalog-only contributions
+stay compatible; API 1, wire versions and dependency pins remain fixed. See
+[desktop evidence](evidence/desktop.md) and [provenance](../packs/org.hackerelite.base/provenance/desktop.json).
+
 ## Implementation checkpoints
 
 | Stage | Work and acceptance |
@@ -3033,7 +3099,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
 | M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c2 runs/replaces native help through the UI with timing/failure checks; M5c3 supplies the shared message-box response/teardown mechanism. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
-| M9 | Complete candidates, compatible storage and prepared ownership are implemented through M9c1; M9c2b connects frontend publication and real boot. Compatible selected/connected restoration and selected no-event clock are implemented through M7c3a/M9d. Next prepare a real desktop before completion persistence and booted restoration; provider-state transport and full event simulation remain later work. |
+| M9 | Complete candidates, compatible storage and prepared ownership are implemented through M9c1; M9c2b connects frontend publication and real boot. Compatible selected/connected restoration and selected no-event clock are implemented through M7c3a/M9d. M11a3c/M9c2c add desktop composition and checked completion/logoff; booted restoration remains M7c3b; provider-state transport and full event simulation remain later work. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |
 
 Keep this contract current when each slice lands. Add a tested authoring example

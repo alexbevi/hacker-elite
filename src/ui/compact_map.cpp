@@ -296,6 +296,7 @@ void CompactMap::cancel() {
     for (const auto &control : _state->controls)
         _state->buttons->remove(control);
 }
+void CompactMap::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 void CompactMap::event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now) {
     if (auto *model = _state->live()) {
         _state->now = now;

@@ -28,11 +28,13 @@ public:
     HudNotifications(const HudNotifications &) = delete;
     HudNotifications &operator=(const HudNotifications &) = delete;
     // Route shared input/overlays only once in the desktop owner.
+    void setEventTime(std::uint32_t now) noexcept;
     void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now, bool animations = true);
     void rebaseClock(std::uint32_t now) noexcept;
     void setSelection(std::optional<NotificationIdentity> selected);
     bool current(NotificationIdentity entry) const;
+    bool animating() const;
     std::optional<NotificationRequest> takeRequest();
     std::optional<std::string> takeError();
     void cancel();

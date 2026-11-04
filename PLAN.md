@@ -274,8 +274,8 @@ pending. M7 next supplies roster/storage and supported load/retirement consumers
   This split keeps record decoding separate from UI policy and save compatibility.
 
 M7 remains in progress. M7b and M7c1/M7c2/M7c3a are complete locally, as is the
-M9d no-event session clock. Minimum real M11 desktop entry must precede M9c2c
-completion save/retry and M7c3b booted restoration. Native world-save import and
+M9d no-event session clock. M11a3c/M9c2c now supply real desktop entry and
+completion save/retry. M7c3b booted restoration is next. Native world-save import and
 provider-state transport remain separate work.
 
 ## M8 slices
@@ -389,11 +389,11 @@ remain incomplete while these M9 prerequisites land.
   **M9c2b is complete locally for frontend session publication and real boot:** retain prepared
   candidates and the connection screen across explicit retry, save before owner
   transfer, and start boot time after publication. The completed check sequence
-  keeps boot unfinished at the unavailable desktop boundary.
-  **M9c2c completion persistence requires a real desktop destination:** prepare its
-  owners first, persist bootComplete, then hand off; failure must retain rows and
-  support explicit retry without replaying checks. Native Script42 and the source
-  controller enter Desktop here, so a boot animation alone cannot close M9.
+  originally stopped at the unavailable desktop boundary.
+  **M9c2c is complete locally with M11a3c:** prepare the real Desktop and first
+  frame, persist bootComplete, then hand off. Failure retains rows, completed
+  candidate and prepared destination for explicit retry without replaying checks.
+  Native Script42 and the source controller enter Started, Setup and Links here.
 
 - **M9d: owned session clock.** Complete locally for the selected no-next-event
   rule, strict stepped timing, pause/resume, unsigned tick wrap, saturation,
@@ -402,10 +402,11 @@ remain incomplete while these M9 prerequisites land.
   Native next-event clamping/world updates require a scheduler and remain absent.
 
 M7c3a now routes compatible selected/connected checkpoints to implemented destinations.
-A bootComplete session remains saved and rejected until desktop entry exists.
-Next recover the minimum M11 desktop entry owners before M9c2c completion
-save/retry and M7c3b booted restoration. Complete later M11 navigation and inspection
-separately. M8/M9 remain open through that handoff.
+A bootComplete session remains saved and rejected by login until M7c3b restoration.
+M11a3c/M9c2c now compose the minimum Desktop and checked completion handoff.
+Next implement M7c3b without replaying boot or initialization. Complete later M11
+navigation and inspection separately. M8/M9 remain open through restoration and
+their remaining acceptance audit.
 
 Source controller autosave and later desktop/mail state remain separate slices.
 Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.
@@ -431,12 +432,12 @@ Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.
   with selected protected deletion/display mutations and quick-connect intents.
   Filtering/scrolling, other list types and real connection consumers remain later
   navigation work.
-- **M11a3c desktop composition:** compose the prepared components into the real desktop
-  with explicit unavailable actions.
-  Preserve screen/control ordering; do not publish an empty desktop as successful
-  startup. Recover each boundary before implementing it. Add checked logoff and
-  clock-failure feedback when the desktop consumer exists.
-- Then finish **M9c2c** prepare/save/retry/handoff and **M7c3b** booted restoration.
+- **M11a3c desktop composition:** complete locally with M9c2c. The prepared HUD/map
+  share one input/dialog owner and the native Started/Setup/Links sequence through
+  selected navigation Lua. Unimplemented destinations remain explicit. Completion
+  preflights/saves before handoff with retained retry; checked logoff and visible
+  clock-failure feedback preserve live state on failure.
+- Next finish **M7c3b** booted restoration without replaying checks or delivery.
   Full map/navigation, remote/local interactions and M12 inspection remain separate.
 
 ## Migration acceptance

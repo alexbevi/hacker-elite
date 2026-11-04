@@ -1028,6 +1028,106 @@
       "format": "plain",
       "text": "⟦Toggle the visibility of this link on the map⟧",
       "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated. en-xa is authored."
+    },
+    "desktop.gateway.blank": {
+      "format": "plain",
+      "text": " ",
+      "context": "Blank headings on the native Started acknowledgement. Keep a nonempty space. Authored LTR pseudo-locale."
+    },
+    "desktop.gateway.title": {
+      "format": "plain",
+      "text": "⟦Gateway⟧",
+      "context": "Native local Gateway page title. Authored LTR pseudo-locale."
+    },
+    "desktop.gateway.started": {
+      "format": "plain",
+      "text": "⟦UPLINK Operating System successfully started on Gateway⟧",
+      "context": "Native Started acknowledgement after OS checks. One line in the reference layout. Authored LTR pseudo-locale."
+    },
+    "desktop.gateway.setup.subtitle": {
+      "format": "plain",
+      "text": "⟦Set up complete⟧",
+      "context": "Native Gateway setup subtitle. Authored LTR pseudo-locale."
+    },
+    "desktop.gateway.setup.body": {
+      "format": "plain",
+      "text": "⟦Your Gateway computer has been successfully set up and will accept only your username and password in the future.  When you next start Uplink on your home computer, you will be connected automatically to this Gateway.\n\nIn your email you will find a message from Uplink Corporation, with some useful IP addresses.\nYou will also find the Uplink Test Mission, which will allow you to practice hacking.\n\nWOULD YOU LIKE TO RUN THE TUTORIAL?\n(Recommended for first time users)⟧",
+      "context": "Native Gateway setup explanation and tutorial question. Preserve paragraph breaks. Authored LTR pseudo-locale."
+    },
+    "desktop.gateway.login.subtitle": {
+      "format": "plain",
+      "text": "⟦Log on complete⟧",
+      "context": "Native returning-agent Gateway subtitle. Authored LTR pseudo-locale."
+    },
+    "desktop.gateway.login.body": {
+      "format": "plain",
+      "text": "⟦Welcome back to your Gateway⟧",
+      "context": "Native returning-agent Gateway acknowledgement. Authored LTR pseudo-locale."
+    },
+    "desktop.gateway.ok": {
+      "format": "plain",
+      "text": "⟦OK⟧",
+      "context": "Native Gateway acknowledgement button. Authored LTR pseudo-locale."
+    },
+    "desktop.gateway.continue.tooltip": {
+      "format": "plain",
+      "text": "⟦Click to continue⟧",
+      "context": "Native tooltip for the Gateway acknowledgement button. Authored LTR pseudo-locale."
+    },
+    "desktop.gateway.yes": {
+      "format": "plain",
+      "text": "⟦Yes⟧",
+      "context": "Native affirmative tutorial choice. Authored LTR pseudo-locale."
+    },
+    "desktop.gateway.no": {
+      "format": "plain",
+      "text": "⟦No⟧",
+      "context": "Native negative tutorial choice. Authored LTR pseudo-locale."
+    },
+    "desktop.gateway.tutorial.tooltip": {
+      "format": "plain",
+      "text": "⟦Run the tutorial⟧",
+      "context": "Native tooltip for the tutorial Yes button. Authored LTR pseudo-locale."
+    },
+    "desktop.gateway.skip.tooltip": {
+      "format": "plain",
+      "text": "⟦Skip the tutorial and return to the main screen⟧",
+      "context": "Native tooltip for the tutorial No button. Authored LTR pseudo-locale."
+    },
+    "desktop.gateway.tutorial.title": {
+      "format": "plain",
+      "text": "⟦Tutorial unavailable⟧",
+      "context": "Authored feedback title when Tutorial execution is unavailable. Authored LTR pseudo-locale."
+    },
+    "desktop.gateway.tutorial.body": {
+      "format": "plain",
+      "text": "⟦The guided tutorial is not available yet.⟧",
+      "context": "Authored feedback after opening Links instead of executing the unavailable Tutorial. Authored LTR pseudo-locale."
+    },
+    "desktop.unavailable.title": {
+      "format": "plain",
+      "text": "⟦Unavailable⟧",
+      "context": "Authored feedback title for a desktop destination not yet implemented. Authored LTR pseudo-locale."
+    },
+    "desktop.unavailable.body": {
+      "format": "plain",
+      "text": "⟦This view is not available in this build.⟧",
+      "context": "Authored feedback for an unavailable desktop destination; the current page stays open. Authored LTR pseudo-locale."
+    },
+    "desktop.clock.failed": {
+      "format": "plain",
+      "text": "⟦Game time has stopped. Log off to save the current session.⟧",
+      "context": "Authored clock-provider failure. Time stays frozen; checked logoff can save the live session. Authored LTR pseudo-locale."
+    },
+    "desktop.logoff.failed": {
+      "format": "plain",
+      "text": "⟦Your session could not be saved. Close this message and try logging off again. The desktop remains open.⟧",
+      "context": "Authored save failure. Desktop remains live; another explicit logoff retries. Authored LTR pseudo-locale."
+    },
+    "session.boot.desktop-failed": {
+      "format": "plain",
+      "text": "⟦The desktop could not be prepared or saved. Retry? Choose No to stay here; Return to login remains available.⟧",
+      "context": "Authored Yes/No retry after desktop preparation or completion save failed. No preserves the boot screen. Authored LTR pseudo-locale."
     }
   }
 }

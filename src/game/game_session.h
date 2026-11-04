@@ -38,6 +38,22 @@ private:
 // absent slots and is not retained. Preparation never saves or changes live state.
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation = {});
+class SessionCompletion {
+public:
+    SessionCompletion(const SessionCompletion &) = delete;
+    SessionCompletion &operator=(const SessionCompletion &) = delete;
+    SessionCompletion(SessionCompletion &&) noexcept = default;
+    SessionCompletion &operator=(SessionCompletion &&) noexcept = default;
+    // Borrowed until completion, move or destruction; null after successful transfer.
+    const SessionState *state() const { return _state.get(); }
+private:
+    friend class GameSession;
+    SessionCompletion(std::unique_ptr<SessionState> state, std::vector<std::uint8_t> original, std::uint64_t revision)
+        : _state(std::move(state)), _original(std::move(original)), _revision(revision) {}
+    std::unique_ptr<SessionState> _state;
+    std::vector<std::uint8_t> _original;
+    std::uint64_t _revision;
+};
 class GameSession {
 public:
     GameSession() = default;
@@ -59,6 +75,14 @@ public:
     // live ownership. Failure retains both old live state and the preparation.
     // Cancellation is checked before commit; successful storage is not cancelled.
     SessionOpenResult publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation = {});
+    // Destination preparation sees a completed copy; the active boot stays unchanged.
+    SessionCompletion prepareCompletion(const ContentSet &content) const;
+    // Save before transferring ownership. Failure retains both values for explicit retry.
+    SessionPublication complete(SessionCompletion &completion, const SessionStorage &storage,
+                                const ContentSet &content, ScriptCancellation cancellation = {});
+    // Caller preflights login first. Save a disconnected copy, then retire the session.
+    SessionPublication logoff(const SessionStorage &storage, const ContentSet &content,
+                              ScriptCancellation cancellation = {});
 private:
     std::unique_ptr<SessionState> _state;
     std::unique_ptr<SessionClock> _clock;

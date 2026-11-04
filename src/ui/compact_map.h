@@ -20,6 +20,7 @@ public:
     // After destination preflight and session publication. Scalar-only, without Lua/allocation.
     void start() noexcept;
     // The desktop routes shared input and services shared overlays once.
+    void setEventTime(std::uint32_t now) noexcept;
     void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
     // Requests recheck the bound publication revision, agent and captured route/connection state.

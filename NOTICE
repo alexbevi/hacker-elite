@@ -331,3 +331,13 @@ protected deletion, display cycling and action dispatch are reconstructed in
 selected Lua. Native headings/tooltips remain Introversion Software text, not
 re-licensed. See docs/evidence/links.md and base provenance/links.json. No full
 RemoteInterface/Desktop, scrollbar, Common, audio or save backend is copied.
+
+Composed Desktop and gateway prompts reference ScummVM Uplink desktop.*,
+interfaces/hud.cpp, menu_controller.cpp, game_session.cpp and interfaces/gateway.*
+at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Native Script42/43, HUD, Interface,
+Game and generated-page/dialog functions were checked independently. Existing
+standalone services retain their notices; selected Lua reconstructs transitions.
+Gateway prompts/tooltips remain Introversion Software text, not re-licensed.
+Unavailable-action, tutorial, retry and save/clock feedback are authored strings.
+See docs/evidence/desktop.md and base provenance/desktop.json. No Common, save
+backend, tutorial, audio or autosave implementation is copied.

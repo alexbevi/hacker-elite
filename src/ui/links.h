@@ -24,6 +24,7 @@ public:
     // After destination preflight/publication; scalar-only, without Lua/allocation.
     void start() noexcept;
     // The desktop routes shared input once and draws/services shared overlays.
+    void setEventTime(std::uint32_t now) noexcept;
     void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
     // Quick-connect remains an intent; the consumer prepares the real dialler.

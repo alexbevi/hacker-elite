@@ -351,6 +351,7 @@ void HudNotifications::cancel() {
     for (const auto &row : _state->rows)
         _state->buttons->remove(row.button);
 }
+void HudNotifications::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 void HudNotifications::event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now) {
     if (!_state->stopped() && _state->started) {
         _state->now = now;
@@ -399,6 +400,10 @@ void HudNotifications::setSelection(std::optional<NotificationIdentity> entry) {
         _state->selected = entry;
 }
 bool HudNotifications::current(NotificationIdentity entry) const { return _state->current(entry); }
+bool HudNotifications::animating() const {
+    return !_state->stopped() && _state->live() &&
+           std::any_of(_state->rows.begin(), _state->rows.end(), [](const auto &row) { return row.motion.active; });
+}
 std::optional<NotificationRequest> HudNotifications::takeRequest() {
     auto request = std::exchange(_state->request, {});
     return request && current(request->entry) ? request : std::nullopt;

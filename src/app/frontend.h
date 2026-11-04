@@ -4,6 +4,7 @@
 
 #include "app/login_screen.h"
 #include "app/registration_screen.h"
+#include "app/desktop.h"
 #include "ui/loading_sequence.h"
 #include "ui/nearest_gateway.h"
 #include "ui/gateway_explanation.h"
@@ -34,6 +35,7 @@ public:
     GatewayExplanation *explanation() const { return _explanation.get(); }
     LoadingSequence *connection() const { return _connection.get(); }
     GatewayBoot *boot() const { return _boot.get(); }
+    Desktop *desktop() const { return _desktop.get(); }
     const SessionState *session() const { return _session.state(); }
     RegistrationScreen *registration() const { return _registration.get(); }
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
@@ -49,6 +51,8 @@ private:
     void enterSession(const OnboardingProfile &profile, std::uint32_t now);
     void restoreProfile(OnboardingProfile profile, std::uint32_t now);
     void consumeBoot(std::uint32_t now);
+    void enterDesktop(std::uint32_t now);
+    void consumeDesktop(std::uint32_t now);
     void enterRegistration(std::uint32_t now);
     void consumeRegistration(std::uint32_t now);
     void enterLoading(std::uint32_t now);
@@ -65,6 +69,9 @@ private:
     const CatalogLoginData *_shared;
     GameSession _session;
     std::optional<SessionOpening> _opening;
+    std::optional<SessionCompletion> _completion;
+    std::unique_ptr<Desktop> _pendingDesktop, _desktop;
+    bool _retryDesktop = false;
     std::optional<OnboardingProfile> _restoreProfile;
     std::unique_ptr<GatewayBoot> _boot;
     std::unique_ptr<GatewayBootView> _bootView;

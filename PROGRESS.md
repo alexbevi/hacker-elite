@@ -73,12 +73,14 @@ M11a3a adds the prepared compact map with selected timing/action intents and
 publication-safe map/notification lifetime.
 M11a3b adds the prepared initial Links page with selected deletion/display actions
 and publication-checked quick-connect intents.
+M11a3c/M9c2c compose Desktop, preserve Started/Setup/Links prompts and save boot
+completion before handoff, with retained retry and checked logoff.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
 records can be persisted; frontend publication, boot entry and selected/connected
-login restoration work. The owned clock is implemented but gated until boot completes.
-Booted restoration and desktop completion remain pending.
+login restoration work. The owned clock now runs on Desktop after checked boot
+completion. Booted login restoration remains the next M7c3b slice.
 
 | Stage | Status |
 | --- | --- |
@@ -89,11 +91,11 @@ Booted restoration and desktop completion remain pending.
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
-| M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; selected/connected restoration complete locally; booted restoration awaits desktop |
-| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and booted login restoration remain pending |
-| M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; desktop completion save/retry and event simulation remain pending |
+| M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; selected/connected restoration complete locally; booted restoration is next as M7c3b |
+| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion is implemented; booted login restoration and acceptance audit remain pending |
+| M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; completion save/retry and checked logoff complete through M9c2c; booted restoration/acceptance audit and event simulation remain pending |
 | M10 effects and music | Not started |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; desktop composition pending |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -4313,6 +4315,54 @@ audio, tasks/readers/mission execution, autosave/logoff, native save import and
 provider-state transport remain pending. Linux, Windows, arm64 macOS, minimum
 compilers and native runtime/raster/timing/audio/gameplay parity were not tested.
 Retail inputs, personal profiles and the original checkout remain unchanged.
+
+## M11a3c Desktop and M9c2c checked completion, 2026-11-04
+
+Boot now prepares the shared Desktop and first frame, saves bootComplete and then
+transfers owners. SessionCompletion captures the original encoded state/revision;
+stale or failed publication preserves the unfinished live boot and completed
+candidate. Explicit Yes/No retry reuses the candidate and prepared Desktop without
+repeating checks, initialization, RNG draws or delivery. Return preserves files.
+
+Desktop composes compact map, toolbar, header, CPU, notifications and the remote
+page under one control/dialog owner. Default selected desktop.navigation Lua
+preserves native Started -> Setup -> Links. Tutorial and other missing destinations
+report explicit unavailable feedback. Custom providers can suppress/redirect or
+supply their own text; failed calls discard staged effects without default fallback.
+One shared manager dispatches input once; Frontend advances the clock once before
+UI. Paused UI motion finishes, positive speed wakes the SDL loop and clock errors
+report once. Immediate custom boot completion also keeps handoff awake.
+
+Logoff prepares login, saves a disconnected copy and only then retires Desktop and
+the session. Failure preserves active state and offers feedback for another explicit
+logoff. Saved route/date/speed and supported state remain intact. This stronger
+save boundary follows supported source error handling rather than native unchecked
+CloseGame. No autosave, quit-time save, tutorial task or other destination is added.
+
+[Evidence](docs/evidence/desktop.md) records fresh Script42/43, HUD, Interface,
+Game, generated-page and dialog reads. The
+[seven-path comparison](docs/source-revisions/2026-11-04-desktop.json) records
+read-only source consultation; existing standalone services are reused. Base
+0.29.0/runtime v29 add desktop-navigation-v1. The base now declares 33 features,
+so bounded manifest capacity rises to 64 while retaining unknown/duplicate/name
+checks. API 1, wire formats, Lua/numeric patches and dependency/toolchain pins stay
+fixed. v28 gameplay records reject unchanged; catalog-only changes remain compatible.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed through `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`. Final build logs contain no compiler/linker warnings.
+- Full Dev CTest passed **100/100** with the pinned wrapper and `ctest --preset dev --output-on-failure`. Focused Dev, Release and ASan passed **17/17 each** with `ctest --preset PRESET --parallel 2 --output-on-failure -R '^desktop-contract$|^links-contract$|^compact-map-contract$|^hud-(cpu|notifications|toolbar|header)-contract$|^gateway-boot-contract$|^session-(clock|startup|opening|storage|record)-contract$|^behavior-(selection|lifecycle)$|^message-box-contract$|^base-catalog-contract$'`.
+- Installed with the pinned wrapper to `/tmp/hacker élite M11a3c install`. From /tmp, `tests/desktop.py` with the final built Dev contract and installed base/ICU passed on dummy/software and Cocoa/Metal. Installed asset-free lifecycle, base/example bytes and three NOTICE copies passed. A preceding v28 session rejects v29 before absent-mask/invalid-seed work, preserving bytes/timestamps. Gameplay SHA-256 is `fc70797a0e4da693879726afcac2effff7800c47a1dff0c5b21bf9698bf13385`.
+- New/affected drivers passed Ruff and formatting; affected Python/JSON, CI YAML/embedded Python, explicit new C++ formatting, local documentation targets/anchors, immutable inventory/architecture checksum and staged whitespace checks passed. All 23 existing fixture/example pin-only edits update exact base dependencies. Existing three-platform CI adds the built Desktop contract against installed content; remote jobs were not run.
+- Original HEAD/status, 149 captured hashes and seven consulted hashes remain unchanged. Exact native project/program, imported/on-disk SHA-256, analysis state and PID 9614 project handles were verified. Doctor retains its known basename/program mismatch. No Ghidra mutation, native runtime execution or retail-resource/font rendering check was performed. Public journeys use authored fixtures and temporary profiles.
+
+M11a3c and M9c2c complete this entry/completion/logoff boundary. Next: **M7c3b booted
+login restoration**, preserving supported saved state without replaying boot or
+initialization. M7/M8/M9/M11 remain open. Expanded map, actual connections/navigation,
+filter/scroll capacity, panes/readers, world/task/mission execution, audio, autosave,
+native save import and provider-state transport remain pending. Linux, Windows,
+arm64 macOS, minimum compilers and native raster/timing/audio/gameplay parity were
+not tested. Retail inputs, personal profiles and the original checkout remain unchanged.
 
 ## Recording subsequent slices
 

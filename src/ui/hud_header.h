@@ -18,6 +18,7 @@ public:
     HudHeader &operator=(const HudHeader &) = delete;
     // Route shared pointer input once at the desktop boundary. Dialog animation
     // and tooltip updates remain the shared desktop owner's responsibility.
+    void setEventTime(std::uint32_t now) noexcept;
     void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
     void cancel();

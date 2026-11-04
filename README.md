@@ -1294,9 +1294,8 @@ base/data in CI. Linux/Windows jobs are configured; recorded local execution rem
 in [PROGRESS.md](PROGRESS.md).
 
 The screen emits a completion intent and retains its rows. Frontend session
-publication and boot entry are wired below; completion save/retry and desktop
-handoff remain pending. The screen itself writes no session files and does not
-play done.wav yet. Base 0.21.0/runtime v21 change
+publication, checked completion save/retry and desktop handoff are now wired below.
+The screen itself writes no session files and does not play done.wav yet. Base 0.21.0/runtime v21 change
 gameplay identity; v20 checkpoints require an explicit migration or fail validation.
 Wire versions are unchanged. See [boot API](docs/CONTENT_PACKS.md#implemented-m9c2a-gateway-boot)
 and [evidence](docs/evidence/gateway-boot.md).
@@ -1310,48 +1309,73 @@ session saves before boot owns the screen; missing assets or save failure keep t
 connection and offer Retry/Enter. Retry retains a prepared world and does not repeat
 initial mail/mission delivery. Return to login preserves files.
 
-The check sequence currently stops with explicit desktop-unavailable feedback and
-keeps boot unfinished. Completion save/retry and desktop entry are still pending.
+The check sequence prepares Desktop, saves boot completion and transfers owners.
+Failed preparation or storage retains the rows and unfinished session for explicit
+Yes/No retry. The completed default enters Started, Setup/tutorial choice and Links.
 Compatible checkpoints can now enter explanation or boot from login Proceed.
 Existing session records found during startup restore before mask/seed/rule work;
-already booted records remain unchanged until desktop entry lands.
+already booted records remain unchanged and rejected until M7c3b implements login
+restoration into Desktop.
 
 Run `ctest --preset dev -R '^session-startup-contract$'` for synthetic frontend
 journeys, including a real partial-write failure on POSIX and a custom French boot.
 No retail assets are needed for these checks. Installed-content/CI results and
-platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.28.0/runtime
-v28 adds prepared initial Links; save wire versions remain unchanged. See the
+platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.29.0/runtime
+v29 adds composed desktop navigation and checked completion/logoff; save wire
+versions remain unchanged. See the
 [startup contract](docs/CONTENT_PACKS.md#implemented-m9c2b-frontend-session-startup).
 
 ## Session clock
 
-The session now owns a selected Lua clock rule. Once boot completion is available,
-frontend updates advance time before updating screens. The default preserves native
-strict thresholds and single steps for supported speeds, including pause/resume.
+The session now owns a selected Lua clock rule. After checked boot completion,
+frontend updates advance time once before updating screens. The default preserves
+native strict thresholds and single steps for supported speeds, including pause/resume.
 Clock state keeps saved date/speed and starts a fresh transient tick boundary on
 restore. A custom clock can change pace through the same checked API. Failed rules
 freeze time until reload, without falling back to default policy.
 
 Run `ctest --preset dev -R '^session-clock-contract$'` for asset-free timing,
-custom-provider, ownership and restore checks. Current boot remains incomplete
-until desktop entry, so the ordinary login/onboarding journey does not yet run this
-clock. There is no event scheduler, autosave or speed-control UI in this slice.
+custom-provider, ownership and restore checks. The ordinary onboarding journey now
+runs this clock on Desktop, including speed/pause controls and visible failures.
+There is no event scheduler or autosave.
 Base 0.23.0/runtime v23 reject preceding v22 gameplay records unchanged; save wire
 versions remain fixed. See the [clock contract](docs/CONTENT_PACKS.md#implemented-m9d-session-clock)
 and [evidence](docs/evidence/session-clock.md).
+
+## Complete boot into Desktop
+
+Run `ctest --preset dev -R '^desktop-contract$'` for the synthetic frontend journey.
+It checks completion save/retry, native Started/Setup/Links prompts, composed shared
+controls, one clock/input pass, pause/resume, custom navigation and checked logoff.
+No retail assets are needed. CI also configures the built contract executable
+against installed base content and ICU data.
+
+In `--login` with selected retail resources and explicit `--profiles`, completing
+boot now opens the real HUD and prompts. No starts Links; Yes starts Links with a
+message that Tutorial execution is unavailable. Other unimplemented destinations
+report that limit. Logoff prepares login and saves a disconnected copy before
+retiring Desktop. A save failure leaves the session live for another logoff attempt.
+Window close still performs no save. Booted records cannot yet re-enter from login;
+that separate M7c3b restoration slice is next.
+
+Base 0.29.0/runtime v29 reject preceding v28 gameplay records without changing them.
+API/wire versions and pins are fixed. See [desktop evidence](docs/evidence/desktop.md),
+[authoring API](docs/CONTENT_PACKS.md#implemented-m11a3c-desktop-navigation) and
+[actual platform results](PROGRESS.md). Tutorial, full navigation, event simulation,
+audio and autosave remain pending.
 
 ## Desktop header component
 
 The prepared HUD header now displays date/location and native speed icons. Selected
 Lua handles speed, pause/resume and logoff requests. Pause closes through its title
 or Close, and resumes normal speed by default. Custom packs can change that policy
-or defer logoff with their own text. The header shares controls/dialogs with the
-future desktop and never writes profiles or advances the clock itself.
+or defer logoff with their own text. The header uses Desktop's shared controls and
+dialogs. It never writes profiles or advances the clock itself.
 
 Run `ctest --preset dev -R '^hud-header-contract$'` for synthetic SDL rendering,
 pointer, custom-policy and lifetime checks without retail assets. This component is
-not wired into frontend boot yet. Remaining HUD/map and the initial Links page must
-be composed before boot completion or booted restoration can enter a real desktop.
+now composed into frontend boot completion. Booted login restoration remains the
+next slice.
 Long localized date fields still use native clipping. See the
 [header contract](docs/CONTENT_PACKS.md#implemented-m11a1-hud-header) and
 [evidence](docs/evidence/hud-header.md).
@@ -1360,14 +1384,14 @@ Long localized date fields still use native clipping. See the
 
 The prepared toolbar adds native staggered movement and selected-image behavior.
 Default Lua owns durations and same-button closing; custom packs can redirect or
-suppress actions and show their own text. Requests are consumed once. The future
-desktop must prepare a destination before acknowledging its selection. Software
+suppress actions and show their own text. Requests are consumed once. The composed
+desktop reports unavailable destinations explicitly. Software
 requests an independent menu toggle.
 
 Run `ctest --preset dev -R '^hud-toolbar-contract$'` for synthetic pointer,
 rendering, animation, custom-provider and lifetime checks. No retail assets are
-required. The toolbar is not wired into frontend boot yet; destination panes,
-launcher contents, CPU, map and initial Links remain pending. See the
+required. The toolbar now shares Desktop; destination panes and launcher contents
+remain pending. See the
 [toolbar contract](docs/CONTENT_PACKS.md#implemented-m11a2a-hud-toolbar),
 [evidence](docs/evidence/hud-toolbar.md) and [PROGRESS.md](PROGRESS.md).
 
@@ -1381,8 +1405,8 @@ refreshes callbacks, and missing lower slots can reappear safely.
 
 Run `ctest --preset dev -R '^hud-notifications-contract$'` for synthetic SDL
 movement/rendering, hover, identity, custom-policy and lifetime checks. Retail
-assets are not required. This component is not wired into frontend boot; detail
-panes, CPU display, map/Links, desktop entry and new-mail sound remain pending.
+assets are not required. This component now shares Desktop; detail
+panes and new-mail sound remain pending.
 Base 0.26.0/runtime v26 reject preceding v25 gameplay records unchanged; API 1 and
 save wire formats remain fixed. See the
 [contract](docs/CONTENT_PACKS.md#implemented-m11a2b-hud-notifications),
@@ -1397,7 +1421,7 @@ retains native unclipped glyphs; no utilization value is invented before tasks e
 Run `ctest --preset dev -R '^hud-cpu-contract$'` for synthetic rendering, passive
 control ownership, localized clipping and catalog/gameplay identity checks. No
 retail assets are needed. This slice preserved the preceding gameplay identity;
-current compatibility is described below. The component awaits desktop composition; task
+current compatibility is described below. The component is composed into Desktop; task
 execution and full native rendering parity remain unverified. See the
 [evidence](docs/evidence/hud-cpu.md),
 [catalog contract](docs/CONTENT_PACKS.md#implemented-m11a2c-cpu-labels) and
@@ -1407,8 +1431,8 @@ execution and full native rendering parity remain unverified. See the
 
 [CompactMap/CompactMapView](src/ui/compact_map.h) prepare ordinary/DEFCON small
 images, native bounds/projection, connected route stippling, hover and selected Lua
-expansion/disconnect intents. This is a reusable component; the frontend does not
-yet enter a real desktop. Desktop composition and destination consumers remain pending.
+expansion/disconnect intents. The component now shares the real
+Desktop. Expansion and disconnection consumers remain pending.
 No retail assets are required for `ctest --preset dev -R '^compact-map-contract$'`.
 Synthetic checks cover default/custom scripts, pixels, timing, cancellation, shared
 controls and publication freshness. Map and notifications bind session ownership
@@ -1425,14 +1449,13 @@ parity, expanded mode, actual disconnection and audio are not established here. 
 [Links/LinksView](src/ui/links.h) prepare the initial saved-links page with native
 row geometry, alternating gradients and display icons. Selected Lua owns protected
 deletion, display cycling and quick-connect requests. Text is catalog-owned; host
-names resolve saved producer-scoped SessionText. The component waits for real
-desktop composition and a connection consumer. Lists reaching the native filter/
-scroll threshold reject explicitly until that later navigation slice exists.
+names resolve saved producer-scoped SessionText. The component awaits a real
+connection consumer. Lists reaching the native filter/scroll threshold reject explicitly until that later navigation slice exists.
 
 Run `ctest --preset dev -R '^links-contract$'` for synthetic rendering, selected
 rules, scoped state changes, explicit save round-trip and publication lifetime.
-No retail assets or profiles are required. Base 0.28.0/runtime v28 reject preceding
-v27 gameplay records unchanged; API 1, save wire versions and pins remain fixed.
+No retail assets or profiles are required. Current base 0.29.0/runtime v29 reject
+preceding v28 gameplay records unchanged; API 1, save wire versions and pins remain fixed.
 See [pack contract](docs/CONTENT_PACKS.md#implemented-m11a3b-initial-links),
 [evidence](docs/evidence/links.md) and [progress](PROGRESS.md).
 

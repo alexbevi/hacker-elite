@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from catalog_fixture import write_json
+from desktop_assets import desktop_assets
 from gateway_boot import fixtures as boot_fixtures
 from gateway_connection import fixtures as connection_fixtures
 from tiff_probe import tiff
@@ -15,6 +16,7 @@ from tiff_probe import tiff
 
 def fixtures(root, base):
     connection_fixtures(root, base)
+    desktop_assets(root)
     boot_fixtures(root / "boot-fixtures")
     target = root / "connection-skip"
     shutil.copytree(root / "connection-complete-start", target)

@@ -552,6 +552,18 @@ contracts. Existing standalone resource/font/gradient/control/session services
 are reused. No full RemoteInterface/Desktop, scrollbar, Common, audio or save
 backend is imported. Original source inventory and checkout state stay unchanged.
 
+### M11a3c/M9c2c source check, 2026-11-04
+
+The source remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[seven-path desktop comparison](source-revisions/2026-11-04-desktop.json) records
+HUD/remote order, native gateway prompts and completion/logoff ownership. Fresh
+Script42/43, HUD, Interface, Game, generated-page and dialog reads independently
+establish default behavior. The checked save-before-retire boundary follows source
+error handling rather than native CloseGame's unchecked save. Existing standalone
+services are reused; no Common, save backend, tutorial, audio or autosave is copied.
+Booted login restoration remains separate. Original checkout state and the immutable
+inventory remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.
