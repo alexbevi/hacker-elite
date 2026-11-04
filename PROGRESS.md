@@ -55,6 +55,7 @@ M8b6 opens the selected gateway explanation with retained server artwork and che
 M8b7a adds scripted gateway disconnect/departure/arrival through shared loading services.
 M8b7b adds live gateway dialling, link restoration and acknowledgement.
 M8b7c adds identity-checked companion completion and explicit save retry.
+M9a1 adds checked game-calendar values, selected date/month catalogs and an installed probe.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding identity is persisted;
@@ -71,7 +72,7 @@ full session persistence/restoration remains M9.
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
 | M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement and checked completion complete locally; startup/restoration require M9 |
-| M9 session, saves and boot | Not started |
+| M9 session, saves and boot | In progress: M9a1 calendar prerequisite complete locally; owned initialization, clock/RNG, persistence and boot remain pending |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
 | M12 inspection panes | Not started |
@@ -3479,6 +3480,73 @@ protocol; short-write/close and cleanup faults were not injected. Linux, Windows
 arm64 macOS, minimum compilers, native runtime/raster/audio parity and whole-language
 support were not tested. No personal profiles, retail data or original checkout
 state were changed.
+
+## M9a1 game calendar and selected date text, 2026-11-03
+
+A standalone GameDate now validates/converts Uplink's twelve 30-day months and
+uint32 serial range. Full-year, one-based fields replace TimeDate. The 1970 epoch
+is a source-engine convention, separate from native Date fields and original saves.
+The installed date probe encodes/decodes without data files and formats through
+selected short/long/month catalogs when explicit ICU/pack inputs are supplied.
+
+[Evidence](docs/evidence/game-calendar.md) records fresh native date carry/format
+functions, constructor and raw month bytes, exact project/program identity and
+known doctor path mismatch. The five-path
+[source record](docs/source-revisions/2026-11-03-game-calendar.json) separates the
+adapted value code from reference-only GameSession reads. The source warmup uses
+this calendar, so PLAN splits it as M9a's first prerequisite. No world/session,
+advancing clock, RNG, save schema or boot consumer is implemented here.
+
+C++ owns calendar representation and checked conversion. Catalogs own field order,
+month forms, punctuation and padding through two exact ICU number skeletons.
+Month/pattern fallback remains per key and is exposed in probe metadata. Base
+0.18.2 identifies the new calendar catalogs; current examples/fixtures pin it.
+API 1, runtime v18, Lua/host signatures, HEONBD01 and toolchain/dependency pins stay
+fixed. A previous-HEAD base comparison proves unchanged resolved gameplay identity
+and provider record, despite the new catalogs/release. No gameplay rule is duplicated.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Pinned `uv run --no-project --with cmake==3.28.4` builds using
+  `cmake --build --preset PRESET --parallel 2` passed for Dev, Release and ASan.
+  `ctest --preset dev` passed **79/79**. Release selected **7/7** and ASan selected
+  **8/8** passed. Both select
+  `^game-date-|^message-(contract|probe)$|^catalog-format$|^base-catalog-contract$|^gameplay-pack-contract$`;
+  ASan also selects `^behavior-selection$`. Full Release/ASan suites were not run.
+  The final Dev C++ date contract was rebuilt and passed **1/1** after improving an optional
+  assertion's failure path. Final compiler/linker logs have no warnings; the existing
+  HarfBuzz configure advisory remains. An initial redundant resource link was removed.
+- Calendar checks cover explicit epoch/maximum/reference values, every representable
+  day's endpoints, all month rollovers, February 30, rejected day 31/ranges/overflow
+  and strict CLI parsing. Formatting covers all twelve English months, exact native
+  reference text, pseudo text, selected reordered French patterns, missing-month
+  provider/fallback metadata and locale/timezone independence. Number-style checks
+  cover ungrouped years, padding without truncation, explicit Arabic digits and
+  unsupported-format rejection. Initial French-grouping/bare-Arabic-digit assumptions
+  were corrected in fixtures; no formatter fallback was introduced.
+- Installed with the pinned wrapper using
+  `cmake --install build/dev --prefix '/tmp/hacker élite M9a1 install'`.
+  From /tmp, the installed date and formatter drivers passed **4/4 and 7/7 Python
+  cases**, respectively. A copied probe alone converts dates without ICU data/packs;
+  explicit missing formatting data fails without output. The asset-free installed
+  app's native-default window smoke passed. Base bytes, four examples and all three
+  NOTICE copies match source. No retail assets are needed or read by these checks.
+- New date-driver Ruff and date/formatter-driver formatting checks passed. Other
+  version-only driver checks passed; the same seven pre-existing diagnostics remain
+  across message-probe, catalog-login and message-box drivers. JSON/Python syntax
+  and CI YAML/embedded Python parse checks passed.
+  Installed date checks are added to the existing Linux/GCC, Windows/MSVC and macOS/
+  AppleClang jobs; remote CI was not run.
+- Source HEAD/status, 149 captured hashes and five consulted hashes remain unchanged.
+  Documentation links, immutable inventory/architecture checksum and complete staged
+  whitespace/byte review passed.
+
+M9a1 is complete locally. Next: recover seed/RNG semantics and build the selected
+complete session candidate under M9a, then persistence and prepared boot handoff.
+M8 startup and M7c3 restoration remain incomplete. Linux, Windows, arm64 macOS,
+minimum compilers, live clock behavior, native runtime/raster/audio parity and
+whole-language support were not tested. No personal profiles, retail files or
+original checkout state were changed.
 
 ## Recording subsequent slices
 

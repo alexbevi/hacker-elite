@@ -1944,6 +1944,40 @@ Completion therefore keeps an explicit pending destination here. M9 must establi
 real state/RNG/clock ownership and compatible persistence before this scene is
 replaced by boot; M7c3 restoration also depends on that work.
 
+## M9a1 game calendar and date presentation
+
+[GameDate](src/game/game_date.h) is an immutable uint32 serial value with checked
+field construction. It uses the source engine's logical 1970 epoch and the native
+12-month, 30-day calendar. This is neither Unix time nor an original save layout.
+Full-year, one-based fields replace TimeDate; no Common compatibility layer is
+introduced. All serial values are valid calendar values; field construction rejects
+overflow beyond 2108-02-01 06:28:15. Clock advancement, speed, RNG, world/session
+creation and session validity remain separate M9a work.
+
+The calendar value has only standard-library dependencies. A separate
+[catalog adapter](src/game/game_date_text.h) formats numeric fields and a selected
+month name, retaining provider/locale metadata for each result. Both build in
+`hacker-elite-calendar`, which links the existing content services; the model has
+no SDL or Lua dependency. The installed `hacker-elite-date-probe` exercises raw
+conversion without assets and catalog formatting with explicit ICU/pack inputs.
+
+Patterns, month forms, field order and number padding live in base catalogs and
+are replaceable through the existing translation contract. Two exact ICU number
+skeletons extend presentation validation: ungrouped integers, and ungrouped integers
+with a minimum two-digit width. Other skeletons/custom/date/time formats remain
+unsupported. ICU formats numbers only; host calendars/timezones cannot alter a date.
+Fallback remains per key, including the month; incomplete translations can mix
+languages and the probe reports that selection. This does not establish rendered
+language coverage or live-session behavior.
+
+Base 0.18.2 identifies the catalog addition; current examples/fixtures pin it.
+API 1, runtime v18, host bindings, save format and dependency/toolchain pins stay
+fixed. This adds no VM operation or gameplay rule. Catalog bytes and diagnostic
+release versions remain excluded from gameplay identity. The
+[pack contract](docs/CONTENT_PACKS.md#implemented-m9a1-game-calendar) and
+[evidence](docs/evidence/game-calendar.md) record exact signatures, native anchors,
+source provenance and validation limits.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

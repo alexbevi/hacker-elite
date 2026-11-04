@@ -934,7 +934,7 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.18.1` includes scripted
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.18.2` includes scripted
 gateway connection/explanation/selection, registration, initial loading, load feedback, retirement, roster selection,
 navigation, Exit, help,
 23 English login/dialog
@@ -1106,6 +1106,31 @@ There is no default-provider fallback or live file reload.
 [Evidence](docs/evidence/scripted-login-help.md) records native/default/custom
 checks, ownership, clock/rendering choices and current limits. Run
 `ctest --preset dev -R '^login-help-'` for the frame and real-clock window checks.
+
+## Inspect game dates without retail assets
+
+The installed date probe uses Uplink's twelve 30-day months. Encode fields with
+a full year and one-based month/day, or decode unsigned 32-bit serial seconds:
+
+```sh
+out/dev/bin/hacker-elite-date-probe --encode 2010 3 24 8 6 5
+out/dev/bin/hacker-elite-date-probe --decode 1251360365 --format out/dev/share/hacker-elite/icu/icudt79l.dat en out/dev/share/hacker-elite/packs/org.hackerelite.base
+```
+
+Use the `.exe` under `out/windows/bin` on Windows. Raw conversion needs no data
+files. Formatting needs the explicit installed ICU file and pack directories;
+append translation pack directories after the base directory. `en-xa` selects the
+authored pseudo-locale. JSON includes numeric fields and each text provider/locale.
+The English result is `08:06.05, 24 March 2010` (long) or `08:06, 24-3-2010` (short).
+Invalid fields/overflow return an error without JSON; February 30 is valid.
+
+Serial zero means logical 1970-01-01; the maximum is 2108-02-01 06:28:15.
+These are game-calendar values, not Unix timestamps or an original save layout.
+The probe supplies a session-initialization prerequisite; a running session,
+clock advancement, boot and restoration remain pending. Run
+`ctest --preset dev -R '^game-date-'` for focused checks. See the
+[calendar contract](docs/CONTENT_PACKS.md#implemented-m9a1-game-calendar) and
+[evidence](docs/evidence/game-calendar.md).
 
 ## Working documents
 

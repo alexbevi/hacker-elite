@@ -361,6 +361,10 @@ remain incomplete while these M9 prerequisites land.
   checkpoint and selected resources/content. Extract recovered defaults/rules/text
   through the established pack API. Establish deterministic checks and reject bad
   inputs without replacing live state. Split along recovered dependencies if needed.
+  **M9a1 calendar prerequisite is complete locally:** checked 360-day serial values,
+  selected date/month catalogs and an installed probe. GameSession::create's warmup
+  uses this calendar. Next recover seed/RNG semantics and construct the selected
+  complete candidate; no session or advancing clock exists yet.
 - **M9b: compatible state persistence.** Define standalone session state/provider
   transport, versions and publication. Validate saved identity/schema before restore;
   check missing/changed packs, catalog-only edits, failure/retry and restart without

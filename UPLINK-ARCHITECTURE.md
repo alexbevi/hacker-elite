@@ -2774,6 +2774,30 @@ Additional verified retail Linux anchors for this domain:
 | Game::Load / LoadGame / SetGameSpeed | 0x0805af20 / 0x0805b270 / 0x0805a570 | Saved speed retention and speed assignment without last-tick reset |
 | keyboard / Game::IsRunning | 0x08050e80 / 0x0805a590 | Paused speed zero bypasses remote Return routing |
 
+### Standalone M9a1 calendar mapping
+
+[GameDate](src/game/game_date.h) now supplies the source engine's uint32 serial
+conversion with full-year, one-based fields. The native calendar carries at
+30 days and 12 months; the logical 1970 epoch and uint32 range are engineering
+conventions, not native Date storage or a save-import contract. The maximum
+representable date is 2108-02-01 06:28:15; February 30 is valid. No host calendar,
+timezone, session clock, RNG or world state is involved.
+
+[Date formatting](src/game/game_date_text.h) extracts short/long patterns and all
+twelve month names into selected base catalogs. English preserves native padding,
+separators and order; translations may reorder typed fields and select month forms.
+The two allowlisted ICU number skeletons control grouping/minimum width without
+passing a timestamp to ICU. Month/pattern fallback is per key and reported by the
+installed asset-free probe. No new Lua behavior or host API exists yet.
+
+[Calendar evidence](docs/evidence/game-calendar.md) records fresh exact-program
+Date::AdvanceDay/AdvanceMonth, time carries, GetShortString/GetLongString,
+GetMonthName, constructor and raw month-table reads, with source drift review.
+These checks establish the calendar prerequisite for GameSession::create's warmup;
+complete candidate initialization, RNG sequence, advancing clock, persistence and
+boot remain M9 work. Source HUD/mail consumers described above are not migrated
+by this slice.
+
 ### Compact world map
 
 [WorldMapInterface](../scummvm-uplink/engines/uplink/interfaces/world_map.cpp) derives from Interface

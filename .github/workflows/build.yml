@@ -102,6 +102,11 @@ jobs:
           icu_data = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "icu" / "icudt79l.dat"
           messages = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "message_probe.py"
           subprocess.run([sys.executable, str(messages), str(message_probe), str(icu_data)], check=True, timeout=120)
+          date_name = "hacker-elite-date-probe.exe" if os.name == "nt" else "hacker-elite-date-probe"
+          date_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / date_name
+          date_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "game_date.py"
+          date_base = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "packs" / "org.hackerelite.base"
+          subprocess.run([sys.executable, str(date_checks), str(date_probe), str(icu_data), str(date_base)], check=True, timeout=120)
           formatted = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "catalog_format.py"
           subprocess.run([sys.executable, str(formatted), str(catalog_probe), str(icu_data)], check=True, timeout=180)
           text_name = "hacker-elite-text-probe.exe" if os.name == "nt" else "hacker-elite-text-probe"

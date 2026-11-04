@@ -362,7 +362,10 @@ as nested patterns.
 Supported syntax includes `{user}`, `{amount,number}`, number styles `integer`
 and `percent`, `select`, `plural` and `selectordinal`. ICU supplies quoting,
 `other` validation, explicit `=n` selectors, plural offsets and `#` substitution.
-Date/time, currency, choice, number skeletons and custom formats are unsupported.
+M9a1 also accepts exactly `::precision-integer group-off` and
+`::precision-integer group-off integer-width/*00` as number styles, for ungrouped
+calendar fields and minimum two-digit clock padding. Other number skeletons,
+date/time, currency, choice and custom formats are unsupported.
 All branches validate eagerly, including arguments absent from the selected
 branch. Pattern/string inputs are strict UTF-8 without NUL, at most 65,536 bytes.
 Limits are 64 arguments, 256 references, 16 nested branches and 1 MiB output.
@@ -973,7 +976,7 @@ stay frozen until a new selection. M9 still owns save compatibility.
 The installed original [example](../examples/packs/org.example.help/manifest.json)
 provides its own `custom.help` declaration, `help.body` catalogs in English/French
 and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
-base `0.18.1`. Copy/edit its directory, enable it with `--pack` and choose a locale;
+base `0.18.2`. Copy/edit its directory, enable it with `--pack` and choose a locale;
 C++ need not be rebuilt. Keep every declared file and provenance/license notice.
 ZIP/online packaging and mission mechanics remain later work.
 
@@ -1105,7 +1108,7 @@ This host addition advances `scriptRuntimeContract` to
 `org.hackerelite.lua-5.5.1.v3`. Lua release/numeric patches are unchanged. Base
 version/declarations/scripts/features and the tag change gameplay fingerprints;
 no saved schema is introduced. The help example and fixtures now depend exactly
-on base `0.18.1`. Existing older exact dependencies need an explicit update.
+on base `0.18.2`. Existing older exact dependencies need an explicit update.
 Navigation requests are described below; retirement remains M7.
 [Evidence](evidence/login-exit.md) records native mapping and validation limits.
 
@@ -1148,7 +1151,7 @@ return { activate = function(name)
 end }
 ```
 
-Declare the two plain catalog entries, the feature, dependency on base `0.18.1`
+Declare the two plain catalog entries, the feature, dependency on base `0.18.2`
 and explicit replacement of `org.hackerelite.base:login.proceed`. Declare exactly
 `activate` with one string argument and nil result. Native default Proceed has
 no empty-name check; this example deliberately changes policy.
@@ -1202,7 +1205,7 @@ Base `0.5.0` adds `org.hackerelite.base:login.select-agent`. Providers require
 remain identity metadata, with no persistence transport yet. A replacement declares its
 own behavior and maps this qualified base ID through `replacements`, as in the
 [English/French example](../examples/packs/org.example.roster/README.md). Current
-examples depend exactly on base `0.18.1`; update older exact dependencies explicitly.
+examples depend exactly on base `0.18.2`; update older exact dependencies explicitly.
 M7a2b introduced runtime tag v5; M7b2 below advances it to v6, with unchanged
 Lua/numeric patches and script API. New features, declarations/scripts and runtime tag affect
 gameplay fingerprints; catalogs alone remain outside them.
@@ -1277,7 +1280,7 @@ exactly `activate(name: string) -> nil` and `confirm(name: string) -> nil`.
 Formatted catalogs additionally require `messageformat-v1`. Base state schema
 is null; persistence remains M9. M7b2 introduced runtime contract v6; M7c2 below
 advances it to v7. Lua/numeric patches and API 1 are unchanged.
-Current examples pin base `0.18.1`; update older exact dependencies explicitly.
+Current examples pin base `0.18.2`; update older exact dependencies explicitly.
 
 Default Lua chooses a nonempty Name prefix within 255 bytes, checks fresh exact
 membership and requests native confirmation/rejection IDs. Unicode prefixes stay
@@ -1408,7 +1411,7 @@ end }
 ```
 
 Declare those plain catalog IDs, the feature and an exact dependency on base
-`0.18.1`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
+`0.18.2`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
 This changes feedback only; C++ still validates every request. The
 [evidence](evidence/login-loading.md) records default/native distinctions and
 custom status/stage, localized catalog, suppression and failure checks.
@@ -1489,7 +1492,7 @@ return {
 }
 ```
 
-Declare the feature, matching exports and a dependency on base `0.18.1`, with an
+Declare the feature, matching exports and a dependency on base `0.18.2`, with an
 explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
 There is no filesystem, arbitrary navigation, widget or world-generation API.
 The [evidence](evidence/initial-loading.md) records native/default and custom checks.
@@ -1559,7 +1562,7 @@ return {
 }
 ```
 
-Declare both loading features, matching exports, dependency on base `0.18.1` and
+Declare both loading features, matching exports, dependency on base `0.18.2` and
 an explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
 [Evidence](evidence/loading-scene.md) records native/source mappings and checks.
 
@@ -1628,7 +1631,7 @@ return {
 ```
 
 Declare all three loading features, the matching exports, dependency on base
-`0.18.1` and explicit replacement of the base initial-loading behavior.
+`0.18.2` and explicit replacement of the base initial-loading behavior.
 [Evidence](evidence/loading-dialler.md) separates recovered default behavior,
 custom contracts, rendering and the pending destination/audio boundaries.
 
@@ -1697,7 +1700,7 @@ return {
 }
 ```
 
-Declare the About feature, exact exports, dependency on base `0.18.1` and explicit
+Declare the About feature, exact exports, dependency on base `0.18.2` and explicit
 replacement of the base About behavior. Custom title/body/action text is scoped
 to that provider and direct dependencies. [Evidence](evidence/public-server-about.md)
 records native/default/custom checks, source provenance and remaining menu/world,
@@ -1709,7 +1712,7 @@ Base `0.12.0` adds `org.hackerelite.base:onboarding.public-server-menu` and
 `public-server-menu-v1`, requiring `behaviors-v1`. Providers declare exactly
 `start() -> nil` and `activate(action: string) -> nil`. Base state schema is null.
 Runtime v12 records the new hosts; Lua/numeric patches and script API 1 are fixed.
-Current examples and fixtures pin base `0.18.1`.
+Current examples and fixtures pin base `0.18.2`.
 
 | Menu host | Contract |
 | --- | --- |
@@ -1755,7 +1758,7 @@ return {
 ```
 
 Declare these catalog entries, the feature, matching exports, dependency on base
-`0.18.1` and explicit replacement of the base menu behavior. Scoping, byte limits,
+`0.18.2` and explicit replacement of the base menu behavior. Scoping, byte limits,
 layout rejection and engine-owned Return match About. Enter/keypad Enter/Escape
 have no menu action. About/menu navigation works; M8b3 adds membership. Registration,
 security filtering, general menu widgets, world creation and saved state remain
@@ -1768,7 +1771,7 @@ Base `0.13.0` adds `org.hackerelite.base:onboarding.public-server-membership` an
 `public-server-membership-v1`, requiring `behaviors-v1`. Providers declare exactly
 `start() -> nil` and `activate(action: string) -> nil`. Base state schema is null.
 Runtime v13 records the host surface; Lua/numeric patches and script API 1 stay fixed.
-Current examples/fixtures pin base `0.18.1`.
+Current examples/fixtures pin base `0.18.2`.
 
 | Membership host | Contract |
 | --- | --- |
@@ -1819,7 +1822,7 @@ return {
 ```
 
 Declare these plain catalog entries, the feature, matching exports, dependency on
-base `0.18.1` and explicit replacement of the base membership behavior. This API
+base `0.18.2` and explicit replacement of the base membership behavior. This API
 presents membership and emits navigation intents; financial state remains separate.
 [Evidence](evidence/public-server-membership.md) records native/default/custom
 checks, source provenance and remaining registration/world/persistence boundaries.
@@ -2031,7 +2034,7 @@ return {
 ```
 
 Declare those plain entries, matching exports, the feature, dependency on base
-`0.18.1` and explicit replacement of the base explanation behavior. Custom providers
+`0.18.2` and explicit replacement of the base explanation behavior. Custom providers
 may instead stage a scoped message or suppress presentation. All providers use
 the same candidate-before-replace frontend consumer after checked publication.
 
@@ -2057,7 +2060,7 @@ Base `0.17.0` and runtime `org.hackerelite.lua-5.5.1.v17` add gateway-connection
 requiring behaviors-v1. Select `org.hackerelite.base:onboarding.gateway-connection`.
 Declare exactly `start() -> nil` and `advance() -> nil`; base state schema is null.
 Lua/numeric patches and script API 1 stay fixed. Use an explicit replacement and
-dependency on base `0.18.1` for a custom provider.
+dependency on base `0.18.2` for a custom provider.
 
 The shared LoadingSequence mechanism hosts initial and gateway rules separately.
 Gateway instances expose wait, reveal_status, show_image, show_link and move with
@@ -2115,7 +2118,7 @@ dialling; checked completion requires a subsequent slice.
 Base `0.18.0`/runtime `org.hackerelite.lua-5.5.1.v18` add
 `gateway-connection-dialler-v1`, requiring gateway-connection-v1. The same selected
 onboarding.gateway-connection behavior exports start/advance() -> nil with null
-state schema. Declare both features, exact exports, dependency on base `0.18.1`
+state schema. Declare both features, exact exports, dependency on base `0.18.2`
 and explicit replacement for a custom rule. Lua/numeric patches and API 1 stay fixed.
 
 This feature exposes the existing uptime, show_dialler, set_dialler and hide_dialler
@@ -2194,6 +2197,42 @@ remains compatible; catalog-only changes stay outside it.
 Lua VM locals remain transient. M9 must supply real session state/persistence before
 startup or M7c3 restoration can replace a live screen.
 
+## Implemented M9a1 game calendar
+
+Base 0.18.2 adds presentation entries for the native 30-day-month calendar.
+There is no new behavior, host operation or script state schema. API 1 and runtime
+v18 remain fixed. Future rules will choose session dates through checked engine
+operations; this slice supplies only the value/conversion and formatting boundary.
+
+| Qualified base key (prefix `org.hackerelite.base:`) | Format and arguments |
+| --- | --- |
+| `calendar.short` | ICU MF1; integer `hour`, `minute`, `day`, `month`, `year`. |
+| `calendar.long` | ICU MF1; integer `hour`, `minute`, `second`, `day`, `year`; string `month_name`. |
+| `calendar.month.january` through `calendar.month.december` | Twelve plain entries, using the month form required inside `calendar.long`. |
+
+The English patterns reproduce `08:06, 24-3-2010` and
+`08:06.05, 24 March 2010`. Fields are Uplink calendar values, never Unix timestamps.
+Do not introduce Gregorian normalization, host timezones or ICU date/time formats.
+Use `number,::precision-integer group-off` for ungrouped fields and append
+` integer-width/*00` for a minimum two-digit clock field. The asterisk preserves
+longer values; an exact-width skeleton is unsupported. Translators may reorder
+arguments and change presentation while preserving names/types. Numeric arguments
+remain integers, even when a translation chooses an unstyled placeholder.
+
+Month and patterns resolve independently using normal namespace contributions and
+per-key fallback. A French long pattern can therefore contain an English month if
+that month is missing. Supply all twelve names for a complete translation. The
+date probe returns each selected provider, locale and fallback flag so this remains
+visible. It also exercises authored `en-xa` content; this is not a rendered-language
+or live-clock guarantee.
+
+`GameDate` keeps uint32 serial seconds from logical 1970-01-01 in a 360-day year.
+Its epoch/range are source-engine conventions, not the native field layout or a
+new save schema. Catalog edits/translation contributions do not change those
+values or resolved gameplay identity. No Lua rule, C++ gameplay fallback or mission
+API is introduced. See [evidence](evidence/game-calendar.md) and
+[catalog provenance](../packs/org.hackerelite.base/provenance/calendar.json).
+
 ## Saves and compatibility
 
 Saves record resolved gameplay pack IDs, release versions for diagnostics,
@@ -2262,7 +2301,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
 | M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c2 runs/replaces native help through the UI with timing/failure checks; M5c3 supplies the shared message-box response/teardown mechanism. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
-| M9 | Persist/validate gameplay identity and state; cover missing/changed packs, a supported migration and translation-only changes without gameplay invalidation. |
+| M9 | M9a1 supplies checked calendar values and selected date/month presentation. Session initialization and clock/RNG remain next; then persist/validate gameplay identity/state, migrations and translation-only compatibility. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |
 
 Keep this contract current when each slice lands. Add a tested authoring example

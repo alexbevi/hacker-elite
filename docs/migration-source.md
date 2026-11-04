@@ -377,6 +377,17 @@ Script93/36 were reverified independently. Controller/GameSession reads establis
 that real session initialization and persistence must precede boot; those M9
 prerequisites remain separate from this saved-completion result.
 
+### M9a1 source check, 2026-11-03
+
+Source HEAD/status and 149 captured hashes remain unchanged. The
+[calendar record](source-revisions/2026-11-03-game-calendar.json) compares GameDate,
+its tests and session initialization references with the original inventory.
+The value/conversion mechanism is adapted without Common/TimeDate; English
+patterns/months move to selected catalogs. Fresh native Date functions and raw
+month bytes confirm calendar and English presentation. The source's serial epoch
+is an engineering convention. World generation, RNG, clock advancement, saves and
+HUD/mail consumers remain excluded; no source checkout state is changed.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

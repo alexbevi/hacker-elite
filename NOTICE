@@ -22,6 +22,13 @@ SDL 3.4.18 is built from the source archive pinned in cmake/SDL.cmake under
 the zlib license. Installation includes its LICENSE.txt as SDL3-LICENSE.txt
 alongside this notice and COPYING.
 
+GameDate's value/conversion code adapts engines/uplink/game_date.cpp/.h from
+ScummVM Uplink revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later.
+Their notices remain in src/game/game_date.cpp/.h. Date patterns and month names
+are mapped separately in packs/org.hackerelite.base/provenance/calendar.json;
+docs/evidence/game-calendar.md distinguishes native calendar behavior from the
+source engine's serial epoch and standalone catalog presentation.
+
 The resource reader, asset probe and onboarding reader use miniz 3.1.2 under the MIT license,
 from the source archive pinned in cmake/Miniz.cmake. Installation includes its
 LICENSE as share/licenses/hacker-elite/miniz-LICENSE.txt with project notices.

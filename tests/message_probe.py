@@ -133,6 +133,38 @@ class MessageProbe(unittest.TestCase):
             "L'agent Zoë: {ok}, 100%.",
         )
 
+    def test_calendar_number_styles(self):
+        plain = "{n,number,::precision-integer group-off}"
+        padded = "{n,number,::precision-integer group-off integer-width/*00}"
+        for locale in ["en", "fr", "de"]:
+            self.assertEqual(
+                self.invoke(locale, plain, "--integer", "n", "2010"), "2010"
+            )
+            self.assertEqual(self.invoke(locale, padded, "--integer", "n", "5"), "05")
+            self.assertEqual(
+                self.invoke(locale, padded, "--integer", "n", "2010"), "2010"
+            )
+        self.assertEqual(
+            self.invoke("ar-u-nu-arab", padded, "--integer", "n", "5"), "٠٥"
+        )
+        for style in [
+            "currency",
+            "00",
+            "::currency/USD",
+            "::precision-integer group-off integer-width/00",
+        ]:
+            self.assertIn(
+                "Unsupported format",
+                self.invoke(
+                    "en",
+                    "{n,number," + style + "}",
+                    "--integer",
+                    "n",
+                    "5",
+                    success=False,
+                ),
+            )
+
     def test_unselected_branches_and_argument_errors(self):
         self.assertIn(
             "Undeclared",

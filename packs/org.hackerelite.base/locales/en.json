@@ -615,6 +615,91 @@
       "format": "plain",
       "text": "Gateway saved. Session startup is not available yet. Return to login keeps the checkpoint.",
       "context": "Authored pending startup boundary after connected checkpoint publication; no session or world exists yet."
+    },
+    "calendar.short": {
+      "format": "icu-mf1",
+      "text": "{hour,number,::precision-integer group-off integer-width/*00}:{minute,number,::precision-integer group-off integer-width/*00}, {day,number,::precision-integer group-off}-{month,number,::precision-integer group-off}-{year,number,::precision-integer group-off}",
+      "context": "Uplink's 12-month, 30-day game calendar; numeric fields are not Unix/Gregorian dates. Preserve named arguments; reorder and change padding/punctuation for the locale.",
+      "arguments": {
+        "hour": "integer",
+        "minute": "integer",
+        "day": "integer",
+        "month": "integer",
+        "year": "integer"
+      }
+    },
+    "calendar.long": {
+      "format": "icu-mf1",
+      "text": "{hour,number,::precision-integer group-off integer-width/*00}:{minute,number,::precision-integer group-off integer-width/*00}.{second,number,::precision-integer group-off integer-width/*00}, {day,number,::precision-integer group-off} {month_name} {year,number,::precision-integer group-off}",
+      "context": "Uplink's 12-month, 30-day game calendar; numeric fields are not Unix/Gregorian dates. Preserve named arguments; reorder and change padding/punctuation for the locale.",
+      "arguments": {
+        "hour": "integer",
+        "minute": "integer",
+        "second": "integer",
+        "day": "integer",
+        "month_name": "string",
+        "year": "integer"
+      }
+    },
+    "calendar.month.january": {
+      "format": "plain",
+      "text": "January",
+      "context": "Month name used inside calendar.long. Use the grammatical form required by that pattern."
+    },
+    "calendar.month.february": {
+      "format": "plain",
+      "text": "February",
+      "context": "Month name used inside calendar.long. Use the grammatical form required by that pattern."
+    },
+    "calendar.month.march": {
+      "format": "plain",
+      "text": "March",
+      "context": "Month name used inside calendar.long. Use the grammatical form required by that pattern."
+    },
+    "calendar.month.april": {
+      "format": "plain",
+      "text": "April",
+      "context": "Month name used inside calendar.long. Use the grammatical form required by that pattern."
+    },
+    "calendar.month.may": {
+      "format": "plain",
+      "text": "May",
+      "context": "Month name used inside calendar.long. Use the grammatical form required by that pattern."
+    },
+    "calendar.month.june": {
+      "format": "plain",
+      "text": "June",
+      "context": "Month name used inside calendar.long. Use the grammatical form required by that pattern."
+    },
+    "calendar.month.july": {
+      "format": "plain",
+      "text": "July",
+      "context": "Month name used inside calendar.long. Use the grammatical form required by that pattern."
+    },
+    "calendar.month.august": {
+      "format": "plain",
+      "text": "August",
+      "context": "Month name used inside calendar.long. Use the grammatical form required by that pattern."
+    },
+    "calendar.month.september": {
+      "format": "plain",
+      "text": "September",
+      "context": "Month name used inside calendar.long. Use the grammatical form required by that pattern."
+    },
+    "calendar.month.october": {
+      "format": "plain",
+      "text": "October",
+      "context": "Month name used inside calendar.long. Use the grammatical form required by that pattern."
+    },
+    "calendar.month.november": {
+      "format": "plain",
+      "text": "November",
+      "context": "Month name used inside calendar.long. Use the grammatical form required by that pattern."
+    },
+    "calendar.month.december": {
+      "format": "plain",
+      "text": "December",
+      "context": "Month name used inside calendar.long. Use the grammatical form required by that pattern."
     }
   }
 }

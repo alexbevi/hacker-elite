@@ -1,0 +1,24 @@
+{
+  "scope": "M9a1 calendar formatting; no gameplay behavior or host API added",
+  "base_version": "0.18.2",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v18",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "calendar": "Date::AdvanceDay 0x08121130, AdvanceMonth 0x08121070; 30-day months, 12-month years",
+    "short": "Date::GetShortString 0x08121b40",
+    "long": "Date::GetLongString 0x08121a00",
+    "month": "Date::GetMonthName 0x081215b0; 12 x 12-byte name table at 0x08205ca0"
+  },
+  "catalogs": {
+    "calendar.short": "Typed hour/minute/day/month/year; native English order and padding.",
+    "calendar.long": "Typed hour/minute/second/day/year and selected month_name; native English order and padding.",
+    "calendar.month.*": "Twelve native English month names; form used by calendar.long."
+  },
+  "differences": [
+    "Serial epoch/range are source-engine conventions, not the native Date field representation or original save format.",
+    "ICU number skeletons preserve calendar fields while catalogs choose number presentation. No ICU date/time formatter.",
+    "en-xa is authored Unicode probe content, not native wording or whole-language support."
+  ],
+  "evidence": "docs/evidence/game-calendar.md"
+}
