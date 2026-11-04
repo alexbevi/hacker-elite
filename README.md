@@ -1373,6 +1373,12 @@ trips, invalid-file rejection, unchanged-value writes and storage failure/retry.
 The live application now uses the startup policy below. See
 [storage details](docs/evidence/firsttime-preferences.md).
 
+The [M8/M9 requirement audit](docs/evidence/onboarding-session-audit.md) records
+local onboarding/session acceptance and its limits. The startup contract now
+reopens UI-generated selected and completed saves in a second frontend process,
+with no world mask and no profile/session rewrites. Persistent Lua mission state,
+native/legacy save conversion, audio and other-platform acceptance remain pending.
+
 ## First-time startup
 
 A live launch with `--profiles ACTIVE_DIRECTORY` now chooses loading or login from

@@ -3246,6 +3246,19 @@ Runtime v31 changes gameplay identity: v30 session/checkpoint records reject
 unchanged. API 1, preference/record wire schemas, Lua/numeric patches and pins stay
 fixed; catalog-only changes still preserve gameplay identity.
 
+## M8/M9 accepted persistence boundary
+
+The [local requirement audit](evidence/onboarding-session-audit.md) verifies the
+implemented onboarding and engine-created SessionState contracts, including
+fresh-process frontend restoration. Resolved gameplay/provider/schema identity
+is persisted and checked. This does not serialize Lua locals: all default
+schemas are null, and nonempty required provider state rejects explicitly.
+Persistent mission state still needs a public export/import and migration API.
+Legacy/native and incompatible gameplay records are preserved without conversion;
+catalog-only changes remain independent of gameplay. Audio and other-platform
+acceptance remain separate. Base 0.31.0/runtime v31 and all wire/API versions stay
+fixed in this test/documentation audit.
+
 ## Implementation checkpoints
 
 | Stage | Work and acceptance |
@@ -3253,8 +3266,8 @@ fixed; catalog-only changes still preserve gameplay identity.
 | Before M4 | This contract selects default-pack ownership, IDs, replacement, text ownership and save separation. Runtime support remains unimplemented. |
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
 | M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c2 runs/replaces native help through the UI with timing/failure checks; M5c3 supplies the shared message-box response/teardown mechanism. |
-| M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
-| M9 | Complete candidates, compatible storage and prepared ownership are implemented through M9c1; M9c2b connects frontend publication and real boot. Compatible selected/connected restoration and selected no-event clock are implemented through M7c3a/M9d. M11a3c/M9c2c add desktop composition and checked completion/logoff; M7c3b adds compatible booted restoration; provider-state transport and full event simulation remain later work. |
+| M8 | Onboarding, first-time preferences and supported restart are accepted locally by the linked audit. Audio/platform gates remain separate; extend mission APIs only when their mechanics land. |
+| M9 | Complete candidates, compatible storage and prepared ownership are implemented through M9c1; M9c2b connects frontend publication and real boot. Compatible selected/connected restoration and selected no-event clock are implemented through M7c3a/M9d. M11a3c/M9c2c add desktop composition and checked completion/logoff; M7c3b adds compatible booted restoration; autosave and checked shutdown complete through M9e1/e2. Local source-model acceptance is recorded by the linked audit; provider-state transport/conversion and full event simulation remain unsupported. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |
 
 Keep this contract current when each slice lands. Add a tested authoring example

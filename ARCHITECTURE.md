@@ -46,7 +46,7 @@ and record the reason beside it.
 | Incremental extraction of game rules | Accepted | A behavior must first have a bounded native contract. Preserve state transitions and explicit unsupported boundaries during migration. |
 | Default rules and custom content use the same pack contract | Dispatch implemented in M5b2; live help implemented in M5c2 | Replace default providers through explicit behavior IDs. Validate a custom help-flow pack in M5. |
 | Explicit replacements and reproducible pack selection | Resolution/fingerprints implemented in M5b2 | Reject conflicts and freeze gameplay providers per session. Keep retail archive precedence independent of pack selection. |
-| Save compatibility separates gameplay from translations | Checkpoint identity implemented in M8b5b; session restoration pending | Standalone onboarding records persist resolved identities/schema versions. M9 must apply compatibility and migrations before restoring sessions. |
+| Save compatibility separates gameplay from translations | Engine-created checkpoint/session compatibility and restoration implemented through M8/M9 | Resolved gameplay/provider/schema identity must match before restore. Catalog-only changes remain compatible. Unsupported formats, versions and required Lua state reject unchanged; converters and persistent mission-state APIs are not implemented. |
 
 Official references for the build and embedding choices: [CMake presets](https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html),
 [SDL3 CMake support](https://wiki.libsdl.org/SDL3/README-cmake),
@@ -2708,6 +2708,18 @@ v30 gameplay records reject unchanged; existing preference format v1 and session
 checkpoint wire formats remain fixed. Catalog-only changes remain compatible.
 See [evidence](docs/evidence/startup-routing.md) and the
 [authoring contract](docs/CONTENT_PACKS.md#implemented-m8c2-startup-routing).
+
+## M8/M9 local migration acceptance
+
+The [requirement audit](docs/evidence/onboarding-session-audit.md) accepts the
+supported source onboarding/session model locally. It maps every M8/M9 plan
+requirement to implementation and checks, including a second frontend process
+restoring UI-generated checkpoints and completed sessions without a world mask
+or profile/session writes. Engine-created saves satisfy the selected format
+alternative; no native/legacy converter is delivered. Schema metadata is preserved
+and checked, while nonempty required Lua state remains unsupported. Audio,
+other-platform execution and the remaining navigation/mail work retain their
+own gates. No dependency, runtime or save-format decision changes in this audit.
 
 ## Owners and execution
 

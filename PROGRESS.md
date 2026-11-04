@@ -83,7 +83,9 @@ M9e2 adds checked F12/save-and-quit and OS/window close with retained failure/re
 without changing the v30 gameplay identity.
 M8c1 adds checked standalone first-time preference transport and an asset-free
 installed probe. M8c2 connects selected startup/transition policy, application paths
-and settings-only failure retry after publication.
+and settings-only failure retry after publication. The M8/M9 requirement audit
+now accepts the supported source model locally, including fresh-process frontend
+restoration; audio and platform gates remain open.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
@@ -101,8 +103,8 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
-| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and supported booted restoration are implemented; first-time preferences and selected startup/transition writes complete through M8c2; acceptance audit remains pending |
-| M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; completion save/retry and checked logoff complete through M9c2c; booted restoration complete through M7c3b; autosave and checked F12/OS/window shutdown complete through M9e1/e2; acceptance audit remains pending; full native event simulation is outside migration scope |
+| M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
+| M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | Not started |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
@@ -4630,6 +4632,68 @@ executable, audible, interactive OS or pixel parity.
 M8/M9 remain open for their acceptance audit, now the next checkpoint. M10 audio,
 remaining M11 navigation, M12 inspection, M13 mail and M14 platform acceptance
 remain separate work. The overall migration goal remains active.
+
+## M8/M9 local requirement audit, 2026-11-04
+
+The [requirement matrix](docs/evidence/onboarding-session-audit.md) maps every M8/M9
+stage requirement to current implementation and observable checks. M8/M9 are now
+accepted locally for the supported source model and the plan's engine-created-save
+alternative. This does not claim conversion of native/source saves or serialization
+of Lua locals. Frozen provider/schema identity is stored and checked, while required
+nonempty provider state rejects explicitly. Native full simulation, audio and
+other-platform execution remain outside this local acceptance.
+
+The audit added a missing frontend verification boundary. startup-routing-contract
+now snapshots UI-generated selected and booted records, exits, then launches a
+second executable process with new SDL/content/frontend owners. With the generation
+mask absent, that process restores the selected gateway to explanation and the
+completed session to Desktop, comparing its whole encoded model with the saved
+expectation. C++ and Python check that profile/session bytes and timestamps remain
+unchanged. Explicit Return clears selected-stage first-time settings; the completed
+false flag stays byte/timestamp-identical. Fast selected handoff/connection/boot
+providers shorten this fixture; existing native timing contracts remain separate.
+The contract runs production Frontend but is not the installed main event loop.
+
+The [three-path source comparison](docs/source-revisions/2026-11-04-onboarding-session-audit.json)
+checks current source state fields, lifecycle and serialization at unchanged clean
+HEAD. The source's Common binary/version-1 date conversion is not imported into
+standalone JSON records. Existing slice evidence supplies native anchors; no fresh
+Ghidra/native-execution result is claimed by this verification-only audit.
+Production code/content is unchanged. Base 0.31.0/runtime v31, formats, pins and
+gameplay SHA-256 `fe98c5c60eb8a365a290d4f6696eede070f6e15b518f0264aea123934529c466`
+stay fixed.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed through the pinned wrapper with
+  `cmake --build --preset PRESET --parallel 2`. Each passed **7/7** focused CTests
+  through `uv run --no-project --with cmake==3.28.4 ctest --preset PRESET --parallel 2 --output-on-failure -R '^startup-routing-contract$|^session-record-(contract|probe)$|^session-storage-contract$|^session-opening-contract$|^onboarding-profile-contract$|^login-restore-contract$'`.
+  These rerun state/compatibility/rejection/opening checks as well as the new process
+  boundary. Final build logs contain no compiler/linker warnings. The preceding
+  M8c2 full Dev 104/104 and final affected 4/4 checks cover unchanged production code;
+  this audit does not claim another full-suite run.
+- Installed Release to `/tmp/hacker élite M8-M9 audit install`. From /tmp the built
+  contract, installed base/ICU and installed app passed on dummy/software and
+  Cocoa/Metal. Both runs include second-process selected/booted restoration and
+  the independent main startup/override subprocesses. Tests use authored assets,
+  generated credentials and disposable profile/settings directories.
+- Installed probes restored a preceding compatible v31 session before absent-mask/
+  invalid-seed work, preserving bytes/mtimes. Installed asset-free app lifecycle,
+  base/example bytes, three NOTICE copies and unchanged gameplay identity passed.
+- New C++ formatting, Python Ruff/format and syntax, documentation links/anchors,
+  immutable source inventory/architecture checksum and staged diff checks passed.
+  Original HEAD/status, 149 recorded file hashes and the three consulted hashes
+  remain unchanged. No retail inputs or personal profiles/settings were used.
+
+Linux/GCC, Windows/MSVC and macOS/AppleClang CI already run this driver, so the
+new process boundary is included without a workflow change. Remote jobs were not
+executed. Windows, Apple Silicon, minimum compilers, default OS preference paths,
+physical input, audible output, whole-language and native visual/executable parity
+remain unverified. Audio integration remains M10 even for accepted earlier flows.
+
+Next: **M10a UN05 decoding through pinned MikMod**, with owned input/PCM, rewind,
+replacement and teardown checks before device/playlist integration. Later M11/M12/
+M13/M14 work remains open, and the overall migration goal remains active.
 
 ## Recording subsequent slices
 

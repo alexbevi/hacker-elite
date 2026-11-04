@@ -618,6 +618,16 @@ preference store for I/O. Failed writes retain published destinations for explic
 settings-only retry, stronger feedback than the source's void ConfigManager flush.
 No native/ScummVM options backend is copied; original inventory stays unchanged.
 
+### M8/M9 requirement audit, 2026-11-04
+
+The clean source remains at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[three-path audit record](source-revisions/2026-11-04-onboarding-session-audit.json)
+compares supported state fields, lifecycle ordering and serializer boundaries.
+No source implementation or binary date converter is imported. The
+[requirement matrix](evidence/onboarding-session-audit.md) distinguishes the
+engine-created save alternative from unsupported conversion/provider-state APIs.
+The source checkout and original inventory remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

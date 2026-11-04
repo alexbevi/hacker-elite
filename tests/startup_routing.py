@@ -78,9 +78,39 @@ if __name__ == "__main__":
             check=False,
         )
         assert "private-startup-rule" not in result.stdout + result.stderr
+        assert "startup-private-key" not in result.stdout + result.stderr
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        saved = {
+            folder: {
+                p.name: (p.read_bytes(), p.stat().st_mtime_ns)
+                for p in (root / folder).iterdir()
+            }
+            for folder in [
+                "restart-selected-active",
+                "restart-booted-active",
+                "restart-booted-config",
+            ]
+        }
+        result = subprocess.run(
+            [contract, temp, data, base, font, "--resume"],
+            cwd=temp,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=120,
+            check=False,
+        )
+        assert "private-startup-rule" not in result.stdout + result.stderr
+        assert "startup-private-key" not in result.stdout + result.stderr
+        print(result.stdout, end="")
+        if result.returncode:
+            raise RuntimeError(result.stderr)
+        for folder, before in saved.items():
+            assert before == {
+                p.name: (p.read_bytes(), p.stat().st_mtime_ns)
+                for p in (root / folder).iterdir()
+            }
         profiles = root / "cli-active"
         settings = root / "cli-settings"
         profiles.mkdir()

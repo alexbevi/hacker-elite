@@ -352,16 +352,16 @@ provider-state transport remain separate unsupported operations.
 
 M8 loading, public-server pages, registration, checked gateway/session handoff
 and first-time startup/preferences are implemented locally through M8c2. M7c3
-supplies supported checkpoint and booted restoration. M8 remains open for its
-acceptance audit; audio and other-platform execution retain their separate gates.
+supplies supported checkpoint and booted restoration. The
+[requirement audit](docs/evidence/onboarding-session-audit.md) accepts M8 locally
+for these contracts; audio and other-platform execution retain separate gates.
 
 ## M9 session prerequisites for startup
 
-Checked gateway completion is now available. Before replacing its scene with boot,
-follow the source controller's GameSession::open dependency: restore supported
-validated state or create/persist a complete session before live publication.
-This changes execution order, not M8's acceptance scope. M8 startup and M7c3 restore
-remain incomplete while these M9 prerequisites land.
+The completed implementation follows the source controller's GameSession::open
+dependency: restore validated supported state or create/persist a complete session
+before live publication. The prerequisite slices below delivered that ordering
+for M8 startup and M7c3 restoration.
 
 - **M9a: owned initialization.** Recover source/native starting state, seed/RNG and
   clock inputs. Build a complete candidate session from a compatible connected
@@ -408,10 +408,11 @@ remain incomplete while these M9 prerequisites land.
 M7c3a now routes compatible selected/connected checkpoints to implemented destinations.
 M7c3b now restores completed sessions through native Login -> Links without boot
 or initialization. M11a3c/M9c2c compose Desktop and checked completion handoff.
-M9e1/e2 now migrate existing source save triggers. M9 remains open for its
-acceptance audit, including the explicit provider-state and legacy-format limits.
-M8 still needs first-time preferences and its acceptance audit.
-Later M11 navigation and inspection remain separate.
+M9e1/e2 migrate existing source save triggers. The
+[requirement audit](docs/evidence/onboarding-session-audit.md) accepts M8/M9 locally
+for the supported source model and engine-created save alternative. Required Lua
+state and native/legacy conversion remain unsupported. Later M11 navigation and
+inspection remain separate.
 
 Later desktop/mail state remains separate work.
 Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.
@@ -510,6 +511,16 @@ path or explicit preferences, direct login override and settings-only retry afte
 publication. Missing-option roster bootstrap stays distinct from saved-flag choice.
 Native version conversion and Options remain unsupported.
 
-Next audit M8/M9 acceptance against the implemented contracts, including legacy/
-provider-state limits and the separate-file preference/session consistency boundary.
-M10 audio and later M11 navigation remain separate implementation slices.
+M8/M9 local acceptance is now recorded in the linked requirement audit, including
+legacy/provider-state limits and the separate-file preference/session boundary.
+Audio and other-platform acceptance remain explicit gates.
+
+## M10 next slice
+
+**M10a UN05 decoding:** inspect current source/native audio ownership and confirm
+UN05 support through a pinned MikMod build before selecting another tracker
+backend. Deliver a bounded owned-input/PCM probe and meaningful valid/corrupt,
+rewind/replacement and teardown checks without an audio device. Keep retail music
+outside the repository. Later slices cover effects/voices, device playback,
+selected playlist policy, mute/volume and separate audible acceptance. A decoded
+buffer alone does not complete M10 or the audio dependencies of earlier flows.

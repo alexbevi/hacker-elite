@@ -4107,6 +4107,17 @@ Base 0.31.0/runtime v31 reject earlier gameplay records unchanged. See
 [pack contract](docs/CONTENT_PACKS.md#implemented-m8c2-startup-routing) and
 [two-path source record](docs/source-revisions/2026-11-04-startup-routing.json).
 
+### Standalone M8/M9 local acceptance audit
+
+The [requirement audit](docs/evidence/onboarding-session-audit.md) maps the plan's
+onboarding/session contracts to the existing native/source evidence and standalone
+checks. A second frontend process now restores UI-generated selected and booted
+records with the generation mask absent, preserving profile/session bytes and
+full saved state. No native finding, game rule, format or runtime contract changes.
+The local acceptance covers the source model and engine-created saves; it does
+not claim native save conversion, persistent Lua mission state, audio or other
+platform execution.
+
 ## Sound effects
 
 ButtonManager borrows AudioManager and requests sounds/mouseclick.wav from

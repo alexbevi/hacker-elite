@@ -42,7 +42,7 @@ Files snapshot(const fs::path &root) {
 struct Sdl {
     ~Sdl() { SDL_Quit(); }
 };
-void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font) {
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font, bool resume) {
     const Sdl sdl;
     check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
@@ -57,11 +57,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::unique_ptr<CatalogLoginData> shared;
         fs::path active, config;
     };
-    const auto fixture = [&](bool direct = false, std::string_view variant = {}, bool fast = false) {
-        const auto suffix = std::to_string(++serial);
-        auto active = root / ("startup-active-" + suffix), config = root / ("startup-config-" + suffix);
-        fs::create_directory(active);
-        fs::create_directory(config);
+    const auto load = [&](const fs::path &active, const fs::path &config, bool direct, std::string_view variant,
+                          bool fast) {
         std::vector<std::string> args{"test",          "--login",    "macos",      utf8(root),
                                       utf8(data),      utf8(base),   "--profiles", utf8(active),
                                       "--preferences", utf8(config), "--fallback", utf8(font)};
@@ -82,7 +79,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (!variant.empty())
             packs.push_back(root / ("startup-" + std::string(variant)));
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
-        return Fixture{std::move(shared), active, config};
+        return shared;
+    };
+    const auto fixture = [&](bool direct = false, std::string_view variant = {}, bool fast = false) {
+        const auto suffix = std::to_string(++serial);
+        auto active = root / ("startup-active-" + suffix), config = root / ("startup-config-" + suffix);
+        fs::create_directory(active);
+        fs::create_directory(config);
+        return Fixture{load(active, config, direct, variant, fast), active, config};
     };
     const auto click = [&](Frontend &frontend, const ButtonManager &buttons, const char *name, std::uint32_t now) {
         const auto b = buttons.get(name);
@@ -99,6 +103,50 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         frontend.draw(0);
         check(SDL_RenderPresent(renderer.get()));
     };
+    if (resume) {
+        const auto mask = root / "graphics/worldmaplarge_mask_defcon.tif";
+        const auto parked = root / "parked-restart-mask.tif";
+        fs::rename(mask, parked);
+        for (const bool booted : {false, true}) {
+            const auto stem = booted ? "restart-booted-" : "restart-selected-";
+            const auto active = root / (std::string(stem) + "active");
+            const auto config = root / (std::string(stem) + "config");
+            const auto before = snapshot(active);
+            const auto settings = snapshot(config);
+            auto shared = load(active, config, false, {}, true);
+            Frontend frontend(*window, *renderer, *shared, 0);
+            if (!booted) {
+                require(frontend.loading(), "Restart ignored the selected-stage first-time flag");
+                click(frontend, frontend.loading()->buttons, "onboarding_return", 100);
+            }
+            require(frontend.login() != nullptr, "Restart did not reach login");
+            require(frontend.login()->input.replace("userid_name", "Agent"), "Cannot select restarted agent");
+            SDL_Event e{};
+            e.type = SDL_EVENT_KEY_DOWN;
+            e.key.windowID = SDL_GetWindowID(window.get());
+            e.key.key = SDLK_RETURN;
+            frontend.event(e, 1000);
+            if (booted) {
+                require(frontend.desktop() && frontend.session() && !frontend.boot(),
+                        "Fresh process replayed boot or lost completed session");
+                const auto expected = Detail::readFile(root / "restart-expected.state", maxSessionRecordBytes);
+                require(encodeSessionRecord(*frontend.session(), *shared->content) == expected,
+                        "Fresh-process world differs from the saved model");
+                require(snapshot(config) == settings, "Booted restart rewrote unchanged first-time settings");
+            } else {
+                require(frontend.explanation() && !frontend.session() && frontend.onboardingProfile() &&
+                            frontend.onboardingProfile()->gateway == GatewaySelection{0, true},
+                        "Fresh process lost selected gateway or created a session early");
+                require(shared->preferences->firstTime() == false, "Explicit return/resume did not clear first-time");
+            }
+            draw(frontend);
+            require(snapshot(active) == before, "Fresh-process restoration rewrote agent/session files");
+        }
+        fs::rename(parked, mask);
+        std::cout << "Fresh process restored selected and booted UI-generated records without a world mask or "
+                     "profile/session writes\n";
+        return;
+    }
     {
         const IcuData runtime(data);
         const auto content = ContentSet::load({base}, &runtime);
@@ -271,6 +319,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Registration fixture failed");
         click(frontend, frontend.registration()->buttons, "registration_done", 1105);
         click(frontend, frontend.gateway()->buttons, "nearestgateway_location 0", 1106);
+        fs::copy(f.active, root / "restart-selected-active", fs::copy_options::recursive);
+        fs::copy(f.config, root / "restart-selected-config", fs::copy_options::recursive);
         click(frontend, frontend.explanation()->buttons, "gateway_done", 1107);
         require(frontend.boot() && frontend.session() && f.shared->preferences->firstTime() == false,
                 "Gateway publication did not clear first-time");
@@ -304,6 +354,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     snapshot(f.active) == before && f.shared->preferences->firstTime() == false,
                 "Settings-only retry replayed initialization or replaced restored ownership");
         draw(frontend);
+        fs::copy(f.active, root / "restart-booted-active", fs::copy_options::recursive);
+        fs::copy(f.config, root / "restart-booted-config", fs::copy_options::recursive);
+        const auto saved = f.shared->sessions->load(frontend.session()->profile, *f.shared->content);
+        require(saved.has_value(), "Missing completed restart fixture");
+        const auto expected = encodeSessionRecord(saved->state, *f.shared->content);
+        std::ofstream output(root / "restart-expected.state", std::ios::binary);
+        output.write(reinterpret_cast<const char *>(expected.data()), static_cast<std::streamsize>(expected.size()));
+        output.close();
+        require(bool(output), "Cannot write restart expectation");
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
@@ -312,13 +371,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 } // namespace
 int main(int argc, char **argv) {
     try {
-        if (argc != 5)
+        if (argc != 5 && (argc != 6 || std::string_view(argv[5]) != "--resume"))
             return 2;
         const auto path = [](const char *s) {
             const std::string_view v(s);
             return fs::path(std::u8string(v.begin(), v.end()));
         };
-        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]));
+        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), argc == 6);
         return 0;
     } catch (const std::exception &e) {
         std::cerr << e.what() << '\n';
