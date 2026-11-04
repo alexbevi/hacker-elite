@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "profiles/onboarding_identity.h"
 #include <cstdio>
 
 namespace HackerElite {
@@ -162,13 +163,7 @@ void Frontend::consumeGateway(std::uint32_t now) {
     OnboardingWriteResult result{OnboardingWriteError::Io, {}, {}};
     if (_shared->onboarding && _registrationDraft) {
         try {
-            OnboardingIdentity identity{_shared->content->canonical(), _shared->content->sha256(), {}, {}};
-            for (const auto &[target, provider] : _shared->content->providers()) {
-                const auto selected = _shared->content->behavior(target);
-                if (selected.declaration.stateSchema) identity.stateSchemas.emplace(provider, *selected.declaration.stateSchema);
-            }
-            for (const auto &id : _shared->content->catalogs().order())
-                identity.releases.emplace(id, _shared->content->catalogs().identity(id).version);
+            auto identity = captureOnboardingIdentity(*_shared->content);
             std::optional<OnboardingProfile> prepared{OnboardingProfile{*_registrationDraft, *choice,
                 OnboardingProfile::Stage::GatewaySelected, std::move(identity)}};
             result = _shared->onboarding->create(*prepared);

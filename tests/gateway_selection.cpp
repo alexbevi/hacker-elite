@@ -92,6 +92,12 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         screen->update(2100);require(screen->text()==help && !screen->animating(),"Help did not complete its 2000-ms reveal");
         screen->buttons.activate("onboarding_return");require(screen->takeReturnRequest(),"Engine Return was unavailable");
     }
+    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"gateway-shared"},&shared->data));
+    {
+        auto screen=page(); require(!screen->takeError(),"Shared gateway provider failed");
+        const auto marker=screen->buttons.get("nearestgateway_location 3");
+        require(marker && marker->bounds.x==192 && marker->bounds.y==236,"Map ignored the shared selected world coordinates");
+    }
     for(const auto variant:{"custom","silent","failed-action","wrong-result","invalid-request","duplicate-effect","re-present","loop",
         "failed-start","duplicate-location","duplicate-page","negative","overflow","index","wrong-type","layout","glyph","foreign","no-map"}) {
         shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/(std::string("gateway-")+variant)},&shared->data));

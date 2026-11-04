@@ -57,6 +57,7 @@ M8b7b adds live gateway dialling, link restoration and acknowledgement.
 M8b7c adds identity-checked companion completion and explicit save retry.
 M9a1 adds checked game-calendar values, selected date/month catalogs and an installed probe.
 M9a2 adds owned portable RNG and selected starting-date candidates.
+M9a3 adds complete supported starting-state candidates with selected rules/text.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding identity is persisted;
@@ -73,7 +74,7 @@ full session persistence/restoration remains M9.
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
 | M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement and checked completion complete locally; startup/restoration require M9 |
-| M9 session, saves and boot | In progress: calendar and selected starting-date/RNG candidates complete locally through M9a2; complete initialization, live clock, persistence and boot remain pending |
+| M9 session, saves and boot | In progress: complete supported candidate initialization through M9a3; persistence, live ownership/clock and boot remain pending |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
 | M12 inspection panes | Not started |
@@ -3623,6 +3624,72 @@ candidate. Live time, M9b persistence, M8 boot/startup and M7c3 restoration rema
 pending. Linux, Windows, arm64 macOS, minimum compilers, native world/RNG/runtime/
 raster/audio parity and whole-language support were not tested. Personal profiles,
 retail files and the original checkout remain unchanged.
+
+## M9a3 complete supported starting state, 2026-11-03
+
+The session probe now prepares a complete validated candidate from a compatible
+connected checkpoint, selected content, explicit RNG and a map mask. It owns the
+supported six-host world, gateway inventory/account, links/codes, date/RNG, initial
+mail/mission and draft. Caller inputs and files remain unchanged on failure.
+Selected Lua owns defaults, placement/order and delivery. Each display reference
+retains its producing behavior, key and typed arguments for authorized localized
+rendering. The map and session share one selected coordinate rule.
+
+[Evidence](docs/evidence/session-creation.md) records fresh Ghidra identity,
+player/hardware/software, masks/coordinates, bank and delivery reads. Script33
+passes cash 0 plus loan 3000, yielding final balance/loan 3000/3000. The
+[twelve-path source record](docs/source-revisions/2026-11-03-session-creation.json)
+separates adapted state/validation/scan contracts from reference-only inputs.
+This preserves the source subset and portable RNG; full native World generation,
+RNG sequence/distribution and exact startup-date parity are not claimed.
+
+Base 0.20.0/runtime v20 add gateway-locations-v1 and session-initialize-v1.
+API 1, Lua/numeric patches, HEONBD01 and dependency/toolchain pins remain fixed.
+Earlier gameplay identities need explicit migration. Seed acquisition uses
+std::random_device; persistence retry must retain the prepared candidate. Inspection
+JSON omits passwords/access-code values and is not a save schema.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Pinned `uv run --no-project --with cmake==3.28.4` builds with
+  `cmake --build --preset PRESET --parallel 2` passed for Dev, Release and ASan.
+  Full Dev passed **83/83**. Release/ASan selected **11/11 each** using
+  `-R '^session-(creation|start-date)-|^gateway-selection-contract$|^onboarding-profile-(contract|probe)$|^behavior-(selection|lifecycle)$|^gameplay-pack-contract$|^base-catalog-contract$'`.
+  After final mission-field consistency and text-origin refinements, rebuilt all
+  three and reran `-R '^session-creation-'`, **2/2 each**. Full Release/ASan suites
+  were not run. Compiler/linker logs have no warnings; the existing HarfBuzz
+  configure advisory remains.
+- C++ checks cover all sixteen gateway slot/map choices, complete values,
+  deterministic replay, cancellation/failure preservation and invalid references,
+  inventory, mission arguments and text authority. Python independently encodes
+  checkpoints/masks and predicts host/account/date/RNG results. It checks occupied
+  placement's 33-attempt bound, excluded borders, custom policy/shared coordinates,
+  locales, incompatible records, unchanged files and automatic seed acquisition.
+- Installed with the pinned wrapper using
+  `cmake --install build/dev --prefix '/tmp/hacker élite M9a3 install'`.
+  From /tmp, final installed candidate checks passed **6/6 Python cases** with
+  installed ICU/base. Disposable connected profiles exercised Linux/GOG DEFCON and
+  macOS original-map retail masks; each replayed identically without changing inputs.
+  Asset-free native-default SDL lifecycle and all four installed example selections
+  passed. Base/example bytes and three NOTICE copies match source. These retail
+  resource checks ran on macOS, not on Linux or the native game executable.
+- The shared-coordinate map contract also passed with native **Cocoa/Metal** using
+  installed ICU/base. This checks map presentation, not new mail/mission UI.
+  New/affected Python Ruff and new-driver formatting checks passed, apart from the
+  same four pre-existing diagnostics in version-only catalog-login/message-box edits.
+  Affected JSON/Python syntax, CI YAML/embedded Python, documentation links,
+  immutable inventory/architecture checksum and staged diff checks passed.
+  CI includes installed creation checks; remote Linux/GCC, Windows/MSVC and
+  macOS/AppleClang jobs were not run.
+- Original source HEAD/status, 149 captured hashes and twelve consulted hashes
+  remain unchanged. The on-disk native executable matches the recorded SHA-256.
+
+M9a3 is complete locally. Next: **M9b compatible session persistence**, restoring
+saved values and provider identity without rerunning initialization or delivery.
+Live ownership, clock advancement, M8 boot/startup, M7c3 restoration, tutorial/tasks,
+mail sending and mission execution remain pending. Linux, Windows, arm64 macOS,
+minimum compilers and native runtime/raster/audio parity were not tested. Personal
+profiles, retail files and the original checkout remain unchanged.
 
 ## Recording subsequent slices
 

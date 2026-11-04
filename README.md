@@ -934,7 +934,7 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.19.0` includes scripted
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.20.0` includes scripted
 gateway connection/explanation/selection, registration, initial loading, load feedback, retirement, roster selection,
 navigation, Exit, help,
 23 English login/dialog
@@ -1148,13 +1148,46 @@ normalize to one. Errors produce no JSON and never invoke the base provider as a
 fallback. The current rule advances the 360-day calendar from 24 February until
 at least 24 March 2010, using the portable source-engine RNG.
 
-This prepares a date/RNG candidate only. Complete session construction, live clock,
-persistence and boot remain pending; this does not reproduce native libc RNG or
-world simulation. Base 0.19.0/runtime v19 change gameplay identity; older checkpoint
-identities need explicit compatibility handling. Run
+This prepares a date/RNG candidate only. Complete candidate construction is available
+below; live clock, persistence and boot remain pending. This does not reproduce
+native libc RNG or world simulation. Base 0.20.0/runtime v20 change gameplay
+identity; older checkpoint identities need explicit compatibility handling. Run
 `ctest --preset dev -R '^session-start-date-'` for default/custom checks. See the
 [host contract](docs/CONTENT_PACKS.md#implemented-m9a2-session-starting-date) and
 [evidence](docs/evidence/session-start-date.md).
+
+## Inspect a complete session candidate
+
+Supply a connected standalone checkpoint directory, agent name and a prepared
+594x315 TIFF mask, with an explicit seed or `auto`:
+
+```sh
+out/dev/bin/hacker-elite-session-probe --create /path/to/checkpoints Agent /path/to/mask.tif 12345 out/dev/share/hacker-elite/icu/icudt79l.dat out/dev/share/hacker-elite/packs/org.hackerelite.base
+```
+
+To load/scale the mask from an explicit retail dataset instead:
+
+```sh
+out/dev/bin/hacker-elite-session-probe --create-retail windows-linux /path/to/Uplink /path/to/checkpoints Agent auto out/dev/share/hacker-elite/icu/icudt79l.dat out/dev/share/hacker-elite/packs/org.hackerelite.base
+```
+
+Use `macos` for that archive layout and `.exe` under `out/windows/bin` on Windows.
+The checkpoint's map variant selects the original/DEFCON mask independently of the
+host OS. Add custom pack directories, then optionally `--locale en-xa` or another
+locale. Output includes complete starting values, catalog references/arguments and
+rendered text; passwords and access-code values are omitted. Inputs are read-only.
+That inspection JSON is not a session save format.
+
+Base 0.20.0/runtime v20 add the shared gateway-location and initialization rules.
+Earlier checkpoint identities need explicit migration; legacy records without
+identity cannot authorize creation. The same copied generator passes through host/
+account generation, selected date and initial delivery. Auto seed acquisition uses
+std::random_device; retain its resulting candidate across persistence retries.
+This prepares the supported six-host state, not a native World or live session.
+Persistence, clock advancement and boot remain pending. Run
+`ctest --preset dev -R '^session-creation-|^gateway-selection-contract$'` for focused
+synthetic checks. See the [pack API](docs/CONTENT_PACKS.md#implemented-m9a3-session-creation)
+and [evidence](docs/evidence/session-creation.md).
 
 ## Working documents
 

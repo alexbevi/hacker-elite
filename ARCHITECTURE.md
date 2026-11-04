@@ -2012,6 +2012,52 @@ of date/RNG outcomes. See the
 [evidence](docs/evidence/session-start-date.md) for native/source boundaries,
 host signatures, rejection behavior and verification limits.
 
+## M9a3 complete starting-state candidates
+
+[SessionState](src/game/session_state.h) owns the supported starting profile,
+statistics, date/RNG, gateway inventory, account, six default hosts, links/codes,
+routes, initial mail/mission and draft. It contains values, not SDL or Lua owners.
+Initial display fields retain the producing behavior, qualified catalog keys and
+typed arguments; protocol identities, resource identifiers and player-authored
+text remain values. Text is authorized through each reference's frozen
+producer/provider. Creation stamps
+session.initialize; future mission producers retain their own authority. No English
+result is materialized into the model during validation or inspection.
+
+[createSession](src/game/session_creation.h) validates a connected standalone
+checkpoint against the frozen selection, prepares nonzero-red mask locations and
+returns a complete candidate. Its generator is copied. The selected initializer
+builds values, the selected date rule consumes that same generator, and selected
+delivery adds mail/mission values stamped with that date. Final checks cover
+inventory overlap/bounds, references, IDs, profile identity and text authority.
+Failure/cancellation returns no candidate and cannot mutate caller inputs or files.
+
+The engine owns boot-incomplete, generation-zero and disconnected localhost startup
+state. Lua owns starting rules, including placement retries, amounts, inventory,
+ordered links and deliveries. This is the source's supported world subset, with
+portable RNG/precomputed land sampling, not a native World or exact RNG-stream
+reconstruction. A std::random_device seed may be acquired for new creation; retain
+the resulting generator/candidate across later persistence retries. The mask loader
+uses the explicit retail resource set and checkpoint map variant, without another
+vertical flip. Hardware definition/layout parsing remains its later UI consumer.
+
+The map and session now share
+[one selected coordinate behavior](src/game/gateway_locations.h). Its two arrays
+move out of the map script into world.gateway-locations. Both consumers validate
+that query's schema/results; a custom physical mapping replaces it explicitly.
+The map's existing presentation/pointer behavior remains separate. Shared
+[checkpoint identity capture](src/profiles/onboarding_identity.h) replaces the
+frontend's duplicate assembly and supplies in-memory validation for creation.
+
+Base 0.20.0/runtime v20 identify gateway-locations-v1, session-initialize-v1 and
+their scoped hosts. API 1, Lua/numeric patches, HEONBD01 and dependency/toolchain
+pins stay fixed; prior gameplay identities need explicit migration. The installed
+session probe inspects complete candidates, redacting credentials, using synthetic
+or explicit retail masks and selected catalogs. Its JSON is not a save schema.
+See the [pack API](docs/CONTENT_PACKS.md#implemented-m9a3-session-creation) and
+[native/source evidence](docs/evidence/session-creation.md). Live ownership,
+persistence, clock advancement and boot handoff remain subsequent slices.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

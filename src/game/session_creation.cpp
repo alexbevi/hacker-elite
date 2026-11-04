@@ -1,0 +1,207 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "game/session_creation.h"
+#include "game/gateway_locations.h"
+#include "game/session_start_date.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/resources.h"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <random>
+#include <stdexcept>
+
+namespace HackerElite {
+namespace {
+constexpr auto behavior = "org.hackerelite.base:session.initialize";
+enum class Phase { None, Initialize, Deliver };
+std::int64_t number(const ScriptValue &value) { return std::get<std::int64_t>(value); }
+const std::string &string(const ScriptValue &value) { return std::get<std::string>(value); }
+std::int32_t integer(const ScriptValue &value) {
+    const auto result = number(value);
+    if (result < std::numeric_limits<std::int32_t>::min() || result > std::numeric_limits<std::int32_t>::max())
+        throw std::runtime_error("Session argument exceeds signed 32-bit range");
+    return static_cast<std::int32_t>(result);
+}
+std::uint32_t positive(const ScriptValue &value, std::uint32_t maximum, bool zero = false) {
+    const auto result = number(value);
+    if (result < (zero ? 0 : 1) || result > maximum) throw std::runtime_error("Session argument is outside its allowed range");
+    return static_cast<std::uint32_t>(result);
+}
+template<class T> void append(std::vector<T> &values, T value, std::size_t limit = 256) {
+    if (values.size() >= limit) throw std::runtime_error("Session collection limit exceeded");
+    values.push_back(std::move(value));
+}
+template<class T> T &byId(std::vector<T> &values, std::int64_t id) {
+    const auto found = std::find_if(values.begin(), values.end(), [&](const auto &value) { return value.id == id; });
+    if (found == values.end()) throw std::runtime_error("Unknown session content ID");
+    return *found;
+}
+}
+
+SessionRandom acquireSessionRandom() { return SessionRandom(static_cast<std::uint32_t>(std::random_device{}())); }
+Image loadSessionMask(const Resources &resources, bool defcon) {
+    const auto path = defcon ? "graphics/worldmaplarge_mask_defcon.tif" : "graphics/worldmaplarge_mask_new.tif";
+    return decodeTiff(resources.read(path), path).scaled(594, 315);
+}
+
+SessionState createSession(const ContentSet &content, const OnboardingProfile &profile,
+                          const Image &mask, SessionRandom random, ScriptCancellation cancellation) {
+    const auto stopped = [&] { if (cancellation && cancellation->load()) throw std::runtime_error("Session creation cancelled"); };
+    stopped();
+    if (!validStandaloneOnboarding(profile) || profile.stage != OnboardingProfile::Stage::GatewayConnected
+        || onboardingCompatibility(profile, captureOnboardingIdentity(content)) != OnboardingCompatibility::Compatible)
+        throw std::runtime_error("Session creation requires a compatible connected standalone checkpoint");
+    mask.validate();
+    if (mask.width != 594 || mask.height != 315) throw std::runtime_error("Session mask must be 594 by 315");
+    std::vector<WorldPoint> land;
+    for (int y = 0; y < 314; ++y) {
+        stopped();
+        for (int x = 0; x < 593; ++x)
+            if (mask.rgba[(static_cast<std::size_t>(y) * mask.width + x) * 4]) land.push_back({x,y});
+    }
+    if (land.empty()) throw std::runtime_error("Session mask has no host locations");
+    const auto gateway = resolveGatewayLocations(content, profile.gateway.defcon, cancellation)[profile.gateway.index];
+    const auto selected = content.behavior(behavior);
+    if (!selected.requirements.contains("session-initialize-v1") || selected.declaration.exports.size() != 2)
+        throw std::runtime_error("Session initialization provider requires session-initialize-v1 and initialize/deliver exports");
+    for (const auto name : {"initialize", "deliver"}) {
+        const auto found = selected.declaration.exports.find(name);
+        if (found == selected.declaration.exports.end() || !found->second.arguments.empty() || found->second.result != ScriptKind::Nil)
+            throw std::runtime_error("Session initialization exports must be initialize/deliver() -> nil");
+    }
+    SessionState state;
+    state.profile = profile;
+    Phase phase = Phase::None;
+    bool hardware = false, statistics = false, account = false;
+    const auto require = [&](Phase expected) {
+        stopped();
+        if (phase != expected) throw std::runtime_error("Session host used in the wrong initialization phase");
+    };
+    const auto makeText = [](const ScriptValue &value) { return SessionText{behavior, string(value), {}}; };
+    std::vector<ScriptHostFunction> hosts{
+        {"random", {ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Integer,[&](std::span<const ScriptValue> a)->ScriptValue {
+            stopped(); if (phase==Phase::None) throw std::runtime_error("Random draws require an initialization invocation");
+            return std::int64_t(random.draw(integer(a[0]),integer(a[1])));
+        }},
+        {"land_count",{},ScriptKind::Integer,[&](std::span<const ScriptValue>)->ScriptValue { require(Phase::Initialize); return std::int64_t(land.size()); }},
+        {"land_coordinate",{ScriptKind::Integer,ScriptKind::String},ScriptKind::Integer,[&](std::span<const ScriptValue> a)->ScriptValue {
+            require(Phase::Initialize); const auto index=number(a[0]); const auto &axis=string(a[1]);
+            if(index<0 || static_cast<std::uint64_t>(index)>=land.size() || (axis!="x" && axis!="y")) throw std::runtime_error("Invalid land coordinate request");
+            return std::int64_t(axis=="x"?land[index].x:land[index].y);
+        }},
+        {"gateway_coordinate",{ScriptKind::String},ScriptKind::Integer,[&](std::span<const ScriptValue> a)->ScriptValue {
+            require(Phase::Initialize); const auto &axis=string(a[0]);
+            if(axis!="x" && axis!="y") throw std::runtime_error("Gateway coordinate axis must be x or y");
+            return std::int64_t(axis=="x"?gateway.x:gateway.y);
+        }},
+        {"occupied",{ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Boolean,[&](std::span<const ScriptValue> a)->ScriptValue {
+            require(Phase::Initialize); const auto x=positive(a[0],593,true),y=positive(a[1],314,true),margin=positive(a[2],594,true);
+            return std::any_of(state.hosts.begin(),state.hosts.end(),[&](const auto &host) {
+                return std::abs(host.location.x-static_cast<int>(x))<=static_cast<int>(margin)
+                    && std::abs(host.location.y-static_cast<int>(y))<=static_cast<int>(margin);
+            });
+        }},
+        {"has_host",{ScriptKind::String},ScriptKind::Boolean,[&](std::span<const ScriptValue> a)->ScriptValue {
+            require(Phase::Initialize); return state.findHost(string(a[0]))!=nullptr;
+        }},
+        {"stats",std::vector<ScriptKind>(5,ScriptKind::Integer),ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
+            require(Phase::Initialize); if(statistics) throw std::runtime_error("Player statistics were already initialized");
+            state.age=positive(a[0],150,true);state.uplinkRating=positive(a[1],65535,true);
+            state.neuromancerRating=positive(a[2],65535,true);state.creditRating=positive(a[3],65535,true);state.speed=positive(a[4],4,true);
+            statistics=true;return {};
+        }},
+        {"hardware",{ScriptKind::String,ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
+            require(Phase::Initialize);if(hardware) throw std::runtime_error("Gateway hardware was already initialized");
+            state.gateway.definition=string(a[0]);state.gateway.modem=positive(a[1],100000);state.gateway.memory=positive(a[2],65536);hardware=true;return {};
+        }},
+        {"cpu",{ScriptKind::Integer},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
+            require(Phase::Initialize);append(state.gateway.cpus,positive(a[0],100000),32);return {};
+        }},
+        {"software",{ScriptKind::String,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Number},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
+            require(Phase::Initialize);const auto version=std::get<double>(a[3]);
+            if(!std::isfinite(version) || version<=0 || version>1000)throw std::runtime_error("Invalid software version");
+            append(state.gateway.software,SessionSoftware{string(a[0]),positive(a[2],65536),positive(a[1],65535,true),static_cast<float>(version)});return {};
+        }},
+        {"add_host",{ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Boolean,ScriptKind::Integer},ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a)->ScriptValue {
+                require(Phase::Initialize);if(state.findHost(string(a[0])))throw std::runtime_error("Duplicate host address");
+                append(state.hosts,SessionHost{string(a[0]),makeText(a[1]),makeText(a[2]),
+                    {static_cast<int>(positive(a[3],593,true)),static_cast<int>(positive(a[4],314,true))},positive(a[6],2,true),std::get<bool>(a[5])});return {};
+            }},
+        {"account",{ScriptKind::String,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
+            require(Phase::Initialize);if(account)throw std::runtime_error("Bank account was already initialized");
+            state.account={string(a[0]),positive(a[1],2147483647,true),integer(a[2]),static_cast<std::int32_t>(positive(a[3],2147483647,true))};account=true;return {};
+        }},
+        {"code",{ScriptKind::String,ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
+            require(Phase::Initialize);const auto &role=string(a[1]);
+            if(role!="agent" && role!="account")throw std::runtime_error("Credential role must be agent or account");
+            if(role=="account" && (!account || state.account.bank!=string(a[0])))throw std::runtime_error("Account credentials require the current bank");
+            const auto name=role=="agent"?profile.registration.name:std::to_string(state.account.number);
+            append(state.codes,SessionCode{string(a[0]),"NAME:'"+name+"', CODE:'"+profile.registration.password+"'"});return {};
+        }},
+        {"link",{ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue { require(Phase::Initialize);append(state.links,string(a[0]));return {}; }},
+        {"world_date",{},ScriptKind::Integer,[&](std::span<const ScriptValue>)->ScriptValue {require(Phase::Deliver);return std::int64_t(state.date);}},
+        {"message",{ScriptKind::Integer,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
+            require(Phase::Deliver);append(state.messages,SessionMessage{positive(a[0],4294967295u),state.date,string(a[1]),makeText(a[2]),makeText(a[3]),makeText(a[4]),{}, {}});return {};
+        }},
+        {"message_link",{ScriptKind::Integer,ScriptKind::String,ScriptKind::Boolean},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
+            require(Phase::Deliver);auto &message=byId(state.messages,number(a[0]));append(message.links,string(a[1]));
+            if(std::get<bool>(a[2])) {
+                const auto found=std::find_if(state.codes.begin(),state.codes.end(),[&](const auto &code){return code.address==string(a[1]);});
+                if(found==state.codes.end())throw std::runtime_error("Message attachment requires known credentials");append(message.codes,*found);
+            }
+            return {};
+        }},
+        {"mission",{ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String},ScriptKind::Nil,
+            [&](std::span<const ScriptValue> a)->ScriptValue {
+                require(Phase::Deliver);
+                SessionText details{behavior,string(a[7]),{{"target_file",string(a[10])},{"contact",string(a[5])}}};
+                append(state.missions,SessionMission{positive(a[0],4294967295u),positive(a[1],1),positive(a[2],65535,true),integer(a[3]),
+                    makeText(a[4]),makeText(a[6]),std::move(details),string(a[5]),string(a[8]),string(a[9]),string(a[10]),{}});return {};
+            }},
+        {"mission_link",{ScriptKind::Integer,ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
+            require(Phase::Deliver);append(byId(state.missions,number(a[0])).links,string(a[1]));return {};
+        }}
+    };
+    auto instance=content.activate(behavior,std::move(hosts),cancellation);
+    const auto invoke=[&](const char *name,Phase next) {
+        struct Invocation {
+            Phase &phase;
+            Invocation(Phase &value,Phase next):phase(value){phase=next;}
+            Invocation(const Invocation &)=delete;
+            Invocation &operator=(const Invocation &)=delete;
+            ~Invocation(){phase=Phase::None;}
+        } active(phase,next);
+        instance->invoke(name,{},cancellation);
+    };
+    invoke("initialize",Phase::Initialize);
+    if(!hardware || !statistics || !account)throw std::runtime_error("Session initialization omitted required player, hardware or account values");
+    const auto home=state.findHost("127.0.0.1");
+    if(!home || home->location!=gateway)throw std::runtime_error("Initial localhost must match the selected gateway location");
+    const auto date=chooseSessionStartDate(content,random,cancellation);
+    state.date=date.date.seconds();random=date.random;
+    invoke("deliver",Phase::Deliver);
+    stopped();state.randomSeed=random.state();state.route={"127.0.0.1"};state.validate(content);stopped();
+    return state;
+}
+}

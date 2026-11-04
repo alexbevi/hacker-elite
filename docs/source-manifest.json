@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "a039bf8d0048a79923a2e7487d26342b74786edacd3c650bcd80ec2bf01dfaaf",
+    "sha256": "e555841dff6e9ceef30ddfcc5c70ce9cfc58928a2c8b19653bce82c08811ce91",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -856,7 +856,8 @@
       "Added standalone M8b7b gateway dialling/acknowledgement through shared phone presentation, prepared keypad art and a pending completion intent with v18 compatibility boundary",
       "Added standalone M8b7c identity-checked companion completion, idempotent publication and explicit Retry with pending startup dependent on M9 session/persistence prerequisites",
       "Added standalone M9a1 checked 360-day calendar values and selected date/month presentation, separating native fields from the source serial epoch and deferring session/RNG/clock ownership",
-      "Added standalone M9a2 portable owned randomness and selected starting-date policy, with transactional candidate validation and explicit native RNG/world differences under runtime v19"
+      "Added standalone M9a2 portable owned randomness and selected starting-date policy, with transactional candidate validation and explicit native RNG/world differences under runtime v19",
+      "Added standalone M9a3 complete supported candidate initialization, shared selected gateway coordinates and catalog-reference state with checked integrity, explicit seed ownership and deferred persistence/live startup under runtime v20"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

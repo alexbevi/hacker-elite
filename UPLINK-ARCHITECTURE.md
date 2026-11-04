@@ -2822,6 +2822,38 @@ as in the supported source subset. Base 0.19.0/runtime v19 advance gameplay iden
 older checkpoints need explicit compatibility work. Complete candidate construction,
 live time, persistence, boot and source HUD/mail consumers remain later work.
 
+### Standalone M9a3 complete candidate mapping
+
+[SessionState](src/game/session_state.h) now owns the supported source state as
+standard values. [Creation](src/game/session_creation.h) validates a compatible
+connected checkpoint and prepared mask, then executes selected initialize, date
+and delivery rules against one copied RNG. It returns only a complete validated
+candidate, preserving caller inputs and files on failure. No active owner, save,
+advancing clock or boot handoff is installed by this function.
+
+Both the map and initializer now resolve one selected world.gateway-locations
+behavior. Its original/DEFCON coordinate arrays move out of the map script;
+physical slot mapping has no duplicate C++ or Lua default. Rules own initial
+statistics, inventory, placement retries/order, generated account/address values,
+ordered links and delivery. C++ retains reference/inventory/text/identity checks
+and generation-zero, boot-incomplete, disconnected-home lifecycle state.
+
+Initial labels/mail/mission prose retain their producing behavior, qualified
+catalog references and typed arguments, not stored English. Protocol/data values
+remain separate, including the native Uplink Test Data display spelling versus
+Uplink test data identity.
+The resulting bank fields are balance 3000/loan 3000: fresh Script33 disassembly
+passes cash 0 and loan 3000, and Person::CreateNewAccount sums those for balance.
+
+[Evidence](docs/evidence/session-creation.md) records fresh player/hardware/software,
+mask/location/bank/code/delivery reads and both raw city tables, with a twelve-path
+source comparison. This preserves the supported six-host source subset and its
+portable RNG, not full native World generation, RNG distribution/sequence, record
+banks or exact startup time. Base 0.20.0/runtime v20 change gameplay identity;
+earlier checkpoints require explicit migration. Session persistence/live ownership
+must precede M8 boot/startup and M7c3 restoration. Source HUD/mail views described
+above remain later consumers.
+
 ### Compact world map
 
 [WorldMapInterface](../scummvm-uplink/engines/uplink/interfaces/world_map.cpp) derives from Interface

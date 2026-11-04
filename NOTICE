@@ -28,6 +28,13 @@ The upstream notice remains in src/game/session_random.cpp. No Common runtime or
 wall-clock seeding is imported. docs/evidence/session-start-date.md and its dated
 source record describe the adaptation and native/source differences.
 
+SessionState and creation adapt supported state/validation/mask contracts from
+engines/uplink/game_session.cpp/.h at the same ScummVM revision under GPL-3.0-or-later.
+Notices remain in src/game/session_state.cpp/.h and session_creation.cpp.
+Default initialization policy is extracted into base Lua and display text into
+catalogs. docs/evidence/session-creation.md records source/native scope and the
+standalone representation; no source save transport or complete native World is copied.
+
 GameDate's value/conversion code adapts engines/uplink/game_date.cpp/.h from
 ScummVM Uplink revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later.
 Their notices remain in src/game/game_date.cpp/.h. Date patterns and month names

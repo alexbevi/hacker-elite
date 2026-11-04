@@ -22,10 +22,12 @@
     "gateway-explanation-v1",
     "gateway-connection-v1",
     "gateway-connection-dialler-v1",
-    "session-start-date-v1"
+    "session-start-date-v1",
+    "gateway-locations-v1",
+    "session-initialize-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -294,6 +296,42 @@
         }
       },
       "state_schema": null
+    },
+    "world.gateway-locations": {
+      "script": "scripts/gateway_locations.lua",
+      "exports": {
+        "coordinate": {
+          "function": "coordinate",
+          "arguments": [
+            "integer",
+            "boolean",
+            "string"
+          ],
+          "result": "integer"
+        }
+      },
+      "state_schema": null
+    },
+    "session.initialize": {
+      "script": "scripts/session_initialize.lua",
+      "exports": {
+        "initialize": {
+          "function": "initialize",
+          "arguments": [],
+          "result": "nil"
+        },
+        "deliver": {
+          "function": "deliver",
+          "arguments": [],
+          "result": "nil"
+        }
+      },
+      "state_schema": null,
+      "limits": {
+        "host_calls": 1024,
+        "instructions": 100000,
+        "heap_bytes": 8388608
+      }
     }
   }
 }

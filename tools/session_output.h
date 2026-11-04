@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "game/session_state.h"
+#include <nlohmann/json.hpp>
+
+namespace HackerElite::Probe {
+// Read-only inspection, not a save schema. Password and access-code values stay private.
+inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet &content, std::string_view locale) {
+    using Json = nlohmann::json;
+    const auto text = [&](const SessionText &value) {
+        auto arguments = Json::object();
+        for (const auto &[key, argument] : value.arguments)
+            std::visit([&](const auto &item) { arguments[key] = item; }, argument);
+        return Json{{"behavior",value.behavior},{"key",value.key},{"arguments",std::move(arguments)},{"rendered",formatSessionText(content,locale,value)}};
+    };
+    const auto codes = [](const auto &values) {
+        auto addresses = Json::array();
+        for (const auto &value : values) addresses.push_back(value.address);
+        return addresses;
+    };
+    auto hosts=Json::array(),software=Json::array(),messages=Json::array(),missions=Json::array();
+    for(const auto &host:state.hosts)hosts.push_back({{"address",host.address},{"name",text(host.name)},{"owner",text(host.owner)},
+        {"x",host.location.x},{"y",host.location.y},{"listed",host.listed},{"display",host.display}});
+    for(const auto &item:state.gateway.software)software.push_back({{"title",item.title},{"size",item.size},{"slot",item.slot},{"version",item.version}});
+    for(const auto &message:state.messages)messages.push_back({{"id",message.id},{"date",message.date},{"to",message.to},
+        {"from",text(message.from)},{"subject",text(message.subject)},{"body",text(message.body)},
+        {"links",message.links},{"credential_addresses",codes(message.codes)}});
+    for(const auto &mission:state.missions)missions.push_back({{"id",mission.id},{"type",mission.type},{"difficulty",mission.difficulty},
+        {"payment",mission.payment},{"employer",text(mission.employer)},{"contact",mission.contact},{"description",text(mission.description)},
+        {"details",text(mission.details)},{"target",mission.target},{"data",mission.data},{"display_file",mission.displayFile},{"links",mission.links}});
+    return {{"agent",state.profile.registration.name},{"gateway_index",state.profile.gateway.index},{"defcon",state.profile.gateway.defcon},
+        {"gameplay_sha256",state.profile.identity->sha256},{"generation",state.generation},{"random_state",state.randomSeed},{"date",state.date},
+        {"boot_complete",state.bootComplete},{"connected",state.connected},{"speed",state.speed},{"age",state.age},
+        {"ratings",{{"uplink",state.uplinkRating},{"neuromancer",state.neuromancerRating},{"credit",state.creditRating}}},
+        {"gateway",{{"definition",state.gateway.definition},{"cpus",state.gateway.cpus},{"modem",state.gateway.modem},{"memory",state.gateway.memory},
+            {"security",state.gateway.security},{"upgrades",state.gateway.upgrades},{"software",std::move(software)}}},
+        {"account",{{"bank",state.account.bank},{"number",state.account.number},{"balance",state.account.balance},{"loan",state.account.loan}}},
+        {"hosts",std::move(hosts)},{"links",state.links},{"route",state.route},{"saved_route",state.savedRoute},
+        {"credential_addresses",codes(state.codes)},{"messages",std::move(messages)},{"missions",std::move(missions)},
+        {"draft",{{"to",state.draft.to},{"subject",state.draft.subject},{"body",state.draft.body},{"attachment",state.draft.attachment}}}};
+}
+}

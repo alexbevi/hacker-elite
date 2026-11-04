@@ -400,6 +400,18 @@ Fresh native constructor/NewGame/random reads establish bounds/order while also
 showing the omitted world/mission calls and different RNG. No complete SessionState,
 source backend or original save format is imported.
 
+### M9a3 source check, 2026-11-03
+
+Source HEAD/status and 149 captured hashes remain unchanged. The twelve-path
+[creation record](source-revisions/2026-11-03-session-creation.json) compares model,
+validation, mask, gateway-slot, definition-scope and test inputs with the immutable
+inventory. Only supported owned state/validation/scan contracts are adapted; rules
+and initial display text become selected Lua/catalogs. Source Image confirms RGBA32
+mask storage. Existing standalone decoding/scaling is reused without another flip.
+Definition/layout parsing, Common/Graphics/interface services, source persistence,
+clock/autosave and full native World remain excluded. Fresh Ghidra reads separately
+establish native starting values, delivery and the cash/loan call semantics.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

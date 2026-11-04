@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "profiles/onboarding_detail.h"
+#include "profiles/onboarding_identity.h"
 #include "profiles/profile_directory.h"
 #include "profiles/profile_name.h"
 #include "content/json_detail.h"
@@ -156,6 +157,16 @@ OnboardingReadResult decodeStandalone(std::span<const std::uint8_t> bytes, std::
     } catch (const std::runtime_error &) { return fail(OnboardingError::InvalidFields); }
     catch (const Json::exception &) { return fail(OnboardingError::InvalidFields); }
 }
+}
+
+bool validStandaloneOnboarding(const OnboardingProfile &profile) {
+    try {
+        if (!validRegistration(profile.registration) || profile.gateway.index >= 8 || !profile.identity
+            || !validIdentity(*profile.identity) || (profile.stage != OnboardingProfile::Stage::GatewaySelected
+                && profile.stage != OnboardingProfile::Stage::GatewayConnected)) return false;
+        Json::array({profile.registration.name, profile.registration.password}).dump();
+        return true;
+    } catch (const std::exception &) { return false; }
 }
 
 OnboardingCompatibility onboardingCompatibility(const OnboardingProfile &profile, const OnboardingIdentity &active) {

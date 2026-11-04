@@ -976,7 +976,7 @@ stay frozen until a new selection. M9 still owns save compatibility.
 The installed original [example](../examples/packs/org.example.help/manifest.json)
 provides its own `custom.help` declaration, `help.body` catalogs in English/French
 and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
-base `0.19.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
+base `0.20.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
 C++ need not be rebuilt. Keep every declared file and provenance/license notice.
 ZIP/online packaging and mission mechanics remain later work.
 
@@ -1108,7 +1108,7 @@ This host addition advances `scriptRuntimeContract` to
 `org.hackerelite.lua-5.5.1.v3`. Lua release/numeric patches are unchanged. Base
 version/declarations/scripts/features and the tag change gameplay fingerprints;
 no saved schema is introduced. The help example and fixtures now depend exactly
-on base `0.19.0`. Existing older exact dependencies need an explicit update.
+on base `0.20.0`. Existing older exact dependencies need an explicit update.
 Navigation requests are described below; retirement remains M7.
 [Evidence](evidence/login-exit.md) records native mapping and validation limits.
 
@@ -1151,7 +1151,7 @@ return { activate = function(name)
 end }
 ```
 
-Declare the two plain catalog entries, the feature, dependency on base `0.19.0`
+Declare the two plain catalog entries, the feature, dependency on base `0.20.0`
 and explicit replacement of `org.hackerelite.base:login.proceed`. Declare exactly
 `activate` with one string argument and nil result. Native default Proceed has
 no empty-name check; this example deliberately changes policy.
@@ -1205,7 +1205,7 @@ Base `0.5.0` adds `org.hackerelite.base:login.select-agent`. Providers require
 remain identity metadata, with no persistence transport yet. A replacement declares its
 own behavior and maps this qualified base ID through `replacements`, as in the
 [English/French example](../examples/packs/org.example.roster/README.md). Current
-examples depend exactly on base `0.19.0`; update older exact dependencies explicitly.
+examples depend exactly on base `0.20.0`; update older exact dependencies explicitly.
 M7a2b introduced runtime tag v5; M7b2 below advances it to v6, with unchanged
 Lua/numeric patches and script API. New features, declarations/scripts and runtime tag affect
 gameplay fingerprints; catalogs alone remain outside them.
@@ -1280,7 +1280,7 @@ exactly `activate(name: string) -> nil` and `confirm(name: string) -> nil`.
 Formatted catalogs additionally require `messageformat-v1`. Base state schema
 is null; persistence remains M9. M7b2 introduced runtime contract v6; M7c2 below
 advances it to v7. Lua/numeric patches and API 1 are unchanged.
-Current examples pin base `0.19.0`; update older exact dependencies explicitly.
+Current examples pin base `0.20.0`; update older exact dependencies explicitly.
 
 Default Lua chooses a nonempty Name prefix within 255 bytes, checks fresh exact
 membership and requests native confirmation/rejection IDs. Unicode prefixes stay
@@ -1492,7 +1492,7 @@ return {
 }
 ```
 
-Declare the feature, matching exports and a dependency on base `0.19.0`, with an
+Declare the feature, matching exports and a dependency on base `0.20.0`, with an
 explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
 There is no filesystem, arbitrary navigation, widget or world-generation API.
 The [evidence](evidence/initial-loading.md) records native/default and custom checks.
@@ -1562,7 +1562,7 @@ return {
 }
 ```
 
-Declare both loading features, matching exports, dependency on base `0.19.0` and
+Declare both loading features, matching exports, dependency on base `0.20.0` and
 an explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
 [Evidence](evidence/loading-scene.md) records native/source mappings and checks.
 
@@ -1631,7 +1631,7 @@ return {
 ```
 
 Declare all three loading features, the matching exports, dependency on base
-`0.19.0` and explicit replacement of the base initial-loading behavior.
+`0.20.0` and explicit replacement of the base initial-loading behavior.
 [Evidence](evidence/loading-dialler.md) separates recovered default behavior,
 custom contracts, rendering and the pending destination/audio boundaries.
 
@@ -1700,7 +1700,7 @@ return {
 }
 ```
 
-Declare the About feature, exact exports, dependency on base `0.19.0` and explicit
+Declare the About feature, exact exports, dependency on base `0.20.0` and explicit
 replacement of the base About behavior. Custom title/body/action text is scoped
 to that provider and direct dependencies. [Evidence](evidence/public-server-about.md)
 records native/default/custom checks, source provenance and remaining menu/world,
@@ -1712,7 +1712,7 @@ Base `0.12.0` adds `org.hackerelite.base:onboarding.public-server-menu` and
 `public-server-menu-v1`, requiring `behaviors-v1`. Providers declare exactly
 `start() -> nil` and `activate(action: string) -> nil`. Base state schema is null.
 Runtime v12 records the new hosts; Lua/numeric patches and script API 1 are fixed.
-Current examples and fixtures pin base `0.19.0`.
+Current examples and fixtures pin base `0.20.0`.
 
 | Menu host | Contract |
 | --- | --- |
@@ -1758,7 +1758,7 @@ return {
 ```
 
 Declare these catalog entries, the feature, matching exports, dependency on base
-`0.19.0` and explicit replacement of the base menu behavior. Scoping, byte limits,
+`0.20.0` and explicit replacement of the base menu behavior. Scoping, byte limits,
 layout rejection and engine-owned Return match About. Enter/keypad Enter/Escape
 have no menu action. About/menu navigation works; M8b3 adds membership. Registration,
 security filtering, general menu widgets, world creation and saved state remain
@@ -1771,7 +1771,7 @@ Base `0.13.0` adds `org.hackerelite.base:onboarding.public-server-membership` an
 `public-server-membership-v1`, requiring `behaviors-v1`. Providers declare exactly
 `start() -> nil` and `activate(action: string) -> nil`. Base state schema is null.
 Runtime v13 records the host surface; Lua/numeric patches and script API 1 stay fixed.
-Current examples/fixtures pin base `0.19.0`.
+Current examples/fixtures pin base `0.20.0`.
 
 | Membership host | Contract |
 | --- | --- |
@@ -1822,7 +1822,7 @@ return {
 ```
 
 Declare these plain catalog entries, the feature, matching exports, dependency on
-base `0.19.0` and explicit replacement of the base membership behavior. This API
+base `0.20.0` and explicit replacement of the base membership behavior. This API
 presents membership and emits navigation intents; financial state remains separate.
 [Evidence](evidence/public-server-membership.md) records native/default/custom
 checks, source provenance and remaining registration/world/persistence boundaries.
@@ -2034,7 +2034,7 @@ return {
 ```
 
 Declare those plain entries, matching exports, the feature, dependency on base
-`0.19.0` and explicit replacement of the base explanation behavior. Custom providers
+`0.20.0` and explicit replacement of the base explanation behavior. Custom providers
 may instead stage a scoped message or suppress presentation. All providers use
 the same candidate-before-replace frontend consumer after checked publication.
 
@@ -2060,7 +2060,7 @@ Base `0.17.0` and runtime `org.hackerelite.lua-5.5.1.v17` add gateway-connection
 requiring behaviors-v1. Select `org.hackerelite.base:onboarding.gateway-connection`.
 Declare exactly `start() -> nil` and `advance() -> nil`; base state schema is null.
 Lua/numeric patches and script API 1 stay fixed. Use an explicit replacement and
-dependency on base `0.19.0` for a custom provider.
+dependency on base `0.20.0` for a custom provider.
 
 The shared LoadingSequence mechanism hosts initial and gateway rules separately.
 Gateway instances expose wait, reveal_status, show_image, show_link and move with
@@ -2118,7 +2118,7 @@ dialling; checked completion requires a subsequent slice.
 Base `0.18.0`/runtime `org.hackerelite.lua-5.5.1.v18` add
 `gateway-connection-dialler-v1`, requiring gateway-connection-v1. The same selected
 onboarding.gateway-connection behavior exports start/advance() -> nil with null
-state schema. Declare both features, exact exports, dependency on base `0.19.0`
+state schema. Declare both features, exact exports, dependency on base `0.20.0`
 and explicit replacement for a custom rule. Lua/numeric patches and API 1 stay fixed.
 
 This feature exposes the existing uptime, show_dialler, set_dialler and hide_dialler
@@ -2238,7 +2238,7 @@ API is introduced. See [evidence](evidence/game-calendar.md) and
 Base 0.19.0 declares `org.hackerelite.base:session.start-date`, requiring
 `session-start-date-v1` and behaviors-v1. It exports exactly `choose() -> integer`
 with null base state_schema. A custom pack declares the same public export and
-explicitly replaces the base target. Current examples/fixtures pin base 0.19.0.
+explicitly replaces the base target. Current examples/fixtures pin base 0.20.0.
 This is synchronous candidate construction, not a timer or live clock API.
 
 | Host operation | Contract |
@@ -2268,7 +2268,7 @@ return {
 }
 ```
 
-Declare the feature, matching export, dependency on base `0.19.0` and explicit
+Declare the feature, matching export, dependency on base `0.20.0` and explicit
 replacement of `org.hackerelite.base:session.start-date`. This needs no display
 catalog entry. Numeric results and RNG are independent of language; date rendering
 continues through the existing selected calendar catalogs.
@@ -2286,6 +2286,91 @@ identity, so v18 checkpoints need explicit compatibility/migration handling in M
 Catalog-only contributions remain compatible. See
 [evidence](evidence/session-start-date.md) and
 [provenance](../packs/org.hackerelite.base/provenance/session-start-date.json).
+
+## Implemented M9a3 session creation
+
+Base 0.20.0/runtime v20 add gateway-locations-v1 and session-initialize-v1. Each
+requires behaviors-v1. Base state schemas are null; locals are transient and the
+engine owns the produced values. API 1, Lua/numeric patches, HEONBD01 and pinned
+dependencies stay fixed. The new behaviors/hosts change gameplay identity, so older
+checkpoints require explicit migration. Current examples/fixtures pin base 0.20.0.
+
+`org.hackerelite.base:world.gateway-locations` exports exactly
+`coordinate(index: integer, defcon: boolean, axis: string) -> integer`.
+It receives no hosts, RNG, locale or time. The engine queries x/y for indices 0..7,
+checks x 0..593/y 0..314 and caches the values for the consumer. The default two
+native tables now live only in this behavior. Both the map and candidate creation
+resolve it through ContentSet::activate. Custom providers must return deterministic
+coordinates for a given snapshot; there is no fallback on errors. Changing physical
+slot meaning requires replacing this behavior. Custom map presentation remains a
+separate gateway-selection-v1 concern.
+
+The map context adds `coordinate(index: integer, axis: string) -> integer`, using
+its current variant and the shared resolver. Existing start/activate exports and
+location/presentation hosts are unchanged. The default map script queries this
+operation rather than duplicating coordinate tables.
+
+`org.hackerelite.base:session.initialize` exports exactly initialize/deliver() -> nil.
+The sequence is initialize, selected session.start-date, then deliver. Initialize
+and deliver share one VM; the date rule uses its own instance. All three phases
+share one copied session RNG. Returned values
+are fully checked before publication to the caller; no live state or files change.
+The engine resets initial connection to localhost and retains boot-incomplete,
+generation-zero and empty-draft lifecycle values. Rules supply all player/hardware/
+account defaults explicitly. Limits/ranges/counts are engine integrity constraints,
+not replaceable defaults.
+
+| Host | Phase and contract |
+| --- | --- |
+| `random(minimum, maximum: integer) -> integer` | Both callbacks; M9a2 inclusive int32 sequence. No reseeding or global Lua RNG. |
+| `land_count() -> integer` | Initialize; nonzero-red points in row-major x 0..592/y 0..313 order. Empty masks fail before activation. |
+| `land_coordinate(index: integer, axis: string) -> integer` | Initialize; zero-based land index, x/y axis. No sampling or RNG is hidden here. |
+| `gateway_coordinate(axis: string) -> integer` | Initialize; x/y for the checkpoint's selected slot/variant from shared data. Initial localhost must match it. |
+| `occupied(x, y, margin: integer) -> boolean` | Initialize; checks existing candidate hosts within the supplied square margin. Point bounds are 594x315; margin 0..594. |
+| `has_host(address: string) -> boolean` | Initialize; exact game-address identity membership. Addresses are not host-network endpoints. |
+| `stats(age, uplink, neuromancer, credit, speed: integer) -> nil` | Initialize, once. Age 0..150, ratings 0..65535, speed 0..4. |
+| `hardware(definition: string, modem, memory: integer) -> nil` | Initialize, once. Definition is a resource identifier, not translated text. Modem 1..100000, memory 1..65536. |
+| `cpu(speed: integer) -> nil` | Initialize; append up to 32 CPUs, speed 1..100000. |
+| `software(title: string, slot, size: integer, version: number) -> nil` | Initialize; append bounded inventory. Title is a data identifier; slot 0..65535, size 1..65536, version finite (0,1000], converted to binary32. Final validation rejects overlap/out-of-memory placement. |
+| `add_host(address, name_key, owner_key: string, x, y: integer, listed: boolean, display: integer) -> nil` | Initialize; unique address, x 0..593/y 0..314 and display 0..2. Keys resolve through the selected initialization provider. |
+| `account(bank: string, number, balance, loan: integer) -> nil` | Initialize, once. Number/loan 0..INT32_MAX; balance int32. Bank must reference a host. Amounts are final fields, not a cash-plus-loan operation. |
+| `code(address, role: string) -> nil` | Initialize; role agent/account derives opaque credentials from the accepted profile. Account requires the current bank. No credential value or password is returned to Lua. |
+| `link(address: string) -> nil` | Initialize; append in explicit desired order. Final validation rejects unknown/duplicate references. |
+| `world_date() -> integer` | Deliver; chosen current serial date. |
+| `message(id: integer, to, from_key, subject_key, body_key: string) -> nil` | Deliver; create message at the chosen date. Recipient is a mailbox identity; display keys have no arguments. |
+| `message_link(id: integer, address: string, credentials: boolean) -> nil` | Deliver; append link and optionally copy already known credentials into the message. |
+| `mission(id, type, difficulty, payment: integer, employer_key, contact, description_key, details_key, target, data, display_file: string) -> nil` | Deliver; supported type 1, difficulty 0..65535, payment int32. Target is a host identity; contact/data are protocol values. Details requires string arguments target_file/contact, filled from display_file/contact. |
+| `mission_link(id: integer, address: string) -> nil` | Deliver; append a known host reference. |
+
+IDs are nonzero uint32. Collections are bounded to 256 except CPUs. Game addresses
+are nonempty UTF-8 values up to 23 bytes, not restricted to ordinary IPv4 octets.
+Definition/identifier/credential bounds follow the supported source model. Duplicate
+IDs/references, invalid UTF-8/NUL, missing required fields, bad inventory or catalog
+authority/signatures reject the entire candidate. Hosts are callable only during
+their declared phases; module-loading host calls remain prohibited.
+
+The default has a 1024-host-call budget per callback so its five placement loops can
+each exhaust the source's 33 attempts. It preserves resulting six-host/one-account
+state, 3000 balance/loan, source inventory and final link order. Native full world
+updates, record generation and intervening RNG draws are omitted as in the source
+subset. See [evidence](evidence/session-creation.md) for exact defaults and differences.
+
+Initial display values retain an engine-stamped producer target, qualified catalog
+key and typed arguments. Creation stamps session.initialize; rendering authorizes
+through that target's frozen provider/dependencies. Future mission producers can
+retain their own authority instead of borrowing initialization permissions. Keys
+session.host.*, session.owner.*, session.mail.welcome.* and session.mission.test.* belong to the
+base pack. Mission details has target_file/contact string arguments; these values
+are inserted without translation. Rendering at another locale does not regenerate
+state or change RNG. User draft text, mailbox PLAYER, resource/data IDs and opaque
+codes remain values. No arbitrary persisted Lua state, mission execution, tutorial,
+mail sending or full-world simulation is introduced by this creation API.
+
+For custom starting content, replace session.initialize with the same two exports
+and declare session-initialize-v1 plus an exact base dependency. Use owned keys or
+direct dependency namespaces; declare matching formatter signatures. Replace the
+shared coordinate/date behaviors separately when changing those rules. A failed
+custom provider never invokes a default initializer or publishes a partial model.
 
 ## Saves and compatibility
 
@@ -2355,7 +2440,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
 | M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c2 runs/replaces native help through the UI with timing/failure checks; M5c3 supplies the shared message-box response/teardown mechanism. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
-| M9 | Calendar and selected starting-date/RNG candidates are implemented through M9a2. Complete session initialization and clock remain next; then persist/validate gameplay identity/state, migrations and translation-only compatibility. |
+| M9 | Complete supported candidate initialization is implemented through M9a3, with selected shared coordinates/rules and catalog references. Next persist/validate gameplay identity/state, migrations and translation-only compatibility before live publication/boot; advancing clock remains later work. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |
 
 Keep this contract current when each slice lands. Add a tested authoring example

@@ -65,9 +65,9 @@ target_link_libraries(hacker-elite-ui PRIVATE hacker-elite-i18n hacker-elite-lay
 add_executable(hacker-elite-probe tools/asset_probe.cpp)
 target_link_libraries(hacker-elite-probe PRIVATE hacker-elite-resources miniz)
 add_library(hacker-elite-profiles STATIC src/profiles/profile_directory.cpp src/profiles/profile_name.cpp
-    src/profiles/profile_retirement.cpp src/profiles/onboarding_profile.cpp src/profiles/standalone_onboarding.cpp)
+    src/profiles/profile_retirement.cpp src/profiles/onboarding_profile.cpp src/profiles/standalone_onboarding.cpp src/profiles/onboarding_identity.cpp)
 target_include_directories(hacker-elite-profiles PUBLIC src)
-target_link_libraries(hacker-elite-profiles PRIVATE miniz hacker-elite-content nlohmann_json::nlohmann_json)
+target_link_libraries(hacker-elite-profiles PRIVATE miniz hacker-elite-content-runtime nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-profile-probe tools/profile_probe.cpp)
 target_link_libraries(hacker-elite-profile-probe PRIVATE hacker-elite-profiles nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-font-probe tools/font_probe.cpp)
@@ -93,7 +93,7 @@ target_link_libraries(hacker-elite-layout PRIVATE hacker-elite-fonts hacker-elit
 add_library(hacker-elite-login STATIC src/ui/gateway_explanation.cpp src/ui/nearest_gateway.cpp src/ui/catalog_login.cpp src/ui/login_help.cpp src/ui/login_exit.cpp src/ui/login_actions.cpp src/ui/login_roster.cpp src/ui/login_retirement.cpp src/ui/login_loading.cpp src/ui/public_server_membership.cpp src/ui/public_server_menu.cpp src/ui/remote_text.cpp src/ui/public_server_about.cpp src/ui/loading_sequence.cpp src/ui/loading_scene.cpp src/ui/phone_dialler.cpp src/ui/message_box.cpp src/ui/login_controls.cpp src/ui/login_input.cpp)
 target_include_directories(hacker-elite-login PUBLIC src)
 target_link_libraries(hacker-elite-login PUBLIC hacker-elite-profiles hacker-elite-content hacker-elite-layout hacker-elite-ui)
-target_link_libraries(hacker-elite-login PRIVATE hacker-elite-content-runtime)
+target_link_libraries(hacker-elite-login PRIVATE hacker-elite-content-runtime hacker-elite-session)
 add_library(hacker-elite-scripts STATIC src/scripts/program.cpp src/scripts/detail/context.c)
 target_include_directories(hacker-elite-scripts PUBLIC src)
 target_link_libraries(hacker-elite-scripts PRIVATE he-lua)
@@ -116,9 +116,10 @@ target_link_libraries(hacker-elite-calendar PRIVATE hacker-elite-content)
 add_executable(hacker-elite-date-probe tools/date_probe.cpp)
 target_link_libraries(hacker-elite-date-probe PRIVATE hacker-elite-calendar nlohmann_json::nlohmann_json)
 
-add_library(hacker-elite-session STATIC src/game/session_random.cpp src/game/session_start_date.cpp)
+add_library(hacker-elite-session STATIC src/game/session_random.cpp src/game/session_start_date.cpp
+    src/game/gateway_locations.cpp src/game/session_state.cpp src/game/session_creation.cpp)
 target_include_directories(hacker-elite-session PUBLIC src)
-target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime)
+target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime hacker-elite-profiles nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-session-probe tools/session_probe.cpp)
 target_link_libraries(hacker-elite-session-probe PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
 
@@ -129,6 +130,9 @@ list(APPEND project_targets hacker-elite-content-runtime hacker-elite-calendar h
 list(APPEND project_targets hacker-elite-session hacker-elite-session-probe)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(session-creation-contract tests/session_creation.cpp)
+    target_link_libraries(session-creation-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets session-creation-contract)
     add_executable(session-start-date-contract tests/session_start_date.cpp)
     target_link_libraries(session-start-date-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets session-start-date-contract)
@@ -523,6 +527,16 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_selection.py"
             "$<TARGET_FILE:hacker-elite-catalog-probe>" "$<TARGET_FILE:catalog-selection-lifecycle>")
     set_tests_properties(catalog-selection PROPERTIES TIMEOUT 45)
+    foreach(check IN ITEMS session-creation-contract session-creation-probe)
+        set(creation_arguments)
+        if(check STREQUAL "session-creation-contract")
+            list(APPEND creation_arguments --contract "$<TARGET_FILE:session-creation-contract>")
+        endif()
+        add_test(NAME ${check} COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_creation.py"
+            "$<TARGET_FILE:hacker-elite-session-probe>" "$<TARGET_FILE:hacker-elite-pack-probe>" "${icu_data_file}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" ${creation_arguments})
+        set_tests_properties(${check} PROPERTIES TIMEOUT 300)
+    endforeach()
     add_test(NAME session-start-date-contract
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_start_date.py"
             "$<TARGET_FILE:hacker-elite-session-probe>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"

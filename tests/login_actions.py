@@ -25,7 +25,7 @@ def custom(root, source, feature=True, behavior="proceed"):
             "title": "Original navigation fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json"},
-            "dependencies": {"org.hackerelite.base": "0.19.0"},
+            "dependencies": {"org.hackerelite.base": "0.20.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {

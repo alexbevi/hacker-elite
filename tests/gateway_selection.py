@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
 from public_server_about import pack
 from registration import fixtures as registration_fixtures
 
@@ -16,6 +17,30 @@ PRESENT = 'host.present("org.example.about:title","org.example.about:body",2); h
 
 def fixtures(root, base):
     registration_fixtures(root, base)
+    shared = root / "gateway-shared"
+    manifest = gameplay_pack(shared)
+    manifest["requires"].append("gateway-locations-v1")
+    manifest["dependencies"] = {"org.hackerelite.base": "0.20.0"}
+    manifest["behaviors"] = {
+        "coordinates": {
+            "script": "scripts/flow.lua",
+            "exports": {
+                "coordinate": {
+                    "function": "coordinate",
+                    "arguments": ["integer", "boolean", "string"],
+                    "result": "integer",
+                }
+            },
+            "state_schema": None,
+        }
+    }
+    manifest["replacements"] = {
+        "org.hackerelite.base:world.gateway-locations": "coordinates"
+    }
+    write_json(shared / "manifest.json", manifest)
+    (shared / "scripts/flow.lua").write_text(
+        'return {coordinate=function(i,defcon,axis) return (defcon and 100 or 50)+i+(axis=="y" and 10 or 0) end}'
+    )
     for name in ("catalog-base", "changed-base"):
         shutil.copytree(base, root / name)
     path = root / "catalog-base/locales/en.json"

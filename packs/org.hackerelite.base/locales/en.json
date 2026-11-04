@@ -700,6 +700,80 @@
       "format": "plain",
       "text": "December",
       "context": "Month name used inside calendar.long. Use the grammatical form required by that pattern."
+    },
+    "session.host.gateway": {
+      "format": "plain",
+      "text": "Gateway",
+      "context": "Local computer display name; identity remains 127.0.0.1."
+    },
+    "session.host.public": {
+      "format": "plain",
+      "text": "Uplink Public Access Server",
+      "context": "Display name, independent of its game address."
+    },
+    "session.host.internic": {
+      "format": "plain",
+      "text": "InterNIC",
+      "context": "Directory server display name, independent of its fixed game address."
+    },
+    "session.host.internal": {
+      "format": "plain",
+      "text": "Uplink Internal Services System",
+      "context": "Internal services display name; match the welcome-mail wording in this locale."
+    },
+    "session.host.test": {
+      "format": "plain",
+      "text": "Uplink Test Machine",
+      "context": "Test server display name; match the initial mission wording in this locale."
+    },
+    "session.host.bank": {
+      "format": "plain",
+      "text": "Uplink International Bank",
+      "context": "Initial bank display name; generated address and account number are separate values."
+    },
+    "session.owner.player": {
+      "format": "plain",
+      "text": "Player",
+      "context": "Gateway owner display label, not the registration handle."
+    },
+    "session.owner.uplink": {
+      "format": "plain",
+      "text": "Uplink",
+      "context": "Company/employer display name, separate from protocol identities."
+    },
+    "session.owner.government": {
+      "format": "plain",
+      "text": "Government",
+      "context": "InterNIC owner display label."
+    },
+    "session.mail.welcome.from": {
+      "format": "plain",
+      "text": "Uplink public access system",
+      "context": "Welcome mail sender display name. The recipient PLAYER is a mailbox identity."
+    },
+    "session.mail.welcome.subject": {
+      "format": "plain",
+      "text": "Welcome to Uplink",
+      "context": "Initial welcome mail subject."
+    },
+    "session.mail.welcome.body": {
+      "format": "plain",
+      "text": "Your details have been entered into our account.  Congratulations, you are now an officially rated Uplink Agent.\nWe recommend you complete the Uplink Test mission before attempting any real work.\nYour first stopping off point should be the Uplink Internal Services System.  Once there, log in and click on 'help', followed by 'getting started'.\nGood luck.",
+      "context": "Initial welcome mail body; internal services display name should match session.host.internal. Preserve paragraph breaks."
+    },
+    "session.mission.test.description": {
+      "format": "plain",
+      "text": "Uplink Test Mission -\nSteal data from a file server",
+      "context": "Initial test mission description; preserve its explicit line break."
+    },
+    "session.mission.test.details": {
+      "format": "icu-mf1",
+      "text": "Gain access to the Uplink Test Machine by breaking the outer security layer.\nAccess the fileserver and download the target file ''{target_file}''.\nRemove any traces of your hack.\nReturn the data to us at address {contact}",
+      "context": "Initial test mission instructions. target_file and contact are protocol values, inserted without translation. Doubled apostrophes print literal quotes around target_file.",
+      "arguments": {
+        "target_file": "string",
+        "contact": "string"
+      }
     }
   }
 }

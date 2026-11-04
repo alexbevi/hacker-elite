@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/nearest_gateway.h"
+#include "game/gateway_locations.h"
 #include <array>
 #include <limits>
 #include <utility>
@@ -34,6 +35,7 @@ struct NearestGateway::State {
     RemoteText back, shown;
     std::optional<GatewayPage> page, pending;
     std::array<std::optional<Location>,8> locations, pendingLocations;
+    std::optional<std::array<WorldPoint,8>> worldPoints;
     std::optional<Effect> staged;
     std::optional<GatewaySelection> request;
     std::optional<std::string> error;
@@ -134,6 +136,12 @@ NearestGateway::NearestGateway(const IcuData &data, const ContentSet &content, s
         return state;
     };
     std::vector<ScriptHostFunction> host{
+        {"coordinate",{ScriptKind::Integer,ScriptKind::String},ScriptKind::Integer,[owner](std::span<const ScriptValue> args)->ScriptValue {
+            auto state=owner(); const auto index=std::get<std::int64_t>(args[0]); const auto &axis=std::get<std::string>(args[1]);
+            if(index<0 || index>=8 || (axis!="x" && axis!="y")) throw std::runtime_error("Gateway coordinate requires index 0..7 and x/y axis");
+            if(!state->worldPoints) state->worldPoints=resolveGatewayLocations(*state->content,state->variant==GatewayMapVariant::Defcon,state->cancellation);
+            const auto &point=(*state->worldPoints)[index]; return std::int64_t(axis=="x"?point.x:point.y);
+        }},
         {"defcon_map",{},ScriptKind::Boolean,[owner](std::span<const ScriptValue>)->ScriptValue { return owner()->variant==GatewayMapVariant::Defcon; }},
         {"present",{ScriptKind::String,ScriptKind::String,ScriptKind::Integer},ScriptKind::Nil,[owner](std::span<const ScriptValue> args)->ScriptValue {
             auto state=owner(); const auto duration=std::get<std::int64_t>(args[2]);

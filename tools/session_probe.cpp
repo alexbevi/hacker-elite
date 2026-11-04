@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "game/session_start_date.h"
+#include "game/session_creation.h"
+#include "session_output.h"
 #include "resources/detail.h"
+#include "resources/resources.h"
 
 #include <nlohmann/json.hpp>
 
@@ -17,19 +20,54 @@ int main(int argc, char *argv[]) {
     try {
         using namespace HackerElite;
         const auto argument = [&](int i) { return Detail::pathString(std::filesystem::path(argv[i])); };
-        if (argc < 5 || argument(1) != "--start-date") {
-            std::cerr << "Usage: hacker-elite-session-probe --start-date SEED ICU_DATA_FILE PACK_DIRECTORY...\n";
+        const bool start=argc>1 && argument(1)=="--start-date";
+        const bool create=argc>1 && argument(1)=="--create";
+        const bool retail=argc>1 && argument(1)=="--create-retail";
+        const int packsAt=start?4:retail?8:7,seedAt=start?2:retail?6:5;
+        if ((!start && !create && !retail) || argc<=packsAt) {
+            std::cerr << "Usage: hacker-elite-session-probe --start-date SEED ICU_DATA_FILE PACK_DIRECTORY...\n"
+                         "       hacker-elite-session-probe --create PROFILE_DIRECTORY NAME MASK_TIFF SEED ICU_DATA_FILE PACK_DIRECTORY...\n"
+                         "       hacker-elite-session-probe --create-retail RESOURCE_VARIANT RESOURCE_DIRECTORY PROFILE_DIRECTORY NAME SEED ICU_DATA_FILE PACK_DIRECTORY...\n"
+                         "Creation also accepts auto for SEED and --locale LOCALE after pack directories.\n";
             return 2;
         }
-        const auto text = argument(2);
+        const auto text = argument(seedAt);
         std::uint32_t seed{};
         const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), seed);
-        if (error != std::errc{} || end != text.data() + text.size())
+        if ((!start && text=="auto")) seed=acquireSessionRandom().state();
+        else if (error != std::errc{} || end != text.data() + text.size())
             throw std::runtime_error("Invalid unsigned 32-bit seed");
-        const IcuData data{std::filesystem::path(argv[3])};
+        const IcuData data{std::filesystem::path(argv[seedAt+1])};
         std::vector<std::filesystem::path> directories;
-        for (int i = 4; i < argc; ++i) directories.emplace_back(argv[i]);
+        std::string locale="en";
+        for (int i = packsAt; i < argc; ++i) {
+            if(argument(i)=="--locale") {
+                if(++i>=argc)throw std::runtime_error("Missing session inspection locale");
+                locale=argument(i);
+            } else directories.emplace_back(argv[i]);
+        }
         const auto content = ContentSet::load(directories, &data);
+        if(!start) {
+            const int profileAt=retail?4:2;
+            const OnboardingProfiles profiles{std::filesystem::path(argv[profileAt])};
+            OnboardingProfile profile;
+            const auto result=profiles.load(argument(profileAt+1),profile);
+            if(!result.succeeded())throw std::runtime_error(std::string("Cannot read starting profile: ")+onboardingErrorCode(result.error));
+            Image mask;
+            if(retail) {
+                const auto variant=argument(2);
+                if(variant!="macos" && variant!="windows-linux")throw std::runtime_error("Unknown retail resource variant");
+                Resources resources;resources.load(std::filesystem::path(argv[3]),variant=="macos"?ResourceVariant::MacOS:ResourceVariant::WindowsLinux);
+                mask=loadSessionMask(resources,profile.gateway.defcon);
+            } else {
+                const auto path=std::filesystem::path(argv[4]);
+                mask=decodeTiff(Detail::readFile(path,Detail::maxResourceBytes),Detail::pathString(path));
+            }
+            const auto state=createSession(content,profile,mask,SessionRandom(seed));
+            auto output=Probe::sessionOutput(state,content,locale);
+            output["initial_random_state"]=SessionRandom(seed).state();
+            std::cout<<output.dump(2)<<'\n';return 0;
+        }
         const auto chosen = chooseSessionStartDate(content, SessionRandom(seed));
         const auto f = chosen.date.fields();
         const nlohmann::json output{{"provider", chosen.provider}, {"gameplay_sha256", content.sha256()},

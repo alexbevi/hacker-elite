@@ -1,0 +1,95 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#pragma once
+#include "game/world_point.h"
+#include "i18n/message.h"
+#include "profiles/onboarding_profile.h"
+#include <vector>
+
+namespace HackerElite {
+class ContentSet;
+struct SessionText {
+    // Engine-stamped producer target; catalog authority follows its frozen provider.
+    std::string behavior, key;
+    MessageArguments arguments;
+};
+struct SessionHost {
+    std::string address;
+    SessionText name, owner;
+    WorldPoint location{};
+    unsigned display = 0;
+    bool listed = false;
+};
+struct SessionCode { std::string address, value; };
+struct SessionSoftware {
+    std::string title;
+    std::uint32_t size = 0, slot = 0;
+    float version = 0;
+};
+struct SessionGateway {
+    std::string definition;
+    std::vector<std::uint32_t> cpus;
+    std::uint32_t modem = 0, memory = 0;
+    std::vector<std::string> security, upgrades;
+    std::vector<SessionSoftware> software;
+};
+struct SessionAccount {
+    std::string bank;
+    std::uint32_t number = 0;
+    std::int32_t balance = 0, loan = 0;
+};
+struct SessionMessage {
+    std::uint32_t id = 0, date = 0;
+    std::string to;
+    SessionText from, subject, body;
+    std::vector<std::string> links;
+    std::vector<SessionCode> codes;
+};
+struct SessionMission {
+    std::uint32_t id = 0, type = 0, difficulty = 0;
+    std::int32_t payment = 0;
+    SessionText employer, description, details;
+    std::string contact, target, data, displayFile;
+    std::vector<std::string> links;
+};
+struct SessionDraft { std::string to, subject, body; std::int32_t attachment = -1; };
+struct SessionState {
+    OnboardingProfile profile;
+    std::uint32_t generation = 0, randomSeed = 0, date = 0;
+    unsigned speed = 0, age = 0, uplinkRating = 0, neuromancerRating = 0, creditRating = 0;
+    bool bootComplete = false, connected = false;
+    SessionGateway gateway;
+    SessionAccount account;
+    std::vector<SessionHost> hosts;
+    std::vector<std::string> links, route, savedRoute;
+    std::vector<SessionCode> codes;
+    std::vector<SessionMessage> messages;
+    std::vector<SessionMission> missions;
+    SessionDraft draft;
+    // Borrowed until hosts change or this value is replaced.
+    const SessionHost *findHost(std::string_view address) const;
+    // Validate fields, references and text authority against the frozen selection.
+    // Throws on failure; never mutates this state or resolves English into it.
+    void validate(const ContentSet &content) const;
+};
+std::string formatSessionText(const ContentSet &content, std::string_view locale, const SessionText &text);
+}
