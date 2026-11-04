@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "4ca377684243294ba2c3be84f0ffc980f75f0e94ce0cba909d3fb6aa2524e322",
+    "sha256": "3ec7a4adcb41d617f4846a6f7396d81eba130e2ac431a57b5de76c2869ca2887",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -863,7 +863,8 @@
       "Added standalone M9c1 move-only session preparations and stable active ownership, lazy restore/create, freshness checks and save-before-publication retry without reseeding; frontend boot routing remains M9c2",
       "Added standalone M9c2a selected boot download/check presentation with strict timer-before-resize order, catalog-owned text and completion intent, deferring frontend/session completion persistence and desktop",
       "Added standalone M9c2b frontend session publication and real selected boot entry with retained retries, first-frame preparation and post-publication UI time, keeping completion unfinished until real desktop entry",
-      "Added standalone M7c3a selected/connected login restoration with optional guarded Lua intent, explicit legacy/gameplay/state rejection, prepared destination ownership and retained retry; booted desktop restoration remains pending"
+      "Added standalone M7c3a selected/connected login restoration with optional guarded Lua intent, explicit legacy/gameplay/state rejection, prepared destination ownership and retained retry; booted desktop restoration remains pending",
+      "Added standalone M9d selected no-next-event session clock with strict timing, prepared VM ownership, transient restore/reset boundary, unsigned tick wrap and saturating date; desktop and event scheduler remain pending"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

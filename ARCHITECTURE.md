@@ -2238,6 +2238,38 @@ fail compatibility explicitly; there is no automatic identity rewrite. Catalog-o
 changes remain compatible. [Evidence](docs/evidence/login-restore.md) separates
 native loading, source-engine routing and standalone compatibility decisions.
 
+## M9d selected session clock
+
+[SessionClock](src/game/session_clock.h) owns one selected session.clock VM and an
+unsigned millisecond boundary starting at zero. SessionOpening prepares it before
+publication; GameSession adopts it only after checked restore/save succeeds and
+releases it on reset. Failed preparation/publication preserves the old live owner.
+The transient boundary and Lua locals are never serialized. Restoring keeps saved
+date/speed but starts a fresh clock instance without initialization or delivery.
+
+Frontend updates the session before screen updates. GameSession gates calls until
+bootComplete. Default Lua implements pause, strict 1000/150-ms thresholds and one
+1/303/3903/86583-second step per invocation, with no catch-up. Pause/speed changes
+do not reset the boundary. A positive result consumes now even at UINT32_MAX;
+C++ saturates the serial date and uses wrapping uint32 SDL elapsed time. These are
+standalone storage/tick conventions, distinct from native signed time conversion.
+
+The replaceable behavior exports advance(speed, elapsed) -> integer and has no
+hosts. Custom policy uses the same validation/ownership path and may change pace
+or suppress time. Invalid results, budgets, cancellation and script errors preserve
+date, stop that instance and throw once; no fallback or per-frame retry occurs.
+Frontend records failure without logging script details. Desktop failure feedback,
+speed controls and pause UI belong to M11. Clock updates never save, consume RNG,
+deliver content or run a world/event scheduler.
+
+This implements the verified no-next-event native branch. Native accelerated time
+also clamps to scheduled events and forces world updates; those require the future
+scheduler and are explicitly absent. Base 0.23.0/runtime v23 declare the added
+behavior contract. v22 records fail gameplay compatibility unchanged. API 1, wire
+versions, Lua/numeric patches and dependency/toolchain pins stay fixed. See
+[clock evidence](docs/evidence/session-clock.md) and the
+[pack contract](docs/CONTENT_PACKS.md#implemented-m9d-session-clock).
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content

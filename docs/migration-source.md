@@ -475,6 +475,17 @@ separately establish name ownership, Code independence and the native world-save
 boundary. Desktop, native loading animation, music and native save import remain
 excluded. The original checkout and immutable inventory remain unchanged.
 
+### M9d source check, 2026-11-03
+
+The clean source HEAD remains 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[four-path clock comparison](source-revisions/2026-11-03-session-clock.json) records
+strict clock thresholds/steps, boot gate, saved speed/date and transient open/reset
+boundary, plus source regression references. Fresh native Date/Game/World reads and
+Date disassembly separately establish policy and the omitted next-event branch.
+Existing standalone ownership is extended; no additional ScummVM backend is copied.
+Saturation and unsigned SDL tick wrap remain standalone conventions. Desktop,
+scheduler, autosave and logoff remain separate work; the source checkout is unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

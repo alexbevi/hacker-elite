@@ -1413,7 +1413,7 @@ end }
 ```
 
 Declare those plain catalog IDs, the feature and an exact dependency on current base
-`0.22.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
+`0.23.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
 This changes feedback only; C++ still validates every request. The
 [evidence](evidence/login-loading.md) records default/native distinctions and
 custom status/stage, localized catalog, suppression and failure checks.
@@ -2660,6 +2660,50 @@ Locale changes can update text independently under catalog lifetime rules.
 Live script reload and removing a pack from an active mission remain outside
 the initial contract.
 
+## Implemented M9d session clock
+
+Base 0.23.0/runtime org.hackerelite.lua-5.5.1.v23 add the replaceable target
+`org.hackerelite.base:session.clock`. A provider declares catalogs-v1, behaviors-v1,
+session-clock-v1, API 1/Lua 5.5, an exact base 0.23.0 dependency and exactly
+`advance(speed: integer, elapsed: integer) -> integer`. State schema is null and
+there are no host operations. The added execution contract changes gameplay
+identity; v22 records require a matching installation or explicit migration.
+No wire format, Lua numeric patch or dependency pin changes.
+
+C++ creates one instance during session preparation, before publication. Once the
+session is boot-complete, each frontend update invokes it before interface updates.
+Speed is validated in 0..4; elapsed is wrapping uint32 milliseconds since the last
+positive step, initially measured from zero. Saved date/speed persist; elapsed and
+VM locals reset on open and are not persistent provider state.
+
+Return an integer from 0 through UINT32_MAX. Zero suppresses advancement without
+consuming the boundary. A positive result advances serial seconds with saturation
+at UINT32_MAX and consumes this invocation's now even if already saturated. C++
+applies no catch-up loop and changes no RNG, delivery, route, generation or files.
+Wrong types/ranges, errors, budget exhaustion or cancellation leave date unchanged,
+cancel the VM and stop future calls until a fresh session is published. The error
+surfaces once; no default provider runs after custom failure or suppression.
+
+Default policy returns zero at speed 0. Speed 1 returns one second only after
+more than 1000 ms. Speeds 2/3/4 return 303/3903/86583 seconds only after more than
+150 ms. Pausing or changing speed preserves elapsed time. A custom slower clock
+can use the same interface:
+
+```lua
+return { advance = function(speed, elapsed)
+  if speed == 0 or elapsed <= 2000 then return 0 end
+  return 1
+end }
+```
+
+These recovered steps cover the native no-next-event branch. Native accelerated
+time also clamps around scheduled events; this API has no scheduler and must be
+extended when that model arrives. It is not a general tick/event callback or a way
+to mutate arbitrary session state. Date formatting remains the selected catalog
+contract; no display strings are introduced. Boot completion, desktop speed/pause
+controls, player-facing clock failure feedback, autosave and logoff remain separate.
+See [evidence](evidence/session-clock.md) for default/custom and ownership checks.
+
 ## Downloaded code and failure handling
 
 Load Lua source only. Expose allowlisted host operations and pack-local module
@@ -2706,7 +2750,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
 | M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c2 runs/replaces native help through the UI with timing/failure checks; M5c3 supplies the shared message-box response/teardown mechanism. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
-| M9 | Complete candidates, compatible storage and prepared ownership are implemented through M9c1; M9c2b connects frontend publication and real boot. Next integrate login restoration routing and a real desktop before completion persistence; provider-state export/import and advancing clock remain later work. |
+| M9 | Complete candidates, compatible storage and prepared ownership are implemented through M9c1; M9c2b connects frontend publication and real boot. Compatible selected/connected restoration and selected no-event clock are implemented through M7c3a/M9d. Next prepare a real desktop before completion persistence and booted restoration; provider-state transport and full event simulation remain later work. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |
 
 Keep this contract current when each slice lands. Add a tested authoring example

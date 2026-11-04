@@ -117,7 +117,7 @@ add_executable(hacker-elite-date-probe tools/date_probe.cpp)
 target_link_libraries(hacker-elite-date-probe PRIVATE hacker-elite-calendar nlohmann_json::nlohmann_json)
 
 add_library(hacker-elite-session STATIC src/game/session_random.cpp src/game/session_start_date.cpp
-    src/game/gateway_locations.cpp src/game/session_state.cpp src/game/session_creation.cpp src/game/session_record.cpp src/game/session_storage.cpp src/game/game_session.cpp)
+    src/game/gateway_locations.cpp src/game/session_state.cpp src/game/session_creation.cpp src/game/session_record.cpp src/game/session_storage.cpp src/game/game_session.cpp src/game/session_clock.cpp)
 target_include_directories(hacker-elite-session PUBLIC src)
 target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime hacker-elite-profiles miniz nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-session-probe tools/session_probe.cpp)
@@ -133,6 +133,9 @@ list(APPEND project_targets hacker-elite-session hacker-elite-session-probe)
 list(APPEND project_targets hacker-elite-session-storage-probe)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(session-clock-contract tests/session_clock.cpp)
+    target_link_libraries(session-clock-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets session-clock-contract)
     add_executable(login-restore-contract tests/login_restore.cpp)
     target_link_libraries(login-restore-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets login-restore-contract)
@@ -410,6 +413,9 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME session-clock-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_clock.py"
+        "$<TARGET_FILE:session-clock-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(session-clock-contract PROPERTIES TIMEOUT 120)
     add_test(NAME gateway-connection-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/gateway_connection.py"
         "$<TARGET_FILE:gateway-connection-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(gateway-connection-contract PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")

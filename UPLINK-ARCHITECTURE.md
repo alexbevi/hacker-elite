@@ -2799,6 +2799,32 @@ Additional verified retail Linux anchors for this domain:
 | Game::Load / LoadGame / SetGameSpeed | 0x0805af20 / 0x0805b270 / 0x0805a570 | Saved speed retention and speed assignment without last-tick reset |
 | keyboard / Game::IsRunning | 0x08050e80 / 0x0805a590 | Paused speed zero bypasses remote Return routing |
 
+### Standalone M9d selected clock mapping
+
+Fresh Date::Update disassembly confirms signed comparisons greater than 1000/150
+and x87 conversion with truncation toward zero. Constructor sets last tick zero;
+Load omits it and SetGameSpeed only assigns speed. Game::Update gates world/view/
+interface at speed > 0; World updates Date before the interface. Accelerated steps
+are 303/3903/86583 seconds in the no-next-event branch. The native scheduler branch
+clamps or advances around its next event and forces World::ForceNextUpdate.
+
+Standalone SessionClock extracts the no-event default rule into selected
+org.hackerelite.base:session.clock Lua. C++ owns the transient tick boundary, validates
+results and saturates the uint32 serial date. Unsigned SDL tick wrap and bounded
+serial storage are deliberate standalone conventions. Clock VM construction occurs
+before checked session publication; reset/restore discard transient locals/timing,
+retain saved date/speed and never redeliver initial content. GameSession gates on
+bootComplete; Frontend calls the clock before screens. Invalid provider execution
+freezes that instance with no default fallback or per-frame retry.
+
+Base 0.23.0/runtime v23 record the new behavior; earlier identities fail unchanged.
+No scheduler, event delivery, autosave, speed/pause UI or native save import is added.
+Desktop entry remains the next dependency, so ordinary current boot does not yet
+advance time. [Evidence](docs/evidence/session-clock.md) separates native timing,
+source-engine policy and standalone contracts. The
+[four-path comparison](docs/source-revisions/2026-11-03-session-clock.json) records
+source lifecycle and regression references without copying a ScummVM backend.
+
 ### Standalone M9a1 calendar mapping
 
 [GameDate](src/game/game_date.h) now supplies the source engine's uint32 serial

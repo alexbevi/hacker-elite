@@ -273,10 +273,10 @@ pending. M7 next supplies roster/storage and supported load/retirement consumers
   M7c3b must restore already booted sessions after real desktop entry exists.
   This split keeps record decoding separate from UI policy and save compatibility.
 
-M7 remains in progress. M7b and M7c1/M7c2/M7c3a are complete locally. Finish the
-session clock and minimum real M11 desktop before M9c2c completion save/retry and
-M7c3b booted restoration. Native world-save import and provider-state transport
-remain separate work.
+M7 remains in progress. M7b and M7c1/M7c2/M7c3a are complete locally, as is the
+M9d no-event session clock. Minimum real M11 desktop entry must precede M9c2c
+completion save/retry and M7c3b booted restoration. Native world-save import and
+provider-state transport remain separate work.
 
 ## M8 slices
 
@@ -395,12 +395,17 @@ remain incomplete while these M9 prerequisites land.
   support explicit retry without replaying checks. Native Script42 and the source
   controller enter Desktop here, so a boot animation alone cannot close M9.
 
-Next, **M7c3 restoration routing** can now connect supported selected/connected
-checkpoints from login to their implemented destinations. A bootComplete session
-must remain saved and rejected until desktop entry exists. Recover M9 clock
-advancement and the minimum M11 desktop entry owners before M9c2c; this avoids
-publishing boot completion with no usable destination. Complete later M11 navigation
-and inspection separately. M8/M9 remain open through that handoff.
+- **M9d: owned session clock.** Complete locally for the selected no-next-event
+  rule, strict stepped timing, pause/resume, unsigned tick wrap, saturation,
+  restore/reset lifetime and failure without default fallback. The clock instance
+  prepares before publication and updates before screens once bootComplete.
+  Native next-event clamping/world updates require a scheduler and remain absent.
+
+M7c3a now routes compatible selected/connected checkpoints to implemented destinations.
+A bootComplete session remains saved and rejected until desktop entry exists.
+Next recover the minimum M11 desktop entry owners before M9c2c completion
+save/retry and M7c3b booted restoration. Complete later M11 navigation and inspection
+separately. M8/M9 remain open through that handoff.
 
 Source controller autosave and later desktop/mail state remain separate slices.
 Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.

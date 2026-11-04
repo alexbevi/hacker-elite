@@ -423,6 +423,11 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
 }
 void Frontend::update(std::uint32_t now) {
     if (_close) return;
+    try { _session.updateClock(now); }
+    catch (const std::exception &) {
+        _failed = true;
+        std::fputs("Hacker Elite: Session clock failed; time is stopped until session reload\n", stderr);
+    }
     if (_boot) {_boot->update(now);consumeBoot(now);}
     else if (_login) _login->update(now);
     else if(_connection){_connection->update(now);consumeConnection(now);}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/session_storage.h"
+#include "game/session_clock.h"
 #include "scripts/program.h"
 #include <functional>
 
@@ -26,11 +27,12 @@ private:
     friend SessionOpening prepareSession(const SessionStorage &, const ContentSet &,
         const OnboardingProfile &, const NewSessionFactory &, ScriptCancellation);
     SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
-                   SessionOrigin origin, std::vector<std::uint8_t> original);
+                   SessionOrigin origin, std::vector<std::uint8_t> original, std::unique_ptr<SessionClock> clock);
     SessionStorage _storage;
     std::unique_ptr<SessionState> _state;
     SessionOrigin _origin;
     std::vector<std::uint8_t> _original;
+    std::unique_ptr<SessionClock> _clock;
 };
 // Read before considering creation. The synchronous factory is called only for
 // absent slots and is not retained. Preparation never saves or changes live state.
@@ -47,12 +49,16 @@ public:
     // than retain a state pointer across a handoff.
     SessionState *state() { return _state.get(); }
     const SessionState *state() const { return _state.get(); }
-    void reset() { _state.reset(); }
+    void reset() { _clock.reset(); _state.reset(); }
+    // Before interface updates; boot-incomplete state never invokes the rule.
+    // Provider failure throws once and freezes this clock until reset/publication.
+    void updateClock(std::uint32_t now);
     // Recheck restored state or save the prepared new state before replacing
     // live ownership. Failure retains both old live state and the preparation.
     // Cancellation is checked before commit; successful storage is not cancelled.
     SessionOpenResult publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation = {});
 private:
     std::unique_ptr<SessionState> _state;
+    std::unique_ptr<SessionClock> _clock;
 };
 }

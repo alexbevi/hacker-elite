@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/game_date.h"
+#include "game/game_session.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include <iostream>
+#include <limits>
+#include <map>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+void require(bool value, const char *message) {
+    if (!value)
+        throw std::runtime_error(message);
+}
+template <class F> void rejects(F operation) {
+    try {
+        operation();
+    } catch (const std::exception &) {
+        return;
+    }
+    throw std::runtime_error("Expected clock rejection");
+}
+using Files = std::map<fs::path, std::pair<std::vector<std::uint8_t>, fs::file_time_type>>;
+Files snapshot(const fs::path &root) {
+    Files files;
+    for (const auto &entry : fs::directory_iterator(root)) {
+        require(entry.is_regular_file(), "Clock left staging entries");
+        files.emplace(entry.path().filename(),
+                      std::pair{Detail::readFile(entry.path(), 4 * 1024 * 1024), entry.last_write_time()});
+    }
+    return files;
+}
+void run(const fs::path &dataPath, const fs::path &base, const fs::path &root) {
+    const IcuData data(dataPath);
+    const auto content = ContentSet::load({base}, &data);
+    std::uint32_t date = GameDate::fromFields({2010, 2, 30, 23, 59, 59})->seconds();
+    SessionClock clock(content);
+    const auto start = date;
+    clock.update(date, 1, 1000);
+    require(date == start, "Normal equality threshold advanced");
+    clock.update(date, 1, 1001);
+    require(date == start + 1, "Normal strict threshold did not advance");
+    require(GameDate(date).fields() == GameDateFields{2010, 3, 1, 0, 0, 0}, "Clock broke the 30-day calendar carry");
+    clock.update(date, 1, 1000000);
+    require(date == start + 2, "Late update caught up more than once");
+    constexpr std::uint32_t increments[]{0, 0, 303, 3903, 86583};
+    for (unsigned speed = 2; speed <= 4; ++speed) {
+        const auto before = date, last = 1000000 + (speed - 2) * 151;
+        clock.update(date, speed, last + 150);
+        require(date == before, "Fast equality threshold advanced");
+        clock.update(date, speed, last + 151);
+        require(date == before + increments[speed], "Fast step changed");
+    }
+    const auto paused = date;
+    clock.update(date, 0, 2000000);
+    require(date == paused, "Default pause advanced time");
+    clock.update(date, 1, 2000000);
+    require(date == paused + 1, "Pause/resume reset elapsed time");
+    date = std::numeric_limits<std::uint32_t>::max() - 1;
+    clock.update(date, 4, 2000151);
+    require(date == UINT32_MAX, "Date wrapped instead of saturating");
+    clock.update(date, 4, 2000302);
+    date = 100;
+    clock.update(date, 4, 2000452);
+    require(date == 100, "Saturated tick failed to consume its boundary");
+    clock.update(date, 4, 2000453);
+    require(date == 100 + 86583, "Saturated clock did not resume strict timing");
+    SessionClock wrapping(content);
+    date = 100;
+    wrapping.update(date, 1, UINT32_MAX - 500);
+    wrapping.update(date, 1, 499);
+    require(date == 101, "Wrapped equality advanced");
+    wrapping.update(date, 1, 500);
+    require(date == 102, "Unsigned millisecond wrap lost a step");
+    rejects([&] { clock.update(date, 5, 0); });
+
+    for (const auto variant :
+         {"custom", "silent", "negative", "large", "fraction", "wrong", "budget", "failure", "host"}) {
+        const auto selected = ContentSet::load({base, root / variant}, &data);
+        SessionClock custom(selected);
+        date = 100;
+        if (std::string_view(variant) == "custom") {
+            custom.update(date, 0, 11);
+            require(date == 107, "Custom policy was bypassed while paused");
+            custom.update(date, 3, 21);
+            require(date == 107, "Custom equality threshold advanced");
+            custom.update(date, 3, 22);
+            require(date == 114, "Custom policy did not consume its own boundary");
+        } else if (std::string_view(variant) == "silent") {
+            custom.update(date, 4, 1000000);
+            require(date == 100, "Silent provider fell back to default");
+        } else {
+            if (std::string_view(variant) == "failure")
+                custom.update(date, 1, 1001);
+            const auto before = date;
+            rejects([&] { custom.update(date, 1, 2002); });
+            require(date == before && custom.failed(), "Invalid provider changed time or stayed active");
+            custom.update(date, 4, 1000000);
+            require(date == before, "Failed clock retried or fell back");
+        }
+    }
+    for (const auto variant : {"feature", "signature", "module"}) {
+        rejects([&] {
+            const auto selected = ContentSet::load({base, root / variant}, &data);
+            SessionClock invalid(selected);
+        });
+    }
+    auto cancelled = std::make_shared<std::atomic_bool>(false);
+    SessionClock stopped(content, cancelled);
+    date = 100;
+    cancelled->store(true);
+    rejects([&] { stopped.update(date, 1, 1001); });
+    require(date == 100 && stopped.failed(), "Cancelled clock advanced date");
+
+    const Image mask{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)};
+    const auto checkpoint = [&](const ContentSet &selected, const fs::path &path) {
+        fs::create_directory(path);
+        const OnboardingProfiles profiles(path);
+        OnboardingProfile profile{{"Agent", "clock-private-key"},
+                                  {3, true},
+                                  OnboardingProfile::Stage::GatewaySelected,
+                                  captureOnboardingIdentity(selected)};
+        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(),
+                "Could not publish clock fixture");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        return profile;
+    };
+    const auto home = root / "active";
+    const auto profile = checkpoint(content, home);
+    const SessionStorage storage(home);
+    unsigned creations = 0;
+    const auto create = [&](ScriptCancellation cancellation) {
+        ++creations;
+        return createSession(content, profile, mask, SessionRandom(12345), std::move(cancellation));
+    };
+    GameSession session;
+    session.updateClock(1000000);
+    auto opening = prepareSession(storage, content, profile, create);
+    session.publish(opening, content);
+    auto *active = session.state();
+    const auto initial = active->date, rng = active->randomSeed;
+    auto files = snapshot(home);
+    session.updateClock(5000000);
+    require(active->date == initial, "Boot-incomplete session invoked the clock");
+    active->bootComplete = true;
+    session.updateClock(1000);
+    require(active->date == initial, "Unbooted update consumed elapsed time");
+    session.updateClock(1001);
+    require(active->date == initial + 1 && active->randomSeed == rng, "Active clock lost date or RNG ownership");
+    require(snapshot(home) == files && active->generation == 1 && active->messages.size() == 1,
+            "Clock saved or redelivered content");
+    active->speed = 3;
+    storage.save(*active, content);
+    files = snapshot(home);
+    auto restored = prepareSession(storage, content, profile, create);
+    session.publish(restored, content);
+    active = session.state();
+    session.updateClock(150);
+    require(active->date == initial + 1, "Reload kept the old clock boundary");
+    session.updateClock(151);
+    require(active->date == initial + 1 + 3903 && active->speed == 3 && creations == 1,
+            "Reload reset saved date/speed or ran initialization");
+    require(snapshot(home) == files, "Clock restore/update rewrote storage");
+    const auto old = active;
+    const auto broken = ContentSet::load({base, root / "module"}, &data);
+    const auto brokenHome = root / "broken";
+    const auto brokenProfile = checkpoint(broken, brokenHome);
+    const auto untouched = snapshot(brokenHome);
+    rejects([&] {
+        prepareSession(SessionStorage(brokenHome), broken, brokenProfile, [&](ScriptCancellation token) {
+            return createSession(broken, brokenProfile, mask, SessionRandom(12345), std::move(token));
+        });
+    });
+    require(session.state() == old && snapshot(brokenHome) == untouched,
+            "Failed clock preparation replaced live state or saved a candidate");
+    const auto gate = ContentSet::load({base, root / "boot-gate"}, &data);
+    const auto gateHome = root / "gated";
+    const auto gateProfile = checkpoint(gate, gateHome);
+    auto gated = prepareSession(SessionStorage(gateHome), gate, gateProfile, [&](ScriptCancellation token) {
+        return createSession(gate, gateProfile, mask, SessionRandom(12345), std::move(token));
+    });
+    session.publish(gated, gate);
+    files = snapshot(gateHome);
+    const auto gatedDate = session.state()->date;
+    session.updateClock(1000000);
+    session.state()->bootComplete = true;
+    rejects([&] { session.updateClock(1001); });
+    session.updateClock(2002);
+    require(session.state()->date == gatedDate && snapshot(gateHome) == files, "Clock failure changed session/storage");
+    session.reset();
+    session.updateClock(1000000);
+    require(!session.state(), "Reset retained clock state");
+    std::cout << "Default/custom clock timing, ownership, restore and failures passed\n";
+}
+} // namespace
+#ifdef _WIN32
+int wmain(int argc, wchar_t *argv[]) {
+#else
+int main(int argc, char *argv[]) {
+#endif
+    try {
+        if (argc != 4)
+            return 2;
+        run(fs::path(argv[1]), fs::path(argv[2]), fs::path(argv[3]));
+        return 0;
+    } catch (const std::exception &error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

@@ -271,3 +271,10 @@ existing standalone owners without copying another backend. New ui.load.* error
 text is authored; native strings are not added. See docs/evidence/login-restore.md
 and packs/org.hackerelite.base/provenance/login-restore.json. Native world-save
 import, desktop, clock and audio remain separate work.
+
+Selected session clock timing and lifetime reference the same source
+GameSession::updateClock/open/reset and its regression tests. Existing standalone
+GameSession ownership is extended; default timing policy is reconstructed in Lua
+from native Date/Game/World reads. No new ScummVM backend or display strings are
+copied. See docs/evidence/session-clock.md and base provenance/session-clock.json.
+Native event-scheduler behavior, desktop and autosave remain separate work.

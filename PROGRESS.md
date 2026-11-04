@@ -64,12 +64,13 @@ M9c1 adds prepared session ownership and save-before-live-publication.
 M9c2a adds the selected gateway boot screen and a completion intent.
 M9c2b connects frontend session publication and real boot entry with retained retry.
 M7c3a resumes compatible selected/connected checkpoints through selected Lua.
+M9d adds the owned selected no-event session clock.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
 records can be persisted; frontend publication, boot entry and selected/connected
-login restoration work. Booted restoration, desktop completion and the session clock
-remain pending.
+login restoration work. The owned clock is implemented but gated until boot completes.
+Booted restoration and desktop completion remain pending.
 
 | Stage | Status |
 | --- | --- |
@@ -82,7 +83,7 @@ remain pending.
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; selected/connected restoration complete locally; booted restoration awaits desktop |
 | M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and booted login restoration remain pending |
-| M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b; desktop completion save/retry and clock remain pending |
+| M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; desktop completion save/retry and event simulation remain pending |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
 | M12 inspection panes | Not started |
@@ -4029,6 +4030,48 @@ Clock/autosave/logoff, full desktop/navigation, audio, native save import and pr
 state transport remain pending. Linux, Windows, arm64 macOS, minimum compilers and
 native raster/audio/gameplay parity were not tested. The original checkout, retail
 inputs and personal profiles remain unchanged.
+
+## M9d selected session clock, 2026-11-03
+
+SessionOpening now prepares one selected session.clock VM before publication;
+GameSession adopts it with state only after checked restore/save. Frontend updates
+it before screens. Boot-incomplete state does not invoke the rule, so the ordinary
+current boot journey still stops before advancing time. Default Lua preserves
+strict 1000/150-ms thresholds, 1/303/3903/86583-second steps, pause/resume boundary
+and one step without catch-up. C++ owns wrapping uint32 milliseconds and saturates
+the serial date. Positive steps consume now even when saturated; zero retains it.
+
+Custom clocks use the same advance(speed, elapsed) -> integer contract without
+hosts. Wrong results/ranges, budget, cancellation and provider failure preserve
+date and freeze that instance without fallback or automatic retry. Reset/restore
+release transient clock/VM locals while retaining saved date/speed. Clock updates
+never save, consume RNG or repeat delivery. M11 must add real desktop entry,
+speed/pause controls and player-facing failure feedback.
+
+[Evidence](docs/evidence/session-clock.md) records fresh Date/Game/World reads and
+strict-threshold/x87 disassembly. The
+[four-path comparison](docs/source-revisions/2026-11-03-session-clock.json) records
+source clock/lifetime/regression references; no extra ScummVM backend is copied.
+The native next-event clamping/forced-world-update branch requires a scheduler and
+remains absent. Base 0.23.0/runtime v23 add the execution contract; v22 records fail
+compatibility unchanged. API 1, wire versions, Lua/numeric patches and toolchain/
+dependency pins remain fixed.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed through `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`. The final build logs have no compiler/linker warnings; the existing HarfBuzz configure advisory remains.
+- Full Dev CTest passed **93/93** through the pinned wrapper with `ctest --preset dev --parallel 2 --output-on-failure`. Release and ASan focused CTest passed **27/27 each** with `ctest --preset PRESET --parallel 2 -R '^session-(clock|startup|opening|storage|record|creation|start-date)-|^gateway-(boot|connection|explanation|selection)-contract$|^registration-contract$|^login-(restore|screen|loading|actions|input|pointer)-contract$|^onboarding-profile-(contract|probe)$|^profile-retirement-contract$|^message-box-contract$'`. Final clock-only checks also passed after formatting the test's includes.
+- Installed through the pinned wrapper to `/tmp/hacker élite M9d install`. From /tmp, the built clock harness passed against installed base/ICU. The installed asset-free application lifecycle passed. Base/example bytes and three NOTICE copies match source. A preceding v22 session fails v23 compatibility before missing-mask/invalid-seed work, with bytes/timestamps unchanged. Gameplay SHA-256 is `c42433a323b0356b77fd31b5dd752447c70794dc6023bc30ec194ef6c4d4111d`.
+- Driver Ruff/formatting, affected Python/JSON and CI YAML/embedded Python parse passed. 1,230 documentation targets, immutable inventory/architecture checksum and staged diff checks passed. Existing three-platform CI adds the built clock harness against installed content; remote jobs were not run.
+- Source HEAD/status, 149 captured hashes and all four consulted hashes remain unchanged. Native imported/on-disk SHA-256, exact project/program and PID 9614 project handles were reverified. No Ghidra mutation or native runtime execution was performed.
+
+M9d is complete locally for the owned no-next-event clock. Next: **minimum M11
+real desktop entry**, followed by M9c2c boot completion save/retry and M7c3b booted
+restoration. M7/M8/M9 remain open. World events, full desktop/navigation, audio,
+autosave/logoff, native save import and provider-state transport remain pending.
+Linux, Windows, arm64 macOS, minimum compilers and native timing/gameplay/raster/
+audio parity were not tested. Retail inputs, personal profiles and the original
+checkout remain unchanged.
 
 ## Recording subsequent slices
 
