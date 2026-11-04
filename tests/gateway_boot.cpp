@@ -159,6 +159,15 @@ void run(const fs::path &root, const fs::path &dataPath, const fs::path &base, c
         boot->update(85);
         require(boot->buttons.get("downloadingUOS") != nullptr, "Wrapping timer missed its deadline");
     }
+    {
+        auto boot = page(defaults);
+        boot->rebaseClock(2000);
+        boot->update(2100);
+        require(!boot->buttons.get("downloadingUOS"), "Prepared boot timer was backdated across session publication");
+        boot->update(2101);
+        require(boot->buttons.get("downloadingUOS") && boot->buttons.get("downloadingUOS")->bounds.w == 0,
+                "Rebased boot did not start after its deadline");
+    }
     const auto load = [&](const char *name) { return ContentSet::load({base, root / name}, &data); };
     {
         const auto content = load("custom");

@@ -307,6 +307,15 @@ GatewayBoot::GatewayBoot(const IcuData &data, const ContentSet &content, std::st
 GatewayBoot::~GatewayBoot() {
     cancel();
 }
+void GatewayBoot::rebaseClock(std::uint32_t now) noexcept {
+    auto &state = *_state;
+    const auto shift = now - state.now;
+    if (state.timer)
+        state.timer->start += shift;
+    if (state.shown.download)
+        state.shown.download->start += shift;
+    state.now = now;
+}
 void GatewayBoot::event(SDL_Renderer &renderer, const SDL_Event &event) {
     if (!_state->stopped())
         buttons.event(renderer, event);

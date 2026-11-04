@@ -957,6 +957,61 @@
         "percent": "integer"
       },
       "context": "Sampled download percent. Native %d %% is integer text followed by space and percent."
+    },
+    "session.open.failed": {
+      "format": "plain",
+      "text": "Could not open or save the session. Check the profile folder, then use Retry.",
+      "context": "Authored session preparation/publication failure; retain the candidate and accepted connection for explicit retry."
+    },
+    "session.open.changed": {
+      "format": "plain",
+      "text": "The agent or session no longer matches. Restore the matching files, then retry or return to login.",
+      "context": "Authored fresh checkpoint, slot or gameplay compatibility failure; never silently create default state."
+    },
+    "session.open.unavailable": {
+      "format": "plain",
+      "text": "An agent profile folder must be selected before starting a session.",
+      "context": "Authored missing explicit session store; no default profile directory is inferred."
+    },
+    "session.open.desktop-unavailable": {
+      "format": "plain",
+      "text": "The saved session needs the desktop, which is unavailable. Saved files are unchanged.",
+      "context": "Authored unsupported restored desktop destination; do not reset bootComplete or replace live state."
+    },
+    "session.open.retry-tooltip": {
+      "format": "plain",
+      "text": "Try opening and saving the session again",
+      "context": "Authored explicit startup retry; distinct from saving the connection checkpoint."
+    },
+    "session.boot.pending-title": {
+      "format": "plain",
+      "text": "Gateway checks complete",
+      "context": "Authored boundary title; does not claim persisted boot completion."
+    },
+    "session.boot.desktop-unavailable": {
+      "format": "plain",
+      "text": "The desktop is unavailable. Your session is saved with boot unfinished. You can return to login.",
+      "context": "Authored pending desktop destination; retain rows and keep bootComplete false until real handoff can be prepared."
+    },
+    "session.open.state-unavailable": {
+      "format": "plain",
+      "context": "Authored unsupported provider-state transport; no session or checkpoint is replaced.",
+      "text": "This content needs saved script state, which is unavailable. Return to login to change packs."
+    },
+    "session.open.resources": {
+      "format": "plain",
+      "text": "Could not read the world map mask. Check the game files, then retry.",
+      "context": "Authored lazy new-session resource failure; restore does not read this mask."
+    },
+    "session.open.content": {
+      "format": "plain",
+      "text": "Could not prepare the session. Check the selected content packs, then retry.",
+      "context": "Authored failed selected initialization/date/delivery or candidate validation; no live publication."
+    },
+    "session.open.boot-failed": {
+      "format": "plain",
+      "text": "The boot screen could not open. Close this message, then retry or return to login.",
+      "context": "Authored selected boot activation/layout/first-frame failure before session publication."
     }
   }
 }

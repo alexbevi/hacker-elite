@@ -61,11 +61,13 @@ M9a3 adds complete supported starting-state candidates with selected rules/text.
 M9b1 adds compatible versioned session records and read-only restore inspection.
 M9b2 adds generation-checked two-slot publication, recovery and preserved retry state.
 M9c1 adds prepared session ownership and save-before-live-publication.
-M9c2a adds the selected gateway boot screen and a completion intent; frontend integration is next.
+M9c2a adds the selected gateway boot screen and a completion intent.
+M9c2b connects frontend session publication and real boot entry with retained retry.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
-records can be persisted; live session publication/restoration remains M9.
+records can be persisted; frontend publication and boot entry work. Login restoration
+routing, desktop completion and the session clock remain pending.
 
 | Stage | Status |
 | --- | --- |
@@ -77,8 +79,8 @@ records can be persisted; live session publication/restoration remains M9.
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
-| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement and checked completion complete locally; startup/restoration require M9 |
-| M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and selected boot presentation through M9c2a; frontend handoff, completion save/retry and clock remain pending |
+| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and login restoration remain pending |
+| M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b; desktop completion save/retry and clock remain pending |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
 | M12 inspection panes | Not started |
@@ -3937,6 +3939,50 @@ completion path still reports pending startup. Desktop, clock/autosave/logoff,
 done.wav/audio and provider-state transport remain pending. Linux, Windows,
 arm64 macOS, minimum compilers and native raster/audio/gameplay parity were not
 tested. Personal profiles, retail inputs and the original checkout remain unchanged.
+
+## M9c2b frontend session startup, 2026-11-03
+
+New User now enters real selected boot after checked connection completion and
+session publication. Frontend owns GameSession independently of screens and retains
+SessionOpening across destination/save failure. The backend binds the explicit
+--profiles root. Only absent state reads a mask, acquires a seed and runs creation.
+The selected VM/view and unpresented first frame prepare before publication; ownership
+then transfers and UI clocks rebase without another Lua call or allocation.
+
+Retry after a connected checkpoint skips its write and never replays acknowledgement.
+Complete candidates survive repeated save failure; bad destination preparation never
+publishes a session. Return first prepares login, then releases pending/active owners
+without rewriting files. Boot completion currently consumes one intent and keeps
+bootComplete=false with explicit desktop-unavailable feedback. A stored booted session
+is preserved and rejected until its destination exists. M9c2c now explicitly depends
+on real desktop entry; login restoration routing can proceed next.
+
+[Evidence](docs/evidence/session-startup.md) records fresh Script36/42 and App::LoadGame,
+exact native identity and the known doctor basename mismatch. The
+[three-path comparison](docs/source-revisions/2026-11-03-session-startup.json) records
+source lifecycle references; existing standalone owners are reused with no extra
+ScummVM backend copied. Authored session.open.* and session.boot.* feedback covers
+resource/content/boot preparation, storage, incompatibility and unsupported state.
+Base 0.21.0/runtime v21, API 1, wire versions and dependencies/toolchains remain fixed.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed through `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`. Compiler/linker logs have no warnings; the existing HarfBuzz configure advisory remains.
+- Final focused CTest passed **25/25 each** through the pinned wrapper with `ctest --preset PRESET --parallel 2 -R '^session-(startup|opening|storage|record|creation|start-date)-|^gateway-(boot|connection|explanation|selection)-contract$|^registration-contract$|^login-(screen|loading|actions|input|pointer)-contract$|^onboarding-profile-(contract|probe)$|^profile-retirement-contract$|^message-box-contract$'`. Full suites were not run in this slice.
+- New frontend journeys check first save before boot, one initial delivery, missing-mask/no-storage retry, bad boot preparation/abandonment, read-only restore without a mask, preserved booted-state rejection, UTF-8 agent Élodie, custom French boot, one-time feedback and Return. POSIX checks force a real partial first write, then retry the retained candidate with the mask absent and an intervening nonregular-slot failure. Windows excludes resource-limit injection.
+- The first checks exposed overlong pseudo-locale feedback and an assertion before caption reveal; messages now fit the fixed dialog and the check waits for visible text. A separate boot contract checks clock rebasing across publication. Existing connection checks now cover retained startup retry after checkpoint completion.
+- Installed with the pinned wrapper using `cmake --install build/dev --prefix '/tmp/hacker élite M9c2b install'`. From /tmp, the built startup harness passed against installed base/ICU with dummy/software and native Cocoa/Metal. Installed asset-free application lifecycle also passed. No retail assets or personal saves were used.
+- An installed M9c2a v21 session restored through the new install with the mask absent and seed invalid. State, record bytes and timestamps stayed unchanged. Base/example bytes and three NOTICE copies match source. Gameplay identity remains `c35652edf2d5ef3d48337d59e585de143f5cc5d39e8c91fe4bcf38c37738fc86`.
+- Driver Ruff/formatting, affected JSON/Python, CI YAML/embedded Python, documentation links, immutable inventory/architecture checksum and staged diff checks passed. Existing three-platform CI includes the built startup harness against installed content; remote jobs were not run.
+- Source HEAD/status, 149 captured hashes and the three consulted hashes remain unchanged. Native disk SHA-256 and PID 9614's Uplink.rep handles were reverified; no Ghidra mutation or native runtime execution was performed.
+
+M9c2b is complete locally for session publication and boot entry. Next: **M7c3 login
+restoration routing** to the available selected/connected destinations. Recover the
+session clock and minimum real desktop entry before M9c2c completion save/retry.
+M8/M9 remain open. Clock/autosave/logoff, full desktop/navigation, audio and provider-
+state transport remain pending. Linux, Windows, arm64 macOS, minimum compilers and
+native raster/audio/gameplay parity were not tested. The original checkout, retail
+inputs and personal profiles remain unchanged.
 
 ## Recording subsequent slices
 

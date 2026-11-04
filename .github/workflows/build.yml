@@ -186,6 +186,9 @@ jobs:
           connection_contract = contract_dir / ("gateway-connection-contract.exe" if os.name == "nt" else "gateway-connection-contract")
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack)], check=True, timeout=180)
+          startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")
+          startup_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_startup.py"
+          subprocess.run([sys.executable, str(startup_checks), str(startup_contract), str(icu_data), str(base_pack)], check=True, timeout=180)
           boot_contract = contract_dir / ("gateway-boot-contract.exe" if os.name == "nt" else "gateway-boot-contract")
           boot_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_boot.py"
           subprocess.run([sys.executable, str(boot_checks), str(boot_contract), str(icu_data), str(base_pack)], check=True, timeout=150)

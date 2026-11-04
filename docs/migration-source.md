@@ -454,6 +454,16 @@ and lifetime with its source notice. Session completion save/retry, frontend
 publication, desktop, Common/OSystem and audio remain separate work. No source
 checkout state or original inventory is changed.
 
+### M9c2b source check, 2026-11-03
+
+The clean source HEAD remains 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[three-path startup comparison](source-revisions/2026-11-03-session-startup.json)
+records controller, session-open and boot-completion boundaries. The frontend reuses
+existing standalone preparation/storage/screen owners; no extra ScummVM backend or
+implementation is copied. Native Script36/42 and App::LoadGame were freshly checked.
+Desktop completion remains a real destination dependency, not an invented success.
+The original checkout and immutable inventory remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

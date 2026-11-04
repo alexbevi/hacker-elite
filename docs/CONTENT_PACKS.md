@@ -2522,15 +2522,54 @@ the typed percent pattern. No boot phase is serialized and no session RNG/date,
 hardware, initial delivery or saved flag is modified by the screen.
 
 This slice supplies the screen and drawing contract, exercised without retail
-assets. Frontend ownership/startup, save/retry of bootComplete and desktop handoff
-remain M9c2b/later work; done.wav remains M10. It does not make the current login
-completion screen playable. No provider state import/export API is introduced.
+assets. M9c2b below connects frontend ownership/startup; save/retry of bootComplete and
+desktop handoff remain M9c2c/later work. done.wav remains M10. No provider state
+import/export API is introduced.
 HEONBD01/HESESS01 versions remain fixed, but the added behavior/VM contract changes
 gameplay identity. Earlier v20 checkpoints require an explicit migration or are
 rejected; they are never reset or silently initialized. Catalog-only changes remain
 compatible. Current examples and fixtures pin base 0.21.0. See the
 [evidence](evidence/gateway-boot.md) and
 [provenance](../packs/org.hackerelite.base/provenance/gateway-boot.json).
+
+## Implemented M9c2b frontend session startup
+
+A successful gateway-connection completion now starts the selected session.boot
+screen after checked session publication. C++ owns the saved-checkpoint and
+session-integrity boundary. There is no additional Lua export or host: new-world
+creation still uses the selected initialize/start-date/deliver providers, and boot
+uses the same gateway-boot-v1 API for base and custom packs.
+
+The frontend binds its session store to the explicit --profiles root and owns
+GameSession independently of screens. Preparation reads first; only absent state
+loads the saved variant's mask, acquires randomness and runs creation rules. It
+retains the complete candidate across destination/save failure. The selected boot
+VM and first frame prepare before publication; after a successful save or restored
+snapshot recheck, ownership transfers and UI clocks rebase without another Lua call.
+An existing record needs no mask, seed or initialization/delivery execution.
+
+Checkpoint completion freezes connection rules while retaining their accepted
+scene. Startup failure adds explicit Retry/Enter with engine-owned feedback; no
+per-frame retry, acknowledgement replay, checkpoint rewrite or default-rule
+fallback. Retry after publication failure uses the retained model. Return prepares
+login before discarding pending/live ownership and never deletes saved records.
+Required saved provider state remains unsupported with distinct feedback; changed,
+foreign or incompatible records never become a missing-session fallback.
+
+The frontend consumes boot's completion intent once, retaining rows and the saved
+unfinished state while the desktop destination is unavailable. It does not set
+bootComplete or increment generation at that boundary. A stored bootComplete state
+is left unchanged and rejected until its destination can be prepared. M9c2c must
+supply checked completion save/retry and real desktop handoff. Supported login
+restoration routing, clock/autosave/logoff and audio remain later slices.
+
+New session.open.* and session.boot.* entries are authored engine feedback, with
+matching en-xa entries. The earlier gateway-completion pending popup is no longer
+used by the frontend. Boot's recovered strings and selected API remain unchanged.
+Base 0.21.0/runtime v21, API 1, both wire versions, Lua/numeric patches and pinned
+dependencies stay fixed; catalog-only additions keep the M9c2a gameplay digest.
+See [evidence](evidence/session-startup.md) and
+[feedback provenance](../packs/org.hackerelite.base/provenance/session-startup.json).
 
 ## Saves and compatibility
 
@@ -2600,7 +2639,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
 | M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c2 runs/replaces native help through the UI with timing/failure checks; M5c3 supplies the shared message-box response/teardown mechanism. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
-| M9 | Complete candidates, compatible storage and prepared ownership are implemented through M9c1; M9c2a supplies selected boot presentation. Next integrate frontend boot/startup and restoration routing; provider-state export/import and advancing clock remain later work. |
+| M9 | Complete candidates, compatible storage and prepared ownership are implemented through M9c1; M9c2b connects frontend publication and real boot. Next integrate login restoration routing and a real desktop before completion persistence; provider-state export/import and advancing clock remain later work. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |
 
 Keep this contract current when each slice lands. Add a tested authoring example

@@ -1,0 +1,27 @@
+{
+  "date": "2026-11-03",
+  "scope": "M9c2b frontend connection-to-session publication and real boot entry, with retained retry and an explicit unfinished desktop boundary",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/menu_controller.cpp",
+      "baseline_sha256": "bfc71293edf15a5e9d4fdb72a31d64a726a1fcd08ed1dbd25966c473fb86f8c8",
+      "inspected_sha256": "f0d4fd7002366e8601bff6b929f40792d8b6dc6ddad6fffcf1510aff25b28108",
+      "review": "Reference-only open/handoff/completion ordering and ownership. Standalone reuses its existing prepared session, storage and boot owners; no additional ScummVM implementation or backend copied. Completion persistence/desktop/clock/audio remain separate."
+    },
+    {
+      "path": "engines/uplink/game_session.cpp",
+      "baseline_sha256": "4a4e1e244960a03dfdd1b6561c8cf280cb5da04159e4bbfa60949db2488f357c",
+      "inspected_sha256": "85aec2def449b3dabf4c57ebc78760989c122349ae5daa6edc4fde1f4a3de733",
+      "review": "Reference-only open/handoff/completion ordering and ownership. Standalone reuses its existing prepared session, storage and boot owners; no additional ScummVM implementation or backend copied. Completion persistence/desktop/clock/audio remain separate."
+    },
+    {
+      "path": "engines/uplink/interfaces/gateway_boot.cpp",
+      "baseline_sha256": "9480d1b4ed02ff47dfb51be36a860ebfe828026e7c0ea51b2b39684dbadbc6d7",
+      "inspected_sha256": "a40993148ba26a55779410a26bfb47fc579f7a39792fe0383aacabc62518ea7a",
+      "review": "Reference-only open/handoff/completion ordering and ownership. Standalone reuses its existing prepared session, storage and boot owners; no additional ScummVM implementation or backend copied. Completion persistence/desktop/clock/audio remain separate."
+    }
+  ]
+}

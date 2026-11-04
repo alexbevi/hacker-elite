@@ -301,28 +301,34 @@ void LoadingSequence::event(SDL_Renderer &renderer, const SDL_Event &event) {
         && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) buttons.activate("gateway_retry");
     else buttons.event(renderer,event);
 }
-bool LoadingSequence::takeCompletionRetry() { return std::exchange(_state->completionRetry,false) && !_state->stopped() && !_state->completed; }
+bool LoadingSequence::takeCompletionRetry() { return std::exchange(_state->completionRetry,false) && !_state->stopped(); }
 void LoadingSequence::reportCompletionFailure(std::string_view messageId, std::uint32_t now) {
-    auto &state=*_state; if (state.stopped() || state.completed) return;
+    auto &state=*_state; if (state.stopped()) return;
     if (!state.retryLabel) throw std::logic_error("Completion retry requires a gateway sequence");
     state.completionFailed=true; state.completionRetry=false; state.instance->cancel(); state.timer.reset(); state.caption.cancel(); state.scene.cancel();
     if (!buttons.get("gateway_retry")) {
         auto retry=buttons.add("gateway_retry",retryBounds); retry->caption=state.retryLabel->text; retry->tooltip=state.retryTooltip;
         const std::weak_ptr<State> weak=_state;
-        retry->on(PointerAction::Up,[weak](Button &) { if (const auto owner=weak.lock();owner && !owner->stopped() && !owner->completed) owner->completionRetry=true; });
+        retry->on(PointerAction::Up,[weak](Button &) { if (const auto owner=weak.lock();owner && !owner->stopped()) owner->completionRetry=true; });
     }
     messages.close(); messages.show(state.content->catalogs().lookup(state.locale,"org.hackerelite.base:ui.action.failed.title"),
         state.content->catalogs().lookup(state.locale,messageId),now);
 }
-void LoadingSequence::commitCompletion(std::uint32_t now) {
+void LoadingSequence::reportStartupFailure(std::string_view messageId, std::uint32_t now) {
+    if (!_state->completed) throw std::logic_error("Session startup requires a connected checkpoint");
+    const auto tooltip=_state->content->catalogs().lookup(_state->locale,"org.hackerelite.base:session.open.retry-tooltip").message.text;
+    buttons.validateTooltip(tooltip);
+    reportCompletionFailure(messageId,now);
+    if (auto retry=buttons.get("gateway_retry")) retry->tooltip=tooltip;
+}
+void LoadingSequence::commitCompletion() {
     auto &state=*_state; if (state.stopped() || state.completed) return;
     if (!state.retryLabel) throw std::logic_error("Completion requires a gateway sequence");
+    // Freeze the accepted connection until its real destination is prepared and
+    // the session has published. A startup retry must not replay acknowledgement.
     state.completed=true; state.completionFailed=false; state.completionRetry=false; state.gatewayCompletion=false;
-    state.instance->cancel(); state.timer.reset(); state.caption.cancel(); state.scene.clear(buttons);
-    state.dialler.hide(); state.dialler.publish(buttons); messages.close();
-    buttons.remove(state.statusId); buttons.remove("gateway_retry");
-    messages.show(state.content->catalogs().lookup(state.locale,"org.hackerelite.base:gateway.completion.saved-title"),
-        state.content->catalogs().lookup(state.locale,"org.hackerelite.base:gateway.completion.startup-unavailable"),now);
+    state.instance->cancel(); state.timer.reset(); state.caption.cancel(); state.scene.cancel();
+    messages.close(); buttons.remove("gateway_retry");
 }
 void LoadingSequence::update(std::uint32_t now) {
     auto &state = *_state; if (state.stopped()) return;

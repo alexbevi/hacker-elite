@@ -7,6 +7,7 @@
 #include "profiles/profile_directory.h"
 #include "profiles/profile_retirement.h"
 #include "profiles/onboarding_profile.h"
+#include "game/session_storage.h"
 
 namespace HackerElite {
 
@@ -23,6 +24,7 @@ struct CatalogLoginData {
     std::unique_ptr<Resources> resources{};
     ResourceVariant resourceVariant = ResourceVariant::WindowsLinux;
     bool defconMap = true;
+    std::optional<SessionStorage> sessions{};
 };
 
 std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[], int first, bool live);

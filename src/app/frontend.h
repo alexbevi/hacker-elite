@@ -7,6 +7,8 @@
 #include "ui/loading_sequence.h"
 #include "ui/nearest_gateway.h"
 #include "ui/gateway_explanation.h"
+#include "ui/gateway_boot.h"
+#include "game/game_session.h"
 #include "ui/public_server_about.h"
 #include "ui/public_server_menu.h"
 #include "ui/public_server_membership.h"
@@ -31,6 +33,8 @@ public:
     NearestGateway *gateway() const { return _gateway.get(); }
     GatewayExplanation *explanation() const { return _explanation.get(); }
     LoadingSequence *connection() const { return _connection.get(); }
+    GatewayBoot *boot() const { return _boot.get(); }
+    const SessionState *session() const { return _session.state(); }
     RegistrationScreen *registration() const { return _registration.get(); }
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
     const std::optional<OnboardingProfile> &onboardingProfile() const { return _onboardingProfile; }
@@ -42,6 +46,8 @@ private:
     void enterConnection(std::uint32_t now);
     void consumeConnection(std::uint32_t now);
     void completeConnection(std::uint32_t now);
+    void enterSession(std::uint32_t now);
+    void consumeBoot(std::uint32_t now);
     void enterRegistration(std::uint32_t now);
     void consumeRegistration(std::uint32_t now);
     void enterLoading(std::uint32_t now);
@@ -56,6 +62,10 @@ private:
     SDL_Window *_window;
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
+    GameSession _session;
+    std::optional<SessionOpening> _opening;
+    std::unique_ptr<GatewayBoot> _boot;
+    std::unique_ptr<GatewayBootView> _bootView;
     std::unique_ptr<LoginScreen> _login;
     std::unique_ptr<RegistrationScreen> _registration;
     std::unique_ptr<NearestGateway> _gateway;

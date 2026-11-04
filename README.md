@@ -128,8 +128,9 @@ The keypad dials 127.0.0.1, then the diagonal returns and gateway acknowledgemen
 reveals over 700 ms. After its strict 3500-ms delay, checked completion writes a
 matching `.tmp` companion and advances the live checkpoint to connected. The selected
 `.usr` stays unchanged. A failure retains the scene and Retry; Enter or keypad Enter
-retries storage without replaying dialling. Successful completion removes the scene
-and reports pending session startup. Return preserves both checkpoint files.
+retries storage without replaying dialling. Successful completion prepares and publishes the session before entering the real
+boot screen. Startup failure retains the connection and offers Retry without
+rewriting the checkpoint. Return preserves saved files.
 If connection assets fail to prepare, the explanation stays open. Close the error
 and retry Done after restoring resources. If the explanation cannot open, Yes retries
 the saved choice and No returns to login. Restore missing resources before retrying;
@@ -1245,7 +1246,8 @@ reading the mask or parsing the seed, and without rewriting files or rerunning L
 The live route returns to disconnected localhost; saved routes, boot status and
 other state remain intact. Output reports created/restored and recovery, redacting
 credentials. Invalid locale formatting fails before publication. The owner lives
-for the probe invocation; frontend boot/startup integration remains next.
+for the probe invocation. The live frontend uses the same prepared owner to enter
+boot after connection completion; see the startup section below.
 
 C++ callers retain a SessionOpening across destination/save failure, then publish
 it once through GameSession. A failed attempt preserves the old active model and
@@ -1282,12 +1284,33 @@ base/data in CI. Linux/Windows jobs are configured; recorded local execution rem
 in [PROGRESS.md](PROGRESS.md).
 
 The screen emits a completion intent and retains its rows. Frontend session
-publication, boot-completion save/retry and desktop handoff are still pending;
-the interactive login completion path remains unchanged. The screen itself writes
-no session files and does not play done.wav yet. Base 0.21.0/runtime v21 change
+publication and boot entry are wired below; completion save/retry and desktop
+handoff remain pending. The screen itself writes no session files and does not
+play done.wav yet. Base 0.21.0/runtime v21 change
 gameplay identity; v20 checkpoints require an explicit migration or fail validation.
 Wire versions are unchanged. See [boot API](docs/CONTENT_PACKS.md#implemented-m9c2a-gateway-boot)
 and [evidence](docs/evidence/gateway-boot.md).
+
+## Start a saved session through onboarding
+
+With --login, an explicit --profiles directory and the selected retail resources,
+New User now continues from connection acknowledgement into the actual OS download
+and gateway checks. Session creation uses the saved map variant's mask. A complete
+session saves before boot owns the screen; missing assets or save failure keep the
+connection and offer Retry/Enter. Retry retains a prepared world and does not repeat
+initial mail/mission delivery. Return to login preserves files.
+
+The check sequence currently stops with explicit desktop-unavailable feedback and
+keeps boot unfinished. Login restoration routing, completion save/retry and desktop entry are
+still pending. Existing session records found during this startup restore before
+mask/seed/rule work; already booted records remain unchanged until desktop entry lands.
+
+Run `ctest --preset dev -R '^session-startup-contract$'` for synthetic frontend
+journeys, including a real partial-write failure on POSIX and a custom French boot.
+No retail assets are needed for these checks. Installed-content/CI results and
+platform limits are recorded in [PROGRESS.md](PROGRESS.md). Base 0.21.0/runtime v21
+and save wire versions remain unchanged. See the
+[startup contract](docs/CONTENT_PACKS.md#implemented-m9c2b-frontend-session-startup).
 
 ## Iterating
 

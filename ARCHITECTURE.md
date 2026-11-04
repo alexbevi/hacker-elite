@@ -2163,6 +2163,44 @@ See [pack API](docs/CONTENT_PACKS.md#implemented-m9c2a-gateway-boot) and
 [native evidence](docs/evidence/gateway-boot.md). Presentation, persistence retry
 and frontend publication are separate reviewable boundaries within M9c2.
 
+## M9c2b frontend session publication
+
+[Frontend](src/app/frontend.h) now owns GameSession at a stable address, a pending
+SessionOpening and the boot screen/view. Screens are destroyed before the session
+owner. [CatalogLoginData](src/app/catalog_login_options.h) binds optional SessionStorage
+to the same explicit --profiles directory as onboarding; it creates no directory
+and infers no HOME location. No new configuration path or general service layer exists.
+
+After checked connection completion, the connection VM/timers freeze while its
+accepted scene and Return remain available. Frontend prepares a session once,
+then constructs the selected boot screen/view and draws its first frame into the
+unpresented buffer. Only then does GameSession publish. Successful publication
+consumes the preparation and transfers prebuilt owners without allocation or Lua
+calls. Elapsed connection preparation, checkpoint writes and session work are
+accounted for when rebasing boot timers/resizes at entry.
+
+A failed preparation, destination or save keeps the connection with explicit
+Retry/Enter. Once a candidate exists, retries reuse it; a connected checkpoint is
+not rewritten and acknowledgement is not replayed. Restore remains read-before-
+factory, with no mask/seed/startup rules for existing records. Unsupported saved
+provider state and incompatible/changed records receive distinct feedback.
+A saved bootComplete state is preserved until its desktop destination exists.
+
+Return first prepares login, then releases boot, pending/active state and onboarding
+owners; failed login preparation retains them. Closing the frontend releases these
+owners without extra writes. At check completion the frontend consumes one intent,
+keeps rows and leaves bootComplete false with explicit desktop-unavailable feedback.
+M9c2c must prepare real desktop entry before persisting completion. Clock/autosave,
+logoff and login restoration routing remain subsequent work.
+
+This implements lifecycle/storage integrity in C++; the actual boot rule remains
+selected base/custom Lua through gateway-boot-v1. New session rules/text retain their
+existing selected providers. New authored session.open.* and session.boot.* feedback
+is catalog-owned, including the LTR pseudo-locale. Base 0.21.0/runtime v21, API 1,
+wire versions and dependency/toolchain pins stay fixed. Catalog-only additions do
+not change gameplay identity. See [evidence](docs/evidence/session-startup.md) and
+[pack guide](docs/CONTENT_PACKS.md#implemented-m9c2b-frontend-session-startup).
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content

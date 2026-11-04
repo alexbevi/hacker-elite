@@ -383,11 +383,21 @@ remain incomplete while these M9 prerequisites land.
   and read-before-create/save-before-publication, with retained retry candidates.
   **M9c2a is complete locally for the selected boot screen:** native download/check
   timing, localizable text and a completion intent, with custom-provider checks.
-  **M9c2b is next:** integrate owner/preparation and that real destination into the
-  frontend after checked completion; consume startup once, persist boot completion
-  before handoff and retain explicit retry on failure. Splitting presentation from
-  session publication keeps both contracts independently reviewable. This closes
-  the remaining M8 startup dependency; integrate supported M7c3 restoration afterward.
+  **M9c2b is complete locally for frontend session publication and real boot:** retain prepared
+  candidates and the connection screen across explicit retry, save before owner
+  transfer, and start boot time after publication. The completed check sequence
+  keeps boot unfinished at the unavailable desktop boundary.
+  **M9c2c completion persistence requires a real desktop destination:** prepare its
+  owners first, persist bootComplete, then hand off; failure must retain rows and
+  support explicit retry without replaying checks. Native Script42 and the source
+  controller enter Desktop here, so a boot animation alone cannot close M9.
+
+Next, **M7c3 restoration routing** can now connect supported selected/connected
+checkpoints from login to their implemented destinations. A bootComplete session
+must remain saved and rejected until desktop entry exists. Recover M9 clock
+advancement and the minimum M11 desktop entry owners before M9c2c; this avoids
+publishing boot completion with no usable destination. Complete later M11 navigation
+and inspection separately. M8/M9 remain open through that handoff.
 
 Source controller autosave and later desktop/mail state remain separate slices.
 Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.

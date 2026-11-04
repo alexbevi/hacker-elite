@@ -3814,6 +3814,26 @@ errors discard staged changes and preserve the last accepted frame. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m9c2a-gateway-boot) and the
 [source comparison](docs/source-revisions/2026-11-03-gateway-boot.json).
 
+### Standalone M9c2b frontend mapping
+
+[Frontend](src/app/frontend.h) now owns the stable GameSession and retained
+SessionOpening through checked connection completion and entry into selected boot.
+It prepares the VM/view and unpresented first frame, publishes a checked session,
+then transfers prebuilt owners. The new-world factory runs only for absent records;
+restore performs no mask/seed/startup rules. Startup failure retains the accepted
+connection and explicit Retry without replaying acknowledgement or rewriting the
+connected checkpoint. UI time is rebased after preparation/publication.
+
+The boot intent currently keeps rows and saved bootComplete=false with explicit
+desktop-unavailable feedback. Script42's local-interface/page-6 entry and the source
+controller's kGatewayBooted branch require a real desktop owner before completion
+can be persisted. A restored bootComplete state is left unchanged and rejected
+until then. Login restoration routing is next; clock/autosave/logoff and done.wav
+remain separate slices. Base 0.21.0/runtime v21 and wire versions remain fixed.
+See [startup evidence](docs/evidence/session-startup.md),
+[pack contract](docs/CONTENT_PACKS.md#implemented-m9c2b-frontend-session-startup) and
+[three-path comparison](docs/source-revisions/2026-11-03-session-startup.json).
+
 ## Sound effects
 
 ButtonManager borrows AudioManager and requests sounds/mouseclick.wav from

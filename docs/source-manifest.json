@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "2d4842f34c71d66fb5a0ce72494d56619d8827773ad56bf8413bd7001e7e0240",
+    "sha256": "c0c018ffced1ca8249e12da2b41a59b87ba4deae3cb32cd9f651cbc42c321226",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -861,7 +861,8 @@
       "Added standalone M9b1 versioned session records with typed text/owned RNG preservation, exact connected-agent/gameplay checks and no rule execution; two-slot publication remains M9b2",
       "Added standalone M9b2 generation-checked session slots with closed staging, explicit recovery versus incompatibility, preserved selected records/candidates and installed storage inspection; live ownership/boot remain M9c",
       "Added standalone M9c1 move-only session preparations and stable active ownership, lazy restore/create, freshness checks and save-before-publication retry without reseeding; frontend boot routing remains M9c2",
-      "Added standalone M9c2a selected boot download/check presentation with strict timer-before-resize order, catalog-owned text and completion intent, deferring frontend/session completion persistence and desktop"
+      "Added standalone M9c2a selected boot download/check presentation with strict timer-before-resize order, catalog-owned text and completion intent, deferring frontend/session completion persistence and desktop",
+      "Added standalone M9c2b frontend session publication and real selected boot entry with retained retries, first-frame preparation and post-publication UI time, keeping completion unfinished until real desktop entry"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

@@ -256,3 +256,11 @@ at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The adapted C++ retains its GPL
 notice. Native Script40/41 text is catalog-owned; see the boot provenance inventory
 and docs/evidence/gateway-boot.md. Session save/retry, frontend/desktop handoff and
 done.wav playback are excluded from this presentation slice.
+
+Frontend session startup follows the source MenuController/GameSession/boot
+ownership and handoff contracts at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
+It reuses the previously migrated standalone owners without copying another
+ScummVM backend. New session.open.* and session.boot.* feedback is authored;
+see packs/org.hackerelite.base/provenance/session-startup.json and
+docs/evidence/session-startup.md. Desktop completion, clock and audio remain
+separate work.

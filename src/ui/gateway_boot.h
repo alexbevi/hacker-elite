@@ -17,6 +17,9 @@ class GatewayBoot {
     GatewayBoot &operator=(const GatewayBoot &) = delete;
     void event(SDL_Renderer &renderer, const SDL_Event &event);
     void update(std::uint32_t now);
+    // Rebase a prepared screen at publication, before its first update.
+    // This does not run Lua or allocate after the session save commits.
+    void rebaseClock(std::uint32_t now) noexcept;
     void cancel();
     bool animating() const;
     bool takeReturnRequest();

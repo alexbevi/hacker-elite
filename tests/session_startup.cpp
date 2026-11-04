@@ -1,0 +1,352 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "app/frontend.h"
+#include "game/session_creation.h"
+#include "resources/detail.h"
+#include <SDL3/SDL_main.h>
+#include <iostream>
+#include <map>
+#ifndef _WIN32
+#include <csignal>
+#include <sys/resource.h>
+#endif
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+void require(bool value, const char *why) {
+    if (!value)
+        throw std::runtime_error(why);
+}
+void check(bool value) {
+    if (!value)
+        throw std::runtime_error(SDL_GetError());
+}
+struct SdlLifetime {
+    ~SdlLifetime() { SDL_Quit(); }
+};
+std::string utf8(const fs::path &path) {
+    const auto s = path.u8string();
+    return {s.begin(), s.end()};
+}
+using Files = std::map<fs::path, std::vector<std::uint8_t>>;
+Files snapshot(const fs::path &root) {
+    Files result;
+    for (const auto &entry : fs::directory_iterator(root)) {
+        require(entry.is_regular_file(), "Unexpected leftover staging or slot directory");
+        result[entry.path().filename()] = Detail::readFile(entry.path(), 4 * 1024 * 1024);
+    }
+    return result;
+}
+#ifndef _WIN32
+class WriteLimit {
+public:
+    WriteLimit() {
+        require(getrlimit(RLIMIT_FSIZE, &_previous) == 0, "Could not read write limit");
+        _signal = std::signal(SIGXFSZ, SIG_IGN);
+        auto limit = _previous;
+        limit.rlim_cur = 512;
+        if (setrlimit(RLIMIT_FSIZE, &limit) != 0) {
+            std::signal(SIGXFSZ, _signal);
+            throw std::runtime_error("Could not install write limit");
+        }
+    }
+    WriteLimit(const WriteLimit &) = delete;
+    WriteLimit &operator=(const WriteLimit &) = delete;
+    ~WriteLimit() {
+        setrlimit(RLIMIT_FSIZE, &_previous);
+        std::signal(SIGXFSZ, _signal);
+    }
+
+private:
+    rlimit _previous{};
+    using SignalHandler = void (*)(int);
+    SignalHandler _signal;
+};
+#endif
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &fallback) {
+    const SdlLifetime sdl;
+    check(SDL_Init(SDL_INIT_VIDEO));
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
+        SDL_CreateWindow("Hacker Elite session startup", 1024, 768, 0), SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr),
+                                                                           SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    const auto sharedData = [&](std::string_view pack = {}, std::string locale = "en") {
+        std::vector<std::string> args{"test",       "--login",      "macos",      utf8(root),
+                                      utf8(data),   utf8(base),     "--profiles", utf8(root / "active"),
+                                      "--fallback", utf8(fallback), "--locale",   locale};
+        std::vector<char *> argv;
+        for (auto &arg : args)
+            argv.push_back(arg.data());
+        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        std::vector<fs::path> packs{base, root / "handoff", root / "connection-skip"};
+        if (!pack.empty())
+            packs.push_back(root / "boot-fixtures" / pack);
+        shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
+        return shared;
+    };
+    const auto click = [&](Frontend &frontend, SDL_Rect area, std::uint32_t now) {
+        SDL_Event event{};
+        event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+        event.button.windowID = SDL_GetWindowID(window.get());
+        event.button.button = SDL_BUTTON_LEFT;
+        check(SDL_RenderCoordinatesToWindow(renderer.get(), area.x + area.w / 2.f, area.y + area.h / 2.f,
+                                            &event.button.x, &event.button.y));
+        frontend.event(event, now);
+    };
+    const auto reachExplanation = [&](Frontend &frontend, std::string_view name) {
+        click(frontend, frontend.login()->controls.buttons.get("newgame")->bounds, 100);
+        frontend.update(101);
+        require(frontend.about() != nullptr, "Loading did not enter About");
+        click(frontend, frontend.about()->buttons.get("publicserver_ok")->bounds, 102);
+        frontend.update(1102);
+        click(frontend, frontend.publicMenu()->buttons.get("publicserver_option1")->bounds, 1103);
+        click(frontend, frontend.membership()->buttons.get("publicserver_continue")->bounds, 1104);
+        auto input = frontend.registration()->input();
+        require(input->replace("registration_name", std::string(name)) &&
+                    input->replace("registration_password", "startup-private-key") &&
+                    input->replace("registration_password2", "startup-private-key"),
+                "Could not fill registration");
+        click(frontend, frontend.registration()->buttons.get("registration_done")->bounds, 1105);
+        require(frontend.gateway() != nullptr, "Registration did not enter gateway map");
+        click(frontend, frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds, 1106);
+        require(frontend.explanation() && frontend.onboardingProfile() && !frontend.session(),
+                "Selected checkpoint did not precede session startup");
+    };
+    const auto start = [&](Frontend &frontend) {
+        click(frontend, frontend.explanation()->buttons.get("gateway_done")->bounds, 1107);
+    };
+    const auto retry = [&](Frontend &frontend, std::uint32_t now) {
+        require(frontend.connection() && frontend.connection()->buttons.get("gateway_retry"),
+                "Failed startup has no explicit Retry");
+        frontend.connection()->messages.close();
+        SDL_Event event{};
+        event.type = SDL_EVENT_KEY_DOWN;
+        event.key.windowID = SDL_GetWindowID(window.get());
+        event.key.key = SDLK_KP_ENTER;
+        frontend.event(event, now);
+    };
+    const auto leave = [&](Frontend &frontend, std::uint32_t now) {
+        if (frontend.boot()) {
+            frontend.boot()->messages.close();
+            click(frontend, frontend.boot()->buttons.get("onboarding_return")->bounds, now);
+        } else {
+            frontend.connection()->messages.close();
+            click(frontend, frontend.connection()->buttons.get("onboarding_return")->bounds, now);
+        }
+        require(frontend.login() && !frontend.boot() && !frontend.connection() && !frontend.session() &&
+                    !frontend.onboardingProfile(),
+                "Return retained live session/startup ownership");
+    };
+    const auto removeAgent = [&](std::string_view name) {
+        for (const auto suffix : {".usr", ".tmp", ".state0", ".state1"})
+            fs::remove(root / "active" / (std::string(name) + suffix));
+    };
+    const auto mask = root / "graphics/worldmaplarge_mask_defcon.tif", parked = root / "parked-mask.tif";
+    const auto original = snapshot(root / "active");
+    {
+        auto shared = sharedData();
+        Frontend frontend(*window, *renderer, *shared, 0);
+        reachExplanation(frontend, "Fresh");
+        std::weak_ptr<Button> previous = frontend.explanation()->buttons.get("gateway_done");
+        start(frontend);
+        require(frontend.boot() && !frontend.connection() && previous.expired() && frontend.session() &&
+                    !frontend.failed(),
+                "Published session did not replace the preceding owners with real boot");
+        const auto &state = *frontend.session();
+        require(state.generation == 1 && !state.bootComplete && !state.connected &&
+                    state.route == std::vector<std::string>{"127.0.0.1"} && state.messages.size() == 1 &&
+                    state.missions.size() == 1,
+                "New session state or one-time initial delivery changed");
+        const auto saved = snapshot(root / "active");
+        require(shared->sessions->load(state.profile, *shared->content)->state.generation == 1,
+                "Boot preceded the first saved session");
+        for (std::uint32_t now = 2000; now < 20000; now += 101)
+            frontend.update(now);
+        require(frontend.boot()->messages.visible() &&
+                    frontend.boot()->messages.text().find("desktop") != std::string_view::npos &&
+                    !frontend.session()->bootComplete && snapshot(root / "active") == saved,
+                "Pending desktop boundary fabricated completion or wrote session state");
+        frontend.draw(0);
+        check(SDL_RenderPresent(renderer.get()));
+        frontend.boot()->messages.close();
+        frontend.update(50000);
+        require(!frontend.boot()->messages.visible() && snapshot(root / "active") == saved,
+                "Boot completion intent repeated after dismissal");
+        leave(frontend, 50001);
+        require(snapshot(root / "active") == saved, "Return rewrote the unfinished session");
+        removeAgent("Fresh");
+    }
+    {
+        auto shared = sharedData();
+        Frontend frontend(*window, *renderer, *shared, 0);
+        reachExplanation(frontend, "MaskRetry");
+        fs::rename(mask, parked);
+        start(frontend);
+        require(frontend.connection() && !frontend.boot() && !frontend.session() && frontend.failed() &&
+                    frontend.onboardingProfile()->stage == OnboardingProfile::Stage::GatewayConnected,
+                "Missing mask lost the connected checkpoint or installed partial state");
+        const auto saved = snapshot(root / "active");
+        frontend.update(100000);
+        require(snapshot(root / "active") == saved && !frontend.session(),
+                "Missing-mask startup retried automatically");
+        SDL_Event foreign{};
+        foreign.type = SDL_EVENT_KEY_DOWN;
+        foreign.key.windowID = SDL_GetWindowID(window.get()) + 1;
+        foreign.key.key = SDLK_RETURN;
+        frontend.event(foreign, 100001);
+        require(!frontend.session(), "Foreign-window Return retried startup");
+        fs::rename(parked, mask);
+        retry(frontend, 100002);
+        require(frontend.boot() && frontend.session() && frontend.session()->generation == 1,
+                "Explicit startup retry did not publish a complete session");
+        leave(frontend, 100003);
+        removeAgent("MaskRetry");
+    }
+#ifndef _WIN32
+    {
+        auto shared = sharedData();
+        Frontend frontend(*window, *renderer, *shared, 0);
+        reachExplanation(frontend, "WriteRetry");
+        require(shared->onboarding->complete(*frontend.onboardingProfile()).succeeded(),
+                "Could not prepare idempotent connected checkpoint");
+        const auto checkpoint = snapshot(root / "active");
+        {
+            const WriteLimit limit;
+            start(frontend);
+        }
+        require(frontend.connection() && frontend.failed() && !frontend.session() && !frontend.boot() &&
+                    snapshot(root / "active") == checkpoint,
+                "Partial first save published state or damaged checkpoints");
+        fs::rename(mask, parked);
+        fs::create_directory(root / "active/WriteRetry.state0");
+        retry(frontend, 2000);
+        require(frontend.connection() && !frontend.session() && fs::is_directory(root / "active/WriteRetry.state0"),
+                "Blocked publication lost the pending candidate");
+        fs::remove(root / "active/WriteRetry.state0");
+        retry(frontend, 2001);
+        require(frontend.boot() && frontend.session() && frontend.session()->generation == 1 &&
+                    frontend.session()->messages.size() == 1 && frontend.session()->missions.size() == 1,
+                "Save retry regenerated the world, reread the absent mask or duplicated delivery");
+        for (const auto &[name, bytes] : checkpoint)
+            require(Detail::readFile(root / "active" / name, 4 * 1024 * 1024) == bytes,
+                    "Session publication rewrote its connected checkpoint");
+        leave(frontend, 2002);
+        fs::rename(parked, mask);
+        removeAgent("WriteRetry");
+    }
+#endif
+    {
+        auto shared = sharedData();
+        shared->sessions.reset();
+        Frontend frontend(*window, *renderer, *shared, 0);
+        reachExplanation(frontend, "NoStore");
+        start(frontend);
+        require(frontend.connection() && !frontend.session() && !frontend.boot() &&
+                    frontend.onboardingProfile()->stage == OnboardingProfile::Stage::GatewayConnected,
+                "Missing explicit session storage was inferred or discarded the checkpoint");
+        const auto files = snapshot(root / "active");
+        retry(frontend, 2000);
+        require(snapshot(root / "active") == files && !frontend.session(),
+                "Unconfigured retry wrote a default session location");
+        leave(frontend, 2001);
+        removeAgent("NoStore");
+    }
+    {
+        auto shared = sharedData("bad-start");
+        Frontend frontend(*window, *renderer, *shared, 0);
+        reachExplanation(frontend, "BadBoot");
+        start(frontend);
+        require(frontend.connection() && !frontend.boot() && !frontend.session() && frontend.failed() &&
+                    !fs::exists(root / "active/BadBoot.state0"),
+                "Failed boot preparation published a session or replaced the connection");
+        const auto saved = snapshot(root / "active");
+        frontend.update(20000);
+        require(snapshot(root / "active") == saved, "Failed boot preparation retried automatically");
+        leave(frontend, 20001);
+        require(snapshot(root / "active") == saved, "Abandoning preparation wrote a session");
+        removeAgent("BadBoot");
+    }
+    for (const bool completed : {false, true}) {
+        auto shared = sharedData({}, "en-xa");
+        Frontend frontend(*window, *renderer, *shared, 0);
+        const std::string name = completed ? "Booted" : "Restored";
+        reachExplanation(frontend, name);
+        auto profile = *frontend.onboardingProfile();
+        require(shared->onboarding->complete(profile).succeeded(), "Could not prepare saved checkpoint");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto saved =
+            createSession(*shared->content, profile, loadSessionMask(*shared->resources, true), SessionRandom(12345));
+        saved.bootComplete = completed;
+        saved.age = 123;
+        saved.account.balance = 3456;
+        shared->sessions->save(saved, *shared->content);
+        const auto files = snapshot(root / "active");
+        const auto random = saved.randomSeed;
+        fs::rename(mask, parked);
+        start(frontend);
+        if (completed) {
+            frontend.update(20000);
+            require(frontend.connection() && !frontend.session() && !frontend.boot() &&
+                        frontend.connection()->messages.text().find("desktop") != std::string_view::npos,
+                    "Booted restore was reset or routed through unfinished boot");
+            retry(frontend, 20001);
+            require(snapshot(root / "active") == files && !frontend.session(),
+                    "Unsupported desktop retry changed saved state");
+        } else {
+            require(frontend.boot() && frontend.session() && frontend.session()->generation == 1 &&
+                        frontend.session()->randomSeed == random && frontend.session()->age == 123 &&
+                        frontend.session()->account.balance == 3456 && frontend.session()->messages.size() == 1,
+                    "Existing session was regenerated instead of restored before mask/seed/rule work");
+        }
+        require(snapshot(root / "active") == files, "Restoring for startup rewrote the saved session");
+        frontend.draw(0);
+        check(SDL_RenderPresent(renderer.get()));
+        leave(frontend, completed ? 20002 : 3000);
+        fs::rename(parked, mask);
+        removeAgent(name);
+    }
+    {
+        auto shared = sharedData("custom", "fr");
+        Frontend frontend(*window, *renderer, *shared, 0);
+        reachExplanation(frontend, "Élodie");
+        start(frontend);
+        require(frontend.boot() && frontend.session() && frontend.boot()->provider() == "org.example.boot:boot" &&
+                    frontend.boot()->buttons.get("downloadingUOS_title")->caption == "Écran",
+                "Frontend bypassed selected boot provider or French text");
+        const auto saved = snapshot(root / "active");
+        frontend.update(3000);
+        frontend.update(4000);
+        frontend.update(5000);
+        require(frontend.boot()->messages.visible() && !frontend.session()->bootComplete &&
+                    snapshot(root / "active") == saved,
+                "Custom boot bypassed checked completion boundary");
+        frontend.draw(0);
+        check(SDL_RenderPresent(renderer.get()));
+        leave(frontend, 5001);
+        removeAgent("Élodie");
+    }
+    require(snapshot(root / "active") == original, "Startup changed unrelated profile storage");
+    std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
+              << '\n';
+    std::cout << "Frontend session publication, retained retry, boot and restoration checks passed\n";
+}
+} // namespace
+int main(int argc, char **argv) {
+    try {
+        if (argc != 5)
+            throw std::invalid_argument("Expected ROOT DATA BASE FONT");
+        const auto path = [](const char *value) {
+            const std::string_view s(value);
+            return fs::path(std::u8string(s.begin(), s.end()));
+        };
+        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]));
+        return 0;
+    } catch (const std::exception &failure) {
+        std::cerr << failure.what() << '\n';
+        return 1;
+    }
+}

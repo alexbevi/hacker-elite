@@ -31,7 +31,8 @@ public:
     bool takeGatewayCompletionRequest();
     bool takeCompletionRetry();
     void reportCompletionFailure(std::string_view messageId, std::uint32_t now);
-    void commitCompletion(std::uint32_t now);
+    void reportStartupFailure(std::string_view messageId, std::uint32_t now);
+    void commitCompletion();
     std::optional<std::string> takeError();
     const std::string &provider() const;
     const std::string &text() const;

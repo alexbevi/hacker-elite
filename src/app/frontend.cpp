@@ -2,6 +2,7 @@
 
 #include "app/frontend.h"
 #include "profiles/onboarding_identity.h"
+#include "game/session_creation.h"
 #include <cstdio>
 
 namespace HackerElite {
@@ -26,6 +27,7 @@ void Frontend::enterLoading(std::uint32_t now) {
 void Frontend::enterLogin(std::uint32_t now) {
     try {
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
+        _bootView.reset(); _boot.reset(); _opening.reset(); _session.reset();
         _connectionView.reset(); _connection.reset();
         _explanationView.reset(); _explanation.reset();
         _gatewayView.reset(); _gateway.reset(); _gatewayPending=false;
@@ -83,6 +85,7 @@ void Frontend::consumeMenu(std::uint32_t now) {
     }
 }
 MessageBox &Frontend::activeMessages() {
+    if(_boot)return _boot->messages;
     if(_login)return _login->controls.messages;
     if(_loading)return _loading->messages;
     if(_about)return _about->messages;
@@ -211,6 +214,7 @@ void Frontend::consumeExplanation(std::uint32_t now) {
     if(_explanation->takeConnectionRequest())enterConnection(now);
 }
 void Frontend::enterConnection(std::uint32_t now) {
+    const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
     std::string provider="org.hackerelite.base:onboarding.gateway-connection";
     try {
         if (!_onboardingProfile || _onboardingProfile->stage!=OnboardingProfile::Stage::GatewaySelected)
@@ -227,7 +231,7 @@ void Frontend::enterConnection(std::uint32_t now) {
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:gateway.connection.failed"),now);
         return;
     }
-    consumeConnection(now);
+    consumeConnection(now+static_cast<std::uint32_t>(SDL_GetTicks()-started));
 }
 void Frontend::consumeConnection(std::uint32_t now) {
     if(_connection->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: Gateway connection provider '%s' failed\n",_connection->provider().c_str());}
@@ -235,7 +239,9 @@ void Frontend::consumeConnection(std::uint32_t now) {
     if(_connection->takeGatewayCompletionRequest() || _connection->takeCompletionRetry()) completeConnection(now);
 }
 void Frontend::completeConnection(std::uint32_t now) {
-    if (!_onboardingProfile || _onboardingProfile->stage==OnboardingProfile::Stage::GatewayConnected) return;
+    const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
+    if (!_onboardingProfile) return;
+    if (_onboardingProfile->stage==OnboardingProfile::Stage::GatewayConnected) { enterSession(now); return; }
     OnboardingWriteResult result{OnboardingWriteError::Io,{},{}};
     try {
         auto prepared=_onboardingProfile; prepared->stage=OnboardingProfile::Stage::GatewayConnected;
@@ -243,15 +249,99 @@ void Frontend::completeConnection(std::uint32_t now) {
         if (result.succeeded()) _onboardingProfile.swap(prepared);
     } catch (const std::exception &) { std::fputs("Hacker Elite: Could not prepare onboarding completion\n",stderr); }
     if (result.cleanup) std::fputs("Hacker Elite: Onboarding completion staging cleanup failed\n",stderr);
-    if (result.succeeded()) { _connection->commitCompletion(now); return; }
+    if (result.succeeded()) { _connection->commitCompletion(); enterSession(now+static_cast<std::uint32_t>(SDL_GetTicks()-started)); return; }
     const auto id=result.error==OnboardingWriteError::Mismatch || result.error==OnboardingWriteError::InvalidIdentity
         ? "org.hackerelite.base:gateway.completion.mismatch" : result.cleanup
         ? "org.hackerelite.base:gateway.save.cleanup" : "org.hackerelite.base:gateway.completion.failed";
     _connection->reportCompletionFailure(id,now);
 }
 
+void Frontend::enterSession(std::uint32_t now) {
+    const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
+    const char *failure = "org.hackerelite.base:session.open.failed";
+    try {
+        if (!_shared->sessions || !_onboardingProfile) {
+            failure = "org.hackerelite.base:session.open.unavailable";
+            throw std::runtime_error("Session storage is not selected");
+        }
+        if (!_opening) {
+            const auto makeNew = [&](ScriptCancellation cancellation) {
+                failure = "org.hackerelite.base:session.open.resources";
+                if (!_shared->resources)
+                    throw std::runtime_error("New session needs selected resources");
+                auto mask = loadSessionMask(*_shared->resources, _onboardingProfile->gateway.defcon);
+                failure = "org.hackerelite.base:session.open.content";
+                return createSession(*_shared->content, *_onboardingProfile, mask, acquireSessionRandom(),
+                                     std::move(cancellation));
+            };
+            _opening.emplace(prepareSession(*_shared->sessions, *_shared->content, *_onboardingProfile, makeNew));
+        }
+        if (_opening->state()->bootComplete) {
+            failure = "org.hackerelite.base:session.open.desktop-unavailable";
+            throw std::runtime_error("Restored session requires the desktop destination");
+        }
+        failure = "org.hackerelite.base:session.open.boot-failed";
+        auto next = std::make_unique<GatewayBoot>(_shared->data, *_shared->content, _shared->locale,
+                                                  _shared->assets->fonts, _shared->localized, now);
+        if (next->takeError())
+            throw std::runtime_error("Selected boot provider could not initialize");
+        auto view = std::make_unique<GatewayBootView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
+        // Upload the first frame before saving. The active screen still owns
+        // presentation; a failed attempt is redrawn without presenting this buffer.
+        view->draw(*next);
+        failure = "org.hackerelite.base:session.open.failed";
+        const auto result = _session.publish(*_opening, *_shared->content);
+        // Everything after publication is a nonthrowing transfer of prepared owners.
+        next->rebaseClock(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
+        _boot = std::move(next);
+        _bootView = std::move(view);
+        _opening.reset();
+        _connectionView.reset();
+        _connection.reset();
+        if (result.cleanup)
+            std::fputs("Hacker Elite: Session published; staging cleanup needs attention\n", stderr);
+        if (result.recovered)
+            std::fputs("Hacker Elite: Recovered the valid session record\n", stderr);
+        return;
+    } catch (const SessionStorageError &error) {
+        if (error.cleanup) {
+            failure = "org.hackerelite.base:gateway.save.cleanup";
+            std::fputs("Hacker Elite: Session write failed and staging cleanup needs attention\n", stderr);
+        } else if (error.record == SessionRecordCode::UnsupportedState)
+            failure = "org.hackerelite.base:session.open.state-unavailable";
+        else if (error.code() == SessionStorageCode::Record || error.code() == SessionStorageCode::Checkpoint ||
+                 error.code() == SessionStorageCode::Conflict || error.code() == SessionStorageCode::Stale ||
+                 error.code() == SessionStorageCode::Aliased || error.code() == SessionStorageCode::NotRegular)
+            failure = "org.hackerelite.base:session.open.changed";
+    } catch (const std::exception &) {
+    }
+    _failed = true;
+    std::fprintf(stderr, "Hacker Elite: Session startup failed (%s); explicit retry required\n", failure);
+    _connection->reportStartupFailure(failure, now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
+}
+void Frontend::consumeBoot(std::uint32_t now) {
+    if (_boot->takeError()) {
+        _failed = true;
+        std::fprintf(stderr, "Hacker Elite: Boot provider '%s' failed\n", _boot->provider().c_str());
+    }
+    if (_boot->takeReturnRequest()) {
+        enterLogin(now);
+        return;
+    }
+    if (_boot->takeCompletionRequest()) {
+        // Completion persistence follows real desktop preparation.
+        _boot->messages.show(
+            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:session.boot.pending-title"),
+            _shared->content->catalogs().lookup(_shared->locale,
+                                                "org.hackerelite.base:session.boot.desktop-unavailable"),
+            now);
+    }
+}
+
 void Frontend::event(const SDL_Event &event, std::uint32_t now) {
-    if (_close) return;
+    if (_close)
+        return;
+    if (_boot) {_boot->event(*_renderer,event);consumeBoot(now);return;}
     if (_connection) {_connection->event(*_renderer,event);consumeConnection(now);return;}
     if (_explanation) {_explanation->event(*_renderer,event,now);consumeExplanation(now);return;}
     if (_gateway) {_gateway->event(*_renderer,event,now);consumeGateway(now);return;}
@@ -293,7 +383,8 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
 }
 void Frontend::update(std::uint32_t now) {
     if (_close) return;
-    if (_login) _login->update(now);
+    if (_boot) {_boot->update(now);consumeBoot(now);}
+    else if (_login) _login->update(now);
     else if(_connection){_connection->update(now);consumeConnection(now);}
     else if(_gateway){_gateway->update(now);consumeGateway(now);}
     else if(_explanation){_explanation->update(now);consumeExplanation(now);}
@@ -310,8 +401,8 @@ void Frontend::update(std::uint32_t now) {
     }
 }
 void Frontend::draw(std::int64_t unixSeconds) {
-    if (_connection) _connectionView->draw(*_connection); else if (_explanation) _explanationView->draw(*_explanation); else if (_gateway) _gatewayView->draw(*_gateway); else if (_registration) _registration->draw(unixSeconds); else if (_login) _login->draw(unixSeconds); else if(_loading)_loadingView->draw(*_loading);else if(_about)_aboutView->draw(*_about);
+    if (_boot) _bootView->draw(*_boot); else if (_connection) _connectionView->draw(*_connection); else if (_explanation) _explanationView->draw(*_explanation); else if (_gateway) _gatewayView->draw(*_gateway); else if (_registration) _registration->draw(unixSeconds); else if (_login) _login->draw(unixSeconds); else if(_loading)_loadingView->draw(*_loading);else if(_about)_aboutView->draw(*_about);
     else if(_menu)_menuView->draw(*_menu);else _membershipView->draw(*_membership);
 }
-bool Frontend::animating() const { return _connection?_connection->animating():_explanation?_explanation->animating():_gateway?_gateway->animating():_registration?_registration->animating():_login?_login->animating():_loading?_loading->animating():_about?_about->animating():_menu?_menu->animating():_membership->animating(); }
+bool Frontend::animating() const { return _boot?_boot->animating():_connection?_connection->animating():_explanation?_explanation->animating():_gateway?_gateway->animating():_registration?_registration->animating():_login?_login->animating():_loading?_loading->animating():_about?_about->animating():_menu?_menu->animating():_membership->animating(); }
 } // namespace HackerElite
