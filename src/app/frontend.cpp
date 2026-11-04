@@ -14,17 +14,128 @@ bool sameCheckpoint(const OnboardingProfile &left, const OnboardingProfile &righ
 }
 }
 Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now)
-    : _window(&window), _renderer(&renderer), _shared(&shared), _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {}
+    : _window(&window), _renderer(&renderer), _shared(&shared),
+      _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {
+    if (_shared->preferences && !_shared->startupLogin)
+        chooseStartup(now);
+}
+void Frontend::chooseStartup(std::uint32_t now) {
+    try {
+        const auto saved = _shared->preferences->firstTime();
+        std::optional<std::size_t> count;
+        if (!saved.has_value()) {
+            if (!_shared->profiles)
+                throw std::runtime_error("Startup requires an active profile directory");
+            const auto listing = _shared->profiles->list();
+            if (listing.error)
+                throw std::runtime_error("Startup roster scan failed");
+            count = listing.entries.size();
+        }
+        const bool first = chooseFirstTime(*_shared->content, saved, count);
+        _startupNotice = false;
+        if (first)
+            enterLoading(now);
+        else
+            persistPreference(StartupTransition::ReturnToLogin);
+    } catch (const std::exception &) {
+        _failed = true;
+        std::fputs("Hacker Elite: Startup selection failed; explicit retry required\n", stderr);
+        _startupNotice = true;
+        servicePreferences(now);
+    }
+}
+void Frontend::persistPreference(StartupTransition transition) {
+    if (!_shared->preferences)
+        return;
+    _startupNotice = false;
+    _retryStartup = false;
+    _pendingPreferenceEvent = transition;
+    _pendingPreferenceValue.reset();
+    _retryPreference = false;
+    retryPreference();
+}
+void Frontend::retryPreference() {
+    try {
+        if (_pendingPreferenceEvent) {
+            _pendingPreferenceValue = firstTimeAfter(*_shared->content, *_pendingPreferenceEvent);
+            _pendingPreferenceEvent.reset();
+        }
+        if (_pendingPreferenceValue.has_value()) {
+            const auto result = _shared->preferences->setFirstTime(*_pendingPreferenceValue);
+            if (result.cleanup)
+                std::fputs("Hacker Elite: Preferences saved; staging cleanup needs attention\n", stderr);
+            _pendingPreferenceValue.reset();
+        }
+        _preferenceNotice = false;
+    } catch (const std::exception &) {
+        _failed = true;
+        _preferenceNotice = true;
+        std::fputs("Hacker Elite: First-time settings update failed; current destination retained\n", stderr);
+    }
+}
+void Frontend::servicePreferences(std::uint32_t now) {
+    try {
+        if (_close)
+            return;
+        if (std::exchange(_retryPreference, false))
+            retryPreference();
+        if (activeMessages().visible())
+            return;
+        if (_startupNotice) {
+            activeMessages().showYesNo(
+                _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+                _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:preferences.startup.failed"),
+                now,
+                [this] {
+                    activeMessages().close();
+                    _retryStartup = true;
+                },
+                [this] { activeMessages().close(); });
+            _startupNotice = false;
+            return;
+        }
+        if (!_preferenceNotice)
+            return;
+        activeMessages().showYesNo(
+            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:preferences.update.failed"), now,
+            [this] {
+                activeMessages().close();
+                _retryPreference = true;
+            },
+            [this] { activeMessages().close(); });
+        _preferenceNotice = false;
+    } catch (const std::exception &) {
+        _failed = true;
+        _preferenceNotice = false;
+        _startupNotice = false;
+        std::fputs("Hacker Elite: Preference feedback could not be prepared; current destination retained\n", stderr);
+    }
+}
+
 void Frontend::enterLoading(std::uint32_t now) {
     std::string provider = "org.hackerelite.base:onboarding.initial-loading";
     try {
         provider = _shared->content->behavior(provider).provider;
-        auto next = std::make_unique<LoadingSequence>(_shared->data, *_shared->content, _shared->locale,
-            _shared->assets->fonts, _shared->localized, now, ScriptCancellation{}, _shared->resources.get(), _shared->resourceVariant);
-        if (next->takeError()) throw std::runtime_error("Selected loading start failed");
-        auto view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, next.get());
-        _opening.reset(); _restoreProfile.reset(); _session.reset(); _autosaveNotice.reset(); _exitSaveFailed=false; _onboardingProfile.reset(); _registrationDraft.reset();
-        _login.reset(); _loading = std::move(next); _loadingView = std::move(view);
+        auto next = std::make_unique<LoadingSequence>(
+            _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->localized, now,
+            ScriptCancellation{}, _shared->resources.get(), _shared->resourceVariant);
+        if (next->takeError())
+            throw std::runtime_error("Selected loading start failed");
+        auto view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme,
+                                                          next.get());
+        _opening.reset();
+        _restoreProfile.reset();
+        _session.reset();
+        _autosaveNotice.reset();
+        _exitSaveFailed = false;
+        _onboardingProfile.reset();
+        _registrationDraft.reset();
+        _login.reset();
+        _loading = std::move(next);
+        _loadingView = std::move(view);
+        persistPreference(StartupTransition::NewUser);
+        servicePreferences(now);
     } catch (const std::exception &) {
         _failed = true;
         std::fprintf(stderr, "Hacker Elite: Loading provider '%s' could not initialize\n", provider.c_str());
@@ -45,6 +156,8 @@ void Frontend::enterLogin(std::uint32_t now) {
         _registration.reset(); _registrationDraft.reset(); _onboardingProfile.reset();
         _loadingView.reset(); _loading.reset(); _aboutView.reset(); _about.reset(); _menuView.reset(); _menu.reset();
         _membershipView.reset(); _membership.reset(); _menuImages.reset(); _login = std::move(next); _exitErrorLogged = false;
+        persistPreference(StartupTransition::ReturnToLogin);
+        servicePreferences(now);
     } catch (const std::exception &) {
         _failed = true;
         std::fputs("Hacker Elite: Return to login could not initialize its selected providers\n", stderr);
@@ -321,11 +434,14 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             _boot = std::move(boot);
             _bootView = std::move(view);
         }
+        const bool restored = _restoreProfile.has_value();
         _opening.reset();
         if (_restoreProfile) { _onboardingProfile.swap(_restoreProfile); _restoreProfile.reset(); }
         _login.reset();
         _connectionView.reset();
         _connection.reset();
+        persistPreference(restored ? StartupTransition::Resume : StartupTransition::GatewayConnected);
+        servicePreferences(entered);
         if (result.cleanup)
             std::fputs("Hacker Elite: Session published; staging cleanup needs attention\n", stderr);
         if (result.recovered)
@@ -367,6 +483,8 @@ void Frontend::restoreProfile(OnboardingProfile profile, std::uint32_t now) {
             || !sameCheckpoint(*_restoreProfile,current)) throw std::runtime_error("Restored checkpoint changed during preparation");
         _onboardingProfile.swap(_restoreProfile); _restoreProfile.reset();
         _login.reset(); _explanation=std::move(next); _explanationView=std::move(view);
+        persistPreference(StartupTransition::Resume);
+        servicePreferences(now);
         return;
     } catch (const std::exception &) {
         _failed=true; std::fputs("Hacker Elite: Restored destination could not initialize; login retained\n",stderr);
@@ -408,6 +526,8 @@ void Frontend::enterDesktop(std::uint32_t now) {
         _retryDesktop = false;
         _bootView.reset();
         _boot.reset();
+        persistPreference(StartupTransition::GatewayBooted);
+        servicePreferences(now);
         if (result.cleanup)
             std::fputs("Hacker Elite: Boot completed; staging cleanup needs attention\n", stderr);
     } catch (const std::exception &why) {
@@ -445,6 +565,8 @@ void Frontend::consumeDesktop(std::uint32_t now) {
         _registrationDraft.reset();
         _login = std::move(next);
         _exitErrorLogged = false;
+        persistPreference(StartupTransition::Logoff);
+        servicePreferences(now);
         if (result.cleanup)
             std::fputs("Hacker Elite: Logged off; staging cleanup needs attention\n", stderr);
     } catch (const std::exception &why) {
@@ -588,6 +710,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
 }
 void Frontend::update(std::uint32_t now) {
     if (_close) return;
+    if (std::exchange(_retryStartup, false) && _login) chooseStartup(now);
     try { _session.updateClock(now); }
     catch (const std::exception &why) {
         _failed = true;
@@ -615,6 +738,7 @@ void Frontend::update(std::uint32_t now) {
         if(_loading->takePublicServerRequest())enterAbout(now);
     }
     serviceAutosave(now);
+    servicePreferences(now);
 }
 void Frontend::draw(std::int64_t unixSeconds) {
     if (_desktop) _desktop->draw();

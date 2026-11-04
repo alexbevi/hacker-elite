@@ -34,9 +34,9 @@ include(cmake/ICU.cmake)
 include(cmake/Lua.cmake)
 include(CTest)
 
-add_library(hacker-elite-frontend STATIC src/app/desktop.cpp src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)
+add_library(hacker-elite-frontend STATIC src/app/startup_policy.cpp src/app/desktop.cpp src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)
 target_include_directories(hacker-elite-frontend PUBLIC src)
-target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session)
+target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session hacker-elite-preferences)
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp)
 add_library(hacker-elite-resources STATIC
     src/resources/archive.cpp src/resources/detail.cpp src/resources/resources.cpp
@@ -140,6 +140,9 @@ list(APPEND project_targets hacker-elite-session hacker-elite-session-probe)
 list(APPEND project_targets hacker-elite-session-storage-probe)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(startup-routing-contract tests/startup_routing.cpp)
+    target_link_libraries(startup-routing-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets startup-routing-contract)
     add_executable(session-exit-contract tests/session_exit.cpp)
     target_link_libraries(session-exit-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets session-exit-contract)
@@ -447,6 +450,9 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME startup-routing-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/startup_routing.py"
+        "$<TARGET_FILE:startup-routing-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" "$<TARGET_FILE:hacker-elite>")
+    set_tests_properties(startup-routing-contract PROPERTIES TIMEOUT 330 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
     add_test(NAME preferences-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/preferences.py"
         "$<TARGET_FILE:hacker-elite-preferences-probe>")
     set_tests_properties(preferences-contract PROPERTIES TIMEOUT 40)

@@ -140,8 +140,9 @@ in-memory draft, retains the saved checkpoint and rereads the roster.
 A map loading error retains the form; close its error message to retry or use
 Return to discard the draft. Registration itself only checks names and never
 creates a directory. Publication needs filesystem hard-link support; use a
-disposable local directory while migration is active. No first-time preference
-or world session is written. A failing custom loading script cannot disable Return.
+disposable local directory while migration is active. First-time settings and
+supported sessions now persist through the checked stores described below.
+A failing custom loading script cannot disable Return.
 Use `ctest --preset dev -R '^initial-loading-(contract|window)$'` for the timing,
 replacement and custom-provider checks. [Loading evidence](docs/evidence/initial-loading.md)
 records the initial status; [scene evidence](docs/evidence/loading-scene.md)
@@ -396,7 +397,7 @@ To populate live login rows, append `--profiles` to the usual login command:
 ```sh
 out/dev/bin/hacker-elite --login windows-linux /path/to/game \
   /path/to/icudt79l.dat out/dev/share/hacker-elite/packs/org.hackerelite.base \
-  --profiles /path/to/disposable/active-profiles
+  --profiles /path/to/disposable/active-profiles --startup login
 ```
 
 Without that option, rows are empty; no default directory is scanned or created.
@@ -1321,8 +1322,8 @@ Links. Restore changes no saved bytes or generation and never repeats boot/deliv
 Run `ctest --preset dev -R '^session-startup-contract$'` for synthetic frontend
 journeys, including a real partial-write failure on POSIX and a custom French boot.
 No retail assets are needed for these checks. Installed-content/CI results and
-platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.30.0/runtime
-v30 adds selected autosave and checked in-session saves; save wire
+platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.31.0/runtime
+v31 includes selected startup, autosave and checked in-session saves; save wire
 versions remain unchanged. See the
 [startup contract](docs/CONTENT_PACKS.md#implemented-m9c2b-frontend-session-startup).
 
@@ -1354,7 +1355,7 @@ A failed custom rule stops automatic saving with explicit feedback and no fallba
 Run `ctest --preset dev -R '^session-autosave-contract$'` for synthetic timing,
 paused scheduling, checked write/retry, restart and custom-provider checks. No
 retail assets or profiles are required. Checked shutdown saving is described below.
-Base 0.30.0/runtime v30 reject preceding v29 gameplay records without rewriting them.
+Base 0.31.0/runtime v31 reject preceding v30 gameplay records without rewriting them.
 See [evidence](docs/evidence/session-autosave.md),
 [authoring API](docs/CONTENT_PACKS.md#implemented-m9e1-session-autosave) and
 [actual platform results](PROGRESS.md).
@@ -1369,8 +1370,34 @@ chosen. A missing file reports `first_time: null`, distinct from false. The file
 
 Run `ctest --preset dev -R '^preferences-contract$'` for separate-process round
 trips, invalid-file rejection, unchanged-value writes and storage failure/retry.
-The live application still starts at login: preference-based startup and transition
-writes are the next M8c2 slice. See [the contract](docs/evidence/firsttime-preferences.md).
+The live application now uses the startup policy below. See
+[storage details](docs/evidence/firsttime-preferences.md).
+
+## First-time startup
+
+A live launch with `--profiles ACTIVE_DIRECTORY` now chooses loading or login from
+saved first-time settings. Without a saved flag, an empty roster starts New User;
+otherwise it opens login. A saved false flag keeps login even after the last agent
+is retired. A saved true flag keeps onboarding available across restart.
+
+`--preferences DIRECTORY` selects an existing isolated settings directory. Otherwise
+SDL selects the HackerElite application directory. `--startup login` skips automatic
+selection and default-directory discovery for developer login checks. If you also
+supply `--preferences`, later navigation still updates that record. Live login
+without `--profiles` remains a storage-free developer view.
+
+Successful New User, Return, resume, gateway/session completion and logoff update
+the flag through selected Lua and checked storage. Failed settings writes keep the
+current screen/game and offer Yes to retry settings only. No continues with the
+older saved flag. Startup read/rule errors offer a separate explicit retry from
+login. Native options files and older patch conversions are unsupported.
+
+Run `ctest --preset dev -R '^startup-routing-contract$|^preferences-contract$'` for
+restart, base/custom rules, failure/retry and application checks with synthetic
+assets and disposable profiles/settings. Base 0.31.0/runtime v31 reject preceding
+v30 gameplay records unchanged; preference format v1 is unchanged. See
+[evidence](docs/evidence/startup-routing.md) and
+[pack authoring](docs/CONTENT_PACKS.md#implemented-m8c2-startup-routing).
 
 ## Save and quit
 
@@ -1385,8 +1412,8 @@ new quit request to retry; dismissing feedback never quits automatically. Saving
 preserves the current connection and route, including during unfinished boot.
 
 Run `ctest --preset dev -R '^session-exit-contract$|^login-exit-'` for synthetic
-close, failure, retry and selected Exit checks. Current base 0.30.0/runtime v30
-records remain compatible; this slice adds no Lua API or save-format change.
+close, failure, retry and selected Exit checks. Current base 0.31.0/runtime v31
+records support this close path; v30 gameplay records reject unchanged.
 See [evidence](docs/evidence/session-exit.md) and the
 [content contract](docs/CONTENT_PACKS.md#implemented-m9e2-checked-shutdown).
 
@@ -1420,11 +1447,12 @@ boot now opens the real HUD and prompts. No starts Links; Yes starts Links with 
 message that Tutorial execution is unavailable. Other unimplemented destinations
 report that limit. Logoff prepares login and saves a disconnected copy before
 retiring Desktop. A save failure leaves the session live for another logoff attempt.
-Window close still performs no save. Booted records can re-enter from login through
+Window close now uses [checked save-and-quit](#save-and-quit). Booted records can
+re-enter from login through
 Proceed; saved speed/date and supported state survive. Failed preparation retains
 login and its fields for another explicit Proceed.
 
-Base 0.30.0/runtime v30 reject preceding v29 gameplay records without changing them.
+Base 0.31.0/runtime v31 reject preceding v30 gameplay records without changing them.
 API/wire versions and pins are fixed. See [desktop evidence](docs/evidence/desktop.md),
 [authoring API](docs/CONTENT_PACKS.md#implemented-m11a3c-desktop-navigation) and
 [actual platform results](PROGRESS.md). Tutorial, full navigation, event simulation,
@@ -1519,8 +1547,8 @@ connection consumer. Lists reaching the native filter/scroll threshold reject ex
 
 Run `ctest --preset dev -R '^links-contract$'` for synthetic rendering, selected
 rules, scoped state changes, explicit save round-trip and publication lifetime.
-No retail assets or profiles are required. Current base 0.30.0/runtime v30 reject
-preceding v29 gameplay records unchanged; API 1, save wire versions and pins remain fixed.
+No retail assets or profiles are required. Current base 0.31.0/runtime v31 reject
+preceding v30 gameplay records unchanged; API 1, save wire versions and pins remain fixed.
 See [pack contract](docs/CONTENT_PACKS.md#implemented-m11a3b-initial-links),
 [evidence](docs/evidence/links.md) and [progress](PROGRESS.md).
 

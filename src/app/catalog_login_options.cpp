@@ -14,6 +14,8 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     std::string locale = "en";
     bool localized = false, localeSet = false, defconMap = true, mapSet = false;
     std::optional<ProfileDirectory> profiles;
+    std::optional<Preferences> preferences;
+    bool startupLogin = false;
     std::optional<std::filesystem::path> active, retired;
     std::vector<std::filesystem::path> packs{path(argv[first + 4])}, fontFiles;
     for (int i = first + 5; i < argc;) {
@@ -28,6 +30,13 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
             const std::string_view variant(argv[i++]);
             if (variant!="defcon" && variant!="original") throw std::invalid_argument("World map must be defcon or original");
             defconMap=variant=="defcon"; mapSet=true;
+        } else if (option == "--preferences") {
+            if (!live || preferences) throw std::invalid_argument("Live login accepts one --preferences directory");
+            preferences.emplace(path(argv[i++]));
+        } else if (option == "--startup") {
+            if (!live || startupLogin || std::string_view(argv[i++]) != "login")
+                throw std::invalid_argument("Live login accepts one --startup login override");
+            startupLogin = true;
         } else if (option == "--profiles") {
             if (!live || profiles) throw std::invalid_argument("Live login accepts one --profiles directory");
             active = std::filesystem::absolute(path(argv[i++]));
@@ -43,6 +52,7 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
             fontFiles.push_back(path(argv[i++]));
         } else throw std::invalid_argument("Unknown login preview option");
     }
+    if (preferences && !active) throw std::invalid_argument("--preferences requires --profiles");
     if (retired && !active) throw std::invalid_argument("--retired-profiles requires --profiles");
     std::optional<ProfileRetirement> retirement;
     if (retired) retirement.emplace(*active, *retired);
@@ -66,7 +76,7 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     if (live) assets->loadPointerImages(*resources);
     std::unique_ptr<CatalogLogin> scene;
     if (!live) scene = std::make_unique<CatalogLogin>(data, content->catalogs(), locale, assets->fonts, localized);
-    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(scene), std::move(profiles), std::move(retirement), std::move(onboarding), std::move(resources), variant, defconMap, std::move(sessions)});
+    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(scene), std::move(profiles), std::move(retirement), std::move(onboarding), std::move(resources), variant, defconMap, std::move(sessions), std::move(preferences), startupLogin});
 }
 
 } // namespace HackerElite

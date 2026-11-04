@@ -607,6 +607,17 @@ flag's role. Standalone adds authored checked JSON transport and an asset-free
 probe; it copies no ConfigManager/options backend. Startup selection remains M8c2.
 The original source checkout and immutable inventory remain unchanged.
 
+### M8c2 source check, 2026-11-04
+
+The source remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[two-path startup record](source-revisions/2026-11-04-startup-routing.json) verifies
+missing-flag roster bootstrap and post-install transition writes. Fresh native
+Options/startup/NewGameClick/Script42 reads establish the reference boundaries.
+Standalone uses selected host-free Lua for choice/transition policy and its checked
+preference store for I/O. Failed writes retain published destinations for explicit
+settings-only retry, stronger feedback than the source's void ConfigManager flush.
+No native/ScummVM options backend is copied; original inventory stays unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

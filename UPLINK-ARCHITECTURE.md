@@ -4086,6 +4086,27 @@ no new script host and no v30 save-identity change. See
 [evidence](docs/evidence/firsttime-preferences.md) and the
 [two-path source record](docs/source-revisions/2026-11-04-firsttime-preferences.json).
 
+### Standalone M8c2 startup selection and transitions
+
+Fresh read-only Options::CreateDefaultOptions 0x080fb980, Run_MainMenu 0x080fda70,
+NewGameClick 0x080ec110 and Script42 0x0805fd80 retain the M8c1 findings: absent
+flags bootstrap from existing games; saved flags select startup for version 155;
+New User sets true; Script42 clears after HUD creation. No native options-file
+or patch/Script45 conversion is implemented.
+
+Standalone selected onboarding.startup now owns choose(saved,count) and after(event)
+without hosts. Default transition mapping also retains the source controller's
+explicit Return/resume/connected/logoff clears. Main uses SDL's application directory
+or an explicit preferences directory; direct login can bypass startup selection.
+Writes follow successful destination publication. Failure preserves the committed
+world/screen and offers a settings-only retry, without a cross-file transaction or
+replaying session creation. Startup read/scan/provider errors retain login and wait
+for explicit retry. Default/provider error paths never silently fall back.
+Base 0.31.0/runtime v31 reject earlier gameplay records unchanged. See
+[evidence](docs/evidence/startup-routing.md), the
+[pack contract](docs/CONTENT_PACKS.md#implemented-m8c2-startup-routing) and
+[two-path source record](docs/source-revisions/2026-11-04-startup-routing.json).
+
 ## Sound effects
 
 ButtonManager borrows AudioManager and requests sounds/mouseclick.wav from

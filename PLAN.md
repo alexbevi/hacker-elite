@@ -350,9 +350,10 @@ provider-state transport remain separate unsupported operations.
   the remaining startup handoff depends on M9 rather than a placeholder screen.
   Effects/music remain M10 dependencies rather than invented audio success.
 
-M8 remains in progress. Initial loading, About, menu, membership and registration
-are implemented locally, with no `game_firsttime` writes or complete onboarding.
-M7c3 restoration still depends on the later destinations and identity-aware persistence.
+M8 loading, public-server pages, registration, checked gateway/session handoff
+and first-time startup/preferences are implemented locally through M8c2. M7c3
+supplies supported checkpoint and booted restoration. M8 remains open for its
+acceptance audit; audio and other-platform execution retain their separate gates.
 
 ## M9 session prerequisites for startup
 
@@ -504,11 +505,11 @@ continues from the architecture docs; migration completion is not full Uplink pa
 record, asset-free installed probe, preserved write failure/retry and no implicit
 path/defaulting. Live startup is unchanged.
 
-**M8c2 startup selection and transition writes:** connect the checked preference
-store to application-owned path selection and the selected startup flow before
-completing M8. Recheck native `game_firsttime` reads/writes and source startup
-fallback; keep missing-option roster bootstrap distinct from later saved-flag
-selection. Preserve first-time
-routing, explicit override/retry and failed-write behavior through the existing
-selected flow. Do not claim the unimplemented Options destination. M9 acceptance
-and M10 audio remain separate checkpoints.
+**M8c2 is complete locally:** selected startup/transition Lua, SDL application
+path or explicit preferences, direct login override and settings-only retry after
+publication. Missing-option roster bootstrap stays distinct from saved-flag choice.
+Native version conversion and Options remain unsupported.
+
+Next audit M8/M9 acceptance against the implemented contracts, including legacy/
+provider-state limits and the separate-file preference/session consistency boundary.
+M10 audio and later M11 navigation remain separate implementation slices.

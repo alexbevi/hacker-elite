@@ -3200,8 +3200,51 @@ M8c2 must map recovered startup choice to selected policy and document exactly w
 screen transitions request flag changes. Packs must not receive arbitrary config
 paths or file I/O. Native roster bootstrap, version handling and the source's
 Return/resume differences are recorded in [evidence](evidence/firsttime-preferences.md).
-The running frontend still starts at login. Base 0.30.0, runtime v30, gameplay
-fingerprints and existing session/checkpoint wire formats remain unchanged.
+This transport slice kept the frontend at login and preserved base 0.30.0/runtime
+v30 identity. M8c2 below connects startup while keeping the storage format.
+
+## Implemented M8c2 startup routing
+
+Base 0.31.0/runtime org.hackerelite.lua-5.5.1.v31 add
+org.hackerelite.base:onboarding.startup, requiring onboarding-startup-v1 and
+behaviors-v1. Declare exactly these exports with state_schema=null:
+
+| Export | Inputs and result |
+| --- | --- |
+| choose(integer saved, integer roster_count) -> boolean | saved is -1 for unset, otherwise 0/1. When unset, count is the freshly observed nonnegative active roster size; otherwise count is -1 and no startup bootstrap scan is needed. True selects initial loading, false selects login. |
+| after(string event) -> boolean | Returns the flag to persist after a successful transition. Events are new-user, return-to-login, resume, gateway-connected, gateway-booted and logoff. |
+
+Each call activates through ContentSet in a fresh transient context with no hosts.
+There is no file access, preference-path argument, persistent Lua state or automatic
+fallback. Cancellation, wrong results, module/budget failures and invalid contracts
+reject. Default choose uses count==0 only when saved==-1, otherwise saved==1.
+Default after returns true for new-user and false for the remaining known events.
+Custom replacements can change both decisions through the same contracts. Native
+patch/version conversion is not implied by this API.
+
+Configured automatic startup invokes choose after a checked flag read and, if
+needed, successful roster discovery. A startup error retains login; Yes retries
+selection from current disk/roster, No stays at login without writing a flag.
+--startup login is an explicit developer override that does not invoke choose or
+write a startup flag. Other selected navigation providers retain their normal roles.
+
+C++ publishes the destination first, then calls after and writes through Preferences.
+The rule runs only for a completed transition, not failed screen preparation or
+failed required session storage. An I/O failure retains its already computed bool;
+Yes retries that write without rerunning after or recreating the world/screen.
+A rule failure retains the event for explicit selected-rule retry. No dismisses
+feedback; a later transition supersedes pending intent. A process restart may use
+the older flag if a failed update was never saved. This is an explicit separate-file
+consistency boundary, not a rollback of a committed session or boot completion.
+
+Engine-owned preferences.startup.failed and preferences.update.failed captions
+have English and en-xa entries; they queue behind unrelated dialogs. Global
+F12/quit still uses checked session saving and does not silently retry preferences.
+See [evidence](evidence/startup-routing.md) and
+[provenance](../packs/org.hackerelite.base/provenance/onboarding-startup.json).
+Runtime v31 changes gameplay identity: v30 session/checkpoint records reject
+unchanged. API 1, preference/record wire schemas, Lua/numeric patches and pins stay
+fixed; catalog-only changes still preserve gameplay identity.
 
 ## Implementation checkpoints
 

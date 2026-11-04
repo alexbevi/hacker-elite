@@ -1331,6 +1331,16 @@
       "format": "plain",
       "text": "The quit request was canceled because the session could not be saved. Close this message and try quitting again.",
       "context": "Authored checked shutdown failure. F12, OS quit and window close preserve the live game after a failed save. A new quit request must retry."
+    },
+    "preferences.startup.failed": {
+      "format": "plain",
+      "text": "Startup settings or the selected startup rule could not be read. Retry? Choose No to stay at login without changing those settings.",
+      "context": "Authored application preference/startup failure. Yes requests one explicit retry; No retains the current destination without silently changing saved settings."
+    },
+    "preferences.update.failed": {
+      "format": "plain",
+      "text": "First-time settings could not be updated. The current screen and game are retained. Retry? Choose No to continue; restarting may use the older settings.",
+      "context": "Authored application preference/startup failure. Yes requests one explicit retry; No retains the current destination without silently changing saved settings."
     }
   }
 }

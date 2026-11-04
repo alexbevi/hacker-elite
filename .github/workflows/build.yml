@@ -192,6 +192,9 @@ jobs:
           header_contract = contract_dir / ("hud-header-contract.exe" if os.name == "nt" else "hud-header-contract")
           header_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "hud_header.py"
           subprocess.run([sys.executable, str(header_checks), str(header_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
+          startup_contract = contract_dir / ("startup-routing-contract.exe" if os.name == "nt" else "startup-routing-contract")
+          startup_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "startup_routing.py"
+          subprocess.run([sys.executable, str(startup_checks), str(startup_contract), str(icu_data), str(base_pack), str(executable)], check=True, timeout=330)
           preferences_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / ("hacker-elite-preferences-probe.exe" if os.name == "nt" else "hacker-elite-preferences-probe")
           preferences_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "preferences.py"
           subprocess.run([sys.executable, str(preferences_checks), str(preferences_probe)], check=True, timeout=40)

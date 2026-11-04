@@ -2645,7 +2645,7 @@ compatible. See [evidence](docs/evidence/session-exit.md) and the
 Preferences owns one standalone application record in an explicitly supplied,
 existing directory. It is separate from agent/session records, pack data and
 retail options. The asset-free installed preferences probe is its first consumer;
-live startup still opens login until M8c2 connects selection and transitions.
+M8c2 below connects live startup selection and transition writes.
 No platform default path, environment override or implicit working-directory write
 is introduced here.
 
@@ -2669,6 +2669,45 @@ bootstrap and adds explicit Return/resume writes. Those routing rules and their
 selected Lua mapping remain M8c2; this slice implements only checked C++ transport.
 No gameplay provider, host, base/runtime version or save identity changes. See
 [evidence](docs/evidence/firsttime-preferences.md).
+
+## M8c2 selected startup and preference writes
+
+Configured live launches with --profiles now select startup automatically. Main
+uses SDL_GetPrefPath("HackerElite", "HackerElite") when no --preferences directory
+is supplied. SDL creates this user/application directory and returns UTF-8; main
+frees that result with SDL_free. An explicit preferences directory must exist.
+--startup login bypasses automatic selection and default-path discovery. With an
+explicit preferences directory, later transitions still update that record.
+Asset-free/static previews and live developer login without profiles use no
+preference directory. Use explicit separate directories for isolated datasets.
+See [SDL's path contract](https://wiki.libsdl.org/SDL3/SDL_GetPrefPath).
+
+Frontend retains a prepared login while it reads preferences and, only for an
+unset flag, discovers the active roster for startup. Login preparation separately
+loads its visible roster. Selected onboarding.startup Lua owns choose(saved,count)
+and after(event); both are host-free, boolean-returning calls in fresh transient
+contexts. Default choice preserves native absent-option bootstrap and saved-flag
+selection, assuming the supported current game version. Patch/options-file import
+remains unsupported. New User writes true; return/resume/connected/booted/logoff
+write false, including the source's deliberate extra return/resume boundaries.
+
+Preference updates follow successful destination/session publication. A preference
+failure retains that destination and world, queues an authored Yes/No retry and
+keeps the failed desired value. Settings and world files are separate publications;
+there is no claimed cross-file transaction. Explicit Yes retries settings only,
+without replaying initialization, boot or logoff. No continues with the older disk
+flag. A later transition supersedes pending intent. Policy failure retains its
+event for explicit reevaluation; neither policy nor I/O failure runs a default
+rule. Startup read/scan/rule failures retain login and offer separate explicit
+retry. Notices wait behind existing dialogs and never retry on dismissal/update.
+A feedback-layout error is contained after publication, reports a fixed diagnostic
+and keeps the destination usable without repeating notification every frame.
+
+Base 0.31.0/runtime v31 add onboarding-startup-v1 with no new host grants. Earlier
+v30 gameplay records reject unchanged; existing preference format v1 and session/
+checkpoint wire formats remain fixed. Catalog-only changes remain compatible.
+See [evidence](docs/evidence/startup-routing.md) and the
+[authoring contract](docs/CONTENT_PACKS.md#implemented-m8c2-startup-routing).
 
 ## Owners and execution
 

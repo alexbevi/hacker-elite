@@ -56,7 +56,7 @@ def custom(root, source, feature=True):
             "title": "Original retirement fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json"},
-            "dependencies": {"org.hackerelite.base": "0.30.0"},
+            "dependencies": {"org.hackerelite.base": "0.31.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {
@@ -126,6 +126,7 @@ class RetirementWindow(unittest.TestCase):
                 str(self.root / "quiet"),
                 "--fallback",
                 str(FIXTURES / "pseudo-fallback.ttf"),
+                *(["--startup", "login"] if mode == "--login" else []),
                 *(["--profiles", str(self.active)] if profiles else []),
                 *extra,
             ],

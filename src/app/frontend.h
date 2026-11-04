@@ -3,6 +3,7 @@
 #pragma once
 
 #include "app/login_screen.h"
+#include "app/startup_policy.h"
 #include "app/registration_screen.h"
 #include "app/desktop.h"
 #include "ui/loading_sequence.h"
@@ -45,6 +46,10 @@ public:
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
     const std::optional<OnboardingProfile> &onboardingProfile() const { return _onboardingProfile; }
 private:
+    void chooseStartup(std::uint32_t now);
+    void persistPreference(StartupTransition transition);
+    void retryPreference();
+    void servicePreferences(std::uint32_t now);
     void enterGateway(std::uint32_t now);
     void consumeGateway(std::uint32_t now);
     void enterExplanation(std::uint32_t now);
@@ -74,6 +79,9 @@ private:
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
     GameSession _session;
+    std::optional<StartupTransition> _pendingPreferenceEvent;
+    std::optional<bool> _pendingPreferenceValue;
+    bool _preferenceNotice = false, _startupNotice = false, _retryPreference = false, _retryStartup = false;
     std::optional<std::string_view> _autosaveNotice;
     bool _exitSaveFailed = false;
     std::optional<SessionOpening> _opening;

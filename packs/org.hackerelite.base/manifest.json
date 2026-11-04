@@ -34,10 +34,11 @@
     "desktop-compact-map-v1",
     "desktop-links-v1",
     "desktop-navigation-v1",
-    "session-autosave-v1"
+    "session-autosave-v1",
+    "onboarding-startup-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -505,6 +506,27 @@
           "function": "due",
           "arguments": [
             "integer"
+          ],
+          "result": "boolean"
+        }
+      },
+      "state_schema": null
+    },
+    "onboarding.startup": {
+      "script": "scripts/onboarding_startup.lua",
+      "exports": {
+        "choose": {
+          "function": "choose",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "boolean"
+        },
+        "after": {
+          "function": "after",
+          "arguments": [
+            "string"
           ],
           "result": "boolean"
         }

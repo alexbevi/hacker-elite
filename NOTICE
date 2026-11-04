@@ -366,3 +366,9 @@ menu_controller.cpp/menu_controller.h at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50
 and native Options/Run_MainMenu/NewGameClick/Script42 are read-only references.
 No ConfigManager or retail options backend is copied. See
 docs/evidence/firsttime-preferences.md.
+
+Standalone startup routing references menu_controller.cpp/menu_controller.h at
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e and native Options/Run_MainMenu/
+NewGameClick/Script42. Startup choice and transition policy are authored Lua;
+new failure feedback is authored English/en-xa. No options backend is copied.
+See docs/evidence/startup-routing.md and base provenance/onboarding-startup.json.

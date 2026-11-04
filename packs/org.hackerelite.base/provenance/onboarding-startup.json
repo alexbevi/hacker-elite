@@ -1,0 +1,30 @@
+{
+  "scope": "M8c2 first-time startup and post-publication preference updates",
+  "base_version": "0.31.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v31",
+  "behavior": "org.hackerelite.base:onboarding.startup",
+  "feature": "onboarding-startup-v1",
+  "new_hosts": [],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "Options::CreateDefaultOptions": "0x080fb980: absent-option roster seed",
+    "Run_MainMenu": "0x080fda70: current-version saved-flag selection",
+    "LoginInterface::NewGameClick": "0x080ec110: true before loading",
+    "ScriptLibrary::Script42": "0x0805fd80: clear after local HUD creation"
+  },
+  "source": "menu_controller.cpp/menu_controller.h at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; source adds explicit Return/resume/connected/logoff clear boundaries",
+  "policy": "Fresh host-free choose(saved,count)->boolean and after(event)->boolean contexts; default native/source rule, custom replacements explicit; no default fallback",
+  "mechanism": "C++ checked application storage and post-publication settings-only retry; no cross-file rollback",
+  "catalog_ids": [
+    "preferences.startup.failed",
+    "preferences.update.failed"
+  ],
+  "text_origin": "Authored feedback and en-xa, not native strings",
+  "compatibility": "v31 gameplay changes reject preceding v30 records unchanged; preference/session wire formats remain fixed",
+  "limits": [
+    "No native options import/version/patch conversion",
+    "No atomic preferences/session transaction or cross-process writer lock",
+    "Platform default path compilation is distinct from isolated installed-path execution"
+  ]
+}

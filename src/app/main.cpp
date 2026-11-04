@@ -55,7 +55,7 @@ int runApp(int argc, char *argv[]) {
                    "                    [--preview windows-linux|macos DIRECTORY MEMBER]\n"
                    "       hacker-elite [--smoke-test] --text-preview windows-linux|macos DIRECTORY POINTS HEX_BYTES\n"
                    "       hacker-elite [--smoke-test] --login-preview windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized]\n"
-                   "       hacker-elite [--smoke-test] --login windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized] [--world-map defcon|original] [--profiles ACTIVE_DIRECTORY] [--retired-profiles RETIRED_DIRECTORY]\n"
+                   "       hacker-elite [--smoke-test] --login windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized] [--world-map defcon|original] [--profiles ACTIVE_DIRECTORY] [--retired-profiles RETIRED_DIRECTORY] [--preferences DIRECTORY] [--startup login]\n"
                    "       hacker-elite [--smoke-test] --unicode-preview ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE WIDTH_PIXELS UTF8_FILE [--fallback FONT_FILE]...\n", stderr);
         return 2;
     }
@@ -112,6 +112,12 @@ int runApp(int argc, char *argv[]) {
             textRenderer.emplace(*renderer, *previewFont);
         } else if (login) {
             if (liveLogin) {
+                if (login->profiles && !login->preferences && !login->startupLogin) {
+                    std::unique_ptr<char, decltype(&SDL_free)> directory(SDL_GetPrefPath("HackerElite", "HackerElite"), SDL_free);
+                    if (!directory) return fail("Select preferences directory");
+                    const std::string_view encoded(directory.get());
+                    login->preferences.emplace(std::filesystem::path(std::u8string(encoded.begin(), encoded.end())));
+                }
                 frontend = std::make_unique<HackerElite::Frontend>(*window, *renderer, *login,
                     static_cast<std::uint32_t>(SDL_GetTicks()));
             } else loginPreview.emplace(*renderer, *login->assets, *login->scene);
