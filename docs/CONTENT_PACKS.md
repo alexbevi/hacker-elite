@@ -2372,6 +2372,47 @@ direct dependency namespaces; declare matching formatter signatures. Replace the
 shared coordinate/date behaviors separately when changing those rules. A failed
 custom provider never invokes a default initializer or publishes a partial model.
 
+## Implemented M9b1 session records
+
+HESESS01 carries the supported SessionState independently of Lua VM instances.
+The root version-1 UTF-8 JSON object has version, encoding, profile and state,
+preceded by the eight-byte magic and followed by little-endian CRC32 over all
+preceding bytes. Total size is at most 4 MiB. The nested profile is the existing
+HEONBD01 JSON body and retains canonical resolved gameplay identity/SHA-256,
+selected schema metadata and diagnostic release versions. It uses that codec's
+validation and 256-KiB limit. Unknown fields/versions, duplicate keys, depth over
+32, invalid UTF-8/NUL or narrowing numeric conversions reject the whole record.
+No native/ScummVM save import or automatic migration is provided.
+
+State preserves all supported fields and requires nonzero generation and RNG.
+It stores each text reference's behavior, key and typed arguments, never rendered
+English. An argument is an object with type string/integer/number and value;
+integer-valued doubles retain number type. References allow at most 64 named
+arguments, 255-byte argument names and 32768-byte strings. Existing formatter
+signatures/numeric limits apply. Software versions represent their exact binary32
+value as JSON numbers. No implicit rounding is accepted on decode.
+
+Restore validates the saved and expected connected agent/gateway against the
+frozen selection before returning a candidate. Gameplay/provider/schema changes
+fail explicitly. Catalog-only contributions, catalog bytes and diagnostic releases
+do not change compatibility, but referenced keys, authority and signatures must
+still resolve. Restore runs no initializer, date rule or delivery callback and
+retains saved RNG/date, mail/mission, route and boot values. Later live-open policy
+may disconnect/reset the connection; decoding itself does not.
+
+The initial provider VMs have transient locals. Nonempty required state-schema
+metadata is rejected as unsupported-provider-state until persistent provider state
+has a public export/import contract. Do not claim schema metadata saves Lua locals.
+Future mission persistence must extend that contract explicitly. No new script
+host, feature, text or base/runtime version is introduced here: base 0.20.0/runtime
+v20, API 1 and Lua/numeric patches remain fixed.
+
+This codec and the installed --restore probe are read-only with respect to profile
+storage. They do not select slots, publish files, advance generation, regenerate
+content or install live state. M9b2 adds generation-checked two-slot publication and
+retry. Record bytes contain credentials; inspection JSON omits their values. See
+[evidence](evidence/session-record.md) for source/native boundaries and checks.
+
 ## Saves and compatibility
 
 Saves record resolved gameplay pack IDs, release versions for diagnostics,
@@ -2440,7 +2481,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
 | M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c2 runs/replaces native help through the UI with timing/failure checks; M5c3 supplies the shared message-box response/teardown mechanism. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
-| M9 | Complete supported candidate initialization is implemented through M9a3, with selected shared coordinates/rules and catalog references. Next persist/validate gameplay identity/state, migrations and translation-only compatibility before live publication/boot; advancing clock remains later work. |
+| M9 | Complete supported candidates and HESESS01 compatible records are implemented through M9b1. Next add two-slot generation/publication and retry before live ownership/boot; provider-state export/import and advancing clock remain later work. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |
 
 Keep this contract current when each slice lands. Add a tested authoring example

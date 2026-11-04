@@ -117,9 +117,9 @@ add_executable(hacker-elite-date-probe tools/date_probe.cpp)
 target_link_libraries(hacker-elite-date-probe PRIVATE hacker-elite-calendar nlohmann_json::nlohmann_json)
 
 add_library(hacker-elite-session STATIC src/game/session_random.cpp src/game/session_start_date.cpp
-    src/game/gateway_locations.cpp src/game/session_state.cpp src/game/session_creation.cpp)
+    src/game/gateway_locations.cpp src/game/session_state.cpp src/game/session_creation.cpp src/game/session_record.cpp)
 target_include_directories(hacker-elite-session PUBLIC src)
-target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime hacker-elite-profiles nlohmann_json::nlohmann_json)
+target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime hacker-elite-profiles miniz nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-session-probe tools/session_probe.cpp)
 target_link_libraries(hacker-elite-session-probe PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
 
@@ -130,6 +130,9 @@ list(APPEND project_targets hacker-elite-content-runtime hacker-elite-calendar h
 list(APPEND project_targets hacker-elite-session hacker-elite-session-probe)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(session-record-contract tests/session_record.cpp)
+    target_link_libraries(session-record-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets session-record-contract)
     add_executable(session-creation-contract tests/session_creation.cpp)
     target_link_libraries(session-creation-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets session-creation-contract)
@@ -527,12 +530,17 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_selection.py"
             "$<TARGET_FILE:hacker-elite-catalog-probe>" "$<TARGET_FILE:catalog-selection-lifecycle>")
     set_tests_properties(catalog-selection PROPERTIES TIMEOUT 45)
-    foreach(check IN ITEMS session-creation-contract session-creation-probe)
+    foreach(check IN ITEMS session-record-contract session-record-probe session-creation-contract session-creation-probe)
         set(creation_arguments)
-        if(check STREQUAL "session-creation-contract")
-            list(APPEND creation_arguments --contract "$<TARGET_FILE:session-creation-contract>")
+        if(check MATCHES "-contract$")
+            list(APPEND creation_arguments --contract "$<TARGET_FILE:${check}>")
         endif()
-        add_test(NAME ${check} COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_creation.py"
+        if(check MATCHES "^session-record-")
+            set(creation_driver session_record.py)
+        else()
+            set(creation_driver session_creation.py)
+        endif()
+        add_test(NAME ${check} COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/${creation_driver}"
             "$<TARGET_FILE:hacker-elite-session-probe>" "$<TARGET_FILE:hacker-elite-pack-probe>" "${icu_data_file}"
             "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" ${creation_arguments})
         set_tests_properties(${check} PROPERTIES TIMEOUT 300)

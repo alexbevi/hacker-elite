@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/session_record.h"
+#include "game/session_creation.h"
+#include "content/content_set.h"
+#include "profiles/onboarding_identity.h"
+#include <fstream>
+#include <iostream>
+
+using namespace HackerElite;
+namespace {
+void require(bool value, const char *message) { if (!value) throw std::runtime_error(message); }
+template<class F> void rejects(F operation, SessionRecordCode expected) {
+    try { operation(); }
+    catch (const SessionRecordError &error) { require(error.code() == expected, "Wrong session record error"); return; }
+    throw std::runtime_error("Expected session record rejection");
+}
+void run(const ContentSet &content, const ContentSet &withState, const std::filesystem::path &destination) {
+    OnboardingProfile agent{{"Agent", "M9-private-secret"}, {3, true}, OnboardingProfile::Stage::GatewayConnected, captureOnboardingIdentity(content)};
+    auto state = createSession(content, agent, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345));
+    rejects([&] { encodeSessionRecord(state, content); }, SessionRecordCode::InvalidFields);
+    state.generation = 42; state.bootComplete = true; state.connected = true;
+    state.route.push_back("128.185.0.8"); state.savedRoute = {"127.0.0.1", "128.185.0.4"};
+    state.gateway.cpus.push_back(80); state.gateway.security = {"security fixture"}; state.gateway.upgrades = {"upgrade fixture"};
+    state.gateway.software[0].version = 1.1f;
+    state.account.balance = INT32_MIN; state.account.loan = 123; state.speed = 4; state.age = 34;
+    state.messages[0].subject = {"org.hackerelite.base:session.initialize", "org.example.session:typed",
+        {{"count", std::int64_t{-9007199254740991LL}}, {"ratio", -0.125}, {"label", std::string{"Résumé 👩🏽‍💻"}}}};
+    auto second = state.messages[0]; second.id = 2; second.date -= 60; second.codes.clear();
+    second.subject.arguments["ratio"] = 2.0;
+    state.messages.push_back(second);
+    state.missions[0].payment = INT32_MAX;
+    state.draft = {"agent@fixture", "Résumé", "A draft\nwith Unicode 👩🏽‍💻", 14};
+    const auto bytes = encodeSessionRecord(state, content);
+    auto restored = decodeSessionRecord(bytes, agent, content);
+    require(encodeSessionRecord(restored, content) == bytes, "Session round trip lost fields, text types or float precision");
+    require(restored.generation == 42 && restored.connected && restored.route == state.route && restored.savedRoute == state.savedRoute,
+        "Record decoding applied live connection policy");
+    require(restored.gateway.software[0].version == 1.1f && restored.randomSeed == state.randomSeed && restored.date == state.date,
+        "Record decoding changed numeric state");
+    require(std::get<std::int64_t>(restored.messages[0].subject.arguments.at("count")) == -9007199254740991LL
+        && std::get<double>(restored.messages[0].subject.arguments.at("ratio")) == -0.125
+        && std::get<double>(restored.messages[1].subject.arguments.at("ratio")) == 2.0,
+        "Typed text arguments changed");
+    auto damaged = bytes; damaged[10] ^= 1;
+    rejects([&] { restored = decodeSessionRecord(damaged, agent, content); }, SessionRecordCode::Checksum);
+    require(encodeSessionRecord(restored, content) == bytes, "Failed decode replaced the caller's state");
+    auto wrong = agent; wrong.registration.password = "another code";
+    rejects([&] { decodeSessionRecord(bytes, wrong, content); }, SessionRecordCode::AgentMismatch);
+    wrong = agent; wrong.identity->sha256 = std::string(64, 'f');
+    rejects([&] { decodeSessionRecord(bytes, wrong, content); }, SessionRecordCode::AgentMismatch);
+    auto unsupported = agent; unsupported.identity = captureOnboardingIdentity(withState);
+    rejects([&] { decodeSessionRecord(bytes, unsupported, withState); }, SessionRecordCode::UnsupportedState);
+    auto invalid = state; invalid.profile = unsupported;
+    rejects([&] { encodeSessionRecord(invalid, withState); }, SessionRecordCode::UnsupportedState);
+    invalid = state; invalid.randomSeed = 0;
+    rejects([&] { encodeSessionRecord(invalid, content); }, SessionRecordCode::InvalidFields);
+    std::ofstream output(destination, std::ios::binary);
+    output.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    output.close(); require(!output.fail(), "Could not write private test fixture");
+}
+}
+#ifdef _WIN32
+int wmain(int argc, wchar_t *argv[]) {
+#else
+int main(int argc, char *argv[]) {
+#endif
+    try {
+        if (argc != 6) return 2;
+        const IcuData data{std::filesystem::path(argv[1])};
+        const auto base = std::filesystem::path(argv[2]);
+        const auto content = ContentSet::load({base, std::filesystem::path(argv[3])}, &data);
+        const auto withState = ContentSet::load({base, std::filesystem::path(argv[4])}, &data);
+        run(content, withState, std::filesystem::path(argv[5]));
+        return 0;
+    } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
+}

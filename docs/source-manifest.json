@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "e555841dff6e9ceef30ddfcc5c70ce9cfc58928a2c8b19653bce82c08811ce91",
+    "sha256": "a24bc2be37233d5345b2f5c96730a47d4d6f4b23e77c9a82e5e7eb4414e58b48",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -857,7 +857,8 @@
       "Added standalone M8b7c identity-checked companion completion, idempotent publication and explicit Retry with pending startup dependent on M9 session/persistence prerequisites",
       "Added standalone M9a1 checked 360-day calendar values and selected date/month presentation, separating native fields from the source serial epoch and deferring session/RNG/clock ownership",
       "Added standalone M9a2 portable owned randomness and selected starting-date policy, with transactional candidate validation and explicit native RNG/world differences under runtime v19",
-      "Added standalone M9a3 complete supported candidate initialization, shared selected gateway coordinates and catalog-reference state with checked integrity, explicit seed ownership and deferred persistence/live startup under runtime v20"
+      "Added standalone M9a3 complete supported candidate initialization, shared selected gateway coordinates and catalog-reference state with checked integrity, explicit seed ownership and deferred persistence/live startup under runtime v20",
+      "Added standalone M9b1 versioned session records with typed text/owned RNG preservation, exact connected-agent/gameplay checks and no rule execution; two-slot publication remains M9b2"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

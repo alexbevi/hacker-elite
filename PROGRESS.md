@@ -58,6 +58,7 @@ M8b7c adds identity-checked companion completion and explicit save retry.
 M9a1 adds checked game-calendar values, selected date/month catalogs and an installed probe.
 M9a2 adds owned portable RNG and selected starting-date candidates.
 M9a3 adds complete supported starting-state candidates with selected rules/text.
+M9b1 adds compatible versioned session records and read-only restore inspection.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding identity is persisted;
@@ -74,7 +75,7 @@ full session persistence/restoration remains M9.
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
 | M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement and checked completion complete locally; startup/restoration require M9 |
-| M9 session, saves and boot | In progress: complete supported candidate initialization through M9a3; persistence, live ownership/clock and boot remain pending |
+| M9 session, saves and boot | In progress: complete candidates and compatible HESESS01 records through M9b1; slot publication/retry, live ownership/clock and boot remain pending |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
 | M12 inspection panes | Not started |
@@ -3690,6 +3691,72 @@ Live ownership, clock advancement, M8 boot/startup, M7c3 restoration, tutorial/t
 mail sending and mission execution remain pending. Linux, Windows, arm64 macOS,
 minimum compilers and native runtime/raster/audio parity were not tested. Personal
 profiles, retail files and the original checkout remain unchanged.
+
+## M9b1 compatible session records, 2026-11-03
+
+HESESS01 now encodes and restores the complete supported SessionState through a
+version-1 strict UTF-8 JSON frame with CRC32 and a 4-MiB limit. It reuses HEONBD01
+profile validation and retains gameplay/schema identity, diagnostic releases,
+nonzero generation/RNG, typed text origins, inventory, account, routes, mail,
+mission and draft. Failure returns no state and changes no inputs or files.
+The installed --restore probe validates an explicit record against a connected
+checkpoint and selected content, then prints redacted inspection JSON.
+
+[Evidence](docs/evidence/session-record.md) records fresh native SaveGame and both
+App::LoadGame overloads plus Game::LoadGame, exact identity and the known doctor
+basename mismatch. Native encrypted world transport and time-based libc reseeding
+are not adopted. The [five-path source comparison](docs/source-revisions/2026-11-03-session-record.json)
+separates supported field/integrity/open contracts from the Common serializer,
+UPLKSESS, source slot publication and live owner. The GPL notice remains in the
+new codec. Native/ScummVM saves remain unsupported.
+
+Restore executes no initialization/date/delivery rules and preserves saved
+connection fields; later live-open policy owns disconnect/reset. Catalog-only
+and diagnostic release edits preserve compatibility when keys/signatures remain
+valid. Gameplay changes/missing providers fail without default substitution.
+Required persistent provider state fails explicitly until its export/import API
+exists. Base 0.20.0/runtime v20, API 1, Lua/numeric patches, HEONBD01 and toolchain/
+dependency pins remain unchanged. Wire versioning is separate from the VM contract.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Pinned `uv run --no-project --with cmake==3.28.4` builds with
+  `cmake --build --preset PRESET --parallel 2` passed for Dev, Release and ASan.
+  Focused CTest passed **8/8 each** using
+  `-R '^session-(record|creation|start-date)-|^onboarding-profile-(contract|probe)$'`.
+  After final record-wide NUL/agent-name checks, rebuilt and reran
+  `-R '^session-record-'`, **2/2 each**. Full suites were not run.
+  Compiler/linker logs have no warnings; the existing HarfBuzz advisory remains.
+- C++ round-trips populated state with multiple messages, binary32 software,
+  signed values, fractional/integral-valued number arguments, routes, credentials
+  and Unicode draft. Failed decoding preserves an earlier candidate. Python
+  independently builds frames/payloads and checks numeric/type/range errors,
+  duplicate keys/depth/UTF-8/NUL, checksums, foreign versions/formats, bad identity,
+  catalog/release compatibility and changed/missing gameplay. Startup modules that
+  all throw still restore, proving no rule execution. Initial fixture feature and
+  schema metadata omissions were corrected before final verification.
+- Installed with the pinned wrapper using
+  `cmake --install build/dev --prefix '/tmp/hacker élite M9b1 install'`.
+  Final installed restore checks passed **5/5 Python cases** from /tmp against
+  installed ICU/base, including explicit UTF-8 I/O. Asset-free native-default SDL
+  lifecycle passed; installed base/
+  example bytes and three NOTICE copies match source. Installed gameplay identity
+  matches M9a3. No retail assets are needed or newly checked in this slice.
+- New-driver Ruff/formatting, affected Python/JSON syntax, CI YAML/embedded Python,
+  documentation links and immutable inventory/architecture checksum checks passed.
+  The driver explicitly uses UTF-8 for Windows text I/O. Existing Linux/GCC,
+  Windows/MSVC and macOS/AppleClang CI now include installed record checks;
+  remote CI and minimum compiler versions were not tested.
+- Source HEAD/status, 149 captured hashes and five consulted hashes remain
+  unchanged. Fresh on-disk native SHA-256 matches the recorded identity.
+  Complete staged diff/whitespace/byte review passed.
+
+M9b1 is complete locally for the record transport. Next: **M9b2 generation-checked two-slot storage**,
+including recoverable corruption, hard compatibility errors, first-save/stale-write
+checks, private publication and explicit failure/retry. Live ownership, clock,
+M8 boot/startup and M7c3 restoration remain pending. Linux, Windows, arm64 macOS,
+native runtime/raster/audio parity and full language support were not tested.
+Personal profiles, retail files and the original checkout remain unchanged.
 
 ## Recording subsequent slices
 

@@ -2,6 +2,7 @@
 
 #include "game/session_start_date.h"
 #include "game/session_creation.h"
+#include "game/session_record.h"
 #include "session_output.h"
 #include "resources/detail.h"
 #include "resources/resources.h"
@@ -23,21 +24,25 @@ int main(int argc, char *argv[]) {
         const bool start=argc>1 && argument(1)=="--start-date";
         const bool create=argc>1 && argument(1)=="--create";
         const bool retail=argc>1 && argument(1)=="--create-retail";
-        const int packsAt=start?4:retail?8:7,seedAt=start?2:retail?6:5;
-        if ((!start && !create && !retail) || argc<=packsAt) {
+        const bool restore=argc>1 && argument(1)=="--restore";
+        const int packsAt=restore?6:start?4:retail?8:7,seedAt=start?2:retail?6:5;
+        if ((!start && !create && !retail && !restore) || argc<=packsAt) {
             std::cerr << "Usage: hacker-elite-session-probe --start-date SEED ICU_DATA_FILE PACK_DIRECTORY...\n"
                          "       hacker-elite-session-probe --create PROFILE_DIRECTORY NAME MASK_TIFF SEED ICU_DATA_FILE PACK_DIRECTORY...\n"
                          "       hacker-elite-session-probe --create-retail RESOURCE_VARIANT RESOURCE_DIRECTORY PROFILE_DIRECTORY NAME SEED ICU_DATA_FILE PACK_DIRECTORY...\n"
-                         "Creation also accepts auto for SEED and --locale LOCALE after pack directories.\n";
+                         "       hacker-elite-session-probe --restore RECORD PROFILE_DIRECTORY NAME ICU_DATA_FILE PACK_DIRECTORY...\n"
+                         "Creation also accepts auto for SEED. Add --locale LOCALE after pack directories for inspection.\n";
             return 2;
         }
-        const auto text = argument(seedAt);
         std::uint32_t seed{};
-        const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), seed);
-        if ((!start && text=="auto")) seed=acquireSessionRandom().state();
-        else if (error != std::errc{} || end != text.data() + text.size())
-            throw std::runtime_error("Invalid unsigned 32-bit seed");
-        const IcuData data{std::filesystem::path(argv[seedAt+1])};
+        if (!restore) {
+            const auto text = argument(seedAt);
+            const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), seed);
+            if ((!start && text=="auto")) seed=acquireSessionRandom().state();
+            else if (error != std::errc{} || end != text.data() + text.size())
+                throw std::runtime_error("Invalid unsigned 32-bit seed");
+        }
+        const IcuData data{std::filesystem::path(argv[restore?5:seedAt+1])};
         std::vector<std::filesystem::path> directories;
         std::string locale="en";
         for (int i = packsAt; i < argc; ++i) {
@@ -47,6 +52,14 @@ int main(int argc, char *argv[]) {
             } else directories.emplace_back(argv[i]);
         }
         const auto content = ContentSet::load(directories, &data);
+        if(restore) {
+            OnboardingProfile expected;
+            const auto read=OnboardingProfiles(std::filesystem::path(argv[3])).load(argument(4),expected);
+            if(!read.succeeded())throw std::runtime_error(std::string("Cannot read expected profile: ")+onboardingErrorCode(read.error));
+            const auto bytes=Detail::readFile(std::filesystem::path(argv[2]),maxSessionRecordBytes);
+            const auto restored=decodeSessionRecord(bytes,expected,content);
+            std::cout<<Probe::sessionOutput(restored,content,locale).dump(2)<<'\n';return 0;
+        }
         if(!start) {
             const int profileAt=retail?4:2;
             const OnboardingProfiles profiles{std::filesystem::path(argv[profileAt])};

@@ -1189,6 +1189,25 @@ Persistence, clock advancement and boot remain pending. Run
 synthetic checks. See the [pack API](docs/CONTENT_PACKS.md#implemented-m9a3-session-creation)
 and [evidence](docs/evidence/session-creation.md).
 
+## Inspect a standalone session record
+
+The session probe can validate an explicit HESESS01 record against a connected
+standalone checkpoint and the selected content:
+
+```sh
+out/dev/bin/hacker-elite-session-probe --restore /path/to/Agent.state0 /path/to/checkpoints Agent out/dev/share/hacker-elite/icu/icudt79l.dat out/dev/share/hacker-elite/packs/org.hackerelite.base --locale en-xa
+```
+
+Use `.exe` under `out/windows/bin` on Windows. The probe preserves files and
+prints redacted inspection JSON. It restores saved values without executing Lua
+or repeating initial mail/mission delivery. Catalog-only/release changes remain
+compatible; changed gameplay or unsupported persistent provider state fails.
+Native/ScummVM saves are unsupported. The application does not yet write this
+format or select a slot; M9b2 supplies generation-checked storage before live boot.
+Run `ctest --preset dev -R '^session-record-'` for synthetic contracts. See the
+[record contract](docs/CONTENT_PACKS.md#implemented-m9b1-session-records) and
+[evidence](docs/evidence/session-record.md).
+
 ## Working documents
 
 | Document | Purpose |

@@ -2854,6 +2854,31 @@ earlier checkpoints require explicit migration. Session persistence/live ownersh
 must precede M8 boot/startup and M7c3 restoration. Source HUD/mail views described
 above remain later consumers.
 
+### Standalone M9b1 session record mapping
+
+[HESESS01](src/game/session_record.h) stores the supported state with typed catalog
+references and the existing standalone profile/gameplay identity. It replaces the
+source UPLKSESS binary transport for this project, using strict versioned UTF-8 JSON,
+CRC32, bounds and complete validation before returning an owned state. It neither
+publishes files nor executes rules. Nonempty required provider-state schemas fail
+explicitly until an export/import API exists. Catalog-only/release edits remain
+compatible when referenced keys/signatures remain valid.
+
+Fresh App::SaveGame at 0x0804d880 writes/closes/encrypts a temporary native world
+stream before copying it to the user profile. App::LoadGame at 0x0804de90 restores
+Game state and its ordinary successful path disconnects/resets the connection.
+The queued overload at 0x0804e450 consumes nextLoadGame once. Game::LoadGame at
+0x0805b270 checks SAV56..SAV62 and the virtual load result, then reports failure
+explicitly. Its native time-based libc reseed is not adopted: standalone retains
+its owned portable generator. These are native lifecycle observations, not proof
+that native or source saves use the new format.
+
+[Evidence](docs/evidence/session-record.md) and the five-path source comparison
+separate codec integrity/field mapping from pending two-slot publication, retry,
+live ownership and boot restoration. No native/ScummVM save import, new rule/text,
+clock or base/runtime version is introduced. M9b2 must finish storage before M9c
+can publish a live session or consume a boot startup request.
+
 ### Compact world map
 
 [WorldMapInterface](../scummvm-uplink/engines/uplink/interfaces/world_map.cpp) derives from Interface

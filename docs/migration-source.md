@@ -412,6 +412,16 @@ Definition/layout parsing, Common/Graphics/interface services, source persistenc
 clock/autosave and full native World remain excluded. Fresh Ghidra reads separately
 establish native starting values, delivery and the cash/loan call semantics.
 
+### M9b1 source check, 2026-11-03
+
+Source HEAD/status and the 149 captured hashes remain unchanged. The five-path
+[session record comparison](source-revisions/2026-11-03-session-record.json) covers
+session_save.cpp, the model/open lifecycle and exact agent matching. Supported
+fields/integrity inform the new standalone JSON codec; source Common serialization,
+UPLKSESS/native import, slot publication and live owner are excluded. The existing
+HEONBD01 codec validates nested profile identity. Fresh native SaveGame/LoadGame
+reads separately establish the native stream/version/disconnect boundary.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

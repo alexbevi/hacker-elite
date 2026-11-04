@@ -2058,6 +2058,28 @@ See the [pack API](docs/CONTENT_PACKS.md#implemented-m9a3-session-creation) and
 [native/source evidence](docs/evidence/session-creation.md). Live ownership,
 persistence, clock advancement and boot handoff remain subsequent slices.
 
+## M9b1 compatible session records
+
+[Session records](src/game/session_record.h) encode a complete supported state or
+return one checked owned value on restore. HESESS01 is a version-1 strict UTF-8 JSON
+payload with CRC32 and a 4-MiB bound. The nested profile reuses HEONBD01 validation;
+state retains every supported field, nonzero generation/RNG and typed text origins.
+Numeric conversions are checked, including exact binary32 software values and
+explicit argument types. No rules execute, files change or live state is replaced.
+
+Restore requires an expected connected checkpoint, exact agent/gateway identity
+and matching frozen gameplay/schema metadata. Catalog-only/diagnostic release
+changes preserve identity; referenced catalog keys/signatures must remain valid.
+Required persistent provider state is explicitly unsupported until an export/import
+API exists. Metadata is not a saved VM. Base 0.20.0/runtime v20 remain unchanged.
+
+The installed probe restores an explicit record read-only and prints redacted JSON.
+The codec preserves saved connection fields; later live-open policy applies the
+native disconnect/reset boundary. Two-slot selection, generation checks, private
+file publication and retry are M9b2. See the [wire contract](docs/CONTENT_PACKS.md#implemented-m9b1-session-records)
+and [evidence](docs/evidence/session-record.md). Native/ScummVM save import remains
+unsupported; this format is standalone.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

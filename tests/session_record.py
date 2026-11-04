@@ -1,0 +1,334 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Check the standalone session wire format independently of its C++ encoder."""
+
+import copy
+import json
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+import zlib
+from pathlib import Path
+
+import session_creation as fixture
+from catalog_fixture import write_json
+
+PROBE, PACK, DATA, BASE = fixture.PROBE, fixture.PACK, fixture.DATA, fixture.BASE
+MAGIC = b"HESESS01"
+
+
+def record(body, raw=None):
+    payload = MAGIC + (
+        raw if raw is not None else json.dumps(body, ensure_ascii=False).encode("utf-8")
+    )
+    return payload + struct.pack("<I", zlib.crc32(payload))
+
+
+def text(value):
+    return {
+        "behavior": value["behavior"],
+        "key": value["key"],
+        "arguments": {
+            k: {"type": "string", "value": v} for k, v in value["arguments"].items()
+        },
+    }
+
+
+def starting_body(output, profile):
+    state = copy.deepcopy(output)
+    for key in [
+        "agent",
+        "gateway_index",
+        "defcon",
+        "gameplay_sha256",
+        "initial_random_state",
+    ]:
+        state.pop(key)
+    state["generation"] = 1
+    state["codes"] = [
+        {
+            "address": state["account"]["bank"],
+            "value": f"NAME:'{state['account']['number']}', CODE:'{fixture.SECRET}'",
+        },
+        {"address": "128.185.0.8", "value": f"NAME:'Agent', CODE:'{fixture.SECRET}'"},
+    ]
+    state.pop("credential_addresses")
+    for host in state["hosts"]:
+        for key in ["name", "owner"]:
+            host[key] = text(host[key])
+    for message in state["messages"]:
+        for key in ["from", "subject", "body"]:
+            message[key] = text(message[key])
+        message.pop("credential_addresses")
+        message["codes"] = [copy.deepcopy(state["codes"][1])]
+    for mission in state["missions"]:
+        for key in ["employer", "description", "details"]:
+            mission[key] = text(mission[key])
+    return {"version": 1, "encoding": "UTF-8", "profile": profile, "state": state}
+
+
+def custom(root, state_schema=None):
+    manifest = fixture.pack(root, custom_values=True)
+    manifest["requires"].append("messageformat-v1")
+    manifest["behaviors"]["initialize"]["state_schema"] = state_schema
+    write_json(root / "manifest.json", manifest)
+    for locale in ["en", "fr"]:
+        path = root / f"locales/{locale}.json"
+        catalog = json.loads(path.read_text(encoding="utf-8"))
+        catalog["messages"]["typed"] = {
+            "format": "icu-mf1",
+            "text": "{count,number,::precision-integer group-off} / {ratio,number} / {label}",
+            "context": "Synthetic typed persistence fixture",
+            "arguments": {"count": "integer", "ratio": "number", "label": "string"},
+        }
+        write_json(path, catalog)
+
+
+class SessionRecord(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="hacker élite records ")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.profiles = self.root / "profiles"
+        self.profiles.mkdir()
+        self.mask = self.root / "mask.tif"
+        fixture.mask(self.mask)
+        fixture.checkpoint(self.profiles, [BASE])
+        self.profile = json.loads((self.profiles / "Agent.tmp").read_bytes()[8:-4])
+        self.output = json.loads(
+            subprocess.check_output(
+                [
+                    str(PROBE),
+                    "--create",
+                    str(self.profiles),
+                    "Agent",
+                    str(self.mask),
+                    "12345",
+                    str(DATA),
+                    str(BASE),
+                ],
+                encoding="utf-8",
+            )
+        )
+        self.body = starting_body(self.output, self.profile)
+        self.path = self.root / "private.state0"
+
+    def restore(self, *, body=None, raw=None, packs=None, locale="en", error=None):
+        self.path.write_bytes(
+            record(self.body if body is None else body) if raw is None else raw
+        )
+        paths = [self.path, *self.profiles.iterdir()]
+        before = {p: p.read_bytes() for p in paths}
+        result = subprocess.run(
+            [
+                str(PROBE),
+                "--restore",
+                str(self.path),
+                str(self.profiles),
+                "Agent",
+                str(DATA),
+                *map(str, packs or [BASE]),
+                "--locale",
+                locale,
+            ],
+            encoding="utf-8",
+            capture_output=True,
+            check=False,
+            timeout=25,
+        )
+        self.assertNotIn(fixture.SECRET, result.stdout + result.stderr)
+        self.assertEqual({p: p.read_bytes() for p in paths}, before)
+        self.assertEqual(set(self.profiles.iterdir()), set(paths[1:]))
+        if error:
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertEqual(result.stdout, "")
+            self.assertIn(error, result.stderr)
+            return None
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        return json.loads(result.stdout)
+
+    def test_independent_record_restores_values_and_localizes_later(self):
+        expected = copy.deepcopy(self.output)
+        expected.pop("initial_random_state")
+        expected["generation"] = 1
+        english = self.restore()
+        self.assertEqual(english, expected)
+        pseudo = self.restore(locale="en-xa")
+        self.assertEqual(
+            fixture.without_rendering(english), fixture.without_rendering(pseudo)
+        )
+        self.assertNotEqual(
+            english["messages"][0]["subject"]["rendered"],
+            pseudo["messages"][0]["subject"]["rendered"],
+        )
+
+    def test_frame_and_schema_rejections(self):
+        good = record(self.body)
+        damaged = bytearray(good)
+        damaged[-1] ^= 1
+        for raw, error in [
+            (b"UPLKSESS" + good[8:], "unsupported-format"),
+            (b"retail opaque", "unsupported-format"),
+            (bytes(damaged), "checksum"),
+            (good[:-1], "checksum"),
+            (good + b"extra", "checksum"),
+            (record(self.body, b'{"version":1,"version":1}'), "invalid-fields"),
+            (record(self.body, b"[" * 34 + b"0" + b"]" * 34), "invalid-fields"),
+            (record(self.body, b'{"bad":"\xff"}'), "invalid-fields"),
+        ]:
+            with self.subTest(error=error):
+                self.restore(raw=raw, error=error)
+        self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
+        for key, value, error in [
+            ("version", 2, "version"),
+            ("version", 1.0, "version"),
+            ("encoding", "legacy", "invalid-fields"),
+            ("unknown", 1, "invalid-fields"),
+        ]:
+            body = copy.deepcopy(self.body)
+            body[key] = value
+            self.restore(body=body, error=error)
+
+    def test_invalid_numeric_types_references_and_credentials_are_not_published(self):
+        changes = [
+            (("generation",), 0),
+            (("generation",), 1.0),
+            (("random_state",), 0),
+            (("random_state",), 4294967296),
+            (("date",), -1),
+            (("connected",), 1),
+            (("account", "balance"), 2147483648),
+            (("account", "loan"), -1),
+            (("hosts", 1, "address"), "127.0.0.1"),
+            (("links",), ["absent"]),
+            (("gateway", "cpus"), [60] * 257),
+            (("gateway", "software", 0, "version"), 1.1),
+            (("messages", 0, "subject", "behavior"), "org.other:rule"),
+            (
+                ("messages", 0, "subject", "arguments"),
+                {"bad": {"type": "integer", "value": 1.0}},
+            ),
+            (("messages", 0, "to"), "bad\0mailbox"),
+            (("missions", 0, "contact"), "different@contact"),
+        ]
+        for path, value in changes:
+            with self.subTest(path=path, value=value):
+                body = copy.deepcopy(self.body)
+                target = body["state"]
+                for key in path[:-1]:
+                    target = target[key]
+                target[path[-1]] = value
+                self.restore(body=body, error="invalid-fields")
+        body = copy.deepcopy(self.body)
+        body["profile"]["registration"]["password"] = "another code"
+        self.restore(body=body, error="agent-mismatch")
+        body = copy.deepcopy(self.body)
+        body["profile"]["registration"]["name"] = "Another"
+        self.restore(body=body, error="agent-mismatch")
+        body = copy.deepcopy(self.body)
+        body["profile"]["releases"]["diagnostic"] = "bad\0release"
+        self.restore(body=body, error="invalid-fields")
+
+    def test_catalog_changes_are_compatible_gameplay_changes_are_not(self):
+        changed = self.root / "changed-base"
+        shutil.copytree(BASE, changed)
+        path = changed / "locales/en.json"
+        catalog = json.loads(path.read_text(encoding="utf-8"))
+        catalog["messages"]["session.mail.welcome.subject"]["text"] = (
+            "Translated welcome"
+        )
+        write_json(path, catalog)
+        manifest_path = changed / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["version"] = "0.20.1"
+        write_json(manifest_path, manifest)
+        english = self.restore()
+        localized = self.restore(packs=[changed])
+        self.assertEqual(
+            fixture.without_rendering(english), fixture.without_rendering(localized)
+        )
+        self.assertEqual(
+            localized["messages"][0]["subject"]["rendered"], "Translated welcome"
+        )
+        script = changed / "scripts/session_initialize.lua"
+        script.write_text(
+            script.read_text(encoding="utf-8") + "\n-- changed gameplay bytes\n",
+            encoding="utf-8",
+        )
+        self.restore(packs=[changed], error="gameplay-mismatch")
+        fixture.checkpoint(self.profiles, [changed])
+        self.restore(packs=[changed], error="gameplay-mismatch")
+
+    def test_restore_does_not_execute_initializer_date_or_delivery(self):
+        replacement = self.root / "never-execute"
+        custom(replacement)
+        for name in ["flow.lua", "locations.lua", "date.lua"]:
+            (replacement / "scripts" / name).write_text(
+                'error("restore must not execute Lua")', encoding="utf-8"
+            )
+        fixture.checkpoint(self.profiles, [BASE, replacement])
+        body = copy.deepcopy(self.body)
+        body["profile"] = json.loads((self.profiles / "Agent.tmp").read_bytes()[8:-4])
+        self.restore(body=body, packs=[BASE, replacement])
+        self.restore(body=body, packs=[BASE], error="gameplay-mismatch")
+        manifest = json.loads(
+            (replacement / "manifest.json").read_text(encoding="utf-8")
+        )
+        manifest["behaviors"]["initialize"]["state_schema"] = 1
+        write_json(replacement / "manifest.json", manifest)
+        fixture.checkpoint(self.profiles, [BASE, replacement])
+        for path in self.profiles.iterdir():
+            saved = path.read_bytes()
+            profile = json.loads(saved[8:-4])
+            profile["state_schemas"] = {"org.example.session:initialize": 1}
+            payload = saved[:8] + json.dumps(profile).encode("utf-8")
+            path.write_bytes(payload + struct.pack("<I", zlib.crc32(payload)))
+        body["profile"] = json.loads((self.profiles / "Agent.tmp").read_bytes()[8:-4])
+        self.restore(
+            body=body, packs=[BASE, replacement], error="unsupported-provider-state"
+        )
+
+
+if __name__ == "__main__":
+    if "--contract" in sys.argv:
+        binary = Path(sys.argv[sys.argv.index("--contract") + 1]).resolve()
+        with tempfile.TemporaryDirectory(
+            prefix="hacker élite record contract "
+        ) as directory:
+            root = Path(directory)
+            custom(root / "custom")
+            custom(root / "stateful", state_schema=1)
+            path = root / "private.state0"
+            subprocess.run(
+                [
+                    str(binary),
+                    str(DATA),
+                    str(BASE),
+                    str(root / "custom"),
+                    str(root / "stateful"),
+                    str(path),
+                ],
+                check=True,
+                timeout=60,
+            )
+            payload = path.read_bytes()
+            assert payload[:8] == MAGIC
+            assert struct.unpack("<I", payload[-4:])[0] == zlib.crc32(payload[:-4])
+            body = json.loads(payload[8:-4])
+            assert body["state"]["generation"] == 42
+            assert body["profile"]["registration"]["password"] == fixture.SECRET
+            arguments = body["state"]["messages"][0]["subject"]["arguments"]
+            assert arguments == {
+                "count": {"type": "integer", "value": -(2**53 - 1)},
+                "ratio": {"type": "number", "value": -0.125},
+                "label": {"type": "string", "value": "Résumé 👩🏽‍💻"},
+            }
+            assert (
+                body["state"]["gateway"]["software"][0]["version"]
+                == struct.unpack("<f", struct.pack("<f", 1.1))[0]
+            )
+    else:
+        unittest.main()

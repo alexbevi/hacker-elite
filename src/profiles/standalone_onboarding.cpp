@@ -124,6 +124,12 @@ OnboardingWriteResult publish(const fs::path &root, std::string_view filename, s
 }
 
 namespace ProfileDetail {
+std::vector<std::uint8_t> encodeStandalone(const OnboardingProfile &profile) {
+    if (!validStandaloneOnboarding(profile)) throw std::runtime_error("Invalid standalone profile");
+    auto bytes = encode(profile);
+    if (bytes.size() > maxStandaloneSize) throw std::runtime_error("Standalone profile exceeds size limit");
+    return bytes;
+}
 bool standaloneRecord(std::span<const std::uint8_t> bytes) {
     return bytes.size() >= standaloneMagic.size() && std::equal(standaloneMagic.begin(), standaloneMagic.end(), bytes.begin());
 }

@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "game/session_state.h"
+#include <span>
+#include <stdexcept>
+
+namespace HackerElite {
+inline constexpr std::size_t maxSessionRecordBytes = 4 * 1024 * 1024;
+enum class SessionRecordCode {
+    UnsupportedFormat, SizeLimit, Checksum, Version, InvalidFields,
+    AgentMismatch, GameplayMismatch, UnsupportedState
+};
+const char *sessionRecordCode(SessionRecordCode code);
+class SessionRecordError : public std::runtime_error {
+public:
+    explicit SessionRecordError(SessionRecordCode code);
+    SessionRecordCode code() const { return _code; }
+private:
+    SessionRecordCode _code;
+};
+// Records require a nonzero saved generation. Neither operation executes rules,
+// mutates caller state nor writes files. Record bytes contain private credentials.
+std::vector<std::uint8_t> encodeSessionRecord(const SessionState &state, const ContentSet &content);
+SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes,
+                                const OnboardingProfile &expected, const ContentSet &content);
+}

@@ -35,6 +35,12 @@ Default initialization policy is extracted into base Lua and display text into
 catalogs. docs/evidence/session-creation.md records source/native scope and the
 standalone representation; no source save transport or complete native World is copied.
 
+The standalone session record retains supported field/integrity contracts from
+engines/uplink/session_save.cpp at that revision under GPL-3.0-or-later. Its notice
+remains in src/game/session_record.cpp. HESESS01 is a new JSON transport; Common
+serialization, native/ScummVM save import and source file publication are excluded.
+docs/evidence/session-record.md records the mapping.
+
 GameDate's value/conversion code adapts engines/uplink/game_date.cpp/.h from
 ScummVM Uplink revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later.
 Their notices remain in src/game/game_date.cpp/.h. Date patterns and month names
