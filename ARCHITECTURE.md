@@ -63,7 +63,7 @@ Other library choices remain to be demonstrated by their named slices.
 | --- | --- | --- |
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
 | Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | M4d2 integrates native base catalogs with the preview. Synthetic shaping/pixel tests do not prove whole-language UI support. |
-| Audio | UN05/WAV ownership and SDL dummy-device mixing complete locally through M10c | Owned streams, bounded control-thread queues, drained completion and validated independent gain inputs are checked. Selected main music policy/execution is implemented in M10d1. Frontend menu music is integrated through M10d2. Shared-control click policy/playback is integrated through M10d3. Onboarding effects/settings and physical/audible/platform acceptance remain M10 work. |
+| Audio | UN05/WAV ownership and SDL dummy-device mixing complete locally through M10c | Owned streams, bounded control-thread queues, drained completion and validated independent gain inputs are checked. Selected main music policy/execution is implemented in M10d1. Frontend menu music is integrated through M10d2. Shared-control click policy/playback is integrated through M10d3. Initial connection cues are integrated through M10d4a. Gateway/boot effects, settings and physical/audible/platform acceptance remain M10 work. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode static login integration is implemented in M4d2. |
 | Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU, Lua, PicoSHA2 and MikMod | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
@@ -2898,6 +2898,28 @@ No dependency, toolchain, catalog, wire or state-schema change is introduced.
 [Click evidence](docs/evidence/click-sound.md) records native/source mapping,
 replacement and failure contracts. Onboarding effects/settings and audible/platform
 acceptance remain M10 work.
+
+## M10d4a initial connection sound commands
+
+The initial-loading Lua provider owns cue keys, quarter gains and phase/digit
+triggers. Its new feature grants cache_sound/play_sound commands, staged with the
+same successful invocation as its UI changes. The transport bounds each batch to
+16 and undrained commands to 64. Failure/cancellation discards queued requests;
+there is no audio I/O inside these hosts.
+
+Frontend drains entry/update commands before handoff through EffectPlayback.
+That control-thread executor borrows Resources/AudioOutput, reuses shared samples
+without replacing active voices, and attempts unavailable keys once. Pool-full
+is distinct from unavailable input and never steals. One-shots survive screen
+replacement; accepted close stops them after saving. Default initial entry
+preloads twelve samples, while custom rules may prepare lazily. Gateway/boot
+sound rules remain separate slices.
+
+Base 0.34.0/runtime v34 add initial-loading-sounds-v1. API/wire versions and
+catalog compatibility remain fixed; prior gameplay records reject unchanged.
+No dependency/toolchain or persisted provider-state change. [Sound evidence](docs/evidence/loading-sounds.md)
+records native/source timing, deliberate preload/world-creation differences,
+replacement and queue/failure checks. Physical/audible acceptance remains open.
 
 ## Owners and execution
 

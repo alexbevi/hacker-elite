@@ -22,13 +22,23 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
     : _window(&window), _renderer(&renderer), _shared(&shared),
       _music(*shared.content, frontendResources(shared), _audio),
       _click(*shared.content, frontendResources(shared), _audio),
+      _sounds(frontendResources(shared), _audio),
       _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {
     if (_shared->preferences && !_shared->startupLogin)
         chooseStartup(now);
     if (_click.availability() == ClickAvailability::Unavailable)
         std::fputs("Hacker Elite: Click sound unavailable; feedback disabled\n", stderr);
+    serviceLoadingSounds();
     serviceMusic();
     _audio.start();
+}
+void Frontend::serviceLoadingSounds() {
+    if (!_loading) return;
+    bool unavailable = false;
+    for (const auto &command : _loading->takeSoundCommands())
+        unavailable |= _sounds.execute(command).firstUnavailable;
+    if (unavailable)
+        std::fputs("Hacker Elite: Loading sounds unavailable; skipping affected cues\n", stderr);
 }
 void Frontend::serviceMusic() {
     if (std::exchange(_musicRequest, false))
@@ -773,6 +783,7 @@ void Frontend::update(std::uint32_t now) {
     else if(_about){_about->update(now);consumeAbout(now);}
     else {
         _loading->update(now);
+        serviceLoadingSounds();
         if (_loading->takeError()) {
             _failed = true; std::fprintf(stderr, "Hacker Elite: Loading provider '%s' failed\n", _loading->provider().c_str());
         }

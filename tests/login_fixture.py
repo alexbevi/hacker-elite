@@ -13,7 +13,18 @@ def login_dataset(root, font=None, *, pointer_images=True):
         (root / name).write_bytes(archive([]))
     (root / "music.dat").write_bytes(archive([("music/bluevalley.uni", un05())]))
     (root / "sounds.dat").write_bytes(
-        archive([("sounds/mouseclick.wav", wav(b"\xc0" * 834))])
+        archive(
+            [
+                (f"sounds/{name}.wav", wav(b"\xc0" * 834))
+                for name in [
+                    "mouseclick",
+                    "newmail",
+                    "ringout",
+                    "phonepickup",
+                    *map(str, range(1, 10)),
+                ]
+            ]
+        )
     )
     (root / "fonts.dat").write_bytes(
         archive([("fonts/dungeon.ttf", font_bytes() if font is None else font)])

@@ -549,7 +549,12 @@ resource/native quarter gain once; valid press feedback uses the shared voice
 pool and independent sample/master gains. Unavailable samples disable once;
 invalid providers reject without fallback. Base 0.33.0/runtime v33 changes identity.
 
-**Next: M10d4 onboarding effects.** Recover and map initial loading/dialler/boot
-sound timing to selected providers and the same shared output. Keep persisted
-music/volume/mute settings in subsequent bounded slices. Native/audible and other-platform acceptance remain separate;
+**M10d4a initial connection sounds are integrated locally:** selected Lua preloads
+twelve samples and stages arrival, accepted-digit, ringout and pickup requests.
+Frontend executes accepted commands through the shared cache/pool before handoff;
+failure/cancel discards queued requests. Base 0.34.0/runtime v34 changes identity.
+
+**Next: M10d4b gateway and boot sounds.** Recover and map connection departure/arrival,
+gateway dialler/acknowledgement and boot cues through the same shared output. Keep
+other UI sound consumers and persisted music/volume/mute settings in subsequent slices. Native/audible and other-platform acceptance remain separate;
 synthetic checks do not complete M10 or earlier flow audio dependencies.

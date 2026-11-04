@@ -164,6 +164,7 @@ void AudioOutput::loadEffect(std::string name, std::span<const std::uint8_t> wav
     _state->effects.load(std::move(name), wav);
     _state->pruneEffects();
 }
+bool AudioOutput::hasEffect(std::string_view name) const { return _state->effects.hasSample(name); }
 std::optional<EffectVoice> AudioOutput::playEffect(std::string_view name, float sampleGain) {
     validateGain(sampleGain);
     _state->pruneEffects();

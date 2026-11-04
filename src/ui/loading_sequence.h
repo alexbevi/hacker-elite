@@ -3,6 +3,7 @@
 #pragma once
 
 #include "content/content_set.h"
+#include "audio/sound_command.h"
 #include "ui/caption_reveal.h"
 #include "ui/message_box.h"
 #include "ui/tooltip.h"
@@ -28,6 +29,8 @@ public:
     bool animating() const;
     bool takeReturnRequest();
     bool takePublicServerRequest();
+    // Accepted commands only; cancellation/failure discards undrained requests.
+    std::vector<SoundCommand> takeSoundCommands();
     bool takeGatewayCompletionRequest();
     bool takeCompletionRetry();
     void reportCompletionFailure(std::string_view messageId, std::uint32_t now);

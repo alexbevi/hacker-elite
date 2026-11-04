@@ -56,7 +56,7 @@ for name, body in {
     )
 
 
-def custom(root, source, feature=True, scene=False, dialler=False):
+def custom(root, source, feature=True, scene=False, dialler=False, sounds=False):
     (root / "scripts").mkdir(parents=True)
     (root / "locales").mkdir()
     (root / "scripts/intro.lua").write_text(source, encoding="utf-8")
@@ -67,13 +67,14 @@ def custom(root, source, feature=True, scene=False, dialler=False):
             "requires": ["catalogs-v1", "behaviors-v1"]
             + (["initial-loading-v1"] if feature else [])
             + (["initial-loading-scene-v1"] if scene or dialler else [])
-            + (["initial-loading-dialler-v1"] if dialler else []),
+            + (["initial-loading-dialler-v1"] if dialler else [])
+            + (["initial-loading-sounds-v1"] if sounds else []),
             "id": "org.example.intro",
             "version": "1.0.0",
             "title": "Original initial-loading fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-            "dependencies": {"org.hackerelite.base": "0.33.0"},
+            "dependencies": {"org.hackerelite.base": "0.34.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {
@@ -240,7 +241,7 @@ def fixtures(root):
         source = source.replace(
             'local number = "234.773.0.666"', 'local number = "' + number + '"'
         )
-        custom(root / name, source, dialler=True)
+        custom(root / name, source, dialler=True, sounds=True)
     navigation(
         root / "skip",
         "return {activate=function() return nil end}",

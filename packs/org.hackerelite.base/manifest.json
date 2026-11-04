@@ -37,10 +37,11 @@
     "session-autosave-v1",
     "onboarding-startup-v1",
     "menu-music-v1",
-    "ui-click-v1"
+    "ui-click-v1",
+    "initial-loading-sounds-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.33.0",
+  "version": "0.34.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {

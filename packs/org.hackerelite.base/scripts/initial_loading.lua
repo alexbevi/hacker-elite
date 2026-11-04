@@ -7,6 +7,7 @@ local function dial()
   if index > #number then
     host.show_diagonal("start_link", 354, 244, 104)
     host.reveal_status("org.hackerelite.base:onboarding.loading.acknowledging", 800)
+    host.play_sound("sounds/ringout.wav", 0.25)
     host.wait(900)
     host.hide_dialler()
     phase = 5
@@ -19,11 +20,16 @@ local function dial()
   until (digit >= 49 and digit <= 57) or index > #number
   if digit >= 49 and digit <= 57 then
     host.set_dialler(string.sub(number, 1, index - 1), digit - 48)
+    host.play_sound("sounds/" .. string.char(digit) .. ".wav", 0.25)
   end
   host.wait(109)
 end
 return {
   start = function()
+    host.cache_sound("sounds/newmail.wav")
+    host.cache_sound("sounds/ringout.wav")
+    host.cache_sound("sounds/phonepickup.wav")
+    for digit = 1, 9 do host.cache_sound("sounds/" .. digit .. ".wav") end
     host.wait(2000)
     return nil
   end,
@@ -45,12 +51,14 @@ return {
       host.move("start_target", 490, 320, 500)
       host.move("start_lock", 450, 340, 500)
       host.move("start_locklink", 482, 355, 500)
+      host.play_sound("sounds/newmail.wav", 0.25)
       host.wait(800)
     elseif phase == 4 then
       host.show_dialler(400, 170)
       local now = host.uptime()
       if now > 109 then dial() else host.wait(109 - now) end
     elseif phase == 6 then
+      host.play_sound("sounds/phonepickup.wav", 0.25)
       host.request_public_server()
     end
     return nil

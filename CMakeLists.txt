@@ -142,7 +142,7 @@ target_link_libraries(hacker-elite-music-probe PRIVATE hacker-elite-audio hacker
 add_executable(hacker-elite-sound-probe tools/sound_probe.cpp)
 target_link_libraries(hacker-elite-sound-probe PRIVATE hacker-elite-audio hacker-elite-content nlohmann_json::nlohmann_json)
 
-add_library(hacker-elite-audio-content STATIC src/audio/menu_music.cpp src/audio/click_sound.cpp)
+add_library(hacker-elite-audio-content STATIC src/audio/menu_music.cpp src/audio/click_sound.cpp src/audio/effect_playback.cpp)
 target_include_directories(hacker-elite-audio-content PUBLIC src)
 target_link_libraries(hacker-elite-audio-content PUBLIC hacker-elite-audio hacker-elite-content-runtime hacker-elite-resources SDL3::SDL3-static)
 
@@ -162,6 +162,9 @@ list(APPEND project_targets hacker-elite-session hacker-elite-session-probe)
 list(APPEND project_targets hacker-elite-session-storage-probe)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(loading-sounds-contract tests/loading_sounds.cpp)
+    target_link_libraries(loading-sounds-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets loading-sounds-contract)
     add_executable(click-sound-contract tests/click_sound.cpp)
     target_link_libraries(click-sound-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets click-sound-contract)
@@ -502,6 +505,10 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME loading-sounds-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/loading_sounds.py"
+        "$<TARGET_FILE:loading-sounds-contract>" "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(loading-sounds-contract PROPERTIES TIMEOUT 150
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1;ASAN_OPTIONS=halt_on_error=1")
     add_test(NAME click-sound-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/click_sound.py"
         "$<TARGET_FILE:click-sound-contract>" "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(click-sound-contract PROPERTIES TIMEOUT 150

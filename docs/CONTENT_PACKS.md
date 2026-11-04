@@ -3366,7 +3366,7 @@ return {
 ```
 
 Declare feature menu-music-v1, depend on the current org.hackerelite.base version
-0.33.0 and
+0.34.0 and
 explicitly replace org.hackerelite.base:menu.music with the local behavior ID.
 All exports/host calls use the same contract as the default. A custom silent
 provider can emit no commands; errors still fail explicitly. The example's
@@ -3408,7 +3408,7 @@ master; it never changes music or another voice's sample gain. Repeated press
 requests another voice; hover, release, activate/Return, editing and passive
 controls do not request clicks. Accepted close stops effects after saving.
 
-A replacement declares ui-click-v1, depends on base 0.33.0 and explicitly replaces
+A replacement declares ui-click-v1, depends on base 0.34.0 and explicitly replaces
 org.hackerelite.base:ui.click. For example, this configures another Resources key
 at half gain through the same API:
 
@@ -3426,6 +3426,62 @@ API 1, wire schemas and catalog compatibility remain fixed. No new display text
 or pack-relative audio contribution format is introduced. [Click evidence](evidence/click-sound.md)
 records native/source differences and independent replacement checks. Onboarding
 effect timing/consumers and saved audio settings remain later slices.
+
+## Implemented M10d4a initial connection sounds
+
+Feature initial-loading-sounds-v1 requires initial-loading-v1. The selected
+org.hackerelite.base:onboarding.initial-loading context retains transient
+start/advance() -> nil exports and gains these hosts:
+
+| Host | Inputs | Result |
+| --- | --- | --- |
+| cache_sound | canonical resource string | nil; stage preparation of one shared sample |
+| play_sound | canonical resource string, gain number | nil; stage one-shot playback |
+
+Keys use the existing audio contract: at most 1,024 bytes, relative canonical
+components, no NUL, absolute/drive path, dot or parent components. Gain must be
+a finite Lua float 0..1, such as 0.25 or 1.0; integer 1 is a different kind.
+At most 16 sound commands may be staged per invocation and 64 accepted commands
+may remain undrained. Export results must explicitly return nil. The queue is
+transient and has no persisted-state promise.
+
+Only successful invocations/presentation publication append commands. Invalid
+inputs/results, feature denial, budget/queue failures and cancellation publish
+no new audio. Failure/cancel drops undrained commands. Gateway contexts do not
+receive these grants merely because the containing pack declares the feature.
+No audio I/O runs within Lua. Frontend consumes requests before initial handoff;
+Return drops stale queued requests and active one-shots may finish across screens.
+
+Default Lua preloads newmail, ringout, pickup and digits 1..9 on initial entry.
+It requests native quarter gain on server arrival, each accepted digit, ringout
+at acknowledgement and pickup before the public-server request. This preserves
+the existing strict timer/no-catchup model. Default scripts and custom replacements
+use the same public hosts; custom sources without the feature cannot call them.
+For example, an initial replacement can prepare and request another existing key:
+
+```lua
+return {
+  start = function()
+    host.cache_sound("sounds/done.wav")
+    host.play_sound("sounds/done.wav", 0.5)
+    return nil
+  end,
+  advance = function() return nil end
+}
+```
+
+The shared executor attempts at most 256 distinct keys, reuses already cached
+samples and skips full voices without stealing. Missing/corrupt samples stay
+unavailable for that owner, with a summary for newly unavailable keys. A new
+owner can retry. Custom play without preload prepares on first use; default
+preloads avoid that I/O during digit/phase playback. Valid commands are independent
+of music and use the existing sample/master gain product.
+
+Base 0.34.0/runtime v34 change gameplay identity; current replacements pin base
+0.34.0. API 1, save wire and catalog compatibility stay fixed. No new display text,
+retail resource contribution format or persistent Lua state is added. [Evidence](evidence/loading-sounds.md)
+records native/source differences, default cues and independent replacement tests.
+Gateway/boot and other UI sound consumers and saved audio options remain later work.
 
 ## Implementation checkpoints
 

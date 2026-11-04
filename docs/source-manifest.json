@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "7f5eac2aebb1d4805df60bb43bff96207c82420f108f38fa6580aa6be702797a",
+    "sha256": "595ef2c2a5da103604ddc6a8813f7c7b03aa8ca86dfd65d7926d2ba7064f03a6",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -883,7 +883,8 @@
       "Added standalone M10c SDL logical device/bound-stream ownership, bounded control-thread refill and drain-retained effect slots with independent gain inputs; selected audio policy, live frontend and physical/audible acceptance remain pending",
       "Added standalone M10d1 selected main music Lua policy, staged validated command execution and owned current-track repeat under runtime v32; frontend music, effects/settings and audible/platform acceptance remain pending",
       "Added standalone M10d2 frontend-owned selected music, startup/entry/Load requests, idle real-time refill and save-before-cancel lifetime; effects/settings and physical/audible acceptance remain pending",
-      "Added standalone M10d3 selected shared-control click configuration, preload outcome and native quarter sample gain with shared voice budget/frontend feedback under runtime v33; onboarding effects/settings and audible/platform acceptance remain pending"
+      "Added standalone M10d3 selected shared-control click configuration, preload outcome and native quarter sample gain with shared voice budget/frontend feedback under runtime v33; onboarding effects/settings and audible/platform acceptance remain pending",
+      "Added standalone M10d4a selected initial connection preload/cue commands, bounded transactional delivery and shared cache/voice execution under runtime v34; gateway/boot effects, settings and audible/platform acceptance remain pending"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

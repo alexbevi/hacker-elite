@@ -689,6 +689,16 @@ preloading and gain approximation are distinguished from native retries/exact
 quarter volume in [evidence](evidence/click-sound.md). No ScummVM audio manager or
 mixer is copied; source state and inventory stay unchanged.
 
+### M10d4a source check, 2026-11-04
+
+The clean source remains at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[three-path loading sound record](source-revisions/2026-11-04-loading-sounds.json)
+checks initial phases, accepted digits and shared preloading/playback. Standalone
+moves cue policy into the existing selected initial-loading rule and authors
+bounded command delivery/execution. [Evidence](evidence/loading-sounds.md) separates
+native/source preload/world-creation behavior and physical acceptance. No ScummVM
+mixer/controller is copied; original state/inventory remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

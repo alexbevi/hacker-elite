@@ -196,6 +196,9 @@ jobs:
           menu_music_contract = contract_dir / ("menu-music-contract.exe" if os.name == "nt" else "menu-music-contract")
           menu_music_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "menu_music.py"
           subprocess.run([sys.executable, str(menu_music_checks), str(menu_music_contract), str(menu_music_probe), str(icu_data), str(base_pack)], check=True, timeout=150)
+          loading_sounds_contract = contract_dir / ("loading-sounds-contract.exe" if os.name == "nt" else "loading-sounds-contract")
+          loading_sounds_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "loading_sounds.py"
+          subprocess.run([sys.executable, str(loading_sounds_checks), str(loading_sounds_contract), str(executable), str(icu_data), str(base_pack)], check=True, timeout=150)
           click_contract = contract_dir / ("click-sound-contract.exe" if os.name == "nt" else "click-sound-contract")
           click_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "click_sound.py"
           subprocess.run([sys.executable, str(click_checks), str(click_contract), str(executable), str(icu_data), str(base_pack)], check=True, timeout=150)

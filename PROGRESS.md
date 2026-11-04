@@ -105,7 +105,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
-| M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; onboarding effects/settings and physical/audible acceptance remain pending |
+| M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection cues complete locally; gateway/boot effects, settings and physical/audible acceptance remain pending |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
@@ -5065,6 +5065,70 @@ sample/mix/latency parity and hotplug remain unverified. No per-press VM/state
 API, onboarding sound sequence or persisted audio settings are added. Next is
 **M10d4 selected onboarding effects** using the same output/voice budget. Remaining
 M10/M11/M12/M13/M14 acceptance and the overall migration goal stay active.
+
+## M10d4a initial connection sounds, 2026-11-04
+
+The selected initial-loading rule now preloads twelve samples and requests
+server-arrival, accepted-digit, ringout and pickup sounds at its existing phase
+boundaries, with native quarter gain. LoadingSequence publishes bounded commands
+only after a successful invocation/presentation update. Failure/cancel drops
+undrained requests. Frontend drains before About handoff through EffectPlayback,
+which reuses shared samples without replacing active voices. Unavailable keys
+skip once; full voices do not steal. Pickup survives old-screen destruction.
+
+[Loading sound evidence](docs/evidence/loading-sounds.md) records fresh
+Script31/92/32, PhoneDialler DialNumber/UpdateSpecial/UpdateDisplay and SgPlaySound.
+UpdateSpecial disassembly confirms x87 truncation and the strict >109-ms gate.
+The [three-path source record](docs/source-revisions/2026-11-04-loading-sounds.json)
+remains read-only. Entry-only preload and deferred world creation are distinguished
+from native/source order. No dependency/toolchain or display-text change.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed with
+  `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`.
+  Dev passed **111/111** with
+  `uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure`.
+  Release and ASan each passed **9/9** using
+  `uv run --no-project --with cmake==3.28.4 ctest --preset PRESET --parallel 2 --output-on-failure -R '^loading-sounds-contract$|^initial-loading-contract$|^initial-loading-window$|^click-sound-contract$|^frontend-music-contract$|^audio-output-contract$|^behavior-selection$|^session-record-contract$|^session-storage-contract$'`.
+  Executor sanitizer flags were checked; project wrappers/MikMod are instrumented
+  and SDL retains normal vendor flags. Final builds have no compiler/linker warnings.
+- The new contract traces default preload/cue order, quarter gain, timer equality,
+  accepted/repeated digits, late frames and the extra completion pass. It checks
+  custom/error/budget/feature/result cases, bounded staging/pending queues and
+  cancellation without leaked sound. SDL dummy postmix checks exact gain products;
+  shared sample reuse preserves an active voice and playback works after file
+  removal. Full pools skip without stealing or stopping music; unavailable keys
+  stay disabled after a file appears and preparation keys are bounded.
+- Frontend checks consume entry preloads, emit one cue per accepted phase/digit,
+  keep pickup through About without creating a premature session and discard a
+  queued cue on Return. The shared login fixture supplies authored initial/digit
+  WAVs; cloned default-number fixtures declare the new feature explicitly.
+- Installed Release with `cmake --install build/release --prefix '/tmp/hacker élite M10d4a install'`.
+  From /tmp, tests/loading_sounds.py passed against installed app/ICU/base and built
+  Release contract on dummy/software and Cocoa/Metal, both with dummy audio.
+  Installed startup checks use real first-time preference transport and selected
+  default/custom/silent/unavailable/error flows. Base bytes, three NOTICE copies
+  and gameplay identity match source. Runtime inputs are synthetic resources and
+  disposable storage, without personal profiles/settings.
+- Base **0.34.0**/runtime **org.hackerelite.lua-5.5.1.v34** add initial-loading-sounds-v1.
+  API 1 and save wire versions stay fixed. Resolved base gameplay SHA-256 is
+  `04969d175a565a93e3358c92a934b69624575a8c71018c5b0cbf097efc4d6c7e`.
+  Actual v33 checkpoint/session files made by the preceding installed probes reject
+  through installed v34 storage with gameplay-mismatch before absent mask/invalid
+  seed processing; all profile/session bytes and mtimes stay fixed. Exact base pins
+  advance in examples/fixtures. No persisted sound queue/provider state is added.
+- New/touched audio C++ formatting, new Python Ruff/format, affected Python/JSON
+  syntax and CI YAML/embedded Python checks passed. Final driver formatting keeps
+  the same AST. Source HEAD/status and all 149 captured hashes remain unchanged.
+  Documentation/source-manifest and staged diff checks complete this checkpoint.
+
+CI includes synthetic/installed checks but remote jobs were not run. Linux,
+Windows, Apple Silicon, minimum compilers, physical playback/listening, native
+sample/mix/latency parity and scheduling under sustained stalls remain unverified.
+Next is **M10d4b gateway and boot effects**, followed by other UI consumers and
+saved volume/mute settings. Remaining M10/M11/M12/M13/M14 acceptance and the overall
+migration goal stay active.
 
 ## Recording subsequent slices
 

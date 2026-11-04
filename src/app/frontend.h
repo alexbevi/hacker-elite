@@ -5,6 +5,7 @@
 #include "app/login_screen.h"
 #include "audio/menu_music.h"
 #include "audio/click_sound.h"
+#include "audio/effect_playback.h"
 #include "app/startup_policy.h"
 #include "app/registration_screen.h"
 #include "app/desktop.h"
@@ -52,6 +53,7 @@ public:
     const std::optional<OnboardingProfile> &onboardingProfile() const { return _onboardingProfile; }
 private:
     void serviceMusic();
+    void serviceLoadingSounds();
     void chooseStartup(std::uint32_t now);
     void persistPreference(StartupTransition transition);
     void retryPreference();
@@ -88,6 +90,7 @@ private:
     AudioOutput _audio;
     MenuMusic _music;
     ClickSound _click;
+    EffectPlayback _sounds;
     bool _musicRequest = true;
     GameSession _session;
     std::optional<StartupTransition> _pendingPreferenceEvent;

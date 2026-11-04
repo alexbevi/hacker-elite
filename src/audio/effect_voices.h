@@ -32,6 +32,7 @@ public:
     // Decode/prepare before publication. Failure preserves cache and voices;
     // success stops only voices using this key's previous sample.
     void load(std::string name, std::span<const std::uint8_t> wav);
+    bool hasSample(std::string_view name) const { return _samples.contains(name); }
     // One-shot playback, first free slot. Missing/full returns no handle.
     std::optional<EffectVoice> play(std::string_view name);
     // Handles belong to this owner. A stopped/replaced/reused handle stays stale.

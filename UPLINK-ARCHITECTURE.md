@@ -6234,3 +6234,22 @@ button_click, EclClickButton, SgPlaySound and channel initialization reads. The
 [source record](docs/source-revisions/2026-11-04-click-sound.json) remains read-only.
 Base 0.33.0/runtime v33 changes gameplay identity; no catalogs/wire/state schemas
 change. Onboarding effects, settings and physical/listening acceptance remain open.
+
+## Standalone M10d4a initial connection sounds, 2026-11-04
+
+The selected initial-loading Lua provider now preloads twelve initial/digit samples
+and requests native quarter-gain newmail, accepted digits, ringout and pickup at
+its existing phase boundaries. LoadingSequence stages bounded commands and exposes
+only successfully accepted requests; failure/cancellation drops queued audio.
+Frontend drains before public-server handoff through EffectPlayback and the shared
+AudioOutput cache/voices. Reuse preserves active samples; unavailable keys skip
+once and full voices do not steal. Pickup survives the old screen's removal.
+
+[Evidence](docs/evidence/loading-sounds.md) records fresh Script31/92/32,
+PhoneDialler DialNumber/UpdateSpecial/UpdateDisplay and SgPlaySound reads. Native
+world creation is not moved into this UI handoff; the supported source model is
+retained. Entry-only preloading differs from source app-wide startup loading and
+native failed-load retries. [Source comparison](docs/source-revisions/2026-11-04-loading-sounds.json)
+remains read-only. Base 0.34.0/runtime v34 changes gameplay identity; no display
+text, wire or persisted-state API changes. Gateway/boot and other UI effects,
+settings and physical/listening acceptance remain open.

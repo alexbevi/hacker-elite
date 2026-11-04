@@ -1664,7 +1664,7 @@ resource/gain/repeat command. The public driver authors its own resources. Nativ
 current-track repeat keeps owned input and the same SDL stream, rather than
 advancing the playlist at ordinary module EOF.
 
-The current base 0.33.0/runtime v33 rejects older gameplay records read-only.
+The current base 0.34.0/runtime v34 rejects older gameplay records read-only.
 API/wire versions stay fixed; existing examples pin the current base. [Pack contract](docs/CONTENT_PACKS.md#implemented-m10d1-menu-music)
 and [evidence](docs/evidence/menu-music.md) describe commands, custom replacement,
 failure/cancellation and limits. M10d2 connects the live frontend to the same
@@ -1700,10 +1700,26 @@ Run `ctest --preset dev -R '^click-sound-contract$' --output-on-failure` for
 synthetic PCM, gain, replacement, routing and lifetime checks. Custom packs can
 replace ui.click with another Resources key/gain or intentional silence through
 [the public contract](docs/CONTENT_PACKS.md#implemented-m10d3-shared-control-click).
-Base 0.33.0/runtime v33 rejects older gameplay records read-only. No new launch
+Base 0.34.0/runtime v34 rejects older gameplay records read-only. No new launch
 flags, display text or saved audio settings are added. Dummy-device checks do not
 prove physical/listening or native sample/latency parity. Onboarding effects and
 saved audio settings remain later work.
+
+## Initial connection sounds
+
+The selected initial-loading rule now requests server-arrival, accepted-digit,
+ringout and pickup sounds. It preloads twelve samples on entry, then stages
+one-shot requests with its existing phase/digit timing. Frontend plays them
+through the shared cache/voice pool before handing off to About. Missing/corrupt
+sounds skip without stopping the UI; failed rules publish no staged audio.
+
+Run `ctest --preset dev -R '^loading-sounds-contract$' --output-on-failure` for
+synthetic cue, transaction, playback and frontend checks. Custom initial providers
+can change or omit cues through [the sound hosts](docs/CONTENT_PACKS.md#implemented-m10d4a-initial-connection-sounds).
+Base 0.34.0/runtime v34 rejects prior gameplay records read-only. No new launch
+flags, display text or saved audio settings are added. These checks use dummy
+audio; physical/listening and other-platform acceptance remain open. Gateway/boot
+sounds are the next slice.
 
 ## Iterating
 

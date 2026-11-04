@@ -2,9 +2,12 @@
 
 #include "ui/loading_sequence.h"
 #include "ui/legacy_text.h"
+#include "audio/resource_key.h"
+#include <cmath>
 
 #include <algorithm>
 #include <limits>
+#include <iterator>
 #include <set>
 #include <utility>
 
@@ -42,6 +45,7 @@ struct LoadingSequence::State {
     unsigned sceneCommands = 0;
     std::unique_ptr<BehaviorInstance> instance;
     std::optional<Timer> timer;
+    std::vector<SoundCommand> sounds, stagedSounds;
     std::optional<Caption> stagedCaption;
     std::optional<std::uint32_t> stagedDelay;
     std::optional<CatalogSelection> selected;
@@ -94,7 +98,15 @@ struct LoadingSequence::State {
         if (!stagedDialler) stagedDialler = dialler;
         return *stagedDialler;
     }
+    void stageSound(SoundCommand command) {
+        active();
+        if (stagedSounds.size() >= maxSoundCommandsPerInvocation ||
+            sounds.size() + stagedSounds.size() >= maxPendingSoundCommands)
+            throw std::runtime_error("Loading sound command queue is full");
+        stagedSounds.push_back(std::move(command));
+    }
     void reject(const std::exception &failure, std::uint32_t now) {
+        sounds.clear(); stagedSounds.clear();
         instance->cancel(); timer.reset(); caption.cancel(); scene.cancel();
         if (stopped()) return;
         failed = true; error = failure.what();
@@ -104,17 +116,19 @@ struct LoadingSequence::State {
     void invoke(std::string_view operation, std::uint32_t now) {
         if (stopped() || failed || completionFailed || completed) return;
         if (invoking) throw std::logic_error("Loading script is already running");
+        stagedSounds.clear();
         stagedCaption.reset(); stagedDelay.reset(); stagedScene.reset(); stagedDialler.reset(); stagedPublicServer = false; stagedGatewayCompletion = false; diallerCommands.clear(); moved.clear(); sceneCommands = 0; invocationTime = now; invoking = true;
         struct Invocation {
             State *state;
             explicit Invocation(State &value) : state(&value) {}
             Invocation(const Invocation &) = delete;
             Invocation &operator=(const Invocation &) = delete;
-            ~Invocation() { state->invoking = false; state->stagedCaption.reset(); state->stagedDelay.reset(); state->stagedScene.reset(); state->stagedDialler.reset(); }
+            ~Invocation() { state->stagedSounds.clear(); state->invoking = false; state->stagedCaption.reset(); state->stagedDelay.reset(); state->stagedScene.reset(); state->stagedDialler.reset(); }
         } invocation(*this);
         try {
             instance->invoke(operation, {}, cancellation);
             if (stopped()) return;
+            sounds.reserve(sounds.size() + stagedSounds.size());
             if (stagedScene) { scene = std::move(*stagedScene); scene.publish(*buttons); }
             if (stagedCaption) {
                 caption.start(stagedCaption->message.message.text, now, stagedCaption->duration);
@@ -127,6 +141,7 @@ struct LoadingSequence::State {
             if (stagedDialler || stagedScene) dialler.publish(*buttons);
             if (stagedPublicServer) publicServer = true;
             if (stagedGatewayCompletion) gatewayCompletion = true;
+            sounds.insert(sounds.end(), std::make_move_iterator(stagedSounds.begin()), std::make_move_iterator(stagedSounds.end()));
         } catch (const std::exception &failure) {
             reject(failure, now);
         }
@@ -181,6 +196,21 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
             state->stagedCaption = State::Caption{std::move(message), static_cast<std::uint32_t>(duration), std::move(prepared)}; return {};
         }}
     };
+    if (!gateway && selected.requirements.contains("initial-loading-sounds-v1")) {
+        if (selected.declaration.stateSchema)
+            throw std::runtime_error("Initial loading sound commands require transient state");
+        host.push_back({"cache_sound", {ScriptKind::String}, ScriptKind::Nil,
+            [owner](std::span<const ScriptValue> args) -> ScriptValue {
+                owner()->stageSound(CacheSound{Detail::audioResourceKey(std::get<std::string>(args[0]))}); return {};
+            }});
+        host.push_back({"play_sound", {ScriptKind::String, ScriptKind::Number}, ScriptKind::Nil,
+            [owner](std::span<const ScriptValue> args) -> ScriptValue {
+                const auto gain = std::get<double>(args[1]);
+                if (!std::isfinite(gain) || gain < 0 || gain > 1)
+                    throw std::invalid_argument("Loading sound gain must be finite within 0..1");
+                owner()->stageSound(PlaySound{Detail::audioResourceKey(std::get<std::string>(args[0])), static_cast<float>(gain)}); return {};
+            }});
+    }
     if (gateway || selected.requirements.contains("initial-loading-scene-v1")) {
         const auto integer = [](const ScriptValue &value, std::int64_t maximum) {
             const auto number = std::get<std::int64_t>(value);
@@ -286,6 +316,7 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
 }
 LoadingSequence::~LoadingSequence() { cancel(); }
 void LoadingSequence::cancel() {
+    _state->sounds.clear(); _state->stagedSounds.clear();
     _state->cancelled = true; _state->timer.reset(); _state->caption.cancel(); _state->scene.cancel();
     if (_state->instance) _state->instance->cancel();
     _state->dialler.hide(); _state->dialler.publish(buttons);
@@ -350,6 +381,10 @@ void LoadingSequence::update(std::uint32_t now) {
 }
 bool LoadingSequence::animating() const { return !_state->stopped() && (_state->timer || _state->scene.animating() || _state->caption.active() || messages.animating() || buttons.tooltipAnimating()); }
 bool LoadingSequence::takeReturnRequest() { return std::exchange(_state->returning, false) && !_state->stopped(); }
+std::vector<SoundCommand> LoadingSequence::takeSoundCommands() {
+    if (_state->stopped() || _state->failed) { _state->sounds.clear(); return {}; }
+    return std::exchange(_state->sounds, {});
+}
 bool LoadingSequence::takePublicServerRequest() { return std::exchange(_state->publicServer,false) && !_state->stopped(); }
 bool LoadingSequence::takeGatewayCompletionRequest() { return std::exchange(_state->gatewayCompletion,false) && !_state->stopped() && !_state->completed; }
 std::optional<std::string> LoadingSequence::takeError() { return std::exchange(_state->error, {}); }

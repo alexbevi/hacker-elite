@@ -405,3 +405,10 @@ ScummVM AudioManager/ButtonManager contracts at 46fdbe85a9bbc90b83353c87a1a1f95b
 The selected Lua rule, configuration bridge and SDL/frontend integration are
 authored here. Existing copied ButtonManager notices remain. See click-sound
 provenance and docs/evidence/click-sound.md; no ScummVM mixer is copied.
+
+Initial connection sound policy references native Script31/92/32, PhoneDialler
+and SgPlaySound plus source FirstTimeLoadingInterface/AudioManager contracts at
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The selected Lua cue policy, command
+transport and shared playback adapter are authored here. See loading-sounds
+provenance and docs/evidence/loading-sounds.md. Existing copied UI notices remain;
+no ScummVM mixer/controller is copied.
