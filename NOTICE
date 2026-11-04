@@ -341,3 +341,8 @@ Gateway prompts/tooltips remain Introversion Software text, not re-licensed.
 Unavailable-action, tutorial, retry and save/clock feedback are authored strings.
 See docs/evidence/desktop.md and base provenance/desktop.json. No Common, save
 backend, tutorial, audio or autosave implementation is copied.
+
+Booted restoration reuses the preceding Desktop, selected Lua and source ownership
+references. Fresh native App::LoadGame/Proceed/generated-page reads confirm ordinary
+load into page 3. The new preparation-error caption is authored. See
+docs/evidence/booted-restore.md; no additional backend or native save code is copied.

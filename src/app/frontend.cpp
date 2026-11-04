@@ -288,25 +288,36 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             };
             _opening.emplace(prepareSession(*_shared->sessions, *_shared->content, profile, makeNew));
         }
+        std::unique_ptr<Desktop> desktop;
+        std::unique_ptr<GatewayBoot> boot;
+        std::unique_ptr<GatewayBootView> view;
         if (_opening->state()->bootComplete) {
-            failure = "org.hackerelite.base:session.open.desktop-unavailable";
-            throw std::runtime_error("Restored session requires the desktop destination");
+            failure = "org.hackerelite.base:session.open.desktop-failed";
+            desktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_opening->state(), now,
+                                                Desktop::Entry::Restored);
+            desktop->draw();
+        } else {
+            failure = "org.hackerelite.base:session.open.boot-failed";
+            boot = std::make_unique<GatewayBoot>(_shared->data, *_shared->content, _shared->locale,
+                                                _shared->assets->fonts, _shared->localized, now);
+            if (boot->takeError())
+                throw std::runtime_error("Selected boot provider could not initialize");
+            view = std::make_unique<GatewayBootView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
+            view->draw(*boot);
         }
-        failure = "org.hackerelite.base:session.open.boot-failed";
-        auto next = std::make_unique<GatewayBoot>(_shared->data, *_shared->content, _shared->locale,
-                                                  _shared->assets->fonts, _shared->localized, now);
-        if (next->takeError())
-            throw std::runtime_error("Selected boot provider could not initialize");
-        auto view = std::make_unique<GatewayBootView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
-        // Upload the first frame before saving. The active screen still owns
-        // presentation; a failed attempt is redrawn without presenting this buffer.
-        view->draw(*next);
+        // Preflight the destination before publication; the active screen still
+        // owns presentation if preparation or the freshness recheck fails.
         failure = "org.hackerelite.base:session.open.failed";
         const auto result = _session.publish(*_opening, *_shared->content);
-        // Everything after publication is a nonthrowing transfer of prepared owners.
-        next->rebaseClock(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
-        _boot = std::move(next);
-        _bootView = std::move(view);
+        const auto entered = now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
+        if (desktop) {
+            desktop->start(entered);
+            _desktop = std::move(desktop);
+        } else {
+            boot->rebaseClock(entered);
+            _boot = std::move(boot);
+            _bootView = std::move(view);
+        }
         _opening.reset();
         if (_restoreProfile) { _onboardingProfile.swap(_restoreProfile); _restoreProfile.reset(); }
         _login.reset();

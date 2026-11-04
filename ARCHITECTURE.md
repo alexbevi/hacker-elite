@@ -2184,15 +2184,15 @@ Retry/Enter. Once a candidate exists, retries reuse it; a connected checkpoint i
 not rewritten and acknowledgement is not replayed. Restore remains read-before-
 factory, with no mask/seed/startup rules for existing records. Unsupported saved
 provider state and incompatible/changed records receive distinct feedback.
-A saved bootComplete state is preserved and rejected until M7c3b implements its
-login restoration route.
+M7c3b now prepares Desktop directly for saved bootComplete sessions, as described
+below; they bypass the unfinished boot screen.
 
 Return first prepares login, then releases boot, pending/active state and onboarding
 owners; failed login preparation retains them. Closing the frontend releases these
 owners without extra writes. At check completion the frontend consumes one intent.
 M9c2b retained unfinished rows at the absent destination. M11a3c/M9c2c now
-prepare and save real desktop entry as described below. Booted login restoration,
-autosave and audio remain subsequent work.
+prepare and save real desktop entry as described below. M7c3b adds booted login
+restoration; autosave and audio remain subsequent work.
 
 This implements lifecycle/storage integrity in C++; the actual boot rule remains
 selected base/custom Lua through gateway-boot-v1. New session rules/text retain their
@@ -2229,9 +2229,8 @@ after their destination prepares successfully.
 
 Failures retain login and its fields, leave saved bytes unchanged and replace only
 the restore consumer's own dialog. Successful publication transfers prebuilt owners
-without another Lua call. Booted records remain preserved with desktop-unavailable
-feedback until M7c3b adds booted login restoration. There is no native save import,
-converter, login loading animation, native 1-ms scheduling or music in this slice.
+without another Lua call. M7c3b below extends this path to booted records. There is
+no native save import, converter, login loading animation, native 1-ms scheduling or music in this slice.
 
 Base 0.22.0/runtime v22 record the new host and default rule. API 1, wire versions,
 Lua numeric patches and library/toolchain pins remain fixed. v21 gameplay records
@@ -2470,7 +2469,7 @@ instead of hiding entries or implying filter/scroll support. Filtering/scrollbar
 all-host/store-link pages and expired hosts remain later navigation work. Base
 0.28.0/runtime v28 add desktop-links-v1; preceding v27 gameplay records reject
 unchanged. API 1, wire versions and pins remain fixed. M11a3c/M9c2c below supply
-composition and completion persistence; booted restoration remains M7c3b. See
+composition and completion persistence; M7c3b adds booted restoration. See
 [evidence](docs/evidence/links.md) and
 [pack contract](docs/CONTENT_PACKS.md#implemented-m11a3b-initial-links).
 
@@ -2488,9 +2487,8 @@ were preflighted at entry.
 Selected `desktop.navigation` owns remote transitions and unavailable-action
 feedback. The default enters native page 6 Started, then page 7 Setup, then page
 0 Links. Yes requests the unsupported tutorial and opens Links with explicit
-feedback; No opens Links. The login acknowledgement page is available to selected
-policy, but booted login restoration remains M7c3b. C++ supplies typed page geometry,
-controls and validated catalog lookup, not a second transition rule. One staged
+feedback; No opens Links. M7c3b uses the login acknowledgement for booted restore.
+C++ supplies typed page geometry, controls and validated catalog lookup. One staged
 page/message effect commits only after a successful nil result. A failed request
 cancels navigation, preserves its last page and reports the error once; header
 logoff remains available. Custom silence and custom initial pages have no default
@@ -2531,8 +2529,40 @@ versions, Lua/numeric patches and toolchain/dependency pins remain unchanged.
 Preceding v28 gameplay records reject unchanged; catalog-only changes remain
 compatible. [Evidence](docs/evidence/desktop.md) separates native observations,
 source references and standalone storage decisions. This closes composition and
-completion handoff, not booted restoration, full navigation, tutorial execution,
-world simulation, audio, autosave or quit-time saving.
+completion handoff. M7c3b adds booted restoration; full navigation, tutorial execution,
+world simulation, audio, autosave and quit-time saving remain pending.
+
+## M7c3b booted session restoration
+
+Frontend now routes a compatible bootComplete SessionOpening to Desktop with
+Entry::Restored. The selected desktop.navigation VM receives start("login"); the
+existing default provider opens native page 3 Log on complete, then Links. Fresh
+boot still uses Started/Setup. The selected login.load-feedback provider retains
+its existing opt-in restore/suppress/defer authority. No new Lua export, host or
+fallback path is added.
+
+Preparation reads supported saved state before any mask, seed, initialization or
+delivery work. The opening normalizes only active connection/route to disconnected
+localhost, preserving savedRoute and other supported fields. Desktop and its first
+frame prepare against that candidate while login or connection remains active.
+Publication rechecks the canonical saved snapshot, then transfers prebuilt owners
+and binds Desktop's revision with no Lua/allocation. Restoring writes no session
+or checkpoint and leaves generation unchanged. The selected clock keeps the saved
+date/speed and existing zero transient boundary; future updates remain stepped.
+
+Missing resources, failed selected start or a stale record keep login/fields and
+the pending candidate, with engine-owned session.open.desktop-failed or existing
+changed-record feedback. Proceed explicitly retries; no per-frame retry or default
+provider runs. A different agent or successful New User entry releases pending
+ownership. Logoff uses the existing checked disconnected-copy save; another Proceed
+restores that completed record without boot or initial delivery.
+
+Base 0.29.0/runtime v29, API/wire versions and pins remain fixed. The new error
+caption is catalog-only; preceding v29 saves remain compatible. This implements
+ordinary supported source restoration, not native world-save import, special native
+gateway-upgrade/dead-agent branches or persistent Lua locals. See
+[evidence](docs/evidence/booted-restore.md) and the
+[pack contract](docs/CONTENT_PACKS.md#implemented-m7c3b-booted-restoration).
 
 ## Owners and execution
 

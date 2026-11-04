@@ -18,8 +18,8 @@ gateway explanation. M8b7a adds gateway disconnect/departure/arrival through sha
 scene mechanisms. M8b7b adds gateway dialling/acknowledgement; M8b7c adds checked
 completion and explicit retry. M9c2b enters boot after session publication;
 M7c3a resumes compatible selected/connected checkpoints. M9d supplies the selected
-clock; M11a3c/M9c2c compose Desktop and save completion before handoff. Booted-session
-restoration remains M7c3b.
+clock; M11a3c/M9c2c compose Desktop and save completion before handoff. M7c3b
+restores compatible completed sessions into that Desktop without replaying boot.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -1478,11 +1478,36 @@ and can continue through connection into one saved session. Stage 2 restores an
 existing unbooted session without initialization, or creates and publishes one
 only when both slots are absent. Explicit Proceed retries retain a complete
 candidate after failure. Fresh checkpoint checks gate publication; scripts cannot
-choose a different agent, skip compatibility or write files. Booted sessions remain
-unchanged with destination feedback until M7c3b adds booted restoration. No password
+choose a different agent, skip compatibility or write files. M7c3b below extends
+restoration to booted sessions through the same guarded intent. No password
 comparison, native save import, automatic conversion or persisted Lua locals are
 provided. See [evidence](evidence/login-restore.md) for default/custom checks and
 [architecture](../ARCHITECTURE.md#m7c3a-login-restoration) for ownership.
+
+## Implemented M7c3b booted restoration
+
+A compatible completed session now prepares Desktop through the existing
+login.load-feedback request_restore intent. Its selected desktop.navigation
+provider receives start("login"), while fresh boot continues to pass "started".
+The default login page opens Links directly after acknowledgement. Replacements
+receive the same scoped hosts and can choose another supported page or reject
+preparation. A failed start keeps login and saved files; no base provider fallback
+occurs. Login providers can still suppress/defer any restoration attempt.
+
+Opening restores before mask/seed/creation/delivery, preserving supported saved
+state except the existing disconnected/home active-route normalization. Preparation
+and first-frame drawing precede a fresh saved-snapshot check and live publication.
+Generation and file bytes/timestamps remain unchanged. Date/speed belong to saved
+state; clock boundary and Lua locals remain transient. A failed destination retains
+its candidate for explicit Proceed retry. Changed storage rejects stale publication;
+selecting another agent or New User releases the pending owner.
+
+Engine-owned session.open.desktop-failed explains destination failure through en
+and en-xa. The earlier desktop-unavailable key remains in catalogs for existing
+references but is no longer used for supported restoration. No behavior, VM host,
+state schema or pack version changes. Base 0.29.0/runtime v29 records from the
+preceding slice still restore; catalog-only contributions stay compatible. Wire
+versions, API 1 and pins are unchanged. See [evidence](evidence/booted-restore.md).
 
 ## Implemented M8a1 screen lifetime
 
@@ -2626,8 +2651,8 @@ foreign or incompatible records never become a missing-session fallback.
 
 The frontend consumes boot's completion intent once. M11a3c/M9c2c below now prepare
 Desktop and save bootComplete before handoff, retaining unfinished rows on failure.
-A stored bootComplete session is still left unchanged and rejected by login until
-M7c3b supplies its separate restoration path. Selected/connected restoration and
+M7c3b now restores stored bootComplete sessions directly through prepared Desktop
+entry without rewriting them. Selected/connected restoration and
 the selected clock are implemented; autosave and audio remain later slices.
 
 New session.open.* and session.boot.* entries are authored engine feedback, with
@@ -3033,11 +3058,13 @@ behaviors-v1, desktop-navigation-v1, API 1/Lua 5.5 and exact base 0.29.0. Export
 exactly `start(string) -> nil` and `request(string,string) -> nil`, with
 `state_schema: null`. Locals last for this Desktop owner, not across save/reload.
 
-The frontend currently starts with `started`. The default provider selects the
-Started acknowledgement, Setup/tutorial choice and initial Links in that order.
+The frontend passes `started` after fresh boot and `login` for completed restoration.
+The default selects Started -> Setup -> Links for fresh boot, or Login -> Links
+for restoration.
 A replacement may choose another supported first page or Links directly. Start
-must prepare a page; silence or a message alone rejects entry before completion
-is saved. Requests may suppress a transition by returning nil without a host call.
+must prepare a page; silence or a message alone rejects entry before session
+publication. Fresh completion is saved only after successful destination preflight.
+Requests may suppress a transition by returning nil without a host call.
 
 | Host | Effect |
 | --- | --- |
@@ -3099,7 +3126,7 @@ stay compatible; API 1, wire versions and dependency pins remain fixed. See
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
 | M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c2 runs/replaces native help through the UI with timing/failure checks; M5c3 supplies the shared message-box response/teardown mechanism. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
-| M9 | Complete candidates, compatible storage and prepared ownership are implemented through M9c1; M9c2b connects frontend publication and real boot. Compatible selected/connected restoration and selected no-event clock are implemented through M7c3a/M9d. M11a3c/M9c2c add desktop composition and checked completion/logoff; booted restoration remains M7c3b; provider-state transport and full event simulation remain later work. |
+| M9 | Complete candidates, compatible storage and prepared ownership are implemented through M9c1; M9c2b connects frontend publication and real boot. Compatible selected/connected restoration and selected no-event clock are implemented through M7c3a/M9d. M11a3c/M9c2c add desktop composition and checked completion/logoff; M7c3b adds compatible booted restoration; provider-state transport and full event simulation remain later work. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |
 
 Keep this contract current when each slice lands. Add a tested authoring example

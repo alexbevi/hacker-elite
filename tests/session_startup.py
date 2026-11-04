@@ -48,7 +48,7 @@ if __name__ == "__main__":
                 str(root),
                 data,
                 base,
-                str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf"),
+                str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"),
             ],
             cwd=root,
             capture_output=True,

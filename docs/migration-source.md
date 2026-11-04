@@ -564,6 +564,17 @@ services are reused; no Common, save backend, tutorial, audio or autosave is cop
 Booted login restoration remains separate. Original checkout state and the immutable
 inventory remain unchanged.
 
+### M7c3b source check, 2026-11-04
+
+The clean source HEAD remains 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[four-path booted-restore comparison](source-revisions/2026-11-04-booted-restore.json)
+records Name-only Proceed, saved-state-before-creation, disconnected open and the
+Gateway login acknowledgement. Fresh native Proceed/App::LoadGame/generated-page
+reads independently establish ordinary load and page 3. Existing standalone
+opening/Desktop/selected Lua services are reused; no Common, save backend, native
+world import or audio is copied. The immutable inventory and original checkout
+remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

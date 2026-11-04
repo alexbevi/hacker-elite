@@ -130,7 +130,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         frontend.event(event, now);
     };
     const auto leave = [&](Frontend &frontend, std::uint32_t now) {
-        if (frontend.boot()) {
+        if (frontend.desktop()) {
+            frontend.desktop()->messages().close();
+            click(frontend, frontend.desktop()->buttons().get("hud_mainmenu")->bounds, now);
+        } else if (frontend.boot()) {
             frontend.boot()->messages.close();
             click(frontend, frontend.boot()->buttons.get("onboarding_return")->bounds, now);
         } else {
@@ -291,13 +294,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::rename(mask, parked);
         start(frontend);
         if (completed) {
-            frontend.update(20000);
-            require(frontend.connection() && !frontend.session() && !frontend.boot() &&
-                        frontend.connection()->messages.text().find("desktop") != std::string_view::npos,
-                    "Booted restore was reset or routed through unfinished boot");
-            retry(frontend, 20001);
-            require(snapshot(root / "active") == files && !frontend.session(),
-                    "Unsupported desktop retry changed saved state");
+            require(frontend.desktop() && !frontend.connection() && !frontend.boot() && frontend.session() &&
+                        frontend.session()->bootComplete && frontend.session()->generation == 1 &&
+                        frontend.session()->randomSeed == random && frontend.session()->age == 123 &&
+                        frontend.session()->account.balance == 3456 &&
+                        frontend.desktop()->buttons().get("okbutton 0 0 127.0.0.1"),
+                    "Booted startup did not restore Desktop and its login acknowledgement");
         } else {
             require(frontend.boot() && frontend.session() && frontend.session()->generation == 1 &&
                         frontend.session()->randomSeed == random && frontend.session()->age == 123 &&

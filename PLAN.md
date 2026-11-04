@@ -270,13 +270,16 @@ pending. M7 next supplies roster/storage and supported load/retirement consumers
   suppress/defer restoration; C++ validates identity and prepares before publication.
   Legacy records and earlier gameplay identities require an explicit migration;
   they are preserved and rejected rather than stamped with the active selection.
-  M7c3b must restore already booted sessions after real desktop entry exists.
+  M7c3b now restores completed sessions into prepared Desktop through the existing
+  selected Login -> Links flow, with read-only publication, retained explicit retry
+  and preserved saved state.
   This split keeps record decoding separate from UI policy and save compatibility.
 
-M7 remains in progress. M7b and M7c1/M7c2/M7c3a are complete locally, as is the
-M9d no-event session clock. M11a3c/M9c2c now supply real desktop entry and
-completion save/retry. M7c3b booted restoration is next. Native world-save import and
-provider-state transport remain separate work.
+M7 is complete locally for roster, retirement and supported checkpoint/session
+restoration through M7c3b. Unsupported/native records remain opaque and reject
+without rewriting. Cross-platform execution remains pending. M11a3c/M9c2c supply
+real Desktop entry and completion save/retry. Native world-save import and required
+provider-state transport remain separate unsupported operations.
 
 ## M8 slices
 
@@ -402,14 +405,28 @@ remain incomplete while these M9 prerequisites land.
   Native next-event clamping/world updates require a scheduler and remain absent.
 
 M7c3a now routes compatible selected/connected checkpoints to implemented destinations.
-A bootComplete session remains saved and rejected by login until M7c3b restoration.
-M11a3c/M9c2c now compose the minimum Desktop and checked completion handoff.
-Next implement M7c3b without replaying boot or initialization. Complete later M11
-navigation and inspection separately. M8/M9 remain open through restoration and
-their remaining acceptance audit.
+M7c3b now restores completed sessions through native Login -> Links without boot
+or initialization. M11a3c/M9c2c compose Desktop and checked completion handoff.
+Next migrate existing source save triggers before closing M9. M8/M9 remain open
+for first-time preferences, save triggers and their remaining acceptance audit.
+Later M11 navigation and inspection remain separate.
 
 Source controller autosave and later desktop/mail state remain separate slices.
 Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.
+
+## Remaining M9 save triggers
+
+Now that real Desktop and booted restoration exist, migrate the source's existing
+save consumers without inventing full simulation:
+
+- **M9e1 autosave:** recover native/source timing and failure ownership; save through
+  the existing checked storage with visible failures and explicit scheduling. Keep
+  autosave independent of game speed and avoid per-frame retries after failure.
+- **M9e2 manual/exit saves:** recover existing manual save input and checked shutdown
+  behavior. Preserve live owners when a required save fails; do not silently close.
+
+These remain separate from M10 audio and M11 destination consumers. Inspect current
+source/native evidence before choosing exact timing or input contracts.
 
 ## M11 entry prerequisites
 
@@ -437,7 +454,8 @@ Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.
   selected navigation Lua. Unimplemented destinations remain explicit. Completion
   preflights/saves before handoff with retained retry; checked logoff and visible
   clock-failure feedback preserve live state on failure.
-- Next finish **M7c3b** booted restoration without replaying checks or delivery.
+- **M7c3b** booted restoration is complete locally through selected Login -> Links,
+  preserving supported state with read-only publication and explicit retry.
   Full map/navigation, remote/local interactions and M12 inspection remain separate.
 
 ## Migration acceptance

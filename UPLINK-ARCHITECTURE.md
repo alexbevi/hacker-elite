@@ -4003,6 +4003,25 @@ fixed. v28 gameplay records reject unchanged. See the [native/source evidence](d
 [seven-path comparison](docs/source-revisions/2026-11-04-desktop.json). Earlier
 component checkpoints above remain historical; they now share this owner.
 
+### Standalone M7c3b booted restoration mapping
+
+[Frontend](src/app/frontend.h) now prepares completed restored state into Desktop
+before replacing login or connection. Entry::Restored invokes the existing selected
+desktop.navigation start("login"); default page 3 acknowledges Log on complete and
+opens Links. Ordinary native App::LoadGame at 0x0804de90 disconnects/resets before
+RunNewLocation/RunScreen(3). GenerateLocalMachine at 0x081557a0 defines that page;
+ProceedClick at 0x080eaf30 reads Name without Code authentication. Native special
+upgrade/dead-agent branches and world import remain outside the supported model.
+
+SessionOpening restores before generation and rechecks saved canonical state before
+publication. Entry normalizes active route/connection only, preserves supported
+state and writes no record. Missing assets, failed selected start or stale storage
+retain login/fields/candidate for explicit retry. New User or another agent retires
+pending ownership. Existing checked logoff saves before owner retirement.
+Base 0.29.0/runtime v29 and all wire/API/pins remain unchanged. See
+[evidence](docs/evidence/booted-restore.md), the [pack API](docs/CONTENT_PACKS.md#implemented-m7c3b-booted-restoration)
+and [four-path source comparison](docs/source-revisions/2026-11-04-booted-restore.json).
+
 ## Sound effects
 
 ButtonManager borrows AudioManager and requests sounds/mouseclick.wav from

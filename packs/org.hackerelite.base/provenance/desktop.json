@@ -37,16 +37,17 @@
     "desktop.unavailable.body",
     "desktop.clock.failed",
     "desktop.logoff.failed",
-    "session.boot.desktop-failed"
+    "session.boot.desktop-failed",
+    "session.open.desktop-failed"
   ],
   "text_origin": "Gateway prompts/tooltips are Introversion Software text, not re-licensed. Unavailable/tutorial/save/clock/retry feedback and en-xa are authored.",
   "default": "Started -> Setup -> Links; Tutorial choice opens Links with explicit unsupported feedback. Other unavailable destinations report a message without changing route/read/task state.",
   "source": "Reference-only seven paths at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; existing standalone services reused. See docs/source-revisions/2026-11-04-desktop.json.",
   "mechanisms": "One shared input dispatch and root clock update; preflight/save-before-transfer completion with retained retry; checked disconnected-copy logoff before retirement. Native CloseGame save is unchecked.",
   "limits": [
-    "Booted login restoration remains M7c3b.",
     "No tutorial execution, full destinations, event simulation, audio, autosave, quit-time saves or native-save import.",
     "Later remote resources prepare at request, not at desktop entry. Final control-registration allocation failure is not a tested rollback contract.",
     "Required provider state remains unsupported; API 1/wire versions/pins unchanged; v28 gameplay records reject unchanged."
-  ]
+  ],
+  "restored_entry": "M7c3b: ordinary App::LoadGame 0x0804de90 disconnects/resets and opens page 3. Entry::Restored passes login to the existing selected navigation API; first-frame preparation and saved-snapshot recheck precede read-only publication. Base 0.29.0/runtime v29 unchanged. See docs/evidence/booted-restore.md and docs/source-revisions/2026-11-04-booted-restore.json."
 }

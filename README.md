@@ -385,8 +385,9 @@ defer or suppress restoration through the same validated API.
 
 Identity-less legacy records and earlier gameplay selections need explicit migration;
 no converter or automatic identity rewrite is provided. Base 0.22.0/runtime v22
-reject preceding v21 gameplay records unchanged. Booted records remain preserved
-with desktop-unavailable feedback. Run
+reject preceding v21 gameplay records unchanged. Booted records now restore into
+Desktop with the native Log on complete acknowledgement. Saved files remain unchanged
+until an explicit save. Run
 `ctest --preset dev -R '^login-restore-contract$'` for synthetic resume/retry/custom
 checks. See [restore evidence](docs/evidence/login-restore.md).
 
@@ -1314,8 +1315,8 @@ Failed preparation or storage retains the rows and unfinished session for explic
 Yes/No retry. The completed default enters Started, Setup/tutorial choice and Links.
 Compatible checkpoints can now enter explanation or boot from login Proceed.
 Existing session records found during startup restore before mask/seed/rule work;
-already booted records remain unchanged and rejected until M7c3b implements login
-restoration into Desktop.
+already booted records restore directly into Desktop with Log on complete, then
+Links. Restore changes no saved bytes or generation and never repeats boot/delivery.
 
 Run `ctest --preset dev -R '^session-startup-contract$'` for synthetic frontend
 journeys, including a real partial-write failure on POSIX and a custom French boot.
@@ -1324,6 +1325,22 @@ platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.29.0/
 v29 adds composed desktop navigation and checked completion/logoff; save wire
 versions remain unchanged. See the
 [startup contract](docs/CONTENT_PACKS.md#implemented-m9c2b-frontend-session-startup).
+
+## Restore a completed session
+
+Run `ctest --preset dev -R '^login-restore-contract$|^session-startup-contract$'`
+for supported checkpoint and completed-session restoration. The synthetic checks
+cover restart, all supported saved fields, Code independence, disconnected entry,
+paused clock/resume, missing-resource retry, stale publication, selected custom
+navigation and logoff followed by Proceed. The startup journey also renders en-xa
+with the calendar fixture font. No retail assets or personal profiles are used.
+
+Proceed on a compatible booted record prepares the HUD and Log on complete page
+before replacing login. OK opens Links directly. It uses the selected navigation
+provider, skips boot and reads no world-generation mask. A failed destination keeps
+login/fields and offers explicit retry. Runtime v29 and gameplay identity remain
+unchanged from the preceding desktop slice. See [evidence](docs/evidence/booted-restore.md)
+and [pack authoring](docs/CONTENT_PACKS.md#implemented-m7c3b-booted-restoration).
 
 ## Session clock
 
@@ -1355,8 +1372,9 @@ boot now opens the real HUD and prompts. No starts Links; Yes starts Links with 
 message that Tutorial execution is unavailable. Other unimplemented destinations
 report that limit. Logoff prepares login and saves a disconnected copy before
 retiring Desktop. A save failure leaves the session live for another logoff attempt.
-Window close still performs no save. Booted records cannot yet re-enter from login;
-that separate M7c3b restoration slice is next.
+Window close still performs no save. Booted records can re-enter from login through
+Proceed; saved speed/date and supported state survive. Failed preparation retains
+login and its fields for another explicit Proceed.
 
 Base 0.29.0/runtime v29 reject preceding v28 gameplay records without changing them.
 API/wire versions and pins are fixed. See [desktop evidence](docs/evidence/desktop.md),
@@ -1374,8 +1392,7 @@ dialogs. It never writes profiles or advances the clock itself.
 
 Run `ctest --preset dev -R '^hud-header-contract$'` for synthetic SDL rendering,
 pointer, custom-policy and lifetime checks without retail assets. This component is
-now composed into frontend boot completion. Booted login restoration remains the
-next slice.
+now composed into frontend boot completion and compatible booted restoration.
 Long localized date fields still use native clipping. See the
 [header contract](docs/CONTENT_PACKS.md#implemented-m11a1-hud-header) and
 [evidence](docs/evidence/hud-header.md).

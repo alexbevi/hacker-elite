@@ -1128,6 +1128,11 @@
       "format": "plain",
       "text": "⟦The desktop could not be prepared or saved. Retry? Choose No to stay here; Return to login remains available.⟧",
       "context": "Authored Yes/No retry after desktop preparation or completion save failed. No preserves the boot screen. Authored LTR pseudo-locale."
+    },
+    "session.open.desktop-failed": {
+      "format": "plain",
+      "text": "⟦The desktop could not open. Close this message, then retry or return to login.⟧",
+      "context": "Authored destination preparation failure. Login Proceed or connection Retry can try again; saved session files stay unchanged."
     }
   }
 }

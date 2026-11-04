@@ -13,14 +13,15 @@
 namespace HackerElite {
 class Desktop {
 public:
+    enum class Entry { Booted, Restored };
     // Shared services, renderer and stable session outlive this owner. Preparation
     // can draw the candidate's first frame without changing the active boot.
     Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session, const SessionState &initial,
-            std::uint32_t now);
+            std::uint32_t now, Entry entry = Entry::Booted);
     ~Desktop();
     Desktop(const Desktop &) = delete;
     Desktop &operator=(const Desktop &) = delete;
-    // After checked completion publication. Scalar-only; no Lua or allocation.
+    // After checked session publication. Scalar-only; no Lua or allocation.
     void start(std::uint32_t now) noexcept;
     void event(const SDL_Event &event, std::uint32_t now);
     // The frontend advances the session clock once, before this UI pass.

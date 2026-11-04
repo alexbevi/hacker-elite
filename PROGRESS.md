@@ -75,12 +75,14 @@ M11a3b adds the prepared initial Links page with selected deletion/display actio
 and publication-checked quick-connect intents.
 M11a3c/M9c2c compose Desktop, preserve Started/Setup/Links prompts and save boot
 completion before handoff, with retained retry and checked logoff.
+M7c3b restores completed sessions into selected Login/Links Desktop without writes
+or replaying initialization, with retained explicit retry.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
 records can be persisted; frontend publication, boot entry and selected/connected
 login restoration work. The owned clock now runs on Desktop after checked boot
-completion. Booted login restoration remains the next M7c3b slice.
+completion. Supported booted login restoration is implemented through M7c3b.
 
 | Stage | Status |
 | --- | --- |
@@ -91,9 +93,9 @@ completion. Booted login restoration remains the next M7c3b slice.
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
-| M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; selected/connected restoration complete locally; booted restoration is next as M7c3b |
-| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion is implemented; booted login restoration and acceptance audit remain pending |
-| M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; completion save/retry and checked logoff complete through M9c2c; booted restoration/acceptance audit and event simulation remain pending |
+| M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
+| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and supported booted restoration are implemented; first-time preferences and acceptance audit remain pending |
+| M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; completion save/retry and checked logoff complete through M9c2c; booted restoration complete through M7c3b; automatic/manual/exit save triggers and acceptance audit remain pending; full native event simulation is outside migration scope |
 | M10 effects and music | Not started |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
@@ -4363,6 +4365,47 @@ filter/scroll capacity, panes/readers, world/task/mission execution, audio, auto
 native save import and provider-state transport remain pending. Linux, Windows,
 arm64 macOS, minimum compilers and native raster/timing/audio/gameplay parity were
 not tested. Retail inputs, personal profiles and the original checkout remain unchanged.
+
+## M7c3b completed-session restoration, 2026-11-04
+
+Proceed now prepares completed saved sessions into Desktop with the existing
+selected start("login") rule. Default navigation preserves native Log on complete
+then Links, while fresh boot keeps Started/Setup. SessionOpening restores before
+mask/seed/initialization/delivery; first-frame preparation and a saved-snapshot
+recheck precede live publication. Restore changes no file or generation. Supported
+state remains intact except the existing disconnected/home active-route reset.
+
+Missing assets or failed selected start retain login, Name/Code and candidate for
+explicit Proceed retry. Changed storage rejects stale publication. Another agent
+or New User releases pending ownership. Restored speed/date, saved route, RNG,
+draft and world fields survive, and checked logoff followed by another Proceed
+re-enters without boot or initial delivery. The new engine preparation-error text
+is catalog-owned; no new Lua host/export, wire field or dependency is introduced.
+
+[Evidence](docs/evidence/booted-restore.md) records fresh native Proceed, ordinary
+App::LoadGame and generated page 3 reads. The
+[four-path source comparison](docs/source-revisions/2026-11-04-booted-restore.json)
+records Name-only load, source booted routing, disconnected open and direct Links
+acknowledgement. Existing standalone owners and selected rules are reused. Base
+0.29.0/runtime v29, API/wire versions and pins stay fixed; preceding v29 sessions
+remain compatible. Required provider state and native world import still reject.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed through `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`, with no compiler/linker warnings in final logs.
+- Focused CTest passed **18/18 on each preset**, using the pinned wrapper and `ctest --preset PRESET --parallel 2 --output-on-failure -R '^login-restore-contract$|^desktop-contract$|^links-contract$|^compact-map-contract$|^hud-(cpu|notifications|toolbar|header)-contract$|^gateway-boot-contract$|^session-(clock|startup|opening|storage|record)-contract$|^behavior-(selection|lifecycle)$|^message-box-contract$|^base-catalog-contract$'`. These include encoded-state preservation, missing-mask/failed-boot bypass, paused restart/resume, missing-asset retry, stale snapshot rejection, selected localized navigation/start failure and logoff/Proceed. Session-startup also renders restored en-xa; the driver now selects the existing calendar-fallback font for accented month coverage. No production text/font implementation changed.
+- Installed with the pinned wrapper to `/tmp/hacker élite M7c3b install`. From /tmp, the built login-restore contract with installed base/ICU passed on dummy/software and Cocoa/Metal. Installed asset-free lifecycle, base/example bytes and three NOTICE copies passed. A session created by the preceding v29 install opens read-only before absent-mask/invalid-seed work; state, generation, bytes and timestamps are unchanged. Gameplay SHA-256 remains `fc70797a0e4da693879726afcac2effff7800c47a1dff0c5b21bf9698bf13385`.
+- Driver Ruff/format checks, affected Python/JSON, focused C++ formatting, documentation links/anchors, immutable inventory/architecture checksum and staged whitespace checks passed. Existing Linux/GCC, Windows/MSVC and macOS/AppleClang CI already runs the extended restore/startup drivers and their installed-content checks. Remote jobs were not run.
+- Original HEAD/status, 149 captured hashes and four consulted hashes remain unchanged. Exact native project/program, imported/on-disk SHA-256, analysis state and PID 9614 project handles were verified. Doctor retains its known basename/program mismatch. No Ghidra mutation, native runtime execution or retail rendering was performed. Tests use authored assets and temporary profiles.
+
+M7 is complete locally for the supported roster, retirement and restore contracts.
+M8/M9/M11 remain open. Next: **M9e1 source autosave**, followed by manual/exit saves;
+PLAN now lists these existing consumers before M9 acceptance. First-time preferences,
+audio, full navigation/inspection and adopted mail remain later migration work.
+Full native simulation, native saves, provider-state transport and native raster/
+timing/audio/gameplay parity remain outside this result. Linux, Windows, arm64
+macOS and minimum compilers were not tested. Original checkout, retail inputs and
+personal profiles remain unchanged.
 
 ## Recording subsequent slices
 

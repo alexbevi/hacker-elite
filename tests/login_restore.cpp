@@ -75,7 +75,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                                                            SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    const auto sharedData = [&](std::string_view variant = {}, std::string locale = "en", bool badBoot = false) {
+    const auto sharedData = [&](std::string_view variant = {}, std::string locale = "en", bool badBoot = false,
+                                std::string_view navigation = {}) {
         std::vector<std::string> args{"test",       "--login",      "macos",      utf8(root),
                                       utf8(data),   utf8(base),     "--profiles", utf8(root / "active"),
                                       "--fallback", utf8(fallback), "--locale",   locale};
@@ -88,6 +89,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             packs.push_back(root / ("restore-" + std::string(variant)));
         if (badBoot)
             packs.push_back(root / "boot-fixtures/bad-start");
+        if (!navigation.empty())
+            packs.push_back(root / ("restore-desktop-" + std::string(navigation)));
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         return shared;
     };
@@ -124,6 +127,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         check(SDL_RenderCoordinatesToWindow(renderer.get(), area.x + area.w / 2.f, area.y + area.h / 2.f,
                                             &event.button.x, &event.button.y));
         frontend.event(event, now);
+    };
+    const auto desktopClick = [&](Frontend &frontend, std::string_view id, std::uint32_t now) {
+        require(frontend.desktop() != nullptr, "Desktop absent before click");
+        auto button = frontend.desktop()->buttons().get(id);
+        require(bool(button), "Missing restored desktop control");
+        click(frontend, button->bounds, now);
     };
     const auto proceed = [&](Frontend &frontend, std::string_view name, std::uint32_t now) {
         require(frontend.login() != nullptr, "Proceed requires the retained login");
@@ -261,17 +270,153 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         removeAgent("BadBoot");
     }
     {
+        auto shared = sharedData({}, "en", true);
+        const auto profile = put(*shared, "Booted", true, true, true);
+        auto saved = shared->sessions->load(profile, *shared->content)->state;
+        saved.speed = 0;
+        saved.date += 120;
+        saved.randomSeed ^= 0x1234;
+        saved.links.pop_back();
+        saved.hosts.front().display = 2;
+        saved.connected = true;
+        saved.route = {"127.0.0.1", saved.links[0]};
+        saved.savedRoute = {"127.0.0.1", saved.links[0], saved.links[1]};
+        saved.draft = {"test@uplink.net", "Retained subject", "Retained draft", -1};
+        shared->sessions->save(saved, *shared->content);
+        auto expected = saved;
+        expected.connected = false;
+        expected.route = {"127.0.0.1"};
+        const auto files = snapshot(root / "active");
+        fs::rename(mask, parked);
+        for (unsigned restart = 0; restart < 2; ++restart) {
+            Frontend frontend(*window, *renderer, *shared, 0);
+            proceed(frontend, "Booted", 100);
+            require(frontend.desktop() && !frontend.login() && !frontend.boot() &&
+                        frontend.onboardingProfile() == profile &&
+                        encodeSessionRecord(*frontend.session(), *shared->content) ==
+                            encodeSessionRecord(expected, *shared->content),
+                    "Booted restore changed saved state, checked Code, ran boot or regenerated the world");
+            require(frontend.desktop()->buttons().get("okbutton 0 0 127.0.0.1") &&
+                        !frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1") &&
+                        frontend.desktop()->buttons().get("text2 0 0")->caption == "Welcome back to your Gateway",
+                    "Restoration skipped the native login acknowledgement or repeated Started");
+            frontend.update(100000);
+            require(frontend.session()->date == saved.date && !frontend.animating(),
+                    "Restored paused speed advanced time or failed to finish UI motion");
+            desktopClick(frontend, "okbutton 0 0 127.0.0.1", 100001);
+            require(frontend.desktop()->buttons().get("linksscreen_link 0") &&
+                        !frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1"),
+                    "Restored acknowledgement did not open Links directly");
+            draw(frontend);
+            require(snapshot(root / "active") == files, "Read-only desktop restore rewrote session files");
+            if (restart) {
+                desktopClick(frontend, "hud_speed 3", 100002);
+                frontend.update(100003);
+                require(frontend.session()->speed == 3 && frontend.session()->date == saved.date + 3903,
+                        "Restored clock resumed with catch-up or multiple updates");
+                desktopClick(frontend, "hud_mainmenu", 100004);
+                require(frontend.login() && !frontend.desktop() && !frontend.session(),
+                        "Restored Desktop could not log off");
+                expected.speed = 3;
+                expected.date += 3903;
+                expected.generation++;
+                auto loggedOff = shared->sessions->load(profile, *shared->content);
+                require(loggedOff && encodeSessionRecord(loggedOff->state, *shared->content) ==
+                                         encodeSessionRecord(expected, *shared->content),
+                        "Restored logoff lost supported state");
+                const auto after = snapshot(root / "active");
+                proceed(frontend, "Booted", 100005);
+                require(frontend.desktop() &&
+                            encodeSessionRecord(*frontend.session(), *shared->content) ==
+                                encodeSessionRecord(expected, *shared->content) &&
+                            snapshot(root / "active") == after,
+                        "Logoff followed by Proceed replayed boot or changed files");
+            }
+        }
+        fs::rename(parked, mask);
+        removeAgent("Booted");
+    }
+    {
         auto shared = sharedData();
-        put(*shared, "Booted", true, true, true);
+        const auto profile = put(*shared, "RetryDesktop", true, true, true);
+        auto saved = shared->sessions->load(profile, *shared->content)->state;
         const auto files = snapshot(root / "active");
         Frontend frontend(*window, *renderer, *shared, 0);
-        proceed(frontend, "Booted", 100);
+        const auto image = root / "graphics/worldmapsmall_defcon.tif", missing = root / "parked-restore-map.tif";
+        fs::rename(image, missing);
+        fs::rename(mask, parked);
+        proceed(frontend, "RetryDesktop", 100);
+        require(frontend.login() && !frontend.session() && !frontend.onboardingProfile() &&
+                    frontend.login()->controls.messages.visible() &&
+                    frontend.login()->controls.buttons.get("userid_name")->caption == "RetryDesktop" &&
+                    frontend.login()->controls.buttons.get("userid_code")->caption == "not-the-password",
+                "Failed desktop preparation discarded login, fields or pending ownership");
         frontend.update(20000);
-        require(frontend.login() && !frontend.session() && !frontend.boot() && !frontend.onboardingProfile() &&
-                    frontend.login()->controls.messages.text().find("desktop") != std::string_view::npos &&
+        require(frontend.login() && !frontend.desktop() && snapshot(root / "active") == files,
+                "Failed desktop preparation retried automatically or wrote files");
+        fs::rename(missing, image);
+        proceed(frontend, "RetryDesktop", 20001);
+        require(frontend.desktop() && !frontend.login() &&
+                    encodeSessionRecord(*frontend.session(), *shared->content) ==
+                        encodeSessionRecord(saved, *shared->content) &&
                     snapshot(root / "active") == files,
-                "Unavailable desktop reset a booted session or replaced login");
-        removeAgent("Booted");
+                "Explicit desktop retry lost its candidate or used the absent mask");
+        fs::rename(parked, mask);
+        removeAgent("RetryDesktop");
+    }
+    {
+        auto shared = sharedData();
+        const auto profile = put(*shared, "ChangedDesktop", true, true, true);
+        Frontend frontend(*window, *renderer, *shared, 0);
+        const auto image = root / "graphics/worldmapsmall_defcon.tif", missing = root / "parked-restore-map.tif";
+        fs::rename(image, missing);
+        proceed(frontend, "ChangedDesktop", 100);
+        require(frontend.login() && !frontend.session(), "Missing destination published a session");
+        auto newer = shared->sessions->load(profile, *shared->content)->state;
+        newer.age++;
+        shared->sessions->save(newer, *shared->content);
+        const auto files = snapshot(root / "active");
+        fs::rename(missing, image);
+        proceed(frontend, "ChangedDesktop", 200);
+        require(frontend.login() && !frontend.desktop() && !frontend.session() && snapshot(root / "active") == files,
+                "Freshness recheck published an outdated desktop candidate");
+        put(*shared, "OtherSelected");
+        proceed(frontend, "OtherSelected", 300);
+        require(frontend.explanation() != nullptr, "Selecting another agent retained the stale candidate");
+        leave(frontend, 400);
+        proceed(frontend, "ChangedDesktop", 500);
+        require(frontend.desktop() && frontend.session()->age == newer.age &&
+                    frontend.session()->generation == newer.generation,
+                "Fresh restored owner did not read the newer saved state");
+        removeAgent("ChangedDesktop");
+        removeAgent("OtherSelected");
+    }
+    for (const auto navigation : {"custom", "failed"}) {
+        auto shared = sharedData({}, "fr", true, navigation);
+        put(*shared, "CustomDesktop", true, true, true);
+        const auto files = snapshot(root / "active");
+        Frontend frontend(*window, *renderer, *shared, 0);
+        proceed(frontend, "CustomDesktop", 100);
+        if (std::string_view(navigation) == "custom") {
+            require(frontend.desktop() && frontend.desktop()->buttons().get("text2 0 0")->caption == "Écran du Gateway",
+                    "Restoration bypassed the selected desktop start or its login argument");
+            desktopClick(frontend, "okbutton 0 0 127.0.0.1", 101);
+            require(frontend.desktop()->buttons().get("linksscreen_link 0") != nullptr,
+                    "Restored custom page could not navigate through the selected rule");
+            draw(frontend);
+        } else {
+            require(frontend.login() && !frontend.session() && !frontend.onboardingProfile() && frontend.failed(),
+                    "Failed restored provider published a session or fell back to default");
+            frontend.update(20000);
+            require(frontend.login() && !frontend.desktop(), "Failed restored provider retried automatically");
+            frontend.login()->controls.messages.close();
+            click(frontend, frontend.login()->controls.buttons.get("newgame")->bounds, 20001);
+            frontend.update(20002);
+            require(frontend.about() && !frontend.session() && !frontend.onboardingProfile(),
+                    "New User retained failed desktop restoration ownership");
+        }
+        require(snapshot(root / "active") == files, "Selected desktop start changed saved files");
+        removeAgent("CustomDesktop");
     }
     for (const auto variant :
          {"silent", "custom", "force", "after-restore", "wrong-result", "duplicate", "mixed", "v1-force", "state"}) {

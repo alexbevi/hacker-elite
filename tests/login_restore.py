@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 from catalog_fixture import write_json
+from desktop import behavior_pack
 from login_loading import custom
 from onboarding_profile import record
 from session_startup import fixtures as startup_fixtures
@@ -34,6 +35,21 @@ def fixtures(root, base):
         if name != "v1-force":
             manifest["requires"].append("login-restore-v1")
         write_json(path, manifest)
+    for name, tail in {
+        "custom": "return nil",
+        "failed": 'error("discard restored page")',
+    }.items():
+        behavior_pack(
+            root / ("restore-desktop-" + name),
+            "org.hackerelite.base:desktop.navigation",
+            "desktop-navigation-v1",
+            {"start": ["string"], "request": ["string", "string"]},
+            'return {start=function(kind) assert(kind=="login"); '
+            'host.show_gateway(kind,"org.example.desktop:blank","org.example.desktop:blank",'
+            '"org.example.desktop:ready","org.example.desktop:ok","org.example.desktop:tip","",""); '
+            + tail
+            + ' end,request=function() host.show_links("",""); return nil end}',
+        )
     # A coherent active selection can require state the engine cannot yet import.
     target = root / "restore-state"
     custom(target, variants["force"])
@@ -55,7 +71,7 @@ if __name__ == "__main__":
                 str(root),
                 data,
                 base,
-                str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf"),
+                str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"),
             ],
             cwd=root,
             capture_output=True,

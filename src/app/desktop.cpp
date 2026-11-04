@@ -18,7 +18,7 @@ struct Desktop::Gateway {
     bool second = false;
 };
 Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session,
-                 const SessionState &initial, std::uint32_t now)
+                 const SessionState &initial, std::uint32_t now, Entry entry)
     : _renderer(&renderer), _shared(&shared), _session(&session),
       _messages(shared.data, _buttons, shared.assets->fonts, shared.content->catalogs(), shared.locale, 1024, 768,
                 shared.localized),
@@ -109,7 +109,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);
     _candidate = &initial;
     try {
-        const std::array<ScriptValue, 1> args{std::string("started")};
+        const std::array<ScriptValue, 1> args{std::string(entry == Entry::Restored ? "login" : "started")};
         invoke("start", args, now);
         _candidate = nullptr;
     } catch (...) {
