@@ -528,8 +528,15 @@ bounded SDL decode/conversion, immutable cache and shared 15-voice lifetime,
 selective replacement, exhaustion and stale-handle checks. All 48 optional Linux
 retail WAVs match independent PCM bytes. The app still has no audio playback.
 
-**Next: M10c SDL audio device/mixing ownership.** Establish stream/device and
-callback lifetime, shared effect/music output, clean stop/close and failure
-behavior through synthetic device checks before connecting live game requests.
-Retain later selected playlist/sound/gain/mute policy and separate audible/native
-acceptance. Decoded buffers alone do not complete M10 or earlier flow audio.
+**M10c SDL device/mixing ownership is complete locally:** owned logical device,
+bound effect/music streams, bounded control-thread refill, drained completion,
+independent gain inputs and checked failure/teardown. Real SDL dummy postmix checks
+are separate from physical/audible acceptance; the normal frontend remains silent.
+
+**Next: M10d selected audio policy and live integration.** Recover/map playlist,
+effect requests and gain/enabled defaults to base/custom providers through the same
+validated host operations. Connect the control-thread audio update to frontend
+wake/lifetime, preserving explicit failure and independent session time. Split
+policy/execution and live consumers when they have independently reviewable outcomes.
+Native/audible and other-platform acceptance remain separate. Mechanism checks alone
+do not complete M10 or earlier flow audio dependencies.

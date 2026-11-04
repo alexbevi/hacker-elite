@@ -386,3 +386,10 @@ engines/uplink/audio.cpp/.h and test/engines/uplink/sounds.h at ScummVM revision
 voice handles and original synthetic WAV fixtures are authored here. No ScummVM
 WAV decoder, mixer or test framework is copied. See docs/evidence/wav-effects.md
 and docs/source-revisions/2026-11-04-wav-effects.json. Existing SDL notices apply.
+
+Standalone SDL audio output references the same ScummVM audio.cpp/.h and
+sounds/music test contracts at revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
+Its device/stream wrapper, control-thread queue scheduling, drain retention and
+postmix-based synthetic tests are authored here; no ScummVM mixer or callback
+framework is copied. See docs/evidence/audio-output.md and the dated source record.
+Existing SDL and MikMod notices apply to the installed playback probe.

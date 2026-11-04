@@ -132,7 +132,7 @@ target_link_libraries(hacker-elite-preferences PRIVATE hacker-elite-content nloh
 add_executable(hacker-elite-preferences-probe tools/preferences_probe.cpp)
 target_link_libraries(hacker-elite-preferences-probe PRIVATE hacker-elite-preferences nlohmann_json::nlohmann_json)
 
-add_library(hacker-elite-audio STATIC src/audio/un05_decoder.cpp src/audio/wave_sample.cpp src/audio/effect_voices.cpp)
+add_library(hacker-elite-audio STATIC src/audio/un05_decoder.cpp src/audio/wave_sample.cpp src/audio/effect_voices.cpp src/audio/audio_output.cpp)
 target_include_directories(hacker-elite-audio PUBLIC src)
 target_link_libraries(hacker-elite-audio PRIVATE mikmod-static SDL3::SDL3-static)
 
@@ -142,16 +142,22 @@ target_link_libraries(hacker-elite-music-probe PRIVATE hacker-elite-audio hacker
 add_executable(hacker-elite-sound-probe tools/sound_probe.cpp)
 target_link_libraries(hacker-elite-sound-probe PRIVATE hacker-elite-audio hacker-elite-content nlohmann_json::nlohmann_json)
 
+add_executable(hacker-elite-audio-probe tools/audio_probe.cpp)
+target_link_libraries(hacker-elite-audio-probe PRIVATE hacker-elite-audio hacker-elite-resources SDL3::SDL3-static nlohmann_json::nlohmann_json)
+
 set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-elite-probe
     hacker-elite-fonts hacker-elite-font-probe hacker-elite-content hacker-elite-catalog-probe
     hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout hacker-elite-login hacker-elite-scripts hacker-elite-script-probe hacker-elite-pack-probe)
-list(APPEND project_targets hacker-elite-audio hacker-elite-music-probe hacker-elite-sound-probe)
+list(APPEND project_targets hacker-elite-audio hacker-elite-music-probe hacker-elite-sound-probe hacker-elite-audio-probe)
 list(APPEND project_targets hacker-elite-preferences hacker-elite-preferences-probe)
 list(APPEND project_targets hacker-elite-content-runtime hacker-elite-calendar hacker-elite-date-probe)
 list(APPEND project_targets hacker-elite-session hacker-elite-session-probe)
 list(APPEND project_targets hacker-elite-session-storage-probe)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(audio-output-contract tests/audio_output.cpp)
+    target_link_libraries(audio-output-contract PRIVATE hacker-elite-audio hacker-elite-resources SDL3::SDL3-static)
+    list(APPEND project_targets audio-output-contract)
     add_executable(effect-voices-contract tests/effect_voices.cpp)
     target_link_libraries(effect-voices-contract PRIVATE hacker-elite-audio hacker-elite-resources)
     list(APPEND project_targets effect-voices-contract)
@@ -400,7 +406,7 @@ endif()
 
 install(TARGETS hacker-elite BUNDLE DESTINATION . RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-probe hacker-elite-font-probe hacker-elite-catalog-probe RUNTIME DESTINATION bin)
-install(TARGETS hacker-elite-pack-probe hacker-elite-preferences-probe hacker-elite-music-probe hacker-elite-sound-probe RUNTIME DESTINATION bin)
+install(TARGETS hacker-elite-pack-probe hacker-elite-preferences-probe hacker-elite-music-probe hacker-elite-sound-probe hacker-elite-audio-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-profile-probe hacker-elite-date-probe hacker-elite-session-probe hacker-elite-session-storage-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-script-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-message-probe RUNTIME DESTINATION bin)
@@ -480,6 +486,10 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME audio-output-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/audio_output.py"
+        "$<TARGET_FILE:hacker-elite-audio-probe>" "$<TARGET_FILE:audio-output-contract>")
+    set_tests_properties(audio-output-contract PROPERTIES TIMEOUT 150
+        ENVIRONMENT "UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1;ASAN_OPTIONS=halt_on_error=1")
     add_test(NAME effect-voices-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/effect_voices.py"
         "$<TARGET_FILE:hacker-elite-sound-probe>" "$<TARGET_FILE:effect-voices-contract>")
     set_tests_properties(effect-voices-contract PROPERTIES TIMEOUT 150

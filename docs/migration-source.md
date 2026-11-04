@@ -649,6 +649,17 @@ source device, gain/mute and UI triggers are not imported yet. Native ownership
 and new input/resource limits are in [effect evidence](evidence/wav-effects.md).
 No ScummVM decoder, mixer or test framework is copied; original source stays unchanged.
 
+### M10c source check, 2026-11-04
+
+The clean source remains at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[four-path output record](source-revisions/2026-11-04-audio-output.json) compares
+engine audio ownership and source sounds/music tests. Standalone authors SDL3
+logical-device/bound-stream ownership rather than copying a ScummVM mixer or
+callback framework. Effect retention now spans SDL queue drain. Native infinite
+playback, selected requests/gain and live frontend remain later work. Fresh native
+reads and SDL contracts are in [output evidence](evidence/audio-output.md).
+Original source state and inventory remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

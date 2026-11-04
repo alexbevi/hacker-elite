@@ -6160,3 +6160,21 @@ All 48 optional Linux sounds.dat WAVs match independent PCM bytes; this is a
 format/output result, not audible/native device parity. The source
 [comparison](docs/source-revisions/2026-11-04-wav-effects.json) remains read-only.
 No behavior, catalog, runtime or gameplay save identity changes.
+
+## Standalone M10c SDL output mapping, 2026-11-04
+
+[AudioOutput](src/audio/audio_output.h) composes owned effect/UN05 mechanisms
+with SDL3 logical-device and bound-stream lifetime. Control-thread decoding and
+bounded queues feed SDL mixing/resampling. Effect EOF retains its slot until
+both queued input and flushed output drain. Gain is an independent validated
+mechanism input; native defaults and playlist/UI requests remain selected policy
+work. The mechanism currently plays one pass and the normal app remains silent.
+
+[Evidence](docs/evidence/audio-output.md) records fresh exact Linux identity and
+SgInitialise/SgShutdown/SgPlayMod/SgStopMod reads at
+0x081737a0/0x08173770/0x08173630/0x081735c0. Native format/channel budget and
+stop-before-replacement inform the owned boundary; no SDL1/SDL3 mix, clipping,
+latency or listening parity is claimed. SDL dummy-device postmix tests exercise
+overlap/resampling, gain/mute, selective failure/replacement and teardown with
+another logical device retained. The [source comparison](docs/source-revisions/2026-11-04-audio-output.json)
+remains read-only. No dependency, pack API, catalog, runtime or save identity changes.

@@ -1615,6 +1615,36 @@ cache budgets and teardown at unity gain. SDL device/mixing, selected game sound
 requests, gain/mute and actual playback remain later M10 slices. This changes no
 Lua/content contract or gameplay save identity.
 
+## SDL audio device probe
+
+M10c adds owned SDL streams/device, bounded control-thread refill and independent
+effect/music gain inputs. The normal app remains silent until selected policy
+and frontend integration land. Build/install with the existing presets, then:
+
+```sh
+ctest --preset dev -R '^audio-output-contract$' --output-on-failure
+SDL_AUDIO_DRIVER=dummy out/dev/bin/hacker-elite-audio-probe effect.wav track.uni --silent
+```
+
+The public test generates original WAV/UN05 fixtures and forces SDL's dummy audio
+driver. It observes real SDL postmix samples, overlap/resampling, active gain/mute,
+queued completion and teardown. No physical sound or retail assets are needed.
+
+The probe takes a WAV effect, a UN05 track and optional --silent. It previews both
+for at most three seconds, then closes its owned streams/device. --silent uses
+zero gain while still advancing playback. Without SDL_AUDIO_DRIVER=dummy it uses
+the platform's default device; without --silent it plays at unity gain. JSON
+reports driver and effect_finished/music_finished; a long track can remain
+unfinished at the preview cap. Windows installs bin/hacker-elite-audio-probe.exe;
+the macOS probe also installs under bin. For PowerShell, set
+`$env:SDL_AUDIO_DRIVER = "dummy"` before invoking it. Device/backend errors fail
+explicitly, with no dummy fallback.
+
+[Evidence](docs/evidence/audio-output.md) describes ownership, scheduling and
+validation. Local checks cover Intel macOS with dummy audio. Hardware/listening,
+native mix/latency, hotplug and other-platform execution remain unverified. The
+existing minimum toolchains, base pack and gameplay identity remain unchanged.
+
 ## Iterating
 
 Ask for one slice at a time, or explicitly name a larger scope. Each slice

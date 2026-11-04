@@ -3288,6 +3288,26 @@ base/custom policy through validated host operations during integration. Asset
 lookup stays in Resources, independent of pack selection; internal cache keys are
 not translated labels. No custom sound-path or audio contribution schema is added.
 
+## M10c audio execution mechanism
+
+AudioOutput owns SDL playback and consumes prepared C++ effect/music input. Its
+control-thread update refills bounded streams; SDL's audio thread never invokes
+Lua, resource lookup or game state. Effect handles remain occupied until queued
+output drains. Internal gain inputs are finite 0..1, independent for effects and
+music, and apply to active/new streams. Gain zero advances playback silently.
+Native effect gain and player-volume/enabled/playlist defaults remain selected
+policy work. The current mechanism plays one pass and never chooses a track.
+
+The installed probe uses C++ directly to validate device mechanics; it is not a
+second default game rule. No host operation, behavior, catalog, state schema or
+manifest field is added. Base 0.31.0/runtime v31 and gameplay identity stay fixed.
+Future base/custom audio providers must dispatch through ContentSet::activate,
+use the same validated host operations and expose explicit failure rather than
+silently falling back. Frontend wake scheduling must call the audio owner often
+enough without turning device time into the session clock. See
+[output evidence](evidence/audio-output.md) for native/source ownership and the
+remaining live/audible boundaries.
+
 ## Implementation checkpoints
 
 | Stage | Work and acceptance |

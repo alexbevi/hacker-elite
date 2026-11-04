@@ -51,7 +51,7 @@ std::optional<EffectInfo> EffectVoices::info(EffectVoice handle) const {
     return EffectInfo{sample.rate, sample.channels, sample.samples.size() / sample.channels};
 }
 EffectVoices::Voice *EffectVoices::find(EffectVoice handle) { return info(handle) ? &_voices[handle.slot] : nullptr; }
-std::size_t EffectVoices::read(EffectVoice handle, std::span<std::int16_t> output) {
+std::size_t EffectVoices::read(EffectVoice handle, std::span<std::int16_t> output, EffectEnd end) {
     auto *voice = find(handle);
     if (output.size() > maxEffectBlockFrames * 2 ||
         (voice &&
@@ -65,7 +65,7 @@ std::size_t EffectVoices::read(EffectVoice handle, std::span<std::int16_t> outpu
     std::copy_n(sample.samples.begin() + voice->position, count, output.begin());
     voice->position += count;
     const auto frames = count / sample.channels;
-    if (voice->position == sample.samples.size())
+    if (voice->position == sample.samples.size() && end == EffectEnd::release)
         *voice = {};
     return frames;
 }

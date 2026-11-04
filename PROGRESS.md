@@ -105,7 +105,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
-| M10 effects and music | M10a UN05 and M10b WAV/effect ownership complete locally; SDL device/mixing, selected requests/gain/mute and audible acceptance remain pending |
+| M10 effects and music | M10a/b decoding and M10c SDL dummy-device mixing/ownership complete locally; selected requests/playlist/gain policy, live frontend and physical/audible acceptance remain pending |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
@@ -4812,6 +4812,69 @@ not implemented by this device-free mechanism. No pack rule, host call, catalog
 or persisted schema changes. Next is **M10c SDL device/mixing ownership**, followed
 by selected audio policy and live integration. Remaining M10/M11/M12/M13/M14 and
 the overall migration goal remain active.
+
+## M10c SDL device and mixing ownership, 2026-11-04
+
+AudioOutput now composes the effect cache/cursors and UN05 decoder with one owned
+SDL logical device. SDL mixes/resamples bound streams; all decoding, resource
+work and completion remain on the control thread. Source queues target 100 ms
+with bounded fills. Independent 0..1 effect/music gain inputs include mute without
+pausing cursor advancement. A decoded effect retains its slot until flushed SDL
+output drains. Music completion also waits for queued output and currently plays
+one pass. The frontend remains silent pending selected audio policy/live wiring.
+
+[Output evidence](docs/evidence/audio-output.md) records fresh exact native identity,
+SgInitialise/SgShutdown/SgPlayMod/SgStopMod order, the
+[four-path source comparison](docs/source-revisions/2026-11-04-audio-output.json),
+official SDL guidance, ownership/scheduling and limits. The output owns its SDL
+subsystem reference and starts paused. It detaches observers, drops streams,
+closes only its logical device and preserves external audio references/devices.
+Default music rate/device preference is 22,050-Hz s16 stereo; actual device
+format and physical buffer timing remain SDL's choice. No dependency/toolchain,
+Lua host API, behavior, catalog or save-schema change is introduced.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed with
+  `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`.
+  Each passed **6/6** focused CTests with
+  `uv run --no-project --with cmake==3.28.4 ctest --preset PRESET --parallel 2 --output-on-failure -R '^audio-output-contract$|^effect-voices-contract$|^un05-contract$|^resources-(probe|lifecycle)$|^window-lifecycle$'`.
+  Project wrappers and MikMod are instrumented and the audio contract halts on
+  ASan/UBSan errors; SDL retains normal vendor flags. Final build logs have no
+  compiler/linker warnings. No new full-suite run is claimed.
+- Real SDL dummy-device postmix checks use authored 11,025-Hz mono, 44,100-Hz stereo,
+  a one-frame effect and a finite UN05 module. They check resampling/overlap, active
+  gain/mute, channel order, music/effect coexistence, independent stops, full paused
+  pool retention, natural drain, stale handles and corrupt/selective replacements.
+  Invalid gains/device/backend reject explicitly. A duplicate output fails without
+  disrupting live playback. Teardown stops observer counts while another logical
+  device and an external audio reference remain valid; repeated create/play/destroy
+  leaves no active observer or owned subsystem reference. No physical audio was used.
+- Installed Release using `cmake --install build/release --prefix '/tmp/hacker élite M10c install'`.
+  From /tmp, tests/audio_output.py passed with the installed audio probe and built
+  Release contract. The installed probe used --silent/dummy, completed authored
+  inputs and rejected an invalid backend. The probe previews at most three seconds;
+  long inputs can report unfinished without a decode/device failure.
+- Installed asset-free application lifecycle passed on dummy/software and Cocoa/Metal.
+  Installed base bytes, three NOTICE copies and gameplay identity match. Base
+  0.31.0/runtime v31 and gameplay SHA-256
+  `fe98c5c60eb8a365a290d4f6696eede070f6e15b518f0264aea123934529c466`
+  remain unchanged. No retail inputs or personal profiles/settings were used.
+- C++ formatting, Python Ruff/format/syntax, CI YAML/embedded Python, documentation
+  links, immutable source inventory/architecture checksum and staged diff checks
+  passed. Original source HEAD/status and 149 captured hashes remain unchanged.
+
+Linux/GCC, Windows/MSVC and macOS/AppleClang CI include the synthetic/installed
+output contract, but remote jobs were not run. Windows, Apple Silicon, minimum
+compilers, physical playback/listening, native mixing/clipping/resampler/latency,
+hotplug, callback timing and underrun recovery remain unverified. Frequent
+control-thread pumping is required; frontend wake integration is still pending.
+Native infinite playback and selected playlist/effect/gain/enabled policy are
+not implemented by this one-pass mechanism. SDL operation failures are checked,
+but allocation/failure injection at every SDK call is not claimed. Next is
+**M10d selected audio policy and live integration**, split into bounded provider/
+execution and consumer slices as needed. Remaining M10/M11/M12/M13/M14 and the
+overall migration goal remain active.
 
 ## Recording subsequent slices
 

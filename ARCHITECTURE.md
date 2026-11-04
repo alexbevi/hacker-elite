@@ -63,7 +63,7 @@ Other library choices remain to be demonstrated by their named slices.
 | --- | --- | --- |
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
 | Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | M4d2 integrates native base catalogs with the preview. Synthetic shaping/pixel tests do not prove whole-language UI support. |
-| Audio | MikMod UN05 and SDL WAV/effect ownership proved locally in M10a/b; device remains pending | Owned PCM, restart/replacement, bounded cache and independent voice lifetime are checked. Device/mixing, playlist, gain/mute and audible acceptance remain M10 work. |
+| Audio | UN05/WAV ownership and SDL dummy-device mixing complete locally through M10c | Owned streams, bounded control-thread queues, drained completion and validated independent gain inputs are checked. Selected sound/playlist/gain policy, live frontend, audible and physical/platform acceptance remain M10 work. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode static login integration is implemented in M4d2. |
 | Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU, Lua, PicoSHA2 and MikMod | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
@@ -2785,13 +2785,58 @@ selected sound requests, quarter gain, mute/volume and UI integration remain lat
 policy slices. Per-block rate conversion must use SDL_AudioStream, not repeated
 SDL_ConvertAudioSamples calls.
 
+## M10c SDL audio output
+
+`AudioOutput` composes the M10a/b mechanisms with one owned SDL logical playback
+device, fifteen bound effect streams and one music stream. SDL owns resampling
+and mixing. The control thread owns resource/cache changes, decoding, queue refill
+and completion. No game/VM state or decoder runs on SDL's audio thread. Constructor
+setup retains its own audio subsystem reference and starts paused. A live output
+reserves the process-wide MikMod owner; a second AudioOutput rejects. Separate
+unowned SDL logical devices remain valid. Default s16 stereo at 22,050 Hz follows
+the native request; SDL can negotiate another physical
+format. No native 512-frame device-buffer guarantee is claimed.
+
+Update targets 100 ms of source input per stream, with at most 32 fills of up to
+512 frames each. Source format/rate remains fixed within each stream; SDL binding
+adjusts its output to the device. Initial input is prepared before binding. These
+are bounded scheduling/resource choices, not native latency or total-heap claims.
+The caller must pump frequently. Long control-thread stalls can underrun; frontend
+wake scheduling remains integration work.
+
+`EffectEnd::retainUntilDrained` keeps a logical effect slot after decoded EOF.
+The slot releases only when queued input and flushed output are empty. Device-free reads
+keep their immediate-release default. Music completion also waits for queued
+output and currently supports one pass. Cache replacement clears only affected
+streams; corrupt sample replacement preserves them. Music stops before attempted
+replacement. Stream creation, binding, queue and flush failures throw and stop
+the affected playback.
+
+Effects/music have independent validated 0..1 gain inputs, including zero mute
+without pausing cursor advancement. These are mechanism inputs; selected policy
+must supply native quarter gain, player-volume mapping and enabled/playlist rules.
+Stop/destroy removes queued input streams. Already-submitted device buffers cannot
+be recalled. Teardown detaches observers, drops streams, closes only its logical
+device and releases only its audio subsystem reference. Borrowed device IDs allow
+platform observation with explicit observer lifetime/thread restrictions.
+
+The installed audio probe previews WAV/UN05 inputs for at most three seconds,
+with optional silent gain. Dummy-device tests observe actual SDL postmix samples,
+not a mock mixer. They cover resampling/overlap, active gain/mute, queued lifetime,
+replacement, independent music/effects and observer/subsystem/device teardown.
+[Evidence](docs/evidence/audio-output.md) records exact native/source anchors,
+official SDL ownership guidance and limits. No dependency, Lua/content or save
+identity changes. The normal frontend remains silent pending selected policy and
+live integration. Physical audio, listening and native mix/latency parity remain
+separate acceptance gates.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content
 execution, frontend screens and prepared session ownership are implemented.
-Desktop entry is implemented below the navigation/inspection boundary; audio
-roles remain design contracts. Retain source class names when
-their responsibility still fits.
+Desktop entry is implemented below the navigation/inspection boundary. Audio
+mechanisms are implemented separately; live audio integration remains M10 work.
+Retain source class names when their responsibility still fits.
 
 - The application owns platform services, resources, the script runtime and the
   current session. Shutdown releases views and script callbacks before their

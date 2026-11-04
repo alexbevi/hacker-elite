@@ -18,6 +18,7 @@ struct EffectVoice {
     std::uint64_t generation;
     bool operator==(const EffectVoice &) const = default;
 };
+enum class EffectEnd { release, retainUntilDrained };
 struct EffectInfo {
     unsigned rate, channels;
     std::size_t frames;
@@ -36,8 +37,9 @@ public:
     // Handles belong to this owner. A stopped/replaced/reused handle stays stale.
     std::optional<EffectInfo> info(EffectVoice handle) const;
     // Original rate/channel count, unity gain. Clears valid output and returns
-    // frames. Natural end releases the voice. Stale reads clear and return zero.
-    std::size_t read(EffectVoice handle, std::span<std::int16_t> output);
+    // frames. Default end releases the voice; device playback retains it until
+    // its SDL queue drains, then calls stop. Stale reads clear and return zero.
+    std::size_t read(EffectVoice handle, std::span<std::int16_t> output, EffectEnd end = EffectEnd::release);
     void stop(EffectVoice handle);
     void stopAll();
 
