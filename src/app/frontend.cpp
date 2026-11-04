@@ -21,9 +21,12 @@ bool sameCheckpoint(const OnboardingProfile &left, const OnboardingProfile &righ
 Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now)
     : _window(&window), _renderer(&renderer), _shared(&shared),
       _music(*shared.content, frontendResources(shared), _audio),
+      _click(*shared.content, frontendResources(shared), _audio),
       _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {
     if (_shared->preferences && !_shared->startupLogin)
         chooseStartup(now);
+    if (_click.availability() == ClickAvailability::Unavailable)
+        std::fputs("Hacker Elite: Click sound unavailable; feedback disabled\n", stderr);
     serviceMusic();
     _audio.start();
 }
@@ -223,6 +226,20 @@ void Frontend::consumeMenu(std::uint32_t now) {
         if(*request==PublicServerDestination::About)enterAbout(now);
         else enterMembership(now);
     }
+}
+ButtonManager &Frontend::activeButtons() {
+    if (_desktop) return _desktop->buttons();
+    if (_boot) return _boot->buttons;
+    if (_login) return _login->controls.buttons;
+    if (_loading) return _loading->buttons;
+    if (_about) return _about->buttons;
+    if (_menu) return _menu->buttons;
+    if (_membership) return _membership->buttons;
+    if (_registration) return _registration->buttons;
+    if (_gateway) return _gateway->buttons;
+    if (_explanation) return _explanation->buttons;
+    if (_connection) return _connection->buttons;
+    throw std::logic_error("Frontend has no active screen");
 }
 MessageBox &Frontend::activeMessages() {
     if (_desktop) return _desktop->messages();
@@ -649,6 +666,7 @@ void Frontend::requestClose(std::uint32_t now) {
         _exitSaveFailed = false;
         _close = true;
         _music.cancel();
+        _audio.stopEffects();
     } catch (const std::exception &) {
         _failed = true;
         _exitSaveFailed = true;
@@ -677,6 +695,9 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
         if (!event.key.repeat) requestClose(now);
         return;
     }
+    activeButtons().setPressFeedback([this] {
+        if (!_close) _click.play();
+    });
     if (_desktop) {
         _desktop->event(event, now);
         consumeDesktop(now);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "audio/menu_music.h"
-#include "resources/detail.h"
+#include "audio/resource_key.h"
 #include <array>
 #include <cmath>
 #include <stdexcept>
@@ -9,23 +9,6 @@
 namespace HackerElite {
 namespace {
 constexpr auto target = "org.hackerelite.base:menu.music";
-std::string resourceName(const std::string &input) {
-    if (input.empty() || input.size() > 1024 || input.front() == '/' || input.find(':') != input.npos ||
-        Detail::normalizeResourceName(input, "Music command") != input)
-        throw std::invalid_argument("Music resource must be a bounded canonical relative key");
-    std::size_t start = 0;
-    do {
-        const auto end = input.find('/', start);
-        const auto component =
-            std::string_view(input).substr(start, end == input.npos ? input.size() - start : end - start);
-        if (component.empty() || component == "." || component == "..")
-            throw std::invalid_argument("Invalid music resource component");
-        if (end == input.npos)
-            break;
-        start = end + 1;
-    } while (true);
-    return input;
-}
 } // namespace
 MenuMusicPolicy::MenuMusicPolicy(const ContentSet &content, ScriptCancellation cancellation)
     : _cancellation(std::move(cancellation)) {
@@ -47,7 +30,7 @@ MenuMusicPolicy::MenuMusicPolicy(const ContentSet &content, ScriptCancellation c
              const auto gain = std::get<double>(args[1]);
              if (!std::isfinite(gain) || gain < 0 || gain > 1)
                  throw std::invalid_argument("Music gain must be finite and within 0..1");
-             stage(MusicStart{resourceName(std::get<std::string>(args[0])), static_cast<float>(gain),
+             stage(MusicStart{Detail::audioResourceKey(std::get<std::string>(args[0])), static_cast<float>(gain),
                               std::get<bool>(args[2]) ? MusicRepeat::forever : MusicRepeat::once});
              return {};
          }},

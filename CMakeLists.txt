@@ -37,7 +37,7 @@ include(CTest)
 
 add_library(hacker-elite-frontend STATIC src/app/startup_policy.cpp src/app/desktop.cpp src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)
 target_include_directories(hacker-elite-frontend PUBLIC src)
-target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session hacker-elite-preferences PUBLIC hacker-elite-menu-music)
+target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session hacker-elite-preferences PUBLIC hacker-elite-audio-content)
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp)
 add_library(hacker-elite-resources STATIC
     src/resources/archive.cpp src/resources/detail.cpp src/resources/resources.cpp
@@ -142,12 +142,12 @@ target_link_libraries(hacker-elite-music-probe PRIVATE hacker-elite-audio hacker
 add_executable(hacker-elite-sound-probe tools/sound_probe.cpp)
 target_link_libraries(hacker-elite-sound-probe PRIVATE hacker-elite-audio hacker-elite-content nlohmann_json::nlohmann_json)
 
-add_library(hacker-elite-menu-music STATIC src/audio/menu_music.cpp)
-target_include_directories(hacker-elite-menu-music PUBLIC src)
-target_link_libraries(hacker-elite-menu-music PUBLIC hacker-elite-audio hacker-elite-content-runtime hacker-elite-resources SDL3::SDL3-static)
+add_library(hacker-elite-audio-content STATIC src/audio/menu_music.cpp src/audio/click_sound.cpp)
+target_include_directories(hacker-elite-audio-content PUBLIC src)
+target_link_libraries(hacker-elite-audio-content PUBLIC hacker-elite-audio hacker-elite-content-runtime hacker-elite-resources SDL3::SDL3-static)
 
 add_executable(hacker-elite-menu-music-probe tools/menu_music_probe.cpp)
-target_link_libraries(hacker-elite-menu-music-probe PRIVATE hacker-elite-menu-music nlohmann_json::nlohmann_json)
+target_link_libraries(hacker-elite-menu-music-probe PRIVATE hacker-elite-audio-content nlohmann_json::nlohmann_json)
 
 add_executable(hacker-elite-audio-probe tools/audio_probe.cpp)
 target_link_libraries(hacker-elite-audio-probe PRIVATE hacker-elite-audio hacker-elite-resources SDL3::SDL3-static nlohmann_json::nlohmann_json)
@@ -155,18 +155,21 @@ target_link_libraries(hacker-elite-audio-probe PRIVATE hacker-elite-audio hacker
 set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-elite-probe
     hacker-elite-fonts hacker-elite-font-probe hacker-elite-content hacker-elite-catalog-probe
     hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout hacker-elite-login hacker-elite-scripts hacker-elite-script-probe hacker-elite-pack-probe)
-list(APPEND project_targets hacker-elite-menu-music hacker-elite-menu-music-probe hacker-elite-audio hacker-elite-music-probe hacker-elite-sound-probe hacker-elite-audio-probe)
+list(APPEND project_targets hacker-elite-audio-content hacker-elite-menu-music-probe hacker-elite-audio hacker-elite-music-probe hacker-elite-sound-probe hacker-elite-audio-probe)
 list(APPEND project_targets hacker-elite-preferences hacker-elite-preferences-probe)
 list(APPEND project_targets hacker-elite-content-runtime hacker-elite-calendar hacker-elite-date-probe)
 list(APPEND project_targets hacker-elite-session hacker-elite-session-probe)
 list(APPEND project_targets hacker-elite-session-storage-probe)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(click-sound-contract tests/click_sound.cpp)
+    target_link_libraries(click-sound-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets click-sound-contract)
     add_executable(frontend-music-contract tests/frontend_music.cpp)
     target_link_libraries(frontend-music-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets frontend-music-contract)
     add_executable(menu-music-contract tests/menu_music.cpp)
-    target_link_libraries(menu-music-contract PRIVATE hacker-elite-menu-music)
+    target_link_libraries(menu-music-contract PRIVATE hacker-elite-audio-content)
     list(APPEND project_targets menu-music-contract)
     add_executable(audio-output-contract tests/audio_output.cpp)
     target_link_libraries(audio-output-contract PRIVATE hacker-elite-audio hacker-elite-resources SDL3::SDL3-static)
@@ -499,6 +502,10 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME click-sound-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/click_sound.py"
+        "$<TARGET_FILE:click-sound-contract>" "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(click-sound-contract PROPERTIES TIMEOUT 150
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1;ASAN_OPTIONS=halt_on_error=1")
     add_test(NAME frontend-music-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/frontend_music.py"
         "$<TARGET_FILE:frontend-music-contract>" "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(frontend-music-contract PROPERTIES TIMEOUT 120

@@ -105,7 +105,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
-| M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music complete locally; effect policy/settings and physical/audible acceptance remain pending |
+| M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; onboarding effects/settings and physical/audible acceptance remain pending |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
@@ -4999,6 +4999,71 @@ Windows, Linux, Apple Silicon, minimum compilers, physical playback/listening,
 native sample/loop-seam/interleaving parity, hotplug and sustained event/thread
 stalls remain unverified. Next is **M10d3 shared-control click effect policy and
 requests**, followed by onboarding effects and saved audio settings. Remaining
+M10/M11/M12/M13/M14 acceptance and the overall migration goal stay active.
+
+## M10d3 selected shared-control click, 2026-11-04
+
+The base ui.click Lua configuration selects mouseclick.wav at exact native quarter
+gain. ClickSound stages/validates one completed choice, releases its VM and preloads
+once. Zero commands mean silence; missing/corrupt samples stay Unavailable and log
+once. Invalid providers reject without default fallback. Valid press feedback uses
+the existing fifteen voices; per-sample gain multiplies the independent effects
+master without changing other voices or music. Frontend binds the current screen's
+manager before dispatch and blocks late feedback after accepted close.
+
+[Click evidence](docs/evidence/click-sound.md) records fresh native mouse,
+button_click, EclClickButton, SgPlaySound and channel/default-callback registration.
+It separates source preloading and 64/255 gain approximation from native retries
+and exact 32/128 volume. The [four-path source record](docs/source-revisions/2026-11-04-click-sound.json)
+remains read-only. The audio-content CMake target now owns selected music/click
+bridges; the audio mechanism remains separate. No dependency/toolchain change.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed with
+  `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`.
+  Dev passed **110/110** with
+  `uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure`.
+  Release and ASan each passed **9/9** using
+  `uv run --no-project --with cmake==3.28.4 ctest --preset PRESET --parallel 2 --output-on-failure -R '^click-sound-contract$|^frontend-music-contract$|^menu-music-contract$|^audio-output-contract$|^login-pointer-contract$|^configured-input-contract$|^behavior-selection$|^session-record-contract$|^session-storage-contract$'`.
+  Sanitizer compile flags were checked on the click bridge/audio mechanism;
+  project wrappers/MikMod are instrumented and SDL retains normal vendor flags.
+  Final build logs contain no compiler/linker warnings.
+- Synthetic PCM postmix checks cover exact quarter output, independent voice/master
+  gain products, invalid gains and shared voice exhaustion. Cached playback works
+  after removing its file; unavailable configuration does not retry when the file
+  appears. Invalid/staged-then-failed providers preserve an active sample. Separate
+  custom/silent/unavailable, cancellation, signature/feature/schema, host/path/kind,
+  budget and result checks passed. Press checks cover callback order, repeats,
+  hover/release/activate suppression, stale identity, clear, passive labels,
+  New User/Return and accepted-close cancellation. The login image panel correctly
+  retains its default down callback; it is not treated as a passive label.
+- Installed Release with `cmake --install build/release --prefix '/tmp/hacker élite M10d3 install'`.
+  From /tmp, tests/click_sound.py passed against installed app/ICU/base and built
+  Release contract on dummy/software and Cocoa/Metal, both with dummy audio.
+  Real app startup checks cover default/custom/silent/unavailable configuration,
+  one unavailable diagnostic and sanitized provider failures. Installed base bytes
+  and three NOTICE copies match source. Runtime checks used synthetic resources
+  and disposable storage, without personal profiles/settings.
+- Base **0.33.0**/runtime **org.hackerelite.lua-5.5.1.v33** add ui-click-v1.
+  API 1 and save wire versions stay fixed. Resolved base gameplay SHA-256 is
+  `d3c421e0134a18d09b23db49f3c0b691391145ccabf9681a24df4d98a625dd22`.
+  Actual v32 checkpoint/session files made by the preceding installed probes reject
+  through the installed v33 storage probe with gameplay-mismatch before absent
+  mask/invalid-seed processing; all profile/session bytes and mtimes stay fixed.
+  Existing example/custom-provider fixtures advance exact base dependency pins.
+  The shared login dataset adds an authored 8-bit click WAV so quiet-startup checks
+  use complete inputs; unavailable-sample checks remain separate.
+- New/touched audio C++ formatting, new Python Ruff/format, affected Python/JSON
+  syntax and CI YAML/embedded Python checks passed. Source HEAD/status and all
+  149 captured hashes remain unchanged. Documentation links, immutable source
+  inventory/architecture checksum and complete staged diff/whitespace checks passed.
+
+CI includes synthetic and installed checks but remote jobs were not run. Linux,
+Windows, Apple Silicon, minimum compilers, physical playback/listening, native
+sample/mix/latency parity and hotplug remain unverified. No per-press VM/state
+API, onboarding sound sequence or persisted audio settings are added. Next is
+**M10d4 selected onboarding effects** using the same output/voice budget. Remaining
 M10/M11/M12/M13/M14 acceptance and the overall migration goal stay active.
 
 ## Recording subsequent slices

@@ -6214,3 +6214,23 @@ audio and app update order is distinguished from the retained standalone
 clock/UI order. The [source record](docs/source-revisions/2026-11-04-frontend-music.json)
 remains read-only. No pack/runtime/save identity changes. Physical playback,
 listening, effects and saved audio options remain separate acceptance work.
+
+## Standalone M10d3 shared-control click, 2026-11-04
+
+[ClickSound](src/audio/click_sound.h) activates selected ui.click configuration
+through ContentSet, validates one staged resource/gain choice, preloads it and
+releases the VM. Base Lua chooses sounds/mouseclick.wav at exact native 32/128.
+AudioOutput retains per-sample gain separately from the effects master and uses
+the shared fifteen-voice budget. Missing/corrupt samples stay unavailable once;
+invalid scripts reject without fallback. The source preload model differs from
+native retry-on-click after a failed load.
+
+ButtonManager press feedback runs after identity-checked pressed state, including
+repeats. Frontend binds its active manager before dispatch, preserving passive
+and custom down paths across screens/dialogs/Desktop. Hover, release, activation
+and editing add no click. Accepted close stops effects after saving and blocks
+late feedback. [Evidence](docs/evidence/click-sound.md) records fresh native mouse,
+button_click, EclClickButton, SgPlaySound and channel initialization reads. The
+[source record](docs/source-revisions/2026-11-04-click-sound.json) remains read-only.
+Base 0.33.0/runtime v33 changes gameplay identity; no catalogs/wire/state schemas
+change. Onboarding effects, settings and physical/listening acceptance remain open.

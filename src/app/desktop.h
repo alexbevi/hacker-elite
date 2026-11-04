@@ -32,6 +32,7 @@ public:
     std::optional<std::string> takeError();
     void reportSaveFailure(std::uint32_t now);
     void reportClockFailure(std::uint32_t now);
+    ButtonManager &buttons() { return _buttons; }
     const ButtonManager &buttons() const { return _buttons; }
     MessageBox &messages() { return _messages; }
 

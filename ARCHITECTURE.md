@@ -63,7 +63,7 @@ Other library choices remain to be demonstrated by their named slices.
 | --- | --- | --- |
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
 | Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | M4d2 integrates native base catalogs with the preview. Synthetic shaping/pixel tests do not prove whole-language UI support. |
-| Audio | UN05/WAV ownership and SDL dummy-device mixing complete locally through M10c | Owned streams, bounded control-thread queues, drained completion and validated independent gain inputs are checked. Selected main music policy/execution is implemented in M10d1. Frontend menu music is integrated through M10d2. Effect policy/settings and physical/audible/platform acceptance remain M10 work. |
+| Audio | UN05/WAV ownership and SDL dummy-device mixing complete locally through M10c | Owned streams, bounded control-thread queues, drained completion and validated independent gain inputs are checked. Selected main music policy/execution is implemented in M10d1. Frontend menu music is integrated through M10d2. Shared-control click policy/playback is integrated through M10d3. Onboarding effects/settings and physical/audible/platform acceptance remain M10 work. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode static login integration is implemented in M4d2. |
 | Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU, Lua, PicoSHA2 and MikMod | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
@@ -2874,6 +2874,30 @@ same v32 contract serves probes and live screens; base content/runtime/save
 identity are unchanged. [Frontend evidence](docs/evidence/frontend-music.md)
 records native/source order, ownership, custom checks and remaining acceptance.
 Effects, saved audio settings and physical/audible checks remain later work.
+
+## M10d3 shared-control click
+
+The hacker-elite-audio-content CMake target owns selected music/click bridges;
+hacker-elite-audio remains the device/decoder mechanism.
+
+ClickSound activates org.hackerelite.base:ui.click once, validates one staged
+resource/gain configuration and releases its VM. Default Lua chooses mouseclick
+at native quarter gain; C++ preloads the completed selection and uses the shared
+fifteen effect voices. Silence and unavailable resources are distinct; unavailable
+samples stay disabled without repeated I/O, while invalid providers reject startup.
+
+ButtonManager runs borrowed feedback after a valid press, including repeats.
+Frontend binds the active manager before event dispatch, preserving passive and
+custom down handlers across screens, Desktop and dialogs. Accepted close stops
+effects after saving and blocks late feedback. Each effect stream retains its
+sample gain, multiplied by the independent effects master on initial and later
+gain changes. Music stays separate. Existing callers default to unity sample gain.
+
+Base 0.33.0/runtime v33 add ui-click-v1; preceding gameplay records reject unchanged.
+No dependency, toolchain, catalog, wire or state-schema change is introduced.
+[Click evidence](docs/evidence/click-sound.md) records native/source mapping,
+replacement and failure contracts. Onboarding effects/settings and audible/platform
+acceptance remain M10 work.
 
 ## Owners and execution
 

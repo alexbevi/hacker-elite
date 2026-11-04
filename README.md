@@ -1664,8 +1664,8 @@ resource/gain/repeat command. The public driver authors its own resources. Nativ
 current-track repeat keeps owned input and the same SDL stream, rather than
 advancing the playlist at ordinary module EOF.
 
-Base 0.32.0/runtime v32 rejects older gameplay records read-only. API/wire versions
-stay fixed; existing examples pin the new base. [Pack contract](docs/CONTENT_PACKS.md#implemented-m10d1-menu-music)
+The current base 0.33.0/runtime v33 rejects older gameplay records read-only.
+API/wire versions stay fixed; existing examples pin the current base. [Pack contract](docs/CONTENT_PACKS.md#implemented-m10d1-menu-music)
 and [evidence](docs/evidence/menu-music.md) describe commands, custom replacement,
 failure/cancellation and limits. M10d2 connects the live frontend to the same
 selected music instance. Effects, settings and physical/audible acceptance remain
@@ -1683,9 +1683,27 @@ Run `ctest --preset dev -R '^frontend-music-contract$' --output-on-failure` for
 synthetic frontend, custom/silent provider and failure checks. Tests use SDL dummy
 audio, so they do not prove listening or physical-device behavior. Existing live
 login commands use the default SDL output; no new launch flags or persisted audio
-settings are introduced. Base 0.32.0/runtime v32 and gameplay identity are unchanged.
+settings are introduced by M10d2. M10d3 adds selected clicks under base
+0.33.0/runtime v33.
 [Frontend evidence](docs/evidence/frontend-music.md) records scope and limits.
 Effects, volume/mute settings and audible acceptance remain subsequent work.
+
+## Shared-control click sound
+
+Live controls now play the selected click sample on valid mouse-down paths,
+including repeated presses. Hover, release, keyboard activation and passive
+controls stay silent. Samples preload once and use the same fifteen effect
+voices as other sounds. A missing/corrupt click logs once and stays unavailable;
+an invalid script/contract fails startup without fallback.
+
+Run `ctest --preset dev -R '^click-sound-contract$' --output-on-failure` for
+synthetic PCM, gain, replacement, routing and lifetime checks. Custom packs can
+replace ui.click with another Resources key/gain or intentional silence through
+[the public contract](docs/CONTENT_PACKS.md#implemented-m10d3-shared-control-click).
+Base 0.33.0/runtime v33 rejects older gameplay records read-only. No new launch
+flags, display text or saved audio settings are added. Dummy-device checks do not
+prove physical/listening or native sample/latency parity. Onboarding effects and
+saved audio settings remain later work.
 
 ## Iterating
 

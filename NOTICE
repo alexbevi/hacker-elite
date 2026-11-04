@@ -399,3 +399,9 @@ Menu music policy references ScummVM AudioManager and menu_music.h contracts at
 The selected Lua rule, staged command bridge and C++ execution adapter are authored
 here. No ScummVM playlist manager or mixer is copied. Base provenance/menu-music.json
 and docs/evidence/menu-music.md record the native/source mapping and limits.
+
+Shared-control click configuration references native button_click/SgPlaySound and
+ScummVM AudioManager/ButtonManager contracts at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
+The selected Lua rule, configuration bridge and SDL/frontend integration are
+authored here. Existing copied ButtonManager notices remain. See click-sound
+provenance and docs/evidence/click-sound.md; no ScummVM mixer is copied.

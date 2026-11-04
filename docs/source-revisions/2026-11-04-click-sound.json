@@ -1,0 +1,29 @@
+{
+  "date": "2026-11-04",
+  "scope": "M10d3 selected shared-control click configuration and frontend playback; authored bridge and integration",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/audio.cpp",
+      "baseline_sha256": "06b998b0f21f4262b9f0ffc4057dfa0432d4dd0a7bb2ad171cdb95afc24e56a6",
+      "inspected_sha256": "06b998b0f21f4262b9f0ffc4057dfa0432d4dd0a7bb2ad171cdb95afc24e56a6"
+    },
+    {
+      "path": "engines/uplink/audio.h",
+      "baseline_sha256": "18d9a0dbe5ded3b4e63b5dce53a7f7408df4197ad25fe701df0f28da9eb348ba",
+      "inspected_sha256": "18d9a0dbe5ded3b4e63b5dce53a7f7408df4197ad25fe701df0f28da9eb348ba"
+    },
+    {
+      "path": "engines/uplink/button_manager.cpp",
+      "baseline_sha256": "018bbc29f0becd533648aabbaae01937f8baccb6980105b2620dbd97eff2fb6e",
+      "inspected_sha256": "018bbc29f0becd533648aabbaae01937f8baccb6980105b2620dbd97eff2fb6e"
+    },
+    {
+      "path": "engines/uplink/button_manager.h",
+      "baseline_sha256": "ad6bc84d20c062e64bdafd19d1e223725bb79512fab90cf3454c75832b07be70",
+      "inspected_sha256": "ad6bc84d20c062e64bdafd19d1e223725bb79512fab90cf3454c75832b07be70"
+    }
+  ]
+}

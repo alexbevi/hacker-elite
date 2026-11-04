@@ -91,6 +91,7 @@ struct AudioOutput::State {
     struct EffectStream {
         EffectVoice handle;
         std::unique_ptr<Stream> output;
+        float sampleGain;
     };
     std::array<std::optional<EffectStream>, effectVoiceCount> voices;
     std::unique_ptr<Stream> musicStream;
@@ -163,18 +164,19 @@ void AudioOutput::loadEffect(std::string name, std::span<const std::uint8_t> wav
     _state->effects.load(std::move(name), wav);
     _state->pruneEffects();
 }
-std::optional<EffectVoice> AudioOutput::playEffect(std::string_view name) {
+std::optional<EffectVoice> AudioOutput::playEffect(std::string_view name, float sampleGain) {
+    validateGain(sampleGain);
     _state->pruneEffects();
     const auto handle = _state->effects.play(name);
     if (!handle)
         return std::nullopt;
     try {
         const auto info = *_state->effects.info(*handle);
-        auto stream = std::make_unique<Stream>(info.rate, info.channels, _state->rate, _state->effectGain);
+        auto stream = std::make_unique<Stream>(info.rate, info.channels, _state->rate, _state->effectGain * sampleGain);
         stream->remaining = info.frames;
         _state->fillEffect(*handle, *stream);
         _state->bind(*stream);
-        _state->voices[handle->slot].emplace(State::EffectStream{*handle, std::move(stream)});
+        _state->voices[handle->slot].emplace(State::EffectStream{*handle, std::move(stream), sampleGain});
     } catch (...) {
         _state->effects.stop(*handle);
         throw;
@@ -240,7 +242,7 @@ void AudioOutput::setEffectGain(float gain) {
     validateGain(gain);
     for (const auto &voice : _state->voices)
         if (voice)
-            check(SDL_SetAudioStreamGain(voice->output->stream, gain), "Effect gain update failed");
+            check(SDL_SetAudioStreamGain(voice->output->stream, gain * voice->sampleGain), "Effect gain update failed");
     _state->effectGain = gain;
 }
 void AudioOutput::setMusicGain(float gain) {

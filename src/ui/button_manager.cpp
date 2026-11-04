@@ -79,7 +79,13 @@ void ButtonManager::sendToBack(std::string_view id) {
     if (found != _buttons.end()) std::rotate(_buttons.begin(), found, found + 1);
 }
 void ButtonManager::highlight(const std::shared_ptr<Button> &button) { if (contains(button)) _highlighted = button; }
-void ButtonManager::press(const std::shared_ptr<Button> &button) { if (contains(button)) _pressed = button; }
+void ButtonManager::setPressFeedback(std::function<void()> callback) { _pressFeedback = std::move(callback); }
+void ButtonManager::press(const std::shared_ptr<Button> &button) {
+    if (!contains(button)) return;
+    _pressed = button;
+    const auto feedback = _pressFeedback;
+    if (feedback) feedback();
+}
 
 void ButtonManager::makeEditable(std::string_view id) { if (get(id)) _editable.emplace_back(id); }
 bool ButtonManager::editable(std::string_view id) const {

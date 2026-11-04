@@ -1,0 +1,33 @@
+{
+  "scope": "M10d3 selected shared-control click configuration",
+  "base_version": "0.33.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v33",
+  "behavior": "org.hackerelite.base:ui.click",
+  "feature": "ui-click-v1",
+  "exports": [
+    "configure() -> nil"
+  ],
+  "hosts": [
+    "click_sound(string, number) -> nil"
+  ],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "button_click": "0x08053840",
+    "EclClickButton": "0x08178030",
+    "mouse": "0x08051640",
+    "SgPlaySound": "0x08173680",
+    "SgInitialise": "0x081737a0",
+    "EclRegisterDefaultButtonCallbacks": "0x081776f0"
+  },
+  "policy": "Selected configure stages zero or one sound/gain choice; default mouseclick.wav at exact native 32/128 gain. A silent custom provider emits no command. Configuration runs once per frontend, not per press.",
+  "mechanism": "C++ validates after successful configuration, preloads once, then valid control presses use the existing 15 shared one-shot voices. Per-sample gain multiplies the independent effects master. Missing/corrupt samples stay unavailable without per-frame retry; script/contract failures reject without fallback.",
+  "catalog_ids": [],
+  "state_schema": null,
+  "compatibility": "v33 rejects prior gameplay records read-only; API 1 and save wire formats stay fixed",
+  "limits": [
+    "Shared-control click only; no onboarding effect policy or saved audio settings",
+    "No pack-relative audio contribution format or per-press VM state",
+    "No physical/listening or native sample/mix/latency parity claim"
+  ]
+}

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 from archive_probe import archive
+from effect_voices import wav
 from font_fixture import font_bytes
 from resources_probe import NAMES
 from tiff_probe import tiff
@@ -11,6 +12,9 @@ def login_dataset(root, font=None, *, pointer_images=True):
     for name in NAMES[:6]:
         (root / name).write_bytes(archive([]))
     (root / "music.dat").write_bytes(archive([("music/bluevalley.uni", un05())]))
+    (root / "sounds.dat").write_bytes(
+        archive([("sounds/mouseclick.wav", wav(b"\xc0" * 834))])
+    )
     (root / "fonts.dat").write_bytes(
         archive([("fonts/dungeon.ttf", font_bytes() if font is None else font)])
     )

@@ -4,6 +4,7 @@
 
 #include "app/login_screen.h"
 #include "audio/menu_music.h"
+#include "audio/click_sound.h"
 #include "app/startup_policy.h"
 #include "app/registration_screen.h"
 #include "app/desktop.h"
@@ -34,6 +35,7 @@ public:
     bool failed() const { return _failed; }
     AudioOutput &audioOutput() { return _audio; }
     const MenuMusic &menuMusic() const { return _music; }
+    const ClickSound &clickSound() const { return _click; }
     LoginScreen *login() const { return _login.get(); }
     LoadingSequence *loading() const { return _loading.get(); }
     PublicServerAbout *about() const { return _about.get(); }
@@ -79,11 +81,13 @@ private:
     void enterMembership(std::uint32_t now);
     void consumeMembership(std::uint32_t now);
     MessageBox &activeMessages();
+    ButtonManager &activeButtons();
     SDL_Window *_window;
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
     AudioOutput _audio;
     MenuMusic _music;
+    ClickSound _click;
     bool _musicRequest = true;
     GameSession _session;
     std::optional<StartupTransition> _pendingPreferenceEvent;

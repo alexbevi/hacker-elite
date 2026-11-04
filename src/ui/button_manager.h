@@ -63,6 +63,9 @@ public:
     // Scripted UI feedback changes highlight without requesting a tooltip.
     void highlight(const std::shared_ptr<Button> &button);
     void press(const std::shared_ptr<Button> &button);
+    // Borrowed feedback owner outlives this manager. Runs after a valid press,
+    // including repeats; clear() preserves configuration. Highlight/activate do not call it.
+    void setPressFeedback(std::function<void()> callback);
     bool pointer(PointerAction action, int x, int y);
     void activate(std::string_view id);
     void makeEditable(std::string_view id);
@@ -97,6 +100,7 @@ private:
     std::weak_ptr<Button> _highlighted, _pressed;
     std::string _tooltip;
     std::unique_ptr<Tooltip> _tooltipBar;
+    std::function<void()> _pressFeedback;
 };
 
 } // namespace HackerElite

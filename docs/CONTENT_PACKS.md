@@ -3365,7 +3365,8 @@ return {
 }
 ```
 
-Declare feature menu-music-v1, depend on org.hackerelite.base version 0.32.0 and
+Declare feature menu-music-v1, depend on the current org.hackerelite.base version
+0.33.0 and
 explicitly replace org.hackerelite.base:menu.music with the local behavior ID.
 All exports/host calls use the same contract as the default. A custom silent
 provider can emit no commands; errors still fail explicitly. The example's
@@ -3382,6 +3383,49 @@ pump at a 16-ms wake target even while idle or paused. Accepted close cancels
 after saving; initialization/runtime errors end the run without fallback. No
 additional hosts/exports, content bytes or gameplay identity change. Effects
 and saved audio settings remain later slices. See [frontend evidence](evidence/frontend-music.md).
+
+## Implemented M10d3 shared-control click
+
+Feature ui-click-v1 requires behaviors-v1. The target
+org.hackerelite.base:ui.click uses configure() -> nil with no arguments and null
+state_schema. It grants only click_sound(resource string, gain number) -> nil.
+Configure runs once per frontend and its VM is then released. Stage zero or one
+command; every successful export explicitly returns nil. Zero commands select
+silence. No per-press script operation, clock/RNG input or persisted state is added.
+
+The resource uses the same canonical bounded key contract as menu music. Gain
+must be a finite Lua float within 0..1, such as 0.25 or 1.0; integer 1 is a
+different kind. Module calls, multiple commands, invalid inputs/results, budget
+failure and cancellation reject before I/O. They never select default content.
+A valid missing/corrupt resource is Unavailable, with one frontend diagnostic and
+no per-press retry. A new frontend owner is required to try again. Silence and
+unavailability are distinct outcomes for default and custom providers.
+
+Default Lua configures sounds/mouseclick.wav at native 32/128 gain. C++ caches
+that completed selection, routes valid press feedback and plays one shot in the
+shared fifteen-voice pool. The sample gain multiplies the independent effects
+master; it never changes music or another voice's sample gain. Repeated press
+requests another voice; hover, release, activate/Return, editing and passive
+controls do not request clicks. Accepted close stops effects after saving.
+
+A replacement declares ui-click-v1, depends on base 0.33.0 and explicitly replaces
+org.hackerelite.base:ui.click. For example, this configures another Resources key
+at half gain through the same API:
+
+```lua
+return {
+  configure = function()
+    host.click_sound("sounds/done.wav", 0.5)
+    return nil
+  end
+}
+```
+
+Base 0.33.0/runtime v33 change gameplay identity; older records reject read-only.
+API 1, wire schemas and catalog compatibility remain fixed. No new display text
+or pack-relative audio contribution format is introduced. [Click evidence](evidence/click-sound.md)
+records native/source differences and independent replacement checks. Onboarding
+effect timing/consumers and saved audio settings remain later slices.
 
 ## Implementation checkpoints
 

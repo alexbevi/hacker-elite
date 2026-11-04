@@ -36,10 +36,11 @@
     "desktop-navigation-v1",
     "session-autosave-v1",
     "onboarding-startup-v1",
-    "menu-music-v1"
+    "menu-music-v1",
+    "ui-click-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -555,6 +556,17 @@
             "boolean",
             "boolean"
           ],
+          "result": "nil"
+        }
+      },
+      "state_schema": null
+    },
+    "ui.click": {
+      "script": "scripts/click_sound.lua",
+      "exports": {
+        "configure": {
+          "function": "configure",
+          "arguments": [],
           "result": "nil"
         }
       },

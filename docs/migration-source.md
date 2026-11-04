@@ -679,6 +679,16 @@ frontend ownership and timed wakes; no ScummVM mixer, event loop or controller i
 copied. [Evidence](evidence/frontend-music.md) distinguishes native/source timing
 from the existing standalone clock/UI order. Source state/inventory stay unchanged.
 
+### M10d3 source check, 2026-11-04
+
+The clean source remains at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[four-path click record](source-revisions/2026-11-04-click-sound.json) checks
+AudioManager cache/playback and ButtonManager press feedback. Standalone selects
+resource/gain through Lua and authors its preload/SDL/frontend adapter. Source
+preloading and gain approximation are distinguished from native retries/exact
+quarter volume in [evidence](evidence/click-sound.md). No ScummVM audio manager or
+mixer is copied; source state and inventory stay unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

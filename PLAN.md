@@ -544,8 +544,12 @@ selected startup/entry/Load requests before first draw and across screen changes
 Real-time wakes pump independently of session speed; accepted close cancels after
 saving, and music failures end the run without fallback.
 
-**Next: M10d3 shared-control effect requests.** Recover and select the click policy,
-then connect the existing WAV/voice mechanism through the frontend owner. Keep
-onboarding effect consumers and persisted music/volume/mute settings in subsequent
-bounded slices. Native/audible and other-platform acceptance remain separate;
+**M10d3 shared-control clicks are integrated locally:** selected Lua configures
+resource/native quarter gain once; valid press feedback uses the shared voice
+pool and independent sample/master gains. Unavailable samples disable once;
+invalid providers reject without fallback. Base 0.33.0/runtime v33 changes identity.
+
+**Next: M10d4 onboarding effects.** Recover and map initial loading/dialler/boot
+sound timing to selected providers and the same shared output. Keep persisted
+music/volume/mute settings in subsequent bounded slices. Native/audible and other-platform acceptance remain separate;
 synthetic checks do not complete M10 or earlier flow audio dependencies.
