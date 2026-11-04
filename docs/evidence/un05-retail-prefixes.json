@@ -1,0 +1,132 @@
+{
+  "archive_sha256": "a46188ce35fa865ea44eeb259c237c1ed8524a2c39e945cbdd8d1ab72dccb038",
+  "results": [
+    {
+      "member": "music/a94final.uni",
+      "bytes": 353825,
+      "sha256": "74ad2f63021f7f7a1e4aacbbafa2d9c4597477660a4cd4ac191c5c5621a293f1",
+      "decoded": {
+        "channels": 2,
+        "finished": false,
+        "format": "s16le",
+        "frames": 96000,
+        "module": {
+          "channels": 9,
+          "instruments": 33,
+          "patterns": 33,
+          "positions": 22,
+          "samples": 33
+        },
+        "nonzero_samples": 191662,
+        "rate": 48000,
+        "sha256": "f18337d76c87bf7b41e86c19003bc2e7686773fc6c17e9d1b9897637ef25092a"
+      }
+    },
+    {
+      "member": "music/bluevalley.uni",
+      "bytes": 500992,
+      "sha256": "6b642855eaf3f539ffd7547d3517078bc988bec7bd6a694b64f8e313cdb42898",
+      "decoded": {
+        "channels": 2,
+        "finished": false,
+        "format": "s16le",
+        "frames": 96000,
+        "module": {
+          "channels": 16,
+          "instruments": 31,
+          "patterns": 99,
+          "positions": 93,
+          "samples": 31
+        },
+        "nonzero_samples": 180085,
+        "rate": 48000,
+        "sha256": "f1f3aef68c4312cf9388f55bba9fa40a7f76f9dc7fa5d45d09c414c15adce88f"
+      }
+    },
+    {
+      "member": "music/myst2.uni",
+      "bytes": 643297,
+      "sha256": "fc874dabffc1f8a3fb069b12200b36022f34794f78ed0d0ee2101cb776f5e9ce",
+      "decoded": {
+        "channels": 2,
+        "finished": false,
+        "format": "s16le",
+        "frames": 96000,
+        "module": {
+          "channels": 12,
+          "instruments": 38,
+          "patterns": 54,
+          "positions": 59,
+          "samples": 38
+        },
+        "nonzero_samples": 191952,
+        "rate": 48000,
+        "sha256": "64c7a30d09e4a73216f975c67af669d7d688adbc41b1b9e102e5d3647a1aa5aa"
+      }
+    },
+    {
+      "member": "music/mystique.uni",
+      "bytes": 411652,
+      "sha256": "b20635c89772aeb082674c3dc45ae37de7ca7e0ade1afffcf73529888bd563e4",
+      "decoded": {
+        "channels": 2,
+        "finished": false,
+        "format": "s16le",
+        "frames": 96000,
+        "module": {
+          "channels": 10,
+          "instruments": 32,
+          "patterns": 26,
+          "positions": 28,
+          "samples": 32
+        },
+        "nonzero_samples": 191984,
+        "rate": 48000,
+        "sha256": "e7d9421b42e4fab03fa6b0d21d55f174ea8276380a449cd51ae36d27efa2360a"
+      }
+    },
+    {
+      "member": "music/serenity.uni",
+      "bytes": 249963,
+      "sha256": "4c6778038cdf35870383d646a571e9290109e40c49e2f03f70299984dce52375",
+      "decoded": {
+        "channels": 2,
+        "finished": false,
+        "format": "s16le",
+        "frames": 96000,
+        "module": {
+          "channels": 14,
+          "instruments": 36,
+          "patterns": 12,
+          "positions": 24,
+          "samples": 36
+        },
+        "nonzero_samples": 180741,
+        "rate": 48000,
+        "sha256": "e6cf3f2a4f936af433cb6e70af4004620a838e9a013ede291667dc565b8c35a4"
+      }
+    },
+    {
+      "member": "music/symphonic.uni",
+      "bytes": 110951,
+      "sha256": "f9dc2987067dae326eeed558cf9e61d36c081ebee597915f88ed000e6643ee26",
+      "decoded": {
+        "channels": 2,
+        "finished": false,
+        "format": "s16le",
+        "frames": 96000,
+        "module": {
+          "channels": 4,
+          "instruments": 31,
+          "patterns": 25,
+          "positions": 25,
+          "samples": 31
+        },
+        "nonzero_samples": 86672,
+        "rate": 48000,
+        "sha256": "d53dc06935345a5a9014a964bec6e2f33865e00003c7960c6bc322df6ef4309f"
+      }
+    }
+  ],
+  "scope": "Optional local Linux retail check: first 96000 stereo frames at 48000 Hz only; Dev and ASan/UBSan bytes match, no audible/native-output comparison."
+}

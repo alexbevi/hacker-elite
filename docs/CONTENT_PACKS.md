@@ -3259,6 +3259,20 @@ catalog-only changes remain independent of gameplay. Audio and other-platform
 acceptance remain separate. Base 0.31.0/runtime v31 and all wire/API versions stay
 fixed in this test/documentation audit.
 
+## M10a audio mechanism boundary
+
+The UN05 decoder is a C++ mechanism with no new host operation, behavior, catalog,
+manifest field or persistent state. The device-free probe does not activate a
+provider. Base 0.31.0, runtime v31 and resolved gameplay identity remain fixed.
+The [decoder evidence](evidence/un05-decoder.md) maps native stop/free-before-load
+to owned C++ module lifetime; input decoding and PCM production stay outside Lua.
+
+Future audio slices must recover playlist ordering, requests and gain/mute before
+assigning stable behavior IDs. Default and custom rules will use the same validated
+host operations, without direct MikMod/device access. Native outer looping is not
+a decoder policy. Retail archive lookup remains separate from pack selection.
+No music-path contribution schema or custom playlist API is implied by this probe.
+
 ## Implementation checkpoints
 
 | Stage | Work and acceptance |

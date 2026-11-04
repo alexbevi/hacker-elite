@@ -1,0 +1,37 @@
+{
+  "date": "2026-11-04",
+  "scope": "M10a device-free UN05 decoding; read-only source/backend comparison, no ScummVM parser or mixer imported",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/audio.cpp",
+      "inspected_sha256": "06b998b0f21f4262b9f0ffc4057dfa0432d4dd0a7bb2ad171cdb95afc24e56a6",
+      "review": "UN05 signature, one global backend, stop-before-replacement, separate effects and playlist ownership; standalone wrapper is authored rather than copied.",
+      "baseline_sha256": "06b998b0f21f4262b9f0ffc4057dfa0432d4dd0a7bb2ad171cdb95afc24e56a6"
+    },
+    {
+      "path": "engines/uplink/audio.h",
+      "inspected_sha256": "18d9a0dbe5ded3b4e63b5dce53a7f7408df4197ad25fe701df0f28da9eb348ba",
+      "review": "Audio ownership and operation boundaries; mixer/streams replaced with owned input and explicit single-owner decoder.",
+      "baseline_sha256": "18d9a0dbe5ded3b4e63b5dce53a7f7408df4197ad25fe701df0f28da9eb348ba"
+    },
+    {
+      "path": "audio/mods/universaltracker.cpp",
+      "inspected_sha256": "d1e1bbfe503aad6190201ed7e2159aa7c9c6d687414c10b727bc26d7b9752ca4",
+      "review": "Read-only shared backend reference: no-sound MikMod, 64 voices, soft music/noise reduction, VC_WriteBytes, global lifetime. Outside the original engine inventory; no baseline hash invented."
+    },
+    {
+      "path": "audio/mods/universaltracker.h",
+      "inspected_sha256": "e2ac382c5e360f4c1f50f4093fb54d7f47c7348b6ce3f7470e622cec6e11a99a",
+      "review": "Read-only shared stream/rewind interface reference outside original inventory; standalone exports whole stereo frames and reloads on rewind."
+    },
+    {
+      "path": "test/engines/uplink/music.h",
+      "inspected_sha256": "03520a01388643a72f17c94629b6ef656aa1d3edf2d0ab01bd199a065b56df23",
+      "review": "Read-only invalid header, stream failure and disposal coverage; new public tests author their own valid one-note module and PCM/lifetime contracts.",
+      "baseline_sha256": "03520a01388643a72f17c94629b6ef656aa1d3edf2d0ab01bd199a065b56df23"
+    }
+  ]
+}

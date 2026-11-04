@@ -1,0 +1,34 @@
+libmikmod 3.3.16
+https://mikmod.sourceforge.net/
+https://github.com/sezero/mikmod/tree/libmikmod-3.3.16/libmikmod
+
+Source archive SHA-256:
+7b24e41468b0dfe7fae1104ae6a0d7c52e04a65e1851b268c7074e4d06685a53
+
+Upstream source headers license the library under the GNU Library General
+Public License version 2 or later. The release includes COPYING.LESSER version
+2.1, installed as MikMod-COPYING.LESSER. MikMod-AUTHORS.txt preserves its authors.
+Original notices remain in fetched sources.
+
+Hacker Elite builds a static C11 library with only the no-sound software driver
+registered, and registers only the UNI loader. Device/file-output drivers,
+module depackers, threads, SIMD and the high-quality mixer are disabled.
+
+Local modification, 2026-11-04: cmake/patches/MikMod3316.cmake resets the
+normal mixer's noise-reduction history in VC1_PlayStart. Otherwise the last
+sample from the previous module leaks into the first PCM frame after rewind
+or replacement, even after MikMod_Exit/MikMod_Init. tests/un05.cpp verifies
+exact rewind and replacement PCM across decoder lifetimes. Upstream file
+copyright/license notices are retained. The patch checks both source hashes:
+original 9fbc85045c8c6f97efada74d23aa9753d3fce3ecf873df503544cfe5186df87d
+patched  f68eb5543f7d50b7fe64fdf9799634806bbe15e5bde148e14ab989e94c4cbdf3
+
+The release URL, archive hash, complete build configuration and patch are in
+cmake/MikMod.cmake and cmake/patches/MikMod3316.cmake. Retain this source
+recipe and the upstream notices with distributions. Retail music is not included.
+
+The same patch replaces signed 8-bit sample promotion by a negative left shift
+with multiplication by 256 in sloader.c. This preserves the representable
+16-bit result and fixes a UBSan failure observed with the original fixture.
+original 4f22c99239d4cbef5e0b3912d5bedfc2a8cfcd321ae25a6af0c5a9b1f2f76041
+patched  e8fa156b8c9971985221eebec20aadb50d7f58de112ff8ca45f1b9277cc68764

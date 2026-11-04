@@ -105,7 +105,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
-| M10 effects and music | Not started |
+| M10 effects and music | M10a UN05 decoding complete locally; WAV/effects, SDL device, selected playlist/gain and audible acceptance remain pending |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
@@ -4694,6 +4694,64 @@ remain unverified. Audio integration remains M10 even for accepted earlier flows
 Next: **M10a UN05 decoding through pinned MikMod**, with owned input/PCM, rewind,
 replacement and teardown checks before device/playlist integration. Later M11/M12/
 M13/M14 work remains open, and the overall migration goal remains active.
+
+## M10a device-free UN05 decoding, 2026-11-04
+
+The installed music probe now converts owned UN05 input to bounded stereo s16le
+PCM without retail assets or an audio device. [Decoder evidence](docs/evidence/un05-decoder.md)
+records fresh Ghidra identity and SgPlayMod/SgStopMod ownership/order, the
+[five-path source comparison](docs/source-revisions/2026-11-04-un05-decoder.json),
+upstream release/build/UNI guidance, local fixes and remaining limits.
+
+MikMod 3.3.16 is archive-hash-pinned and built statically as C11 with the no-sound
+driver and UNI loader registered once. Hardware/file drivers, depackers, threads,
+SIMD and high-quality mixing are disabled. The decoder enforces one owner,
+32 MiB input, 8,000..65,535 Hz and at most 16,384 stereo frames per read. It stops
+old music before replacement, including failure. Rewind recreates the module/mixer.
+Two hash-checked source fixes resolve failures exposed by the authored fixtures:
+noise history leaking across restart, and undefined negative sample left shift.
+No sanitizer suppression is used. The ordinary app still has no audio playback.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed with
+  `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`.
+  Each passed **4/4** focused CTests with
+  `uv run --no-project --with cmake==3.28.4 ctest --preset PRESET --parallel 2 --output-on-failure -R '^un05-contract$|^resources-(probe|lifecycle)$|^window-lifecycle$'`.
+  The new contract halts on ASan/UBSan errors and checks authored valid PCM,
+  exact rewind/replacement across lifetimes, partitioned reads, exclusive ownership,
+  finite end/restart, invalid/truncated/oversized input and CLI output failures.
+  Python independently checks portable PCM size/geometry/hash and process repeatability.
+  No new full-suite run is claimed; production frontend/content is unchanged.
+- Initial configuration used `cmake --preset PRESET -DFETCHCONTENT_FULLY_DISCONNECTED=OFF`
+  through the pinned wrapper to fetch the new dependency. Final build logs have no
+  compiler/linker warnings. Upstream CMake deprecation and HarfBuzz configuration
+  notices remain. Generated configs for all three presets confirm disabled drivers,
+  threads, depackers and high-quality mixing.
+- Installed Release using `cmake --install build/release --prefix '/tmp/hacker élite M10a install'`.
+  From /tmp, tests/un05.py passed against the installed music probe and built Release
+  contract. Installed asset-free app lifecycle passed on dummy/software and Cocoa/Metal.
+  Shared/bundle MikMod notice, upstream AUTHORS/COPYING.LESSER bytes and NOTICE copies
+  match. No upstream headers/libraries/tools were installed. Base/runtime remains
+  0.31.0/v31 with gameplay SHA-256
+  `fe98c5c60eb8a365a290d4f6696eede070f6e15b518f0264aea123934529c466`.
+- Optional Linux retail checks decoded two seconds of all six music.dat tracks at
+  48 kHz. Geometry matches source notes and Dev PCM equals halt-on-error ASan/UBSan
+  output. [Archive/member/PCM hashes](docs/evidence/un05-retail-prefixes.json) record
+  the inputs/settings. The archive stayed unchanged; retail files and PCM stay in /tmp.
+- Formatting/lint, CI YAML/embedded Python, documentation links, source inventory,
+  architecture checksum and staged diff checks passed. Original source HEAD/status
+  and 151 captured hashes, including consulted shared-backend paths, remain unchanged.
+
+CI includes synthetic decoding and installed-probe checks on Linux/GCC,
+Windows/MSVC and macOS/AppleClang; remote jobs were not executed. Windows, Apple
+Silicon and minimum compiler versions remain untested. PCM checks do not prove
+listening, native sample/gain parity, complete-song effects, device/callback timing
+or cross-platform identical output. Byte/block limits are not a decoded-heap
+budget or sandbox. No script host call, pack rule, text or saved-state schema is
+added. WAV effects/voices, SDL device playback, selected playlist policy, mute/volume
+and audible acceptance remain M10 work. Next is **M10b WAV/effects mechanism**;
+remaining M11/M12/M13/M14 and the overall migration goal remain active.
 
 ## Recording subsequent slices
 

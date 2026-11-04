@@ -6124,3 +6124,21 @@ mail-passed marker.
 Update this boundary when the remaining paths are implemented and exercised.
 Keep temporary oracle programs and test logs outside tracked source; the
 architecture document records contracts and reproducible entry points.
+
+## Standalone M10a UN05 mapping, 2026-11-04
+
+The standalone [Un05Decoder](src/audio/un05_decoder.h) replaces the ScummVM shared
+tracker boundary with owned input, one explicit MikMod owner and bounded stereo
+PCM reads. [Evidence](docs/evidence/un05-decoder.md) records fresh exact Linux
+program identity and SgPlayMod/SgStopMod reads at 0x08173630/0x081735c0. Native
+stop/free-before-load and failed replacement remain explicit. Volume and infinite
+outer playback are deferred, and no native sample-output comparison is claimed.
+
+Pinned MikMod 3.3.16 loads the authored valid fixture and six optional Linux retail
+prefixes with the source-recorded module geometry. Rewind reloads and resets DSP;
+local hash-checked fixes reset noise history and remove undefined signed sample
+promotion. These are standalone mechanism contracts, not historical ScummVM
+validation. Device/effects/playlist and audible acceptance remain M10 work. No
+pack behavior, text or persisted gameplay identity changes. The original source
+checkout remains read-only; its [dated comparison](docs/source-revisions/2026-11-04-un05-decoder.json)
+includes the shared backend paths outside the original engine inventory.

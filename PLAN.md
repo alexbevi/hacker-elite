@@ -517,10 +517,14 @@ Audio and other-platform acceptance remain explicit gates.
 
 ## M10 next slice
 
-**M10a UN05 decoding:** inspect current source/native audio ownership and confirm
-UN05 support through a pinned MikMod build before selecting another tracker
-backend. Deliver a bounded owned-input/PCM probe and meaningful valid/corrupt,
-rewind/replacement and teardown checks without an audio device. Keep retail music
-outside the repository. Later slices cover effects/voices, device playback,
-selected playlist policy, mute/volume and separate audible acceptance. A decoded
-buffer alone does not complete M10 or the audio dependencies of earlier flows.
+**M10a UN05 decoding is complete locally:** pinned MikMod, owned input/PCM probe,
+valid/corrupt/oversized input, exact rewind/replacement, exclusive backend and
+teardown checks without a device. Two hash-checked upstream source fixes are
+recorded in [decoder evidence](docs/evidence/un05-decoder.md). Optional six-track
+Linux prefix decoding does not establish audible/native sample parity.
+
+**Next: M10b WAV/effects mechanism.** Recover current source/native sample format,
+voice selection/reuse and lifetime. Deliver authored WAV fixtures and bounded
+owned decode/voice contracts before SDL device integration. Keep device playback,
+selected playlist policy, mute/volume and audible acceptance as later slices.
+A decoded buffer alone does not complete M10 or earlier flow audio dependencies.

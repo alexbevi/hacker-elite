@@ -218,18 +218,19 @@ cmake --install build/windows --config Debug
 
 `release` selects an optimized Ninja build under `build/release`, installed to
 `out/release`. `asan` enables AddressSanitizer and UndefinedBehaviorSanitizer on
-the application, archive reader, probe, miniz and libtiff with GCC/Clang, under
-`build/asan` and `out/asan`. Use the matching configure/build/test preset and install directory for each. For a
+the application, project libraries, probes and C dependencies including MikMod
+with GCC/Clang, under `build/asan` and `out/asan`. Use the matching configure/build/test preset and install directory for each. For a
 Visual Studio Release build, pass `--config Release` to build/install and
 `-C Release` to CTest instead of using the Debug build/test presets.
 Sanitizer builds need the compiler's sanitizer runtime and are for development.
 
 Configure downloads SDL 3.4.18, miniz 3.1.2, libtiff 4.7.2, FreeType 2.15.0,
-HarfBuzz 15.0.0, nlohmann/json 3.12.0 and ICU4C 79.1 and verifies
+HarfBuzz 15.0.0, nlohmann/json 3.12.0, ICU4C 79.1 and libmikmod 3.3.16 and verifies
 the SHA-256 pins in [SDL.cmake](cmake/SDL.cmake),
 [Miniz.cmake](cmake/Miniz.cmake), [TIFF.cmake](cmake/TIFF.cmake),
 [FreeType.cmake](cmake/FreeType.cmake), [JSON.cmake](cmake/JSON.cmake),
-[ICU.cmake](cmake/ICU.cmake) and [HarfBuzz.cmake](cmake/HarfBuzz.cmake). JSON is
+[ICU.cmake](cmake/ICU.cmake), [HarfBuzz.cmake](cmake/HarfBuzz.cmake) and
+[MikMod.cmake](cmake/MikMod.cmake). Lua/PicoSHA2 pins are recorded below. JSON is
 header-only; the other dependencies are built
 statically; no system library fallback is selected. Build products, downloaded
 sources and installation trees stay under ignored `build/` and `out/` directories.
@@ -1557,6 +1558,38 @@ No retail assets or profiles are required. Current base 0.31.0/runtime v31 rejec
 preceding v30 gameplay records unchanged; API 1, save wire versions and pins remain fixed.
 See [pack contract](docs/CONTENT_PACKS.md#implemented-m11a3b-initial-links),
 [evidence](docs/evidence/links.md) and [progress](PROGRESS.md).
+
+## UN05 music decoding
+
+M10a adds a device-free MikMod decoder and installed PCM probe. The app remains
+silent. Configure/build/install with the existing presets; no system MikMod
+package is needed. If an existing build uses fully disconnected FetchContent,
+allow the new pinned dependency to download once:
+
+```sh
+cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=OFF
+cmake --build --preset dev --parallel
+ctest --preset dev -R '^un05-contract$' --output-on-failure
+cmake --install build/dev
+out/dev/bin/hacker-elite-music-probe /path/to/track.uni /tmp/track.pcm 96000 48000
+```
+
+Windows uses the windows preset and bin/hacker-elite-music-probe.exe. The standalone
+probe installs under bin on macOS too. Arguments are input, output, optional frame
+count and optional rate. Defaults are 48,000 frames at 48,000 Hz. Output is raw
+signed-16 little-endian stereo, with JSON geometry, frame count, nonzero sample
+count and SHA-256 on stdout. The rate must be 8,000..65,535 Hz and the request at
+most 30 seconds. Input is capped at 32 MiB. Use a separate destination; output can
+replace an existing PCM file. No audio device opens and nothing is played.
+
+The public test generates original one-note UN05 fixtures and checks decoding,
+rewind/replacement, corrupt/oversized input and ownership. MikMod is static C11,
+with two hash-checked source fixes documented in [decoder evidence](docs/evidence/un05-decoder.md)
+and [notices](LICENSES/MikMod-NOTICES.txt). Existing minimum toolchain versions
+still apply. Local checks cover Intel macOS; configured Linux/Windows CI has not
+been run here. Retail inputs and PCM captures are excluded from Git. WAV effects,
+SDL playback, selected playlist policy, gain/mute and audible acceptance remain
+later M10 slices. No Lua/content contract or gameplay save identity changes.
 
 ## Iterating
 

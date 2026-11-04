@@ -179,6 +179,10 @@ jobs:
           contract_dir = Path(os.environ["GITHUB_WORKSPACE"]) / "build" / "${{ matrix.preset }}"
           if os.name == "nt":
               contract_dir /= "Debug"
+          music_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / ("hacker-elite-music-probe.exe" if os.name == "nt" else "hacker-elite-music-probe")
+          music_contract = contract_dir / ("un05-contract.exe" if os.name == "nt" else "un05-contract")
+          music_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "un05.py"
+          subprocess.run([sys.executable, str(music_checks), str(music_probe), str(music_contract)], check=True, timeout=100)
           registration_contract = contract_dir / ("registration-contract.exe" if os.name == "nt" else "registration-contract")
           registration_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "registration.py"
           subprocess.run([sys.executable, str(registration_checks), str(registration_contract), str(icu_data), str(base_pack)], check=True, timeout=120)

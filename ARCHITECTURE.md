@@ -33,6 +33,7 @@ and record the reason beside it.
 | CMake 3.28+, presets schema 6 and CTest | Implemented in M1 | One target graph with target-scoped flags. CI pins CMake 3.28.4; the lifecycle test needs no retail data. |
 | Ninja 1.11+ and a Visual Studio 2022 preset | Implemented in M1 | Shared dev/release/sanitizer paths plus a Windows multi-config build. CI pins Ninja 1.13.2. |
 | SDL 3.4.18 | Shell implemented in M1 | Hash-pinned source archive, static linkage, SDL main entry point, window, renderer and events. Audio remains later work. |
+| libmikmod 3.3.16 with two local fixes | Device-free UN05 decoding implemented in M10a | Hash-pinned static C11, UNI loader/no-sound driver, owned input and exclusive backend. Exact restart and signed sample conversion fixes are hash-checked; SDL playback remains later work. |
 | miniz 3.1.2 | Implemented in M2a | Hash-pinned amalgamated release, static C target, ZIP reading without archive-writing APIs. Independent synthetic fixtures and retail byte/CRC comparisons validate the reader. |
 | libtiff 4.7.2 | Implemented in M3a | Hash-pinned static C library, raw/LZW/PackBits only. Native Image::LoadTIF uses the RGBA reader boundary. The wrapper selects supported layouts and retains associated samples. |
 | HarfBuzz 15.0.0 | Shaping/layout/drawing implemented through M4c3b5, pseudo-locale checked in M4c3c | Hash-pinned static build with existing FreeType; explicit OpenType backend, script/language/direction and caller-supplied fonts. Native catalog preview integration is implemented in M4d2. |
@@ -53,7 +54,7 @@ Official references for the build and embedding choices: [CMake presets](https:/
 [Lua embedding API](https://www.lua.org/manual/5.5/manual.html).
 M1 followed the pinned release's [CMake guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-cmake.md)
 and [entry-point guidance](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-main-functions.md).
-SDL, miniz, libtiff, FreeType, HarfBuzz, nlohmann/json, ICU, Lua and PicoSHA2 are selected.
+SDL, miniz, libtiff, FreeType, HarfBuzz, nlohmann/json, ICU, Lua, PicoSHA2 and MikMod are selected.
 Other library choices remain to be demonstrated by their named slices.
 
 ## Dependency choices still to prove
@@ -62,9 +63,9 @@ Other library choices remain to be demonstrated by their named slices.
 | --- | --- | --- |
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
 | Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | M4d2 integrates native base catalogs with the preview. Synthetic shaping/pixel tests do not prove whole-language UI support. |
-| Audio | SDL audio device plus WAV decoding and a MikMod-backed tracker | The source uses UN05 `.uni` music. Prove that format, rewind, replacement, channels and stream lifetime before changing tracker library. |
+| Audio | MikMod UN05 decoding proved locally in M10a; SDL device and WAV/effects remain pending | Owned PCM, restart/replacement and lifetime are checked. Device playback, playlist, gain/mute and audible acceptance remain M10 work. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode static login integration is implemented in M4d2. |
-| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU, Lua and PicoSHA2 | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
+| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU, Lua, PicoSHA2 and MikMod | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
 
 [HarfBuzz's manual](https://harfbuzz.github.io/what-does-harfbuzz-do.html) describes
@@ -2720,6 +2721,37 @@ alternative; no native/legacy converter is delivered. Schema metadata is preserv
 and checked, while nonempty required Lua state remains unsupported. Audio,
 other-platform execution and the remaining navigation/mail work retain their
 own gates. No dependency, runtime or save-format decision changes in this audit.
+
+## M10a UN05 decoder
+
+`src/audio/un05_decoder.*` owns retained module input and the one process-wide
+MikMod backend. Replacement halts/frees before decoding, including on failure.
+Rewind reloads retained bytes and resets mixer state. Only the UNI loader and
+no-sound software driver are registered; no audio device or frontend owner exists
+yet. Whole stereo blocks use signed-16 samples, caller-selected 8,000..65,535 Hz
+and at most 16,384 frames. Input is capped at 32 MiB; this is not a decoded-memory
+budget. Calls are confined to one thread, and a second owner rejects explicitly.
+The mechanism decodes one pass. Native infinite repeat, playlists and gain/mute
+belong to later playback/policy slices.
+
+[The MikMod recipe](cmake/MikMod.cmake) pins 3.3.16 by archive SHA-256 and disables
+hardware/file drivers, depackers, threads, SIMD and the high-quality mixer. Static
+Windows consumers use `MIKMOD_STATIC`. Two source edits have before/after hashes:
+reset noise-reduction history at play start, and replace negative sample promotion
+by a defined multiplication. Both arose from failing regression checks. The library
+is instrumented in the sanitizer preset. Minimum toolchains stay CMake 3.28,
+C11/C++20 and the existing compiler floors; local checks use AppleClang 21 only.
+
+`hacker-elite-music-probe` installs under bin and exports bounded portable s16le
+PCM with metadata/checksum. It does not open an SDL audio device. Upstream install
+rules are excluded; authors/license/local patch notices install in shared and
+macOS bundle license directories. Public fixtures author original tones. Optional
+retail prefix checks stay separate from native sample or audible parity.
+See [decoder evidence](docs/evidence/un05-decoder.md) for native identity/order,
+source provenance, pinned upstream guidance, fixes and verification limits.
+No rules, catalogs, host calls or save schemas change; base/runtime identity stays
+fixed. Later playback must expose narrow host operations and selected pack policy,
+without duplicating rules in this decoder.
 
 ## Owners and execution
 

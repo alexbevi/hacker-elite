@@ -372,3 +372,10 @@ Standalone startup routing references menu_controller.cpp/menu_controller.h at
 NewGameClick/Script42. Startup choice and transition policy are authored Lua;
 new failure feedback is authored English/en-xa. No options backend is copied.
 See docs/evidence/startup-routing.md and base provenance/onboarding-startup.json.
+
+libmikmod 3.3.16 is statically linked into the device-free music probe under its
+GNU Library GPL version 2-or-later source notices. Local fixes reset normal-mixer
+noise history and make signed sample promotion defined. LICENSES/MikMod-NOTICES.txt
+records the source pin, patches and authorship. Installation includes that notice,
+upstream AUTHORS and COPYING.LESSER in shared and macOS bundle license paths.
+Retail music is excluded.

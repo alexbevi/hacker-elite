@@ -628,6 +628,17 @@ No source implementation or binary date converter is imported. The
 engine-created save alternative from unsupported conversion/provider-state APIs.
 The source checkout and original inventory remain unchanged.
 
+### M10a source check, 2026-11-04
+
+The source remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[five-path decoder record](source-revisions/2026-11-04-un05-decoder.json) compares
+engine audio ownership, the shared MikMod wrapper and existing failure tests.
+The two shared-backend paths were outside the initial engine inventory and have
+fresh reference hashes only. Standalone authors its wrapper/valid synthetic
+fixture and pins upstream MikMod; no ScummVM parser or mixer is copied. Native
+order and standalone fixes/limits are in [decoder evidence](evidence/un05-decoder.md).
+Original source state and inventory remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.
