@@ -23,6 +23,7 @@ local function dial()
   until (digit >= 49 and digit <= 57) or index > #number
   if digit >= 49 and digit <= 57 then
     host.set_dialler(string.sub(number, 1, index - 1), digit - 48)
+    host.play_sound("sounds/" .. string.char(digit) .. ".wav", 0.25)
   end
   host.wait(109)
 end
@@ -34,12 +35,16 @@ local function depart()
   host.move("start_target", 690, 320, 500)
   host.move("start_lock", 650, 340, 500)
   host.move("start_locklink", x + 200 + w, y - 1 + h // 2, 500)
+  host.play_sound("sounds/newmailreverse.wav", 0.25)
   host.reveal_status("org.hackerelite.base:gateway.connection.establishing", 600)
   host.wait(1000)
   phase = 3
 end
 return {
   start = function()
+    host.cache_sound("sounds/newmailreverse.wav")
+    host.cache_sound("sounds/newmail.wav")
+    for digit = 1, 9 do host.cache_sound("sounds/" .. digit .. ".wav") end
     host.cache_image("gateway-computer")
     host.cache_dialler()
     host.show_image("start_target", "public-server", 490, 320, 100, 100)
@@ -73,6 +78,7 @@ return {
         host.move("start_target2", 506, 320, 500)
         host.move("start_lock", 450, 340, 500)
         host.move("start_locklink", 450 + w, 339 + h // 2, 500)
+        host.play_sound("sounds/newmail.wav", 0.25)
         host.wait(1000)
         phase = 4
       end

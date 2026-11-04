@@ -6253,3 +6253,23 @@ native failed-load retries. [Source comparison](docs/source-revisions/2026-11-04
 remains read-only. Base 0.34.0/runtime v34 changes gameplay identity; no display
 text, wire or persisted-state API changes. Gateway/boot and other UI effects,
 settings and physical/listening acceptance remain open.
+
+## Standalone M10d4b gateway and boot sounds, 2026-11-04
+
+Selected gateway-connection/session.boot Lua now owns native departure/arrival,
+accepted digits and fourteen check-row cues at quarter gain. Gateway acknowledgement,
+boot download and terminal completion remain silent. Shared bounded commands publish
+after successful UI updates. Frontend executes only installed owners, checks Return
+first and drains before save/handoff; preparation and completion retries cannot
+replay discarded or consumed requests.
+
+[Evidence](docs/evidence/gateway-sounds.md) records fresh Script34/35/93/36/40/41/42,
+PhoneDialler::UpdateDisplay and SgPlaySound reads. It links the unchanged strict
+>109-ms dialler evidence and separates new publication/API decisions from native
+behavior. [Source comparison](docs/source-revisions/2026-11-04-gateway-sounds.json)
+retains the read-only original checkout. [Pack provenance](packs/org.hackerelite.base/provenance/gateway-sounds.json)
+maps keys, triggers, grants and unsupported boundaries. Base 0.35.0/runtime v35
+rejects older gameplay records read-only; API/wire versions remain fixed.
+
+Synthetic checks do not establish audible/native timing, sample/mix parity or
+other-platform execution. Saved audio settings and other UI consumers remain M10 work.

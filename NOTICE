@@ -412,3 +412,11 @@ and SgPlaySound plus source FirstTimeLoadingInterface/AudioManager contracts at
 transport and shared playback adapter are authored here. See loading-sounds
 provenance and docs/evidence/loading-sounds.md. Existing copied UI notices remain;
 no ScummVM mixer/controller is copied.
+
+Gateway/boot sound policy references native Script34/35/93/36/40/41/42,
+PhoneDialler and SgPlaySound, plus source GatewayConnectionInterface,
+GatewayBootInterface and AudioManager contracts at
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Selected Lua cue additions, shared
+command queue and frontend delivery are authored here. Existing copied UI
+notices remain. See gateway-sounds provenance and docs/evidence/gateway-sounds.md;
+no ScummVM mixer/controller is copied.

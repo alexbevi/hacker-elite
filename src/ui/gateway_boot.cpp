@@ -20,8 +20,10 @@
  */
 
 #include "ui/gateway_boot.h"
+#include "audio/resource_key.h"
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace HackerElite {
@@ -76,6 +78,7 @@ struct GatewayBoot::State {
     std::optional<Timer> timer;
     std::optional<std::uint32_t> stagedDelay;
     std::optional<std::string> error;
+    SoundCommandQueue sounds;
     std::uint32_t now = 0;
     bool invoking = false, effect = false, stagedCompletion = false;
     bool failed = false, cancelled = false, returning = false, completed = false, completion = false;
@@ -138,6 +141,7 @@ struct GatewayBoot::State {
         stagedCompletion = false;
         staged.reset();
         stagedDelay.reset();
+        sounds.discardStaged();
         struct Invocation {
             State &state;
             explicit Invocation(State &value) : state(value) {}
@@ -147,12 +151,14 @@ struct GatewayBoot::State {
                 state.invoking = false;
                 state.staged.reset();
                 state.stagedDelay.reset();
+                state.sounds.discardStaged();
             }
         } invocation(*this);
         try {
             instance->invoke(operation, {}, cancellation);
             if (stopped())
                 return;
+            sounds.preparePublication();
             if (staged)
                 publish();
             if (stagedDelay)
@@ -164,7 +170,9 @@ struct GatewayBoot::State {
                 if (shown.download)
                     shown.download->resizing = false;
             }
+            sounds.publish();
         } catch (const std::exception &failure) {
+            sounds.clear();
             instance->cancel();
             timer.reset();
             if (shown.download)
@@ -301,6 +309,26 @@ GatewayBoot::GatewayBoot(const IcuData &data, const ContentSet &content, std::st
              state->stagedCompletion = true;
              return {};
          }}};
+    if (selected.requirements.contains("gateway-boot-sounds-v1")) {
+        host.push_back({"cache_sound",
+                        {ScriptKind::String},
+                        ScriptKind::Nil,
+                        [owner](std::span<const ScriptValue> args) -> ScriptValue {
+                            owner()->sounds.stage(CacheSound{Detail::audioResourceKey(string(args[0]))});
+                            return {};
+                        }});
+        host.push_back({"play_sound",
+                        {ScriptKind::String, ScriptKind::Number},
+                        ScriptKind::Nil,
+                        [owner](std::span<const ScriptValue> args) -> ScriptValue {
+                            const auto gain = std::get<double>(args[1]);
+                            if (!std::isfinite(gain) || gain < 0 || gain > 1)
+                                throw std::invalid_argument("Boot sound gain must be finite within 0..1");
+                            owner()->sounds.stage(
+                                PlaySound{Detail::audioResourceKey(string(args[0])), static_cast<float>(gain)});
+                            return {};
+                        }});
+    }
     _state->instance = content.activate(behavior, std::move(host), _state->cancellation);
     _state->invoke("start", now);
 }
@@ -344,6 +372,7 @@ void GatewayBoot::update(std::uint32_t now) {
 }
 void GatewayBoot::cancel() {
     _state->cancelled = true;
+    _state->sounds.clear();
     if (_state->instance)
         _state->instance->cancel();
     _state->timer.reset();
@@ -359,6 +388,13 @@ bool GatewayBoot::animating() const {
 }
 bool GatewayBoot::takeReturnRequest() {
     return std::exchange(_state->returning, false) && !_state->stopped();
+}
+std::vector<SoundCommand> GatewayBoot::takeSoundCommands() {
+    if (_state->stopped() || _state->failed) {
+        _state->sounds.clear();
+        return {};
+    }
+    return _state->sounds.take();
 }
 bool GatewayBoot::takeCompletionRequest() {
     return std::exchange(_state->completion, false) && !_state->stopped();

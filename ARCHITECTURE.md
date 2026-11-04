@@ -2921,6 +2921,28 @@ No dependency/toolchain or persisted provider-state change. [Sound evidence](doc
 records native/source timing, deliberate preload/world-creation differences,
 replacement and queue/failure checks. Physical/audible acceptance remains open.
 
+## M10d4b gateway and boot sound commands
+
+The existing gateway-connection and session.boot providers now receive sound
+hosts through separate context features. Lua owns reverse/arrival, accepted-digit
+and fourteen done cues at quarter gain. Gateway acknowledgement, boot download
+and completion stay silent. SoundCommandQueue shares invocation/pending bounds,
+prepublication reservation and postpublication delivery with initial loading.
+
+Frontend checks Return before draining the installed connection/boot, then
+consumes completion/save intents. Prepared boot screens retain commands through
+preflight draw and session publication; only an installed boot's service pass
+executes them. Failed candidates discard commands. Connection completion/failure
+clears pending requests and completed boot Lua stays frozen during desktop/save
+retry. One-shots retain shared output ownership across screen destruction.
+
+Base 0.35.0/runtime v35 add gateway-connection-sounds-v1 and gateway-boot-sounds-v1.
+API/wire versions and catalog compatibility remain fixed; earlier gameplay
+records reject read-only. No dependency/toolchain, persisted queue or provider
+state change. [Evidence](docs/evidence/gateway-sounds.md) records recovered silent
+branches, source differences, publication/retry checks and acceptance limits.
+Other UI sounds, saved settings and physical/audible acceptance remain M10 work.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content

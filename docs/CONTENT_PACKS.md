@@ -3366,7 +3366,7 @@ return {
 ```
 
 Declare feature menu-music-v1, depend on the current org.hackerelite.base version
-0.34.0 and
+0.35.0 and
 explicitly replace org.hackerelite.base:menu.music with the local behavior ID.
 All exports/host calls use the same contract as the default. A custom silent
 provider can emit no commands; errors still fail explicitly. The example's
@@ -3408,7 +3408,7 @@ master; it never changes music or another voice's sample gain. Repeated press
 requests another voice; hover, release, activate/Return, editing and passive
 controls do not request clicks. Accepted close stops effects after saving.
 
-A replacement declares ui-click-v1, depends on base 0.34.0 and explicitly replaces
+A replacement declares ui-click-v1, depends on base 0.35.0 and explicitly replaces
 org.hackerelite.base:ui.click. For example, this configures another Resources key
 at half gain through the same API:
 
@@ -3478,10 +3478,49 @@ preloads avoid that I/O during digit/phase playback. Valid commands are independ
 of music and use the existing sample/master gain product.
 
 Base 0.34.0/runtime v34 change gameplay identity; current replacements pin base
-0.34.0. API 1, save wire and catalog compatibility stay fixed. No new display text,
+0.35.0. API 1, save wire and catalog compatibility stay fixed. No new display text,
 retail resource contribution format or persistent Lua state is added. [Evidence](evidence/loading-sounds.md)
 records native/source differences, default cues and independent replacement tests.
 Gateway/boot and other UI sound consumers and saved audio options remain later work.
+
+## Implemented M10d4b gateway and boot sounds
+
+Base 0.35.0/runtime v35 add gateway-connection-sounds-v1, requiring
+gateway-connection-v1, and gateway-boot-sounds-v1, requiring gateway-boot-v1.
+The selected onboarding.gateway-connection and session.boot contexts keep
+start/advance() -> nil exports with null state_schema. Each sound feature grants
+cache_sound(string) -> nil and play_sound(string, number) -> nil in its own
+context. Initial-loading sound requirements alone grant neither context access.
+
+The [initial sound contract](#implemented-m10d4a-initial-connection-sounds) defines
+canonical keys, finite float gains, 16 commands per invocation, 64 pending
+commands, transactional publication and shared execution. These rules apply to
+all three contexts. Sound commands may accompany a successful boot presentation
+or completion request; they do not consume its one-presentation-effect allowance.
+A replacement may choose another existing Resources key/gain or request nothing.
+It never calls the default rule implicitly after failure or silence.
+
+Default gateway entry preloads reverse/newmail and digits 1..9. Lua requests
+reverse for each departure dispatch, newmail for arrival and digits 1,2,7,1.
+Acknowledgement/completion are silent. Default boot preloads done and requests it
+once for each of fourteen check rows, with no download/terminal beep. All default
+cues use native quarter gain and preserve the existing strict timer/order model.
+Resource precedence remains independent of provider selection.
+
+Frontend discards queued requests on Return before executing them. It drains the
+installed screen before completion/save handling. Prepared boot requests wait
+through preflight drawing and session save, then execute on the installed boot's
+next service pass. Failed candidates produce no audio. A completed provider does
+not rerun on save retry; draining consumes commands once. Already playing voices
+may finish across handoff. Loading completion/failure also clears undrained
+requests. Missing samples skip through the existing once-per-owner preparation
+cache; runtime device failures remain checked errors.
+
+Current replacements pin base 0.35.0. API 1, save wire versions and catalog
+compatibility stay fixed. There is no persisted sound/provider state or new
+retail audio contribution format. [Evidence](evidence/gateway-sounds.md) separates
+native cue contracts from the new extension API and publication behavior.
+Other UI sound consumers, saved volume/mute and audible acceptance remain later work.
 
 ## Implementation checkpoints
 

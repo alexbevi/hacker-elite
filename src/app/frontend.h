@@ -53,7 +53,7 @@ public:
     const std::optional<OnboardingProfile> &onboardingProfile() const { return _onboardingProfile; }
 private:
     void serviceMusic();
-    void serviceLoadingSounds();
+    void serviceSounds(std::vector<SoundCommand> commands);
     void chooseStartup(std::uint32_t now);
     void persistPreference(StartupTransition transition);
     void retryPreference();

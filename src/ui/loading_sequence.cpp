@@ -7,7 +7,6 @@
 
 #include <algorithm>
 #include <limits>
-#include <iterator>
 #include <set>
 #include <utility>
 
@@ -45,7 +44,7 @@ struct LoadingSequence::State {
     unsigned sceneCommands = 0;
     std::unique_ptr<BehaviorInstance> instance;
     std::optional<Timer> timer;
-    std::vector<SoundCommand> sounds, stagedSounds;
+    SoundCommandQueue sounds;
     std::optional<Caption> stagedCaption;
     std::optional<std::uint32_t> stagedDelay;
     std::optional<CatalogSelection> selected;
@@ -100,13 +99,10 @@ struct LoadingSequence::State {
     }
     void stageSound(SoundCommand command) {
         active();
-        if (stagedSounds.size() >= maxSoundCommandsPerInvocation ||
-            sounds.size() + stagedSounds.size() >= maxPendingSoundCommands)
-            throw std::runtime_error("Loading sound command queue is full");
-        stagedSounds.push_back(std::move(command));
+        sounds.stage(std::move(command));
     }
     void reject(const std::exception &failure, std::uint32_t now) {
-        sounds.clear(); stagedSounds.clear();
+        sounds.clear();
         instance->cancel(); timer.reset(); caption.cancel(); scene.cancel();
         if (stopped()) return;
         failed = true; error = failure.what();
@@ -116,19 +112,19 @@ struct LoadingSequence::State {
     void invoke(std::string_view operation, std::uint32_t now) {
         if (stopped() || failed || completionFailed || completed) return;
         if (invoking) throw std::logic_error("Loading script is already running");
-        stagedSounds.clear();
+        sounds.discardStaged();
         stagedCaption.reset(); stagedDelay.reset(); stagedScene.reset(); stagedDialler.reset(); stagedPublicServer = false; stagedGatewayCompletion = false; diallerCommands.clear(); moved.clear(); sceneCommands = 0; invocationTime = now; invoking = true;
         struct Invocation {
             State *state;
             explicit Invocation(State &value) : state(&value) {}
             Invocation(const Invocation &) = delete;
             Invocation &operator=(const Invocation &) = delete;
-            ~Invocation() { state->stagedSounds.clear(); state->invoking = false; state->stagedCaption.reset(); state->stagedDelay.reset(); state->stagedScene.reset(); state->stagedDialler.reset(); }
+            ~Invocation() { state->sounds.discardStaged(); state->invoking = false; state->stagedCaption.reset(); state->stagedDelay.reset(); state->stagedScene.reset(); state->stagedDialler.reset(); }
         } invocation(*this);
         try {
             instance->invoke(operation, {}, cancellation);
             if (stopped()) return;
-            sounds.reserve(sounds.size() + stagedSounds.size());
+            sounds.preparePublication();
             if (stagedScene) { scene = std::move(*stagedScene); scene.publish(*buttons); }
             if (stagedCaption) {
                 caption.start(stagedCaption->message.message.text, now, stagedCaption->duration);
@@ -141,7 +137,7 @@ struct LoadingSequence::State {
             if (stagedDialler || stagedScene) dialler.publish(*buttons);
             if (stagedPublicServer) publicServer = true;
             if (stagedGatewayCompletion) gatewayCompletion = true;
-            sounds.insert(sounds.end(), std::make_move_iterator(stagedSounds.begin()), std::make_move_iterator(stagedSounds.end()));
+            sounds.publish();
         } catch (const std::exception &failure) {
             reject(failure, now);
         }
@@ -196,9 +192,9 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
             state->stagedCaption = State::Caption{std::move(message), static_cast<std::uint32_t>(duration), std::move(prepared)}; return {};
         }}
     };
-    if (!gateway && selected.requirements.contains("initial-loading-sounds-v1")) {
+    if (selected.requirements.contains(gateway ? "gateway-connection-sounds-v1" : "initial-loading-sounds-v1")) {
         if (selected.declaration.stateSchema)
-            throw std::runtime_error("Initial loading sound commands require transient state");
+            throw std::runtime_error("Loading sound commands require transient state");
         host.push_back({"cache_sound", {ScriptKind::String}, ScriptKind::Nil,
             [owner](std::span<const ScriptValue> args) -> ScriptValue {
                 owner()->stageSound(CacheSound{Detail::audioResourceKey(std::get<std::string>(args[0]))}); return {};
@@ -316,7 +312,7 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
 }
 LoadingSequence::~LoadingSequence() { cancel(); }
 void LoadingSequence::cancel() {
-    _state->sounds.clear(); _state->stagedSounds.clear();
+    _state->sounds.clear();
     _state->cancelled = true; _state->timer.reset(); _state->caption.cancel(); _state->scene.cancel();
     if (_state->instance) _state->instance->cancel();
     _state->dialler.hide(); _state->dialler.publish(buttons);
@@ -336,6 +332,7 @@ bool LoadingSequence::takeCompletionRetry() { return std::exchange(_state->compl
 void LoadingSequence::reportCompletionFailure(std::string_view messageId, std::uint32_t now) {
     auto &state=*_state; if (state.stopped()) return;
     if (!state.retryLabel) throw std::logic_error("Completion retry requires a gateway sequence");
+    state.sounds.clear();
     state.completionFailed=true; state.completionRetry=false; state.instance->cancel(); state.timer.reset(); state.caption.cancel(); state.scene.cancel();
     if (!buttons.get("gateway_retry")) {
         auto retry=buttons.add("gateway_retry",retryBounds); retry->caption=state.retryLabel->text; retry->tooltip=state.retryTooltip;
@@ -357,6 +354,7 @@ void LoadingSequence::commitCompletion() {
     if (!state.retryLabel) throw std::logic_error("Completion requires a gateway sequence");
     // Freeze the accepted connection until its real destination is prepared and
     // the session has published. A startup retry must not replay acknowledgement.
+    state.sounds.clear();
     state.completed=true; state.completionFailed=false; state.completionRetry=false; state.gatewayCompletion=false;
     state.instance->cancel(); state.timer.reset(); state.caption.cancel(); state.scene.cancel();
     messages.close(); buttons.remove("gateway_retry");
@@ -383,7 +381,7 @@ bool LoadingSequence::animating() const { return !_state->stopped() && (_state->
 bool LoadingSequence::takeReturnRequest() { return std::exchange(_state->returning, false) && !_state->stopped(); }
 std::vector<SoundCommand> LoadingSequence::takeSoundCommands() {
     if (_state->stopped() || _state->failed) { _state->sounds.clear(); return {}; }
-    return std::exchange(_state->sounds, {});
+    return _state->sounds.take();
 }
 bool LoadingSequence::takePublicServerRequest() { return std::exchange(_state->publicServer,false) && !_state->stopped(); }
 bool LoadingSequence::takeGatewayCompletionRequest() { return std::exchange(_state->gatewayCompletion,false) && !_state->stopped() && !_state->completed; }

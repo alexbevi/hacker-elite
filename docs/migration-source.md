@@ -699,6 +699,18 @@ bounded command delivery/execution. [Evidence](evidence/loading-sounds.md) separ
 native/source preload/world-creation behavior and physical acceptance. No ScummVM
 mixer/controller is copied; original state/inventory remain unchanged.
 
+### M10d4b gateway/boot sound check, 2026-11-04
+
+The source remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
+[The four-path record](source-revisions/2026-11-04-gateway-sounds.json) checks
+GatewayConnectionInterface, GatewayBootInterface, PhoneDialler and AudioManager.
+Their inspected bytes match the original inventory. Native departure/arrival,
+accepted digits, silent acknowledgement and fourteen done cues are separately
+verified in [gateway sound evidence](evidence/gateway-sounds.md). The selected
+Lua additions, shared queue and installed-owner delivery are authored here;
+no ScummVM mixer/controller is copied. Prepared/save retry audio lifetime is a
+standalone contract, not a claim of native save behavior.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

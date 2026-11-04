@@ -554,7 +554,14 @@ twelve samples and stages arrival, accepted-digit, ringout and pickup requests.
 Frontend executes accepted commands through the shared cache/pool before handoff;
 failure/cancel discards queued requests. Base 0.34.0/runtime v34 changes identity.
 
-**Next: M10d4b gateway and boot sounds.** Recover and map connection departure/arrival,
-gateway dialler/acknowledgement and boot cues through the same shared output. Keep
-other UI sound consumers and persisted music/volume/mute settings in subsequent slices. Native/audible and other-platform acceptance remain separate;
-synthetic checks do not complete M10 or earlier flow audio dependencies.
+**M10d4b gateway/boot cues are implemented:** selected departure/arrival and accepted
+digits, silent acknowledgement and fourteen boot checks use the shared output.
+Prepared commands wait for session publication; save retries do not replay them.
+Base 0.35.0/runtime v35 changes gameplay identity. Local checks are recorded in PROGRESS.
+
+**Next: M10d5 saved audio settings.** Recover the source/native music/effects
+volume and mute defaults, map them to checked application preference transport,
+and apply independent gains through the current output. Keep other UI cue consumers
+as bounded follow-ups alongside their destination flows. Native/audible and
+other-platform acceptance remain separate; synthetic checks do not complete M10
+or earlier flow audio dependencies.

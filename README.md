@@ -1664,7 +1664,7 @@ resource/gain/repeat command. The public driver authors its own resources. Nativ
 current-track repeat keeps owned input and the same SDL stream, rather than
 advancing the playlist at ordinary module EOF.
 
-The current base 0.34.0/runtime v34 rejects older gameplay records read-only.
+The current base 0.35.0/runtime v35 rejects older gameplay records read-only.
 API/wire versions stay fixed; existing examples pin the current base. [Pack contract](docs/CONTENT_PACKS.md#implemented-m10d1-menu-music)
 and [evidence](docs/evidence/menu-music.md) describe commands, custom replacement,
 failure/cancellation and limits. M10d2 connects the live frontend to the same
@@ -1700,7 +1700,7 @@ Run `ctest --preset dev -R '^click-sound-contract$' --output-on-failure` for
 synthetic PCM, gain, replacement, routing and lifetime checks. Custom packs can
 replace ui.click with another Resources key/gain or intentional silence through
 [the public contract](docs/CONTENT_PACKS.md#implemented-m10d3-shared-control-click).
-Base 0.34.0/runtime v34 rejects older gameplay records read-only. No new launch
+Base 0.35.0/runtime v35 rejects older gameplay records read-only. No new launch
 flags, display text or saved audio settings are added. Dummy-device checks do not
 prove physical/listening or native sample/latency parity. Onboarding effects and
 saved audio settings remain later work.
@@ -1716,10 +1716,27 @@ sounds skip without stopping the UI; failed rules publish no staged audio.
 Run `ctest --preset dev -R '^loading-sounds-contract$' --output-on-failure` for
 synthetic cue, transaction, playback and frontend checks. Custom initial providers
 can change or omit cues through [the sound hosts](docs/CONTENT_PACKS.md#implemented-m10d4a-initial-connection-sounds).
-Base 0.34.0/runtime v34 rejects prior gameplay records read-only. No new launch
+Base 0.35.0/runtime v35 rejects prior gameplay records read-only. No new launch
 flags, display text or saved audio settings are added. These checks use dummy
 audio; physical/listening and other-platform acceptance remain open. Gateway/boot
-sounds are the next slice.
+sounds now use the same transport below.
+
+## Gateway and boot sounds
+
+Selected gateway Lua now plays departure/arrival and accepted dialler digits at
+native quarter gain. Gateway acknowledgement stays silent. Boot requests done
+once per fourteen check rows, with silent download and completion phases. Both
+use the shared cache and fifteen effect voices. Failed preparation/save attempts
+produce no candidate audio; explicit retries do not replay accepted commands.
+
+Run `ctest --preset dev -R '^gateway-sounds-contract$' --output-on-failure` for
+synthetic default/custom rules, queue rollback and frontend publication/retry
+checks. [Sound hosts](docs/CONTENT_PACKS.md#implemented-m10d4b-gateway-and-boot-sounds)
+allow custom or silent replacements through the same API. Base 0.35.0/runtime v35
+rejects older gameplay records read-only. No new flags, display text or saved
+audio settings are added. [Evidence](docs/evidence/gateway-sounds.md) records native
+branches and tested limits. Dummy audio does not establish listening or physical
+playback. Other UI sounds and saved volume/mute remain later M10 work.
 
 ## Iterating
 

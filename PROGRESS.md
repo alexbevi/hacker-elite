@@ -105,7 +105,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
-| M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection cues complete locally; gateway/boot effects, settings and physical/audible acceptance remain pending |
+| M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; other UI effects, saved settings and physical/audible acceptance remain pending |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
@@ -5129,6 +5129,64 @@ sample/mix/latency parity and scheduling under sustained stalls remain unverifie
 Next is **M10d4b gateway and boot effects**, followed by other UI consumers and
 saved volume/mute settings. Remaining M10/M11/M12/M13/M14 acceptance and the overall
 migration goal stay active.
+
+## M10d4b gateway and boot sounds, 2026-11-04
+
+Selected gateway Lua now requests reverse/arrival and accepted 1/2/7/1 digits at
+native quarter gain, with silent acknowledgement/completion. Selected boot Lua
+requests done once per fourteen check rows, with silent download/terminal phases.
+SoundCommandQueue shares bounded invocation/pending delivery with initial loading.
+Frontend checks Return before execution and drains before completion/save handling.
+Prepared boot requests wait for publication; failure/retry cannot replay them.
+
+[Evidence](docs/evidence/gateway-sounds.md) records fresh Script34/35/93/36/40/41/42,
+PhoneDialler::UpdateDisplay and SgPlaySound reads, with unchanged strict dialler
+cadence and explicit preload/publication differences. The [four-path source record](docs/source-revisions/2026-11-04-gateway-sounds.json)
+remains read-only. No dependency/toolchain or display-text change is introduced.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed with
+  `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`.
+  A duplicate Dev invocation was stopped; the subsequent sequential rebuild passed.
+  Dev passed **112/112** with
+  `uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure`.
+  Release and ASan each passed **11/11** with
+  `uv run --no-project --with cmake==3.28.4 ctest --preset PRESET --parallel 2 --output-on-failure -R '^gateway-sounds-contract$|^loading-sounds-contract$|^gateway-connection-contract$|^gateway-boot-contract$|^session-startup-contract$|^desktop-contract$|^login-restore-contract$|^audio-output-contract$|^behavior-selection$|^session-record-contract$|^session-storage-contract$'`.
+  Changed UI/frontend/new contract sanitizer flags were verified. Project wrappers
+  and MikMod are instrumented; SDL retains normal vendor flags. Final build logs
+  contain no compiler/linker warnings.
+- Synthetic checks cover native cue/preload order and gain, timer equality,
+  repeated departure, exact-640 silence, filtered digits and fourteen boot rows.
+  Independent custom/silent/error providers cover context grant denial, invalid
+  inputs/results, module-time calls, rollback, queue bounds and cancellation.
+  Frontend checks cover normal gateway execution, queued Return cancellation,
+  publication silence, completion-save retry and completed restoration without
+  replay. POSIX write limits fail a real first save after boot preparation;
+  the configured Windows branch uses an occupied slot for earlier rejection.
+- Installed Release with `cmake --install build/release --prefix '/tmp/hacker élite M10d4b install'`.
+  From /tmp, tests/gateway_sounds.py passed against the built Release contract and
+  installed app/ICU/base on dummy/software and Cocoa/Metal, both with dummy audio.
+  Contract navigation is distinct from real installed-app startup/close checks.
+  Base bytes, three NOTICE copies and gameplay identity match source. Runtime
+  inputs are synthetic resources and disposable storage, without personal data.
+- Base **0.35.0**/runtime **org.hackerelite.lua-5.5.1.v35** add the two sound features.
+  API 1 and save wire versions stay fixed. Resolved base gameplay SHA-256 is
+  `24989e0d09df63923616db60dec6d76fde8375b991eba1a280e1296b75412a34`.
+  Actual v34 checkpoint/session files created by the preceding installed probes
+  reject through installed v35 storage as gameplay-mismatch before absent mask/
+  invalid seed work; bytes and mtimes remain unchanged. Existing examples/fixtures
+  advance exact dependency pins. No persisted sound/provider state is added.
+- New C++ formatting, Python Ruff/format, affected Python/JSON syntax and CI YAML/
+  embedded Python checks passed. Source HEAD/status and all 149 captured hashes
+  remain unchanged. Documentation links, source inventory/architecture checksum
+  and staged diff/whitespace checks complete this checkpoint.
+
+CI includes the new synthetic/installed driver; remote jobs were not run. Linux,
+Windows, Apple Silicon, minimum compilers, physical playback/listening, native
+sample/mix/latency parity and scheduling under sustained stalls remain unverified.
+Next is **M10d5 saved audio settings**, with other UI cues alongside their consumers.
+Remaining M10/M11/M12/M13/M14 acceptance and the overall migration goal stay active.
 
 ## Recording subsequent slices
 

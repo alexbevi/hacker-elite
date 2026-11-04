@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "audio/sound_command.h"
 #include "ui/message_box.h"
 #include "ui/remote_text.h"
 #include "ui/tooltip.h"
@@ -23,6 +24,8 @@ class GatewayBoot {
     void cancel();
     bool animating() const;
     bool takeReturnRequest();
+    // Prepared screens retain commands until the session owner publishes them.
+    std::vector<SoundCommand> takeSoundCommands();
     // Intent only. The session owner must persist completion before handoff.
     bool takeCompletionRequest();
     std::optional<std::string> takeError();

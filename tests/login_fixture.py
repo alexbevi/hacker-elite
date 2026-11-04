@@ -19,6 +19,8 @@ def login_dataset(root, font=None, *, pointer_images=True):
                 for name in [
                     "mouseclick",
                     "newmail",
+                    "newmailreverse",
+                    "done",
                     "ringout",
                     "phonepickup",
                     *map(str, range(1, 10)),

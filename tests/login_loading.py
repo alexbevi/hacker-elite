@@ -53,7 +53,7 @@ def custom(root, source, feature=True, french_first="Premier essai"):
             "title": "Original loading fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-            "dependencies": {"org.hackerelite.base": "0.34.0"},
+            "dependencies": {"org.hackerelite.base": "0.35.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {

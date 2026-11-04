@@ -28,17 +28,16 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
         chooseStartup(now);
     if (_click.availability() == ClickAvailability::Unavailable)
         std::fputs("Hacker Elite: Click sound unavailable; feedback disabled\n", stderr);
-    serviceLoadingSounds();
+    if (_loading) serviceSounds(_loading->takeSoundCommands());
     serviceMusic();
     _audio.start();
 }
-void Frontend::serviceLoadingSounds() {
-    if (!_loading) return;
+void Frontend::serviceSounds(std::vector<SoundCommand> commands) {
     bool unavailable = false;
-    for (const auto &command : _loading->takeSoundCommands())
+    for (const auto &command : commands)
         unavailable |= _sounds.execute(command).firstUnavailable;
     if (unavailable)
-        std::fputs("Hacker Elite: Loading sounds unavailable; skipping affected cues\n", stderr);
+        std::fputs("Hacker Elite: Scene sounds unavailable; skipping affected cues\n", stderr);
 }
 void Frontend::serviceMusic() {
     if (std::exchange(_musicRequest, false))
@@ -404,6 +403,7 @@ void Frontend::enterConnection(std::uint32_t now) {
 void Frontend::consumeConnection(std::uint32_t now) {
     if(_connection->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: Gateway connection provider '%s' failed\n",_connection->provider().c_str());}
     if(_connection->takeReturnRequest()){enterLogin(now);return;}
+    serviceSounds(_connection->takeSoundCommands());
     if(_connection->takeGatewayCompletionRequest() || _connection->takeCompletionRetry()) completeConnection(now);
 }
 void Frontend::completeConnection(std::uint32_t now) {
@@ -545,6 +545,7 @@ void Frontend::consumeBoot(std::uint32_t now) {
         enterLogin(now);
         return;
     }
+    serviceSounds(_boot->takeSoundCommands());
     const bool retry = std::exchange(_retryDesktop, false);
     if (_boot->takeCompletionRequest() || retry)
         enterDesktop(now);
@@ -783,7 +784,7 @@ void Frontend::update(std::uint32_t now) {
     else if(_about){_about->update(now);consumeAbout(now);}
     else {
         _loading->update(now);
-        serviceLoadingSounds();
+        serviceSounds(_loading->takeSoundCommands());
         if (_loading->takeError()) {
             _failed = true; std::fprintf(stderr, "Hacker Elite: Loading provider '%s' failed\n", _loading->provider().c_str());
         }

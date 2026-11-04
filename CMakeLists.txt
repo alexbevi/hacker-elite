@@ -162,6 +162,9 @@ list(APPEND project_targets hacker-elite-session hacker-elite-session-probe)
 list(APPEND project_targets hacker-elite-session-storage-probe)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(gateway-sounds-contract tests/gateway_sounds.cpp)
+    target_link_libraries(gateway-sounds-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets gateway-sounds-contract)
     add_executable(loading-sounds-contract tests/loading_sounds.cpp)
     target_link_libraries(loading-sounds-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets loading-sounds-contract)
@@ -505,6 +508,10 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME gateway-sounds-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/gateway_sounds.py"
+        "$<TARGET_FILE:gateway-sounds-contract>" "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(gateway-sounds-contract PROPERTIES TIMEOUT 180
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1;ASAN_OPTIONS=halt_on_error=1")
     add_test(NAME loading-sounds-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/loading_sounds.py"
         "$<TARGET_FILE:loading-sounds-contract>" "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(loading-sounds-contract PROPERTIES TIMEOUT 150

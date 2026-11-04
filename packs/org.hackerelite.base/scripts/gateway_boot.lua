@@ -15,6 +15,7 @@ local checks = {
 local phase, next_check = "waiting", 1
 
 local function start()
+    host.cache_sound("sounds/done.wav")
     host.wait(100)
     return nil
 end
@@ -43,6 +44,7 @@ local function advance()
     elseif phase == "checking" then
         if next_check <= #checks then
             host.check(prefix .. "check." .. checks[next_check], prefix .. "ok")
+            host.play_sound("sounds/done.wav", 0.25)
             next_check = next_check + 1
         else
             phase = "finishing"
