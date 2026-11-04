@@ -33,6 +33,7 @@
 #include <cmath>
 #include <map>
 #include <set>
+#include <type_traits>
 #include <utility>
 
 namespace HackerElite {
@@ -115,7 +116,11 @@ struct Status {
     CatalogSelection selected;
     std::uint32_t duration;
 };
-using Effect = std::variant<ExpandedMapRequest, float, Status>;
+struct RouteSnapshot {
+    std::vector<std::string> route;
+    std::optional<Status> status;
+};
+using Effect = std::variant<ExpandedMapRequest, float, Status, RouteSnapshot>;
 ExpandedMapAction action(std::string_view name) {
     if (name == "close")
         return ExpandedMapAction::Close;
@@ -365,6 +370,23 @@ struct ExpandedMap::State {
                 viewport.prepare(candidate);
                 camera = candidate;
                 position();
+            } else if (auto snapshot = std::get_if<RouteSnapshot>(&*staged)) {
+                auto candidate = *session->state();
+                candidate.savedRoute = snapshot->route;
+                candidate.validate(*content);
+                std::optional<CaptionReveal> caption;
+                if (snapshot->status) {
+                    caption.emplace(data, reveal.text());
+                    caption->start(snapshot->status->selected.message.text, now, snapshot->status->duration);
+                }
+                // All validation/allocation precedes publication; the remaining moves cannot throw.
+                static_assert(std::is_nothrow_move_assignable_v<CaptionReveal>);
+                static_assert(std::is_nothrow_move_assignable_v<std::optional<CatalogSelection>>);
+                session->state()->savedRoute.swap(candidate.savedRoute);
+                if (caption) {
+                    reveal = std::move(*caption);
+                    statusSelection = std::move(snapshot->status->selected);
+                }
             } else {
                 auto status = std::get<Status>(std::move(*staged));
                 reveal.start(status.selected.message.text, now, status.duration);
@@ -729,53 +751,64 @@ ExpandedMap::ExpandedMap(SDL_Renderer &renderer, const IcuData &data, const Cont
             throw std::runtime_error("Expanded map hosts require a live activate call");
         return state;
     };
-    _state->instance = content.activate(
-        behavior,
-        {{"request",
-          {ScriptKind::String, ScriptKind::String},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue> args) -> ScriptValue {
-              auto s = owner();
-              const auto operation = action(std::get<std::string>(args[0]));
-              const auto address = std::get<std::string>(args[1]);
-              if ((operation == ExpandedMapAction::Edit &&
-                   (address.empty() || !s->call->location || s->call->location->address != address)) ||
-                  (operation != ExpandedMapAction::Edit && !address.empty()) ||
-                  (s->call->connected &&
-                   (operation == ExpandedMapAction::Edit || operation == ExpandedMapAction::Load ||
-                    operation == ExpandedMapAction::Reset)) ||
-                  (operation == ExpandedMapAction::Disconnect && !s->call->connected) ||
-                  (operation == ExpandedMapAction::Connect && s->call->connected))
-                  throw std::runtime_error("Expanded map request is outside the active connection context");
-              s->stage(ExpandedMapRequest{operation, address});
-              return {};
-          }},
-         {"set_zoom",
-          {ScriptKind::Number},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue> args) -> ScriptValue {
-              auto s = owner();
-              const double value = std::get<double>(args[0]);
-              if (!std::isfinite(value))
-                  throw std::runtime_error("Map zoom must be finite");
-              s->stage(static_cast<float>(std::clamp(value, 1.0, 4.0)));
-              return {};
-          }},
-         {"status",
-          {ScriptKind::String, ScriptKind::Integer},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue> args) -> ScriptValue {
-              auto s = owner();
-              const auto rate = std::get<std::int64_t>(args[1]);
-              auto selected = s->content->lookup(behavior, s->locale, std::get<std::string>(args[0]));
-              (void)s->text(selected);
-              const auto count = TextBuffer(s->data, selected.message.text).graphemes();
-              if (rate < 1 || rate > 60000 || !count || count * std::uint64_t(rate) >= 0x80000000ULL)
-                  throw std::runtime_error("Map status reveal timing is invalid");
-              s->stage(Status{std::move(selected), static_cast<std::uint32_t>(count * rate)});
-              return {};
-          }}},
-        _state->cancellation);
+    std::vector<ScriptHostFunction> hosts{
+        {"request",
+         {ScriptKind::String, ScriptKind::String},
+         ScriptKind::Nil,
+         [owner](std::span<const ScriptValue> args) -> ScriptValue {
+             auto s = owner();
+             const auto operation = action(std::get<std::string>(args[0]));
+             const auto address = std::get<std::string>(args[1]);
+             if ((operation == ExpandedMapAction::Edit &&
+                  (address.empty() || !s->call->location || s->call->location->address != address)) ||
+                 (operation != ExpandedMapAction::Edit && !address.empty()) ||
+                 (s->call->connected && (operation == ExpandedMapAction::Edit || operation == ExpandedMapAction::Load ||
+                                         operation == ExpandedMapAction::Reset)) ||
+                 (operation == ExpandedMapAction::Disconnect && !s->call->connected) ||
+                 (operation == ExpandedMapAction::Connect && s->call->connected))
+                 throw std::runtime_error("Expanded map request is outside the active connection context");
+             s->stage(ExpandedMapRequest{operation, address});
+             return {};
+         }},
+        {"set_zoom",
+         {ScriptKind::Number},
+         ScriptKind::Nil,
+         [owner](std::span<const ScriptValue> args) -> ScriptValue {
+             auto s = owner();
+             const double value = std::get<double>(args[0]);
+             if (!std::isfinite(value))
+                 throw std::runtime_error("Map zoom must be finite");
+             s->stage(static_cast<float>(std::clamp(value, 1.0, 4.0)));
+             return {};
+         }},
+        {"status",
+         {ScriptKind::String, ScriptKind::Integer},
+         ScriptKind::Nil,
+         [owner](std::span<const ScriptValue> args) -> ScriptValue {
+             auto s = owner();
+             const auto rate = std::get<std::int64_t>(args[1]);
+             auto selected = s->content->lookup(behavior, s->locale, std::get<std::string>(args[0]));
+             (void)s->text(selected);
+             const auto count = TextBuffer(s->data, selected.message.text).graphemes();
+             if (rate < 1 || rate > 60000 || !count || count * std::uint64_t(rate) >= 0x80000000ULL)
+                 throw std::runtime_error("Map status reveal timing is invalid");
+             Status status{std::move(selected), static_cast<std::uint32_t>(count * rate)};
+             auto snapshot = s->staged ? std::get_if<RouteSnapshot>(&*s->staged) : nullptr;
+             if (snapshot) {
+                 if (snapshot->status)
+                     throw std::runtime_error("Route snapshot accepts one status caption");
+                 snapshot->status = std::move(status);
+             } else
+                 s->stage(std::move(status));
+             return {};
+         }}};
+    if (selected.requirements.contains("desktop-route-snapshot-v1"))
+        hosts.push_back({"save_route", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
+                             auto s = owner();
+                             s->stage(RouteSnapshot{s->call->route, {}});
+                             return {};
+                         }});
+    _state->instance = content.activate(behavior, std::move(hosts), _state->cancellation);
     auto &s = *_state;
     const std::array stems{"", "", "save", "load", "zoom-out", "zoom", "zoom-in", "cancel", "connect", "close"};
     for (unsigned i = 2; i < ids.size(); ++i) {

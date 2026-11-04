@@ -21,8 +21,11 @@ return {
       host.request((connected or hops == 1) and "close" or "reset", "")
     elseif action == "connect" then
       host.request(connected and "disconnect" or "connect", "")
-    elseif action == "save" or action == "close" then
-      host.request(action, "")
+    elseif action == "save" then
+      host.save_route()
+      host.status("org.hackerelite.base:map.expanded.connection-saved", 50)
+    elseif action == "close" then
+      host.request("close", "")
     else
       error("Unknown expanded map action")
     end

@@ -1272,6 +1272,11 @@
         "address": "string"
       },
       "context": "Expanded-map hover text. Named arguments are literal display values; never translate the address or use a caption as a control identity."
+    },
+    "map.expanded.connection-saved": {
+      "format": "plain",
+      "text": "⟦Cóónnééctiióón sáávééd⟧",
+      "context": "Expanded map feedback after copying the current route into its saved snapshot; does not write a profile."
     }
   }
 }

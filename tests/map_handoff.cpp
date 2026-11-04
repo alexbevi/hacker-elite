@@ -125,7 +125,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session, defcon);
         const auto files = snapshot(root / "active");
-        const auto route = session.state()->route, saved = session.state()->savedRoute;
+        const auto route = session.state()->route;
         const auto rng = session.state()->randomSeed;
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         desktop.start(0);
@@ -204,13 +204,16 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         cue(desktop);
         require(desktop.buttons().get("worldmap_texthelp")->caption.empty(), "Reopening replayed an old caption");
         click(desktop, "worldmap_saveconnection", 20003);
-        require(desktop.messages().visible() && desktop.takeSoundCommands().empty(),
-                "Unimplemented snapshot claimed success");
-        desktop.messages().close();
-        require(session.state()->route == route && session.state()->savedRoute == saved &&
-                    session.state()->randomSeed == rng && snapshot(root / "active") == files,
+        require(!desktop.messages().visible() && desktop.takeSoundCommands().empty() &&
+                    session.state()->savedRoute == route,
+                "Desktop did not publish a silent route snapshot");
+        desktop.update(20803);
+        require(desktop.buttons().get("worldmap_texthelp")->caption == "Connection saved",
+                "Desktop did not reveal snapshot feedback");
+        require(session.state()->route == route && session.state()->randomSeed == rng &&
+                    snapshot(root / "active") == files,
                 "Mode handoff mutated gameplay or storage");
-        click(desktop, "worldmap_close", 20004);
+        click(desktop, "worldmap_close", 20804);
         cue(desktop);
         require(desktop.buttons().contains(remote), "Remote page did not survive repeated modes");
     }

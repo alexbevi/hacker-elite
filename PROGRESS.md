@@ -106,7 +106,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; other UI effects and physical/audible acceptance remain pending |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components and M11b1c Desktop expansion/return complete locally; route/snapshot/connection consumers and full navigation/inspection remain pending |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a selected saved-route snapshots complete locally; route edit/reset/load, connection consumers and full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -5497,6 +5497,70 @@ fault-injected. Next is **M11b2 route edits and snapshots**, followed by M11b3
 connection/dialling. Later local-pane collapse exceptions and native access/task/
 trace/revelation overlays still need their own state. M10/M11/M12/M13/M14 acceptance
 and the overall migration goal remain active.
+
+## M11b2a selected saved-route snapshot, 2026-11-04
+
+Expanded-map Save now copies the complete ordered route, including localhost,
+while connected or disconnected, and reveals selected success text. This slice
+separates snapshot publication from M11b2b route edit/reset/load so its mutation
+and rollback can be checked without changing map registrations or route geometry.
+
+- Fresh read-only Linux Ghidra SaveConnectionClick/SaveCurrentConnection reads
+  establish unconditional deep copy followed by "Connection saved", with no audio
+  or filesystem call. The caption overload supplies 50 ms per byte. Exact binary,
+  saved revision, manager identity limitation and source/native persistence
+  difference are in [evidence](docs/evidence/route-snapshot.md). No native execution
+  or Ghidra annotation was performed.
+- Opt-in desktop-route-snapshot-v1 adds save_route() to the existing selected
+  desktop.expanded-map provider. One optional status can follow the copy. C++
+  validates the candidate and prepares feedback before nonthrowing publication;
+  failed script/type/budget/host/preflight calls discard both. Default/custom
+  providers use the same API. No route/clock/RNG mutation, new sound command or
+  direct file write is added. Existing save consumers retain ownership of storage.
+- Base **0.38.0**/runtime **org.hackerelite.lua-5.5.1.v38** record the host change.
+  API 1, Lua/numeric patches, dependency/toolchain pins and save wire versions
+  stay fixed. One native English key and authored en-xa translation are added.
+  The existing savedRoute field and transient provider schema remain unchanged.
+  Installed resolved gameplay is
+  `b44b2c7d61816b0b9ab11f55925fa00dcfe607172919182af2da07f56b32c665`.
+- On **macOS 26.7.1 x86-64, AppleClang 21**, full dev/release/asan builds pass
+  using `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`.
+  Dev was rebuilt after the final test edits. Compiler/linker logs have no warnings.
+- Full Dev CTest passes **117/117** using the pinned wrapper and
+  `ctest --preset dev --parallel 2 --output-on-failure`.
+  Focused Release and ASan each pass **10/10**, using the pinned wrapper and
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(expanded-map-contract|map-handoff-contract|desktop-contract|links-contract|behavior-selection|behavior-lifecycle|session-record-contract|session-startup-contract|login-restore-contract|base-catalog-contract)$'`.
+- Authored map checks cover disconnected/connected/localhost-only snapshots,
+  hop order, replacement and independence, exact default reveal timing while
+  paused, custom Unicode/omitted feedback and suppression/redirection. Negative
+  cases cover candidate integrity, feature prerequisites/grants, scope, duplicate
+  effects/status, bad result, script/budget errors and caption layout/rate failures.
+  Cancellation, modal and publication guards preserve state. The composed Desktop
+  check verifies real Save consumption, feedback, no added cue and unchanged files.
+  Existing session-record tests preserve the savedRoute round trip.
+- Release installs with the pinned wrapper and
+  `cmake --install build/release --prefix '/tmp/hacker élite M11b2a install'`.
+  From /tmp, the installed asset-free --smoke-test exits zero on dummy/software
+  and Cocoa/Metal with dummy audio. Built expanded-map and handoff drivers pass
+  Cocoa/Metal with installed ICU/base inputs. These are built test executables,
+  separate from the installed app. All 75 source pack files and three NOTICE
+  copies match. Existing CI invokes these drivers; no remote job was executed.
+- Authentic v37 checkpoint/session files created by the preceding installed build
+  reject through installed v38 --open with gameplay-mismatch before absent-mask/
+  zero-seed creation. All three files retain bytes and nanosecond mtimes. This
+  checks the checkpoint boundary before opening, not old-session conversion.
+- Changed C++ format, expanded-map Python Ruff/format and changed Python/JSON
+  syntax checks pass. Other fixture/example changes are exact base dependency
+  updates. The two source paths match the initial inventory, and source clean
+  HEAD/status plus all 153 captured hashes remain unchanged. Documentation links,
+  source inventory/architecture hash and the full staged diff are checked before
+  commit; copied notices remain.
+
+Linux, Windows, Apple Silicon, minimum compilers, physical input/audio and exact
+native font/random/GL/save parity remain unverified. Allocation failure is not
+fault-injected. Next is **M11b2b disconnected route edit/reset/load**, including
+post-mutation addlink feedback; connection/dialling remain M11b3. M10/M11/M12/M13/
+M14 acceptance and the overall migration goal remain active.
 
 ## Recording subsequent slices
 

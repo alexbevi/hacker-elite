@@ -208,7 +208,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto files = snapshot(root / "active");
         const auto random = session.state()->randomSeed;
         const auto route = session.state()->route, saved = session.state()->savedRoute;
-        request(*map, buttons, "worldmap_saveconnection", ExpandedMapAction::Save);
+        buttons.activate("worldmap_saveconnection");
+        require(!map->takeRequest() && session.state()->savedRoute == route && session.state()->route == route,
+                "Disconnected Save did not copy the ordered route");
         request(*map, buttons, "worldmap_loadconnection", ExpandedMapAction::Load);
         request(*map, buttons, "worldmap_cancel", ExpandedMapAction::Reset);
         request(*map, buttons, "worldmap_connect", ExpandedMapAction::Connect);
@@ -224,7 +226,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         map->update(2002);
         request(*map, buttons, "worldmap_connect", ExpandedMapAction::Disconnect);
         request(*map, buttons, "worldmap_cancel", ExpandedMapAction::Close);
-        request(*map, buttons, "worldmap_saveconnection", ExpandedMapAction::Save);
+        session.state()->savedRoute = {"127.0.0.1", h2};
+        buttons.activate("worldmap_saveconnection");
+        require(!map->takeRequest() && session.state()->savedRoute == route && session.state()->connected,
+                "Connected Save was blocked or retained the old snapshot");
         map->setEventTime(2010);
         buttons.activate("worldmap_loadconnection");
         session.state()->speed = 0;
@@ -278,9 +283,25 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(!buttons.get("worldmaptempcon 0") && same(buttons.get("worldmap 127.0.0.1")->bounds, local),
                 "Temporary refresh reset localhost or retained hidden hop");
         request(*map, buttons, "worldmap_cancel", ExpandedMapAction::Close);
-        session.state()->route = route;
-        map->update(10002);
+        map->setEventTime(11000);
         buttons.activate("worldmap_saveconnection");
+        require(session.state()->savedRoute == std::vector<std::string>{"127.0.0.1"},
+                "Localhost-only Save did not replace the snapshot");
+        session.state()->speed = 0;
+        map->update(11050);
+        require(buttons.get("worldmap_texthelp")->caption.empty(), "Save bypassed retained float-rate rounding");
+        map->update(11051);
+        require(buttons.get("worldmap_texthelp")->caption == "C" && map->animating(),
+                "Save did not reveal its selected success caption while paused");
+        map->update(11800);
+        require(buttons.get("worldmap_texthelp")->caption == "Connection saved" && !map->animating(),
+                "Save caption duration or text changed");
+        session.state()->speed = speed;
+        session.state()->route = route;
+        map->update(11801);
+        require(session.state()->savedRoute == std::vector<std::string>{"127.0.0.1"},
+                "Route edit changed the independent saved snapshot");
+        buttons.activate("worldmap_close");
         session.state()->route.resize(1);
         require(!map->takeRequest(), "Route change retained a stale request");
         session.state()->route = route;
@@ -290,14 +311,15 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         session.state()->savedRoute = saved;
         require(session.state()->savedRoute == saved && session.state()->randomSeed == random &&
                     snapshot(root / "active") == files,
-                "Prepared map mutated gameplay or storage");
+                "Map changed RNG or wrote profile/session files");
         map->cancel();
         map->cancel();
         require(buttons.contains(sibling) && !buttons.get("worldmap_largemap") && !buttons.get("worldmap " + h1),
                 "Cancellation removed sibling or leaked controls");
         map->draw();
     }
-    for (const auto variant : {"module", "feature", "signature", "schema", "present-scope", "style"}) {
+    for (const auto variant : {"module", "feature", "signature", "schema", "present-scope", "style",
+                               "snapshot-present-scope", "snapshot-requires"}) {
         ButtonManager buttons;
         auto sibling = buttons.add("sibling", {1, 700, 5, 5});
         rejects([&] {
@@ -309,6 +331,56 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             auto invalid = make(*shared, session, buttons, messages);
         });
         require(buttons.drawing().size() == 1 && buttons.contains(sibling), "Rejected map preparation leaked controls");
+    }
+    for (const auto variant :
+         {"snapshot", "snapshot-only", "snapshot-invalid", "snapshot-after", "snapshot-wrong", "snapshot-budget",
+          "snapshot-duplicate", "snapshot-effect", "snapshot-order", "snapshot-status-twice", "snapshot-missing",
+          "snapshot-rate", "snapshot-layout", "snapshot-feature"}) {
+        auto shared = sharedData(variant, "en-xa");
+        GameSession session;
+        prepare(*shared, session);
+        session.state()->savedRoute = {"127.0.0.1", session.state()->hosts[3].address};
+        const auto saved = session.state()->savedRoute, route = session.state()->route;
+        const auto seed = session.state()->randomSeed;
+        const auto files = snapshot(root / "active");
+        ButtonManager buttons;
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en-xa", 1024,
+                            768);
+        auto map = make(*shared, session, buttons, messages);
+        buttons.activate("worldmap_saveconnection");
+        require(session.state()->savedRoute == saved, "Prepared Save acted before publication");
+        if (std::string_view(variant) == "snapshot-invalid")
+            session.state()->speed = 5;
+        map->start();
+        buttons.activate("worldmap_saveconnection");
+        const auto name = std::string_view(variant);
+        const bool accepted = name == "snapshot" || name == "snapshot-only";
+        require(session.state()->savedRoute == (accepted ? route : saved) && session.state()->route == route &&
+                    session.state()->randomSeed == seed && snapshot(root / "active") == files && !map->takeRequest(),
+                "Snapshot provider published an invalid or partial mutation");
+        if (accepted) {
+            require(!map->takeError() && !messages.visible(), "Valid snapshot provider failed");
+            map->update(51);
+            require(buttons.get("worldmap_texthelp")->caption == (name == "snapshot" ? "C" : ""),
+                    "Custom snapshot caption was replaced by default feedback");
+            map->update(201);
+            require(buttons.get("worldmap_texthelp")->caption == (name == "snapshot" ? "Café" : ""),
+                    "Custom snapshot split or lost Unicode text");
+            frame(*map);
+            map->cancel();
+            session.state()->savedRoute = saved;
+            buttons.activate("worldmap_saveconnection");
+            require(session.state()->savedRoute == saved, "Cancelled Save acted");
+        } else {
+            require(map->takeError() && !map->takeError() && messages.visible() &&
+                        buttons.get("worldmap_texthelp")->caption.empty(),
+                    "Rejected snapshot lost feedback or published its caption");
+            messages.close();
+            buttons.activate("worldmap_saveconnection");
+            map->update(1000);
+            require(session.state()->savedRoute == saved && !map->takeError() && !messages.visible(),
+                    "Failed snapshot provider retried or fell back");
+        }
     }
     for (const auto variant : {"silent", "redirect", "status", "visible", "hidden", "after", "duplicate", "budget",
                                "wrong", "foreign", "connected", "advance-scope"}) {
@@ -332,9 +404,12 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             require(!location && !buttons.get("worldmap 127.0.0.1"), "Hidden provider used default locations");
             frame(*map);
         } else if (name == "silent") {
+            const auto saved = session.state()->savedRoute;
+            buttons.activate("worldmap_saveconnection");
             buttons.activate("worldmap_close");
             map->update(10000);
-            require(!map->takeRequest() && !map->takeError(), "Silent map fell back");
+            require(!map->takeRequest() && !map->takeError() && session.state()->savedRoute == saved,
+                    "Silent map fell back");
         } else if (name == "redirect") {
             request(*map, buttons, "worldmap_saveconnection", ExpandedMapAction::Close);
         } else if (name == "status") {
@@ -378,7 +453,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
                       shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 0);
         buttons.activate("worldmap_close");
-        require(!map->takeRequest(), "Modal did not block map activation");
+        const auto saved = session.state()->savedRoute;
+        buttons.activate("worldmap_saveconnection");
+        require(!map->takeRequest() && session.state()->savedRoute == saved, "Modal did not block map activation");
         messages.close();
         buttons.activate("worldmap_close");
         const auto profile = session.state()->profile;
@@ -387,6 +464,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 throw std::runtime_error("Existing session unexpectedly called creation factory");
             });
         session.publish(restored, *shared->content);
+        const auto restoredSaved = session.state()->savedRoute;
+        buttons.activate("worldmap_saveconnection");
+        require(session.state()->savedRoute == restoredSaved, "Retired map changed the new publication");
         require(session.state()->profile.registration.name == profile.registration.name && !map->takeRequest(),
                 "Same-agent republication retained a request");
         auto image = frame(*map);

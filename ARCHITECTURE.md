@@ -3200,6 +3200,30 @@ ownership, Ghidra mappings and implementation checkpoints. These are selected
 contracts; M4a through M4c2 implement catalogs, translation resolution and formatting.
 Script behavior resolution and persistence remain planned capabilities.
 
+## M11b2a selected route snapshot
+
+ExpandedMap now consumes Save through its selected desktop.expanded-map provider.
+Opt-in desktop-route-snapshot-v1 adds save_route() -> nil and permits one optional
+status after the staged copy. C++ captures ordered hops, rechecks publication/
+route/connection and validates a candidate SessionState. Caption preparation
+precedes a vector swap and nonthrowing reveal/selection moves, so rejected calls
+publish neither state nor success feedback. No control replacement or image
+refresh is needed for this snapshot-only mutation.
+
+Default Lua copies the route even while connected and reveals the catalog-owned
+"Connection saved" at 50 ms/grapheme. Custom providers use the same host and
+catalog grants; no default fallback exists. Only savedRoute changes; live route,
+connection, clock/RNG and storage remain owned by their existing consumers.
+The source's persisted snapshot boundary is retained, although native owns its
+saved list in WorldMapInterface. Existing checked save triggers persist this field.
+
+Base 0.38.0/runtime org.hackerelite.lua-5.5.1.v38 record the host contract change.
+API 1, dependency/toolchain pins, Lua/numeric patches and save wire versions stay
+fixed. Prior gameplay identities reject read-only; translation-only changes stay
+compatible. Route edit/reset/load, addlink audio and connection/dialling remain
+separate slices. See [evidence](docs/evidence/route-snapshot.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m11b2a-route-snapshot).
+
 ## Localizable text
 
 Use qualified IDs such as `org.hackerelite.base:login.error.missing_name`.

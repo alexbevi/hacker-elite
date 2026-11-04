@@ -6357,3 +6357,20 @@ format compatibility and synthetic gain/failure checks. [Source comparison](docs
 keeps the original checkout read-only. Base/runtime v35 and gameplay/save identity
 remain unchanged. Options UI, physical/listening and other-platform acceptance
 remain separate work.
+
+## Standalone M11b2a route snapshot, 2026-11-04
+
+Fresh read-only Linux Ghidra reads of SaveConnectionClick 0x08082630 and
+SaveCurrentConnection 0x08082500 establish unconditional ordered deep copy,
+including localhost, followed by "Connection saved". EclRegisterCaptionChange
+0x08178780 supplies 50 ms per native byte. Neither Save function calls audio or
+filesystem persistence. [Evidence](docs/evidence/route-snapshot.md) records exact
+program/revision identity, source differences and verification limits.
+
+Standalone ExpandedMap now stages save_route and optional selected status through
+the existing desktop.expanded-map provider, validates before publication and
+preserves the source's SessionState::savedRoute persistence boundary. Native owns
+its list in the map object; native save-file parity is not claimed. Default Lua
+owns Save policy/text; C++ owns captured hops, candidate integrity and reveal.
+Base 0.38.0/runtime v38 adds desktop-route-snapshot-v1 without changing save wire
+versions. Edit/reset/load, addlink and connection/dialling remain later slices.

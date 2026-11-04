@@ -1816,7 +1816,7 @@ a built expanded-map-contract executable, installed ICU data and installed base
 pack, as configured in CI. Base 0.37.0/runtime v37 rejects older gameplay records
 read-only; API 1 and wire versions remain unchanged.
 
-Desktop now consumes expansion/return as described below. Route edits/snapshots,
+Desktop now consumes expansion/return as described below. Route editing/loading,
 actual connection changes and native GL/font parity remain pending. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b1b2-expanded-map),
 [evidence](docs/evidence/expanded-map.md) and [progress](PROGRESS.md).
 
@@ -1834,10 +1834,26 @@ the new driver with installed ICU/base content. Base 0.37.0/runtime v37 rejects
 older gameplay identities read-only; API 1 and save formats remain unchanged.
 
 Failed preparation retains the current view, discards cues and cancels navigation
-with explicit feedback; a new Desktop is required after that failure. Save/load/
-route editing and actual connection actions still report unavailable. Their
-consumers are the next slices. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b1c-desktop-map-handoff),
+with explicit feedback; a new Desktop is required after that failure. Load/route
+editing and actual connection actions still report unavailable.
+Save is implemented as described below. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b1c-desktop-map-handoff),
 [evidence](docs/evidence/map-handoff.md) and [progress](PROGRESS.md).
+
+## Saved route snapshot
+
+Expanded-map Save copies the complete ordered route, including localhost, and
+reveals "Connection saved". It also works while connected. The saved snapshot
+is independent of later route changes; Save itself writes no profile file.
+Existing autosave/logoff/shutdown triggers persist it with other session state.
+Selected replacement packs can suppress or customize this action and its text.
+
+Run `ctest --preset dev -R '^(expanded-map-contract|map-handoff-contract|session-record-contract)$' --output-on-failure`.
+Authored fixtures check default behavior, custom providers and rollback; no retail
+assets are required. Current base 0.38.0/runtime v38 rejects older gameplay
+identities read-only. API 1 and save wire formats are unchanged. Route loading,
+editing/reset and actual connection actions remain pending. See
+[pack API](docs/CONTENT_PACKS.md#implemented-m11b2a-route-snapshot) and
+[evidence](docs/evidence/route-snapshot.md).
 
 ## Iterating
 

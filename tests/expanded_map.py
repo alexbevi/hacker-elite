@@ -81,13 +81,78 @@ def fixtures(root, base):
         "signature": present + advance + "activate=function() return nil end",
         "schema": present + advance + "activate=function() return nil end",
     }
+    snapshot = 'host.save_route(); host.status("org.example.expanded:status",50);'
+    variants.update(
+        {
+            "snapshot": present
+            + advance
+            + "activate=function() "
+            + snapshot
+            + " return nil end",
+            "snapshot-invalid": present
+            + advance
+            + "activate=function() "
+            + snapshot
+            + " return nil end",
+            "snapshot-only": present
+            + advance
+            + "activate=function() host.save_route(); return nil end",
+            "snapshot-after": present
+            + advance
+            + "activate=function() "
+            + snapshot
+            + ' error("discard") end',
+            "snapshot-wrong": present
+            + advance
+            + "activate=function() "
+            + snapshot
+            + " return true end",
+            "snapshot-budget": present
+            + advance
+            + "activate=function() host.save_route(); while true do end end",
+            "snapshot-duplicate": present
+            + advance
+            + "activate=function() host.save_route(); host.save_route(); return nil end",
+            "snapshot-effect": present
+            + advance
+            + "activate=function() host.save_route(); host.set_zoom(4.0); return nil end",
+            "snapshot-order": present
+            + advance
+            + 'activate=function() host.status("org.example.expanded:status",50); host.save_route(); return nil end',
+            "snapshot-status-twice": present
+            + advance
+            + "activate=function() "
+            + snapshot
+            + ' host.status("org.example.expanded:status",50); return nil end',
+            "snapshot-missing": present
+            + advance
+            + 'activate=function() host.save_route(); host.status("org.example.expanded:missing",50); return nil end',
+            "snapshot-rate": present
+            + advance
+            + 'activate=function() host.save_route(); host.status("org.example.expanded:status",0); return nil end',
+            "snapshot-layout": present
+            + advance
+            + 'activate=function() host.save_route(); host.status("org.example.expanded:multiline",50); return nil end',
+            "snapshot-feature": present
+            + advance
+            + "activate=function() host.save_route(); return nil end",
+            "snapshot-requires": present
+            + advance
+            + "activate=function() host.save_route(); return nil end",
+            "snapshot-present-scope": 'present=function() host.save_route(); return "white" end,'
+            + advance
+            + "activate=function() return nil end",
+        }
+    )
     for variant, source in variants.items():
         pack = root / ("expanded-" + variant)
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.expanded"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.37.0"}
-        if variant != "feature":
+        manifest["dependencies"] = {"org.hackerelite.base": "0.38.0"}
+        if variant not in {"feature", "snapshot-requires"}:
             manifest["requires"].append("desktop-expanded-map-v1")
+        if variant.startswith("snapshot") and variant != "snapshot-feature":
+            manifest["requires"].append("desktop-route-snapshot-v1")
         declaration = {
             "script": "scripts/map.lua",
             "state_schema": 1 if variant == "schema" else None,
@@ -103,7 +168,10 @@ def fixtures(root, base):
             {
                 "format_version": 1,
                 "locale": "en",
-                "messages": {"status": message("Café")},
+                "messages": {
+                    "status": message("Café"),
+                    "multiline": message("Two\nlines"),
+                },
             },
         )
         prefix = 'host.request("close","");' if variant == "module" else ""

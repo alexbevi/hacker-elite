@@ -581,9 +581,12 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   after preparation and publishes close cues through shared playback. Remote
   pages survive the overlay; remote replacement collapses it. Failed navigation
   retains the old view and cancels once without fallback or automatic retry.
-- **Next: M11b2 route edits and snapshots:** consume checked disconnected location
-  edits, reset and saved-route copy/restore, with selected success/error text and
-  addlink cue only after mutation. Preserve localhost, order and session identity.
+- **M11b2a saved-route snapshot, complete locally:** selected Save copies all hops
+  while connected or disconnected, with transactional selected success text and
+  no immediate disk write. The existing persisted field and wire formats remain.
+- **Next: M11b2b route edits/reset/load:** consume checked disconnected location
+  edits, reset and snapshot restore, with selected error text and addlink cue
+  only after mutation. Preserve localhost, order and session identity.
   Connect/disconnect and dialling remain separate M11b3 work.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks

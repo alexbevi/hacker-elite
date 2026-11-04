@@ -767,6 +767,16 @@ and synthetic fixtures. Existing migrated notices remain. [Evidence](evidence/ma
 separates fresh native behavior, standalone failure/publication order and deferred
 consumers. Source HEAD/status and all 153 captured reference hashes are preserved.
 
+### M11b2a route snapshot, 2026-11-04
+
+The source remains clean at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`.
+[The two-path record](source-revisions/2026-11-04-route-snapshot.json) confirms
+world_map.* still match the initial inventory. This slice adapts saveClick's
+ordered copy/feedback and preserves existing notices and the source session-state
+snapshot boundary. Native reads independently establish unconditional Save and
+caption order. Route edit/reset/load and connection callbacks are not imported.
+All 153 reference hashes and source HEAD/status are checked before and after.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

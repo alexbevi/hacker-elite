@@ -3366,7 +3366,7 @@ return {
 ```
 
 Declare feature menu-music-v1, depend on the current org.hackerelite.base version
-0.37.0 and
+0.38.0 and
 explicitly replace org.hackerelite.base:menu.music with the local behavior ID.
 All exports/host calls use the same contract as the default. A custom silent
 provider can emit no commands; errors still fail explicitly. The example's
@@ -3408,7 +3408,7 @@ master; it never changes music or another voice's sample gain. Repeated press
 requests another voice; hover, release, activate/Return, editing and passive
 controls do not request clicks. Accepted close stops effects after saving.
 
-A replacement declares ui-click-v1, depends on base 0.37.0 and explicitly replaces
+A replacement declares ui-click-v1, depends on base 0.38.0 and explicitly replaces
 org.hackerelite.base:ui.click. For example, this configures another Resources key
 at half gain through the same API:
 
@@ -3516,7 +3516,7 @@ may finish across handoff. Loading completion/failure also clears undrained
 requests. Missing samples skip through the existing once-per-owner preparation
 cache; runtime device failures remain checked errors.
 
-Current replacements pin base 0.37.0. API 1, save wire versions and catalog
+Current replacements pin base 0.38.0. API 1, save wire versions and catalog
 compatibility stay fixed. There is no persisted sound/provider state or new
 retail audio contribution format. [Evidence](evidence/gateway-sounds.md) separates
 native cue contracts from the new extension API and publication behavior.
@@ -3722,9 +3722,58 @@ No catalog key, persisted provider state or gameplay field is added; map camera,
 phase/layout and VM locals remain transient. The Desktop renderer separates queued
 preflight work from frame clears for the pinned Metal backend; this changes no
 provider API or rule outcome. Older identities reject read-only;
-translation-only changes remain outside gameplay identity. Current replacement
-examples/fixtures pin 0.37.0. See [evidence](evidence/map-handoff.md) and
+translation-only changes remain outside gameplay identity. At this checkpoint,
+replacement examples/fixtures pinned 0.37.0. See [evidence](evidence/map-handoff.md) and
 [provenance](../packs/org.hackerelite.base/provenance/map-handoff.json).
+
+## Implemented M11b2a route snapshot
+
+The selected desktop.expanded-map provider can opt into
+`desktop-route-snapshot-v1`, which requires desktop-expanded-map-v1. Current
+replacements depend on base **0.38.0**, API 1/Lua 5.5. Its three existing exports
+and transient state_schema null stay unchanged.
+
+| Host | Arguments | Result and constraints |
+| --- | --- | --- |
+| save_route | none | nil; stage an independent copy of the live ordered route, including localhost, as savedRoute. Available only during live activate, whether connected or disconnected. |
+
+One optional status(id, ms_per_grapheme) may follow save_route in the same
+invocation. It uses the existing provider/dependency catalog grants, glyph/layout
+preflight and timing limits. No other effect may accompany it; status before
+save_route, duplicate status/snapshot, or a request/zoom alongside the snapshot
+rejects the invocation. A typed nil return, fresh session/route/connection and
+validated candidate are required before either snapshot or feedback publishes.
+Errors discard both, cancel once and use existing action-failed feedback without
+retry or default fallback. Preparation, present, advance and hidden/cancelled
+owners cannot call save_route.
+
+The default Save handler is:
+
+```lua
+host.save_route()
+host.status("org.hackerelite.base:map.expanded.connection-saved", 50)
+return nil
+```
+
+A custom provider can omit the caption, use its own plain catalog ID, suppress
+Save with no host call, or redirect another live action to this operation. It
+cannot inject addresses or edit the live route through save_route. Caption
+reveal continues while paused and uses whole graphemes. English "Connection
+saved" is native wording; en-xa is authored. No success sound is added. Omitting
+status leaves any existing caption/reveal unchanged.
+
+The snapshot is independent of subsequent route changes. This operation writes
+no file; existing checked session-save triggers persist the existing savedRoute
+field. No new session field or provider-state schema is introduced. Legacy
+request("save", "") remains an intent with an unavailable Desktop consumer;
+the default uses only save_route. Edit/reset/load and addlink feedback remain
+separate M11b2b consumers; connection/dialling remain M11b3.
+
+Base 0.38.0/runtime org.hackerelite.lua-5.5.1.v38 record the new host operations.
+API 1, Lua/numeric patches and save wire versions stay fixed. Older gameplay
+identities reject read-only; catalog-only changes do not change gameplay identity.
+Current examples/fixtures pin 0.38.0. See [evidence](evidence/route-snapshot.md)
+and [provenance](../packs/org.hackerelite.base/provenance/route-snapshot.json).
 
 ## Implementation checkpoints
 
