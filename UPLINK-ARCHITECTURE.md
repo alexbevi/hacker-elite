@@ -3408,6 +3408,17 @@ optional revoked-login notice rows and extra connection metadata remain outside
 the standalone model. Synthetic checks seed valid connected state; they do not
 establish a normal gameplay connection or native execution parity.
 
+### Standalone M11b3b1 dialler mapping
+
+[Gameplay dialler evidence](docs/evidence/desktop-dialler.md) maps native
+PhoneDialler timing/byte progression to selected desktop.dialler and its validated
+presentation/command hosts. The prepared owner retains controls through one-shot
+completion so the caller can route before removal. Base 0.41.0/runtime v41 add
+this behavior; normal Desktop Connect, destination composition, singleton and
+pending-route lifetime remain subsequent standalone work. Existing onboarding
+sequences retain their own policy and share only the keypad presentation. The
+uint32 clock adapter is checked separately from native fractional/overflow behavior.
+
 ### Gateway saved links
 
 [LinksInterface](../scummvm-uplink/engines/uplink/interfaces/links.cpp) derives from RemoteInterface

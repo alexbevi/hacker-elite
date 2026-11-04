@@ -457,3 +457,9 @@ Registration transactions, retained selected owners, Lua navigation/cue policy a
 integration checks are authored here. Existing copied map/control notices remain.
 No additional native text, sample, interface framework or backend is imported.
 See docs/evidence/map-handoff.md and base provenance/map-handoff.json.
+
+The prepared gameplay dialler reuses src/ui/phone_dialler.cpp and its existing
+ScummVM notice. src/ui/desktop_dialler.cpp and scripts/desktop_dialler.lua are
+standalone implementations of the selected host boundary and reverified native
+PhoneDialler progression; they import no Common or App singleton implementation.
+Source hashes and native anchors are recorded in docs/evidence/desktop-dialler.md.

@@ -1,0 +1,42 @@
+{
+  "behavior": "org.hackerelite.base:desktop.dialler",
+  "script": "scripts/desktop_dialler.lua",
+  "feature": "desktop-dialler-v1",
+  "base_version": "0.41.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v41",
+  "state_schema": null,
+  "exports": [
+    "start(string) -> nil",
+    "advance(integer) -> nil"
+  ],
+  "hosts": [
+    "show(integer,integer) -> nil",
+    "display(string,integer) -> nil",
+    "complete() -> nil",
+    "cache_sound(string) -> nil",
+    "play_sound(string,number) -> nil"
+  ],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "start": "PhoneDialler::DialNumber 0x0807d460 / Create 0x0807d0a0",
+    "progress": "UpdateSpecial 0x0807cfa0 / UpdateDisplay 0x0807cc60",
+    "lifetime": "Remove 0x0807cff0 / App::RegisterPhoneDialler 0x0804cea0 / UnRegisterPhoneDialler 0x0804cda0",
+    "pause": "App::Update 0x0804dad0 / Game::IsRunning 0x0805a590",
+    "gain": "SgPlaySound 0x08173680; 32 of 128"
+  },
+  "catalog_ids_added": [],
+  "retail_resources_referenced": [
+    "graphics/dialler/{one..nine}{,_h}.tif",
+    "sounds/{1..9}.wav"
+  ],
+  "default": "Native (100,100) keypad, zero boundary, elapsed >109 ms, one digit 1..9 per eligible update, skipped other bytes, prefix/highlight and quarter cue, then completion on a later eligible update.",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-04-desktop-dialler.json",
+  "evidence": "docs/evidence/desktop-dialler.md",
+  "limits": [
+    "Prepared component only; Desktop routing, singleton replacement and frontend delivery remain subsequent work.",
+    "Uint32 clock follows the source adapter, not proven native fractional/overflow behavior; missing-control ownership rejects rather than emitting a late completion.",
+    "API 1, Lua/numeric patches and wire versions remain unchanged; older gameplay identities reject read-only.",
+    "Synthetic tests do not establish native execution, physical input/audio or other-platform acceptance."
+  ]
+}

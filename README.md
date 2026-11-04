@@ -1849,7 +1849,7 @@ Selected replacement packs can suppress or customize this action and its text.
 
 Run `ctest --preset dev -R '^(expanded-map-contract|map-handoff-contract|session-record-contract)$' --output-on-failure`.
 Authored fixtures check default behavior, custom providers and rollback; no retail
-assets are required. Current base 0.40.0/runtime v40 rejects older gameplay
+assets are required. Current base 0.41.0/runtime v41 rejects older gameplay
 identities read-only. API 1 and save wire formats are unchanged. Connect/dialling remain pending. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b2a-route-snapshot) and
 [evidence](docs/evidence/route-snapshot.md).
@@ -1870,7 +1870,7 @@ accepted edits. Load/reset add no success caption or sound.
 
 Run `ctest --preset dev -R '^(route-edit-contract|expanded-map-contract|map-handoff-contract|desktop-contract)$' --output-on-failure`.
 Fixtures are authored; no retail assets are required. Existing CI also runs the
-route driver with installed content. Current base 0.40.0/runtime v40 rejects old
+route driver with installed content. Current base 0.41.0/runtime v41 rejects old
 gameplay identities read-only, with save wire versions unchanged. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b2b-route-edits-and-loading) and
 [evidence](docs/evidence/route-edits.md).
@@ -1888,10 +1888,25 @@ Run `ctest --preset dev -R '^(desktop-disconnect-contract|map-handoff-contract|d
 The new contract uses authored fonts/maps and a valid connected SessionState;
 normal Connect/dialling remains the next slice. No retail assets are required.
 CI also configures the driver against installed content; that does not establish
-another platform passed. Current base 0.40.0/runtime v40 rejects older gameplay
+another platform passed. Current base 0.41.0/runtime v41 rejects older gameplay
 identities read-only. Native logs/security/trace/account side effects remain
 unsupported. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b3a-map-disconnection),
 [evidence](docs/evidence/desktop-disconnect.md) and [progress](PROGRESS.md).
+
+## Prepared gameplay keypad
+
+A new selected desktop.dialler owner reuses the existing keypad, with default Lua
+for native digit pacing, skipped bytes, highlight/cues and completion. Authored
+checks cover pause, cancellation, custom providers and rejected changes. Completion
+is delivered once while controls remain available for the caller's destination
+transition. This component does not yet wire normal Desktop Connect or playback.
+
+Run `ctest --preset dev -R '^(desktop-dialler-contract|initial-loading-contract|gateway-connection-contract|loading-sounds-contract|gateway-sounds-contract)$' --output-on-failure`.
+No retail assets are needed. CI configures an installed-content check; execution
+on another platform must be reported separately. Current base 0.41.0/runtime v41
+rejects older gameplay identities read-only. See
+[pack API](docs/CONTENT_PACKS.md#implemented-m11b3b1-gameplay-dialler),
+[evidence](docs/evidence/desktop-dialler.md) and [progress](PROGRESS.md).
 
 ## Iterating
 

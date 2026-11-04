@@ -20,6 +20,7 @@ public:
     void publish(ButtonManager &buttons);
 private:
     friend class PhoneDiallerView;
+    friend class DesktopDialler;
     using Images = std::array<std::array<Image, 2>, 9>;
     const Resources *_resources;
     const Font *_font;

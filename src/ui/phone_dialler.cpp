@@ -59,6 +59,12 @@ void PhoneDialler::display(std::string prefix, int digit) {
     _prefix = std::move(prefix); _digit = digit; _displayChanged = true;
 }
 void PhoneDialler::publish(ButtonManager &buttons) {
+    auto caption = _displayChanged ? _prefix : std::string{};
+    if (_visible && (!_controls[0] || _recreate)) {
+        for (std::size_t i = 0; i < _controls.size(); ++i)
+            if (const auto existing = buttons.get(ids[i]); existing && existing != _controls[i])
+                throw std::runtime_error("Dialler control is already owned");
+    }
     if (!_visible || _recreate) {
         for (auto &control : _controls) { buttons.remove(control); control.reset(); }
         _recreate = false;
@@ -74,7 +80,7 @@ void PhoneDialler::publish(ButtonManager &buttons) {
         _controls[10] = buttons.add(ids[10], {_x, _y + 108, 101, 15});
     }
     if (_displayChanged) {
-        _controls[10]->caption = _prefix; buttons.highlight(_controls[static_cast<std::size_t>(_digit)]);
+        _controls[10]->caption = std::move(caption); buttons.highlight(_controls[static_cast<std::size_t>(_digit)]);
         _displayChanged = false;
     }
     for (const auto id : ids) buttons.bringToFront(id);

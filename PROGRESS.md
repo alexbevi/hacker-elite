@@ -94,7 +94,8 @@ login restoration work. The owned clock now runs on Desktop after checked boot
 completion. Supported booted login restoration is implemented through M7c3b.
 
 M11 now includes selected expanded-map handoff, snapshots, route editing and
-disconnection/notice acknowledgement. Connect/dialling is the next bounded slice;
+disconnection/notice acknowledgement. A prepared gameplay dialler now supplies
+the next connection dependency. Live Connect/dialling is still pending;
 native world side effects and other-platform acceptance remain open.
 
 | Stage | Status |
@@ -110,7 +111,7 @@ native world side effects and other-platform acceptance remain open.
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; other UI effects and physical/audible acceptance remain pending |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement complete locally; Connect/dialling and full navigation/inspection remain pending |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement and M11b3b1 prepared selected gameplay dialler complete locally; live Connect/dialling and full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -5707,6 +5708,79 @@ establish it. Linux, Windows, Apple Silicon, minimum compilers, physical input/
 listening and exact native font/GL/random/save parity remain unverified. Allocation
 failure is not fault-injected. Next is **M11b3b Connect/dialling**; split quick-link
 connection if independently reviewable. M10/M11/M12/M13/M14 acceptance and the
+overall migration goal remain active.
+
+## M11b3b1 prepared selected gameplay dialler, 2026-11-04
+
+The new DesktopDialler drives the shared keypad through selected Lua and reports
+completion once while retaining its controls for the caller's destination change.
+This dependency is split from live Desktop routing; the normal Connect action
+still reports unavailable.
+
+- Fresh read-only Ghidra reads and timing disassembly establish zero boundary,
+  truncated >109-ms eligibility, one valid digit per update, skipped-byte/tail
+  behavior, callbacks before removal and positive-speed update gating.
+  [Evidence](docs/evidence/desktop-dialler.md) records binary/revision, source hashes,
+  API mappings and deliberate clock/ownership differences. No native execution or
+  annotations. The original widget/notice is reused without a Common/App adapter.
+- New transient desktop.dialler uses desktop-dialler-v1 and checked start(string)/
+  advance(integer) -> nil exports. Default Lua owns geometry request, byte/index/
+  clock policy, quarter-gain digit cues and completion. C++ supplies prepared
+  presentation, external pause gating and standard bounded command transport.
+  Accepted updates retain controls. Shared PhoneDialler rejects foreign IDs before
+  mutation and allocates captions before changing controls.
+- Start failures restore registrations. Failed updates discard attempted display/
+  completion/cues, freeze the accepted keypad and cancel once without fallback.
+  Explicit/external cancellation and destruction remove only owned controls and
+  discard undrained requests. Lost registrations fail without a late completion;
+  foreign replacement controls survive. No session/RNG/storage reference or new
+  string/persistent schema is added.
+- Base **0.41.0**/runtime **org.hackerelite.lua-5.5.1.v41** record the added surface.
+  API 1, Lua/numeric patches, dependency/toolchain pins and wire versions remain.
+  Installed gameplay digest: `752287dab8a6fd5f4fbf2ae864b93be62553feebff748d13f2df215572c7f0ba`.
+- New Development desktop-dialler-contract passes **1/1** with the pinned wrapper
+  `uv run --no-project --with cmake==3.28.4 ctest --preset dev --output-on-failure -R '^desktop-dialler-contract$'`.
+  It checks native/default geometry/pixels/timing, pause/resume, invalid tails,
+  wrap, retained controls, completion-before-removal, cancellation/assets/ownership
+  failures, custom/silent/immediate providers and discarded errors/queue overflows.
+- On **macOS 26.7.1 x86-64, AppleClang 21.0.0**, full dev/release/asan builds pass
+  with `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel N`,
+  N=4 for dev and N=2 for release/asan. Final incremental builds include the
+  delivery-time ownership guard found during staged review; logs have no compiler/
+  linker warnings. That guard discards a pending completion if controls disappear
+  before takeCompletion, with a new regression.
+- Full Development CTest passed **120/120** before that review guard, using the
+  pinned wrapper and `ctest --preset dev --parallel 4 --output-on-failure`.
+  Final focused Development and Release each pass **14/14** after the guard, using
+  the pinned wrapper and
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(desktop-dialler-contract|initial-loading-contract|gateway-connection-contract|loading-sounds-contract|gateway-sounds-contract|desktop-contract|desktop-disconnect-contract|behavior-selection|behavior-lifecycle|base-catalog-contract|session-record-contract|session-startup-contract|login-restore-contract|message-box-contract)$'`.
+  Final ASan/UBSan also passes **14/14** with the same filter and `--preset asan`.
+- Release installs with the pinned wrapper and
+  `cmake --install build/release --prefix '/tmp/hacker élite M11b3b1 install'`.
+  From /tmp, final installed asset-free app --smoke-test passes dummy/software
+  and Cocoa/Metal with dummy audio. Built gameplay-dialler, initial-loading and
+  gateway-connection drivers pass Cocoa/Metal using installed ICU/base, separately
+  from the installed app executable. All 79 source pack files, four explicit
+  installed provenance/license files and three NOTICE copies match. CI configures
+  the installed gameplay-dialler driver; no remote jobs were run.
+- Authentic v40 checkpoint/session files created by the preceding installed build
+  reject under installed v41 --open with gameplay-mismatch before absent-mask/
+  zero-seed creation. All three retain bytes and nanosecond mtimes. This checks the
+  checkpoint identity boundary, not conversion of an older session envelope.
+- New C++ format, Python Ruff/format, changed Python/JSON and CI YAML/embedded Python
+  checks pass. Existing fixture/example edits are exact base pin updates. Source
+  clean HEAD/status and all 153 captured hashes are checked unchanged. Documentation
+  links, immutable source inventory/current architecture hash and complete staged
+  whitespace/diff are checked before commit. Existing notices remain.
+
+The component does not yet receive normal Desktop intents, route sessions or
+execute commands through frontend audio. **Next: M11b3b2 live connection/dialling**,
+including supported public-page composition, singleton replacement, live-route
+recheck, page lifetime, pause, errors and shared playback. Split public-page
+composition/quick-link work when independently reviewable. Native world side
+effects, physical input/listening, exact native font/GL/fractional-clock/overflow
+parity, Linux/Windows, Apple Silicon and minimum compilers remain unverified.
+Allocation failure is not fault-injected. M10/M11/M12/M13/M14 acceptance and the
 overall migration goal remain active.
 
 ## Recording subsequent slices

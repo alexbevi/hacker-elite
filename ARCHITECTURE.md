@@ -3279,6 +3279,30 @@ connected state; normal Connect/dialling is the next slice. See
 [evidence](docs/evidence/desktop-disconnect.md) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b3a-map-disconnection).
 
+## M11b3b1 prepared gameplay dialler
+
+DesktopDialler owns one selected transient desktop.dialler VM and the existing
+PhoneDialler presentation. Default Lua owns index, zero time boundary, >109-ms
+cadence, byte scan, digit cues and completion. C++ supplies validated presentation,
+caller-provided pause gating and staged commands; it never selects a default rule.
+Construction prepares images/textures and reversible registrations. Accepted digit
+updates retain controls and allocate their caption before mutation. Foreign IDs
+reject before publication, including through the shared onboarding presentation.
+
+Completion is a one-shot intent while controls remain registered, allowing the
+caller to route before retirement. Failure cancels once and retains the accepted
+keypad; cancellation removes only its controls. Both discard undrained commands
+and suppress completion. Renderer failures propagate; allocation failure is not
+fault-injected. Shared services outlive this thread-confined owner.
+
+This slice supplies a dependency of live Connect, without wiring Desktop events,
+changing sessions or executing cues in the frontend. M11b3b2 must compose supported
+remote pages, singleton replacement, route publication and audio delivery. No new
+persistent field or catalog key is added. Base 0.41.0/runtime v41 add the behavior
+and hosts; API 1, Lua/numeric patches and wire versions stay fixed. See
+[evidence](docs/evidence/desktop-dialler.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m11b3b1-gameplay-dialler).
+
 ## Localizable text
 
 Use qualified IDs such as `org.hackerelite.base:login.error.missing_name`.

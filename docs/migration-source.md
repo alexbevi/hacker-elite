@@ -798,6 +798,17 @@ are standalone mechanisms. Existing notices remain. [Evidence](evidence/desktop-
 separates native world side effects and subsequent connect/dialling. All 153 source
 hashes and HEAD/status are checked before and after; the initial inventory remains.
 
+### M11b3b1 prepared gameplay dialler, 2026-11-04
+
+The source remains clean at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`.
+[The four-path record](source-revisions/2026-11-04-desktop-dialler.json) confirms
+phone_dialler.* match the initial inventory and identifies Desktop's already
+adopted revision for subsequent routing. The existing migrated widget/notice is
+reused. The standalone owner, selected script/host surface and tests are authored
+here. [Evidence](evidence/desktop-dialler.md) records fresh native timing and
+lifetime reads; live Desktop connection remains pending. Source HEAD/status and
+all 153 captured hashes are preserved; the initial inventory is unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

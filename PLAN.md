@@ -591,9 +591,13 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
 - **M11b3a disconnection, complete locally:** selected connected-map requests
   prepare route/header/notice publication, preserve expanded mode and acknowledge
   to Links. Tests seed valid connected state; native world side effects are deferred.
-- **Next: M11b3b connection/dialling:** consume selected Connect requests and recover
-  supported destinations, live-route completion, pending keypad lifetime, pause,
-  timing, errors and cues. Split quick-link connection if independently reviewable.
+- **M11b3b1 prepared gameplay dialler, complete locally:** a selected transient VM
+  owns digit timing/progression/cues and emits completion before the caller removes
+  the shared keypad. Public tests check native/default and custom contracts.
+- **Next: M11b3b2 live connection/dialling:** compose supported destination pages,
+  consume selected Connect requests, retain/recheck the live route and integrate
+  singleton replacement, remote-page lifetime, pause, errors and shared audio.
+  Split public-page composition or quick-link connection when independently reviewable.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.
