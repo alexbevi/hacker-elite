@@ -4045,6 +4045,27 @@ standalone conventions. See [evidence](docs/evidence/session-autosave.md), the
 [pack API](docs/CONTENT_PACKS.md#implemented-m9e1-session-autosave) and
 [three-path comparison](docs/source-revisions/2026-11-04-session-autosave.json).
 
+### Standalone M9e2 save-and-quit mapping
+
+Fresh specialkeyboard at 0x08050d70 proves special key 12 saves a running game and
+then calls App::Close at 0x0804d5b0. The source SAVEQUIT mapping explicitly binds
+F12. It is save-and-quit, not a save-only shortcut. App::SaveGame at 0x0804d880 has
+unchecked open/copy failures; native Close sets the closed flag before teardown.
+App::Update at 0x0804dad0 and Script51 at 0x0805e770 also save on special end-game/
+return paths; those unsupported world-state branches are not migrated by this slice.
+
+Frontend::requestClose now saves active supported state before accepting F12,
+SDL quit/window close or selected login Exit. Failed writes retain live owners and
+queue localizable feedback for another explicit quit attempt. No-state close writes
+nothing, and unpublished candidates are never saved. Accepted close blocks further
+dispatch before RAII teardown. This strengthens native unchecked close according to
+the source controller's prepareExit contract. Input repeats/releases/foreign windows
+are excluded by the SDL adapter. Logoff retains its separate disconnected-copy save.
+No new Lua behavior/host is introduced; base 0.30.0/runtime v30 and wire/API/pins stay
+fixed. See [evidence](docs/evidence/session-exit.md), the
+[pack guide](docs/CONTENT_PACKS.md#implemented-m9e2-checked-shutdown) and
+[four-path source record](docs/source-revisions/2026-11-04-session-exit.json).
+
 ## Sound effects
 
 ButtonManager borrows AudioManager and requests sounds/mouseclick.wav from

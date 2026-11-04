@@ -3167,6 +3167,27 @@ patches and dependency/toolchain pins stay fixed. Manual/exit saving remains M9e
 See [evidence](evidence/session-autosave.md) and
 [provenance](../packs/org.hackerelite.base/provenance/session-autosave.json).
 
+## Implemented M9e2 checked shutdown
+
+The selected login.exit activate()->nil rule and staged request_close host keep
+their existing contract. A published request now joins the frontend's checked
+shutdown consumer. OS quit/window close and global F12 are platform commands that
+use the same consumer; they do not invoke or grant new script hosts. F12 means
+save-and-quit, matching native/source behavior, rather than a new save-only action.
+
+The consumer saves active supported state before accepting close, preserving
+connection/route rather than applying logoff disconnection. Failure preserves
+live state and files and waits for another explicit quit request. Engine-owned
+session.exit.failed uses en/en-xa and queues behind existing modals. No-session
+close performs no storage work; unpublished restore/create candidates remain
+unpublished. Accepted close stops later event/update dispatch before owner teardown.
+
+This is C++ platform/lifecycle and storage-integrity work. Custom login Exit rules
+can still suppress, defer or fail without default fallback, while platform close
+commands remain available. No Lua API, behavior source, state schema, pack version,
+wire version or runtime contract changes. Base 0.30.0/runtime v30 compatibility and
+gameplay SHA-256 remain unchanged. See [evidence](evidence/session-exit.md).
+
 ## Implementation checkpoints
 
 | Stage | Work and acceptance |

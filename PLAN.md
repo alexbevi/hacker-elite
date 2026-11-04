@@ -407,11 +407,12 @@ remain incomplete while these M9 prerequisites land.
 M7c3a now routes compatible selected/connected checkpoints to implemented destinations.
 M7c3b now restores completed sessions through native Login -> Links without boot
 or initialization. M11a3c/M9c2c compose Desktop and checked completion handoff.
-Next migrate existing source save triggers before closing M9. M8/M9 remain open
-for first-time preferences, save triggers and their remaining acceptance audit.
+M9e1/e2 now migrate existing source save triggers. M9 remains open for its
+acceptance audit, including the explicit provider-state and legacy-format limits.
+M8 still needs first-time preferences and its acceptance audit.
 Later M11 navigation and inspection remain separate.
 
-Source controller autosave and later desktop/mail state remain separate slices.
+Later desktop/mail state remains separate work.
 Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.
 
 ## Remaining M9 save triggers
@@ -423,8 +424,10 @@ save consumers without inventing full simulation:
   checked in-session writes, paused/boot scheduling, deferred retry and visible
   storage/provider errors. Live revisions and pending completion survive local
   generation advances. Default timing is independent of game speed.
-- **M9e2 manual/exit saves:** recover existing manual save input and checked shutdown
-  behavior. Preserve live owners when a required save fails; do not silently close.
+- **M9e2 checked shutdown:** complete locally. Native/source F12 saves and quits;
+  there is no save-only shortcut. F12, OS/window close and selected login Exit use
+  one checked close consumer. Failure retains live owners and requires another
+  explicit request. No new Lua API or gameplay identity.
 
 These remain separate from M10 audio and M11 destination consumers. Inspect current
 source/native evidence before choosing exact timing or input contracts.
@@ -494,3 +497,13 @@ so ongoing work no longer requires the removed files. Preserve the original
 source manifest and provenance for traceability. Continue evolving
 `docs/CONTENT_PACKS.md` as the authoring/API reference. Future gameplay work
 continues from the architecture docs; migration completion is not full Uplink parity.
+
+## Next bounded onboarding slice
+
+**M8c first-time preferences:** establish checked application-owned preferences
+and the startup selection boundary before completing M8. Recheck native
+`game_firsttime` reads/writes and source startup fallback; keep the source's
+profile-roster fallback distinct from native preferences. Preserve first-time
+routing, explicit override/retry and failed-write behavior through the existing
+selected flow. Do not claim the unimplemented Options destination. M9 acceptance
+and M10 audio remain separate checkpoints.

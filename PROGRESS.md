@@ -79,6 +79,8 @@ M7c3b restores completed sessions into selected Login/Links Desktop without writ
 or replaying initialization, with retained explicit retry.
 M9e1 adds selected real-time autosave, checked in-session writes, paused scheduling
 and deferred storage retry with visible failures.
+M9e2 adds checked F12/save-and-quit and OS/window close with retained failure/retry,
+without changing the v30 gameplay identity.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
@@ -97,7 +99,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
 | M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and supported booted restoration are implemented; first-time preferences and acceptance audit remain pending |
-| M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; completion save/retry and checked logoff complete through M9c2c; booted restoration complete through M7c3b; autosave complete through M9e1; manual/exit save triggers and acceptance audit remain pending; full native event simulation is outside migration scope |
+| M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; completion save/retry and checked logoff complete through M9c2c; booted restoration complete through M7c3b; autosave and checked F12/OS/window shutdown complete through M9e1/e2; acceptance audit remains pending; full native event simulation is outside migration scope |
 | M10 effects and music | Not started |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
@@ -4451,6 +4453,55 @@ Native world saves, required provider-state transport and full native simulation
 remain outside migration scope. Linux, Windows, arm64 macOS, minimum compilers and
 native raster/timing/audio/gameplay parity were not tested. Original checkout,
 retail inputs and personal profiles remain unchanged.
+
+## M9e2, 2026-11-04
+
+F12 saves and quits; native/source evidence provides no save-only shortcut.
+Frontend now shares one checked close consumer for F12, OS quit/window close and
+selected login Exit. A required save succeeds before close is accepted. Failure
+preserves owners/state/files, queues localized feedback behind other modals and
+requires another explicit request. No active session means no storage access;
+unfinished boot remains unfinished and unpublished preparations are never saved.
+The accepted close blocks later queued dispatch/updates, then normal RAII tears
+down the owners. Saving retains connection/route rather than applying logoff.
+
+Read-only Ghidra specialkeyboard/App::Close/App::SaveGame and excluded end-game
+paths establish the native trigger and unchecked failure distinction. The source
+controller supplies the stronger checked-close boundary. See
+[evidence](docs/evidence/session-exit.md), [four-path source comparison](docs/source-revisions/2026-11-04-session-exit.json)
+and [content guidance](docs/CONTENT_PACKS.md#implemented-m9e2-checked-shutdown).
+This is a C++ platform lifecycle/storage consumer, not a new Lua gameplay rule.
+Base 0.30.0, runtime v30, API/wire schemas and gameplay SHA-256
+`71d5434878e0da3c1ef3458ecd35220b0bd141939a97caddb60635ccda5b2ee0`
+remain unchanged.
+
+Checks performed on Intel macOS / AppleClang 21:
+
+- CMake 3.28.4 full builds passed for dev, release and asan (Ninja 1.13.2).
+  Each passed the same 17 focused CTests: session-exit/autosave, login-exit
+  contract/window, shell lifecycle, desktop, login-restore, session startup/
+  opening/storage/record/clock, gateway-boot, message-box, behavior selection/
+  lifecycle and base catalog. These are focused runs, not a new full-suite run.
+- `cmake --install build/dev --prefix '/tmp/hacker élite M9e2 install'` passed.
+  The built session-exit contract consumed installed base/ICU content from /tmp
+  using dummy/software and Cocoa/Metal. The installed asset-free app smoke passed.
+- Installed probes restored a preceding v30 session unchanged before absent-mask/
+  invalid-seed work; bytes/mtimes, gameplay identity, installed base/examples and
+  all three NOTICE copies matched. No personal profiles or retail data were used.
+- New driver lint/format, new C++ formatting, JSON/Python/CI syntax, documentation
+  links/provenance, immutable source inventory and staged diff checks passed.
+  The source checkout remained clean at the inspected HEAD; all 149 recorded
+  non-Markdown files and four consulted path hashes remained unchanged.
+
+Linux/GCC and Windows/MSVC CI now configure the installed close contract but were
+not executed here. Apple Silicon and minimum compiler versions remain untested.
+Injected SDL events and Cocoa rendering do not prove interactive OS quit traces,
+native world saves, full gameplay, audio or pixel parity. Windows runs portable
+blocked-path failure checks; partial-write injection was exercised on POSIX.
+Provider-state blobs and native end-game save branches remain unsupported.
+
+Next: M8c first-time preference ownership/startup routing, then the M8/M9 acceptance
+audit. M10 audio and remaining M11 navigation/inspection stay separate slices.
 
 ## Recording subsequent slices
 

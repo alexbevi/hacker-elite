@@ -189,11 +189,12 @@ int runApp(int argc, char *argv[]) {
             if (!received) return fail("Wait for event");
         }
         while (received && running) {
-            if (event.type == SDL_EVENT_QUIT
+            if (frontend)
+                frontend->event(event, static_cast<std::uint32_t>(SDL_GetTicks()));
+            else if (event.type == SDL_EVENT_QUIT
                 || (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED
                     && event.window.windowID == SDL_GetWindowID(window.get())))
                 running = false;
-            else if (frontend) frontend->event(event, static_cast<std::uint32_t>(SDL_GetTicks()));
             if (frontend && frontend->closeRequested()) running = false;
             if (running) received = SDL_PollEvent(&event);
         }

@@ -1,0 +1,27 @@
+{
+  "scope": "M9e2 checked save-and-quit and platform close",
+  "base_version": "0.30.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v30",
+  "existing_behavior": "org.hackerelite.base:login.exit",
+  "new_hosts": [],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "shortcut": "specialkeyboard 0x08050d70: special key 12 saves when running then closes",
+    "close": "App::Close 0x0804d5b0: closed before teardown",
+    "save": "App::SaveGame 0x0804d880: unchecked open/copy failures, NEWAGENT skip",
+    "excluded": "App::Update 0x0804dad0 and Script51 0x0805e770 special end-game/return branches"
+  },
+  "source": "metaengine.cpp/uplink.cpp/menu_controller.cpp/game_session.cpp at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; reference-only checked exit contract.",
+  "mapping": "F12 and OS quit/window close are C++ platform requests; selected login.exit still supplies its staged close intent. Required checked save precedes accepting shutdown.",
+  "catalog_ids": [
+    "session.exit.failed"
+  ],
+  "text_origin": "Authored engine feedback and en-xa; no new native wording.",
+  "compatibility": "No Lua/source/API/wire/pin changes; v30 gameplay SHA-256 unchanged.",
+  "limits": [
+    "No save-only key or new gameplay provider.",
+    "Special native end-game/return states, native save import and native teardown parity remain unsupported.",
+    "Injected SDL event checks do not establish physical keyboard or native runtime parity."
+  ]
+}

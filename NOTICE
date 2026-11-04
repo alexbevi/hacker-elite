@@ -353,3 +353,10 @@ against native Game::Update/App::SaveGame. Selected Lua owns timing; existing
 standalone storage retains its notices. Error strings are authored. See
 docs/evidence/session-autosave.md and base provenance/session-autosave.json.
 No Common or native/source save backend is copied.
+
+Checked shutdown references ScummVM Uplink metaengine.cpp, uplink.cpp,
+menu_controller.cpp and game_session.cpp at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
+Fresh native specialkeyboard/App::Close/App::SaveGame reads confirm save-and-quit.
+The failed-quit caption is authored. See docs/evidence/session-exit.md and base
+provenance/session-exit.json. No Common keymapper, save backend or native teardown
+implementation is copied.

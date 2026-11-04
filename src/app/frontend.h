@@ -26,6 +26,8 @@ public:
     bool animating() const;
     // UI motion wakes at 16ms; idle autosave polls at whole-second boundaries.
     std::optional<int> waitTimeout(std::uint32_t now) const;
+    // Platform and selected Exit requests share checked save-before-close.
+    void requestClose(std::uint32_t now);
     bool closeRequested() const { return _close; }
     bool failed() const { return _failed; }
     LoginScreen *login() const { return _login.get(); }
@@ -56,6 +58,7 @@ private:
     void enterDesktop(std::uint32_t now);
     void consumeDesktop(std::uint32_t now);
     void serviceAutosave(std::uint32_t now);
+    void serviceSaveNotices(std::uint32_t now);
     void enterRegistration(std::uint32_t now);
     void consumeRegistration(std::uint32_t now);
     void enterLoading(std::uint32_t now);
@@ -72,6 +75,7 @@ private:
     const CatalogLoginData *_shared;
     GameSession _session;
     std::optional<std::string_view> _autosaveNotice;
+    bool _exitSaveFailed = false;
     std::optional<SessionOpening> _opening;
     std::optional<SessionCompletion> _completion;
     std::unique_ptr<Desktop> _pendingDesktop, _desktop;

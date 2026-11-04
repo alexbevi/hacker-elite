@@ -1353,11 +1353,29 @@ A failed custom rule stops automatic saving with explicit feedback and no fallba
 
 Run `ctest --preset dev -R '^session-autosave-contract$'` for synthetic timing,
 paused scheduling, checked write/retry, restart and custom-provider checks. No
-retail assets or profiles are required. Manual and quit-time saving remain M9e2.
+retail assets or profiles are required. Checked shutdown saving is described below.
 Base 0.30.0/runtime v30 reject preceding v29 gameplay records without rewriting them.
 See [evidence](docs/evidence/session-autosave.md),
 [authoring API](docs/CONTENT_PACKS.md#implemented-m9e1-session-autosave) and
 [actual platform results](PROGRESS.md).
+
+## Save and quit
+
+F12, window close and application quit save a published session before accepting
+shutdown. The selected login Exit action uses the same checked close path. With
+no live session, these commands close without writing. F12 is save-and-quit;
+there is no separate save-only shortcut.
+
+A failed save cancels the quit request and retains the session and screen. Feedback
+waits for an existing dialog to close. After resolving the storage problem, make a
+new quit request to retry; dismissing feedback never quits automatically. Saving
+preserves the current connection and route, including during unfinished boot.
+
+Run `ctest --preset dev -R '^session-exit-contract$|^login-exit-'` for synthetic
+close, failure, retry and selected Exit checks. Current base 0.30.0/runtime v30
+records remain compatible; this slice adds no Lua API or save-format change.
+See [evidence](docs/evidence/session-exit.md) and the
+[content contract](docs/CONTENT_PACKS.md#implemented-m9e2-checked-shutdown).
 
 ## Session clock
 

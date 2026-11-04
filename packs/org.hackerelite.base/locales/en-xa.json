@@ -1143,6 +1143,11 @@
       "format": "plain",
       "text": "⟦Automatic saving has stopped. You can try logging off to save this session.⟧",
       "context": "Authored automatic-save failure feedback. A storage failure defers the next attempt; a failed selected rule stops autosave until reload."
+    },
+    "session.exit.failed": {
+      "format": "plain",
+      "text": "⟦The quit request was canceled because the session could not be saved. Close this message and try quitting again.⟧",
+      "context": "Authored checked shutdown failure. F12, OS quit and window close preserve the live game after a failed save. A new quit request must retry."
     }
   }
 }

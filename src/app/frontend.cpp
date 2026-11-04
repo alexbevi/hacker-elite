@@ -23,7 +23,7 @@ void Frontend::enterLoading(std::uint32_t now) {
             _shared->assets->fonts, _shared->localized, now, ScriptCancellation{}, _shared->resources.get(), _shared->resourceVariant);
         if (next->takeError()) throw std::runtime_error("Selected loading start failed");
         auto view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, next.get());
-        _opening.reset(); _restoreProfile.reset(); _session.reset(); _autosaveNotice.reset(); _onboardingProfile.reset(); _registrationDraft.reset();
+        _opening.reset(); _restoreProfile.reset(); _session.reset(); _autosaveNotice.reset(); _exitSaveFailed=false; _onboardingProfile.reset(); _registrationDraft.reset();
         _login.reset(); _loading = std::move(next); _loadingView = std::move(view);
     } catch (const std::exception &) {
         _failed = true;
@@ -38,7 +38,7 @@ void Frontend::enterLogin(std::uint32_t now) {
         _pendingDesktop.reset();
         _completion.reset();
         _retryDesktop = false;
-        _bootView.reset(); _boot.reset(); _opening.reset(); _restoreProfile.reset(); _session.reset(); _autosaveNotice.reset();
+        _bootView.reset(); _boot.reset(); _opening.reset(); _restoreProfile.reset(); _session.reset(); _autosaveNotice.reset(); _exitSaveFailed=false;
         _connectionView.reset(); _connection.reset();
         _explanationView.reset(); _explanation.reset();
         _gatewayView.reset(); _gateway.reset(); _gatewayPending=false;
@@ -312,6 +312,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         const auto entered = now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
         _session.startAutosave(entered);
         _autosaveNotice.reset();
+        _exitSaveFailed = false;
         if (desktop) {
             desktop->start(entered);
             _desktop = std::move(desktop);
@@ -439,6 +440,7 @@ void Frontend::consumeDesktop(std::uint32_t now) {
         const auto result = _session.logoff(*_shared->sessions, *_shared->content);
         _desktop.reset();
         _autosaveNotice.reset();
+        _exitSaveFailed = false;
         _onboardingProfile.reset();
         _registrationDraft.reset();
         _login = std::move(next);
@@ -477,11 +479,42 @@ void Frontend::serviceAutosave(std::uint32_t now) {
         }
         _session.autosaveAttempted(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
     }
-    if (_autosaveNotice && (_desktop || _boot) && !activeMessages().visible()) {
-        activeMessages().show(
-            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
-            _shared->content->catalogs().lookup(_shared->locale, *_autosaveNotice), now);
+    serviceSaveNotices(now);
+}
+void Frontend::serviceSaveNotices(std::uint32_t now) {
+    if (_close || (!_desktop && !_boot) || activeMessages().visible())
+        return;
+    const auto key =
+        _exitSaveFailed ? std::optional<std::string_view>{"org.hackerelite.base:session.exit.failed"} : _autosaveNotice;
+    if (!key)
+        return;
+    activeMessages().show(
+        _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+        _shared->content->catalogs().lookup(_shared->locale, *key), now);
+    if (_exitSaveFailed)
+        _exitSaveFailed = false;
+    else
         _autosaveNotice.reset();
+}
+void Frontend::requestClose(std::uint32_t now) {
+    if (_close)
+        return;
+    try {
+        if (_session.state()) {
+            if (!_shared->sessions)
+                throw std::runtime_error("Exit requires session storage");
+            const auto result = _session.save(*_shared->sessions, *_shared->content);
+            if (result.cleanup)
+                std::fputs("Hacker Elite: Session saved before exit; staging cleanup needs attention\n", stderr);
+        }
+        _autosaveNotice.reset();
+        _exitSaveFailed = false;
+        _close = true;
+    } catch (const std::exception &) {
+        _failed = true;
+        _exitSaveFailed = true;
+        std::fputs("Hacker Elite: Exit save failed; application remains open\n", stderr);
+        serviceSaveNotices(now);
     }
 }
 std::optional<int> Frontend::waitTimeout(std::uint32_t now) const {
@@ -495,6 +528,16 @@ std::optional<int> Frontend::waitTimeout(std::uint32_t now) const {
 void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_close)
         return;
+    if (event.type == SDL_EVENT_QUIT ||
+        (event.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && event.window.windowID == SDL_GetWindowID(_window))) {
+        requestClose(now);
+        return;
+    }
+    if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == SDL_GetWindowID(_window) &&
+        event.key.key == SDLK_F12) {
+        if (!event.key.repeat) requestClose(now);
+        return;
+    }
     if (_desktop) {
         _desktop->event(event, now);
         consumeDesktop(now);
@@ -538,7 +581,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (_login->exit.failed() && !_exitErrorLogged) {
         _failed = true; std::fprintf(stderr, "Hacker Elite: %s\n", _login->exit.lastError().c_str()); _exitErrorLogged = true;
     }
-    if (_login->exit.closeRequested()) _close = true;
+    if (_login->exit.closeRequested()) requestClose(now);
     if (!_close) {
         if (auto profile=_login->loading.takeRestoreRequest()) restoreProfile(std::move(*profile),now);
     }

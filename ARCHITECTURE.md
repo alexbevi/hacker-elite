@@ -2608,6 +2608,38 @@ catalog-only changes remain compatible. Manual/quit-time saving remains M9e2. Se
 [evidence](docs/evidence/session-autosave.md) and the
 [pack contract](docs/CONTENT_PACKS.md#implemented-m9e1-session-autosave).
 
+## M9e2 checked save-and-quit
+
+Frontend now owns the application's close decision. The SDL loop forwards live
+quit/window events to it; only the asset-free shell closes directly. Matching-window
+F12 key-down is the native/source save-and-quit shortcut. Releases, repeats and
+foreign-window shortcuts do nothing. OS quit, matching window close, F12 and the
+existing selected login.exit request share Frontend::requestClose.
+
+If a live session exists, checked GameSession::save must succeed before closeRequested
+becomes true. Save preserves current route/connection and supported world state,
+advancing generation only. This differs from logoff's disconnected-copy save.
+Published unfinished boot is saved as unfinished. An unpublished opening is never
+saved merely because the application closes. With no active session, close succeeds
+without profile I/O. Owners remain alive until frontend destruction; accepted close
+blocks later input/updates and further saves in the queued event batch.
+
+Failure keeps the application, session, screen and controls live. The authored
+session.exit.failed notice waits for an existing modal instead of replacing it.
+The failed close request is canceled, so closing feedback or fixing storage does
+not close automatically; another explicit quit retries. Pending exit feedback has
+priority over autosave notices and retires with the session or accepted close.
+Native F12 closes after unchecked SaveGame; this stronger boundary follows the
+source controller's prepareExit contract.
+
+F12/OS close are platform lifecycle requests, not gameplay rule providers. They
+cannot bypass the engine's required storage check. The login Exit button still
+uses the selected login.exit rule and its existing staged request_close host.
+There is no new save-only key, Lua host/export or VM binding change. Base 0.30.0,
+runtime v30, API/wire versions and all pins stay fixed; preceding v30 saves remain
+compatible. See [evidence](docs/evidence/session-exit.md) and the
+[pack contract](docs/CONTENT_PACKS.md#implemented-m9e2-checked-shutdown).
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content

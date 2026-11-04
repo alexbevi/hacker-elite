@@ -587,6 +587,16 @@ wrap handling, queued errors and transport-generation freshness are standalone
 mechanisms. Manual/exit saving remains separate. Original checkout and inventory
 remain unchanged.
 
+### M9e2 source check, 2026-11-04
+
+The source remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[four-path shutdown record](source-revisions/2026-11-04-session-exit.json) records
+F12's SAVEQUIT mapping, shared close gating and checked in-session save semantics.
+Fresh native specialkeyboard/App::Close/App::SaveGame reads establish save-and-quit;
+App::Update/Script51 special end-game branches remain excluded. Existing standalone
+frontend/session/storage services are reused; no Common keymapper, save backend or
+native teardown code is copied. The original checkout and inventory remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.
