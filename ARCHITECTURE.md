@@ -63,7 +63,7 @@ Other library choices remain to be demonstrated by their named slices.
 | --- | --- | --- |
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
 | Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | M4d2 integrates native base catalogs with the preview. Synthetic shaping/pixel tests do not prove whole-language UI support. |
-| Audio | UN05/WAV ownership and SDL dummy-device mixing complete locally through M10c | Owned streams, bounded control-thread queues, drained completion and validated independent gain inputs are checked. Selected sound/playlist/gain policy, live frontend, audible and physical/platform acceptance remain M10 work. |
+| Audio | UN05/WAV ownership and SDL dummy-device mixing complete locally through M10c | Owned streams, bounded control-thread queues, drained completion and validated independent gain inputs are checked. Selected main music policy/execution is implemented in M10d1. Frontend, effect policy/settings and physical/audible/platform acceptance remain M10 work. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode static login integration is implemented in M4d2. |
 | Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU, Lua, PicoSHA2 and MikMod | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
@@ -2829,6 +2829,33 @@ official SDL ownership guidance and limits. No dependency, Lua/content or save
 identity changes. The normal frontend remains silent pending selected policy and
 live integration. Physical audio, listening and native mix/latency parity remain
 separate acceptance gates.
+
+## M10d1 selected menu music
+
+org.hackerelite.base:menu.music owns main request/enabled state, track order/index
+and native 85/128 infinite-current-track choices. MenuMusicPolicy activates the
+selected transient VM and stages at most one validated music_start/music_stop
+command per invocation. Only a successful nil-result export/cancellation check
+publishes it. There is no device/resource I/O during Lua execution and no default
+fallback after custom errors. MenuMusic executes completed commands through
+Resources/AudioOutput. A failure stops/cancels music once; effects remain separate.
+Retry requires a fresh owner. Resources/output outlive this controller, and the
+caller pumps AudioOutput independently.
+
+MusicRepeat::forever rewinds retained input in the same SDL stream at decoder EOF;
+it never selects another track or opens resources again. Other C++ callers retain
+one-pass default behavior. Natural repeat preserves selection; an inactive/stopped
+track advances on the next selected update. Same-main requests/enabled sync do not
+restart. Disable resets index but retains source intent; re-enable starts first.
+Different-playlist fades and native retry behavior are not implemented.
+
+Base 0.32.0/runtime v32 add menu-music-v1 and its host contract. API 1 and save wire
+versions stay fixed; older gameplay records reject unchanged. Catalog-only changes
+remain independent. No display text or persistent Lua state API is added. Native
+order, x87 gain constants, source-model differences, custom contract and checks are
+in [music evidence](docs/evidence/menu-music.md). The installed selected-music probe
+executes base/custom policy on a real dummy SDL device with synthetic resources.
+Normal frontend music, effects and settings remain later M10d slices.
 
 ## Owners and execution
 

@@ -4,6 +4,7 @@
 #include <memory>
 
 namespace HackerElite {
+enum class MusicRepeat { once, forever };
 struct AudioOutputOptions {
     unsigned rate = 22050;
     // Zero selects SDL's default playback device; nonzero is an SDL device ID.
@@ -26,9 +27,9 @@ public:
     bool effectActive(EffectVoice handle) const;
     void stopEffect(EffectVoice handle);
     void stopEffects();
-    // Stops previous music first, including on replacement failure. One pass;
-    // outer repetition/playlist choice remain explicit caller policy.
-    void playMusic(std::vector<std::uint8_t> uni);
+    // Stops previous music first, including on replacement failure. Repeat is an
+    // explicit caller request; it never advances/selects a playlist.
+    void playMusic(std::vector<std::uint8_t> uni, MusicRepeat repeat = MusicRepeat::once);
     bool musicFinished() const;
     void stopMusic();
     // Validated 0..1 mechanism inputs. Gain zero mutes without pausing cursors.

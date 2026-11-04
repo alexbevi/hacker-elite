@@ -660,6 +660,16 @@ playback, selected requests/gain and live frontend remain later work. Fresh nati
 reads and SDL contracts are in [output evidence](evidence/audio-output.md).
 Original source state and inventory remain unchanged.
 
+### M10d1 source check, 2026-11-04
+
+The clean source remains at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[three-path menu record](source-revisions/2026-11-04-menu-music.json) compares
+AudioManager and menu_music.h with the original inventory. Standalone moves order,
+gating and gain/repeat defaults into selected Lua and authors staged command
+execution. Source pending intent/error behavior is distinguished from native
+request/idle behavior in [music evidence](evidence/menu-music.md). No ScummVM
+playlist manager or mixer is copied. Original source state/inventory stay unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

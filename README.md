@@ -1645,6 +1645,32 @@ validation. Local checks cover Intel macOS with dummy audio. Hardware/listening,
 native mix/latency, hotplug and other-platform execution remain unverified. The
 existing minimum toolchains, base pack and gameplay identity remain unchanged.
 
+## Selected menu music
+
+M10d1 moves main playlist state/order, enabled gating and native gain/repeat into
+org.hackerelite.base:menu.music. The installed probe executes the selected base or
+replacement provider through Resources and AudioOutput:
+
+```sh
+ctest --preset dev -R '^menu-music-contract$' --output-on-failure
+SDL_AUDIO_DRIVER=dummy out/dev/bin/hacker-elite-menu-music-probe \
+  windows-linux /path/to/resources /path/to/icudt79l.dat /path/to/base-pack
+```
+
+Use macos for the six-archive retail dataset, independently of host OS. Append
+custom pack directories after the base. The probe is always silent and runs for
+2.4 seconds; JSON reports selected provider, gameplay digest and the last applied
+resource/gain/repeat command. The public driver authors its own resources. Native
+current-track repeat keeps owned input and the same SDL stream, rather than
+advancing the playlist at ordinary module EOF.
+
+Base 0.32.0/runtime v32 rejects older gameplay records read-only. API/wire versions
+stay fixed; existing examples pin the new base. [Pack contract](docs/CONTENT_PACKS.md#implemented-m10d1-menu-music)
+and [evidence](docs/evidence/menu-music.md) describe commands, custom replacement,
+failure/cancellation and limits. The normal frontend remains silent until M10d2
+request/wake/lifetime wiring. Effects, settings and physical/audible acceptance
+remain later work.
+
 ## Iterating
 
 Ask for one slice at a time, or explicitly name a larger scope. Each slice

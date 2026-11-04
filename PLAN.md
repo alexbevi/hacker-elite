@@ -533,10 +533,15 @@ bound effect/music streams, bounded control-thread refill, drained completion,
 independent gain inputs and checked failure/teardown. Real SDL dummy postmix checks
 are separate from physical/audible acceptance; the normal frontend remains silent.
 
-**Next: M10d selected audio policy and live integration.** Recover/map playlist,
-effect requests and gain/enabled defaults to base/custom providers through the same
-validated host operations. Connect the control-thread audio update to frontend
-wake/lifetime, preserving explicit failure and independent session time. Split
-policy/execution and live consumers when they have independently reviewable outcomes.
-Native/audible and other-platform acceptance remain separate. Mechanism checks alone
-do not complete M10 or earlier flow audio dependencies.
+**M10d1 selected menu music policy/execution is complete locally:** default Lua
+owns main track order/index, request/enabled gating and native gain/repeat. A staged
+command API executes base/custom providers through Resources/AudioOutput; errors
+cancel without default fallback/retry. Owned repetition preserves the SDL stream.
+Base 0.32.0/runtime v32 changes gameplay identity; older records reject read-only.
+
+**Next: M10d2 frontend menu music.** Connect selected requests and the control-thread
+pump to real frontend wake/lifetime, preserving first-draw order, checked failures,
+shutdown and independent session time. Keep effect request policy/consumers and
+persisted music/volume/mute settings in subsequent bounded slices. Native/audible
+and other-platform acceptance remain separate; probe checks do not complete M10
+or earlier flow audio dependencies.

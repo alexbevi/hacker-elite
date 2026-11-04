@@ -191,6 +191,10 @@ jobs:
           audio_contract = contract_dir / ("audio-output-contract.exe" if os.name == "nt" else "audio-output-contract")
           audio_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "audio_output.py"
           subprocess.run([sys.executable, str(audio_checks), str(audio_probe), str(audio_contract)], check=True, timeout=150)
+          menu_music_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / ("hacker-elite-menu-music-probe.exe" if os.name == "nt" else "hacker-elite-menu-music-probe")
+          menu_music_contract = contract_dir / ("menu-music-contract.exe" if os.name == "nt" else "menu-music-contract")
+          menu_music_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "menu_music.py"
+          subprocess.run([sys.executable, str(menu_music_checks), str(menu_music_contract), str(menu_music_probe), str(icu_data), str(base_pack)], check=True, timeout=150)
           registration_contract = contract_dir / ("registration-contract.exe" if os.name == "nt" else "registration-contract")
           registration_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "registration.py"
           subprocess.run([sys.executable, str(registration_checks), str(registration_contract), str(icu_data), str(base_pack)], check=True, timeout=120)

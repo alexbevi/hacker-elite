@@ -105,7 +105,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
-| M10 effects and music | M10a/b decoding and M10c SDL dummy-device mixing/ownership complete locally; selected requests/playlist/gain policy, live frontend and physical/audible acceptance remain pending |
+| M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; frontend music, effect policy/settings and physical/audible acceptance remain pending |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
@@ -4875,6 +4875,72 @@ but allocation/failure injection at every SDK call is not claimed. Next is
 **M10d selected audio policy and live integration**, split into bounded provider/
 execution and consumer slices as needed. Remaining M10/M11/M12/M13/M14 and the
 overall migration goal remain active.
+
+## M10d1 selected menu music, 2026-11-04
+
+The base menu.music Lua provider now owns pending requests, enabled state, six-track
+order/index and native 85/128 infinite-current-track requests. MenuMusicPolicy
+activates the selected provider and stages one validated command at most. MenuMusic
+executes it through Resources/AudioOutput only after a successful export. Failure
+or cancellation stops owned music and makes the owner inert, without default
+fallback or automatic retry. Repeat rewinds retained bytes in the same SDL stream;
+one-pass C++ callers keep their existing default. The normal frontend remains
+silent until M10d2.
+
+[Music evidence](docs/evidence/menu-music.md) records fresh exact native identity,
+append order, Play/NextSong/Update/Stop, enabled branches and disassembled x87
+volume conversion. It separates native behavior from source pending-intent timing
+and standalone failure handling. The [three-path source record](docs/source-revisions/2026-11-04-menu-music.json)
+remains read-only. No ScummVM playlist manager/mixer is copied. The
+[pack contract](docs/CONTENT_PACKS.md#implemented-m10d1-menu-music) documents exports,
+host operations, transient state, replacement and failure semantics.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed with
+  `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`.
+  Dev passed **108/108** with
+  `uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure`.
+  Release and ASan each passed **8/8** with the same ctest command using their
+  preset and `-R '^menu-music-contract$|^audio-output-contract$|^effect-voices-contract$|^un05-contract$|^behavior-selection$|^gameplay-pack-probe$|^session-record-contract$|^session-storage-contract$'`.
+  Project wrappers and MikMod are instrumented; SDL retains normal vendor flags.
+  Final build logs contain no compiler/linker warnings. An earlier full run was
+  discarded after a Lua comment changed its content identity during execution;
+  the final 108-test run used fixed content throughout.
+- Synthetic default-policy checks cover order/wrap/gain, request/readiness gates,
+  repeated requests/enabled sync, disable/reset/re-enable and cancellation.
+  Independent replacement checks cover custom finite/muted and silent providers,
+  staged-then-failed commands, invalid types/path/gain, multiple commands, module
+  calls, export/schema/feature mismatch and budget exhaustion. Real SDL dummy
+  postmix observes fresh nonzero PCM after the finite UN05 fixture's first pass
+  while its resource file is unavailable. Selection stays bluevalley; external
+  stop advances. Failed owners do not retry, and a cancelled old owner's
+  destruction preserves newer playback.
+- Installed Release using `cmake --install build/release --prefix '/tmp/hacker élite M10d1 install'`.
+  From /tmp, tests/menu_music.py passed with the installed selected-music probe,
+  installed ICU/base pack and built Release contract. The probe mutes its logical
+  device independently of selected stream gain and previews for 2.4 seconds.
+  Installed asset-free lifecycle passed on dummy/software and Cocoa/Metal.
+  Installed base bytes and three NOTICE copies match source.
+- Base **0.32.0** and runtime **org.hackerelite.lua-5.5.1.v32** add menu-music-v1.
+  API 1 and save wire versions stay fixed. Resolved base gameplay SHA-256 is
+  `5cc061758c16c4b3301404f4d413a13bdd7d67be92a9fefc2160103a4b381fce`.
+  Actual v31 records produced by the preceding installed probes reject with
+  gameplay-mismatch before resource-mask/seed processing; profile/session bytes
+  and modification times remain unchanged. Existing examples/fixtures advance
+  only their exact base dependency pins. No retail inputs or personal data used.
+- C++ formatting, new Python Ruff/format, affected Python syntax, CI YAML/embedded
+  Python, JSON, documentation links, immutable source inventory/architecture
+  checksum and staged diff checks passed. Source HEAD/status and all 149 captured
+  hashes remain unchanged; the three consulted paths match their recorded hashes.
+
+CI includes synthetic and installed music checks for Linux/GCC, Windows/MSVC and
+macOS/AppleClang, but remote jobs were not run. Windows, Apple Silicon, minimum
+compilers, physical playback/listening and native mix/loop-seam/timing parity
+remain unverified. No different-playlist fade or generic playlist registry is
+added. Next is **M10d2 frontend menu music request/pump/lifetime wiring**. Effect
+policy/consumers, saved audio settings and remaining M10/M11/M12/M13/M14 acceptance
+remain open; the overall migration goal stays active.
 
 ## Recording subsequent slices
 

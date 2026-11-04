@@ -1,0 +1,42 @@
+{
+  "scope": "M10d1 selected main menu music command policy and execution",
+  "base_version": "0.32.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v32",
+  "behavior": "org.hackerelite.base:menu.music",
+  "feature": "menu-music-v1",
+  "hosts": [
+    "music_start(string, number, boolean) -> nil",
+    "music_stop() -> nil"
+  ],
+  "exports": [
+    "request() -> nil",
+    "enabled(boolean) -> nil",
+    "update(boolean, boolean) -> nil"
+  ],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "Init_Music": "0x080fdff0",
+    "SgPlaylist_AddSong": "0x08173100",
+    "SgPlaylist::AddSong": "0x08173fa0",
+    "LList<char*>::PutData": "0x08055eb0",
+    "SgPlaylist_Play": "0x08173040",
+    "SgPlaylist_NextSong": "0x08172ea0",
+    "SgUpdate": "0x08172f40",
+    "SgPlaylist_Stop": "0x08172d80",
+    "musicVol": "0x081734b0",
+    "SgModFinished": "0x08173590",
+    "GenericOptionsInterface::ChangeOptionValue": "0x080e9ca0",
+    "SgPlayMod": "0x08173630"
+  },
+  "policy": "Selected Lua owns pending request, enabled state, six-track order/index and native 85/128 infinite current-track requests. Repeated main requests/enabled sync preserve playback; disabled intent survives per source model.",
+  "mechanism": "At most one staged validated command after a successful invocation; C++ Resources/AudioOutput execute it. Repetition rewinds owned bytes in the same SDL input stream. Error/cancel stops owned music and latches the context without default fallback.",
+  "catalog_ids": [],
+  "state_schema": null,
+  "compatibility": "v32 rejects preceding gameplay records read-only; API 1 and checkpoint/session wire formats stay fixed",
+  "limits": [
+    "Main menu music only; no different-playlist fade",
+    "Frontend/event-loop, effects and persisted audio options remain later slices",
+    "No native sample, physical device or audible parity claim"
+  ]
+}

@@ -6178,3 +6178,23 @@ latency or listening parity is claimed. SDL dummy-device postmix tests exercise
 overlap/resampling, gain/mute, selective failure/replacement and teardown with
 another logical device retained. The [source comparison](docs/source-revisions/2026-11-04-audio-output.json)
 remains read-only. No dependency, pack API, catalog, runtime or save identity changes.
+
+## Standalone M10d1 selected menu music, 2026-11-04
+
+[MenuMusicPolicy/MenuMusic](src/audio/menu_music.h) activate selected menu.music
+through ContentSet and execute staged commands with Resources/AudioOutput. The
+base [Lua provider](packs/org.hackerelite.base/scripts/menu_music.lua) owns the six
+track keys, request/enabled/index rule and exact 85/128 infinite-current-track
+request. C++ repeats retained input in the same SDL stream without selecting a
+track or reopening resources. Inactive/external-stop advances; same-main requests
+and enabled sync preserve playback. Disable resets while retaining source intent.
+
+[Evidence](docs/evidence/menu-music.md) records fresh native Init_Music, append
+order through AddSong/PutData, Play/NextSong/Update/Stop/Finished, Options enabled
+branches and musicVol/SgPlayMod disassembly. Raw x87 float/double constants and
+round-toward-zero confirm 85, despite rounded decompiler text. Main request timing
+and disabled intent follow the current source model; native automatic failure
+retry, Options and different-playlist fades are not claimed. No retail/native
+runtime or listening result is added. The [source record](docs/source-revisions/2026-11-04-menu-music.json)
+remains read-only. Base 0.32.0/runtime v32 changes gameplay identity; no display
+text, save wire or persisted Lua-state API changes. Frontend music is M10d2.

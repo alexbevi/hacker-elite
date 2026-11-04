@@ -393,3 +393,9 @@ Its device/stream wrapper, control-thread queue scheduling, drain retention and
 postmix-based synthetic tests are authored here; no ScummVM mixer or callback
 framework is copied. See docs/evidence/audio-output.md and the dated source record.
 Existing SDL and MikMod notices apply to the installed playback probe.
+
+Menu music policy references ScummVM AudioManager and menu_music.h contracts at
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e and fresh Linux native playlist/gain reads.
+The selected Lua rule, staged command bridge and C++ execution adapter are authored
+here. No ScummVM playlist manager or mixer is copied. Base provenance/menu-music.json
+and docs/evidence/menu-music.md record the native/source mapping and limits.

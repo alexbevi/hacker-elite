@@ -3308,6 +3308,77 @@ enough without turning device time into the session clock. See
 [output evidence](evidence/audio-output.md) for native/source ownership and the
 remaining live/audible boundaries.
 
+## Implemented M10d1 menu music
+
+Feature menu-music-v1 requires behaviors-v1. Target org.hackerelite.base:menu.music
+uses one transient selected VM with null state_schema. Base 0.32.0/runtime v32
+adds these exact public exports; each returns one explicit nil value:
+
+| Export | Inputs | Result |
+| --- | --- | --- |
+| request | none | nil |
+| enabled | boolean | nil |
+| update | ready boolean, finished boolean | nil |
+
+The executor grants only these host operations:
+
+| Host | Inputs | Result and validation |
+| --- | --- | --- |
+| music_start | resource string, gain number, repeat boolean | nil; canonical relative resource key up to 1,024 bytes, finite gain 0..1, explicit once/forever choice |
+| music_stop | none | nil; stops owned music without changing effects |
+
+A canonical key uses lowercase ASCII where applicable and forward slashes, with
+no NUL, absolute/drive path, empty, dot or parent component. The key addresses
+Resources, including its loose/archive precedence. It is not a pack-relative
+asset contribution. Gain uses the Lua float kind, such as 0.5 or 85 / 128; integer
+1 has a different host kind. No implicit coercion occurs. Repeat=true rewinds
+owned decoded input in the existing SDL stream and never chooses another track.
+
+An invocation may stage zero or one command. Module-time calls, a second command,
+wrong types/results, invalid path/gain, budget errors or cancellation discard it.
+Only a successful export return/cancellation check permits C++ execution. An
+execution/resource/device error cancels the owner and stops music once. It never
+calls the default after a custom failure or retries every frame. Retry creates a
+fresh owner. Providers/engine audio stay on the control thread; no Lua runs from
+an audio callback. Selection is published only after playback setup succeeds.
+
+Default Lua owns the six native main tracks, request/enabled/index state and
+85/128 repeat choice. Disabled pending intent follows the source model; repeated
+main requests or enabled sync preserve playback. Unready/active updates emit no
+start. Custom providers may intentionally differ. For example, a replacement
+with the same exports can request a different existing resource at half gain:
+
+```lua
+local requested = false
+return {
+  request = function() requested = true; return nil end,
+  enabled = function(value)
+    if not value then requested = false; host.music_stop() end
+    return nil
+  end,
+  update = function(ready, finished)
+    if requested and ready and finished then
+      host.music_start("music/serenity.uni", 0.5, true)
+    end
+    return nil
+  end
+}
+```
+
+Declare feature menu-music-v1, depend on org.hackerelite.base version 0.32.0 and
+explicitly replace org.hackerelite.base:menu.music with the local behavior ID.
+All exports/host calls use the same contract as the default. A custom silent
+provider can emit no commands; errors still fail explicitly. The example's
+request/enabled behavior differs deliberately from native/source defaults.
+
+No display strings or persisted provider state are added. Music VM locals reset
+with a new owner; there is no state-schema/transport promise. Runtime v32 changes
+gameplay identity and rejects preceding records read-only, while catalog-only
+edits remain compatible. Native/source/default comparisons and independent custom
+replacement checks are in [evidence](evidence/menu-music.md). The probe exercises
+execution; frontend event-loop/requests, effects and saved audio settings remain
+later slices.
+
 ## Implementation checkpoints
 
 | Stage | Work and acceptance |

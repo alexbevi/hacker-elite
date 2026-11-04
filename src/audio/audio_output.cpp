@@ -94,6 +94,7 @@ struct AudioOutput::State {
     };
     std::array<std::optional<EffectStream>, effectVoiceCount> voices;
     std::unique_ptr<Stream> musicStream;
+    MusicRepeat repeat = MusicRepeat::once;
     explicit State(AudioOutputOptions options) : device(options), music(options.rate), rate(options.rate) {}
     ~State() {
         SDL_PauseAudioDevice(device.id);
@@ -122,15 +123,21 @@ struct AudioOutput::State {
     }
     void fillMusic(Stream &stream) {
         std::array<std::int16_t, 512 * 2> block;
-        for (unsigned fill = 0; fill < 32 && !stream.end && !music.finished(); ++fill) {
+        for (unsigned fill = 0; fill < 32 && !stream.end; ++fill) {
             const auto frames = std::min(std::size_t{512}, stream.room());
             if (!frames)
                 break;
+            if (music.finished()) {
+                if (repeat == MusicRepeat::once)
+                    break;
+                music.rewind();
+                check(!music.finished(), "Looping music could not restart");
+            }
             const auto count = music.read(std::span(block).first(frames * 2));
             check(count == frames, "Music decoder returned an incomplete block");
             stream.put(std::span(block).first(count * 2));
         }
-        if (music.finished() && !stream.end)
+        if (music.finished() && repeat == MusicRepeat::once && !stream.end)
             stream.finish();
     }
     void pruneEffects() {
@@ -186,10 +193,11 @@ void AudioOutput::stopEffects() {
         voice.reset();
     _state->effects.stopAll();
 }
-void AudioOutput::playMusic(std::vector<std::uint8_t> uni) {
+void AudioOutput::playMusic(std::vector<std::uint8_t> uni, MusicRepeat repeat) {
     stopMusic();
     try {
         _state->music.replace(std::move(uni));
+        _state->repeat = repeat;
         auto stream = std::make_unique<Stream>(_state->rate, 2, _state->rate, _state->musicGain);
         _state->fillMusic(*stream);
         _state->bind(*stream);
