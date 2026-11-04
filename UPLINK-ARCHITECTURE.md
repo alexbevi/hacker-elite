@@ -1325,6 +1325,31 @@ is removed. [Evidence](docs/evidence/login-loading.md) and the
 [source record](docs/source-revisions/2026-11-03-login-loading.json) record native
 anchors, standalone decisions and verification limits.
 
+### Standalone M7c3a compatible login restoration
+
+Fresh native reads confirm Proceed copies only Name, schedules Script91 after 1 ms
+and consumes the owned name once through App::LoadGame. Code is not checked. Native
+world loading, loading-screen timing and music remain distinct from the standalone
+record format. The source controller prepares selected/connected destinations
+before restoring menu state; that ordering informs this standalone handoff.
+
+The selected login.load-feedback rule now opts into login-restore-v1. Default Lua
+requests restore only after C++ validates canonical gameplay/runtime/schema
+identity. Legacy records, mismatches and unsupported saved provider state receive
+explicit feedback. Custom Lua can suppress/defer the same guarded request; no
+credentials, file API or identity override enter the VM.
+
+Frontend retains pending profile/session preparation separately from active state.
+Stage 1 prepares explanation and rereads the checkpoint before replacing login.
+Stage 2 uses prepared session publication before boot, restoring existing state
+without mask/seed/rule execution. Failures keep fields and files and permit explicit
+Proceed retry. Booted records remain unchanged pending real desktop entry. Base
+0.22.0/runtime v22 reject earlier gameplay identity without conversion; wire versions
+are unchanged. [Evidence](docs/evidence/login-restore.md) and the
+[two-path comparison](docs/source-revisions/2026-11-03-login-restore.json) record
+native/source distinctions, ownership and checks. No native world-save import,
+password authentication or new ScummVM backend is added.
+
 ### Onboarding profile format
 
 The user approved a versioned engine-owned onboarding record for this milestone.

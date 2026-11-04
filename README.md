@@ -17,9 +17,10 @@ Rejected input shows catalog-owned feedback. Hover tooltips reveal along the
 bottom of the screen. Exit and navigation requests run through selected Lua
 providers. An explicit profile directory supplies ordered roster rows; their
 selected Lua rule animates Name/Code or shows custom text. Retire uses selected
-Lua confirmation and explicitly configured storage. Loading and destination
-screens remain later migration work. The migration starts from the
-ScummVM Uplink implementation, including its pending work. Original game data is
+Lua confirmation and explicitly configured storage. New User reaches onboarding
+and boot; compatible standalone checkpoints can resume from Proceed. Desktop entry
+remains migration work. The migration starts from the ScummVM Uplink implementation,
+including its pending work. Original game data is
 not included.
 
 The message-box contract uses original synthetic fonts and strings. Run its
@@ -91,16 +92,16 @@ message presentation and closes through the ordinary window-close path.
 Proceed, New User and Options now issue selected-provider navigation requests.
 Proceed and Return snapshot Name, without passing Code. Proceed validates records
 in explicit profile storage and reports selected load feedback. New User opens the
-initial loading view; resume and Options remain unavailable. Custom rules can
-suppress a request, change the requested Name or
-show their own scoped catalog message. See the
+initial loading view; Proceed can resume compatible checkpoints as described below.
+Options remains unavailable. Custom rules can suppress a request, change the
+requested Name or show their own scoped catalog message. See the
 [pack contract](docs/CONTENT_PACKS.md#implemented-m6c2b-navigation-requests).
 Run `ctest --preset dev -R '^login-actions-contract$'` for focused checks.
 
 Roster selection uses guarded Name/Code caption animation.
 Run `ctest --preset dev -R '^field-captions-contract$'` for native timing, live
 editing/Proceed prefixes, Unicode masks and owner-lifetime checks through SDL.
-Use `--profiles` as described below to populate rows; no session is restored yet.
+Use `--profiles` as described below to populate rows and resume compatible records.
 [Field evidence](docs/evidence/field-captions.md) describes that boundary.
 
 Live login state now has one screen lifetime. Closing or replacing that owner
@@ -375,10 +376,19 @@ defines the standalone format and storage contract. Inspection does not decode
 native world saves, authorize gameplay compatibility or restore the GUI.
 Live Proceed now performs the same read checks against explicit `--profiles`.
 It reports missing/unreadable, unsupported, corrupt and future-version records
-through selected pack-owned feedback. A valid record gets stage-specific feedback
-that resuming its setup/session is still unavailable. Code is not authentication
-for this path; fields, files and current UI state are preserved. Restoring a session
-requires the later destination and content-identity work.
+through selected pack-owned feedback. Compatible standalone selected checkpoints
+open gateway explanation; connected checkpoints restore or create a session before
+entering boot. Code is not authentication, matching native Proceed. Existing session
+restoration does not rerun initialization or rewrite records. Failure retains login
+and its fields; correct missing resources and press Proceed again. Custom Lua can
+defer or suppress restoration through the same validated API.
+
+Identity-less legacy records and earlier gameplay selections need explicit migration;
+no converter or automatic identity rewrite is provided. Base 0.22.0/runtime v22
+reject preceding v21 gameplay records unchanged. Booted records remain preserved
+with desktop-unavailable feedback. Run
+`ctest --preset dev -R '^login-restore-contract$'` for synthetic resume/retry/custom
+checks. See [restore evidence](docs/evidence/login-restore.md).
 
 To populate live login rows, append `--profiles` to the usual login command:
 
@@ -935,7 +945,7 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.21.0` includes scripted
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.22.0` includes scripted
 gateway connection/explanation/selection, registration, initial loading, load feedback, retirement, roster selection,
 navigation, Exit, help,
 23 English login/dialog
@@ -1301,15 +1311,16 @@ connection and offer Retry/Enter. Retry retains a prepared world and does not re
 initial mail/mission delivery. Return to login preserves files.
 
 The check sequence currently stops with explicit desktop-unavailable feedback and
-keeps boot unfinished. Login restoration routing, completion save/retry and desktop entry are
-still pending. Existing session records found during this startup restore before
-mask/seed/rule work; already booted records remain unchanged until desktop entry lands.
+keeps boot unfinished. Completion save/retry and desktop entry are still pending.
+Compatible checkpoints can now enter explanation or boot from login Proceed.
+Existing session records found during startup restore before mask/seed/rule work;
+already booted records remain unchanged until desktop entry lands.
 
 Run `ctest --preset dev -R '^session-startup-contract$'` for synthetic frontend
 journeys, including a real partial-write failure on POSIX and a custom French boot.
 No retail assets are needed for these checks. Installed-content/CI results and
-platform limits are recorded in [PROGRESS.md](PROGRESS.md). Base 0.21.0/runtime v21
-and save wire versions remain unchanged. See the
+platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.22.0/runtime
+v22 adds login restoration; save wire versions remain unchanged. See the
 [startup contract](docs/CONTENT_PACKS.md#implemented-m9c2b-frontend-session-startup).
 
 ## Iterating

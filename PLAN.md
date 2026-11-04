@@ -265,15 +265,18 @@ pending. M7 next supplies roster/storage and supported load/retirement consumers
   M7c1 supplies the read-only source-owned onboarding codec and installed probe,
   including compression and completion validation. It is complete locally.
   M7c2 connects selected load requests to fresh validation and selected status/stage
-  feedback, complete locally. M7c3 must connect owned restored state to the M8/M9
-  destinations after an explicit legacy/content-identity transition is defined.
+  feedback, complete locally. M7c3a now resumes compatible selected checkpoints
+  into explanation and connected, unbooted sessions into boot. Selected Lua can
+  suppress/defer restoration; C++ validates identity and prepares before publication.
+  Legacy records and earlier gameplay identities require an explicit migration;
+  they are preserved and rejected rather than stamped with the active selection.
+  M7c3b must restore already booted sessions after real desktop entry exists.
   This split keeps record decoding separate from UI policy and save compatibility.
 
-M7 remains in progress. Discovery and roster interaction do not establish a
-valid save or successful restoration. M7b and M7c1/M7c2 are complete locally;
-M7c3 restoration remains before M7 acceptance and depends on M8/M9. Proceed with
-the first M8 entry/loading slice next, then return to the resume acceptance when
-those destinations and compatibility checks exist.
+M7 remains in progress. M7b and M7c1/M7c2/M7c3a are complete locally. Finish the
+session clock and minimum real M11 desktop before M9c2c completion save/retry and
+M7c3b booted restoration. Native world-save import and provider-state transport
+remain separate work.
 
 ## M8 slices
 

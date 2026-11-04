@@ -63,11 +63,13 @@ M9b2 adds generation-checked two-slot publication, recovery and preserved retry 
 M9c1 adds prepared session ownership and save-before-live-publication.
 M9c2a adds the selected gateway boot screen and a completion intent.
 M9c2b connects frontend session publication and real boot entry with retained retry.
+M7c3a resumes compatible selected/connected checkpoints through selected Lua.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
-records can be persisted; frontend publication and boot entry work. Login restoration
-routing, desktop completion and the session clock remain pending.
+records can be persisted; frontend publication, boot entry and selected/connected
+login restoration work. Booted restoration, desktop completion and the session clock
+remain pending.
 
 | Stage | Status |
 | --- | --- |
@@ -78,8 +80,8 @@ routing, desktop completion and the session clock remain pending.
 | M4 pack-owned catalogs and Unicode text | Complete locally for catalog/Unicode contracts and static login; full language/input/timing and other platform execution remain unverified |
 | M5 scripted flow and custom replacement | Complete locally for the first base/custom help flow and message-box mechanism; full input/actions and other platform execution remain unverified |
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
-| M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
-| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and login restoration remain pending |
+| M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; selected/connected restoration complete locally; booted restoration awaits desktop |
+| M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and booted login restoration remain pending |
 | M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b; desktop completion save/retry and clock remain pending |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
@@ -3980,6 +3982,50 @@ M9c2b is complete locally for session publication and boot entry. Next: **M7c3 l
 restoration routing** to the available selected/connected destinations. Recover the
 session clock and minimum real desktop entry before M9c2c completion save/retry.
 M8/M9 remain open. Clock/autosave/logoff, full desktop/navigation, audio and provider-
+state transport remain pending. Linux, Windows, arm64 macOS, minimum compilers and
+native raster/audio/gameplay parity were not tested. The original checkout, retail
+inputs and personal profiles remain unchanged.
+
+## M7c3a compatible login restoration, 2026-11-03
+
+Proceed now resumes compatible selected checkpoints into explanation and connected,
+unbooted sessions into boot. Code is not authentication. Selected Lua opts into
+login-restore-v1 and can defer/suppress restoration; its guarded request carries no
+credentials, path or identity override. C++ checks fresh canonical gameplay/schema
+identity and prepares the destination before replacing login. Legacy records,
+mismatches and required saved provider state fail explicitly without rewriting files.
+
+Frontend retains pending profile/session ownership separately from active state.
+Missing assets, bad providers and publication failure keep login/fields and explicit
+Proceed retry. A complete candidate survives save/destination failure without another
+mask, seed or initialization. New User abandons it only after preparing its next
+screen. Existing saved sessions restore without writes; booted records remain
+unchanged until real desktop entry. Synchronous loading, native save import,
+loading animation/music and provider-state transport remain separate work.
+
+[Evidence](docs/evidence/login-restore.md) records fresh native Proceed/Script91/
+App::LoadGame identity and ownership. The
+[two-path comparison](docs/source-revisions/2026-11-03-login-restore.json) records
+source Name-only and prepare-before-promotion boundaries; no extra ScummVM backend
+is copied. Base 0.22.0/runtime v22 advance the host/default contract. Earlier v21
+records require a matching installation or explicit migration and remain unchanged.
+API 1, wire versions, Lua/numeric patches and dependency/toolchain pins stay fixed.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed through the pinned CMake wrapper.
+- Full Dev CTest passed **92/92** with `uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure`. Release and ASan focused CTest passed **26/26 each**, using `ctest --preset PRESET --parallel 2 -R '^session-(startup|opening|storage|record|creation|start-date)-|^gateway-(boot|connection|explanation|selection)-contract$|^registration-contract$|^login-(restore|screen|loading|actions|input|pointer)-contract$|^onboarding-profile-(contract|probe)$|^profile-retirement-contract$|^message-box-contract$'` through the same wrapper.
+- New journeys cover selected continuation/restart, UTF-8/pseudo-locale connected restore without a mask, saved state/RNG/credential preservation with unrelated entered Code, resource/provider/save failures, explicit retry, New User abandonment and unchanged booted records. POSIX partial-write injection proves retained-candidate retry; Windows excludes resource-limit injection.
+- Custom French/deferred/silent providers, invalid results/effects/scope, missing feature, forced legacy/mismatch/state requests, one-shot intent, cancellation and unrelated modal ownership passed. Read-only paths preserve bytes/timestamps. Two fixture errors, invalid age and overlapping ICU owners, were corrected before passing runs.
+- Installed through the pinned wrapper to `/tmp/hacker élite M7c3 install`. From /tmp, the built restoration harness passed against installed base/ICU with dummy/software and native Cocoa/Metal. Installed asset-free lifecycle passed. No retail assets or personal saves were used.
+- A v21 session made by the preceding install fails v22 compatibility before missing-mask/invalid-seed work, with bytes/timestamps unchanged. Base/example bytes and three NOTICE copies match. Installed gameplay SHA-256 is `78f4a453899b4108007f429b6a13addd23b5509279fb8df1f3fc90e241b4cc10`.
+- Driver Ruff/formatting, changed JSON/Python, CI YAML/embedded Python, 1,214 documentation targets, immutable inventory/architecture checksum and staged diff checks passed. Existing three-platform CI includes the built restoration harness against installed content; remote jobs were not run.
+- Source HEAD/status, 149 captured hashes and both consulted source hashes remain unchanged. Native imported/on-disk identity was freshly verified; no Ghidra mutation or native runtime execution was performed.
+
+M7c3a is complete locally for selected/connected restoration. M7 remains open for
+**M7c3b booted restoration**. Next: recover the **M9 session clock**, then minimum
+real **M11 desktop entry**, before M9c2c completion save/retry and booted restoration.
+Clock/autosave/logoff, full desktop/navigation, audio, native save import and provider-
 state transport remain pending. Linux, Windows, arm64 macOS, minimum compilers and
 native raster/audio/gameplay parity were not tested. The original checkout, retail
 inputs and personal profiles remain unchanged.

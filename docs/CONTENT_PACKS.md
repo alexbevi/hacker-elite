@@ -16,7 +16,9 @@ page/handoff, M8b2 the menu, M8b3 membership, M8b4b registration and M8b5a the g
 M8b5b publishes identity-bearing onboarding checkpoints; M8b6 opens the selected
 gateway explanation. M8b7a adds gateway disconnect/departure/arrival through shared
 scene mechanisms. M8b7b adds gateway dialling/acknowledgement; M8b7c adds checked
-completion and explicit retry. Session startup/restoration require M7c3/M8/M9.
+completion and explicit retry. M9c2b enters boot after session publication;
+M7c3a resumes compatible selected/connected checkpoints. Desktop, clock and
+booted-session restoration remain pending.
 Update this document in the slice that implements or changes a contract.
 Distinguish implemented checks from planned capabilities.
 
@@ -1410,11 +1412,76 @@ return { report = function(status, stage)
 end }
 ```
 
-Declare those plain catalog IDs, the feature and an exact dependency on base
-`0.19.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
+Declare those plain catalog IDs, the feature and an exact dependency on current base
+`0.22.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
 This changes feedback only; C++ still validates every request. The
 [evidence](evidence/login-loading.md) records default/native distinctions and
 custom status/stage, localized catalog, suppression and failure checks.
+
+## Implemented M7c3a login restoration
+
+Base 0.22.0/runtime `org.hackerelite.lua-5.5.1.v22` extend the existing
+`org.hackerelite.base:login.load-feedback` target with optional `login-restore-v1`.
+That feature requires `login-load-feedback-v1`; the export remains exactly
+`report(status: string, stage: integer) -> nil`. Declare both features and an
+exact base 0.22.0 dependency to replace this behavior. The default state schema is
+null. The new host changes gameplay identity; older v21 checkpoints fail explicitly
+and require a matching installation or an explicit future migration. Wire versions,
+script API 1, Lua and numeric patches are unchanged.
+
+For providers with the new feature, `ready` means a decoded standalone checkpoint
+has compatible canonical gameplay/SHA-256/schema identity and no required saved
+provider state. Three additional statuses retain decoded stage 1 or 2:
+
+| Status | Meaning |
+| --- | --- |
+| `legacy_import_required` | No saved gameplay identity; explicit conversion is required. |
+| `gameplay_mismatch` | Saved gameplay, runtime or schema selection differs. |
+| `unsupported_state` | The matching selection requires provider-state transport, which is not implemented. |
+
+Codec/configuration errors retain the M7c2 codes and stage 0. Providers declaring
+only login-load-feedback-v1 retain decode-only `ready` semantics and their message
+host; they cannot request restoration. This avoids quietly changing old custom
+feedback rules into restore rules.
+
+`host.request_restore() -> nil` stages an owned candidate already validated by C++.
+It accepts no Name, Code, path or bytes. It is available only during an eligible
+`report` invocation. One report may stage one restore or one `show_message`, never
+both. Wrong results, duplicate/mixed effects, module-time calls, script errors and
+cancellation discard the entire effect. The engine never invokes default behavior
+after a custom error or a silent report. A successful explicit nil publishes a
+one-shot intent unless an unrelated dialog is visible. A healthy VM retains locals
+between attempts and can show custom text before requesting a later restore:
+
+```lua
+local asked = false
+return { report = function(status, stage)
+  if status == "ready" and asked then
+    host.request_restore()
+  else
+    asked = true
+    host.show_message("org.example.login:load.title", "org.example.login:load.body")
+  end
+  return nil
+end }
+```
+
+The default requests restoration on ready and maps every other status to authored
+`ui.load.*` catalogs. New bodies are `legacy-import`, `gameplay-mismatch`,
+`state-unavailable` and `destination-failed`. Engine preparation errors use fixed
+base feedback, including the existing session.open.* messages. These messages are
+localizable but are not recovered native captions.
+
+C++ retains login/fields while preparing the destination. Stage 1 opens explanation
+and can continue through connection into one saved session. Stage 2 restores an
+existing unbooted session without initialization, or creates and publishes one
+only when both slots are absent. Explicit Proceed retries retain a complete
+candidate after failure. Fresh checkpoint checks gate publication; scripts cannot
+choose a different agent, skip compatibility or write files. Booted sessions remain
+unchanged with desktop-unavailable feedback until the desktop exists. No password
+comparison, native save import, automatic conversion or persisted Lua locals are
+provided. See [evidence](evidence/login-restore.md) for default/custom checks and
+[architecture](../ARCHITECTURE.md#m7c3a-login-restoration) for ownership.
 
 ## Implemented M8a1 screen lifetime
 

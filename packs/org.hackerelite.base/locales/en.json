@@ -960,7 +960,7 @@
     },
     "session.open.failed": {
       "format": "plain",
-      "text": "Could not open or save the session. Check the profile folder, then use Retry.",
+      "text": "Could not open or save the session. Check the profile folder, then try again.",
       "context": "Authored session preparation/publication failure; retain the candidate and accepted connection for explicit retry."
     },
     "session.open.changed": {
@@ -1012,6 +1012,26 @@
       "format": "plain",
       "text": "The boot screen could not open. Close this message, then retry or return to login.",
       "context": "Authored selected boot activation/layout/first-frame failure before session publication."
+    },
+    "ui.load.legacy-import.body": {
+      "format": "plain",
+      "text": "This profile needs an explicit legacy conversion before it can be resumed. Saved files are unchanged.",
+      "context": "Authored legacy checkpoint without gameplay identity; never assume default content."
+    },
+    "ui.load.gameplay-mismatch.body": {
+      "format": "plain",
+      "text": "Gameplay or runtime differs. Use a matching installation, or migrate this agent explicitly.",
+      "context": "Authored identity/provider mismatch before restore; catalog-only changes remain compatible."
+    },
+    "ui.load.state-unavailable.body": {
+      "format": "plain",
+      "text": "This content needs saved script state, which is not supported yet. Saved files are unchanged.",
+      "context": "Authored required provider-state rejection before restoring onboarding or session state."
+    },
+    "ui.load.destination-failed.body": {
+      "format": "plain",
+      "text": "Could not open the agent screen. Check game files and content packs, then try Proceed again.",
+      "context": "Authored destination preparation or fresh-check failure; preserve fields, files and a pending candidate."
     }
   }
 }

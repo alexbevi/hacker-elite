@@ -6,6 +6,12 @@
 #include <cstdio>
 
 namespace HackerElite {
+namespace {
+bool sameCheckpoint(const OnboardingProfile &left, const OnboardingProfile &right) {
+    return left.registration==right.registration && left.gateway==right.gateway && left.stage==right.stage
+        && right.identity && onboardingCompatibility(left,*right.identity)==OnboardingCompatibility::Compatible;
+}
+}
 Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now)
     : _window(&window), _renderer(&renderer), _shared(&shared), _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {}
 void Frontend::enterLoading(std::uint32_t now) {
@@ -16,6 +22,7 @@ void Frontend::enterLoading(std::uint32_t now) {
             _shared->assets->fonts, _shared->localized, now, ScriptCancellation{}, _shared->resources.get(), _shared->resourceVariant);
         if (next->takeError()) throw std::runtime_error("Selected loading start failed");
         auto view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, next.get());
+        _opening.reset(); _restoreProfile.reset(); _session.reset(); _onboardingProfile.reset(); _registrationDraft.reset();
         _login.reset(); _loading = std::move(next); _loadingView = std::move(view);
     } catch (const std::exception &) {
         _failed = true;
@@ -27,7 +34,7 @@ void Frontend::enterLoading(std::uint32_t now) {
 void Frontend::enterLogin(std::uint32_t now) {
     try {
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
-        _bootView.reset(); _boot.reset(); _opening.reset(); _session.reset();
+        _bootView.reset(); _boot.reset(); _opening.reset(); _restoreProfile.reset(); _session.reset();
         _connectionView.reset(); _connection.reset();
         _explanationView.reset(); _explanation.reset();
         _gatewayView.reset(); _gateway.reset(); _gatewayPending=false;
@@ -241,7 +248,7 @@ void Frontend::consumeConnection(std::uint32_t now) {
 void Frontend::completeConnection(std::uint32_t now) {
     const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
     if (!_onboardingProfile) return;
-    if (_onboardingProfile->stage==OnboardingProfile::Stage::GatewayConnected) { enterSession(now); return; }
+    if (_onboardingProfile->stage==OnboardingProfile::Stage::GatewayConnected) { enterSession(*_onboardingProfile,now); return; }
     OnboardingWriteResult result{OnboardingWriteError::Io,{},{}};
     try {
         auto prepared=_onboardingProfile; prepared->stage=OnboardingProfile::Stage::GatewayConnected;
@@ -249,18 +256,18 @@ void Frontend::completeConnection(std::uint32_t now) {
         if (result.succeeded()) _onboardingProfile.swap(prepared);
     } catch (const std::exception &) { std::fputs("Hacker Elite: Could not prepare onboarding completion\n",stderr); }
     if (result.cleanup) std::fputs("Hacker Elite: Onboarding completion staging cleanup failed\n",stderr);
-    if (result.succeeded()) { _connection->commitCompletion(); enterSession(now+static_cast<std::uint32_t>(SDL_GetTicks()-started)); return; }
+    if (result.succeeded()) { _connection->commitCompletion(); enterSession(*_onboardingProfile,now+static_cast<std::uint32_t>(SDL_GetTicks()-started)); return; }
     const auto id=result.error==OnboardingWriteError::Mismatch || result.error==OnboardingWriteError::InvalidIdentity
         ? "org.hackerelite.base:gateway.completion.mismatch" : result.cleanup
         ? "org.hackerelite.base:gateway.save.cleanup" : "org.hackerelite.base:gateway.completion.failed";
     _connection->reportCompletionFailure(id,now);
 }
 
-void Frontend::enterSession(std::uint32_t now) {
+void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now) {
     const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
     const char *failure = "org.hackerelite.base:session.open.failed";
     try {
-        if (!_shared->sessions || !_onboardingProfile) {
+        if (!_shared->sessions) {
             failure = "org.hackerelite.base:session.open.unavailable";
             throw std::runtime_error("Session storage is not selected");
         }
@@ -269,12 +276,12 @@ void Frontend::enterSession(std::uint32_t now) {
                 failure = "org.hackerelite.base:session.open.resources";
                 if (!_shared->resources)
                     throw std::runtime_error("New session needs selected resources");
-                auto mask = loadSessionMask(*_shared->resources, _onboardingProfile->gateway.defcon);
+                auto mask = loadSessionMask(*_shared->resources, profile.gateway.defcon);
                 failure = "org.hackerelite.base:session.open.content";
-                return createSession(*_shared->content, *_onboardingProfile, mask, acquireSessionRandom(),
+                return createSession(*_shared->content, profile, mask, acquireSessionRandom(),
                                      std::move(cancellation));
             };
-            _opening.emplace(prepareSession(*_shared->sessions, *_shared->content, *_onboardingProfile, makeNew));
+            _opening.emplace(prepareSession(*_shared->sessions, *_shared->content, profile, makeNew));
         }
         if (_opening->state()->bootComplete) {
             failure = "org.hackerelite.base:session.open.desktop-unavailable";
@@ -296,6 +303,8 @@ void Frontend::enterSession(std::uint32_t now) {
         _boot = std::move(next);
         _bootView = std::move(view);
         _opening.reset();
+        if (_restoreProfile) { _onboardingProfile.swap(_restoreProfile); _restoreProfile.reset(); }
+        _login.reset();
         _connectionView.reset();
         _connection.reset();
         if (result.cleanup)
@@ -317,8 +326,36 @@ void Frontend::enterSession(std::uint32_t now) {
     }
     _failed = true;
     std::fprintf(stderr, "Hacker Elite: Session startup failed (%s); explicit retry required\n", failure);
-    _connection->reportStartupFailure(failure, now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
+    const auto failedAt=now+static_cast<std::uint32_t>(SDL_GetTicks()-started);
+    if (_login) _login->loading.reportRestoreFailure(failure,failedAt);
+    else _connection->reportStartupFailure(failure,failedAt);
 }
+void Frontend::restoreProfile(OnboardingProfile profile, std::uint32_t now) {
+    const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
+    try {
+        if (!_restoreProfile || !sameCheckpoint(*_restoreProfile,profile)) _opening.reset();
+        _restoreProfile=std::move(profile);
+        if (_restoreProfile->stage==OnboardingProfile::Stage::GatewayConnected) {
+            enterSession(*_restoreProfile,now); return;
+        }
+        auto next=std::make_unique<GatewayExplanation>(_shared->data,*_shared->content,_shared->locale,
+            _shared->assets->fonts,_shared->localized,_shared->resources.get(),now);
+        if (next->takeError()) throw std::runtime_error("Restored explanation could not initialize");
+        auto view=std::make_unique<GatewayExplanationView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
+        view->draw(*next);
+        OnboardingProfile current;
+        if (!_shared->onboarding || !_shared->onboarding->load(_restoreProfile->registration.name,current).succeeded()
+            || !sameCheckpoint(*_restoreProfile,current)) throw std::runtime_error("Restored checkpoint changed during preparation");
+        _onboardingProfile.swap(_restoreProfile); _restoreProfile.reset();
+        _login.reset(); _explanation=std::move(next); _explanationView=std::move(view);
+        return;
+    } catch (const std::exception &) {
+        _failed=true; std::fputs("Hacker Elite: Restored destination could not initialize; login retained\n",stderr);
+        _login->loading.reportRestoreFailure("org.hackerelite.base:ui.load.destination-failed.body",
+            now+static_cast<std::uint32_t>(SDL_GetTicks()-started));
+    }
+}
+
 void Frontend::consumeBoot(std::uint32_t now) {
     if (_boot->takeError()) {
         _failed = true;
@@ -380,6 +417,9 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
         _failed = true; std::fprintf(stderr, "Hacker Elite: %s\n", _login->exit.lastError().c_str()); _exitErrorLogged = true;
     }
     if (_login->exit.closeRequested()) _close = true;
+    if (!_close) {
+        if (auto profile=_login->loading.takeRestoreRequest()) restoreProfile(std::move(*profile),now);
+    }
 }
 void Frontend::update(std::uint32_t now) {
     if (_close) return;

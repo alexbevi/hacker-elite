@@ -46,7 +46,8 @@ private:
     void enterConnection(std::uint32_t now);
     void consumeConnection(std::uint32_t now);
     void completeConnection(std::uint32_t now);
-    void enterSession(std::uint32_t now);
+    void enterSession(const OnboardingProfile &profile, std::uint32_t now);
+    void restoreProfile(OnboardingProfile profile, std::uint32_t now);
     void consumeBoot(std::uint32_t now);
     void enterRegistration(std::uint32_t now);
     void consumeRegistration(std::uint32_t now);
@@ -64,6 +65,7 @@ private:
     const CatalogLoginData *_shared;
     GameSession _session;
     std::optional<SessionOpening> _opening;
+    std::optional<OnboardingProfile> _restoreProfile;
     std::unique_ptr<GatewayBoot> _boot;
     std::unique_ptr<GatewayBootView> _bootView;
     std::unique_ptr<LoginScreen> _login;

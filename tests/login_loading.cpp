@@ -56,7 +56,7 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
         loading.load(request->username, 0); reveal();
         require(loading.takeResult()->succeeded() && !loading.takeResult() && !loading.takeError(), "Owned Name was lost or Code affected decoding");
         require(name->caption == "Later" && code->caption == std::string(1, '\xff'), "Loading altered fields");
-        require(messages.text() == "This agent has a gateway selected. Resuming that setup is not available yet.", "Selected stage was accepted as restored or misrouted");
+        require(messages.text() == "This profile needs an explicit legacy conversion before it can be resumed. Saved files are unchanged.", "Selected stage was accepted as restored or misrouted");
         code->caption = "private input"; messages.close();
         struct Case { const char *fixture; OnboardingError error; const char *body; };
         for (const auto &item : {
@@ -83,7 +83,7 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
         fs::remove(active / "Agent.usr"); loading.load("Agent", 0); reveal();
         require(loading.takeResult()->error == OnboardingError::Io && messages.text() == "The agent profile or completion record could not be read.", "Missing profile was cached or treated as a VM failure");
         put("connected"); loading.load("Agent", 0); reveal();
-        require(loading.takeResult()->succeeded() && messages.text() == "This agent has connected its gateway. Resuming that session is not available yet." && !loading.takeError(), "Retry did not freshly decode the connected stage");
+        require(loading.takeResult()->succeeded() && messages.text() == "This profile needs an explicit legacy conversion before it can be resumed. Saved files are unchanged." && !loading.takeError(), "Retry did not freshly decode the connected stage");
         loading.cancel(); require(!messages.visible(), "Cancellation retained its own feedback");
         loading.load("Agent", 0); require(!loading.takeResult() && !messages.visible(), "Cancelled consumer performed a new read");
     }

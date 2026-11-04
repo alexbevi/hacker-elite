@@ -264,3 +264,10 @@ ScummVM backend. New session.open.* and session.boot.* feedback is authored;
 see packs/org.hackerelite.base/provenance/session-startup.json and
 docs/evidence/session-startup.md. Desktop completion, clock and audio remain
 separate work.
+
+Compatible login restoration references the same source LoginInterface and
+MenuController Name-only request and destination preparation contracts. It reuses
+existing standalone owners without copying another backend. New ui.load.* error
+text is authored; native strings are not added. See docs/evidence/login-restore.md
+and packs/org.hackerelite.base/provenance/login-restore.json. Native world-save
+import, desktop, clock and audio remain separate work.

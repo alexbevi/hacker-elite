@@ -19,9 +19,13 @@ public:
     LoginLoading(const LoginLoading &) = delete;
     LoginLoading &operator=(const LoginLoading &) = delete;
     // Reads fresh owned state, then reports status/stage through selected Lua.
-    // No restoration is authorized by this legacy format. Credentials stay in C++.
+    // Only compatible standalone records can produce an opt-in restore intent.
+    // Credentials stay in C++.
     void load(std::string_view name, std::uint32_t now);
     void cancel();
+    std::optional<OnboardingProfile> takeRestoreRequest();
+    // Tracks engine destination errors as this consumer's dialog, so Proceed can retry.
+    void reportRestoreFailure(std::string_view messageId, std::uint32_t now);
     std::optional<OnboardingReadResult> takeResult();
     // Arbitrary script detail may contain user data. Do not log it automatically.
     std::optional<std::string> takeError();

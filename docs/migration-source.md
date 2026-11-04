@@ -464,6 +464,17 @@ implementation is copied. Native Script36/42 and App::LoadGame were freshly chec
 Desktop completion remains a real destination dependency, not an invented success.
 The original checkout and immutable inventory remain unchanged.
 
+### M7c3a source check, 2026-11-03
+
+The clean source HEAD remains 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[two-path restoration comparison](source-revisions/2026-11-03-login-restore.json)
+records Name-only Proceed and preparation before selected/connected state promotion.
+Existing standalone validation, session and screen owners are reused; no extra
+ScummVM backend is copied. Fresh native Proceed/Script91/App::LoadGame reads
+separately establish name ownership, Code independence and the native world-save
+boundary. Desktop, native loading animation, music and native save import remain
+excluded. The original checkout and immutable inventory remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

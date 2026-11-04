@@ -32,5 +32,6 @@
     "All wording is authored standalone feedback, not recovered native strings.",
     "The bounded read occurs after request consumption without a loading screen or native 1 ms timer.",
     "Legacy records have no gameplay identity. No session state is published or restored."
-  ]
+  ],
+  "superseded_by": "provenance/login-restore.json extends this historical M7c2 contract; v1-only custom providers keep decode-only feedback."
 }

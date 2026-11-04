@@ -2201,6 +2201,43 @@ wire versions and dependency/toolchain pins stay fixed. Catalog-only additions d
 not change gameplay identity. See [evidence](docs/evidence/session-startup.md) and
 [pack guide](docs/CONTENT_PACKS.md#implemented-m9c2b-frontend-session-startup).
 
+## M7c3a login restoration
+
+Proceed can now resume compatible standalone selected/connected checkpoints. The
+selected `login.load-feedback` provider opts into `login-restore-v1`; default Lua
+requests restoration on `ready`, while custom Lua can defer, suppress or request
+it through the same guarded host. C++ owns validation and destination preparation.
+Code is not authentication, matching native Proceed. Credentials never enter Lua.
+
+LoginLoading reads each attempt afresh, validates canonical resolved gameplay,
+SHA-256 and schema identity, and rejects identity-less legacy records or required
+saved script state. It stages either one message or an owned restore intent, then
+publishes only after successful explicit nil. No custom provider can bypass those
+checks. Providers declaring only login-load-feedback-v1 retain their decode-only
+status semantics and have no restore host. See the
+[pack contract](docs/CONTENT_PACKS.md#implemented-m7c3a-login-restoration).
+
+Frontend keeps a pending restored profile separate from active onboarding state.
+Selected checkpoints prepare the explanation, its view and first frame, then
+reread the checkpoint before replacing login. Connected checkpoints reuse the
+M9c prepared-session path. Existing sessions restore without mask, seed or creation
+rules; absent sessions save once before entry. A complete candidate survives
+explicit Proceed retries after destination or save failure. A changed candidate
+invalidates that preparation. New User and Return release pending ownership only
+after their destination prepares successfully.
+
+Failures retain login and its fields, leave saved bytes unchanged and replace only
+the restore consumer's own dialog. Successful publication transfers prebuilt owners
+without another Lua call. Booted records remain preserved with desktop-unavailable
+feedback until M7c3b/M9c2c can enter a real desktop. There is no native save import,
+converter, login loading animation, native 1-ms scheduling or music in this slice.
+
+Base 0.22.0/runtime v22 record the new host and default rule. API 1, wire versions,
+Lua numeric patches and library/toolchain pins remain fixed. v21 gameplay records
+fail compatibility explicitly; there is no automatic identity rewrite. Catalog-only
+changes remain compatible. [Evidence](docs/evidence/login-restore.md) separates
+native loading, source-engine routing and standalone compatibility decisions.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content

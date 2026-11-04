@@ -1,6 +1,9 @@
 local prefix = "org.hackerelite.base:ui.load."
 local errors = {
   unavailable = "unavailable",
+  legacy_import_required = "legacy-import",
+  gameplay_mismatch = "gameplay-mismatch",
+  unsupported_state = "state-unavailable",
   invalid_name = "invalid-name",
   io_error = "read-failed",
   not_regular = "read-failed",
@@ -19,9 +22,9 @@ return {
   report = function(status, stage)
     local body = errors[status]
     if status == "ready" then
-      if stage == 1 then body = "selected-unavailable"
-      elseif stage == 2 then body = "connected-unavailable"
-      end
+      assert(stage == 1 or stage == 2, "Unknown standalone stage")
+      host.request_restore()
+      return nil
     end
     assert(body, "Unknown profile load outcome")
     host.show_message(prefix .. "title", prefix .. body .. ".body")
