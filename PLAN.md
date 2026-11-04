@@ -523,8 +523,13 @@ teardown checks without a device. Two hash-checked upstream source fixes are
 recorded in [decoder evidence](docs/evidence/un05-decoder.md). Optional six-track
 Linux prefix decoding does not establish audible/native sample parity.
 
-**Next: M10b WAV/effects mechanism.** Recover current source/native sample format,
-voice selection/reuse and lifetime. Deliver authored WAV fixtures and bounded
-owned decode/voice contracts before SDL device integration. Keep device playback,
-selected playlist policy, mute/volume and audible acceptance as later slices.
-A decoded buffer alone does not complete M10 or earlier flow audio dependencies.
+**M10b WAV/effects mechanism is complete locally:** authored PCM fixtures,
+bounded SDL decode/conversion, immutable cache and shared 15-voice lifetime,
+selective replacement, exhaustion and stale-handle checks. All 48 optional Linux
+retail WAVs match independent PCM bytes. The app still has no audio playback.
+
+**Next: M10c SDL audio device/mixing ownership.** Establish stream/device and
+callback lifetime, shared effect/music output, clean stop/close and failure
+behavior through synthetic device checks before connecting live game requests.
+Retain later selected playlist/sound/gain/mute policy and separate audible/native
+acceptance. Decoded buffers alone do not complete M10 or earlier flow audio.

@@ -105,7 +105,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
-| M10 effects and music | M10a UN05 decoding complete locally; WAV/effects, SDL device, selected playlist/gain and audible acceptance remain pending |
+| M10 effects and music | M10a UN05 and M10b WAV/effect ownership complete locally; SDL device/mixing, selected requests/gain/mute and audible acceptance remain pending |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
@@ -4752,6 +4752,66 @@ budget or sandbox. No script host call, pack rule, text or saved-state schema is
 added. WAV effects/voices, SDL device playback, selected playlist policy, mute/volume
 and audible acceptance remain M10 work. Next is **M10b WAV/effects mechanism**;
 remaining M11/M12/M13/M14 and the overall migration goal remain active.
+
+## M10b WAV decoding and effect voices, 2026-11-04
+
+The installed sound probe now decodes complete PCM WAVs to portable s16le without
+an audio device. EffectVoices caches immutable decoded samples and provides
+independent one-shot cursors in one shared 15-voice pool. Failed preparation
+preserves the old cache/voices; successful replacement stops only voices using
+that key's previous sample. Generational handles keep old reads/stops from
+changing reused slots. The app remains silent and gain is unity.
+
+[Effect evidence](docs/evidence/wav-effects.md) records fresh exact Ghidra identity,
+native SgInitialise/SgPlaySound/SgShutdown reads, the
+[three-path source comparison](docs/source-revisions/2026-11-04-wav-effects.json),
+official SDL APIs and implemented limits. A bounded complete-RIFF/PCM admission
+check runs before existing pinned SDL decoding/conversion. It accepts 8/16-bit
+mono/stereo at 8,000..96,000 Hz and at most 8 MiB input/16 MiB PCM. Unsupported
+formats reject explicitly. Cache limits are 256 keys and 64 MiB retained PCM;
+reads allow at most 16,384 whole frames. Temporary decode/replacement memory is
+additional. No dependency/toolchain or script API change is introduced.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed with
+  `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`.
+  Each passed **5/5** focused CTests with
+  `uv run --no-project --with cmake==3.28.4 ctest --preset PRESET --parallel 2 --output-on-failure -R '^effect-voices-contract$|^un05-contract$|^resources-(probe|lifecycle)$|^window-lifecycle$'`.
+  The new contract halts on ASan/UBSan errors. Project wrappers and MikMod are
+  instrumented; SDL retains its existing normal build flags. Final build logs have
+  no compiler/linker warnings. No new full-suite run is claimed.
+- Public fixtures author mono unsigned-8, mono/stereo signed-16 and padded metadata.
+  Independent Python checks exact PCM values, geometry and SHA-256. The C++ contract
+  checks input lifetime, overlap, selective/failed replacement, cache growth,
+  natural EOF/tail clearing, entry/PCM budgets, 15-voice exhaustion/reuse, stale
+  handles and repeated teardown. CLI corruption/size/output-failure checks preserve
+  previous data. No retail bytes or personal settings/profiles are used publicly.
+- Installed Release using `cmake --install build/release --prefix '/tmp/hacker élite M10b install'`.
+  From /tmp, tests/effect_voices.py passed with the installed sound probe and built
+  Release contract. Installed asset-free lifecycle passed on dummy/software and
+  Cocoa/Metal. Installed base bytes, three NOTICE copies and gameplay identity
+  match. Base 0.31.0/runtime v31 and gameplay SHA-256
+  `fe98c5c60eb8a365a290d4f6696eede070f6e15b518f0264aea123934529c466`
+  remain fixed.
+- Optional Linux sounds.dat comparison decoded all **48 WAVs**, including all
+  eighteen source preload effects. Every full PCM output matches independent
+  Python wave/raw conversion byte for byte, with equal rate/channels/frame counts.
+  The evidence records archive SHA-256 and reference procedure. The archive stayed
+  unchanged; extraction and PCM outputs remain outside Git. Other retail variants
+  were not checked.
+- C++ formatting, Python Ruff/format/syntax, CI YAML/embedded Python, documentation
+  links, immutable inventory/architecture checksum and staged diff checks passed.
+  Original source HEAD/status and 149 captured file hashes remain unchanged.
+
+CI includes synthetic and installed sound-probe checks on Linux/GCC,
+Windows/MSVC and macOS/AppleClang; remote jobs were not run. Windows, Apple Silicon,
+minimum compilers, audible output, native device/resampler/mixer output and callback
+scheduling remain unverified. Native gain/mute, readiness and game/UI requests are
+not implemented by this device-free mechanism. No pack rule, host call, catalog
+or persisted schema changes. Next is **M10c SDL device/mixing ownership**, followed
+by selected audio policy and live integration. Remaining M10/M11/M12/M13/M14 and
+the overall migration goal remain active.
 
 ## Recording subsequent slices
 

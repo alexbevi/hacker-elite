@@ -6142,3 +6142,21 @@ validation. Device/effects/playlist and audible acceptance remain M10 work. No
 pack behavior, text or persisted gameplay identity changes. The original source
 checkout remains read-only; its [dated comparison](docs/source-revisions/2026-11-04-un05-decoder.json)
 includes the shared backend paths outside the original engine inventory.
+
+## Standalone M10b WAV/effect mapping, 2026-11-04
+
+[Wave decoding](src/audio/wave_sample.h) uses pinned SDL for complete PCM WAVs,
+retaining original rate/channels in owned s16 data. [EffectVoices](src/audio/effect_voices.h)
+replaces ScummVM's encoded-byte streams with cached immutable PCM and independent
+one-shot cursors, preserving shared 15-voice and selective replacement contracts.
+Failure leaves old cache/voices intact. Generational handles protect reused slots;
+cache/block bounds are explicit standalone limits. No device or mixer is added.
+
+[Evidence](docs/evidence/wav-effects.md) records fresh Linux SgInitialise,
+SgPlaySound and SgShutdown reads at 0x081737a0/0x08173680/0x08173770 and native
+22,050-Hz S16 stereo, 16 allocated/one reserved channel, quarter gain and one-shot
+requests. Device, gain/mute and live game/UI requests remain later M10 slices.
+All 48 optional Linux sounds.dat WAVs match independent PCM bytes; this is a
+format/output result, not audible/native device parity. The source
+[comparison](docs/source-revisions/2026-11-04-wav-effects.json) remains read-only.
+No behavior, catalog, runtime or gameplay save identity changes.

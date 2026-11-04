@@ -183,6 +183,10 @@ jobs:
           music_contract = contract_dir / ("un05-contract.exe" if os.name == "nt" else "un05-contract")
           music_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "un05.py"
           subprocess.run([sys.executable, str(music_checks), str(music_probe), str(music_contract)], check=True, timeout=100)
+          sound_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / ("hacker-elite-sound-probe.exe" if os.name == "nt" else "hacker-elite-sound-probe")
+          effect_contract = contract_dir / ("effect-voices-contract.exe" if os.name == "nt" else "effect-voices-contract")
+          effect_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "effect_voices.py"
+          subprocess.run([sys.executable, str(effect_checks), str(sound_probe), str(effect_contract)], check=True, timeout=150)
           registration_contract = contract_dir / ("registration-contract.exe" if os.name == "nt" else "registration-contract")
           registration_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "registration.py"
           subprocess.run([sys.executable, str(registration_checks), str(registration_contract), str(icu_data), str(base_pack)], check=True, timeout=120)

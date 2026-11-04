@@ -3273,6 +3273,21 @@ host operations, without direct MikMod/device access. Native outer looping is no
 a decoder policy. Retail archive lookup remains separate from pack selection.
 No music-path contribution schema or custom playlist API is implied by this probe.
 
+## M10b effect mechanism boundary
+
+WAV decoding, immutable sample ownership and the shared 15-voice budget live in
+C++. Generational voice handles and cache limits protect lifetime/resource state;
+they are internal to the audio owner and are not pack authoring APIs. The decoder
+and sound probe do not activate a behavior, expose a host call or select an asset.
+Base 0.31.0/runtime v31 and resolved gameplay identity remain unchanged.
+
+[Effect evidence](evidence/wav-effects.md) separates native/source decode/cache
+contracts from later sound requests and gain/mute. Reads currently use unity gain.
+Native quarter sample gain and a game action's sound request must map to selected
+base/custom policy through validated host operations during integration. Asset
+lookup stays in Resources, independent of pack selection; internal cache keys are
+not translated labels. No custom sound-path or audio contribution schema is added.
+
 ## Implementation checkpoints
 
 | Stage | Work and acceptance |

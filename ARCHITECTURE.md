@@ -63,7 +63,7 @@ Other library choices remain to be demonstrated by their named slices.
 | --- | --- | --- |
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
 | Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | M4d2 integrates native base catalogs with the preview. Synthetic shaping/pixel tests do not prove whole-language UI support. |
-| Audio | MikMod UN05 decoding proved locally in M10a; SDL device and WAV/effects remain pending | Owned PCM, restart/replacement and lifetime are checked. Device playback, playlist, gain/mute and audible acceptance remain M10 work. |
+| Audio | MikMod UN05 and SDL WAV/effect ownership proved locally in M10a/b; device remains pending | Owned PCM, restart/replacement, bounded cache and independent voice lifetime are checked. Device/mixing, playlist, gain/mute and audible acceptance remain M10 work. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode static login integration is implemented in M4d2. |
 | Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU, Lua, PicoSHA2 and MikMod | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
@@ -2752,6 +2752,38 @@ source provenance, pinned upstream guidance, fixes and verification limits.
 No rules, catalogs, host calls or save schemas change; base/runtime identity stays
 fixed. Later playback must expose narrow host operations and selected pack policy,
 without duplicating rules in this decoder.
+
+## M10b WAV samples and effect voices
+
+`decodeWave` admits bounded complete RIFF PCM, then uses the existing pinned
+SDL loader and whole-sample conversion to own signed-16 PCM at its original rate
+and channel count. A small container/format admission check rejects truncation,
+unsupported compression and oversized geometry before SDL allocation, without
+changing global WAV hints. SDL owns decoding/conversion; no waveform decoder or
+resampler is duplicated. The initial contract accepts 8/16-bit mono/stereo,
+8,000..96,000 Hz, at most 8 MiB encoded and 16 MiB decoded. Other WAV forms reject.
+
+`EffectVoices` caches immutable decoded PCM with shared references for independent
+one-shot cursors. It retains the source's shared 15-voice budget and first-free,
+no-steal allocation as a C++ resource mechanism. It does not select which effect
+a game action requests. Preparation failure preserves the old cache/voices;
+successful replacement stops only voices using the replaced key. Cache limits
+are 256 keys and 64 MiB retained PCM, with up to 1,024-byte internal keys. Temporary
+decode/replacement allocations are additional. Generational handles prevent stale
+reads/stops from affecting reused slots. Calls stay on one thread. Whole-frame
+reads return available frames and zero their unused tail; natural end frees the
+slot. No callback/device or wall-clock scheduling exists yet.
+
+The installed `hacker-elite-sound-probe` exports portable s16le and geometry/hash.
+It uses no device. No dependency/toolchain or gameplay identity changes. Public
+fixtures establish format, ownership, cache/pool bounds and replacement outcomes;
+optional Linux retail decoding compares all 48 WAVs with independent PCM bytes.
+[Evidence](docs/evidence/wav-effects.md) records native initialize/play/shutdown,
+source provenance, official SDL contracts and acceptance limits. The application
+remains silent. M10c must own SDL playback/mixing and stream/device lifetime;
+selected sound requests, quarter gain, mute/volume and UI integration remain later
+policy slices. Per-block rate conversion must use SDL_AudioStream, not repeated
+SDL_ConvertAudioSamples calls.
 
 ## Owners and execution
 

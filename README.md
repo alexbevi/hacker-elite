@@ -1591,6 +1591,30 @@ been run here. Retail inputs and PCM captures are excluded from Git. WAV effects
 SDL playback, selected playlist policy, gain/mute and audible acceptance remain
 later M10 slices. No Lua/content contract or gameplay save identity changes.
 
+## WAV effects and voice ownership
+
+M10b adds device-free PCM WAV decoding and a bounded shared effect voice pool.
+The app remains silent. Build/install with the existing presets, then run:
+
+```sh
+ctest --preset dev -R '^effect-voices-contract$' --output-on-failure
+out/dev/bin/hacker-elite-sound-probe /path/to/effect.wav /tmp/effect.pcm
+```
+
+Windows installs bin/hacker-elite-sound-probe.exe. The macOS probe also installs
+under bin. Output is raw signed-16 little-endian PCM at the source rate/channel
+count. JSON reports rate, channels, frames, format and SHA-256. Input must be a
+complete RIFF PCM 8/16-bit mono/stereo WAV at 8,000..96,000 Hz, at most 8 MiB.
+Use a separate output path; an existing PCM destination can be overwritten.
+No system audio package or device is needed. The pinned SDL build owns decoding
+and conversion. [Evidence](docs/evidence/wav-effects.md) describes supported
+formats, resource bounds and independent synthetic/optional retail checks.
+
+The 15-voice C++ mechanism checks overlap, selective replacement, stale handles,
+cache budgets and teardown at unity gain. SDL device/mixing, selected game sound
+requests, gain/mute and actual playback remain later M10 slices. This changes no
+Lua/content contract or gameplay save identity.
+
 ## Iterating
 
 Ask for one slice at a time, or explicitly name a larger scope. Each slice

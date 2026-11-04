@@ -379,3 +379,10 @@ noise history and make signed sample promotion defined. LICENSES/MikMod-NOTICES.
 records the source pin, patches and authorship. Installation includes that notice,
 upstream AUTHORS and COPYING.LESSER in shared and macOS bundle license paths.
 Retail music is excluded.
+
+Standalone WAV admission/SDL conversion and effect voice ownership reference
+engines/uplink/audio.cpp/.h and test/engines/uplink/sounds.h at ScummVM revision
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The new wrapper, immutable PCM cache,
+voice handles and original synthetic WAV fixtures are authored here. No ScummVM
+WAV decoder, mixer or test framework is copied. See docs/evidence/wav-effects.md
+and docs/source-revisions/2026-11-04-wav-effects.json. Existing SDL notices apply.

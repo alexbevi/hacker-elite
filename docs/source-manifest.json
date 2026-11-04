@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "c45f67301445c10c9160838684d77d327eb4eecd882f4923955896f062d56d75",
+    "sha256": "9a8e073b66125aab859103cf2e214466fd077fbb763c26f06480b0c62047ebda",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -878,7 +878,8 @@
       "Added standalone M8c1 checked application first-time preference transport and asset-free probe; selected startup routing remains M8c2 without changing v30 identity",
       "Added standalone M8c2 selected startup/transition policy, SDL or explicit preference paths and retained settings-only retry after destination publication under runtime v31",
       "Recorded M8/M9 local requirement acceptance and fresh-process frontend restoration checks, with explicit engine-created format, provider-state, audio and platform limits",
-      "Added standalone M10a owned UN05/PCM mapping through pinned MikMod with explicit stop/replacement, restart and sample-conversion fixes; device, playlist and audible acceptance remain pending"
+      "Added standalone M10a owned UN05/PCM mapping through pinned MikMod with explicit stop/replacement, restart and sample-conversion fixes; device, playlist and audible acceptance remain pending",
+      "Added standalone M10b SDL PCM WAV decoding, immutable effect cache and 15 independent generational voice owners; device/mixing, gain and sound policy remain pending"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

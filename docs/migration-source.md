@@ -639,6 +639,16 @@ fixture and pins upstream MikMod; no ScummVM parser or mixer is copied. Native
 order and standalone fixes/limits are in [decoder evidence](evidence/un05-decoder.md).
 Original source state and inventory remain unchanged.
 
+### M10b source check, 2026-11-04
+
+The clean source remains at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[three-path effect record](source-revisions/2026-11-04-wav-effects.json) compares
+engine audio.cpp/.h and sounds.h with the immutable inventory. Standalone uses
+existing SDL services for decoding and authors an immutable PCM cache/voice owner;
+source device, gain/mute and UI triggers are not imported yet. Native ownership
+and new input/resource limits are in [effect evidence](evidence/wav-effects.md).
+No ScummVM decoder, mixer or test framework is copied; original source stays unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.
