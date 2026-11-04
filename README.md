@@ -945,7 +945,7 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.27.0` includes scripted
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.28.0` includes scripted
 gateway connection/explanation/selection, registration, initial loading, load feedback, retirement, roster selection,
 navigation, Exit, help,
 23 English login/dialog
@@ -1319,8 +1319,8 @@ already booted records remain unchanged until desktop entry lands.
 Run `ctest --preset dev -R '^session-startup-contract$'` for synthetic frontend
 journeys, including a real partial-write failure on POSIX and a custom French boot.
 No retail assets are needed for these checks. Installed-content/CI results and
-platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.27.0/runtime
-v27 adds the prepared compact map; save wire versions remain unchanged. See the
+platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.28.0/runtime
+v28 adds prepared initial Links; save wire versions remain unchanged. See the
 [startup contract](docs/CONTENT_PACKS.md#implemented-m9c2b-frontend-session-startup).
 
 ## Session clock
@@ -1408,7 +1408,7 @@ execution and full native rendering parity remain unverified. See the
 [CompactMap/CompactMapView](src/ui/compact_map.h) prepare ordinary/DEFCON small
 images, native bounds/projection, connected route stippling, hover and selected Lua
 expansion/disconnect intents. This is a reusable component; the frontend does not
-yet enter a real desktop. Initial Links and destination consumers remain pending.
+yet enter a real desktop. Desktop composition and destination consumers remain pending.
 No retail assets are required for `ctest --preset dev -R '^compact-map-contract$'`.
 Synthetic checks cover default/custom scripts, pixels, timing, cancellation, shared
 controls and publication freshness. Map and notifications bind session ownership
@@ -1419,6 +1419,22 @@ save wire formats and dependency/toolchain pins remain fixed. Native OpenGL rast
 parity, expanded mode, actual disconnection and audio are not established here. See
 [pack contract](docs/CONTENT_PACKS.md#implemented-m11a3a-compact-map),
 [evidence](docs/evidence/compact-map.md) and [progress](PROGRESS.md).
+
+## Initial gateway Links component
+
+[Links/LinksView](src/ui/links.h) prepare the initial saved-links page with native
+row geometry, alternating gradients and display icons. Selected Lua owns protected
+deletion, display cycling and quick-connect requests. Text is catalog-owned; host
+names resolve saved producer-scoped SessionText. The component waits for real
+desktop composition and a connection consumer. Lists reaching the native filter/
+scroll threshold reject explicitly until that later navigation slice exists.
+
+Run `ctest --preset dev -R '^links-contract$'` for synthetic rendering, selected
+rules, scoped state changes, explicit save round-trip and publication lifetime.
+No retail assets or profiles are required. Base 0.28.0/runtime v28 reject preceding
+v27 gameplay records unchanged; API 1, save wire versions and pins remain fixed.
+See [pack contract](docs/CONTENT_PACKS.md#implemented-m11a3b-initial-links),
+[evidence](docs/evidence/links.md) and [progress](PROGRESS.md).
 
 ## Iterating
 

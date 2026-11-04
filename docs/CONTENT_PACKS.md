@@ -2805,7 +2805,7 @@ notifications, CPU/tasks, desktop entry, save/logoff or audio. See
 
 Base 0.26.0/runtime org.hackerelite.lua-5.5.1.v26 add the replaceable target
 `org.hackerelite.base:desktop.notifications`. Replacements require behaviors-v1,
-desktop-notifications-v1, API 1/Lua 5.5, current exact base 0.27.0 and these exports with
+desktop-notifications-v1, API 1/Lua 5.5, current exact base 0.28.0 and these exports with
 state_schema null:
 
 | Export | Contract |
@@ -2934,6 +2934,58 @@ The future desktop must consume intents and define phase/VM handoff across map
 modes. Preceding v26 gameplay records reject unchanged; API 1 and wire versions
 remain fixed. See [evidence](evidence/compact-map.md) and
 [provenance](../packs/org.hackerelite.base/provenance/compact-map.json).
+
+## Implemented M11a3b initial Links
+
+Base 0.28.0/runtime org.hackerelite.lua-5.5.1.v28 add the replaceable target
+org.hackerelite.base:desktop.links. Require behaviors-v1, desktop-links-v1,
+API 1/Lua 5.5 and exact base 0.28.0. Export exactly
+activate(action: string, address: string, display: integer) -> nil, state_schema
+null. Actions are connect/remove/display; address is the clicked saved identity,
+not a network endpoint. display is the current host flag 0..2. VM locals persist
+until cancellation but are transient and never serialized.
+
+| Host, only during a current activate call | Effect |
+| --- | --- |
+| request_connect() -> nil | Stage an index/address-bearing quick-connect request. No connection or route changes occur here. |
+| remove() -> nil | Stage removal of only the clicked saved address, preserving host, route, codes and flags. |
+| set_display(value: integer) -> nil | Stage the clicked host's display flag, 0 hidden / 1 normal / 2 coloured. |
+| show_message(title_id, body_id: string) -> nil | Stage a message through this selected behavior's catalog authority. |
+
+At most one effect is allowed. Successful explicit nil publishes it; silence
+suppresses. Duplicate effects, bad types/ranges/results/scope, script errors,
+budget exhaustion and cancellation commit nothing. No default fallback runs.
+Runtime failure disables the instance, drops pending requests and shows common
+action feedback with one diagnostic. Shared modals block input; one outstanding
+connection request cannot be overwritten. Expanded-map presence blocks actions.
+
+Default policy requests quick-connect, protects 458.615.48.651 from removal and
+cycles display (value+1)%3. A replacement may intentionally change that protection
+or redirect a clicked action. Hosts cannot target arbitrary other addresses.
+C++ owns ownership/range/reference integrity and rendering. Candidate preparation
+cannot mutate live state; scalar-only start() binds the publication revision after
+preflight/publication. Callbacks and consumed requests recheck index/address and
+revision. RNG draws and storage generations are independent; successful replacement/
+reset retires old requests/views, while canceled publication preserves them.
+
+Base catalogs own links.title, links.subtitle, links.connect.tooltip,
+links.remove.tooltip and links.display.hidden/normal/coloured.tooltip. Host names
+resolve saved SessionText through their original producer, independently of the
+Links action provider. Translation-only contributions keep gameplay identity.
+Reference English names retain the native 63-byte cap; localized names retain
+complete UTF-8 and clip horizontally at the native baseline, without storing
+resolved text in the session.
+
+This implements gateway type 2 with lists below the native filter/scroll threshold.
+At 768px height, all 33 slots exist and the initial five rows need no headers,
+filter, scrollbar or Close target. Counts >= capacity reject explicitly before
+registration. Filtering/scrolling, other list types, expired hosts and storing new
+links remain later work. Mutations do not save implicitly; existing save fields
+carry them when the owner explicitly saves. Quick-connect consumption, real desktop
+entry, dialling, audio and unavailable-destination feedback belong to later owners.
+API 1 and wire versions stay fixed; preceding v27 gameplay records reject unchanged.
+See [evidence](evidence/links.md) and
+[provenance](../packs/org.hackerelite.base/provenance/links.json).
 
 ## Downloaded code and failure handling
 

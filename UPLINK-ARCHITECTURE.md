@@ -3460,6 +3460,22 @@ Verified retail Linux anchors for saved links and scrollbar:
 | ScrollBox::ClickScrollBar / MouseDownScrollBar / UpdateGrabScroll | 0x080b9dd0 / 0x080b9d80 / 0x080b98c0 | Release paging, grab and centered drag arithmetic |
 | mousemove / mouse / GetScaledYPosition | 0x08051490 / 0x08051640 / 0x080520e0 | Motion observation, release ordering and truncating stored-scale product |
 
+Standalone M11a3b mapping: [Links](src/ui/links.h) prepares native gateway type-2
+headings and all row/delete/show slots for lists below the filter/scroll threshold.
+Default desktop.links Lua owns InterNIC protection, display cycling and connection
+intents; C++ validates the clicked identity and stages one effect before mutation.
+Deletion preserves host/routes/codes, display changes only its flag, and neither
+saves implicitly. Titles/tooltips are catalog-owned and host names retain their
+producer-scoped SessionText. Prepared drawing uses candidate rows; start() binds
+the GameSession publication revision, independently of RNG/storage generations.
+Stale index/address or replaced-session actions cannot affect another row.
+Lists reaching capacity reject before registration; filtering/scrolling, other list
+types, expired hosts and actual connection/dialler routing remain later work.
+Localized names retain complete UTF-8 with horizontal clipping, while reference
+ASCII keeps the native cap. EclDrawButton's pressed priority passes highlighted=false,
+so pressed rows omit the hover border. See [Links evidence](docs/evidence/links.md) for fresh
+native anchors, selected API, validated scope and remaining limits.
+
 [GatewayRemoteInterface](../scummvm-uplink/engines/uplink/interfaces/gateway.cpp) groups the initial
 Gateway startup/setup/login pages, reusing RemoteInterface headings, passive text
 and themed buttons. LinksInterface owns the saved-links domain. It does not represent native GatewayInterface, the hardware visualizer.

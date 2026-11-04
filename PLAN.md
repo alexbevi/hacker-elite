@@ -427,8 +427,12 @@ Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.
 - **M11a3a compact map:** complete locally for prepared ordinary/DEFCON rendering,
   selected timing/expansion/disconnect intents and publication-safe lifetime.
   Expanded mode and actual disconnection remain separate consumers.
-- **M11a3b initial Links:** recover and prepare the initial Links page with explicit
-  unavailable actions. Then compose those owned components into the real desktop.
+- **M11a3b initial Links:** complete locally below the native filter/scroll threshold,
+  with selected protected deletion/display mutations and quick-connect intents.
+  Filtering/scrolling, other list types and real connection consumers remain later
+  navigation work.
+- **M11a3c desktop composition:** compose the prepared components into the real desktop
+  with explicit unavailable actions.
   Preserve screen/control ordering; do not publish an empty desktop as successful
   startup. Recover each boundary before implementing it. Add checked logoff and
   clock-failure feedback when the desktop consumer exists.

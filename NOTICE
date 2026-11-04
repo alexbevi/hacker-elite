@@ -322,3 +322,12 @@ are new standalone mechanisms. Default timing/action policy is reconstructed in
 selected Lua. Native map tooltip/Disconnect text remains Introversion Software
 text, not re-licensed. See docs/evidence/compact-map.md and base provenance/compact-map.json.
 No expanded map, Desktop, Common, audio or save backend is copied.
+
+Prepared initial Links references ScummVM Uplink interfaces/links.* and
+interfaces/remote.cpp at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e, independently
+checked against native LinksScreen/WorldGenerator functions and scale disassembly.
+Existing standalone rendering/session services retain their notices. Default
+protected deletion, display cycling and action dispatch are reconstructed in
+selected Lua. Native headings/tooltips remain Introversion Software text, not
+re-licensed. See docs/evidence/links.md and base provenance/links.json. No full
+RemoteInterface/Desktop, scrollbar, Common, audio or save backend is copied.

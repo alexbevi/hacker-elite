@@ -71,6 +71,8 @@ M11a2b adds prepared mail/mission notification rows with identity-checked intent
 M11a2c adds the passive CPU title/scale with localizable labels.
 M11a3a adds the prepared compact map with selected timing/action intents and
 publication-safe map/notification lifetime.
+M11a3b adds the prepared initial Links page with selected deletion/display actions
+and publication-checked quick-connect intents.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
@@ -91,7 +93,7 @@ Booted restoration and desktop completion remain pending.
 | M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and booted login restoration remain pending |
 | M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; desktop completion save/retry and event simulation remain pending |
 | M10 effects and music | Not started |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU and compact map complete locally; initial Links and desktop composition pending |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; desktop composition pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -4271,6 +4273,46 @@ native save import and provider-state transport remain pending. Linux, Windows,
 arm64 macOS, minimum compilers and native runtime/raster/timing/audio/gameplay
 parity were not tested. Retail inputs, personal profiles and the original checkout
 remain unchanged.
+
+## M11a3b prepared initial Links, 2026-11-04
+
+Links/LinksView now prepare gateway type-2 headings, all native row/delete/show
+slots and the initial saved addresses in session order. Selected desktop.links
+Lua owns InterNIC protection, display cycling and quick-connect intents. Deletion
+preserves hosts/routes/codes/flags; display changes only the clicked host. Neither
+saves implicitly. The existing session schema carries explicit checked saves.
+Preparation is read-only, start binds the publication revision after preflight,
+and stale index/address callbacks cannot target a shifted row. Shared modals,
+expanded-map blocking, cancellation and one-shot provider failures are scoped.
+
+[Evidence](docs/evidence/links.md) records fresh page/row/click/control reads, scale
+and draw-dispatch disassembly. Native EclDrawButton gives press priority and passes
+highlighted=false; pressed rows omit the hover border. The
+[three-path source comparison](docs/source-revisions/2026-11-04-links.json) records
+links.* and remote.cpp consultation. Existing standalone resource/font/gradient/
+control/session services are reused; no extra backend is copied. Headings/tooltips
+are catalog-owned; names retain saved producer-scoped SessionText. Reference ASCII
+keeps the native cap; localized names and UTF-8 addresses shape complete text with
+horizontal clipping. Base 0.28.0/runtime v28 add desktop-links-v1 and reject v27
+gameplay records unchanged. API 1, wire versions and pins remain fixed.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed through `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`. The final valid-list regression rebuilt through the same wrapper with `--target links-contract --parallel 2` on all three presets. Final build logs contain no compiler/linker warnings; pins are unchanged.
+- Full Dev CTest passed **99/99** with the pinned wrapper and `ctest --preset dev --parallel 2 --output-on-failure`, before the final pressed-border correction. After that correction and the valid threshold/gradient/clipping assertions, focused CTest passed **15/15 on each preset** with `ctest --preset PRESET --parallel 2 --output-on-failure -R '^links-contract$|^compact-map-contract$|^hud-(cpu|notifications|toolbar|header)-contract$|^session-(clock|startup|opening|storage|record)-contract$|^behavior-(selection|lifecycle)$|^message-box-contract$|^base-catalog-contract$'`. The final change removes the added hover query and uses the existing native press priority; shared ButtonManager files match the preceding commit.
+- Installed the final build with the pinned wrapper to `/tmp/hacker élite M11a3b install`. The final built Dev Links harness passed against installed base/ICU with dummy/software and Cocoa/Metal, using temporary working directories. From /tmp, installed asset-free lifecycle, base/example bytes and three NOTICE copies passed. A preceding v27 session rejects v28 before absent-mask/invalid-seed work, preserving bytes/timestamps. Gameplay SHA-256 is `8d67b86fcc31def6ed66dab694d21bd6e674b7029b24cd2b47fe1f84bc22f40e`.
+- Driver Ruff/formatting, affected Python/JSON, CI YAML/embedded Python and explicit C++ formatting passed. 1,338 documentation targets, immutable inventory/architecture checksum and staged whitespace checks passed. All 22 existing fixture/example edits only update exact dependency pins. Existing three-platform CI adds the built Links harness against installed content; remote jobs were not run.
+- Original HEAD/status, 149 captured hashes and three consulted hashes remain unchanged. Exact native project/program, imported/on-disk SHA-256, analysis state and PID 9614 project handles were verified. Doctor retains its known basename/program mismatch. No Ghidra mutation, native runtime execution or retail-font/resource rendering check was performed for this slice; public checks use synthetic assets and temporary profiles.
+
+M11a3b completes the initial sub-threshold Links component. Lists reaching capacity
+reject explicitly; filtering/scrolling, other list types/store-link pages and
+expired hosts remain later navigation work. Next: **M11a3c real desktop composition**
+with explicit unavailable actions, then M9c2c completion save/retry and M7c3b booted
+restoration. M7/M8/M9/M11 remain open. Real connection/dialler routing, expanded map,
+audio, tasks/readers/mission execution, autosave/logoff, native save import and
+provider-state transport remain pending. Linux, Windows, arm64 macOS, minimum
+compilers and native runtime/raster/timing/audio/gameplay parity were not tested.
+Retail inputs, personal profiles and the original checkout remain unchanged.
 
 ## Recording subsequent slices
 

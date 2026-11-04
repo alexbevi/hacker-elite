@@ -542,6 +542,16 @@ Desktop, Common, audio or save backend is imported. The original inventory remai
 unchanged. Session publication revisions and the related notification lifetime fix
 are standalone integrity mechanisms; see [evidence](evidence/compact-map.md).
 
+### M11a3b source check, 2026-11-04
+
+The source remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[three-path Links comparison](source-revisions/2026-11-04-links.json) records
+links.*, remote headings, row geometry, display controls and scoped mutations.
+Fresh native Create/Draw/click/control reads independently establish the adopted
+contracts. Existing standalone resource/font/gradient/control/session services
+are reused. No full RemoteInterface/Desktop, scrollbar, Common, audio or save
+backend is imported. Original source inventory and checkout state stay unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

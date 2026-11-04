@@ -993,6 +993,41 @@
       "format": "plain",
       "text": "⟦Break the connection to your current remote host⟧",
       "context": "Native compact world map text; resource names/control IDs remain untranslated. en-xa is authored."
+    },
+    "links.title": {
+      "format": "plain",
+      "text": "⟦Gateway⟧",
+      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated. en-xa is authored."
+    },
+    "links.subtitle": {
+      "format": "plain",
+      "text": "⟦Click on a link to quick-connect to that site⟧",
+      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated. en-xa is authored."
+    },
+    "links.connect.tooltip": {
+      "format": "plain",
+      "text": "⟦Connect to this computer⟧",
+      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated. en-xa is authored."
+    },
+    "links.remove.tooltip": {
+      "format": "plain",
+      "text": "⟦Delete this link⟧",
+      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated. en-xa is authored."
+    },
+    "links.display.hidden.tooltip": {
+      "format": "plain",
+      "text": "⟦Toggle the visibility and the color of this link on the map⟧",
+      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated. en-xa is authored."
+    },
+    "links.display.normal.tooltip": {
+      "format": "plain",
+      "text": "⟦Toggle the color of this link on the map⟧",
+      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated. en-xa is authored."
+    },
+    "links.display.coloured.tooltip": {
+      "format": "plain",
+      "text": "⟦Toggle the visibility of this link on the map⟧",
+      "context": "Native gateway saved-links page. Addresses and control/resource IDs remain untranslated. en-xa is authored."
     }
   }
 }

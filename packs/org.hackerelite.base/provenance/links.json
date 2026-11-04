@@ -1,0 +1,41 @@
+{
+  "behavior": "org.hackerelite.base:desktop.links",
+  "script": "scripts/desktop_links.lua",
+  "feature": "desktop-links-v1",
+  "base_version": "0.28.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v28",
+  "exports": [
+    "activate(string,string,integer) -> nil"
+  ],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "page": "WorldGenerator::GenerateLocalMachine 0x081557a0 / LinksScreen 0x0810f3b0",
+    "create": "LinksScreenInterface::Create 0x0809f8e0 / NumLinksOnScreen 0x0809e890 / CreateScrollBarAndFilter 0x0809eb90",
+    "rows": "LinkDraw 0x080a0e20 / LinkMouseDown 0x080a0410 / LinkMouseMove 0x080a0360",
+    "display": "ShowLinkDraw 0x080a0740 / ShowLinkClick 0x080a05e0 / ShowLinkMouseMove 0x080a0510 / UpdateTooltip 0x080a04c0",
+    "remove": "DeleteLinkClick 0x080a0c10 / Agent::RemoveLink 0x080ff9c0",
+    "connect": "LinkClick 0x080a1300",
+    "scale": "GetScaledYPosition 0x080520e0",
+    "dispatch": "EclDrawButton 0x08179350: press suppresses highlight argument"
+  },
+  "catalog_ids": [
+    "links.title",
+    "links.subtitle",
+    "links.connect.tooltip",
+    "links.remove.tooltip",
+    "links.display.hidden.tooltip",
+    "links.display.normal.tooltip",
+    "links.display.coloured.tooltip"
+  ],
+  "text_origin": "Native headings/tooltips belong to Introversion Software. en-xa is authored. Host names resolve saved producer-scoped SessionText.",
+  "default": "Connect emits intent; remove protects InterNIC 458.615.48.651; display cycles (value+1)%3. No implicit save.",
+  "source": "Reference-only at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; existing standalone services reused.",
+  "limits": [
+    "Prepared gateway type-2 lists below filter/scroll threshold only; larger lists reject explicitly.",
+    "No filtering/scrolling, other list types, expired hosts, real dialler/connection consumer, desktop entry or audio.",
+    "Reference English names cap at 63 ASCII bytes; localized names retain full UTF-8 with horizontal clipping.",
+    "Publication revision and clicked index/address checks are standalone integrity mechanisms.",
+    "API 1/wire versions/pins unchanged; v27 gameplay records reject unchanged."
+  ]
+}

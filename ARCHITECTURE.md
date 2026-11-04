@@ -2435,6 +2435,45 @@ toolchain pins remain fixed. Initial Links and real desktop composition remain
 prerequisites to boot completion. See [evidence](docs/evidence/compact-map.md) and
 [pack contract](docs/CONTENT_PACKS.md#implemented-m11a3a-compact-map).
 
+## M11a3b prepared initial Links
+
+[Links/LinksView](src/ui/links.h) prepare the gateway's native type-2 saved-links
+page below the filter/scroll threshold. All row slots register up front; the initial
+five addresses follow SessionState.links order. It shares controls, fonts, gradients,
+images and dialogs with the future desktop. Titles/tooltips live in catalogs;
+host names retain producer-scoped SessionText and resolve in the selected locale.
+Reference English names cap at 63 ASCII bytes; localized names retain complete
+UTF-8 and clip horizontally at the native baseline. Reserved slots clear to the
+theme background; blank display icons remain clickable. Native press takes priority
+over hover, so pressed rows omit PanelHighlightBorder.
+
+Preparation reads a candidate, without mutation. start() binds the GameSession
+publication revision after preflight/publication. Input resolves the saved index/
+address through that owner, and stale rows cannot target a shifted address. Updates
+preflight row text before replacing presentation. RNG/storage generations do not
+retire ownership; reset/successful publication do. A retired view stays hidden.
+Expanded-map presence blocks actions, and the shared modal blocks input.
+
+Selected desktop.links Lua receives action/address/display and stages at most one
+connection request, clicked-link removal, display assignment or provider-scoped
+message. Default removal protects InterNIC; C++ does not duplicate that policy.
+Deletion changes only the saved address list, and display changes only the clicked
+host's 0..2 flag. These mutations occur after a successful nil result and required
+presentation preflight; there is no implicit save. Existing session schema carries
+them on an explicit checked save. Custom failures discard effects, disable the
+instance and drop pending requests without fallback. The desktop must consume
+quick-connect requests through a prepared real dialler or explicit unavailable
+feedback; this component never disconnects or navigates on its own.
+
+Lists with count >= trunc((height-265)/15) reject before control registration,
+instead of hiding entries or implying filter/scroll support. Filtering/scrollbar,
+all-host/store-link pages and expired hosts remain later navigation work. Base
+0.28.0/runtime v28 add desktop-links-v1; preceding v27 gameplay records reject
+unchanged. API 1, wire versions and pins remain fixed. Real desktop composition
+is next; completion persistence and booted restoration still wait for it. See
+[evidence](docs/evidence/links.md) and
+[pack contract](docs/CONTENT_PACKS.md#implemented-m11a3b-initial-links).
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content
