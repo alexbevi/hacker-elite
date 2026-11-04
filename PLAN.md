@@ -415,8 +415,12 @@ Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.
 - **M11a1 HUD header:** complete locally for prepared date/location, native speed
   icons, selected pause/resume and logoff intents, shared ownership and real SDL
   drawing. This is a component, not a completed desktop destination.
-- **M11a2 remaining HUD and entry composition:** migrate the remaining persistent
-  controls, compact-map prerequisites and initial Links page into owned desktop
+- **M11a2a HUD toolbar:** complete locally for six prepared image controls,
+  staggered motion, selected-image swap and selected Lua navigation intents. Actual
+  pane/software-menu consumers remain separate.
+- **M11a2b remaining HUD and entry composition:** next recover notification rows
+  with message/mission identity checks and the CPU display. Then migrate remaining
+  persistent controls, compact-map prerequisites and initial Links page into owned desktop
   components. Preserve screen/control ordering and explicit unavailable actions;
   do not publish an empty desktop as successful startup. Recover each boundary
   before implementing it. Add checked logoff and clock-failure feedback when the

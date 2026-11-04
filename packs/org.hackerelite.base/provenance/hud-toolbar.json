@@ -1,0 +1,49 @@
+{
+  "behavior": "org.hackerelite.base:desktop.toolbar",
+  "script": "scripts/desktop_toolbar.lua",
+  "feature": "desktop-toolbar-v1",
+  "base_version": "0.25.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v25",
+  "exports": [
+    "duration(integer) -> integer",
+    "activate(string, string) -> nil"
+  ],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "create": "HUDInterface::Create 0x0806b010",
+    "draw": "HUDInterface::ToolbarButtonDraw 0x0806c660",
+    "highlight": "HUDInterface::HighlightToolbarButton 0x0806b8e0",
+    "unhighlight": "HUDInterface::UnHighlightToolbarButton 0x0806b840",
+    "hardware": "HUDInterface::HardwareClick 0x0806c490",
+    "memory": "HUDInterface::MemoryClick 0x0806c3f0",
+    "status": "HUDInterface::StatusClick 0x0806c350",
+    "finance": "HUDInterface::FinanceClick 0x0806c2b0",
+    "send_mail": "HUDInterface::SendMailClick 0x0806c210",
+    "software": "HUDInterface::SoftwareClick 0x0806c780 / SWInterface::ToggleSoftwareMenu 0x08080760",
+    "movement": "EclRegisterMovement 0x08178870 / EclRegisterAnimation 0x08178450 / EclUpdateAllAnimations 0x08178a20",
+    "image": "imagebutton_draw 0x08055b00 / Image::Draw 0x08175530"
+  },
+  "catalog_ids": [
+    "hud.toolbar.software.tooltip",
+    "hud.toolbar.hardware.label",
+    "hud.toolbar.hardware.tooltip",
+    "hud.toolbar.memory.label",
+    "hud.toolbar.memory.tooltip",
+    "hud.toolbar.status.label",
+    "hud.toolbar.status.tooltip",
+    "hud.toolbar.finance.label",
+    "hud.toolbar.finance.tooltip",
+    "hud.toolbar.send-mail.label",
+    "hud.toolbar.send-mail.tooltip"
+  ],
+  "text_origin": "Native toolbar captions/tooltips belong to Introversion Software; en-xa is authored. Resource names and action IDs are untranslated.",
+  "default": "Durations 200+100*i; clicked selected local pane requests none, other clicks request that pane; software emits independent toggle intent.",
+  "source": "Reference-only at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; existing standalone controls/images reused.",
+  "limits": [
+    "Prepared component only; no real destination pane, software launcher contents or frontend desktop entry.",
+    "No session/profile/RNG/clock/save hosts, notifications, CPU, compact map, Links or audio.",
+    "Integer UI milliseconds and unsigned half-range guard are standalone adapter conventions; native fractional-time parity untested.",
+    "API 1 and wire/pins unchanged; preceding v24 gameplay records reject unchanged."
+  ]
+}

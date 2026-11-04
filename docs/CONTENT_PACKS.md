@@ -2749,6 +2749,58 @@ not establish full-language header layout. No CPU/task, toolbar, notification, m
 remote/local page, audio or save-before-logoff implementation is added yet. See
 [evidence](evidence/hud-header.md) for native/source mappings and checks.
 
+## Implemented M11a2a HUD toolbar
+
+Base 0.25.0/runtime org.hackerelite.lua-5.5.1.v25 add the replaceable target
+`org.hackerelite.base:desktop.toolbar`. A gameplay replacement requires
+`behaviors-v1`, `desktop-toolbar-v1`, API 1/Lua 5.5, an exact base 0.25.0 dependency
+and precisely these exports, with state_schema null:
+
+| Export | Meaning |
+| --- | --- |
+| duration(integer) -> integer | Called once for each toolbar index 0..4 during preparation. Return 0..2147483647 UI milliseconds; zero normalizes to one. Default is 200 + index*100. No hosts are allowed here or at module load. |
+| activate(string, string) -> nil | Clicked action and acknowledged selected local action. Default closes an already selected pane, otherwise requests the clicked destination. Software independently requests its menu toggle. |
+
+Actions are stable untranslated values `none`, `hardware`, `memory`, `status`,
+`finance`, `send-mail` and `software`. The clicked value is one of the six visible
+controls; selected is none or a local pane, never software. This API does not expose
+native numeric screen IDs or promise that their destinations are implemented yet.
+
+| Host, valid only during activate | Outcome |
+| --- | --- |
+| navigate(string) -> nil | Stage one action from the values above. None requests local close; software requests its independent menu toggle. |
+| show_message(string, string) -> nil | Stage title/body catalog selections scoped to the selected provider and its declared translation contributions. |
+
+Exactly zero or one effect is accepted. Successful explicit nil publishes it.
+Suppression does nothing; an error, wrong result, invalid action/scope, duplicate
+effect, instruction budget or cancellation publishes no staged action and invokes
+no default fallback. Runtime failure disables this instance with common action
+feedback and one explicit diagnostic. VM locals survive valid activations; they
+are transient and have no save schema. A visible shared modal blocks activation.
+A pending intent is consumed once and cannot be overwritten. The future owner
+opens/prepares its destination before acknowledging setSelection; a failed
+navigation leaves the existing selection intact. Software is rejected by that
+acknowledgement API. Cancellation discards pending work and removes only owned
+controls/dialogs.
+
+Geometry/images remain mechanisms: software at 3,height-70,53x53; five controls
+start at 60,height-42,24x24 and move to x=60+27*index. Stored binary32 rates and
+truncated displacement reproduce recovered integer movement boundaries. UI
+animation runs independently of session speed/modal state, snaps at duration
+equality or when disabled, and uses wrapping uint32 milliseconds with a signed
+half-range prestart guard. Before first update the owner can rebase the start
+without Lua/allocation. Selected images use normal/highlight/click indices 2/2/0;
+unselected use 0/1/2. Drawing copies RGB opaquely within control bounds and restores
+the caller's clip. Shared dialogs/tooltips are serviced and drawn once by the owner.
+
+Native labels/tooltips use base `hud.toolbar.{action}.label` and `.tooltip` keys;
+software has only a tooltip. Catalog translations do not change gameplay identity.
+Labels are metadata; these controls draw images only. Retail TIFF paths remain
+resource identifiers, separate from packs/localization. No assets are bundled.
+This component does not yet implement panes, software launcher contents,
+notifications, CPU/tasks, desktop entry, save/logoff or audio. See
+[evidence](evidence/hud-toolbar.md) for native and custom-provider boundaries.
+
 ## Downloaded code and failure handling
 
 Load Lua source only. Expose allowlisted host operations and pack-local module

@@ -2304,6 +2304,38 @@ unchanged. API 1, wire versions and library/toolchain pins stay fixed. See the
 [pack contract](docs/CONTENT_PACKS.md#implemented-m11a1-hud-header) and
 [evidence](docs/evidence/hud-header.md).
 
+## M11a2a prepared HUD toolbar
+
+`HudToolbar` prepares the six native image controls alongside `HudHeader` in the
+future desktop's shared ButtonManager/MessageBox. It borrows selected content, reads
+resources during preparation, owns decoded images and one selected desktop.toolbar VM, and registers
+only after durations, catalogs and all eighteen images validate. HudToolbarView
+prepares copied textures. Cancellation removes owned identities and its own modal;
+replacement controls and unrelated dialogs survive.
+
+Default Lua owns five staggered durations and same-button close policy. C++ owns
+fixed geometry, wrapping UI milliseconds, binary32 motion rates, truncated
+movement, pointer handling and opaque image selection. Animation is independent
+of session speed and modals. The desktop may rebase the start before first update,
+without Lua/allocation after publication, and must route shared input/overlays once.
+The selected state uses the native normal/highlight/click swap; it changes only
+when the destination owner acknowledges successful navigation. Software requests
+an independent menu toggle and cannot become the selected local pane.
+
+Scripts stage at most one validated navigation intent or provider-scoped message
+per activation. Successful nil publishes it; suppression publishes nothing.
+Failures discard effects, disable the instance and report existing action feedback
+without fallback. One pending intent cannot be overwritten. No session/profile,
+RNG, clock, persistence or screen replacement is available to these hosts.
+
+Base 0.25.0/runtime v25 add desktop-toolbar-v1. Preceding v24 gameplay records fail
+compatibility unchanged; API 1, wire formats, Lua/numeric patches and toolchain pins
+remain fixed. This is a prepared component, not a frontend desktop destination.
+Notification/CPU controls, compact map, initial Links, navigation consumers and
+startup completion remain pending. See the
+[pack contract](docs/CONTENT_PACKS.md#implemented-m11a2a-hud-toolbar) and
+[evidence](docs/evidence/hud-toolbar.md).
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content

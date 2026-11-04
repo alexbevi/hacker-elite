@@ -945,7 +945,7 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.24.0` includes scripted
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.25.0` includes scripted
 gateway connection/explanation/selection, registration, initial loading, load feedback, retirement, roster selection,
 navigation, Exit, help,
 23 English login/dialog
@@ -1319,8 +1319,8 @@ already booted records remain unchanged until desktop entry lands.
 Run `ctest --preset dev -R '^session-startup-contract$'` for synthetic frontend
 journeys, including a real partial-write failure on POSIX and a custom French boot.
 No retail assets are needed for these checks. Installed-content/CI results and
-platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.24.0/runtime
-v24 adds the prepared HUD header; save wire versions remain unchanged. See the
+platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.25.0/runtime
+v25 adds the prepared HUD toolbar; save wire versions remain unchanged. See the
 [startup contract](docs/CONTENT_PACKS.md#implemented-m9c2b-frontend-session-startup).
 
 ## Session clock
@@ -1352,10 +1352,26 @@ Run `ctest --preset dev -R '^hud-header-contract$'` for synthetic SDL rendering,
 pointer, custom-policy and lifetime checks without retail assets. This component is
 not wired into frontend boot yet. Remaining HUD/map and the initial Links page must
 be composed before boot completion or booted restoration can enter a real desktop.
-Long localized date fields still use native clipping. Current base 0.24.0/runtime
-v24 reject v23 gameplay records unchanged. See the
+Long localized date fields still use native clipping. See the
 [header contract](docs/CONTENT_PACKS.md#implemented-m11a1-hud-header) and
 [evidence](docs/evidence/hud-header.md).
+
+## Desktop toolbar component
+
+The prepared toolbar adds native staggered movement and selected-image behavior.
+Default Lua owns durations and same-button closing; custom packs can redirect or
+suppress actions and show their own text. Requests are consumed once. The future
+desktop must prepare a destination before acknowledging its selection. Software
+requests an independent menu toggle.
+
+Run `ctest --preset dev -R '^hud-toolbar-contract$'` for synthetic pointer,
+rendering, animation, custom-provider and lifetime checks. No retail assets are
+required. The toolbar is not wired into frontend boot yet; destination panes,
+launcher contents, notifications/CPU, map and initial Links remain pending.
+Base 0.25.0/runtime v25 reject preceding v24 gameplay records unchanged. API 1 and
+save wire formats remain fixed. See the
+[toolbar contract](docs/CONTENT_PACKS.md#implemented-m11a2a-hud-toolbar),
+[evidence](docs/evidence/hud-toolbar.md) and [PROGRESS.md](PROGRESS.md).
 
 ## Iterating
 

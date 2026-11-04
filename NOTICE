@@ -286,3 +286,12 @@ standalone controls/dialogs/calendar/clock; native action policy is reconstructe
 in selected Lua. Native HUD tooltip/pause text remains Introversion Software text,
 not re-licensed. See docs/evidence/hud-header.md and base provenance/hud-header.json.
 No full Desktop, map, save backend or audio implementation is copied.
+
+Prepared HUD toolbar geometry, assets, selection and movement reference ScummVM
+Uplink interfaces/hud.* and button_animation.cpp at
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e, independently checked against native
+HUD/Ecl functions. Existing standalone controls/images are reused; default action
+policy is reconstructed in selected Lua. Native toolbar captions/tooltips remain
+Introversion Software text, not re-licensed. See docs/evidence/hud-toolbar.md and
+base provenance/hud-toolbar.json. No full Desktop, pane, software launcher, Common,
+save backend or audio implementation is copied.

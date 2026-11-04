@@ -28,10 +28,11 @@
     "gateway-boot-v1",
     "login-restore-v1",
     "session-clock-v1",
-    "desktop-header-v1"
+    "desktop-header-v1",
+    "desktop-toolbar-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -385,6 +386,27 @@
         "logoff": {
           "function": "logoff",
           "arguments": [],
+          "result": "nil"
+        }
+      },
+      "state_schema": null
+    },
+    "desktop.toolbar": {
+      "script": "scripts/desktop_toolbar.lua",
+      "exports": {
+        "duration": {
+          "function": "duration",
+          "arguments": [
+            "integer"
+          ],
+          "result": "integer"
+        },
+        "activate": {
+          "function": "activate",
+          "arguments": [
+            "string",
+            "string"
+          ],
           "result": "nil"
         }
       },

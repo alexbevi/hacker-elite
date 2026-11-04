@@ -497,6 +497,17 @@ The full HUD/Desktop, Common, map, audio and persistence consumer are not copied
 The component cannot authorize startup completion by itself. The original checkout
 and immutable inventory remain unchanged.
 
+### M11a2a source check, 2026-11-04
+
+The clean source HEAD remains 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[three-path toolbar comparison](source-revisions/2026-11-04-hud-toolbar.json)
+records fixed controls/assets, selected-image swapping and animation arithmetic.
+Fresh native HUD/Ecl/Image reads and movement disassembly establish the default
+contract independently. Existing standalone controls/images are reused with
+selected Lua policy and catalog-owned native text. Full HUD/Desktop, local panes,
+software launcher, Common, audio and save consumers are not copied. No original
+checkout state or immutable inventory is changed.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

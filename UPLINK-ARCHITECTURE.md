@@ -2631,6 +2631,17 @@ redraw, selection-render or animation-step diagnostics were added.
 | HWInterface::CreateHWInterface / MemoryInterface::Create / StatusInterface::Create / FinanceInterface::Create / SendMailInterface::Create | 0x0806cea0 / 0x0807ac30 / 0x0807ed80 / 0x08068430 / 0x0807da30 | Titles and panel heights; later contents excluded |
 | HWInterface::TitleClick / MemoryInterface::TitleClick / StatusInterface::TitleClick / FinanceInterface::TitleClick / SendMailInterface::TitleClick | 0x0806d820 / 0x0807b8b0 / 0x0807f5a0 / 0x08069050 / 0x0807e050 | Unconditional local-none route |
 
+Standalone **M11a2a** prepares only the animated toolbar and owned navigation
+intents in `HudToolbar`/`HudToolbarView`. Selected desktop.toolbar Lua owns duration
+and same-button close policy; native labels/tooltips live in base catalogs. The
+owner acknowledges selection after successful destination preparation. Software
+remains independent. No local pane, launcher contents, desktop publication or save
+consumer is implemented here. Native image and movement mechanisms were freshly
+checked, including displacement truncation and selected image swap. See
+[toolbar evidence](docs/evidence/hud-toolbar.md) and the
+[pack contract](docs/CONTENT_PACKS.md#implemented-m11a2a-hud-toolbar). Other claims in
+this section continue to describe the source ScummVM engine.
+
 ### Gateway hardware, layout and memory
 
 [GatewayDefinitions](../scummvm-uplink/engines/uplink/gateway_defs.cpp) reads data/gatewaydefs.txt

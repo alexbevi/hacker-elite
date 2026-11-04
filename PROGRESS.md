@@ -66,6 +66,7 @@ M9c2b connects frontend session publication and real boot entry with retained re
 M7c3a resumes compatible selected/connected checkpoints through selected Lua.
 M9d adds the owned selected no-event session clock.
 M11a1 adds the prepared date/location and speed/pause HUD header component.
+M11a2a adds the prepared animated toolbar and selected navigation intents.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
@@ -86,7 +87,7 @@ Booted restoration and desktop completion remain pending.
 | M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and booted login restoration remain pending |
 | M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; desktop completion save/retry and event simulation remain pending |
 | M10 effects and music | Not started |
-| M11 desktop navigation | In progress: prepared HUD header complete locally; remaining HUD/map/Links and desktop composition pending |
+| M11 desktop navigation | In progress: prepared HUD header and toolbar complete locally; notification/CPU/map/Links and desktop composition pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -4116,6 +4117,41 @@ audio, native save import and provider-state transport remain pending. Linux,
 Windows, arm64 macOS, minimum compilers and native raster/timing/audio/gameplay
 parity were not tested. The original checkout, retail inputs and personal profiles
 remain unchanged.
+
+## M11a2a prepared HUD toolbar, 2026-11-04
+
+HudToolbar/HudToolbarView now prepare six native image controls in the future
+shared desktop. Default selected Lua supplies staggered durations and same-button
+close policy; C++ owns motion, pointer/image mechanisms and validated one-shot
+intents. Selection changes only after owner acknowledgement; software remains an
+independent menu request. All images/catalogs/durations validate before registration.
+Weak callbacks, scoped removal, modal blocking and cancellation preserve shared
+header/dialog/replacement controls. Failed custom rules discard effects without
+fallback. No session/profile, clock, RNG or save operations are exposed.
+
+[Evidence](docs/evidence/hud-toolbar.md) records fresh HUD/Ecl/Image reads and
+movement disassembly. The [three-path source comparison](docs/source-revisions/2026-11-04-hud-toolbar.json)
+records consulted HUD/animation references; no extra ScummVM backend is copied.
+Native labels/tooltips are catalog-owned. Base 0.25.0/runtime v25 add the contract;
+v24 gameplay records reject unchanged. API 1, wire formats, Lua/numeric patches,
+dependency and toolchain pins remain fixed.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed through `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`. Build logs contain no compiler/linker warnings; library/toolchain pins are unchanged.
+- Full Dev CTest passed **95/95** with the pinned wrapper and `ctest --preset dev --parallel 2 --output-on-failure`. Release and ASan focused CTest passed **29/29 each** with `ctest --preset PRESET --parallel 2 --output-on-failure -R '^hud-(toolbar|header)-contract$|^session-(clock|startup|opening|storage|record|creation|start-date)-|^gateway-(boot|connection|explanation|selection)-contract$|^registration-contract$|^login-(restore|screen|loading|actions|input|pointer)-contract$|^onboarding-profile-(contract|probe)$|^profile-retirement-contract$|^message-box-contract$'`. The full Dev run covers the shared runtime/pack identity change.
+- Installed with the pinned wrapper to `/tmp/hacker élite M11a2a install`. From /tmp, the built toolbar harness passed against installed base/ICU with dummy/software and Cocoa/Metal. The installed asset-free application lifecycle passed. Base/example bytes and three NOTICE copies match source. A preceding v24 session rejects v25 compatibility before absent-mask/invalid-seed work with bytes/timestamps unchanged. Gameplay SHA-256 is `06f794a10964acd5923ac6ce231b2a8adc5bd2e716460c183d87f83f21d6246f`.
+- Driver Ruff/formatting, affected Python/JSON, CI YAML/embedded Python and explicit C++ formatting checks passed. 1,263 documentation targets, immutable inventory/architecture checksum and staged diff checks passed. All eighteen existing fixture/example edits only update exact base dependency pins. Existing three-platform CI adds the built toolbar harness against installed content; remote jobs were not run.
+- Source HEAD/status, 149 captured hashes and three consulted hashes remain unchanged. Exact native project/program, imported/on-disk SHA-256 and PID 9614 project handles were checked. No Ghidra mutation or native runtime execution was performed.
+
+M11a2a completes this prepared toolbar component. Next: **M11a2b notification rows
+with message/mission identity checks and CPU display**, then compact-map/initial
+Links prerequisites and real desktop composition. M9c2c completion save/retry and
+M7c3b booted restoration follow. M7/M8/M9/M11 remain open. Actual destination
+panes/launcher, full navigation, audio, autosave/logoff, native save import and
+provider-state transport remain pending. Linux, Windows, arm64 macOS, minimum
+compilers and native raster/timing/audio/gameplay parity were not tested. Retail
+inputs, personal profiles and the original checkout remain unchanged.
 
 ## Recording subsequent slices
 

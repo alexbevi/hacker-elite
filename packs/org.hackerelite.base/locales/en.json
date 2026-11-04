@@ -1077,6 +1077,61 @@
       "format": "plain",
       "text": "Uplink is paused\nClick Close to continue",
       "context": "HUD header and pause text recovered from retail Linux HUDInterface; en-xa is an authored LTR pseudo-locale."
+    },
+    "hud.toolbar.software.tooltip": {
+      "format": "plain",
+      "text": "Run a software application",
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+    },
+    "hud.toolbar.hardware.label": {
+      "format": "plain",
+      "text": "Hardware",
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+    },
+    "hud.toolbar.hardware.tooltip": {
+      "format": "plain",
+      "text": "Show the hardware installed in your gateway",
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+    },
+    "hud.toolbar.memory.label": {
+      "format": "plain",
+      "text": "Memory",
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+    },
+    "hud.toolbar.memory.tooltip": {
+      "format": "plain",
+      "text": "Show your memory banks",
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+    },
+    "hud.toolbar.status.label": {
+      "format": "plain",
+      "text": "Status",
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+    },
+    "hud.toolbar.status.tooltip": {
+      "format": "plain",
+      "text": "Show your status in the World",
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+    },
+    "hud.toolbar.finance.label": {
+      "format": "plain",
+      "text": "Finances",
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+    },
+    "hud.toolbar.finance.tooltip": {
+      "format": "plain",
+      "text": "Show your financial situation",
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+    },
+    "hud.toolbar.send-mail.label": {
+      "format": "plain",
+      "text": "New Mail",
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
+    },
+    "hud.toolbar.send-mail.tooltip": {
+      "format": "plain",
+      "text": "Send an email",
+      "context": "Native HUD toolbar registration text; captions are metadata, icons draw without text. en-xa is authored."
     }
   }
 }

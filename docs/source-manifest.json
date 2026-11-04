@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "e917e0ebf9e2f16d569663da02be59be8a153bca6bc2fb5529c1f8225ca445fc",
+    "sha256": "58c8bc140a692b00426e6f54d6fb3fc289c70a487cd23592830b18d2383275d6",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -865,7 +865,8 @@
       "Added standalone M9c2b frontend session publication and real selected boot entry with retained retries, first-frame preparation and post-publication UI time, keeping completion unfinished until real desktop entry",
       "Added standalone M7c3a selected/connected login restoration with optional guarded Lua intent, explicit legacy/gameplay/state rejection, prepared destination ownership and retained retry; booted desktop restoration remains pending",
       "Added standalone M9d selected no-next-event session clock with strict timing, prepared VM ownership, transient restore/reset boundary, unsigned tick wrap and saturating date; desktop and event scheduler remain pending",
-      "Added standalone M11a1 prepared HUD date/location and speed controls with selected pause/resume/logoff intents, scoped shared ownership and native-backed catalogs; desktop composition and persistence remain pending"
+      "Added standalone M11a1 prepared HUD date/location and speed controls with selected pause/resume/logoff intents, scoped shared ownership and native-backed catalogs; desktop composition and persistence remain pending",
+      "Added standalone M11a2a prepared animated HUD toolbar with selected duration/action Lua, native image swapping, catalog text and owned one-shot navigation intents; destinations and desktop entry remain pending"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"
