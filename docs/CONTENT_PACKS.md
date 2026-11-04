@@ -3366,7 +3366,7 @@ return {
 ```
 
 Declare feature menu-music-v1, depend on the current org.hackerelite.base version
-0.38.0 and
+0.39.0 and
 explicitly replace org.hackerelite.base:menu.music with the local behavior ID.
 All exports/host calls use the same contract as the default. A custom silent
 provider can emit no commands; errors still fail explicitly. The example's
@@ -3408,7 +3408,7 @@ master; it never changes music or another voice's sample gain. Repeated press
 requests another voice; hover, release, activate/Return, editing and passive
 controls do not request clicks. Accepted close stops effects after saving.
 
-A replacement declares ui-click-v1, depends on base 0.38.0 and explicitly replaces
+A replacement declares ui-click-v1, depends on base 0.39.0 and explicitly replaces
 org.hackerelite.base:ui.click. For example, this configures another Resources key
 at half gain through the same API:
 
@@ -3516,7 +3516,7 @@ may finish across handoff. Loading completion/failure also clears undrained
 requests. Missing samples skip through the existing once-per-owner preparation
 cache; runtime device failures remain checked errors.
 
-Current replacements pin base 0.38.0. API 1, save wire versions and catalog
+Current replacements pin base 0.39.0. API 1, save wire versions and catalog
 compatibility stay fixed. There is no persisted sound/provider state or new
 retail audio contribution format. [Evidence](evidence/gateway-sounds.md) separates
 native cue contracts from the new extension API and publication behavior.
@@ -3730,7 +3730,7 @@ replacement examples/fixtures pinned 0.37.0. See [evidence](evidence/map-handoff
 
 The selected desktop.expanded-map provider can opt into
 `desktop-route-snapshot-v1`, which requires desktop-expanded-map-v1. Current
-replacements depend on base **0.38.0**, API 1/Lua 5.5. Its three existing exports
+replacements depend on base **0.39.0**, API 1/Lua 5.5. Its three existing exports
 and transient state_schema null stay unchanged.
 
 | Host | Arguments | Result and constraints |
@@ -3766,14 +3766,69 @@ The snapshot is independent of subsequent route changes. This operation writes
 no file; existing checked session-save triggers persist the existing savedRoute
 field. No new session field or provider-state schema is introduced. Legacy
 request("save", "") remains an intent with an unavailable Desktop consumer;
-the default uses only save_route. Edit/reset/load and addlink feedback remain
-separate M11b2b consumers; connection/dialling remain M11b3.
+the default uses only save_route for Save. M11b2b below implements edit/reset/load
+and addlink feedback; connection/dialling remain M11b3.
 
 Base 0.38.0/runtime org.hackerelite.lua-5.5.1.v38 record the new host operations.
 API 1, Lua/numeric patches and save wire versions stay fixed. Older gameplay
 identities reject read-only; catalog-only changes do not change gameplay identity.
-Current examples/fixtures pin 0.38.0. See [evidence](evidence/route-snapshot.md)
+At this checkpoint examples/fixtures pinned 0.38.0. See [evidence](evidence/route-snapshot.md)
 and [provenance](../packs/org.hackerelite.base/provenance/route-snapshot.json).
+
+## Implemented M11b2b route edits and loading
+
+A selected desktop.expanded-map provider may declare `desktop-route-edit-v1`,
+which requires desktop-expanded-map-v1. Current replacements pin base 0.39.0,
+API 1/Lua 5.5; the same three transient exports remain required.
+
+| Host | Arguments | Result and constraints |
+| --- | --- | --- |
+| route_contains | string address | boolean; read membership of the captured clicked non-localhost address before staging an effect. Available during live activate only. |
+| change_route | string operation, string address | nil; stage append/remove/reset/load while disconnected. Append/remove require the clicked address and reject already-present/missing hops respectively. Reset/load require an empty address. |
+| play_sound | string canonical_resource, number gain | nil; only after a staged live-route change, finite gain 0..1, stored as float. Save snapshots and standalone status/zoom/requests cannot carry these cues. |
+
+Default location policy is:
+
+```lua
+host.change_route(host.route_contains(address) and "remove" or "append", address)
+host.play_sound("sounds/addlink.wav", 0.25)
+return nil
+```
+
+Reset produces localhost. Load copies the captured saved order, with localhost
+for an empty snapshot. Both preserve the saved snapshot and emit no default
+success caption/cue. Connected location/load uses map.expanded.cannot-modify at
+50 ms/grapheme. Cancel resets a disconnected planned route while retaining the
+map, or requests Close when connected/localhost-only. Connect/disconnect and
+dialling remain unavailable consumers. Legacy request edit/reset/load still
+emits intents; the default uses only change_route for these mutations.
+
+One optional status may follow change_route, just as for save_route. It retains
+provider/dependency catalog grants and layout/timing validation. One mutation is
+allowed per invocation; request/zoom/another mutation cannot accompany it. Custom
+providers may suppress or redirect actions, add their own status/cues or omit
+feedback. Arbitrary hop arrays and unrelated addresses are not exposed.
+
+C++ rechecks the session publication, route/connection, clicked input and saved
+snapshot for Load. Candidate integrity, selected presentation, controls/layout,
+caption and sound capacity prepare before publication. Wrong returns, duplicate
+operations, runtime/budget errors and failed preparation discard state/cues and
+retain the previous view. Failed providers cancel once without fallback/retry.
+Temporary controls capture addresses independently of translated captions and
+reused numeric IDs. Surviving controls and localhost targets retain identity.
+
+Each map sound queue allows 16 commands per invocation and 64 pending. Desktop
+combines at most 64 navigation and 64 map commands; its caller drains after each
+event/update. Cancellation, failure, hidden delivery and reopening discard stale
+map cues. Frontend executes accepted commands through its existing shared output.
+Unavailable sample feedback skips playback after mutation; invalid host keys/gain
+or queue overflow reject before publication. There is no retail audio in a pack.
+
+Base 0.39.0/runtime org.hackerelite.lua-5.5.1.v39 record the added hosts. API 1,
+Lua/numeric patches, wire formats and session/provider schemas stay fixed. No new
+catalog key is added. Older gameplay identities reject read-only, while catalog-
+only changes remain compatible. See [evidence](evidence/route-edits.md) and
+[provenance](../packs/org.hackerelite.base/provenance/route-edits.json).
 
 ## Implementation checkpoints
 

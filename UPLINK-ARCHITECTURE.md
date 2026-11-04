@@ -6374,3 +6374,24 @@ its list in the map object; native save-file parity is not claimed. Default Lua
 owns Save policy/text; C++ owns captured hops, candidate integrity and reveal.
 Base 0.38.0/runtime v38 adds desktop-route-snapshot-v1 without changing save wire
 versions. Edit/reset/load, addlink and connection/dialling remain later slices.
+
+## Standalone M11b2b route edits and Load, 2026-11-04
+
+Fresh Linux LocationClick 0x08087060, AddOrRemoveVLocation 0x08120a90,
+AddVLocation 0x08120950 and LocationIncluded 0x0811fc90 reads establish single-hop
+removal from index 1 or append, preserving other order and localhost. Addlink is
+requested after mutation at native quarter gain. LoadConnection/Click 0x08082390/
+0x08082490 reset then append saved entries without success feedback; connected
+Load/location requests use the existing disconnect-first caption. CancelClick
+0x08086be0, GetTarget 0x0811fac0 and Reset 0x08120a40 establish supported gateway
+Cancel/reset behavior. Remote-host collapse and Reset's two extra native fields
+remain unrepresented. [Evidence](docs/evidence/route-edits.md) separates these
+native observations from the source's persisted snapshot model and new pack API.
+
+Selected desktop.expanded-map Lua now owns toggling, reset/load choice and cues.
+C++ validates captured-address operations, preflights selected presentation and
+publishes model/controls/layout/caption/audio together. Temporary numeric controls
+capture stable addresses; surviving controls and localhost retain identity.
+Frontend consumes published addlink commands through the shared audio owner.
+Base 0.39.0/runtime v39 add desktop-route-edit-v1 without new catalogs, persisted
+fields or wire formats. Connection/dialling and full native parity remain open.

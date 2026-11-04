@@ -106,7 +106,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; other UI effects and physical/audible acceptance remain pending |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a selected saved-route snapshots complete locally; route edit/reset/load, connection consumers and full navigation/inspection remain pending |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; connection consumers and full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -5561,6 +5561,80 @@ native font/random/GL/save parity remain unverified. Allocation failure is not
 fault-injected. Next is **M11b2b disconnected route edit/reset/load**, including
 post-mutation addlink feedback; connection/dialling remain M11b3. M10/M11/M12/M13/
 M14 acceptance and the overall migration goal remain active.
+
+## M11b2b selected route edit/reset/load, 2026-11-04
+
+Disconnected location clicks now toggle a single hop, Cancel resets a planned
+route while keeping the map open, and Load restores the saved order. Selected
+policy and feedback use checked public hosts; route/UI preparation failure
+preserves the previous state and discards queued cues.
+
+- Fresh read-only Ghidra identity/analysis/options and function reads establish
+  LocationClick, membership/toggle, Load/Reset, Cancel/target and quarter-gain
+  playback order. [Evidence](docs/evidence/route-edits.md) records exact binary/
+  revision, the manager basename limitation, supported gateway semantics and
+  unrepresented native Reset/remote state. No binary execution or annotation.
+- Opt-in desktop-route-edit-v1 adds route_contains, change_route and play_sound to
+  the existing selected desktop.expanded-map exports. Default Lua owns toggle,
+  reset/load choice, connected rejection and addlink. Candidate integrity,
+  selected present, copied layout, caption and sound capacity prepare before
+  route/control publication. Present cannot call activate hosts. Retained address/
+  ID controls keep identity, callbacks and interaction; temporary IDs capture
+  addresses independently of captions/reindexing. Replacement::Retain preserves
+  pointer/tooltip and clears removed targets, while mode switches still reset.
+- Map sound commands use the standard 16-per-call/64-pending queue. Desktop joins
+  navigation and map queues, at most 128, for the existing frontend consumer after
+  each event/update. Valid edits publish addlink at quarter gain afterward.
+  Default Load/reset add no success text or cue. Failed/retired/hidden owners
+  discard undrained commands; unavailable samples skip through existing feedback.
+- Base **0.39.0**/runtime **org.hackerelite.lua-5.5.1.v39** record the host change.
+  API 1, Lua/numeric patches, dependency/toolchain pins and wire formats stay fixed.
+  No catalog, session field or provider-state schema is added. Live revision,
+  generation, agent, clock/RNG, snapshot and files remain owned by existing flows.
+  Installed resolved gameplay is
+  `66dadcd0d7eaf562d05c9c5536b67e8e55547a28f040b1cc7d4b283bde2b51ec`.
+- On **macOS 26.7.1 x86-64, AppleClang 21**, full dev/release/asan builds pass
+  using `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel N`,
+  with N=4 for dev and N=2 for release/asan. Final builds include the corrected
+  frontend test target. Final compiler/linker logs have no warnings.
+- Full Dev CTest passes **118/118** with the pinned wrapper and
+  `ctest --preset dev --parallel 4 --output-on-failure`.
+  Focused Release and ASan each pass **14/14**, with the pinned wrapper and
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(route-edit-contract|expanded-map-contract|map-handoff-contract|desktop-contract|links-contract|behavior-selection|behavior-lifecycle|session-record-contract|session-startup-contract|login-restore-contract|base-catalog-contract|login-pointer-contract|tooltip-contract|message-box-contract)$'`.
+- The new route driver reuses the expanded-map fixture/executable in a separate
+  invocation. Checks cover native ordering, temporary removal/reindex, retained
+  pointer/control identity, snapshot independence, empty/hidden-hop Load and
+  connected rejection. Custom reset/load/Unicode/cues, feature/scope/operation
+  rejection, wrong results, script/budget failures, queue limits, selected-present
+  failure and control conflict discard attempted changes/cues. Prepared-failure pixel
+  samples remain unchanged. Existing snapshot/reveal/zoom and shared input/dialog
+  tests pass. The frontend driver loads an authored addlink WAV through the real
+  consumer. Its overlapping four-point mask requires the frontmost registered
+  link; the initial assertion was corrected without changing hit-test behavior.
+- Release installs with the pinned wrapper and
+  `cmake --install build/release --prefix '/tmp/hacker élite M11b2b install'`.
+  From /tmp, the installed asset-free app passes --smoke-test on dummy/software
+  and Cocoa/Metal with dummy audio. Built route, handoff and frontend drivers pass
+  Cocoa/Metal using installed ICU/base. These harnesses are separate from the
+  installed application executable. All 76 pack files and three NOTICE copies
+  match. CI now invokes the installed route driver; remote jobs were not run.
+- Authentic v38 checkpoint/session files from the preceding installed build reject
+  through installed v39 --open with gameplay-mismatch before absent-mask/zero-seed
+  creation. All three files retain bytes/nanosecond mtimes. This checks checkpoint
+  compatibility before opening, not conversion of the old session envelope.
+- New/touched expanded-map, Desktop and test C++ format, affected Python Ruff/
+  format/syntax, JSON, CI YAML and installed-check Python parsing pass. Manager/
+  parser changes retain their module style. Other fixture/example edits update
+  exact base dependencies. Source HEAD/status and all 153 captured reference hashes
+  remain unchanged; the two-path record matches the initial inventory. Markdown
+  links, source inventory/architecture hash and staged whitespace/diff are checked
+  before commit. Existing copied notices remain.
+
+Linux, Windows, Apple Silicon, minimum compilers, physical input/listening and
+exact native font/GL/random/save parity remain unverified. Allocation failure is
+not fault-injected. Next is **M11b3 connection/dialling**, with native remote and
+additional Reset state still explicit. M10/M11/M12/M13/M14 acceptance and the
+overall migration goal remain active.
 
 ## Recording subsequent slices
 

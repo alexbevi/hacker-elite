@@ -83,8 +83,12 @@ void ButtonManager::Replacement::attach(std::span<const std::shared_ptr<Button>>
         _manager->_buttons.push_back(control);
     }
 }
-void ButtonManager::Replacement::commit() noexcept {
-    _manager->resetInteraction();
+void ButtonManager::Replacement::commit(Interaction interaction) noexcept {
+    if (interaction == Interaction::Reset) _manager->resetInteraction();
+    else {
+        if (!_manager->contains(_manager->_highlighted.lock())) _manager->_highlighted.reset();
+        if (!_manager->contains(_manager->_pressed.lock())) _manager->_pressed.reset();
+    }
     _committed = true;
 }
 void ButtonManager::resetInteraction() noexcept {

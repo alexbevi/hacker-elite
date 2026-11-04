@@ -11,7 +11,7 @@ from hud_header import fixtures as header_fixtures
 from tiff_probe import tiff
 
 
-def fixtures(root, base):
+def fixtures(root, base, *, route_edits=False):
     header_fixtures(root, base)
     for name, colour in [
         ("worldmaplarge", (20, 40, 60)),
@@ -144,15 +144,121 @@ def fixtures(root, base):
             + "activate=function() return nil end",
         }
     )
+    if route_edits:
+        change = 'host.change_route("reset","");'
+        sound = 'host.play_sound("sounds/custom.wav",0.5);'
+        variants = {
+            "route-reset": present
+            + advance
+            + "activate=function() "
+            + change
+            + " return nil end",
+            "route-load": present
+            + advance
+            + 'activate=function() host.change_route("load",""); host.status("org.example.expanded:status",50); '
+            + sound
+            + " return nil end",
+            "route-after": present
+            + advance
+            + "activate=function() "
+            + change
+            + sound
+            + ' error("discard") end',
+            "route-wrong": present
+            + advance
+            + "activate=function() "
+            + change
+            + sound
+            + " return true end",
+            "route-duplicate": present
+            + advance
+            + "activate=function() "
+            + change
+            + change
+            + " return nil end",
+            "route-budget": present
+            + advance
+            + "activate=function() "
+            + change
+            + sound
+            + " while true do end end",
+            "route-query-scope": present
+            + advance
+            + 'activate=function() host.route_contains("127.0.0.1"); return nil end',
+            "route-address": present
+            + advance
+            + 'activate=function() host.change_route("append","127.0.0.1"); return nil end',
+            "route-connected": present
+            + advance
+            + "activate=function() "
+            + change
+            + " return nil end",
+            "route-feature": present
+            + advance
+            + "activate=function() "
+            + change
+            + " return nil end",
+            "route-requires": present
+            + advance
+            + "activate=function() "
+            + change
+            + " return nil end",
+            "route-sound-scope": present
+            + advance
+            + "activate=function() "
+            + sound
+            + " return nil end",
+            "route-gain": present
+            + advance
+            + "activate=function() "
+            + change
+            + ' host.play_sound("sounds/custom.wav",2.0); return nil end',
+            "route-resource": present
+            + advance
+            + "activate=function() "
+            + change
+            + ' host.play_sound("../custom.wav",0.5); return nil end',
+            "route-overflow": present
+            + advance
+            + "activate=function() "
+            + change
+            + " for i=1,17 do "
+            + sound
+            + " end return nil end",
+            "route-pending": present
+            + advance
+            + "activate=function() "
+            + change
+            + " for i=1,16 do "
+            + sound
+            + " end return nil end",
+            "route-present-error": 'present=function(display,saved,routed,localhost,referenced) if changed then return "invalid" end if localhost or routed or (saved and display>0) then return "white" end return "hidden" end,'
+            + advance
+            + "activate=function() changed=true; "
+            + change
+            + sound
+            + " return nil end",
+            "route-present-host": 'present=function(display,saved,routed,localhost,referenced) if changed then host.change_route("reset","") end if localhost or routed or (saved and display>0) then return "white" end return "hidden" end,'
+            + advance
+            + "activate=function() changed=true; "
+            + change
+            + sound
+            + " return nil end",
+            "route-operation": present
+            + advance
+            + 'activate=function() host.change_route("connect",""); return nil end',
+        }
     for variant, source in variants.items():
         pack = root / ("expanded-" + variant)
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.expanded"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.38.0"}
-        if variant not in {"feature", "snapshot-requires"}:
+        manifest["dependencies"] = {"org.hackerelite.base": "0.39.0"}
+        if variant not in {"feature", "snapshot-requires", "route-requires"}:
             manifest["requires"].append("desktop-expanded-map-v1")
         if variant.startswith("snapshot") and variant != "snapshot-feature":
             manifest["requires"].append("desktop-route-snapshot-v1")
+        if variant.startswith("route-") and variant != "route-feature":
+            manifest["requires"].append("desktop-route-edit-v1")
         declaration = {
             "script": "scripts/map.lua",
             "state_schema": 1 if variant == "schema" else None,
@@ -176,7 +282,8 @@ def fixtures(root, base):
         )
         prefix = 'host.request("close","");' if variant == "module" else ""
         (pack / "scripts/map.lua").write_text(
-            prefix + "local n=0; return {" + source + "}\n", encoding="utf-8"
+            prefix + "local n=0; local changed=false; return {" + source + "}\n",
+            encoding="utf-8",
         )
 
 

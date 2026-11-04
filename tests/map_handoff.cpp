@@ -213,7 +213,22 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(session.state()->route == route && session.state()->randomSeed == rng &&
                     snapshot(root / "active") == files,
                 "Mode handoff mutated gameplay or storage");
-        click(desktop, "worldmap_close", 20804);
+        session.state()->connected = false;
+        desktop.update(20804);
+        click(desktop, "worldmap " + session.state()->hosts[1].address, 20805);
+        cue(desktop, "sounds/addlink.wav");
+        require(session.state()->route == std::vector<std::string>{"127.0.0.1", session.state()->hosts[2].address} &&
+                    session.state()->savedRoute == route,
+                "Desktop route edit changed the wrong hop or snapshot");
+        click(desktop, "worldmap_cancel", 20806);
+        require(session.state()->route.size() == 1 && desktop.buttons().get("worldmap_largemap") &&
+                    desktop.takeSoundCommands().empty(),
+                "Desktop reset closed the map or added a cue");
+        click(desktop, "worldmap_loadconnection", 20807);
+        require(session.state()->route == route && desktop.takeSoundCommands().empty() &&
+                    session.state()->randomSeed == rng && snapshot(root / "active") == files,
+                "Desktop Load lost saved order or changed RNG/storage");
+        click(desktop, "worldmap_close", 20808);
         cue(desktop);
         require(desktop.buttons().contains(remote), "Remote page did not survive repeated modes");
     }

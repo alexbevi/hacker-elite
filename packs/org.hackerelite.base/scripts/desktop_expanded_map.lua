@@ -14,11 +14,18 @@ return {
     elseif action == "location" or action == "load" then
       if connected then
         host.status("org.hackerelite.base:map.expanded.cannot-modify", 50)
+      elseif action == "location" then
+        host.change_route(host.route_contains(address) and "remove" or "append", address)
+        host.play_sound("sounds/addlink.wav", 0.25)
       else
-        host.request(action == "location" and "edit" or "load", address)
+        host.change_route("load", "")
       end
     elseif action == "cancel" then
-      host.request((connected or hops == 1) and "close" or "reset", "")
+      if connected or hops == 1 then
+        host.request("close", "")
+      else
+        host.change_route("reset", "")
+      end
     elseif action == "connect" then
       host.request(connected and "disconnect" or "connect", "")
     elseif action == "save" then

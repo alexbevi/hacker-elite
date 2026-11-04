@@ -3224,6 +3224,35 @@ compatible. Route edit/reset/load, addlink audio and connection/dialling remain
 separate slices. See [evidence](docs/evidence/route-snapshot.md) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b2a-route-snapshot).
 
+## M11b2b selected route edits and prepared controls
+
+ExpandedMap now stages disconnected route append/remove/reset/load through
+selected Lua. Membership of the captured clicked address lets default Lua choose
+the native toggle. C++ grants narrow operations, validates candidate state and
+rechecks revision/route/connection plus savedRoute for Load. Existing save_route
+retains its separate snapshot target. No session field or save trigger is added.
+
+Route publication prepares selected marker text/style, copied layout, temporary
+controls, optional caption and bounded audio first. Retained address/ID controls
+keep callbacks and interaction. Reversible replacement detaches outgoing controls;
+new controls and deferred bounds are complete before model/UI publication. The
+new Retain commit option preserves pointer/tooltip and clears removed targets.
+Mode changes keep their existing interaction reset. Selected present calls cannot
+use activate hosts while a candidate is being prepared.
+
+Default Lua preserves hop order and localhost, loads silently and plays quarter-
+gain addlink after an edit. ExpandedMap uses the standard 16/64 sound queue;
+Desktop combines navigation/map queues, at most 128, and Frontend drains after
+each event/update through the existing shared output. Bad script/host/preparation
+calls discard the transaction and cancel once without fallback. Missing samples
+skip after accepted mutation; no default rule or second audio owner is added.
+
+Base 0.39.0/runtime v39 add desktop-route-edit-v1; API 1, Lua/numeric patches,
+dependency/toolchain pins and wire formats stay fixed. Old identities reject
+read-only; catalog-only changes remain compatible. Remote-specific Cancel/Reset
+state and connection/dialling remain M11b3. See [evidence](docs/evidence/route-edits.md)
+and [pack API](docs/CONTENT_PACKS.md#implemented-m11b2b-route-edits-and-loading).
+
 ## Localizable text
 
 Use qualified IDs such as `org.hackerelite.base:login.error.missing_name`.

@@ -777,6 +777,16 @@ snapshot boundary. Native reads independently establish unconditional Save and
 caption order. Route edit/reset/load and connection callbacks are not imported.
 All 153 reference hashes and source HEAD/status are checked before and after.
 
+### M11b2b route edit/reset/load, 2026-11-04
+
+The source remains clean at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`.
+[The two-path record](source-revisions/2026-11-04-route-edits.json) confirms the
+map source still matches the initial inventory. This slice adapts single-hop
+edit, saved-order Load, gateway Cancel/reset and post-edit addlink ordering.
+The reversible control transaction, pack hosts and shared-audio forwarding are
+standalone mechanisms. Native connection/dialling and additional Reset fields
+remain unsupported. Source HEAD/status and all 153 reference hashes are preserved.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

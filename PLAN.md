@@ -584,10 +584,12 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
 - **M11b2a saved-route snapshot, complete locally:** selected Save copies all hops
   while connected or disconnected, with transactional selected success text and
   no immediate disk write. The existing persisted field and wire formats remain.
-- **Next: M11b2b route edits/reset/load:** consume checked disconnected location
-  edits, reset and snapshot restore, with selected error text and addlink cue
-  only after mutation. Preserve localhost, order and session identity.
-  Connect/disconnect and dialling remain separate M11b3 work.
+- **M11b2b route edits/reset/load, complete locally:** selected disconnected edits,
+  reset and snapshot restore prepare state/layout/controls before publication.
+  Localhost/order, retained controls and session identity survive; addlink cues
+  publish afterward through shared playback.
+- **Next: M11b3 connection/dialling:** consume selected connect/disconnect intents
+  and recover the supported route/dialler transition, timing, errors and cues.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

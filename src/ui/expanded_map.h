@@ -21,6 +21,7 @@
  */
 
 #pragma once
+#include "audio/sound_command.h"
 #include "game/game_session.h"
 #include "resources/resources.h"
 #include "ui/map_route.h"
@@ -54,6 +55,7 @@ public:
     // Capture/recheck route, saved route, visible input and session publication before delivery.
     // Requests do not mutate state. Selected save_route publishes a checked in-memory snapshot.
     std::optional<ExpandedMapRequest> takeRequest();
+    std::vector<SoundCommand> takeSoundCommands();
     std::optional<std::string> takeError();
     void cancel();
 

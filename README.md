@@ -1834,8 +1834,8 @@ the new driver with installed ICU/base content. Base 0.37.0/runtime v37 rejects
 older gameplay identities read-only; API 1 and save formats remain unchanged.
 
 Failed preparation retains the current view, discards cues and cancels navigation
-with explicit feedback; a new Desktop is required after that failure. Load/route
-editing and actual connection actions still report unavailable.
+with explicit feedback; a new Desktop is required after that failure. Actual
+connection actions still report unavailable.
 Save is implemented as described below. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b1c-desktop-map-handoff),
 [evidence](docs/evidence/map-handoff.md) and [progress](PROGRESS.md).
 
@@ -1849,11 +1849,32 @@ Selected replacement packs can suppress or customize this action and its text.
 
 Run `ctest --preset dev -R '^(expanded-map-contract|map-handoff-contract|session-record-contract)$' --output-on-failure`.
 Authored fixtures check default behavior, custom providers and rollback; no retail
-assets are required. Current base 0.38.0/runtime v38 rejects older gameplay
-identities read-only. API 1 and save wire formats are unchanged. Route loading,
-editing/reset and actual connection actions remain pending. See
+assets are required. Current base 0.39.0/runtime v39 rejects older gameplay
+identities read-only. API 1 and save wire formats are unchanged. Actual connection
+actions remain pending. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b2a-route-snapshot) and
 [evidence](docs/evidence/route-snapshot.md).
+
+## Editing and loading routes
+
+While disconnected, click a map location to append it or remove only that hop.
+Other hops keep their order and localhost stays first. Save copies the route;
+Load restores that independent snapshot. Cancel clears a planned route and keeps
+the map open; Cancel again at localhost closes it. Connected edit/load requests
+show the disconnect-first caption. Actual connect/disconnect and dialling remain
+unavailable.
+
+Default/custom Lua uses the same checked operations. Text, label/control changes
+and cues prepare before mutation; failed providers retain the old route/view and
+report once without fallback. Addlink plays through shared frontend audio after
+accepted edits. Load/reset add no success caption or sound.
+
+Run `ctest --preset dev -R '^(route-edit-contract|expanded-map-contract|map-handoff-contract|desktop-contract)$' --output-on-failure`.
+Fixtures are authored; no retail assets are required. Existing CI also runs the
+route driver with installed content. Current base 0.39.0/runtime v39 rejects old
+gameplay identities read-only, with save wire versions unchanged. See
+[pack API](docs/CONTENT_PACKS.md#implemented-m11b2b-route-edits-and-loading) and
+[evidence](docs/evidence/route-edits.md).
 
 ## Iterating
 

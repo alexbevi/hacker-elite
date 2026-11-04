@@ -22,7 +22,7 @@ def custom_help(root, source=None, text="A\u0301V"):
         "title": "Original custom help fixture",
         "default_locale": "en",
         "catalogs": {"en": "locales/en.json"},
-        "dependencies": {"org.hackerelite.base": "0.38.0"},
+        "dependencies": {"org.hackerelite.base": "0.39.0"},
         "script_api": 1,
         "lua": "5.5",
         "behaviors": {

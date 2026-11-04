@@ -490,6 +490,10 @@ bool Desktop::takeLogoffRequest() {
 std::optional<std::string> Desktop::takeError() { return std::exchange(_error, {}); }
 std::vector<SoundCommand> Desktop::takeSoundCommands() {
     auto result = _sounds.take();
+    if (_expanded) {
+        auto map = _expanded->takeSoundCommands();
+        result.insert(result.end(), std::make_move_iterator(map.begin()), std::make_move_iterator(map.end()));
+    }
     return live() ? std::move(result) : std::vector<SoundCommand>{};
 }
 bool Desktop::animating() const {

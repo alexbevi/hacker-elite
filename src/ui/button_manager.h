@@ -48,15 +48,16 @@ struct ButtonPresentation {
 class ButtonManager {
 public:
     // Owner-thread replacement of non-editable controls. Rollback retains order and interaction;
-    // commit clears pointer/hover/press/tooltip state without replacing the manager.
+    // commit normally clears interaction; Retain keeps the pointer, tooltip and surviving controls' state.
     class Replacement {
     public:
+        enum class Interaction { Reset, Retain };
         Replacement(ButtonManager &manager, std::span<const std::shared_ptr<Button>> removed);
         ~Replacement();
         Replacement(const Replacement &) = delete;
         Replacement &operator=(const Replacement &) = delete;
         void attach(std::span<const std::shared_ptr<Button>> controls);
-        void commit() noexcept;
+        void commit(Interaction interaction = Interaction::Reset) noexcept;
     private:
         ButtonManager *_manager;
         std::vector<std::shared_ptr<Button>> _previous;

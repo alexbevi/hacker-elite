@@ -21,6 +21,7 @@
  */
 
 #include "ui/expanded_map.h"
+#include "audio/resource_key.h"
 #include "ui/button_background.h"
 #include "ui/caption_reveal.h"
 #include "ui/legacy_text.h"
@@ -116,11 +117,13 @@ struct Status {
     CatalogSelection selected;
     std::uint32_t duration;
 };
-struct RouteSnapshot {
-    std::vector<std::string> route;
+struct RouteChange {
+    enum class Target { Route, SavedRoute };
+    Target target;
+    std::vector<std::string> addresses;
     std::optional<Status> status;
 };
-using Effect = std::variant<ExpandedMapRequest, float, Status, RouteSnapshot>;
+using Effect = std::variant<ExpandedMapRequest, float, Status, RouteChange>;
 ExpandedMapAction action(std::string_view name) {
     if (name == "close")
         return ExpandedMapAction::Close;
@@ -165,7 +168,7 @@ struct RenderState {
     }
 };
 } // namespace
-struct ExpandedMap::State {
+struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
     SDL_Renderer *renderer;
     IcuData data;
     const ContentSet *content;
@@ -204,6 +207,7 @@ struct ExpandedMap::State {
     std::optional<std::string> error;
     std::optional<Request> pending, call;
     std::optional<Effect> staged;
+    SoundCommandQueue sounds;
 
     State(SDL_Renderer &output, const IcuData &runtime, const ContentSet &packs, std::string language,
           const FontSet &faces, const Theme &theme, ButtonManager &manager, MessageBox &dialogs, GameSession &owner,
@@ -231,6 +235,7 @@ struct ExpandedMap::State {
     }
     void retire() {
         cancelled = true;
+        sounds.clear();
         pending.reset();
         if (instance)
             instance->cancel();
@@ -244,6 +249,7 @@ struct ExpandedMap::State {
         if (failed)
             return;
         instance->cancel();
+        sounds.clear();
         pending.reset();
         if (stopped())
             return;
@@ -338,6 +344,7 @@ struct ExpandedMap::State {
             Invocation(const Invocation &) = delete;
             ~Invocation() {
                 state.invoking = false;
+                state.sounds.discardStaged();
                 state.staged.reset();
                 state.call.reset();
             }
@@ -357,7 +364,7 @@ struct ExpandedMap::State {
             const std::array<ScriptValue, 5> args{std::string(name), address, model->connected,
                                                   std::int64_t(model->route.size()), double(proposed)};
             instance->invoke("activate", args, cancellation);
-            if (stopped() || !current(clicked) || !staged)
+            if (stopped() || !current(*call) || !staged)
                 return;
             if (auto request = std::get_if<ExpandedMapRequest>(&*staged)) {
                 clicked.value = *request;
@@ -370,23 +377,32 @@ struct ExpandedMap::State {
                 viewport.prepare(candidate);
                 camera = candidate;
                 position();
-            } else if (auto snapshot = std::get_if<RouteSnapshot>(&*staged)) {
+            } else if (auto change = std::get_if<RouteChange>(&*staged)) {
                 auto candidate = *session->state();
-                candidate.savedRoute = snapshot->route;
+                auto &target = change->target == RouteChange::Target::Route ? candidate.route : candidate.savedRoute;
+                target = change->addresses;
                 candidate.validate(*content);
                 std::optional<CaptionReveal> caption;
-                if (snapshot->status) {
+                if (change->status) {
                     caption.emplace(data, reveal.text());
-                    caption->start(snapshot->status->selected.message.text, now, snapshot->status->duration);
+                    caption->start(change->status->selected.message.text, now, change->status->duration);
                 }
+                sounds.preparePublication();
+                invoking = false;
+                if (change->target == RouteChange::Target::Route)
+                    refresh(candidate, weak_from_this());
                 // All validation/allocation precedes publication; the remaining moves cannot throw.
                 static_assert(std::is_nothrow_move_assignable_v<CaptionReveal>);
                 static_assert(std::is_nothrow_move_assignable_v<std::optional<CatalogSelection>>);
-                session->state()->savedRoute.swap(candidate.savedRoute);
+                static_assert(std::is_nothrow_move_constructible_v<SoundCommand>);
+                auto &liveTarget = change->target == RouteChange::Target::Route ? session->state()->route
+                                                                                : session->state()->savedRoute;
+                liveTarget.swap(target);
                 if (caption) {
                     reveal = std::move(*caption);
-                    statusSelection = std::move(snapshot->status->selected);
+                    statusSelection = std::move(change->status->selected);
                 }
+                sounds.publish();
             } else {
                 auto status = std::get<Status>(std::move(*staged));
                 reveal.start(status.selected.message.text, now, status.duration);
@@ -428,6 +444,11 @@ struct ExpandedMap::State {
     }
     void refresh(const SessionState &model, const std::weak_ptr<State> &weak) {
         auto values = inputs(model);
+        std::vector<WorldPoint> nextRoute;
+        for (const auto &address : model.route)
+            nextRoute.push_back(model.findHost(address)->location);
+        auto nextCaption = (model.connected ? disconnectText : connectText).text;
+        auto nextTip = model.connected ? catalog("map.disconnect.tooltip").message.text : tips[8];
         if (values != observed) {
             std::vector<Node> next;
             unsigned temporary = 0;
@@ -497,12 +518,14 @@ struct ExpandedMap::State {
                 if (existing && !own)
                     throw std::runtime_error("Map location control is already owned");
             }
+            std::vector<std::shared_ptr<Button>> removed;
             for (const auto &[address, control] : locations) {
                 if (!std::ranges::any_of(next, [&](const auto &node) {
                         return node.input.address == address && node.controlId == control->id();
                     }))
-                    buttons->remove(control);
+                    removed.push_back(control);
             }
+            ButtonManager::Replacement replacement(*buttons, removed);
             struct Registration {
                 State &state;
                 std::map<std::string, std::shared_ptr<Button>, std::less<>> controls;
@@ -529,6 +552,7 @@ struct ExpandedMap::State {
             for (const auto &node : next)
                 if (std::find(controlOrder.begin(), controlOrder.end(), &node) == controlOrder.end())
                     controlOrder.push_back(&node);
+            std::vector<std::pair<std::shared_ptr<Button>, SDL_Rect>> positions;
             for (const auto *value : controlOrder) {
                 const auto &node = *value;
                 const auto p = camera.project(node.input.point);
@@ -542,20 +566,26 @@ struct ExpandedMap::State {
                     throw;
                 }
                 if (!node.input.local || old == locations.end() || old->second != control)
-                    control->bounds = {p.x - 3, p.y - 3, 7, 7};
-                control->caption =
-                    node.input.local ? catalog("map.location.localhost").message.text : node.input.address;
-                control->tooltip = node.tooltip;
-                for (const auto event : {PointerAction::Move, PointerAction::Down, PointerAction::Up}) {
-                    const std::weak_ptr<Button> button = control;
-                    control->on(event, [weak, button, address = node.input.address, event](Button &) {
-                        if (auto owner = weak.lock())
-                            owner->locationPointer(address, event, button.lock());
-                    });
+                    positions.emplace_back(control, SDL_Rect{p.x - 3, p.y - 3, 7, 7});
+                if (old == locations.end() || old->second != control || observed.empty()) {
+                    control->caption =
+                        node.input.local ? catalog("map.location.localhost").message.text : node.input.address;
+                    control->tooltip = node.tooltip;
+                    for (const auto event : {PointerAction::Move, PointerAction::Down, PointerAction::Up}) {
+                        const std::weak_ptr<Button> button = control;
+                        control->on(event, [weak, button, address = node.input.address, event](Button &) {
+                            if (auto owner = weak.lock())
+                                owner->locationPointer(address, event, button.lock());
+                        });
+                    }
                 }
             }
             if (stopped())
                 throw std::runtime_error("Map preparation cancelled");
+            // Retained controls keep their callbacks and interaction. New controls are complete before this point.
+            for (const auto &[control, bounds] : positions)
+                control->bounds = bounds;
+            replacement.commit(ButtonManager::Replacement::Interaction::Retain);
             locations = std::move(registration.controls);
             registration.committed = true;
             layout = std::move(candidate);
@@ -563,11 +593,9 @@ struct ExpandedMap::State {
             observed = std::move(values);
         }
         connected = model.connected;
-        route.clear();
-        for (const auto &address : model.route)
-            route.push_back(model.findHost(address)->location);
-        controls[8]->caption = (connected ? disconnectText : connectText).text;
-        controls[8]->tooltip = connected ? catalog("map.disconnect.tooltip").message.text : tips[8];
+        route = std::move(nextRoute);
+        controls[8]->caption = std::move(nextCaption);
+        controls[8]->tooltip = std::move(nextTip);
     }
     void drawText(const MapText &part, SDL_Rect bounds, int baseline, Rgb color, const RenderState &outer) {
         if (part.text.empty())
@@ -793,11 +821,11 @@ ExpandedMap::ExpandedMap(SDL_Renderer &renderer, const IcuData &data, const Cont
              if (rate < 1 || rate > 60000 || !count || count * std::uint64_t(rate) >= 0x80000000ULL)
                  throw std::runtime_error("Map status reveal timing is invalid");
              Status status{std::move(selected), static_cast<std::uint32_t>(count * rate)};
-             auto snapshot = s->staged ? std::get_if<RouteSnapshot>(&*s->staged) : nullptr;
-             if (snapshot) {
-                 if (snapshot->status)
-                     throw std::runtime_error("Route snapshot accepts one status caption");
-                 snapshot->status = std::move(status);
+             auto change = s->staged ? std::get_if<RouteChange>(&*s->staged) : nullptr;
+             if (change) {
+                 if (change->status)
+                     throw std::runtime_error("Route change accepts one status caption");
+                 change->status = std::move(status);
              } else
                  s->stage(std::move(status));
              return {};
@@ -805,9 +833,77 @@ ExpandedMap::ExpandedMap(SDL_Renderer &renderer, const IcuData &data, const Cont
     if (selected.requirements.contains("desktop-route-snapshot-v1"))
         hosts.push_back({"save_route", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
                              auto s = owner();
-                             s->stage(RouteSnapshot{s->call->route, {}});
+                             s->stage(RouteChange{RouteChange::Target::SavedRoute, s->call->route, {}});
                              return {};
                          }});
+    if (selected.requirements.contains("desktop-route-edit-v1")) {
+        const auto clickedAddress = [owner](const std::string &address) {
+            auto s = owner();
+            if (!s->call->location || address != s->call->location->address || address == "127.0.0.1")
+                throw std::runtime_error("Route address must be the clicked non-localhost location");
+            return s;
+        };
+        hosts.push_back({"route_contains",
+                         {ScriptKind::String},
+                         ScriptKind::Boolean,
+                         [clickedAddress](std::span<const ScriptValue> args) -> ScriptValue {
+                             const auto &address = std::get<std::string>(args[0]);
+                             auto s = clickedAddress(address);
+                             if (s->staged)
+                                 throw std::runtime_error("Route query must precede its effect");
+                             return std::ranges::find(s->call->route, address) != s->call->route.end();
+                         }});
+        hosts.push_back({"change_route",
+                         {ScriptKind::String, ScriptKind::String},
+                         ScriptKind::Nil,
+                         [owner, clickedAddress](std::span<const ScriptValue> args) -> ScriptValue {
+                             auto s = owner();
+                             if (s->call->connected)
+                                 throw std::runtime_error("Connected routes cannot be edited");
+                             const auto &operation = std::get<std::string>(args[0]);
+                             const auto &address = std::get<std::string>(args[1]);
+                             auto route = s->call->route;
+                             if (operation == "append" || operation == "remove") {
+                                 (void)clickedAddress(address);
+                                 const auto found = std::ranges::find(route, address);
+                                 if (operation == "append") {
+                                     if (found != route.end())
+                                         throw std::runtime_error("Route already includes this location");
+                                     route.push_back(address);
+                                 } else {
+                                     if (found == route.end())
+                                         throw std::runtime_error("Route does not include this location");
+                                     route.erase(found);
+                                 }
+                             } else {
+                                 if (!address.empty() || (operation != "reset" && operation != "load"))
+                                     throw std::runtime_error("Unknown route operation or unexpected address");
+                                 route = {"127.0.0.1"};
+                                 if (operation == "load") {
+                                     s->call->value.action = ExpandedMapAction::Load;
+                                     if (!s->call->saved.empty())
+                                         route = s->call->saved;
+                                 }
+                             }
+                             s->stage(RouteChange{RouteChange::Target::Route, std::move(route), {}});
+                             return {};
+                         }});
+        hosts.push_back({"play_sound",
+                         {ScriptKind::String, ScriptKind::Number},
+                         ScriptKind::Nil,
+                         [owner](std::span<const ScriptValue> args) -> ScriptValue {
+                             auto s = owner();
+                             const auto change = s->staged ? std::get_if<RouteChange>(&*s->staged) : nullptr;
+                             if (!change || change->target != RouteChange::Target::Route)
+                                 throw std::runtime_error("Map sound requires a staged route edit");
+                             const auto gain = std::get<double>(args[1]);
+                             if (!std::isfinite(gain) || gain < 0 || gain > 1)
+                                 throw std::runtime_error("Map sound gain must be finite within 0..1");
+                             s->sounds.stage(PlaySound{Detail::audioResourceKey(std::get<std::string>(args[0])),
+                                                       static_cast<float>(gain)});
+                             return {};
+                         }});
+    }
     _state->instance = content.activate(behavior, std::move(hosts), _state->cancellation);
     auto &s = *_state;
     const std::array stems{"", "", "save", "load", "zoom-out", "zoom", "zoom-in", "cancel", "connect", "close"};
@@ -893,6 +989,7 @@ void ExpandedMap::prepareResume(const SessionState &model) {
     }
 }
 void ExpandedMap::clearStatus() noexcept {
+    _state->sounds.clear();
     _state->reveal.cancel();
     _state->statusSelection.reset();
     _state->statusText.text.clear();
@@ -968,6 +1065,10 @@ std::optional<ExpandedMapRequest> ExpandedMap::takeRequest() {
     }
 }
 std::optional<std::string> ExpandedMap::takeError() { return std::exchange(_state->error, {}); }
+std::vector<SoundCommand> ExpandedMap::takeSoundCommands() {
+    auto commands = _state->sounds.take();
+    return _state->live() && !_state->failed ? std::move(commands) : std::vector<SoundCommand>{};
+}
 void ExpandedMap::cancel() {
     if (_state)
         _state->retire();

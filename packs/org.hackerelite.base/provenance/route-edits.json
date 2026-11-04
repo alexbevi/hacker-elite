@@ -1,0 +1,38 @@
+{
+  "behavior": "org.hackerelite.base:desktop.expanded-map",
+  "script": "scripts/desktop_expanded_map.lua",
+  "feature": "desktop-route-edit-v1",
+  "base_version": "0.39.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v39",
+  "state_schema": null,
+  "added_hosts": [
+    "route_contains(string) -> boolean",
+    "change_route(string,string) -> nil",
+    "play_sound(string,number) -> nil after a staged live-route change"
+  ],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "location": "LocationClick 0x08087060 / AddOrRemoveVLocation 0x08120a90",
+    "membership": "AddVLocation 0x08120950 / LocationIncluded 0x0811fc90",
+    "load": "LoadConnectionClick 0x08082490 / LoadConnection 0x08082390",
+    "reset": "CancelClick 0x08086be0 / Reset 0x08120a40 / GetTarget 0x0811fac0",
+    "gain": "SgPlaySound 0x08173680; Mix_VolumeChunk 32 of 128"
+  },
+  "catalog_ids_added": [],
+  "catalog_ids_reused": [
+    "map.expanded.cannot-modify"
+  ],
+  "retail_resources_referenced": [
+    "sounds/addlink.wav"
+  ],
+  "default": "Disconnected location toggles a single hop while preserving other order and localhost, followed by quarter-gain addlink. Load/reset are silent. Connected location/load use existing rejection text.",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-04-route-edits.json",
+  "evidence": "docs/evidence/route-edits.md",
+  "limits": [
+    "Native remote-specific Cancel, additional Reset fields, connection and dialling are outside the supported source state.",
+    "Invalid route records reject instead of being repaired. Candidate/UI/command preparation precedes publication; allocation failure is not fault-injected.",
+    "API 1, Lua/numeric patches and wire formats stay fixed; v38 gameplay identities reject read-only.",
+    "Synthetic checks do not establish native runtime, physical input/audio or other-platform acceptance."
+  ]
+}

@@ -49,7 +49,7 @@ Rgb pixel(const Frame &frame, int x, int y) {
 }
 bool same(Rgb a, Rgb b) { return a.r == b.r && a.g == b.g && a.b == b.b; }
 bool same(SDL_Rect a, SDL_Rect b) { return a.x == b.x && a.y == b.y && a.w == b.w && a.h == b.h; }
-void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &fallback) {
+void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &fallback, bool routeEdits) {
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit {
         ~Quit() { SDL_Quit(); }
@@ -139,6 +139,201 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto value = map.takeRequest();
         require(value && value->action == expected && !map.takeRequest(), "Default map request was lost or repeated");
     };
+    if (routeEdits) {
+        const auto cue = [](ExpandedMap &map, std::string_view key = "sounds/addlink.wav", float gain = .25f) {
+            auto commands = map.takeSoundCommands();
+            require(commands.size() == 1 && std::holds_alternative<PlaySound>(commands[0]),
+                    "Route cue missing or repeated");
+            const auto &play = std::get<PlaySound>(commands[0]);
+            require(play.resource == key && play.gain == gain && map.takeSoundCommands().empty(), "Route cue changed");
+        };
+        {
+            auto shared = sharedData();
+            GameSession session;
+            prepare(*shared, session, false);
+            auto &model = *session.state();
+            model.speed = 0;
+            const auto seed = model.randomSeed;
+            const auto files = snapshot(root / "active");
+            const auto h1 = model.hosts[1].address, h2 = model.hosts[2].address, h3 = model.hosts[3].address;
+            ButtonManager buttons;
+            buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
+            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024,
+                                768);
+            auto map = make(*shared, session, buttons, messages);
+            map->start();
+            map->setEventTime(100);
+            const auto known = buttons.get("worldmap " + h1);
+            const auto bounds = known->bounds;
+            const auto localhost = buttons.get("worldmap 127.0.0.1");
+            buttons.pointer(PointerAction::Move, bounds.x + 1, bounds.y + 1);
+            const auto tooltip = buttons.tooltip();
+            known->caption = "Translated display text";
+            buttons.pointer(PointerAction::Down, bounds.x + 1, bounds.y + 1);
+            buttons.pointer(PointerAction::Up, bounds.x + 1, bounds.y + 1);
+            require(model.route == std::vector<std::string>{"127.0.0.1", h2} && !map->takeRequest(),
+                    "Location did not remove only its captured address");
+            require(buttons.get("worldmap " + h1) == known && buttons.highlighted() == known &&
+                        buttons.pointerPosition() && buttons.pointerPosition()->x == bounds.x + 1 &&
+                        buttons.tooltip() == tooltip && buttons.get("worldmap 127.0.0.1") == localhost,
+                    "Route publication reset surviving controls or pointer/tooltip state");
+            cue(*map);
+            buttons.activate(known->id());
+            require(model.route == std::vector<std::string>{"127.0.0.1", h2, h1},
+                    "Location did not append after existing hops");
+            cue(*map);
+            buttons.activate("worldmaptempcon 0");
+            require(model.route == std::vector<std::string>{"127.0.0.1", h1} && !buttons.get("worldmaptempcon 0"),
+                    "Removing the hidden route hop retained its temporary control");
+            cue(*map);
+            buttons.activate("worldmap_saveconnection");
+            const auto saved = model.savedRoute;
+            map->update(1000);
+            const auto caption = buttons.get("worldmap_texthelp")->caption;
+            buttons.activate(known->id());
+            cue(*map);
+            require(model.savedRoute == saved, "Editing changed the saved snapshot");
+            buttons.activate("worldmap_loadconnection");
+            require(model.route == saved && buttons.get("worldmap_texthelp")->caption == caption &&
+                        map->takeSoundCommands().empty() && !map->takeRequest(),
+                    "Load changed hop order or invented success feedback");
+            buttons.activate("worldmap_cancel");
+            require(model.route == std::vector<std::string>{"127.0.0.1"} && buttons.get("worldmap_largemap") &&
+                        !map->takeRequest() && map->takeSoundCommands().empty(),
+                    "Planned Cancel closed instead of resetting");
+            request(*map, buttons, "worldmap_cancel", ExpandedMapAction::Close);
+            model.savedRoute.clear();
+            buttons.activate("worldmap_loadconnection");
+            require(model.route == std::vector<std::string>{"127.0.0.1"}, "Empty snapshot did not retain localhost");
+            model.hosts[3].display = 0;
+            model.savedRoute = {"127.0.0.1", h2, h3};
+            buttons.activate("worldmap_loadconnection");
+            require(model.route == model.savedRoute && buttons.get("worldmaptempcon 0")->caption == h2 &&
+                        buttons.get("worldmaptempcon 1")->caption == h3,
+                    "Load lost hidden hops or temporary order");
+            const auto removed = buttons.get("worldmaptempcon 0");
+            buttons.activate(removed->id());
+            cue(*map);
+            require(model.route == std::vector<std::string>{"127.0.0.1", h3} &&
+                        buttons.get("worldmaptempcon 0") != removed &&
+                        buttons.get("worldmaptempcon 0")->caption == h3 && !buttons.get("worldmaptempcon 1"),
+                    "Temporary reindex retained a stale address/control");
+            buttons.activate("worldmaptempcon 0");
+            cue(*map);
+            require(model.route == std::vector<std::string>{"127.0.0.1"}, "Reindexed control acted on its old hop");
+            model.route = model.savedRoute;
+            model.connected = true;
+            map->update(1001);
+            buttons.activate("worldmap_loadconnection");
+            buttons.activate(known->id());
+            require(model.route == model.savedRoute && model.connected && map->takeSoundCommands().empty(),
+                    "Connected Load/location modified the route or added a cue");
+            map->update(5000);
+            require(buttons.get("worldmap_texthelp")->caption ==
+                        shared->content->catalogs()
+                            .lookup("en", "org.hackerelite.base:map.expanded.cannot-modify")
+                            .message.text,
+                    "Connected mutation lost default rejection text");
+            request(*map, buttons, "worldmap_cancel", ExpandedMapAction::Close);
+            require(model.connected && model.route == model.savedRoute && model.randomSeed == seed &&
+                        snapshot(root / "active") == files && !map->takeError(),
+                    "Route actions changed connection/RNG/storage or failed");
+            frame(*map);
+        }
+        for (const auto variant :
+             {"route-reset", "route-load", "route-after", "route-wrong", "route-duplicate", "route-budget",
+              "route-query-scope", "route-address", "route-connected", "route-feature", "route-sound-scope",
+              "route-gain", "route-resource", "route-overflow", "route-pending", "route-present-error",
+              "route-present-host", "route-operation"}) {
+            const auto name = std::string_view(variant);
+            auto shared = sharedData(variant, "en-xa");
+            GameSession session;
+            prepare(*shared, session);
+            auto &model = *session.state();
+            model.speed = 0;
+            model.savedRoute = {"127.0.0.1", model.hosts[3].address};
+            if (name == "route-connected")
+                model.connected = true;
+            const auto route = model.route, saved = model.savedRoute;
+            const auto seed = model.randomSeed;
+            const auto files = snapshot(root / "active");
+            ButtonManager buttons;
+            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en-xa",
+                                1024, 768);
+            auto map = make(*shared, session, buttons, messages);
+            const auto known = buttons.get("worldmap " + model.hosts[1].address);
+            const auto temporary = buttons.get("worldmaptempcon 0");
+            const auto beforeBounds = known->bounds;
+            Frame before(nullptr, SDL_DestroySurface);
+            if (name.starts_with("route-present"))
+                before = frame(*map);
+            map->start();
+            buttons.activate("worldmap_saveconnection");
+            if (name == "route-reset") {
+                require(model.route == std::vector<std::string>{"127.0.0.1"} && !map->takeError() &&
+                            !map->takeRequest() && map->takeSoundCommands().empty(),
+                        "Custom reset did not replace Save policy");
+            } else if (name == "route-load") {
+                require(model.route == saved && !map->takeError() && !map->takeRequest(), "Custom Load failed");
+                cue(*map, "sounds/custom.wav", .5f);
+                map->update(201);
+                require(buttons.get("worldmap_texthelp")->caption == "Café",
+                        "Custom route feedback fell back or split Unicode");
+            } else {
+                if (name == "route-pending") {
+                    for (unsigned i = 0; i < 3; ++i)
+                        buttons.activate("worldmap_saveconnection");
+                    require(!map->takeError() && model.route.size() == 1,
+                            "Pending queue rejected commands below its bound");
+                    model.route = route;
+                    buttons.activate("worldmap_saveconnection");
+                }
+                require(model.route == route && !map->takeRequest() && map->takeError() && !map->takeError() &&
+                            map->takeSoundCommands().empty() && messages.visible(),
+                        "Rejected route invocation published state/cues or lost feedback");
+                messages.close();
+                if (name != "route-pending")
+                    require(buttons.get(known->id()) == known && same(known->bounds, beforeBounds) &&
+                                buttons.get("worldmaptempcon 0") == temporary,
+                            "Failed route preparation replaced live controls");
+                if (before) {
+                    const auto after = frame(*map);
+                    for (int y = 50; y < 569; y += 13)
+                        for (int x = 23; x < 1001; x += 13)
+                            require(same(pixel(before, x, y), pixel(after, x, y)),
+                                    "Failed route preflight changed map pixels");
+                }
+                buttons.activate("worldmap_saveconnection");
+                map->update(500);
+                require(model.route == route && !map->takeError() && !messages.visible(),
+                        "Failed route provider retried or fell back");
+            }
+            require(model.savedRoute == saved && model.randomSeed == seed && snapshot(root / "active") == files,
+                    "Route operation changed snapshot/RNG/storage");
+        }
+        {
+            auto shared = sharedData();
+            GameSession session;
+            prepare(*shared, session);
+            auto &model = *session.state();
+            model.route.resize(1);
+            model.savedRoute = {"127.0.0.1", model.hosts[3].address};
+            model.hosts[3].display = 0;
+            ButtonManager buttons;
+            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024,
+                                768);
+            auto map = make(*shared, session, buttons, messages);
+            map->start();
+            const auto sibling = buttons.add("worldmaptempcon 0", {1, 700, 5, 5});
+            buttons.activate("worldmap_loadconnection");
+            require(model.route == std::vector<std::string>{"127.0.0.1"} && buttons.contains(sibling) &&
+                        map->takeError() && map->takeSoundCommands().empty(),
+                    "Conflicting prepared control changed route or sibling");
+        }
+        rejects([&] { auto shared = sharedData("route-requires"); });
+        check(SDL_RenderPresent(renderer.get()));
+        return;
+    }
     for (const bool defcon : {false, true}) {
         auto shared = sharedData();
         GameSession session;
@@ -211,17 +406,20 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         buttons.activate("worldmap_saveconnection");
         require(!map->takeRequest() && session.state()->savedRoute == route && session.state()->route == route,
                 "Disconnected Save did not copy the ordered route");
-        request(*map, buttons, "worldmap_loadconnection", ExpandedMapAction::Load);
-        request(*map, buttons, "worldmap_cancel", ExpandedMapAction::Reset);
+        buttons.activate("worldmap_loadconnection");
+        require(!map->takeRequest() && session.state()->route == route, "Load did not restore the snapshot");
+        buttons.activate("worldmap_cancel");
+        require(!map->takeRequest() && session.state()->route == std::vector<std::string>{"127.0.0.1"},
+                "Cancel did not reset the planned route");
         request(*map, buttons, "worldmap_connect", ExpandedMapAction::Connect);
         buttons.activate("worldmap " + h1);
-        const auto edit = map->takeRequest();
-        require(edit && edit->action == ExpandedMapAction::Edit && edit->address == h1,
+        require(!map->takeRequest() && session.state()->route == std::vector<std::string>{"127.0.0.1", h1},
                 "Location identity was translated or lost");
         buttons.activate("worldmap " + h1);
         session.state()->hosts[1].display = 1;
         require(!map->takeRequest(), "Changed clicked location retained a request");
         session.state()->hosts[1].display = 2;
+        session.state()->route = route;
         session.state()->connected = true;
         map->update(2002);
         request(*map, buttons, "worldmap_connect", ExpandedMapAction::Disconnect);
@@ -481,13 +679,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
 } // namespace
 int main(int argc, char **argv) {
     try {
-        if (argc != 5)
+        if (argc != 5 && !(argc == 6 && std::string_view(argv[5]) == "--route-edits"))
             throw std::runtime_error("Usage: expanded-map-contract FIXTURES ICU BASE FALLBACK_FONT");
         const auto path = [&](int index) {
             const std::string text(argv[index]);
             return fs::path(std::u8string(text.begin(), text.end()));
         };
-        run(path(1), path(2), path(3), path(4));
+        run(path(1), path(2), path(3), path(4), argc == 6);
         std::cout << "Expanded map checks passed\n";
         return 0;
     } catch (const std::exception &why) {
