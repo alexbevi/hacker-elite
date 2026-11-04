@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/game_session.h"
+#include "game/session_creation.h"
+#include "content/content_set.h"
+#include <fstream>
+#include <iostream>
+
+using namespace HackerElite;
+namespace {
+namespace fs = std::filesystem;
+void require(bool value, const char *message) { if (!value) throw std::runtime_error(message); }
+template<class F> void rejects(F operation) {
+    try { operation(); } catch (const std::exception &) { return; }
+    throw std::runtime_error("Expected session opening rejection");
+}
+template<class F> void storageRejects(F operation, SessionStorageCode code) {
+    try { operation(); }
+    catch (const SessionStorageError &error) { require(error.code() == code, "Wrong session opening storage error"); return; }
+    throw std::runtime_error("Expected session opening storage rejection");
+}
+std::vector<char> bytes(const fs::path &path) {
+    std::ifstream input(path, std::ios::binary);
+    require(bool(input), "Cannot read fixture slot");
+    return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+}
+void write(const fs::path &path, const char *data, std::size_t size) {
+    std::ofstream output(path, std::ios::binary);
+    output.write(data, static_cast<std::streamsize>(size)); output.close();
+    require(!output.fail(), "Cannot edit fixture slot");
+}
+void run(const ContentSet &content, const fs::path &liveRoot, const fs::path &newRoot) {
+    OnboardingProfile profile;
+    require(OnboardingProfiles(liveRoot).load("Agent", profile).succeeded(), "Cannot read connected fixture");
+    const SessionStorage storage(liveRoot);
+    const Image mask{594,315,std::vector<std::uint8_t>(594*315*4,255)};
+    unsigned calls = 0;
+    const auto makeNew = [&](ScriptCancellation cancellation) {
+        ++calls; return createSession(content, profile, mask, SessionRandom(12345), std::move(cancellation));
+    };
+    GameSession session;
+    {
+        auto abandoned = prepareSession(storage, content, profile, makeNew);
+        require(abandoned.state() && !session.state() && !fs::exists(liveRoot/"Agent.state0"), "Preparation changed live state or files");
+    }
+    auto opening = prepareSession(storage, content, profile, makeNew);
+    const auto prepared = opening.state();
+    require(calls == 2 && prepared->generation == 0, "Unexpected factory calls before publication");
+    fs::create_directory(liveRoot/"Agent.state0");
+    storageRejects([&] { session.publish(opening, content); }, SessionStorageCode::NotRegular);
+    require(!session.state() && opening.state() == prepared && calls == 2 && prepared->generation == 0,
+        "Failed first save lost or recreated the prepared candidate");
+    fs::remove(liveRoot/"Agent.state0");
+    auto cancelled = std::make_shared<std::atomic_bool>(true);
+    rejects([&] { session.publish(opening, content, cancelled); });
+    require(opening.state() == prepared && !session.state() && !fs::exists(liveRoot/"Agent.state0"), "Cancelled publication saved or consumed state");
+    const auto opened = session.publish(opening, content);
+    require(opened.origin == SessionOrigin::Created && !opened.recovered && !opened.cleanup && !opening.state()
+        && session.state() == prepared && session.state()->generation == 1 && calls == 2, "Retry did not publish the original candidate once");
+    const auto active = session.state();
+    rejects([&] { session.publish(opening, content); });
+    require(session.state() == active, "Consumed preparation replaced live state again");
+    active->bootComplete = true; active->connected = true; active->route.push_back("128.185.0.8");
+    active->savedRoute = {"127.0.0.1", "128.185.0.4"}; active->account.balance = 731;
+    storage.save(*active, content);
+    const auto first = bytes(liveRoot/"Agent.state0"), second = bytes(liveRoot/"Agent.state1");
+    const NewSessionFactory forbidden = [&](ScriptCancellation)->SessionState { ++calls; throw std::runtime_error("Restore called the factory"); };
+    auto restoring = prepareSession(storage, content, profile, forbidden);
+    require(session.state() == active && active->connected && !restoring.state()->connected
+        && restoring.state()->route == std::vector<std::string>{"127.0.0.1"} && restoring.state()->savedRoute == active->savedRoute,
+        "Preparation reset the live connection or discarded the saved route");
+    auto changed = storage.load(profile, content)->state; changed.account.balance = 999; storage.save(changed, content);
+    storageRejects([&] { session.publish(restoring, content); }, SessionStorageCode::Stale);
+    require(session.state() == active && active->generation == 2 && restoring.state() && calls == 2, "Stale restoration consumed pending or live state");
+    auto fresh = prepareSession(storage, content, profile, forbidden);
+    const auto updated0 = bytes(liveRoot/"Agent.state0"), updated1 = bytes(liveRoot/"Agent.state1");
+    auto edited = changed; edited.account.balance = 1001;
+    const auto editedBytes = encodeSessionRecord(edited, content);
+    write(liveRoot/"Agent.state0", reinterpret_cast<const char *>(editedBytes.data()), editedBytes.size());
+    storageRejects([&] { session.publish(fresh, content); }, SessionStorageCode::Stale);
+    require(session.state() == active && fresh.state(), "Same-generation edit replaced live or prepared state");
+    write(liveRoot/"Agent.state0", updated0.data(), updated0.size());
+    const auto restored = session.publish(fresh, content);
+    require(restored.origin == SessionOrigin::Restored && !fresh.state() && session.state()->generation == 3
+        && session.state()->bootComplete && !session.state()->connected && session.state()->account.balance == 999
+        && bytes(liveRoot/"Agent.state0") == updated0 && bytes(liveRoot/"Agent.state1") == updated1 && calls == 2,
+        "Restore rewrote storage, regenerated content or lost saved values");
+    require(first != updated0 && second == updated1, "Fixture did not exercise a newer saved generation");
+    const auto old = session.state();
+    {
+        auto diagnostic = prepareSession(SessionStorage(newRoot), content, profile, [&](ScriptCancellation token) {
+            auto created = makeNew(std::move(token)); created.profile.identity->releases["fixture"] = "diagnostic-only"; return created;
+        });
+        require(diagnostic.state() && session.state() == old && !fs::exists(newRoot/"Agent.state0"),
+            "Diagnostic releases invalidated preparation or published it");
+    }
+    rejects([&] { prepareSession(SessionStorage(newRoot), content, profile, [&](ScriptCancellation token) {
+        auto wrong = makeNew(std::move(token)); wrong.generation = 7; return wrong;
+    }); });
+    rejects([&] { prepareSession(SessionStorage(newRoot), content, profile, [&](ScriptCancellation token) {
+        auto wrong = makeNew(std::move(token)); wrong.profile.registration.password = "wrong checkpoint"; return wrong;
+    }); });
+    unsigned cancelledCalls = 0;
+    rejects([&] { prepareSession(SessionStorage(newRoot), content, profile, [&](ScriptCancellation)->SessionState {
+        ++cancelledCalls; throw std::runtime_error("Factory must not run");
+    }, cancelled); });
+    require(!cancelledCalls, "Pre-cancelled preparation called a factory");
+    auto late = std::make_shared<std::atomic_bool>(false);
+    rejects([&] { prepareSession(SessionStorage(newRoot), content, profile, [&](ScriptCancellation token) {
+        auto created = makeNew(token); late->store(true); return created;
+    }, late); });
+    require(session.state() == old && !fs::exists(newRoot/"Agent.state0"), "Failed preparation replaced the live session or wrote files");
+    auto pending = prepareSession(SessionStorage(newRoot), content, profile, makeNew);
+    const auto pendingState = pending.state();
+    fs::create_directory(newRoot/"Agent.state0");
+    storageRejects([&] { session.publish(pending, content); }, SessionStorageCode::NotRegular);
+    require(session.state() == old && pending.state() == pendingState, "A second agent's failed publication replaced the live session");
+    fs::remove(newRoot/"Agent.state0");
+    const auto oldBytes = bytes(liveRoot/"Agent.state0");
+    session.publish(pending, content);
+    require(session.state() == pendingState && session.state()->generation == 1 && bytes(liveRoot/"Agent.state0") == oldBytes,
+        "Preparation was not bound to its original store");
+    session.reset();
+    require(!session.state() && fs::exists(newRoot/"Agent.state0"), "Reset removed persisted state");
+}
+}
+#ifdef _WIN32
+int wmain(int argc, wchar_t *argv[]) {
+#else
+int main(int argc, char *argv[]) {
+#endif
+    try {
+        if (argc != 5) return 2;
+        const IcuData data{std::filesystem::path(argv[1])};
+        const auto content = ContentSet::load({std::filesystem::path(argv[2])}, &data);
+        run(content, std::filesystem::path(argv[3]), std::filesystem::path(argv[4])); return 0;
+    } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
+}

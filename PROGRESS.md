@@ -60,6 +60,7 @@ M9a2 adds owned portable RNG and selected starting-date candidates.
 M9a3 adds complete supported starting-state candidates with selected rules/text.
 M9b1 adds compatible versioned session records and read-only restore inspection.
 M9b2 adds generation-checked two-slot publication, recovery and preserved retry state.
+M9c1 adds prepared session ownership and save-before-live-publication.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
@@ -76,7 +77,7 @@ records can be persisted; live session publication/restoration remains M9.
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
 | M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement and checked completion complete locally; startup/restoration require M9 |
-| M9 session, saves and boot | In progress: complete candidates, compatible records and two-slot publication/retry through M9b2; live ownership/clock and boot remain pending |
+| M9 session, saves and boot | In progress: candidates, compatible storage and prepared ownership through M9c1; frontend handoff, clock and boot remain pending |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
 | M12 inspection panes | Not started |
@@ -3825,6 +3826,75 @@ Windows ACL enforcement, fsync/power-loss durability, Linux/Windows/arm64 macOS 
 minimum compilers were not tested. Live clock, automatic saves/logoff and boot
 remain pending. Personal profiles, retail files and the original checkout are
 unchanged.
+
+## M9c1 prepared session ownership, 2026-11-03
+
+SessionOpening now owns a pending model and bound store across destination/save
+failure. GameSession owns active state at a stable address. Preparation reads
+compatible records before considering creation, so restore never invokes the mask,
+seed source or starting rules. Only absent state calls the synchronous factory.
+It prepares disconnected/localhost-route state while preserving savedRoute, boot,
+date/RNG and all other saved values. No files or live state change during preparation.
+
+Publication rechecks the original canonical restored snapshot or saves the retained
+new candidate before transferring ownership. Failure preserves both old active and
+pending state; success consumes preparation once. No allocation/validation follows
+a successful save. Cancellation is checked before commit, not after committed storage.
+The installed storage probe adds --open; its owner lives for that invocation.
+Frontend boot/startup remains unavailable until the real destination is integrated.
+
+[Evidence](docs/evidence/session-opening.md) records fresh native LoadGame,
+Disconnect/Reset and exact identity, with the known doctor basename mismatch.
+The [seven-path source record](docs/source-revisions/2026-11-03-session-opening.json)
+separates adapted open/ownership from reference-only controller/storage checks.
+The source GPL notice remains. Native reset clears active locations/adds home;
+full log/security/trace side effects and world restoration are outside the source
+subset. Standalone separates preparation/publication and retains failed candidates
+instead of repeating source creation. Common/OSystem, clock/autosave/logoff and
+GUI integration are excluded. No new rule, text, Lua host, pack/runtime, wire or
+dependency/toolchain version is introduced; base 0.20.0/runtime v20 remain fixed.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Pinned `uv run --no-project --with cmake==3.28.4` builds with
+  `cmake --build --preset PRESET --parallel 2` passed for Dev, Release and ASan.
+  Final focused CTest passed **13/13 each**, using
+  `-R '^session-(opening|storage|record|creation|start-date)-|^onboarding-profile-(contract|probe)$|^profile-retirement-contract$'`.
+  Full suites were not run. Compiler/linker logs have no warnings; the existing
+  HarfBuzz configure advisory remains.
+- C++ checks cover abandonment, invalid factories, diagnostic-release compatibility,
+  cancellation, failed first-save retry, old live state preservation, preparation
+  consumption and store binding/lifetime. Newer and same-generation saved edits
+  reject stale restores; successful restore writes nothing and preserves saved
+  values apart from its active connection. Existing storage checks continue to
+  force real POSIX partial writes. A fixture initially tried to mutate the const
+  cancellation view; it now signals through its owning mutable flag.
+- Installed with the pinned wrapper using
+  `cmake --install build/dev --prefix '/tmp/hacker élite M9c1 install'`.
+  From /tmp, installed opening checks passed **4/4 Python cases** with installed
+  ICU/base. They check first save, read-only restarts with missing masks/invalid
+  seeds, one initial delivery, route reset/recovery, hard errors before creation,
+  locale-independent state and custom startup modules that throw without execution.
+- Additional installed checks created/opened the UTF-8 agent Élodie, restored it
+  without a mask/seed, preserved checkpoint bytes and rejected bad locale formatting
+  before publication. Asset-free native-default SDL lifecycle passed. Base/example
+  bytes and three NOTICE copies match source; gameplay identity matches M9a3.
+  No retail assets are needed or newly checked in this ownership slice.
+- New-driver Ruff/formatting, affected Python/JSON syntax, CI YAML/embedded Python,
+  documentation links, immutable inventory/architecture checksum and staged diff
+  checks passed. Existing Linux/GCC, Windows/MSVC and
+  macOS/AppleClang CI include installed opening checks; remote CI was not run.
+- Source HEAD/status, 149 captured hashes and seven consulted hashes remain
+  unchanged. Native disk SHA-256 and PID 9614's Uplink.rep handles were reverified.
+
+M9c1 is complete locally for the prepared owner foundation. Next: **M9c2 frontend boot/startup**,
+installing a prepared destination after successful session publication, then M7c3
+restoration routing. The application does not yet own this model through its live
+frontend. Clock advancement, autosave/logoff and desktop remain pending. Storage
+still requires quiescent access, with no Windows ACL management or power-loss
+claim. Linux, Windows, arm64 macOS, minimum compilers and native runtime/raster/audio
+parity were not tested. Personal profiles, retail files and the original checkout
+remain unchanged.
 
 ## Recording subsequent slices
 

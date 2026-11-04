@@ -1,0 +1,204 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Check session publication, lazy creation and restart without regeneration."""
+
+import copy
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import session_storage as fixtures
+
+STORAGE, PROBE, PACK, DATA, BASE = (
+    fixtures.STORAGE,
+    fixtures.PROBE,
+    fixtures.PACK,
+    fixtures.DATA,
+    fixtures.BASE,
+)
+records, fixture = fixtures.records, fixtures.fixture
+
+
+class SessionOpening(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="hacker élite opening ")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.profiles = self.root / "profiles"
+        self.profiles.mkdir()
+        self.mask = self.root / "mask.tif"
+        fixture.mask(self.mask)
+        fixture.checkpoint(self.profiles, [BASE])
+        output = json.loads(
+            subprocess.check_output(
+                [
+                    str(PROBE),
+                    "--create",
+                    str(self.profiles),
+                    "Agent",
+                    str(self.mask),
+                    "12345",
+                    str(DATA),
+                    str(BASE),
+                ],
+                encoding="utf-8",
+            )
+        )
+        self.body = records.starting_body(
+            output, json.loads((self.profiles / "Agent.tmp").read_bytes()[8:-4])
+        )
+
+    def invoke(
+        self,
+        *,
+        mask=None,
+        seed=12345,
+        packs=None,
+        readonly=False,
+        error=None,
+        locale="en",
+    ):
+        before = fixtures.snapshot(self.profiles)
+        result = subprocess.run(
+            [
+                str(STORAGE),
+                "--open",
+                str(self.profiles),
+                "Agent",
+                str(mask or self.mask),
+                str(seed),
+                str(DATA),
+                *map(str, packs or [BASE]),
+                "--locale",
+                locale,
+            ],
+            encoding="utf-8",
+            capture_output=True,
+            check=False,
+            timeout=30,
+        )
+        self.assertNotIn(fixture.SECRET, result.stdout + result.stderr)
+        if readonly or error:
+            self.assertEqual(fixtures.snapshot(self.profiles), before)
+        if error:
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertEqual(result.stdout, "")
+            self.assertIn(error, result.stderr)
+            return None
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        for name in ["Agent.usr", "Agent.tmp"]:
+            self.assertEqual((self.profiles / name).read_bytes(), before[name])
+        return json.loads(result.stdout)
+
+    def test_new_open_saves_once_and_restart_needs_no_mask_or_seed(self):
+        self.invoke(mask=self.root / "missing-mask", error="Could not open file")
+        self.invoke(locale="bad_locale", error="invalid requested locale")
+        created = self.invoke()
+        self.assertEqual(created["opening"]["origin"], "created")
+        self.assertEqual(created["generation"], 1)
+        restored = self.invoke(
+            mask=self.root / "missing", seed="not-a-seed", readonly=True
+        )
+        self.assertEqual(restored["opening"]["origin"], "restored")
+        self.assertEqual(
+            {k: v for k, v in created.items() if k != "opening"},
+            {k: v for k, v in restored.items() if k != "opening"},
+        )
+        pseudo = self.invoke(
+            mask=self.root / "missing", seed="not-a-seed", locale="en-xa", readonly=True
+        )
+        self.assertEqual(
+            fixture.without_rendering(restored), fixture.without_rendering(pseudo)
+        )
+        self.assertEqual(len(restored["messages"]), 1)
+        self.assertEqual(len(restored["missions"]), 1)
+
+    def test_restore_resets_only_the_active_connection_and_never_saves(self):
+        body = copy.deepcopy(self.body)
+        body["state"].update(
+            generation=7,
+            boot_complete=True,
+            connected=True,
+            route=["127.0.0.1", "128.185.0.8"],
+            saved_route=["127.0.0.1", "128.185.0.4"],
+        )
+        (self.profiles / "Agent.state1").write_bytes(records.record(body))
+        restored = self.invoke(
+            mask=self.root / "missing", seed="ignored", readonly=True
+        )
+        self.assertEqual(restored["generation"], 7)
+        self.assertTrue(restored["boot_complete"])
+        self.assertFalse(restored["connected"])
+        self.assertEqual(restored["route"], ["127.0.0.1"])
+        self.assertEqual(restored["saved_route"], body["state"]["saved_route"])
+        self.assertEqual(
+            (restored["date"], restored["random_state"]),
+            (body["state"]["date"], body["state"]["random_state"]),
+        )
+        (self.profiles / "Agent.state0").write_bytes(records.MAGIC)
+        recovered = self.invoke(
+            mask=self.root / "missing", seed="ignored", readonly=True
+        )
+        self.assertTrue(recovered["opening"]["recovered"])
+
+    def test_bad_existing_state_never_calls_the_new_session_factory(self):
+        raw = bytearray(records.record(self.body))
+        raw[-1] ^= 1
+        path = self.profiles / "Agent.state0"
+        path.write_bytes(raw)
+        self.invoke(mask=self.root / "missing", seed="ignored", error="checksum")
+        body = copy.deepcopy(self.body)
+        body["profile"]["registration"]["password"] = "different code"
+        path.write_bytes(records.record(body))
+        self.invoke(mask=self.root / "missing", seed="ignored", error="agent-mismatch")
+
+    def test_custom_restore_executes_no_startup_module(self):
+        custom = self.root / "custom"
+        records.custom(custom)
+        for name in ["flow.lua", "locations.lua", "date.lua"]:
+            (custom / "scripts" / name).write_text(
+                'error("open must not execute startup rules")', encoding="utf-8"
+            )
+        fixture.checkpoint(self.profiles, [BASE, custom])
+        body = copy.deepcopy(self.body)
+        body["profile"] = json.loads((self.profiles / "Agent.tmp").read_bytes()[8:-4])
+        (self.profiles / "Agent.state0").write_bytes(records.record(body))
+        opened = self.invoke(
+            mask=self.root / "missing",
+            seed="ignored",
+            packs=[BASE, custom],
+            readonly=True,
+        )
+        self.assertEqual(opened["opening"]["origin"], "restored")
+        self.assertEqual(opened["random_state"], body["state"]["random_state"])
+
+
+if __name__ == "__main__":
+    if "--contract" in sys.argv:
+        binary = Path(sys.argv[sys.argv.index("--contract") + 1]).resolve()
+        with tempfile.TemporaryDirectory(
+            prefix="hacker élite session owners "
+        ) as temporary:
+            root = Path(temporary)
+            live, new = root / "live", root / "new"
+            live.mkdir()
+            new.mkdir()
+            for path in [live, new]:
+                fixture.checkpoint(path, [BASE])
+            before = {
+                p: p.read_bytes()
+                for directory in [live, new]
+                for p in directory.iterdir()
+            }
+            subprocess.run(
+                [str(binary), str(DATA), str(BASE), str(live), str(new)],
+                check=True,
+                timeout=90,
+            )
+            for path, payload in before.items():
+                assert path.read_bytes() == payload
+    else:
+        unittest.main()

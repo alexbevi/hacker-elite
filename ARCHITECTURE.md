@@ -2103,11 +2103,39 @@ for standard/MSVC guidance and exact failure limits. The installed storage probe
 exercises explicit create/load/save-current; the application still needs a live
 owner and boot handoff. Base 0.20.0/runtime v20 and both wire formats stay fixed.
 
+## M9c1 prepared session ownership
+
+[SessionOpening and GameSession](src/game/game_session.h) separate a pending model
+from live ownership. prepareSession reads checked storage first; existing state
+never invokes the synchronous creation factory, mask loader, seed source or Lua.
+Only absence creates a complete generation-zero, boot-incomplete candidate for the
+requested agent/gateway/stage with compatible identity. The move-only preparation
+owns it and a value copy of its selected store. It retains no factory, resources, script contexts or UI objects.
+
+Preparation applies disconnected/localhost-route open state while preserving the
+saved route, boot status and all other saved fields. Destination construction can
+inspect the const candidate without writes. It remains available across destination
+or save failure; abandoning it changes no files or active owner.
+
+GameSession has a stable address. Publication revalidates a restored canonical
+snapshot, or saves the retained new candidate, before moving it into live ownership.
+Failure preserves both preparation and active state. Success consumes preparation
+once, with no allocation after storage commits. Reset frees only active memory.
+Cancellation is checked before commit; successful storage is not later cancelled.
+
+The installed storage probe adds --open for creation/restoration through this owner.
+This is the ownership foundation; frontend boot/startup routing is M9c2. No game
+rule/text, host, base/runtime tag, persisted provider state or wire version changes.
+The [pack guide](docs/CONTENT_PACKS.md#implemented-m9c1-session-opening) and
+[evidence](docs/evidence/session-opening.md) record lifetime/order, source differences,
+checks and the remaining native Disconnect/world side effects.
+
 ## Owners and execution
 
-These roles describe ownership across migration stages. `Resources` is now
-implemented; game, script and UI owners remain design contracts. Retain source
-class names when their responsibility still fits.
+These roles describe ownership across migration stages. Resources, content
+execution, frontend screens and prepared session ownership are implemented.
+Desktop/audio roles remain design contracts. Retain source class names when
+their responsibility still fits.
 
 - The application owns platform services, resources, the script runtime and the
   current session. Shutdown releases views and script callbacks before their
@@ -2116,8 +2144,9 @@ class names when their responsibility still fits.
   priority, ordered archive lookup and first-entry behavior are implemented. Keep
   host filesystem paths separate from the native resource-name rules. Introduce
   owned streams only when a caller needs seeking or bounded incremental reads.
-- `GameSession` owns persistent game state and its RNG. `SessionStore` owns file
-  I/O and validates into temporary state before replacing the live session.
+- `GameSession` owns active SessionState, including RNG state. `SessionOpening`
+  owns a pending candidate across destination/save failure; `SessionStorage` owns
+  checked filesystem publication. Views borrow the stable owner across handoff.
 - The active menu or desktop owns its screens and controls. A callback can
   remove a control or replace a screen; dispatch retains only what it needs and
   stops using removed state. Cancel scheduled script work when its owner closes.

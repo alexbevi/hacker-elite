@@ -2901,6 +2901,29 @@ no multiwriter locking, Windows ACL management or power-loss guarantee. No live
 owner/clock or boot routing is installed. The new installed probe exercises explicit
 create/load/save-current; M9c must prepare ownership before consuming startup.
 
+### Standalone M9c1 prepared session ownership
+
+[GameSession and SessionOpening](src/game/game_session.h) adapt restore-before-create,
+save-before-live-publication and disconnected/home-route open contracts. Preparation
+owns the candidate and selected store, allowing destination construction or failed
+save retry without replacing active state, reseeding or initial redelivery. Restore
+is read-only and rechecks its canonical saved snapshot before publication, including
+same-generation field edits. Success moves an allocated model into the stable owner
+and consumes the preparation; reset deletes no files.
+
+Fresh App::LoadGame at 0x0804de90 calls Connection::Disconnect at 0x0811fff0 and Reset
+at 0x08120a40 on its ordinary successful path. Reset empties active locations, adds
+owner home and clears connection/trace progress. The supported source/standalone
+model adopts disconnected/localhost route while preserving savedRoute. Native log,
+security, trace and complete world side effects are not represented or claimed.
+
+The source controller chooses boot/desktop after GameSession::open. Standalone splits
+preparation/publication so a complete destination can precede persistence, and keeps
+failed new candidates instead of regenerating them on another source-style open.
+[Evidence](docs/evidence/session-opening.md) records these deliberate differences
+and seven source hashes. The installed --open probe exercises ownership; frontend
+boot/startup and M7c3 routing remain next. Base/runtime/wire formats stay fixed.
+
 ### Compact world map
 
 [WorldMapInterface](../scummvm-uplink/engines/uplink/interfaces/world_map.cpp) derives from Interface

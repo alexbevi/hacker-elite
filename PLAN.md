@@ -379,9 +379,10 @@ remain incomplete while these M9 prerequisites land.
   and restart without double initialization. Keep unsupported legacy session
   formats explicit. Distinguish corruption recovery from compatibility failures;
   changed gameplay must not be treated as missing state or replaced with defaults.
-- **M9c: gateway boot and handoff.** Next implement the prepared live session owner
-  and open/load/create-before-publication boundary, retaining failed candidates
-  across persistence retry. Then prepare the real boot destination after
+- **M9c: gateway boot and handoff.** **M9c1 is complete locally:** prepared ownership
+  and read-before-create/save-before-publication, with retained retry candidates.
+  **M9c2 is next:** integrate the owner/preparation into frontend and the real boot
+  destination after
   checked completion; consume the startup request once and preserve failures. Recover
   boot controls/timing and completion writes before implementing them. This closes
   the remaining M8 startup dependency; integrate supported M7c3 restoration afterward.

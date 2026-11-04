@@ -432,6 +432,17 @@ and native save import are excluded. Standalone uses closed filesystem staging
 and stricter incompatibility errors. Its source retains the GPL notice. Fresh
 native SaveGame/LoadGame reads establish the separate native stream boundary.
 
+### M9c1 source check, 2026-11-03
+
+Source HEAD/status and 149 captured hashes remain unchanged. The seven-path
+[opening comparison](source-revisions/2026-11-03-session-opening.json) covers the
+model/open lifetime, controller handoff and storage/profile checks. GameSession
+ownership and restore/create/save order are adapted, with a separate retained
+preparation for destination construction and retry. The source notice remains in
+game_session.cpp. Common/OSystem, clock/autosave/logoff, GUI integration and source
+save transport are excluded. Fresh native load/disconnect/reset reads separately
+establish the supported home-route invariant and omitted world side effects.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

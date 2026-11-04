@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "game/session_storage.h"
+#include "scripts/program.h"
+#include <functional>
+
+namespace HackerElite {
+enum class SessionOrigin { Created, Restored };
+struct SessionOpenResult {
+    SessionOrigin origin;
+    bool recovered;
+    std::error_code cleanup;
+};
+using NewSessionFactory = std::function<SessionState(ScriptCancellation)>;
+class SessionOpening {
+public:
+    SessionOpening(const SessionOpening &) = delete;
+    SessionOpening &operator=(const SessionOpening &) = delete;
+    SessionOpening(SessionOpening &&) noexcept = default;
+    SessionOpening &operator=(SessionOpening &&) noexcept = default;
+    // Borrowed until this preparation is published, moved or destroyed. Null
+    // after consumption; destination preparation can inspect it without writes.
+    const SessionState *state() const { return _state.get(); }
+private:
+    friend class GameSession;
+    friend SessionOpening prepareSession(const SessionStorage &, const ContentSet &,
+        const OnboardingProfile &, const NewSessionFactory &, ScriptCancellation);
+    SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
+                   SessionOrigin origin, std::vector<std::uint8_t> original);
+    SessionStorage _storage;
+    std::unique_ptr<SessionState> _state;
+    SessionOrigin _origin;
+    std::vector<std::uint8_t> _original;
+};
+// Read before considering creation. The synchronous factory is called only for
+// absent slots and is not retained. Preparation never saves or changes live state.
+SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
+    const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation = {});
+class GameSession {
+public:
+    GameSession() = default;
+    GameSession(const GameSession &) = delete;
+    GameSession &operator=(const GameSession &) = delete;
+    GameSession(GameSession &&) = delete;
+    GameSession &operator=(GameSession &&) = delete;
+    // Borrowed until reset/publication. Views should borrow this owner rather
+    // than retain a state pointer across a handoff.
+    SessionState *state() { return _state.get(); }
+    const SessionState *state() const { return _state.get(); }
+    void reset() { _state.reset(); }
+    // Recheck restored state or save the prepared new state before replacing
+    // live ownership. Failure retains both old live state and the preparation.
+    // Cancellation is checked before commit; successful storage is not cancelled.
+    SessionOpenResult publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation = {});
+private:
+    std::unique_ptr<SessionState> _state;
+};
+}

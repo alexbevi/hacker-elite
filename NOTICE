@@ -42,6 +42,11 @@ HESESS01 and closed filesystem staging are standalone implementations; Common
 serialization/storage and native/ScummVM save import are excluded. The session-record
 and session-storage evidence documents record the mappings.
 
+GameSession/SessionOpening adapt open/ownership contracts from that revision's
+engines/uplink/game_session.cpp/.h under GPL-3.0-or-later. The notice remains in
+src/game/game_session.cpp. Retained preparations and split publication are standalone
+ownership decisions. docs/evidence/session-opening.md records source/native scope.
+
 GameDate's value/conversion code adapts engines/uplink/game_date.cpp/.h from
 ScummVM Uplink revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later.
 Their notices remain in src/game/game_date.cpp/.h. Date patterns and month names

@@ -2450,6 +2450,42 @@ See [storage evidence](evidence/session-storage.md) for publication guidance,
 source/native differences and checks. Live owner/clock, boot and restoration routing
 remain subsequent slices; the developer probe alone does not activate a session.
 
+## Implemented M9c1 session opening
+
+prepareSession first loads compatible storage. It invokes a synchronous engine-owned
+creation factory only for absent slots, not on corruption/incompatibility. Existing
+state needs no mask, seed acquisition or initialization/date/delivery execution.
+New factory output must have generation zero, boot incomplete and the requested
+agent/gateway/stage, then pass full selected-content validation. Diagnostic releases
+do not affect identity. No factory is retained.
+
+A move-only SessionOpening owns the pending model, original saved-state baseline
+and selected store path. It resets connected/active route to disconnected localhost,
+while preserving savedRoute, boot, date/RNG and all other fields. It does not save or
+replace live state. The frontend can inspect its const candidate to prepare a
+complete destination and retain the same preparation across explicit save retry.
+
+GameSession publication rechecks a restored canonical snapshot or saves a new
+candidate before transferring live ownership. Restore rejects changed saved state,
+including same-generation field edits, and performs no writes. New publication
+advances generation through storage only. Failure preserves pending and old live
+state; success consumes the preparation once. No allocation or validation follows
+a successful first save. Reset releases memory and preserves files.
+
+This is a C++ ownership/open mechanism, not a new scripting capability. Starting
+policy/text still uses the selected base/custom behaviors; restore never falls back
+to a default rule. The disconnected home route is the native/source open invariant.
+No new host, feature, catalog, provider state, base/runtime tag or wire version is
+introduced: base 0.20.0/runtime v20, API 1, HESESS01/HEONBD01 and dependency/toolchain
+pins remain fixed. Persistent provider state is still explicitly unsupported.
+
+Cancellation applies before commit; a completed save is not reported cancelled.
+Storage remains quiescent. Main-thread callers prepare their destination before
+publish and install it through a nonthrowing handoff afterward. The installed --open
+probe exercises the owner, with lazy mask/seed arguments and redacted output. The
+application's boot destination/routing remains M9c2. See
+[evidence](evidence/session-opening.md) for native/source findings and exact scope.
+
 ## Saves and compatibility
 
 Saves record resolved gameplay pack IDs, release versions for diagnostics,
@@ -2518,7 +2554,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
 | M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c2 runs/replaces native help through the UI with timing/failure checks; M5c3 supplies the shared message-box response/teardown mechanism. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
-| M9 | Complete supported candidates, compatible records and generation-checked two-slot storage are implemented through M9b2. Next prepare live ownership/boot and restoration routing; provider-state export/import and advancing clock remain later work. |
+| M9 | Complete candidates, compatible storage and prepared ownership are implemented through M9c1. Next integrate frontend boot/startup and restoration routing; provider-state export/import and advancing clock remain later work. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |
 
 Keep this contract current when each slice lands. Add a tested authoring example

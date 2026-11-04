@@ -1,0 +1,84 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/game_session.h"
+#include <stdexcept>
+
+namespace HackerElite {
+namespace {
+void checkCancellation(const ScriptCancellation &cancellation) {
+    if (cancellation && cancellation->load()) throw std::runtime_error("Session opening cancelled");
+}
+void disconnect(SessionState &state) {
+    state.connected = false;
+    state.route = {"127.0.0.1"};
+}
+}
+SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
+                               SessionOrigin origin, std::vector<std::uint8_t> original)
+    : _storage(std::move(storage)), _state(std::move(state)), _origin(origin), _original(std::move(original)) {}
+SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
+    const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation) {
+    checkCancellation(cancellation);
+    auto stored = storage.load(profile, content);
+    checkCancellation(cancellation);
+    auto state = std::make_unique<SessionState>();
+    auto origin = SessionOrigin::Restored;
+    std::vector<std::uint8_t> original;
+    if (stored) {
+        *state = std::move(stored->state);
+        original = encodeSessionRecord(*state, content);
+    } else {
+        if (!makeNew) throw std::logic_error("New session preparation requires a factory");
+        *state = makeNew(cancellation);
+        const auto &created = state->profile;
+        if (state->generation != 0 || state->bootComplete || created.registration != profile.registration
+            || created.gateway != profile.gateway || created.stage != profile.stage)
+            throw std::runtime_error("New session factory returned a different checkpoint or existing state");
+        origin = SessionOrigin::Created;
+    }
+    disconnect(*state);
+    state->validate(content);
+    checkCancellation(cancellation);
+    return SessionOpening(storage, std::move(state), origin, std::move(original));
+}
+SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation) {
+    checkCancellation(cancellation);
+    if (!opening._state) throw std::logic_error("Session preparation was already consumed");
+    opening._state->validate(content);
+    SessionOpenResult result{opening._origin, false, {}};
+    if (opening._origin == SessionOrigin::Restored) {
+        const auto current = opening._storage.load(opening._state->profile, content);
+        if (!current || encodeSessionRecord(current->state, content) != opening._original)
+            throw SessionStorageError(SessionStorageCode::Stale);
+        result.recovered = current->recovered;
+        checkCancellation(cancellation);
+    } else {
+        checkCancellation(cancellation);
+        result.cleanup = opening._storage.save(*opening._state, content).cleanup;
+    }
+    // State allocation and destination preparation precede storage. Ownership
+    // transfer cannot fail after a successful first save.
+    _state = std::move(opening._state);
+    return result;
+}
+}

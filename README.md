@@ -1231,6 +1231,29 @@ power-loss durability. See the [contract](docs/CONTENT_PACKS.md#implemented-m9b2
 and [evidence](docs/evidence/session-storage.md). Run
 `ctest --preset dev -R '^session-storage-'` for synthetic storage/retry checks.
 
+## Exercise prepared session opening
+
+The storage probe's --open mode publishes an owned session after a checked restore
+or first save. It uses mask/seed only if there is no existing record:
+
+```sh
+out/dev/bin/hacker-elite-session-storage-probe --open /path/to/checkpoints Agent /path/to/mask.tif 12345 out/dev/share/hacker-elite/icu/icudt79l.dat out/dev/share/hacker-elite/packs/org.hackerelite.base
+```
+
+Use `.exe` under `out/windows/bin` on Windows. Existing sessions restore without
+reading the mask or parsing the seed, and without rewriting files or rerunning Lua.
+The live route returns to disconnected localhost; saved routes, boot status and
+other state remain intact. Output reports created/restored and recovery, redacting
+credentials. Invalid locale formatting fails before publication. The owner lives
+for the probe invocation; frontend boot/startup integration remains next.
+
+C++ callers retain a SessionOpening across destination/save failure, then publish
+it once through GameSession. A failed attempt preserves the old active model and
+the candidate; first-save retry does not recreate it. Run
+`ctest --preset dev -R '^session-opening-'` for lifecycle and synthetic probe checks.
+See the [contract](docs/CONTENT_PACKS.md#implemented-m9c1-session-opening) and
+[evidence](docs/evidence/session-opening.md).
+
 ## Working documents
 
 | Document | Purpose |

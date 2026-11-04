@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "00edd31b2a209b7c28f8c5ce005911ba777b359f20c850e2b1c2a2d3f82a2493",
+    "sha256": "9921b7a2a620f32b148e0b3b2ff0889c63df52bb6c14856a3d2425fa83005f0e",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -859,7 +859,8 @@
       "Added standalone M9a2 portable owned randomness and selected starting-date policy, with transactional candidate validation and explicit native RNG/world differences under runtime v19",
       "Added standalone M9a3 complete supported candidate initialization, shared selected gateway coordinates and catalog-reference state with checked integrity, explicit seed ownership and deferred persistence/live startup under runtime v20",
       "Added standalone M9b1 versioned session records with typed text/owned RNG preservation, exact connected-agent/gameplay checks and no rule execution; two-slot publication remains M9b2",
-      "Added standalone M9b2 generation-checked session slots with closed staging, explicit recovery versus incompatibility, preserved selected records/candidates and installed storage inspection; live ownership/boot remain M9c"
+      "Added standalone M9b2 generation-checked session slots with closed staging, explicit recovery versus incompatibility, preserved selected records/candidates and installed storage inspection; live ownership/boot remain M9c",
+      "Added standalone M9c1 move-only session preparations and stable active ownership, lazy restore/create, freshness checks and save-before-publication retry without reseeding; frontend boot routing remains M9c2"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"
