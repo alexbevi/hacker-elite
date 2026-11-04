@@ -1,0 +1,280 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Exercise session slot publication, compatibility, recovery and restart."""
+
+import copy
+import hashlib
+import json
+import os
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+STORAGE = Path(sys.argv.pop(1)).resolve()
+import session_record as records
+
+fixture = records.fixture
+PROBE, PACK, DATA, BASE = fixture.PROBE, fixture.PACK, fixture.DATA, fixture.BASE
+
+
+def snapshot(root):
+    result = {}
+    for path in root.rglob("*"):
+        key = path.relative_to(root).as_posix()
+        if path.is_symlink():
+            result[key] = ("link", os.readlink(path))
+        elif path.is_file():
+            result[key] = path.read_bytes()
+        else:
+            result[key] = "directory"
+    return result
+
+
+class SessionStorage(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="hacker élite storage ")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.profiles = self.root / "profiles"
+        self.profiles.mkdir()
+        self.mask = self.root / "mask.tif"
+        fixture.mask(self.mask)
+        fixture.checkpoint(self.profiles, [BASE])
+        output = json.loads(
+            subprocess.check_output(
+                [
+                    str(PROBE),
+                    "--create",
+                    str(self.profiles),
+                    "Agent",
+                    str(self.mask),
+                    "12345",
+                    str(DATA),
+                    str(BASE),
+                ],
+                encoding="utf-8",
+            )
+        )
+        profile = json.loads((self.profiles / "Agent.tmp").read_bytes()[8:-4])
+        self.body = records.starting_body(output, profile)
+
+    def invoke(self, mode="--load", *arguments, packs=None, error=None, readonly=False):
+        before = snapshot(self.profiles)
+        result = subprocess.run(
+            [
+                str(STORAGE),
+                mode,
+                str(self.profiles),
+                "Agent",
+                *map(str, arguments),
+                str(DATA),
+                *map(str, packs or [BASE]),
+            ],
+            encoding="utf-8",
+            capture_output=True,
+            check=False,
+            timeout=30,
+        )
+        self.assertNotIn(fixture.SECRET, result.stdout + result.stderr)
+        if error or readonly:
+            self.assertEqual(snapshot(self.profiles), before)
+        if error:
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertEqual(result.stdout, "")
+            self.assertIn(error, result.stderr)
+            return None
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        for name in ["Agent.usr", "Agent.tmp"]:
+            self.assertEqual((self.profiles / name).read_bytes(), before[name])
+        return json.loads(result.stdout)
+
+    def write(self, slot, generation=1, body=None):
+        value = copy.deepcopy(body or self.body)
+        value["state"]["generation"] = generation
+        path = self.profiles / f"Agent.state{slot}"
+        path.write_bytes(records.record(value))
+        return path
+
+    def test_first_save_alternation_restart_and_explicit_stale_retry(self):
+        orphan = self.profiles / ".he-session-orphan"
+        orphan.mkdir()
+        (orphan / "record").write_bytes(b"pre-existing staging bytes")
+        self.assertEqual(self.invoke(readonly=True), {"found": False})
+        first = self.invoke("--create", self.mask, 12345)
+        self.assertEqual((first["generation"], first["storage"]["slot"]), (1, 0))
+        self.assertFalse(first["storage"]["recovered"])
+        self.assertEqual(self.invoke(readonly=True), first)
+        old = (self.profiles / "Agent.state0").read_bytes()
+        second = self.invoke("--save-current", 1)
+        self.assertEqual((second["generation"], second["storage"]["slot"]), (2, 1))
+        self.assertEqual((self.profiles / "Agent.state0").read_bytes(), old)
+        self.invoke("--save-current", 1, error="stale-generation")
+        self.invoke("--create", self.mask, 999, error="stale-generation")
+        third = self.invoke("--save-current", 2)
+        self.assertEqual((third["generation"], third["storage"]["slot"]), (3, 0))
+        for state in [second, third]:
+            for key in [
+                "random_state",
+                "date",
+                "messages",
+                "missions",
+                "hosts",
+                "account",
+            ]:
+                self.assertEqual(first[key], state[key])
+        self.assertEqual(
+            (orphan / "record").read_bytes(), b"pre-existing staging bytes"
+        )
+        self.assertEqual(
+            set(snapshot(self.profiles)),
+            {
+                "Agent.usr",
+                "Agent.tmp",
+                "Agent.state0",
+                "Agent.state1",
+                ".he-session-orphan",
+                ".he-session-orphan/record",
+            },
+        )
+        if os.name != "nt":
+            for slot in [0, 1]:
+                self.assertEqual(
+                    stat.S_IMODE((self.profiles / f"Agent.state{slot}").stat().st_mode),
+                    0o600,
+                )
+
+    def test_recognized_damage_recovers_but_load_never_repairs(self):
+        self.write(0, 5)
+        path = self.write(1, 6)
+        damaged = bytearray(path.read_bytes())
+        damaged[-1] ^= 1
+        for payload in [
+            bytes(damaged),
+            records.MAGIC,
+            records.MAGIC + b"x" * (4 * 1024 * 1024),
+        ]:
+            with self.subTest(length=len(payload)):
+                path.write_bytes(payload)
+                selected = self.invoke(readonly=True)
+                self.assertEqual(
+                    (selected["generation"], selected["storage"]["slot"]), (5, 0)
+                )
+                self.assertTrue(selected["storage"]["recovered"])
+        repaired = self.invoke("--save-current", 5)
+        self.assertEqual((repaired["generation"], repaired["storage"]["slot"]), (6, 1))
+        self.assertFalse(self.invoke(readonly=True)["storage"]["recovered"])
+        (self.profiles / "Agent.state0").unlink()
+        path.write_bytes(bytes(damaged))
+        self.invoke(error="checksum")
+        self.invoke("--create", self.mask, 12345, error="checksum")
+
+    def test_incompatibility_and_valid_checksum_semantic_errors_never_fall_back(self):
+        self.write(0, 1)
+        changes = []
+        body = copy.deepcopy(self.body)
+        body["version"] = 2
+        changes.append((records.record(body), "version"))
+        body = copy.deepcopy(self.body)
+        body["profile"]["registration"]["password"] = "another code"
+        changes.append((records.record(body), "agent-mismatch"))
+        body = copy.deepcopy(self.body)
+        body["profile"]["gameplay"]["runtime_contract"] = "older-runtime"
+        body["profile"]["gameplay_sha256"] = hashlib.sha256(
+            fixture.canonical(body["profile"]["gameplay"]).encode()
+        ).hexdigest()
+        changes.append((records.record(body), "gameplay-mismatch"))
+        body = copy.deepcopy(self.body)
+        body["state"]["links"] = ["absent"]
+        changes.append((records.record(body), "invalid-fields"))
+        changes.append((b"UPLKSESS opaque source record", "unsupported-format"))
+        path = self.profiles / "Agent.state1"
+        for payload, error in changes:
+            with self.subTest(error=error):
+                path.write_bytes(payload)
+                self.invoke(error=error)
+                self.invoke("--save-current", 1, error=error)
+
+    def test_conflicting_generations_and_exhaustion_preserve_records(self):
+        self.write(0, 7)
+        self.write(1, 7)
+        self.invoke(error="conflicting-generations")
+        (self.profiles / "Agent.state0").unlink()
+        self.write(1, 4294967295)
+        self.assertEqual(self.invoke(readonly=True)["generation"], 4294967295)
+        self.invoke("--save-current", 4294967295, error="generation-limit")
+
+    def test_nonregular_and_aliased_slot_entries_are_rejected(self):
+        self.write(0, 1)
+        peer = self.profiles / "Agent.state1"
+        peer.mkdir()
+        self.invoke(error="not-regular")
+        peer.rmdir()
+        try:
+            os.link(self.profiles / "Agent.state0", peer)
+        except OSError as error:
+            self.skipTest(f"Hard links unavailable: {error}")
+        self.invoke(error="aliased")
+        peer.unlink()
+        alternate = self.profiles / "agent.state0"
+        (self.profiles / "Agent.state0").rename(alternate)
+        if "agent.state0" in {p.name for p in self.profiles.iterdir()}:
+            self.invoke(error="aliased")
+
+    def test_fresh_completion_required_before_any_slot_or_write(self):
+        self.write(0, 1)
+        (self.profiles / "Agent.tmp").unlink()
+        self.invoke(error="checkpoint")
+        self.invoke("--create", self.mask, 12345, error="checkpoint")
+        fixture.checkpoint(self.profiles, [BASE])
+        self.assertTrue(self.invoke(readonly=True)["found"])
+
+    def test_symbolic_slot_is_not_followed_or_replaced(self):
+        self.write(0, 1)
+        target = self.root / "external.state"
+        payload = records.record(self.body)
+        target.write_bytes(payload)
+        try:
+            (self.profiles / "Agent.state1").symlink_to(target)
+        except OSError as error:
+            self.skipTest(f"Symbolic links unavailable: {error}")
+        self.invoke(error="not-regular")
+        self.invoke("--save-current", 1, error="not-regular")
+        self.assertEqual(target.read_bytes(), payload)
+
+    def test_custom_restore_and_save_execute_no_startup_rules(self):
+        replacement = self.root / "never-execute"
+        records.custom(replacement)
+        for name in ["flow.lua", "locations.lua", "date.lua"]:
+            (replacement / "scripts" / name).write_text(
+                'error("storage must not execute Lua")', encoding="utf-8"
+            )
+        fixture.checkpoint(self.profiles, [BASE, replacement])
+        body = copy.deepcopy(self.body)
+        body["profile"] = json.loads((self.profiles / "Agent.tmp").read_bytes()[8:-4])
+        self.write(0, 1, body)
+        loaded = self.invoke(packs=[BASE, replacement], readonly=True)
+        saved = self.invoke("--save-current", 1, packs=[BASE, replacement])
+        for key in ["date", "random_state", "messages", "missions"]:
+            self.assertEqual(loaded[key], saved[key])
+        self.invoke(error="gameplay-mismatch")
+
+
+if __name__ == "__main__":
+    if "--contract" in sys.argv:
+        binary = Path(sys.argv[sys.argv.index("--contract") + 1]).resolve()
+        with tempfile.TemporaryDirectory(
+            prefix="hacker élite storage contract "
+        ) as directory:
+            root = Path(directory)
+            fixture.checkpoint(root, [BASE])
+            before = {p.name: p.read_bytes() for p in root.iterdir()}
+            subprocess.run(
+                [str(binary), str(DATA), str(BASE), str(root)], check=True, timeout=90
+            )
+            for name, payload in before.items():
+                assert (root / name).read_bytes() == payload
+    else:
+        unittest.main()

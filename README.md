@@ -1202,11 +1202,34 @@ Use `.exe` under `out/windows/bin` on Windows. The probe preserves files and
 prints redacted inspection JSON. It restores saved values without executing Lua
 or repeating initial mail/mission delivery. Catalog-only/release changes remain
 compatible; changed gameplay or unsupported persistent provider state fails.
-Native/ScummVM saves are unsupported. The application does not yet write this
-format or select a slot; M9b2 supplies generation-checked storage before live boot.
+Native/ScummVM saves are unsupported. This command does not write records or
+select a slot. The storage probe below supplies generation-checked storage before
+live boot.
 Run `ctest --preset dev -R '^session-record-'` for synthetic contracts. See the
 [record contract](docs/CONTENT_PACKS.md#implemented-m9b1-session-records) and
 [evidence](docs/evidence/session-record.md).
+
+## Exercise session storage
+
+The installed storage probe writes only to the explicit connected-checkpoint
+directory. Create from a prepared 594x315 mask and explicit seed, then inspect:
+
+```sh
+out/dev/bin/hacker-elite-session-storage-probe --create /path/to/checkpoints Agent /path/to/mask.tif 12345 out/dev/share/hacker-elite/icu/icudt79l.dat out/dev/share/hacker-elite/packs/org.hackerelite.base
+out/dev/bin/hacker-elite-session-storage-probe --load /path/to/checkpoints Agent out/dev/share/hacker-elite/icu/icudt79l.dat out/dev/share/hacker-elite/packs/org.hackerelite.base
+out/dev/bin/hacker-elite-session-storage-probe --save-current /path/to/checkpoints Agent 1 out/dev/share/hacker-elite/icu/icudt79l.dat out/dev/share/hacker-elite/packs/org.hackerelite.base
+```
+
+Use `.exe` under `out/windows/bin` on Windows. Save-current requires the expected
+generation, preserves restored values and advances generation after publication.
+Create refuses existing state; corrupt-only or incompatible slots never trigger
+regeneration. Load is read-only and reports recognized-damage recovery. Inspection
+redacts credentials; `--locale en-xa` may follow pack directories. The store requires
+a quiescent directory and preserves the selected slot while replacing the other.
+It does not change .usr/.tmp, activate live state, manage Windows ACLs or promise
+power-loss durability. See the [contract](docs/CONTENT_PACKS.md#implemented-m9b2-session-storage)
+and [evidence](docs/evidence/session-storage.md). Run
+`ctest --preset dev -R '^session-storage-'` for synthetic storage/retry checks.
 
 ## Working documents
 

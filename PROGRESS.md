@@ -59,10 +59,11 @@ M9a1 adds checked game-calendar values, selected date/month catalogs and an inst
 M9a2 adds owned portable RNG and selected starting-date candidates.
 M9a3 adds complete supported starting-state candidates with selected rules/text.
 M9b1 adds compatible versioned session records and read-only restore inspection.
+M9b2 adds generation-checked two-slot publication, recovery and preserved retry state.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
-replacement contracts are implemented locally. Onboarding identity is persisted;
-full session persistence/restoration remains M9.
+replacement contracts are implemented locally. Onboarding and supported session
+records can be persisted; live session publication/restoration remains M9.
 
 | Stage | Status |
 | --- | --- |
@@ -75,7 +76,7 @@ full session persistence/restoration remains M9.
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
 | M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement and checked completion complete locally; startup/restoration require M9 |
-| M9 session, saves and boot | In progress: complete candidates and compatible HESESS01 records through M9b1; slot publication/retry, live ownership/clock and boot remain pending |
+| M9 session, saves and boot | In progress: complete candidates, compatible records and two-slot publication/retry through M9b2; live ownership/clock and boot remain pending |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
 | M12 inspection panes | Not started |
@@ -3757,6 +3758,73 @@ checks, private publication and explicit failure/retry. Live ownership, clock,
 M8 boot/startup and M7c3 restoration remain pending. Linux, Windows, arm64 macOS,
 native runtime/raster/audio parity and full language support were not tested.
 Personal profiles, retail files and the original checkout remain unchanged.
+
+## M9b2 session slots and publication, 2026-11-03
+
+SessionStorage now publishes supported HESESS01 records as NAME.state0/state1 in
+an explicit existing directory. Each operation rechecks connected onboarding and
+frozen content. Load selects the highest valid generation, reports recognized-frame
+recovery and performs no writes. Equal generations, incompatible/foreign records,
+valid-checksum semantic/text failures and filesystem errors remain explicit errors.
+Only absent slots mean no state; corruption cannot trigger regeneration.
+
+Save checks the caller's generation, encodes a copy, writes/flushes/closes a staging
+file below the root, rechecks the checkpoint/slot snapshot and renames to the other
+slot. It never replaces the selected record. Only success advances caller generation;
+other values, including date/RNG and deliveries, remain unchanged. Cleanup warnings
+do not undo publication. Retrying retains the prepared candidate. The new installed
+storage probe provides explicit --create, --load and --save-current operations.
+
+[Evidence](docs/evidence/session-storage.md) records fresh native SaveGame/LoadGame,
+verified identity, the known doctor basename mismatch and official filesystem/MSVC
+guidance. The [five-path source comparison](docs/source-revisions/2026-11-03-session-storage.json)
+adapts slot/generation and connected-agent contracts, retaining the GPL notice.
+Common storage/serialization and native/UPLKSESS import are excluded. Recovery is
+stricter than source generic invalid-slot fallback to preserve pack compatibility.
+Base 0.20.0/runtime v20, API 1, Lua/numeric patches, HESESS01/HEONBD01 and dependency/
+toolchain pins stay fixed. No Lua filesystem capability or new game rule/text exists.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Pinned `uv run --no-project --with cmake==3.28.4` builds with
+  `cmake --build --preset PRESET --parallel 2` passed for Dev, Release and ASan.
+  Final focused CTest passed **11/11 each**, using
+  `-R '^session-(storage|record|creation|start-date)-|^onboarding-profile-(contract|probe)$|^profile-retirement-contract$'`.
+  The final portable-path driver refinement passed **2/2 Dev storage checks**
+  and **8/8 installed cases** again. Full suites were not run. Compiler/linker logs
+  have no warnings; the existing HarfBuzz configure advisory remains.
+- C++ checks cover alternation, restart with changed fields, stale callers,
+  unchanged selected bytes and failed-save retry without reseeding/redelivery.
+  POSIX RLIMIT_FSIZE/SIGXFSZ injection forces real partial writes on first and later
+  saves; both preserve caller and published records, remove owned staging and retry
+  successfully. This injection is excluded on Windows. The shared contract also
+  covers a nonregular destination failure/retry without POSIX-only APIs.
+- Installed with the pinned wrapper using
+  `cmake --install build/dev --prefix '/tmp/hacker élite M9b2 install'`.
+  Installed driver passed **8/8 Python cases** from /tmp with installed ICU/base.
+  It independently constructs frame damage, incompatible records and conflicts;
+  checks generation limits, canonical names, hard links/symbolic slots, fresh
+  completion, private POSIX file modes and preservation of orphan staging files.
+  Custom startup scripts that throw still load/save, proving no rule execution.
+- Additional installed checks saved/restarted the UTF-8 agent Élodie, preserved
+  original checkpoint bytes and verified locale rejection occurs before publication.
+  Asset-free native-default SDL lifecycle passed. Base/example bytes and three
+  NOTICE copies match source; installed gameplay identity matches M9a3. No retail
+  assets are needed or newly checked in this storage slice.
+- New-driver Ruff/formatting, affected Python/JSON syntax, CI YAML/embedded Python,
+  local documentation links, immutable inventory/architecture checksum and staged
+  diff checks passed. Linux/GCC, Windows/MSVC and macOS/AppleClang CI include the installed storage driver; remote CI was not run.
+- Original source HEAD/status, 149 captured hashes and five consulted hashes remain
+  unchanged. Native disk SHA-256 and PID 9614's Uplink.rep handles were reverified.
+
+M9b2 is complete locally for the supported storage boundary. Next: **M9c prepared live session
+ownership**, then gateway boot/startup and M7c3 restoration routing. An existing
+quiescent directory is required; snapshots are not multiwriter locking/CAS. POSIX
+files/staging use 0600/0700; Windows inherits the directory ACL. Concurrent access,
+Windows ACL enforcement, fsync/power-loss durability, Linux/Windows/arm64 macOS and
+minimum compilers were not tested. Live clock, automatic saves/logoff and boot
+remain pending. Personal profiles, retail files and the original checkout are
+unchanged.
 
 ## Recording subsequent slices
 

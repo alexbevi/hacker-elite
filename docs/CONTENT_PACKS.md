@@ -2413,6 +2413,43 @@ content or install live state. M9b2 adds generation-checked two-slot publication
 retry. Record bytes contain credentials; inspection JSON omits their values. See
 [evidence](evidence/session-record.md) for source/native boundaries and checks.
 
+## Implemented M9b2 session storage
+
+SessionStorage publishes HESESS01 to the connected profile's NAME.state0/state1.
+It rereads .usr/.tmp and checks exact agent/gateway plus frozen gameplay/schema
+identity before every operation and again before publication. The greatest valid
+nonzero generation wins; equal generations conflict. Only two absent slots mean
+no state. UINT32_MAX can load but cannot save again. Onboarding files are unchanged.
+
+Recognized checksum, truncated-frame or size-limit damage can recover from a valid
+peer, reported explicitly without repairing on load. Unknown formats, versions,
+agent/gameplay/schema incompatibility, valid-checksum semantic/text failures,
+nonregular/aliased files and I/O errors are hard failures. Never treat them as
+missing state, regenerate content or silently fall back to an older provider.
+Both damaged or otherwise unusable slots also fail. This is stricter than the
+source engine's general invalid-slot fallback, to preserve content compatibility.
+
+Save requires the caller's generation to match the latest slot. It encodes a copy
+at generation + 1, writes, flushes and closes a staging file below the selected root,
+rechecks checkpoint and slot snapshots, then renames to the other slot. The
+previously selected record is untouched. Only success advances caller generation.
+All other fields, typed text, RNG/date and deliveries are preserved. A caller
+retries the same candidate; it must not acquire another seed or rerun rules.
+Cleanup errors after publication are warnings, not permission to repeat delivery.
+
+This is a C++ transport/storage mechanism, with no Lua filesystem capability or new
+host, behavior, feature, catalog, provider-state schema or runtime version. Base
+0.20.0/runtime v20, API 1, HESESS01/HEONBD01 and dependency/toolchain pins remain fixed.
+Required persistent Lua state stays explicitly unsupported pending its public API.
+
+The directory must exist and be quiescent; snapshot checks are not cross-process
+locking. Symbolic/nonregular entries, multiple hard links and ASCII case aliases
+are rejected. POSIX files/staging use 0600/0700; Windows inherits the directory ACL.
+No ACL management, fsync/power-loss or concurrent-writer guarantee is claimed.
+See [storage evidence](evidence/session-storage.md) for publication guidance,
+source/native differences and checks. Live owner/clock, boot and restoration routing
+remain subsequent slices; the developer probe alone does not activate a session.
+
 ## Saves and compatibility
 
 Saves record resolved gameplay pack IDs, release versions for diagnostics,
@@ -2481,7 +2518,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
 | M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c2 runs/replaces native help through the UI with timing/failure checks; M5c3 supplies the shared message-box response/teardown mechanism. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
-| M9 | Complete supported candidates and HESESS01 compatible records are implemented through M9b1. Next add two-slot generation/publication and retry before live ownership/boot; provider-state export/import and advancing clock remain later work. |
+| M9 | Complete supported candidates, compatible records and generation-checked two-slot storage are implemented through M9b2. Next prepare live ownership/boot and restoration routing; provider-state export/import and advancing clock remain later work. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |
 
 Keep this contract current when each slice lands. Add a tested authoring example

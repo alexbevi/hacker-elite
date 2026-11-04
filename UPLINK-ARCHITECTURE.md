@@ -2879,6 +2879,28 @@ live ownership and boot restoration. No native/ScummVM save import, new rule/tex
 clock or base/runtime version is introduced. M9b2 must finish storage before M9c
 can publish a live session or consume a boot startup request.
 
+### Standalone M9b2 session storage mapping
+
+[SessionStorage](src/game/session_storage.h) adapts source two-slot generation,
+connected-agent and save-before-generation contracts to explicit filesystem paths.
+It preserves the selected record while publishing the other from a closed staging
+file. Reads choose the highest valid generation and reject equal values. Recognized
+frame damage can recover from a peer without repairing on load. Unknown formats,
+versions, changed gameplay/agent, valid-checksum semantic/text failure and filesystem
+errors cannot silently become missing state or a default-provider fallback.
+
+Fresh native App::SaveGame at 0x0804d880 confirms temporary write/close/encrypt/copy
+and error boundaries; App::LoadGame at 0x0804de90 confirms native world restoration
+and later disconnect/reset. Native persistence does not use the standalone slots.
+This adapts the source subset, not native/UPLKSESS save import or exact durability.
+
+[Evidence](docs/evidence/session-storage.md) records source hashes, filesystem
+publication guidance, permissions and limits. Failed partial writes preserve caller
+state for retry without reseeding or redelivery. Storage remains quiescent, with
+no multiwriter locking, Windows ACL management or power-loss guarantee. No live
+owner/clock or boot routing is installed. The new installed probe exercises explicit
+create/load/save-current; M9c must prepare ownership before consuming startup.
+
 ### Compact world map
 
 [WorldMapInterface](../scummvm-uplink/engines/uplink/interfaces/world_map.cpp) derives from Interface

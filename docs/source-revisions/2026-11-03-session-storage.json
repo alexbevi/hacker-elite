@@ -1,0 +1,39 @@
+{
+  "date": "2026-11-03",
+  "scope": "M9b2 two-slot session storage, generation checks, failure preservation and explicit corruption versus compatibility handling",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/session_save.cpp",
+      "baseline_sha256": "9f4142d81aa34fef72fddabd4069c0fe981471fe644115e592f624b33ea4d8aa",
+      "inspected_sha256": "9f4142d81aa34fef72fddabd4069c0fe981471fe644115e592f624b33ea4d8aa",
+      "review": "Adapted generation-bearing two-slot selection, connected-agent checks and save-before-generation mutation. Standalone adds closed staging, strict compatibility errors and filesystem checks; Common save transport and native save import are excluded."
+    },
+    {
+      "path": "engines/uplink/game_session.cpp",
+      "baseline_sha256": "4a4e1e244960a03dfdd1b6561c8cf280cb5da04159e4bbfa60949db2488f357c",
+      "inspected_sha256": "85aec2def449b3dabf4c57ebc78760989c122349ae5daa6edc4fde1f4a3de733",
+      "review": "Reference-only supported model/open lifecycle and exact agent matching. Live ownership, clock and boot integration remain later slices."
+    },
+    {
+      "path": "engines/uplink/game_session.h",
+      "baseline_sha256": "3a4fcff380d3493e84e0b4df7f0428de23719ce7689af12b212a88f0fd380860",
+      "inspected_sha256": "382aab54e04a47498c9a8290ef7d22fe90d3b3aaf748e8a64895e2054ef4773f",
+      "review": "Reference-only supported model/open lifecycle and exact agent matching. Live ownership, clock and boot integration remain later slices."
+    },
+    {
+      "path": "engines/uplink/profiles.cpp",
+      "baseline_sha256": "f7ef0f20dcc1b48bc491d11c4558ba443a2a8c35be5d2750280652430dde52bc",
+      "inspected_sha256": "f7ef0f20dcc1b48bc491d11c4558ba443a2a8c35be5d2750280652430dde52bc",
+      "review": "Reference-only supported model/open lifecycle and exact agent matching. Live ownership, clock and boot integration remain later slices."
+    },
+    {
+      "path": "engines/uplink/profiles.h",
+      "baseline_sha256": "1b3733a3cc94d07b8053c17f9ae813843a900f274050767502b73f7440e15735",
+      "inspected_sha256": "1b3733a3cc94d07b8053c17f9ae813843a900f274050767502b73f7440e15735",
+      "review": "Reference-only supported model/open lifecycle and exact agent matching. Live ownership, clock and boot integration remain later slices."
+    }
+  ]
+}

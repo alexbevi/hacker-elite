@@ -1,0 +1,245 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/session_storage.h"
+#include "content/content_set.h"
+#include "profiles/onboarding_identity.h"
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <cerrno>
+#include <fstream>
+#include <random>
+
+namespace HackerElite {
+namespace {
+namespace fs = std::filesystem;
+constexpr std::array<std::uint8_t,8> magic{'H','E','S','E','S','S','0','1'};
+[[noreturn]] void fail(SessionStorageCode code, std::error_code system = {}) { throw SessionStorageError(code, system); }
+std::error_code ioError() {
+    return errno ? std::error_code(errno, std::generic_category()) : std::make_error_code(std::errc::io_error);
+}
+fs::path filename(std::string_view name, unsigned slot) {
+    const auto value = std::string(name) + ".state" + std::to_string(slot);
+    return fs::path(std::u8string(value.begin(), value.end()));
+}
+std::string fold(std::string value) {
+    for (auto &c : value) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+    return value;
+}
+void checkCheckpoint(const fs::path &root, const OnboardingProfile &expected, const ContentSet &content) {
+    if (!validStandaloneOnboarding(expected) || expected.stage != OnboardingProfile::Stage::GatewayConnected)
+        fail(SessionStorageCode::Checkpoint);
+    const auto identity = captureOnboardingIdentity(content);
+    if (onboardingCompatibility(expected, identity) != OnboardingCompatibility::Compatible)
+        throw SessionStorageError(SessionStorageCode::Record, {}, SessionRecordCode::GameplayMismatch);
+    if (!identity.stateSchemas.empty())
+        throw SessionStorageError(SessionStorageCode::Record, {}, SessionRecordCode::UnsupportedState);
+    OnboardingProfile current;
+    const auto read = OnboardingProfiles(root).load(expected.registration.name, current);
+    if (!read.succeeded()) fail(SessionStorageCode::Checkpoint, read.system);
+    if (current.registration != expected.registration || current.gateway != expected.gateway || current.stage != expected.stage)
+        fail(SessionStorageCode::Checkpoint);
+    if (onboardingCompatibility(current, identity) != OnboardingCompatibility::Compatible)
+        throw SessionStorageError(SessionStorageCode::Record, {}, SessionRecordCode::GameplayMismatch);
+}
+struct Slot {
+    bool present = false;
+    std::uintmax_t size = 0;
+    fs::file_time_type modified{};
+    std::vector<std::uint8_t> bytes;
+    std::optional<SessionState> state;
+    std::optional<SessionRecordCode> damage;
+    bool sameFile(const Slot &other) const {
+        return present == other.present && size == other.size && modified == other.modified && bytes == other.bytes;
+    }
+};
+Slot readSlot(const fs::path &path, const OnboardingProfile &profile, const ContentSet &content) {
+    std::error_code error;
+    const auto info = fs::symlink_status(path, error);
+    if (info.type() == fs::file_type::not_found) return {};
+    if (error) fail(SessionStorageCode::Io, error);
+    if (!fs::is_regular_file(info)) fail(SessionStorageCode::NotRegular);
+    const auto links = fs::hard_link_count(path, error);
+    if (error) fail(SessionStorageCode::Io, error);
+    if (links != 1) fail(SessionStorageCode::Aliased);
+    Slot result; result.present = true;
+    result.size = fs::file_size(path, error);
+    if (error) fail(SessionStorageCode::Io, error);
+    result.modified = fs::last_write_time(path, error);
+    if (error) fail(SessionStorageCode::Io, error);
+    // Oversized recognized records can recover from their peer without allocating
+    // or reading their unbounded payload. Snapshot size/time plus the header.
+    result.bytes.resize(static_cast<std::size_t>(result.size > maxSessionRecordBytes ? std::min<std::uintmax_t>(8, result.size) : result.size));
+    errno = 0; std::ifstream input(path, std::ios::binary);
+    if (!input) fail(SessionStorageCode::Io, ioError());
+    errno = 0; input.read(reinterpret_cast<char *>(result.bytes.data()), static_cast<std::streamsize>(result.bytes.size()));
+    if (input.gcount() != static_cast<std::streamsize>(result.bytes.size()) || input.bad()) fail(SessionStorageCode::Io, ioError());
+    if (result.size <= maxSessionRecordBytes) {
+        errno = 0; char extra; input.read(&extra, 1);
+        if (input.gcount() || !input.eof() || input.bad()) fail(SessionStorageCode::Io, ioError());
+        input.clear();
+    }
+    errno = 0; input.close();
+    if (input.fail()) fail(SessionStorageCode::Io, ioError());
+    const bool recognized = result.bytes.size() >= magic.size() && std::equal(magic.begin(), magic.end(), result.bytes.begin());
+    if (recognized && (result.size > maxSessionRecordBytes || result.size < 14)) {
+        result.damage = result.size > maxSessionRecordBytes ? SessionRecordCode::SizeLimit : SessionRecordCode::InvalidFields;
+        return result;
+    }
+    try { result.state = decodeSessionRecord(result.bytes, profile, content); }
+    catch (const SessionRecordError &failure) {
+        if (recognized && failure.code() == SessionRecordCode::Checksum) result.damage = failure.code();
+        else throw;
+    }
+    return result;
+}
+struct Snapshot {
+    std::array<Slot,2> slots;
+    std::optional<unsigned> selected;
+    bool recovered() const { return slots[0].damage.has_value() || slots[1].damage.has_value(); }
+    bool sameFiles(const Snapshot &other) const { return slots[0].sameFile(other.slots[0]) && slots[1].sameFile(other.slots[1]); }
+};
+Snapshot readSlots(const fs::path &root, const OnboardingProfile &profile, const ContentSet &content) {
+    const auto name = profile.registration.name;
+    // Reject case aliases consistently even on a case-sensitive host. The profile
+    // supplies canonical spelling; do not hide an opaque extra slot by OS lookup.
+    for (const auto &entry : fs::directory_iterator(root)) {
+        const auto value = entry.path().filename().u8string();
+        const std::string actual(value.begin(), value.end());
+        for (unsigned i = 0; i < 2; ++i) {
+            const auto desired = name + ".state" + std::to_string(i);
+            if (fold(actual) == fold(desired) && actual != desired) fail(SessionStorageCode::Aliased);
+        }
+    }
+    Snapshot result;
+    for (unsigned i = 0; i < 2; ++i) {
+        result.slots[i] = readSlot(root / filename(name, i), profile, content);
+        if (result.slots[i].state) {
+            if (result.selected && result.slots[i].state->generation == result.slots[*result.selected].state->generation)
+                fail(SessionStorageCode::Conflict);
+            if (!result.selected || result.slots[i].state->generation > result.slots[*result.selected].state->generation) result.selected = i;
+        }
+    }
+    if (!result.selected && result.recovered()) {
+        const auto code = result.slots[0].damage ? *result.slots[0].damage : *result.slots[1].damage;
+        throw SessionStorageError(SessionStorageCode::Record, {}, code);
+    }
+    return result;
+}
+struct Staging {
+    fs::path directory;
+    Staging() = default;
+    Staging(const Staging &) = delete;
+    Staging &operator=(const Staging &) = delete;
+    std::error_code clear() {
+        std::error_code error;
+        if (!directory.empty()) fs::remove_all(directory, error);
+        if (!error) directory.clear();
+        return error;
+    }
+    ~Staging() { clear(); }
+    fs::path write(const fs::path &root, std::span<const std::uint8_t> bytes) {
+        std::error_code error;
+        std::random_device entropy;
+        static std::atomic_uint sequence{0};
+        for (unsigned attempt = 0; attempt < 32 && directory.empty(); ++attempt) {
+            const auto candidate = root / (".he-session-" + std::to_string(entropy()) + "-" + std::to_string(sequence.fetch_add(1)));
+            if (fs::create_directory(candidate, error)) directory = candidate;
+            else if (error) fail(SessionStorageCode::Io, error);
+        }
+        if (directory.empty()) fail(SessionStorageCode::Io, std::make_error_code(std::errc::file_exists));
+        fs::permissions(directory, fs::perms::owner_all, fs::perm_options::replace, error);
+        if (error) fail(SessionStorageCode::Io, error);
+        const auto path = directory / "record";
+        errno = 0; std::ofstream output(path, std::ios::binary);
+        if (!output) fail(SessionStorageCode::Io, ioError());
+        errno = 0; output.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size())); output.flush();
+        const bool written = !output.fail(); const auto writeError = written ? std::error_code{} : ioError();
+        errno = 0; output.close();
+        if (!written || output.fail()) fail(SessionStorageCode::Io, written ? ioError() : writeError);
+        fs::permissions(path, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace, error);
+        if (error) fail(SessionStorageCode::Io, error);
+        return path;
+    }
+};
+}
+const char *sessionStorageCode(SessionStorageCode code) {
+    switch (code) {
+        case SessionStorageCode::Io: return "io";
+        case SessionStorageCode::NotRegular: return "not-regular";
+        case SessionStorageCode::Aliased: return "aliased";
+        case SessionStorageCode::Checkpoint: return "checkpoint";
+        case SessionStorageCode::Record: return "record";
+        case SessionStorageCode::Conflict: return "conflicting-generations";
+        case SessionStorageCode::Stale: return "stale-generation";
+        case SessionStorageCode::GenerationLimit: return "generation-limit";
+    }
+    return "io";
+}
+SessionStorageError::SessionStorageError(SessionStorageCode code, std::error_code error, std::optional<SessionRecordCode> recordCode)
+    : std::runtime_error(sessionStorageCode(code)), system(error), record(recordCode), _code(code) {}
+SessionStorage::SessionStorage(fs::path directory) : _directory(fs::absolute(std::move(directory))) {}
+std::optional<StoredSession> SessionStorage::load(const OnboardingProfile &expected, const ContentSet &content) const {
+    try {
+        const auto root = fs::canonical(_directory);
+        checkCheckpoint(root, expected, content);
+        auto snapshot = readSlots(root, expected, content);
+        if (!snapshot.selected) return {};
+        return StoredSession{std::move(*snapshot.slots[*snapshot.selected].state), *snapshot.selected, snapshot.recovered()};
+    } catch (const SessionStorageError &) { throw; }
+    catch (const SessionRecordError &error) { throw SessionStorageError(SessionStorageCode::Record, {}, error.code()); }
+    catch (const fs::filesystem_error &error) { throw SessionStorageError(SessionStorageCode::Io, error.code()); }
+}
+SessionPublication SessionStorage::save(SessionState &state, const ContentSet &content) const {
+    Staging staging;
+    try {
+        const auto root = fs::canonical(_directory);
+        checkCheckpoint(root, state.profile, content);
+        const auto previous = readSlots(root, state.profile, content);
+        const auto generation = previous.selected ? previous.slots[*previous.selected].state->generation : 0;
+        if (state.generation != generation) fail(SessionStorageCode::Stale);
+        if (generation == UINT32_MAX) fail(SessionStorageCode::GenerationLimit);
+        auto saved = state; ++saved.generation;
+        const auto bytes = encodeSessionRecord(saved, content);
+        const auto temporary = staging.write(root, bytes);
+        checkCheckpoint(root, state.profile, content);
+        if (!previous.sameFiles(readSlots(root, state.profile, content))) fail(SessionStorageCode::Stale);
+        const unsigned slot = previous.selected ? 1 - *previous.selected : 0;
+        std::error_code error;
+        // The selected slot is never replaced. Rechecking above detects stale
+        // files, but is not a lock or an atomic compare-and-swap with other writers.
+        fs::rename(temporary, root / filename(state.profile.registration.name, slot), error);
+        if (error) fail(SessionStorageCode::Io, error);
+        const auto cleanup = staging.clear();
+        state.generation = saved.generation;
+        return {slot, cleanup};
+    } catch (SessionStorageError &error) { error.cleanup = staging.clear(); throw; }
+    catch (const SessionRecordError &error) {
+        SessionStorageError failure(SessionStorageCode::Record, {}, error.code()); failure.cleanup = staging.clear(); throw failure;
+    } catch (const fs::filesystem_error &error) {
+        SessionStorageError failure(SessionStorageCode::Io, error.code()); failure.cleanup = staging.clear(); throw failure;
+    } catch (const std::runtime_error &) {
+        SessionStorageError failure(SessionStorageCode::Io); failure.cleanup = staging.clear(); throw failure;
+    }
+}
+}

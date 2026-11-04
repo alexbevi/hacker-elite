@@ -148,6 +148,10 @@ jobs:
           subprocess.run([sys.executable, str(creation_checks), str(session_probe), str(pack_probe), str(icu_data), str(session_base)], check=True, timeout=300)
           record_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_record.py"
           subprocess.run([sys.executable, str(record_checks), str(session_probe), str(pack_probe), str(icu_data), str(session_base)], check=True, timeout=300)
+          storage_name = "hacker-elite-session-storage-probe.exe" if os.name == "nt" else "hacker-elite-session-storage-probe"
+          storage_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / storage_name
+          storage_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_storage.py"
+          subprocess.run([sys.executable, str(storage_checks), str(storage_probe), str(session_probe), str(pack_probe), str(icu_data), str(session_base)], check=True, timeout=300)
           pack_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gameplay_pack.py"
           subprocess.run([sys.executable, str(pack_checks), str(pack_probe)], check=True, timeout=180)
           behaviors = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "behavior_selection.py"

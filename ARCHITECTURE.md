@@ -2080,6 +2080,29 @@ file publication and retry are M9b2. See the [wire contract](docs/CONTENT_PACKS.
 and [evidence](docs/evidence/session-record.md). Native/ScummVM save import remains
 unsupported; this format is standalone.
 
+## M9b2 generation-checked session storage
+
+[SessionStorage](src/game/session_storage.h) reads NAME.state0/state1 in an explicit
+existing directory. It rechecks the connected agent and frozen content, chooses
+the greatest valid generation and reports recognized-frame recovery. Equal
+generations conflict; incompatible content, semantic/text failures, unknown formats,
+nonregular files and I/O failures remain explicit errors. Only absent slots mean
+no session. Loading never repairs files, creates state or executes rules.
+
+Save encodes a copy, writes, flushes and closes a private staging file below the root,
+rechecks the checkpoint and slot snapshot, then renames to the other slot. The
+selected record stays untouched. Caller generation advances only after publication;
+its remaining fields and RNG/date stay fixed. Cleanup warnings do not undo success.
+The caller must retain its prepared candidate across failure/retry.
+
+Storage is quiescent and thread-confined. Snapshot checks are not a multiwriter
+lock/CAS. POSIX files use 0600 and staging directories 0700; Windows inherits the
+selected directory ACL, with no ACL-management claim. No fsync or power-loss
+recovery guarantee is added. See the [evidence](docs/evidence/session-storage.md)
+for standard/MSVC guidance and exact failure limits. The installed storage probe
+exercises explicit create/load/save-current; the application still needs a live
+owner and boot handoff. Base 0.20.0/runtime v20 and both wire formats stay fixed.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

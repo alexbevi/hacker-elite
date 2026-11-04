@@ -371,14 +371,17 @@ remain incomplete while these M9 prerequisites land.
   No live owner, persistence or advancing clock is installed. Proceed to M9b's
   compatible session transport; do not regenerate or redeliver content on restore.
 - **M9b: compatible state persistence.** M9b1 is complete locally for standalone
-  HESESS01 state/profile transport, versioning and compatible read-only restore. Required Lua
-  provider state remains explicitly unsupported. **M9b2 is next:** generation-checked
-  two-slot selection/publication and failure/retry. Validate saved identity/schema
+  HESESS01 state/profile transport, versioning and compatible read-only restore.
+  **M9b2 is complete locally:** generation-checked two-slot selection/publication,
+  recognized-damage recovery and preserved state on partial-write failure/retry.
+  Required Lua provider state remains explicitly unsupported. Validate saved identity/schema
   before restore; check missing/changed packs, catalog-only edits, failure/retry
   and restart without double initialization. Keep unsupported legacy session
   formats explicit. Distinguish corruption recovery from compatibility failures;
   changed gameplay must not be treated as missing state or replaced with defaults.
-- **M9c: gateway boot and handoff.** Prepare the real session/boot destination after
+- **M9c: gateway boot and handoff.** Next implement the prepared live session owner
+  and open/load/create-before-publication boundary, retaining failed candidates
+  across persistence retry. Then prepare the real boot destination after
   checked completion; consume the startup request once and preserve failures. Recover
   boot controls/timing and completion writes before implementing them. This closes
   the remaining M8 startup dependency; integrate supported M7c3 restoration afterward.

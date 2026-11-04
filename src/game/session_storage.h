@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "game/session_record.h"
+#include <filesystem>
+#include <optional>
+#include <system_error>
+
+namespace HackerElite {
+enum class SessionStorageCode { Io, NotRegular, Aliased, Checkpoint, Record, Conflict, Stale, GenerationLimit };
+const char *sessionStorageCode(SessionStorageCode code);
+class SessionStorageError : public std::runtime_error {
+public:
+    explicit SessionStorageError(SessionStorageCode code, std::error_code system = {},
+                                 std::optional<SessionRecordCode> record = {});
+    SessionStorageCode code() const { return _code; }
+    std::error_code system, cleanup;
+    std::optional<SessionRecordCode> record;
+private:
+    SessionStorageCode _code;
+};
+struct StoredSession {
+    SessionState state;
+    unsigned slot;
+    bool recovered;
+};
+struct SessionPublication {
+    unsigned slot;
+    // Publication succeeded even when staging cleanup needs attention.
+    std::error_code cleanup;
+};
+class SessionStorage {
+public:
+    // Captures an absolute explicit path; operations require an existing,
+    // quiescent directory. Does not create the profile root, lock it or read HOME.
+    explicit SessionStorage(std::filesystem::path directory);
+    // Fresh connected-checkpoint check, then read-only slot selection. Only two
+    // absent slots mean no state. Never creates a world or runs Lua.
+    std::optional<StoredSession> load(const OnboardingProfile &expected, const ContentSet &content) const;
+    // Publish to the other slot. Advances only generation, after success.
+    // Failure preserves the caller and the last selected record for retry.
+    SessionPublication save(SessionState &state, const ContentSet &content) const;
+private:
+    std::filesystem::path _directory;
+};
+}

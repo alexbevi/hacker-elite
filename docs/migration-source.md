@@ -422,6 +422,16 @@ UPLKSESS/native import, slot publication and live owner are excluded. The existi
 HEONBD01 codec validates nested profile identity. Fresh native SaveGame/LoadGame
 reads separately establish the native stream/version/disconnect boundary.
 
+### M9b2 source check, 2026-11-03
+
+Source HEAD/status and the 149 captured hashes remain unchanged. The five-path
+[storage comparison](source-revisions/2026-11-03-session-storage.json) covers the
+session publisher, model/open lifetime and agent checks. Two-slot generation and
+save-before-caller-mutation contracts are adapted; Common storage/serialization
+and native save import are excluded. Standalone uses closed filesystem staging
+and stricter incompatibility errors. Its source retains the GPL notice. Fresh
+native SaveGame/LoadGame reads establish the separate native stream boundary.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.
