@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "game/game_session.h"
+#include "resources/resources.h"
+#include "ui/button_background.h"
+#include "ui/message_box.h"
+#include "ui/remote_text.h"
+
+namespace HackerElite {
+enum class CompactMapAction { Expand, Disconnect };
+class CompactMap {
+public:
+    CompactMap(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
+               ButtonManager &buttons, MessageBox &messages, GameSession &session, const SessionState &initial,
+               const Resources &resources, int screenWidth, bool forceLocalized = false,
+               ScriptCancellation cancellation = {});
+    ~CompactMap();
+    CompactMap(const CompactMap &) = delete;
+    CompactMap &operator=(const CompactMap &) = delete;
+    // After destination preflight and session publication. Scalar-only, without Lua/allocation.
+    void start() noexcept;
+    // The desktop routes shared input and services shared overlays once.
+    void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
+    void update(std::uint32_t now);
+    // Requests recheck the bound publication revision, agent and captured route/connection state.
+    std::optional<CompactMapAction> takeRequest();
+    std::optional<std::string> takeError();
+    void cancel();
+
+private:
+    friend class CompactMapView;
+    struct State;
+    std::shared_ptr<State> _state;
+};
+class CompactMapView {
+public:
+    CompactMapView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const CompactMap &map);
+    void draw(const CompactMap &map);
+
+private:
+    SDL_Renderer *_renderer;
+    const FontSet *_fonts;
+    ImageTexture _image;
+    ButtonBackgrounds _backgrounds;
+    RemoteTextPainter _text;
+    TextRenderer _legacy;
+    Rgb _foreground;
+};
+} // namespace HackerElite

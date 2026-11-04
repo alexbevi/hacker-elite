@@ -54,7 +54,7 @@ cancellation before another session publication.
 
 Native slot identity is strengthened using the existing standalone persisted IDs.
 Callbacks capture kind/index/ID, resolve live state through the owner and reject
-changed entries before calling Lua. Candidate agent/seed scope prevents another
+changed entries before calling Lua. Bound agent/publication revision prevents another
 agent from receiving old actions. A stale callback removes only its own control
 and exposes one diagnostic without disabling the provider or showing a modal.
 Missing slots can be recreated on an unpaused refresh. Ordinary compaction rebinds
@@ -110,3 +110,13 @@ run. Authored fixtures use no retail assets or personal saves. Native runtime,
 raster/timing/audio/gameplay parity, CPU/tasks, readers, mission execution, map,
 Links, frontend desktop entry and completion save/retry remain unverified or pending.
 The source checkout and captured bytes remain unchanged.
+
+## M11a3a lifetime correction
+
+randomSeed stores mutable RNG state and cannot identify session ownership.
+Notifications now remain inactive until start() binds GameSession's transient
+publication revision. RNG draws preserve pending requests; successful same-agent
+publication/reset invalidates them even if item IDs match. A retired view is hidden
+instead of falling back to prepared rows. Canceled publication does not increment
+the revision. These regressions run with the compact-map slice; see
+[compact-map evidence](compact-map.md). Existing Lua exports are unchanged.

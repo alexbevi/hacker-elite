@@ -51,7 +51,7 @@ struct Row {
 struct HudNotifications::State {
     const ContentSet *content;
     std::string locale, agent;
-    std::uint32_t seed;
+    std::uint64_t revision = 0;
     ButtonManager *buttons;
     MessageBox *messages;
     GameSession *session;
@@ -66,12 +66,11 @@ struct HudNotifications::State {
     std::optional<NotificationRequest> request;
     std::optional<std::string> error;
     std::uint32_t now;
-    bool updated = false, failed = false, cancelled = false;
+    bool started = false, updated = false, failed = false, cancelled = false;
     State(const ContentSet &packs, std::string language, ButtonManager &manager, MessageBox &dialogs,
           GameSession &owner, const SessionState &initial, int w, int h, std::uint32_t time, ScriptCancellation token)
-        : content(&packs), locale(std::move(language)), agent(initial.profile.registration.name),
-          seed(initial.randomSeed), buttons(&manager), messages(&dialogs), session(&owner), width(w), height(h),
-          cancellation(std::move(token)), now(time) {}
+        : content(&packs), locale(std::move(language)), agent(initial.profile.registration.name), buttons(&manager),
+          messages(&dialogs), session(&owner), width(w), height(h), cancellation(std::move(token)), now(time) {}
     ~State() {
         closeOwned();
         for (const auto &row : rows)
@@ -80,7 +79,9 @@ struct HudNotifications::State {
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
     const SessionState *live() const {
         const auto *model = session->state();
-        return model && model->profile.registration.name == agent && model->randomSeed == seed ? model : nullptr;
+        return started && model && model->profile.registration.name == agent && session->revision() == revision
+                   ? model
+                   : nullptr;
     }
     bool current(NotificationIdentity entry) const {
         const auto *model = live();
@@ -131,7 +132,7 @@ struct HudNotifications::State {
             selected.reset();
     }
     void hover(NotificationIdentity entry, const std::shared_ptr<Button> &button) {
-        if (stopped() || failed || messages->visible() || !buttons->contains(button))
+        if (!started || stopped() || failed || messages->visible() || !buttons->contains(button))
             return;
         if (!current(entry)) {
             stale(entry, button);
@@ -147,7 +148,7 @@ struct HudNotifications::State {
         }
     }
     void activate(NotificationIdentity entry, const std::shared_ptr<Button> &button) {
-        if (stopped() || failed || request || messages->visible() || !buttons->contains(button))
+        if (!started || stopped() || failed || request || messages->visible() || !buttons->contains(button))
             return;
         if (!current(entry)) {
             stale(entry, button);
@@ -335,6 +336,12 @@ HudNotifications::HudNotifications(const ContentSet &content, std::string locale
         }
     _state->refresh(initial, weak);
 }
+void HudNotifications::start() noexcept {
+    if (!_state->stopped() && !_state->started) {
+        _state->revision = _state->session->revision();
+        _state->started = true;
+    }
+}
 HudNotifications::~HudNotifications() { cancel(); }
 void HudNotifications::cancel() {
     _state->cancelled = true;
@@ -345,14 +352,14 @@ void HudNotifications::cancel() {
         _state->buttons->remove(row.button);
 }
 void HudNotifications::event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now) {
-    if (!_state->stopped()) {
+    if (!_state->stopped() && _state->started) {
         _state->now = now;
         _state->buttons->event(renderer, event);
     }
 }
 void HudNotifications::update(std::uint32_t now, bool animations) {
     auto &state = *_state;
-    if (state.stopped())
+    if (state.stopped() || !state.live())
         return;
     state.updated = true;
     state.now = now;
@@ -405,7 +412,7 @@ HudNotificationsView::HudNotificationsView(SDL_Renderer &renderer, const HudNoti
 }
 void HudNotificationsView::draw(const HudNotifications &notifications) {
     const auto &state = *notifications._state;
-    if (state.stopped())
+    if (state.stopped() || (state.started && !state.live()))
         return;
     const bool clipped = SDL_RenderClipEnabled(_renderer);
     SDL_Rect previous{};

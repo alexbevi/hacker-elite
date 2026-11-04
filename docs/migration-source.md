@@ -530,6 +530,18 @@ labels move to catalogs without changing gameplay identity. No task scheduler,
 full HUD/Desktop, Common, audio or save backend is copied. Original checkout state
 and the immutable inventory remain unchanged.
 
+### M11a3a source check, 2026-11-04
+
+The source remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[three-path map comparison](source-revisions/2026-11-04-compact-map.json) records
+small-map geometry, projection, route/control behavior and caption centering.
+Native map/disassembly reads independently establish the adopted contracts.
+Existing standalone resource/image/font/button/dialog services are reused; a local
+integer line walker replaces the ScummVM primitive dependency. No expanded map,
+Desktop, Common, audio or save backend is imported. The original inventory remains
+unchanged. Session publication revisions and the related notification lifetime fix
+are standalone integrity mechanisms; see [evidence](evidence/compact-map.md).
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

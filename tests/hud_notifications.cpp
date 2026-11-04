@@ -138,6 +138,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                          *shared->resources);
         HudNotifications hud(*shared->content, "en", buttons, messages, session, model, *shared->resources, 1024, 768,
                              100);
+        buttons.activate("hud_message 0");
+        require(buttons.get("hud_message 0") && !hud.takeRequest() && !hud.takeError(),
+                "Prepared notifications acted before publication/start");
+        hud.start();
         HudNotificationsView view(*renderer, hud);
         require(buttons.get("hud_message 0")->bounds.x == 222 && buttons.get("hud_mission 1")->bounds.y == 727,
                 "Arrival origin differs");
@@ -165,6 +169,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.tooltip() == formatSessionText(*shared->content, "en", model.missions.front().description),
                 "Mission tooltip is not catalog-owned description");
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 1203);
+        SessionRandom random(model.randomSeed);
+        random.draw(0, 10);
+        model.randomSeed = random.state();
         request = hud.takeRequest();
         require(request && request->entry == entry && !request->close && !hud.takeRequest(),
                 "Open intent is not identity-bearing/one-shot");
@@ -248,6 +255,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto token = std::make_shared<std::atomic_bool>(false);
         HudNotifications hud(*shared->content, "en-xa", buttons, messages, session, *session.state(),
                              *shared->resources, 1024, 768, 100, token);
+        hud.start();
         HudNotificationsView view(*renderer, hud);
         const auto files = snapshot(root / "active");
         if (std::string_view(variant) == "zero") {
@@ -330,12 +338,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::rename(parked, image);
         HudNotifications hud(*shared->content, "en", buttons, messages, session, *session.state(), *shared->resources,
                              640, 480, 100);
+        hud.start();
         hud.rebaseClock(UINT32_MAX - 100);
         hud.update(UINT32_MAX - 101);
         require(buttons.get("hud_message 0")->bounds.x == 222, "Prestart moved notification");
         hud.update(899);
         require(buttons.get("hud_message 0")->bounds.x == 610 && buttons.get("hud_message 0")->bounds.y == 439,
                 "Wrapped clock/alternate viewport differs");
+        pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 900);
+        auto reopening =
+            prepareSession(*shared->sessions, *shared->content, session.state()->profile,
+                           [](ScriptCancellation) -> SessionState { throw std::runtime_error("Unexpected creation"); });
+        session.publish(reopening, *shared->content);
+        require(!hud.takeRequest(), "New publication delivered an old notification with matching ID");
         session.reset();
         buttons.activate("hud_message 0");
         require(!hud.takeRequest() && !buttons.get("hud_message 0"), "Reset session dispatched old notification");

@@ -30,8 +30,9 @@
   "source": "Reference-only at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; existing standalone UI/resource/session services reused.",
   "limits": [
     "Prepared component only; no reader, mission details, task/CPU display, frontend desktop entry or sound.",
-    "Kind/index/persisted ID and agent/seed scope are standalone identity guards, not native UI API. Owner cancels before another publication and revalidates before opening.",
+    "Kind/index/persisted ID within the bound agent/publication revision are standalone identity guards. RNG state cannot identify ownership. Start binds after publication; successful replacement/reset retires requests and views.",
     "Integer UI milliseconds and half-range wrap guard follow existing adapter; submillisecond/native runtime parity untested.",
     "API 1/wire versions/pins unchanged; v25 gameplay records reject unchanged."
-  ]
+  ],
+  "ownership_update": "M11a3a, base 0.27.0/runtime v27: scalar-only start and transient GameSession publication revision replace mutable RNG-state guard. Exports unchanged."
 }

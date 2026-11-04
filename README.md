@@ -945,7 +945,7 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.26.0` includes scripted
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.27.0` includes scripted
 gateway connection/explanation/selection, registration, initial loading, load feedback, retirement, roster selection,
 navigation, Exit, help,
 23 English login/dialog
@@ -1319,8 +1319,8 @@ already booted records remain unchanged until desktop entry lands.
 Run `ctest --preset dev -R '^session-startup-contract$'` for synthetic frontend
 journeys, including a real partial-write failure on POSIX and a custom French boot.
 No retail assets are needed for these checks. Installed-content/CI results and
-platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.26.0/runtime
-v26 adds prepared HUD notifications; save wire versions remain unchanged. See the
+platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.27.0/runtime
+v27 adds the prepared compact map; save wire versions remain unchanged. See the
 [startup contract](docs/CONTENT_PACKS.md#implemented-m9c2b-frontend-session-startup).
 
 ## Session clock
@@ -1396,12 +1396,29 @@ retains native unclipped glyphs; no utilization value is invented before tasks e
 
 Run `ctest --preset dev -R '^hud-cpu-contract$'` for synthetic rendering, passive
 control ownership, localized clipping and catalog/gameplay identity checks. No
-retail assets are needed. Base 0.26.0/runtime v26 and existing session compatibility
-remain unchanged. The component awaits desktop composition with map/Links; task
+retail assets are needed. This slice preserved the preceding gameplay identity;
+current compatibility is described below. The component awaits desktop composition; task
 execution and full native rendering parity remain unverified. See the
 [evidence](docs/evidence/hud-cpu.md),
 [catalog contract](docs/CONTENT_PACKS.md#implemented-m11a2c-cpu-labels) and
 [progress](PROGRESS.md).
+
+## Desktop compact-map component
+
+[CompactMap/CompactMapView](src/ui/compact_map.h) prepare ordinary/DEFCON small
+images, native bounds/projection, connected route stippling, hover and selected Lua
+expansion/disconnect intents. This is a reusable component; the frontend does not
+yet enter a real desktop. Initial Links and destination consumers remain pending.
+No retail assets are required for `ctest --preset dev -R '^compact-map-contract$'`.
+Synthetic checks cover default/custom scripts, pixels, timing, cancellation, shared
+controls and publication freshness. Map and notifications bind session ownership
+after publication, independently of mutable RNG state.
+
+Base 0.27.0/runtime v27 reject preceding v26 gameplay records unchanged. API 1,
+save wire formats and dependency/toolchain pins remain fixed. Native OpenGL raster
+parity, expanded mode, actual disconnection and audio are not established here. See
+[pack contract](docs/CONTENT_PACKS.md#implemented-m11a3a-compact-map),
+[evidence](docs/evidence/compact-map.md) and [progress](PROGRESS.md).
 
 ## Iterating
 

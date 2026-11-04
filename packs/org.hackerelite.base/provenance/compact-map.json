@@ -1,0 +1,38 @@
+{
+  "behavior": "org.hackerelite.base:desktop.compact-map",
+  "script": "scripts/desktop_compact_map.lua",
+  "feature": "desktop-compact-map-v1",
+  "base_version": "0.27.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v27",
+  "exports": [
+    "advance(integer) -> boolean",
+    "activate(string, boolean) -> nil"
+  ],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "create": "WorldMapInterface::CreateWorldMapInterface_Small 0x08085060",
+    "draw": "WorldMapInterface::DrawWorldMapSmall 0x08085ae0",
+    "project": "GetScaledX 0x08082700 / GetScaledY 0x08082860",
+    "update": "Update 0x08084b30 / CycleStipplePattern 0x08081a00",
+    "patterns": "static initialization 0x08081a70 / STIPPLE 0x0819a140",
+    "expand": "FullScreenClick 0x08087170",
+    "connect": "ConnectDraw 0x08086d00 / ConnectMouseDown 0x08082340 / ConnectMouseMove 0x08086de0 / ConnectClick 0x08086ed0",
+    "caption": "button_draw 0x08054490"
+  },
+  "catalog_ids": [
+    "map.compact.tooltip",
+    "map.disconnect.label",
+    "map.disconnect.tooltip"
+  ],
+  "text_origin": "Native map tooltips and Disconnect caption belong to Introversion Software. en-xa is authored.",
+  "default": "Strict elapsed >100ms advances one of eight renderer phases while unpaused; activation stages expand, or disconnect when connected. No catch-up.",
+  "source": "Reference-only at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; existing standalone resource/UI/session services reused.",
+  "limits": [
+    "Prepared component and intents only; no expanded map, actual disconnect, desktop entry, trace/revelation/upgrades or audio.",
+    "Local integer line walker approximates native GL stippling; full native raster/timing parity untested.",
+    "Transient publication revision/start guards are standalone integrity mechanisms, also applied to notifications. RNG/save generations are independent.",
+    "Phase/VM lifetime across future mode changes remains to be defined.",
+    "API 1/wire versions/pins unchanged; v26 gameplay records reject unchanged."
+  ]
+}

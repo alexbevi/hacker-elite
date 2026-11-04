@@ -1,0 +1,27 @@
+{
+  "date": "2026-11-04",
+  "scope": "M11a3a prepared compact map and selected timing/action intents; session publication revision corrects map/notification ownership independently of mutable RNG state",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/world_map.cpp",
+      "baseline_sha256": "d952b2857e73903e57f5048139f990a02e69fc1b75dc57f864b04c7a2245db58",
+      "inspected_sha256": "d952b2857e73903e57f5048139f990a02e69fc1b75dc57f864b04c7a2245db58",
+      "review": "Reference-only small-map geometry, route projection/stippling, selected image/control behavior and native separate-half caption centering. Fresh native reads independently checked. Existing standalone services reused; local line walker replaces Graphics::Primitives. No expanded map, Desktop, Common, audio or save backend imported."
+    },
+    {
+      "path": "engines/uplink/interfaces/world_map.h",
+      "baseline_sha256": "1a6689d96e06078d0cd20d12067318cefd213f2c00ae66899f386e2c2553a02f",
+      "inspected_sha256": "1a6689d96e06078d0cd20d12067318cefd213f2c00ae66899f386e2c2553a02f",
+      "review": "Reference-only small-map geometry, route projection/stippling, selected image/control behavior and native separate-half caption centering. Fresh native reads independently checked. Existing standalone services reused; local line walker replaces Graphics::Primitives. No expanded map, Desktop, Common, audio or save backend imported."
+    },
+    {
+      "path": "engines/uplink/button.cpp",
+      "baseline_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "inspected_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "review": "Reference-only small-map geometry, route projection/stippling, selected image/control behavior and native separate-half caption centering. Fresh native reads independently checked. Existing standalone services reused; local line walker replaces Graphics::Primitives. No expanded map, Desktop, Common, audio or save backend imported."
+    }
+  ]
+}

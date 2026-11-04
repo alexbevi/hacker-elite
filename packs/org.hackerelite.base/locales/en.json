@@ -1161,6 +1161,21 @@
       "format": "plain",
       "text": "0...........50...........100",
       "context": "Native passive CPU display; labels are single lines. English keeps native unclipped glyphs; localized lines clip horizontally. en-xa is authored."
+    },
+    "map.compact.tooltip": {
+      "format": "plain",
+      "text": "Global Communications",
+      "context": "Native compact world map text; resource names/control IDs remain untranslated. en-xa is authored."
+    },
+    "map.disconnect.label": {
+      "format": "plain",
+      "text": "Disconnect",
+      "context": "Native compact world map text; resource names/control IDs remain untranslated. en-xa is authored."
+    },
+    "map.disconnect.tooltip": {
+      "format": "plain",
+      "text": "Break the connection to your current remote host",
+      "context": "Native compact world map text; resource names/control IDs remain untranslated. en-xa is authored."
     }
   }
 }

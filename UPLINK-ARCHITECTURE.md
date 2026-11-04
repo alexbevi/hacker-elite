@@ -3107,6 +3107,23 @@ Verified retail Linux anchors for the compact map:
 | WorldMapInterface::ConnectDraw / ConnectMouseDown / ConnectMouseMove / ConnectClick | 0x08086d00 / 0x08082340 / 0x08086de0 / 0x08086ed0 | Disconnected compact strip is inert; connected caption/tooltip and native disconnect routing |
 | border_draw | 0x080529a0 | Current-colour line loop at x+width-1/y+height-1 |
 
+Standalone M11a3a mapping: [CompactMap](src/ui/compact_map.h) and its view now
+prepare the selected small bitmap, three shared controls, recovered projection,
+markers and stippling. Default desktop.compact-map Lua owns the strict >100ms step
+and expansion/disconnect intent policy; catalogs own the three captions/tooltips.
+A local integer line walker replaces Graphics::Primitives and approximates native
+GL rasterization. Only the selected small bitmap is required, matching native
+CreateWorldMapInterface_Small. Prepared drawing uses a copied candidate; start()
+binds a transient GameSession publication revision after publication. Live reads
+and consumed intents recheck that revision, agent/gateway and captured route state.
+RNG/save generation changes are independent. Notifications use the same corrected
+publication lifetime. Canceled publication retains validity; successful publication
+retires old views/requests even when IDs match. No expanded mode, actual disconnect,
+trace/revelation/upgrades, audio or frontend desktop composition is supplied.
+Phase starts per component; future mode handoff remains explicit work. See
+[compact-map evidence](docs/evidence/compact-map.md) for fresh native anchors,
+x87 conversion evidence, selected Lua API and remaining raster/platform limits.
+
 ### Expanded world map and route editing
 
 WorldMapInterface owns both map modes and borrows Desktop for local-pane teardown

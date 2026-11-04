@@ -49,7 +49,9 @@ public:
     // than retain a state pointer across a handoff.
     SessionState *state() { return _state.get(); }
     const SessionState *state() const { return _state.get(); }
-    void reset() { _clock.reset(); _state.reset(); }
+    // Transient ownership revision; RNG/save generations may change within a session.
+    std::uint64_t revision() const noexcept { return _revision; }
+    void reset() { _clock.reset(); _state.reset(); ++_revision; }
     // Before interface updates; boot-incomplete state never invokes the rule.
     // Provider failure throws once and freezes this clock until reset/publication.
     void updateClock(std::uint32_t now);
@@ -60,5 +62,6 @@ public:
 private:
     std::unique_ptr<SessionState> _state;
     std::unique_ptr<SessionClock> _clock;
+    std::uint64_t _revision = 0;
 };
 }

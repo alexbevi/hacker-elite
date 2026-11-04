@@ -2342,9 +2342,12 @@ HudNotifications shares controls/dialogs with the future desktop and borrows the
 stable GameSession owner. It prepares mail and mission icons from a candidate,
 then reads live lists through that owner. No vector-element pointer survives an
 operation. Actions carry kind/index/persisted ID; activation, acknowledgement and
-request consumption validate that identity. Agent name/seed isolate the candidate's
-session namespace. The desktop cancels components before publishing another
-session and validates requests again before opening a real detail pane.
+request consumption validate that identity. After candidate preflight and successful
+publication, start() binds the owner's transient publication revision. RNG draws
+and save generations do not change that revision; reset or successful publication
+does. Canceled/failed publication preserves it. Prepared callbacks remain inactive
+until start; a retired view cannot fall back to its candidate snapshot. The desktop
+cancels components before replacement and validates requests before opening a pane.
 
 Default desktop.notifications Lua owns arrival/reflow durations and selected-click
 close policy. C++ preserves native fixed geometry, mail slot retention, delayed
@@ -2396,6 +2399,41 @@ the current persistent HUD components; compact-map/Links and real entry composit
 are still required before publishing boot completion. See
 [evidence](docs/evidence/hud-cpu.md) and the
 [catalog contract](docs/CONTENT_PACKS.md#implemented-m11a2c-cpu-labels).
+
+## M11a3a prepared compact map
+
+[CompactMap](src/ui/compact_map.h) prepares the saved ordinary/DEFCON small bitmap,
+three shared controls, catalog text and one selected desktop.compact-map instance.
+Only the selected bitmap is required. It reuses Resources, TIFF/scaling, fonts,
+themed buttons and dialogs. Candidate drawing reads a copied projection; start()
+binds the live GameSession publication revision after preflight/publication, without
+Lua or allocation. Live frames project current route values without retaining model
+pointers. Agent/gateway/revision checks prevent a retired view borrowing a replacement
+session. The revision is transient and independent of RNG state and save generations;
+M11a3a applies the same correction to notifications.
+
+C++ owns recovered geometry, image selection, projection, stipple rasterization,
+pointer mechanics and integrity checks. Selected Lua decides whether elapsed time
+advances one phase and whether expansion/disconnection produces an intent. Default
+advance is strictly greater than 100ms while unpaused, once per update, without
+catch-up; pause retains the boundary. Catalogs own tooltip/Disconnect text. Hosts
+stage at most one intent or provider-scoped message per successful activation.
+Suppression/errors never call a default fallback; a failed instance drops pending
+intents and freezes script animation with existing action feedback.
+
+Requests capture route/connection state and recheck it plus the publication revision
+at consumption. They do not expand a map, disconnect, mutate the session or save.
+The future desktop owns those consumers and shared input/overlay order. A local
+integer line walker approximates the native two-pixel stippled GL strip; native
+OpenGL raster parity is unverified. Clip and blend state are restored. No trace,
+revelation/upgrades, expanded mode or audio is implemented. Future mode changes must
+explicitly preserve or transfer the map's transient phase/VM ownership.
+
+Base 0.27.0/runtime v27 add desktop-compact-map-v1. Preceding v26 gameplay records
+reject unchanged; API 1, save wire versions, Lua/numeric patches and dependency/
+toolchain pins remain fixed. Initial Links and real desktop composition remain
+prerequisites to boot completion. See [evidence](docs/evidence/compact-map.md) and
+[pack contract](docs/CONTENT_PACKS.md#implemented-m11a3a-compact-map).
 
 ## Owners and execution
 

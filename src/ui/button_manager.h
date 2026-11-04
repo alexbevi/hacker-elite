@@ -62,6 +62,7 @@ public:
     void sendToBack(std::string_view id);
     // Scripted UI feedback changes highlight without requesting a tooltip.
     void highlight(const std::shared_ptr<Button> &button);
+    void press(const std::shared_ptr<Button> &button);
     bool pointer(PointerAction action, int x, int y);
     void activate(std::string_view id);
     void makeEditable(std::string_view id);

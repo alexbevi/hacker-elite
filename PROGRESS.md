@@ -69,6 +69,8 @@ M11a1 adds the prepared date/location and speed/pause HUD header component.
 M11a2a adds the prepared animated toolbar and selected navigation intents.
 M11a2b adds prepared mail/mission notification rows with identity-checked intents.
 M11a2c adds the passive CPU title/scale with localizable labels.
+M11a3a adds the prepared compact map with selected timing/action intents and
+publication-safe map/notification lifetime.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
@@ -89,7 +91,7 @@ Booted restoration and desktop completion remain pending.
 | M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and booted login restoration remain pending |
 | M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; desktop completion save/retry and event simulation remain pending |
 | M10 effects and music | Not started |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications and CPU display complete locally; map/Links and desktop composition pending |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU and compact map complete locally; initial Links and desktop composition pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -4225,6 +4227,50 @@ execution, audio, full navigation, autosave/logoff, native save import and provi
 state transport remain pending. Linux, Windows, arm64 macOS, minimum compilers and
 native runtime/raster/timing/audio/gameplay parity were not tested. Retail inputs,
 personal profiles and the original checkout remain unchanged.
+
+## M11a3a prepared compact map, 2026-11-04
+
+CompactMap/CompactMapView now prepare the saved ordinary/DEFCON small bitmap,
+three shared controls, recovered geometry/projection and connected route stippling.
+Default selected Lua advances after strictly more than 100ms while unpaused and
+emits expansion/disconnect intents; catalogs own captions/tooltips. Custom providers
+can suppress, redirect or defer with a scoped message. Failure drops staged/pending
+effects without fallback. The component does not perform expansion/disconnection
+or complete frontend desktop entry.
+
+This slice fixes a related notification lifetime defect: randomSeed is mutable RNG
+state, not session identity. Map and notifications bind a transient GameSession
+publication revision through start() after preflight/publication. RNG draws preserve
+validity; successful publication/reset retires old requests/views even when agent,
+route and item IDs match. Canceled publication preserves the binding. The revision
+is independent of storage generations and is never serialized.
+
+[Evidence](docs/evidence/compact-map.md) records fresh map/control/button reads,
+x87 truncation disassembly and the stipple table. The
+[three-path source comparison](docs/source-revisions/2026-11-04-compact-map.json)
+records consulted world_map.* and button.cpp. Existing standalone services are
+reused; a local integer line walker replaces the ScummVM primitive dependency.
+Base 0.27.0/runtime v27 add desktop-compact-map-v1 and reject v26 gameplay records
+unchanged. API 1, wire formats, Lua/numeric patches and dependency/toolchain pins
+remain fixed. Translation-only contributions remain gameplay-compatible.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed through `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`. Final build logs contain no compiler/linker warnings.
+- Full Dev CTest passed **98/98** with the pinned wrapper and `ctest --preset dev --parallel 2 --output-on-failure`. Focused Release and ASan passed **14/14 each** with `ctest --preset PRESET --parallel 2 --output-on-failure -R '^compact-map-contract$|^hud-(cpu|notifications|toolbar|header)-contract$|^session-(clock|startup|opening|storage|record)-contract$|^behavior-(selection|lifecycle)$|^message-box-contract$|^base-catalog-contract$'`. These runs follow the publication-lifetime correction and resolved inactive-strip fixture setup.
+- Installed with the pinned wrapper to `/tmp/hacker élite M11a3a install`. The final built Dev map harness passed against installed base/ICU with dummy/software and Cocoa/Metal. Installed asset-free lifecycle, base/example bytes and three NOTICE copies passed. A preceding v26 session rejects v27 before absent-mask/invalid-seed work, preserving bytes/timestamps. Gameplay SHA-256 is `cf88bda22a4827cdeba81a142cbf3b23bd5aecda0f6c43ab7a75f9bc233ca607`.
+- Optional Linux DEFCON and macOS ordinary retail texture checks passed with the built harness, synthetic fonts/session and temporary profiles. Ten Linux and six macOS input/profile hashes and mtimes stayed unchanged. These checks cover texture preparation/live frames and an intent, not native fonts or gameplay.
+- Driver Ruff/formatting, affected Python/JSON, CI YAML/embedded Python and explicit C++ formatting checks passed. 1,319 documentation targets, immutable inventory/architecture checksum and staged whitespace checks passed. All 21 existing fixture/example edits only update exact dependency pins. Existing three-platform CI adds the built map harness against installed content; remote jobs were not run.
+- Original HEAD/status, 149 captured hashes and three consulted hashes remain unchanged. Exact native project/program, imported/on-disk SHA-256, analysis state and PID 9614 project handles were verified. Doctor retains its known basename/program mismatch; no Ghidra mutation or native runtime execution was performed.
+
+M11a3a completes this prepared compact-map component. Next: **M11a3b initial Links**,
+then real desktop composition before M9c2c completion save/retry and M7c3b booted
+restoration. M7/M8/M9/M11 remain open. Expanded map, actual disconnect/navigation,
+trace/revelation/upgrades, tasks, readers, mission execution, audio, autosave/logoff,
+native save import and provider-state transport remain pending. Linux, Windows,
+arm64 macOS, minimum compilers and native runtime/raster/timing/audio/gameplay
+parity were not tested. Retail inputs, personal profiles and the original checkout
+remain unchanged.
 
 ## Recording subsequent slices
 

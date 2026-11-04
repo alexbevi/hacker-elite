@@ -424,11 +424,14 @@ Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.
 - **M11a2c CPU display:** complete locally for passive native title/scale, shared
   gradient rendering and catalog-owned labels. Task execution/utilization remains
   separate; no gameplay or Lua contract is added.
-- **M11a3 entry composition:** migrate compact-map prerequisites and the initial
-  Links page into owned desktop components. Preserve screen/control ordering and
-  explicit unavailable actions; do not publish an empty desktop as successful
-  startup. Recover each boundary before implementing it. Add checked logoff and clock-failure feedback when the
-  desktop consumer exists.
+- **M11a3a compact map:** complete locally for prepared ordinary/DEFCON rendering,
+  selected timing/expansion/disconnect intents and publication-safe lifetime.
+  Expanded mode and actual disconnection remain separate consumers.
+- **M11a3b initial Links:** recover and prepare the initial Links page with explicit
+  unavailable actions. Then compose those owned components into the real desktop.
+  Preserve screen/control ordering; do not publish an empty desktop as successful
+  startup. Recover each boundary before implementing it. Add checked logoff and
+  clock-failure feedback when the desktop consumer exists.
 - Then finish **M9c2c** prepare/save/retry/handoff and **M7c3b** booted restoration.
   Full map/navigation, remote/local interactions and M12 inspection remain separate.
 

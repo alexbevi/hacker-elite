@@ -2805,7 +2805,7 @@ notifications, CPU/tasks, desktop entry, save/logoff or audio. See
 
 Base 0.26.0/runtime org.hackerelite.lua-5.5.1.v26 add the replaceable target
 `org.hackerelite.base:desktop.notifications`. Replacements require behaviors-v1,
-desktop-notifications-v1, API 1/Lua 5.5, exact base 0.26.0 and these exports with
+desktop-notifications-v1, API 1/Lua 5.5, current exact base 0.27.0 and these exports with
 state_schema null:
 
 | Export | Contract |
@@ -2828,7 +2828,11 @@ Valid VM locals persist across clicks but are transient and have no save schema.
 A shared modal blocks activation; one outstanding request cannot be overwritten.
 No arbitrary target, save, session mutation or message-body access host is exposed.
 
-Identity is kind/index/persisted ID in the candidate's agent/seed namespace.
+Identity is kind/index/persisted ID within the bound GameSession publication.
+Since M11a3a, start() binds a transient publication revision after successful live
+publication; prepared callbacks are inactive before start. RNG state and storage
+generations are independent. Successful publication/reset retires old views and
+requests even when agent/item IDs match; canceled publication preserves validity.
 Callbacks recheck live identity before invocation; pending requests recheck before
 consumption. Stale callbacks remove only their own registration and report once,
 without a player modal or provider disable. The owner prepares the destination
@@ -2879,6 +2883,57 @@ Base 0.26.0/runtime org.hackerelite.lua-5.5.1.v26, gameplay identity and save sc
 remain unchanged. This slice adds rendering/catalogs and therefore does not bump
 the Lua contract or invalidate preceding v26 sessions. See
 [evidence](evidence/hud-cpu.md) for native/source mapping and compatibility checks.
+
+## Implemented M11a3a compact map
+
+Base 0.27.0/runtime org.hackerelite.lua-5.5.1.v27 add the replaceable target
+org.hackerelite.base:desktop.compact-map. Require behaviors-v1,
+desktop-compact-map-v1, API 1/Lua 5.5 and exact base 0.27.0. The exports are exactly:
+
+| Export | Result | Input |
+| --- | --- | --- |
+| advance(elapsed: integer) | boolean | Unsigned 32-bit wrapping wall-clock milliseconds since the last accepted phase step. Called only while live and speed is positive. |
+| activate(action: string, connected: boolean) | nil | expand for the bitmap/corner; disconnect for the connected strip. Current connection state is explicit. |
+
+state_schema is null. The selected VM is retained until cancellation; locals are
+transient. Default advance returns elapsed > 100. A true result advances one of
+eight renderer-owned phases and replaces the boundary; false retains it. Pause
+retains the boundary and no catch-up loop runs. Initial phase/boundary are zero.
+Custom providers may intentionally change timing or suppress activation.
+
+| Host, available only during activate | Effect |
+| --- | --- |
+| expand() -> nil | Stage an expansion intent. |
+| disconnect() -> nil | Stage a disconnect intent; a live connected route is required. |
+| show_message(title_id, body_id: string) -> nil | Stage a message resolved through this selected behavior's catalog authority. |
+
+At most one effect is staged. A successful explicit nil publishes it; no effect
+suppresses the action. Duplicate effects, bad types/results/scope, script errors,
+budget exhaustion or cancellation publish nothing and invoke no default fallback.
+A runtime failure disables the instance, clears pending intents and freezes its
+script animation, with one diagnostic and common action feedback. Shared modals
+block activation, and an outstanding request cannot be overwritten.
+
+The prepared candidate can draw before start but cannot act. After preflight and
+live publication, start() binds the transient GameSession revision once, without
+Lua/allocation. Live reads also match agent and saved gateway; requests capture and
+recheck route/connection state. RNG changes preserve validity, successful publication
+or reset retires it, and canceled publication preserves it. C++ owns that integrity
+boundary, not Lua. Notifications now use the same revision/start contract without
+changing their exports. The revision is never serialized.
+
+C++ retains native geometry, selected small bitmap, virtual 594x315 projection,
+conditional input and renderer primitives. Text is map.compact.tooltip,
+map.disconnect.label and map.disconnect.tooltip in the base namespace. Translation
+contributions do not alter gameplay identity. The selected bitmap is required;
+there is no fallback to the other variant. Disconnected planned hops stay hidden.
+
+This component emits intents only: no expanded screen, actual disconnect, route
+editing, trace/revelation, upgrades, audio, session save or frontend desktop entry.
+The future desktop must consume intents and define phase/VM handoff across map
+modes. Preceding v26 gameplay records reject unchanged; API 1 and wire versions
+remain fixed. See [evidence](evidence/compact-map.md) and
+[provenance](../packs/org.hackerelite.base/provenance/compact-map.json).
 
 ## Downloaded code and failure handling
 

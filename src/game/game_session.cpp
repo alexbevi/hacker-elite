@@ -81,6 +81,7 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     // transfer cannot fail after a successful first save.
     _state = std::move(opening._state);
     _clock = std::move(opening._clock);
+    ++_revision;
     return result;
 }
 void GameSession::updateClock(std::uint32_t now) {

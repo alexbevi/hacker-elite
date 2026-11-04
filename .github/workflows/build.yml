@@ -192,6 +192,9 @@ jobs:
           header_contract = contract_dir / ("hud-header-contract.exe" if os.name == "nt" else "hud-header-contract")
           header_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "hud_header.py"
           subprocess.run([sys.executable, str(header_checks), str(header_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
+          map_contract = contract_dir / ("compact-map-contract.exe" if os.name == "nt" else "compact-map-contract")
+          map_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "compact_map.py"
+          subprocess.run([sys.executable, str(map_checks), str(map_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
           cpu_contract = contract_dir / ("hud-cpu-contract.exe" if os.name == "nt" else "hud-cpu-contract")
           cpu_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "hud_cpu.py"
           subprocess.run([sys.executable, str(cpu_checks), str(cpu_contract), str(icu_data), str(base_pack)], check=True, timeout=90)
