@@ -24,8 +24,7 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
       _click(*shared.content, frontendResources(shared), _audio),
       _sounds(frontendResources(shared), _audio),
       _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {
-    if (_shared->preferences && !_shared->startupLogin)
-        chooseStartup(now);
+    chooseStartup(now);
     if (_click.availability() == ClickAvailability::Unavailable)
         std::fputs("Hacker Elite: Click sound unavailable; feedback disabled\n", stderr);
     if (_loading) serviceSounds(_loading->takeSoundCommands());
@@ -33,6 +32,7 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
     _audio.start();
 }
 void Frontend::serviceSounds(std::vector<SoundCommand> commands) {
+    if (!_audioPreferencesReady) return;
     bool unavailable = false;
     for (const auto &command : commands)
         unavailable |= _sounds.execute(command).firstUnavailable;
@@ -40,14 +40,30 @@ void Frontend::serviceSounds(std::vector<SoundCommand> commands) {
         std::fputs("Hacker Elite: Scene sounds unavailable; skipping affected cues\n", stderr);
 }
 void Frontend::serviceMusic() {
+    if (!_audioPreferencesReady) return;
     if (std::exchange(_musicRequest, false))
         _music.request();
     _audio.update();
     _music.update();
 }
 void Frontend::chooseStartup(std::uint32_t now) {
+    PreferenceValues settings;
     try {
-        const auto saved = _shared->preferences->firstTime();
+        if (_shared->preferences)
+            settings = _shared->preferences->values();
+    } catch (const PreferenceError &) {
+        _failed = true;
+        _startupNotice = true;
+        std::fputs("Hacker Elite: Application settings read failed; explicit retry required\n", stderr);
+        servicePreferences(now);
+        return;
+    }
+    applyAudioPreferences(settings.audio);
+    _startupNotice = false;
+    if (!_shared->preferences || _shared->startupLogin)
+        return;
+    try {
+        const auto saved = settings.firstTime;
         std::optional<std::size_t> count;
         if (!saved.has_value()) {
             if (!_shared->profiles)
@@ -69,6 +85,25 @@ void Frontend::chooseStartup(std::uint32_t now) {
         _startupNotice = true;
         servicePreferences(now);
     }
+}
+void Frontend::applyAudioPreferences(const AudioPreferences &settings) {
+    settings.validate();
+    _audio.setEffectGain(settings.muted ? 0.f : settings.effectsVolume / float(maxAudioVolume));
+    _audio.setMusicGain(settings.muted || !settings.musicEnabled ? 0.f : settings.musicVolume / float(maxAudioVolume));
+    if (settings.musicEnabled != _audioPreferences.musicEnabled)
+        _music.setEnabled(settings.musicEnabled);
+    _audioPreferences = settings;
+    _audioPreferencesReady = true;
+}
+PreferenceWrite Frontend::setAudioPreferences(const AudioPreferences &settings) {
+    if (!_shared->preferences)
+        throw std::logic_error("Audio settings require an application preferences directory");
+    if (_close)
+        throw std::logic_error("Audio settings cannot change after close");
+    const auto result = _shared->preferences->setAudio(settings);
+    applyAudioPreferences(settings);
+    serviceMusic();
+    return result;
 }
 void Frontend::persistPreference(StartupTransition transition) {
     if (!_shared->preferences)
@@ -707,7 +742,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
         return;
     }
     activeButtons().setPressFeedback([this] {
-        if (!_close) _click.play();
+        if (!_close && _audioPreferencesReady) _click.play();
     });
     if (_desktop) {
         _desktop->event(event, now);

@@ -559,9 +559,14 @@ digits, silent acknowledgement and fourteen boot checks use the shared output.
 Prepared commands wait for session publication; save retries do not replay them.
 Base 0.35.0/runtime v35 changes gameplay identity. Local checks are recorded in PROGRESS.
 
-**Next: M10d5 saved audio settings.** Recover the source/native music/effects
-volume and mute defaults, map them to checked application preference transport,
-and apply independent gains through the current output. Keep other UI cue consumers
-as bounded follow-ups alongside their destination flows. Native/audible and
-other-platform acceptance remain separate; synthetic checks do not complete M10
-or earlier flow audio dependencies.
+**M10d5 saved audio settings are implemented:** checked v2 preferences preserve
+first-time state and add source 192/256 master volumes, global mute and music
+enable. Frontend reads before playback, preserves cursors under mute/zero volume
+and saves before applying live changes. Track/master gains remain independent;
+base/runtime v35 and session identity stay fixed. Options UI remains unsupported.
+
+**Next: M11b1 expanded map.** Recover and prepare the source expanded map view,
+wire the selected expansion/return intents through Desktop and keep route edits
+and actual dialling in subsequent slices. Add relevant sound consumers alongside
+their destinations. Native/audible and other-platform acceptance remain separate;
+synthetic checks do not complete M10 or the migration.

@@ -3522,6 +3522,28 @@ retail audio contribution format. [Evidence](evidence/gateway-sounds.md) separat
 native cue contracts from the new extension API and publication behavior.
 Other UI sound consumers, saved volume/mute and audible acceptance remain later work.
 
+## M10d5 audio settings boundary
+
+Application audio settings are C++ preferences, independent of content packs and
+session identity. Source defaults are music/effects volume 192 out of 256, global
+mute false and music enabled true. A missing record or valid v1 record supplies
+these defaults; invalid records reject. V2 preserves audio and nullable first-time
+state through independent field updates. See [storage/application evidence](evidence/audio-settings.md).
+
+No new Lua host or export is added. Existing menu-music-v1 enabled(boolean)
+receives changes to music enable. Default Lua stops/resets on disable, while
+custom differences remain the provider's policy. C++ also zeros the music master
+when disabled, so ignoring the notification cannot make a custom track audible.
+Global mute changes masters only and does not send enabled(false).
+
+music_start gain is a track gain multiplied by the user music master. Sound
+commands retain sample gain multiplied by the effects master. Selected providers
+cannot overwrite either master. User volume/mute choices are outside gameplay
+digests and provider state; base/runtime v35 and save compatibility remain fixed.
+A shared authored application-settings error caption changes without a new ID.
+Options UI remains unsupported; the probe configures next-launch settings and the
+frontend exposes checked persistence/application for future controls.
+
 ## Implementation checkpoints
 
 | Stage | Work and acceptance |

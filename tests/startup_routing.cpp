@@ -240,7 +240,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         frontend.login()->controls.messages.close();
         frontend.update(10000);
         frontend.update(20000);
-        require(frontend.login()->controls.messages.text().find("Startup settings") != std::string_view::npos,
+        require(frontend.login()->controls.messages.text() ==
+                    f.shared->content->catalogs().lookup(f.shared->locale, "org.hackerelite.base:preferences.startup.failed").message.text,
                 "Startup error was lost behind roster feedback");
         fs::rename(hidden, f.active);
         click(frontend, frontend.login()->controls.buttons, "msgbox_yes", 20001);
@@ -251,8 +252,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto f = fixture(true);
         f.shared->locale = "en-xa";
         f.shared->localized = true;
-        fs::create_directory(f.config / "preferences.json");
         Frontend frontend(*window, *renderer, *f.shared, 0);
+        fs::create_directory(f.config / "preferences.json");
         click(frontend, frontend.login()->controls.buttons, "newgame", 100);
         auto *owner = frontend.loading();
         require(owner && owner->messages.visible() && frontend.failed(),
@@ -280,8 +281,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto f = fixture(true);
         f.shared->content =
             std::make_unique<const ContentSet>(ContentSet::load({root / "bad-feedback-base"}, &f.shared->data));
-        fs::create_directory(f.config / "preferences.json");
         Frontend frontend(*window, *renderer, *f.shared, 0);
+        fs::create_directory(f.config / "preferences.json");
         click(frontend, frontend.login()->controls.buttons, "newgame", 100);
         require(frontend.loading() && frontend.failed(),
                 "Unrenderable preference feedback destroyed the published destination");

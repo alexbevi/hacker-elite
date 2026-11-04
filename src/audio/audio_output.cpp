@@ -87,7 +87,7 @@ struct AudioOutput::State {
     EffectVoices effects;
     Un05Decoder music;
     unsigned rate;
-    float effectGain = 1, musicGain = 1;
+    float effectGain = 1, musicGain = 1, trackGain = 1;
     struct EffectStream {
         EffectVoice handle;
         std::unique_ptr<Stream> output;
@@ -196,12 +196,14 @@ void AudioOutput::stopEffects() {
         voice.reset();
     _state->effects.stopAll();
 }
-void AudioOutput::playMusic(std::vector<std::uint8_t> uni, MusicRepeat repeat) {
+void AudioOutput::playMusic(std::vector<std::uint8_t> uni, MusicRepeat repeat, float trackGain) {
     stopMusic();
     try {
+        validateGain(trackGain);
         _state->music.replace(std::move(uni));
         _state->repeat = repeat;
-        auto stream = std::make_unique<Stream>(_state->rate, 2, _state->rate, _state->musicGain);
+        auto stream = std::make_unique<Stream>(_state->rate, 2, _state->rate, _state->musicGain * trackGain);
+        _state->trackGain = trackGain;
         _state->fillMusic(*stream);
         _state->bind(*stream);
         _state->musicStream = std::move(stream);
@@ -249,7 +251,8 @@ void AudioOutput::setEffectGain(float gain) {
 void AudioOutput::setMusicGain(float gain) {
     validateGain(gain);
     if (_state->musicStream)
-        check(SDL_SetAudioStreamGain(_state->musicStream->stream, gain), "Music gain update failed");
+        check(SDL_SetAudioStreamGain(_state->musicStream->stream, gain * _state->trackGain),
+              "Music gain update failed");
     _state->musicGain = gain;
 }
 std::uint32_t AudioOutput::deviceId() const { return _state->device.id; }

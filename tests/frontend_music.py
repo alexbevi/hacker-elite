@@ -23,6 +23,7 @@ if __name__ == "__main__":
         scene_images(root)
         dialler_images(root)
         (root / "active").mkdir()
+        (root / "preferences").mkdir()
         (root / "retired").mkdir()
         custom_help(
             root / "quiet-help",

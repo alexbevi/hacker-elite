@@ -162,6 +162,9 @@ list(APPEND project_targets hacker-elite-session hacker-elite-session-probe)
 list(APPEND project_targets hacker-elite-session-storage-probe)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(audio-preferences-contract tests/audio_preferences.cpp)
+    target_link_libraries(audio-preferences-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets audio-preferences-contract)
     add_executable(gateway-sounds-contract tests/gateway_sounds.cpp)
     target_link_libraries(gateway-sounds-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets gateway-sounds-contract)
@@ -508,6 +511,10 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME audio-preferences-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/audio_preferences.py"
+        "$<TARGET_FILE:audio-preferences-contract>" "$<TARGET_FILE:hacker-elite-preferences-probe>" "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(audio-preferences-contract PROPERTIES TIMEOUT 210
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1;ASAN_OPTIONS=halt_on_error=1")
     add_test(NAME gateway-sounds-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/gateway_sounds.py"
         "$<TARGET_FILE:gateway-sounds-contract>" "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(gateway-sounds-contract PROPERTIES TIMEOUT 180

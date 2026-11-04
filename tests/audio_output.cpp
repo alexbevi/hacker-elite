@@ -125,6 +125,9 @@ void run(const std::vector<std::uint8_t> &wav, const std::vector<std::uint8_t> &
              {-1.0f, 1.01f, std::numeric_limits<float>::infinity(), std::numeric_limits<float>::quiet_NaN()}) {
             rejects([&] { output.setEffectGain(invalid); });
             rejects([&] { output.setMusicGain(invalid); });
+            output.playMusic(uni, MusicRepeat::forever, 0.5f);
+            rejects([&] { output.playMusic(uni, MusicRepeat::forever, invalid); });
+            require(output.musicFinished(), "Invalid track gain retained prior replacement music");
         }
         auto first = play(output, "tone"), second = play(output, "tone");
         output.start();

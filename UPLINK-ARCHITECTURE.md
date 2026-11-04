@@ -6273,3 +6273,24 @@ rejects older gameplay records read-only; API/wire versions remain fixed.
 
 Synthetic checks do not establish audible/native timing, sample/mix parity or
 other-platform execution. Saved audio settings and other UI consumers remain M10 work.
+
+## Standalone M10d5 saved audio settings, 2026-11-04
+
+Preferences v2 now stores independent source music/effects master volumes,
+global mute and native-mapped music enable. Native Options::CreateDefaultOptions
+0x080fb980 defaults sound_musicenabled to one; GenericOptionsInterface::ChangeOptionValue
+0x080e9ca0 stops or requests main. Source Engine defaults/synchronization supply
+192/256 master volumes and global mute, separately from native 85/128 track and
+quarter sample gains. No native sliders or options-file import are claimed.
+
+Frontend applies one checked snapshot before playback, including explicit login
+override. Invalid startup reads retain login and require explicit retry. Audio
+writes preserve first-time state, including unset, and save before application.
+Global mute preserves streams; default music disable stops/resets through the
+selected Lua provider. C++ constrains masters independently of custom policy.
+
+[Evidence](docs/evidence/audio-settings.md) records exact native/source boundaries,
+format compatibility and synthetic gain/failure checks. [Source comparison](docs/source-revisions/2026-11-04-audio-settings.json)
+keeps the original checkout read-only. Base/runtime v35 and gameplay/save identity
+remain unchanged. Options UI, physical/listening and other-platform acceptance
+remain separate work.

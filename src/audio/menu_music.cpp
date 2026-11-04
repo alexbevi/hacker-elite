@@ -91,8 +91,7 @@ void MenuMusic::apply(std::optional<MusicCommand> command) {
     if (const auto *start = std::get_if<MusicStart>(&*command)) {
         _output.stopMusic();
         auto bytes = _resources.read(start->resource);
-        _output.setMusicGain(start->gain);
-        _output.playMusic(std::move(bytes), start->repeat);
+        _output.playMusic(std::move(bytes), start->repeat, start->gain);
         _selection = *start;
     } else {
         _output.stopMusic();

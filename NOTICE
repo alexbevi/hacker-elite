@@ -420,3 +420,10 @@ GatewayBootInterface and AudioManager contracts at
 command queue and frontend delivery are authored here. Existing copied UI
 notices remain. See gateway-sounds provenance and docs/evidence/gateway-sounds.md;
 no ScummVM mixer/controller is copied.
+
+Audio preference mapping references source UplinkEngine::syncSoundSettings,
+AudioManager, Engine::defaultSyncSoundSettings, command-line audio defaults and
+the mixer master scale at revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
+The settings model, checked JSON transport, probe and frontend application are
+authored here. No ScummVM configuration backend/mixer is copied. Native music
+enable and source global controls are distinguished in docs/evidence/audio-settings.md.

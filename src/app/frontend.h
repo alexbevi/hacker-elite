@@ -35,6 +35,9 @@ public:
     bool closeRequested() const { return _close; }
     bool failed() const { return _failed; }
     AudioOutput &audioOutput() { return _audio; }
+    // Persist first. Preference failures leave current playback unchanged; an
+    // audio/provider failure after publication remains a checked runtime error.
+    PreferenceWrite setAudioPreferences(const AudioPreferences &settings);
     const MenuMusic &menuMusic() const { return _music; }
     const ClickSound &clickSound() const { return _click; }
     LoginScreen *login() const { return _login.get(); }
@@ -55,6 +58,7 @@ private:
     void serviceMusic();
     void serviceSounds(std::vector<SoundCommand> commands);
     void chooseStartup(std::uint32_t now);
+    void applyAudioPreferences(const AudioPreferences &settings);
     void persistPreference(StartupTransition transition);
     void retryPreference();
     void servicePreferences(std::uint32_t now);
@@ -91,6 +95,8 @@ private:
     MenuMusic _music;
     ClickSound _click;
     EffectPlayback _sounds;
+    AudioPreferences _audioPreferences;
+    bool _audioPreferencesReady = false;
     bool _musicRequest = true;
     GameSession _session;
     std::optional<StartupTransition> _pendingPreferenceEvent;

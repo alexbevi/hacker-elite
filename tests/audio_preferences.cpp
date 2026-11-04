@@ -1,0 +1,276 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/frontend.h"
+#include "audio/un05_decoder.h"
+#include "resources/detail.h"
+#include <SDL3/SDL_main.h>
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <iostream>
+#include <mutex>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+void require(bool value, const char *why) {
+    if (!value)
+        throw std::runtime_error(why);
+}
+void check(bool value) {
+    if (!value)
+        throw std::runtime_error(SDL_GetError());
+}
+template <class Error, class F> void rejects(F operation) {
+    try {
+        operation();
+    } catch (const Error &) {
+        return;
+    }
+    throw std::runtime_error("Expected settings failure");
+}
+std::string utf8(const fs::path &path) {
+    const auto s = path.u8string();
+    return {s.begin(), s.end()};
+}
+struct Sdl {
+    ~Sdl() { SDL_Quit(); }
+};
+struct Tap {
+    std::mutex mutex;
+    float target = 0;
+    unsigned matches = 0, silent = 0;
+    static void SDLCALL observe(void *user, const SDL_AudioSpec *, float *samples, int bytes) {
+        auto &tap = *static_cast<Tap *>(user);
+        std::lock_guard lock(tap.mutex);
+        bool quiet = true;
+        for (int i = 0; i < bytes / static_cast<int>(sizeof(float)); ++i) {
+            quiet &= std::abs(samples[i]) < 0.00001f;
+            if (std::abs(std::abs(samples[i]) - tap.target) < 0.0001f)
+                ++tap.matches;
+        }
+        tap.silent = quiet ? tap.silent + 1 : 0;
+    }
+    void expect(AudioOutput &output, float value) {
+        {
+            std::lock_guard lock(mutex);
+            target = value;
+            matches = silent = 0;
+        }
+        const auto start = SDL_GetTicks();
+        do {
+            output.update();
+            {
+                std::lock_guard lock(mutex);
+                if (value == 0 ? silent >= 2 : matches >= 512)
+                    return;
+            }
+            SDL_Delay(2);
+        } while (SDL_GetTicks() - start < 5000);
+        throw std::runtime_error("Expected audio preference gain absent from SDL postmix");
+    }
+};
+void run(const fs::path &root, const fs::path &data, const fs::path &base) {
+    const auto song = root / "music/bluevalley.uni";
+    const auto bytes = Detail::readFile(song, 1024 * 1024);
+    float peak = 0;
+    {
+        Un05Decoder reference(22050);
+        reference.replace(bytes);
+        std::vector<std::int16_t> pcm(maxTrackerBlockFrames * 2);
+        const auto frames = reference.read(pcm);
+        for (std::size_t i = 0; i < frames * 2; ++i)
+            peak = std::max(peak, std::abs(pcm[i] / 32768.f));
+        require(peak > 0, "Authored module is silent");
+    }
+    const Sdl sdl;
+    check(SDL_Init(SDL_INIT_VIDEO));
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(
+        SDL_CreateWindow("Audio preferences", 1024, 768, 0), SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr),
+                                                                           SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    unsigned serial = 0;
+    const auto sharedData = [&](const fs::path &config, bool overrideStartup = true) {
+        std::vector<std::string> args{"test",          "--login",    "macos",      utf8(root),
+                                      utf8(data),      utf8(base),   "--profiles", utf8(root / "active"),
+                                      "--preferences", utf8(config), "--pack",     utf8(root / "quiet-help")};
+        if (overrideStartup) {
+            args.push_back("--startup");
+            args.push_back("login");
+        }
+        std::vector<char *> argv;
+        for (auto &arg : args)
+            argv.push_back(arg.data());
+        return loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+    };
+    const auto config = [&] {
+        auto path = root / ("preferences-" + std::to_string(++serial));
+        fs::create_directory(path);
+        return path;
+    };
+    {
+        const auto directory = config(), path = directory / "preferences.json";
+        Preferences prefs(directory);
+        prefs.setFirstTime(true);
+        const auto legacy = Detail::readFile(path, 4096);
+        Tap tap;
+        auto shared = sharedData(directory);
+        Frontend f(*window, *renderer, *shared, 0);
+        require(f.login() && !f.loading() && Detail::readFile(path, 4096) == legacy,
+                "Login override skipped audio or rewrote legacy preferences");
+        check(SDL_SetAudioPostmixCallback(f.audioOutput().deviceId(), Tap::observe, &tap));
+        f.audioOutput().loadEffect("tone", shared->resources->read("sounds/tone.wav"));
+        auto settings = prefs.values().audio;
+        settings.musicVolume = 0;
+        f.setAudioPreferences(settings);
+        const auto voice = f.audioOutput().playEffect("tone", 0.25f);
+        require(voice.has_value(), "Authored effect did not play");
+        tap.expect(f.audioOutput(), 0.5f * 0.25f * 192 / 256);
+        settings.muted = true;
+        f.setAudioPreferences(settings);
+        tap.expect(f.audioOutput(), 0);
+        require(f.audioOutput().effectActive(*voice) && !f.audioOutput().musicFinished(),
+                "Global mute stopped owned playback");
+        settings.muted = false;
+        settings.effectsVolume = 128;
+        f.setAudioPreferences(settings);
+        tap.expect(f.audioOutput(), 0.5f * 0.25f * 128 / 256);
+        settings.effectsVolume = 0;
+        settings.musicVolume = 256;
+        f.setAudioPreferences(settings);
+        tap.expect(f.audioOutput(), peak * 85 / 128);
+        const auto parked = root / "parked-music.uni";
+        fs::rename(song, parked);
+        settings.musicVolume = 128;
+        f.setAudioPreferences(settings);
+        tap.expect(f.audioOutput(), peak * 85 / 128 * 0.5f);
+        settings.muted = true;
+        f.setAudioPreferences(settings);
+        tap.expect(f.audioOutput(), 0);
+        settings.muted = false;
+        f.setAudioPreferences(settings);
+        tap.expect(f.audioOutput(), peak * 85 / 128 * 0.5f);
+        require(f.audioOutput().effectActive(*voice) && !f.audioOutput().musicFinished(),
+                "Mute/volume changes replaced active streams");
+        fs::rename(parked, song);
+        const auto saved = Detail::readFile(path, 4096);
+        fs::rename(path, directory / "parked");
+        fs::create_directory(path);
+        auto quieter = settings;
+        quieter.musicVolume = 64;
+        rejects<PreferenceError>([&] { f.setAudioPreferences(quieter); });
+        tap.expect(f.audioOutput(), peak * 85 / 128 * 0.5f);
+        require(Detail::readFile(directory / "parked", 4096) == saved, "Failed setting write damaged selected bytes");
+        fs::remove(path);
+        fs::rename(directory / "parked", path);
+        f.setAudioPreferences(quieter);
+        tap.expect(f.audioOutput(), peak * 85 / 128 * 0.25f);
+        auto invalid = quieter;
+        invalid.musicVolume = -1;
+        const auto before = Detail::readFile(path, 4096);
+        rejects<std::invalid_argument>([&] { f.setAudioPreferences(invalid); });
+        require(Detail::readFile(path, 4096) == before, "Invalid volume wrote preferences");
+        quieter.musicEnabled = false;
+        f.setAudioPreferences(quieter);
+        require(f.audioOutput().musicFinished() && !f.menuMusic().selection(),
+                "Music disable retained the default song");
+        quieter.musicEnabled = true;
+        f.setAudioPreferences(quieter);
+        require(f.menuMusic().selection() && f.menuMusic().selection()->resource == "music/bluevalley.uni",
+                "Music re-enable did not reset the default playlist");
+        require(prefs.firstTime() == true, "Audio writes changed first-time state");
+        f.requestClose(100);
+        rejects<std::logic_error>([&] { f.setAudioPreferences(quieter); });
+    }
+    {
+        const auto directory = config();
+        Preferences prefs(directory);
+        prefs.setAudio({.musicVolume = 256, .effectsVolume = 64, .musicEnabled = false});
+        prefs.setFirstTime(true);
+        const auto before = Detail::readFile(directory / "preferences.json", 4096);
+        std::ofstream(song, std::ios::binary) << "unreadable music";
+        auto shared = sharedData(directory);
+        Frontend f(*window, *renderer, *shared, 0);
+        require(f.login() && !f.failed() && !f.menuMusic().selection() && f.audioOutput().musicFinished(),
+                "Disabled startup decoded or started music");
+        require(Detail::readFile(directory / "preferences.json", 4096) == before, "Startup rewrote saved audio");
+        std::ofstream restore(song, std::ios::binary);
+        restore.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+    }
+    {
+        const auto directory = config(), path = directory / "preferences.json";
+        std::ofstream(path, std::ios::binary) << "{";
+        auto shared = sharedData(directory);
+        Frontend f(*window, *renderer, *shared, 0);
+        require(f.failed() && f.login() && f.login()->controls.messages.visible() && !f.menuMusic().selection(),
+                "Invalid preferences defaulted or discarded login");
+        fs::remove(path);
+        Preferences prefs(directory);
+        prefs.setAudio({.musicVolume = 128, .effectsVolume = 64});
+        prefs.setFirstTime(true);
+        f.update(100);
+        require(!f.menuMusic().selection(), "Repair retried settings automatically");
+        const auto button = f.login()->controls.buttons.get("msgbox_yes");
+        require(bool(button), "No settings retry");
+        SDL_Event event{};
+        event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+        event.button.windowID = SDL_GetWindowID(window.get());
+        event.button.button = SDL_BUTTON_LEFT;
+        check(SDL_RenderCoordinatesToWindow(renderer.get(), button->bounds.x + 1.f, button->bounds.y + 1.f,
+                                            &event.button.x, &event.button.y));
+        f.event(event, 101);
+        f.update(102);
+        require(f.login() && !f.loading() && f.menuMusic().selection() && prefs.firstTime() == true,
+                "Audio read retry ignored login override or failed to apply repaired settings");
+    }
+    {
+        const auto directory = config();
+        Preferences prefs(directory);
+        AudioPreferences audio{.musicVolume = 128, .effectsVolume = 0};
+        prefs.setAudio(audio);
+        Tap tap;
+        auto shared = sharedData(directory);
+        shared->content = std::make_unique<const ContentSet>(
+            ContentSet::load({base, root / "quiet-help", root / "custom-music"}, &shared->data));
+        Frontend f(*window, *renderer, *shared, 0);
+        check(SDL_SetAudioPostmixCallback(f.audioOutput().deviceId(), Tap::observe, &tap));
+        tap.expect(f.audioOutput(), peak * 0.5f * 0.5f);
+        audio.musicEnabled = false;
+        f.setAudioPreferences(audio);
+        tap.expect(f.audioOutput(), 0);
+        require(!f.audioOutput().musicFinished(), "Custom provider's ignored disable was replaced with default policy");
+        audio.musicEnabled = true;
+        f.setAudioPreferences(audio);
+        tap.expect(f.audioOutput(), peak * 0.5f * 0.5f);
+    }
+    {
+        const auto directory = config();
+        Preferences prefs(directory);
+        const AudioPreferences audio{.musicVolume = 32, .effectsVolume = 64, .muted = true, .musicEnabled = false};
+        prefs.setAudio(audio);
+        auto shared = sharedData(directory, false);
+        Frontend f(*window, *renderer, *shared, 0);
+        require(f.loading() && prefs.firstTime() == true && prefs.values().audio == audio && !f.menuMusic().selection(),
+                "Unset first-time bootstrap changed saved audio or skipped selected startup");
+    }
+    std::cout << "Exact effect/music gain products, mute ownership, disable/reset, save failure/retry, strict startup "
+                 "and independent first-time state passed\n";
+}
+} // namespace
+int main(int argc, char **argv) {
+    try {
+        if (argc != 4)
+            return 2;
+        const auto path = [](const char *p) {
+            const std::string_view s(p);
+            return fs::path(std::u8string(s.begin(), s.end()));
+        };
+        run(path(argv[1]), path(argv[2]), path(argv[3]));
+        return 0;
+    } catch (const std::exception &error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

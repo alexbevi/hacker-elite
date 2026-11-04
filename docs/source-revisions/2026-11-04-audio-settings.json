@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-04",
+  "scope": "M10d5 application audio settings and source global volume/mute boundary; no ScummVM config backend or mixer copied",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/uplink.cpp",
+      "baseline_sha256": "31ea11e1562d670d5f517f2e15b467979e2d47f3ab449a736a04e8773b3ff943",
+      "inspected_sha256": "f7c7b8fffe9deb81681bc6d5b0083b03b5e5d8714e9988436f72ff6b4b7eef94"
+    },
+    {
+      "path": "engines/uplink/audio.cpp",
+      "baseline_sha256": "06b998b0f21f4262b9f0ffc4057dfa0432d4dd0a7bb2ad171cdb95afc24e56a6",
+      "inspected_sha256": "06b998b0f21f4262b9f0ffc4057dfa0432d4dd0a7bb2ad171cdb95afc24e56a6"
+    },
+    {
+      "path": "engines/uplink/audio.h",
+      "baseline_sha256": "18d9a0dbe5ded3b4e63b5dce53a7f7408df4197ad25fe701df0f28da9eb348ba",
+      "inspected_sha256": "18d9a0dbe5ded3b4e63b5dce53a7f7408df4197ad25fe701df0f28da9eb348ba"
+    },
+    {
+      "path": "engines/engine.cpp",
+      "baseline_sha256": "1e7b1136c2752cd124cb955355a148fdaca1a2bb9f13ed2e8329d2b80fd8ce59",
+      "inspected_sha256": "1e7b1136c2752cd124cb955355a148fdaca1a2bb9f13ed2e8329d2b80fd8ce59"
+    },
+    {
+      "path": "base/commandLine.cpp",
+      "baseline_sha256": "02affa6b83f4c2a294cbbc5ace927fc08d64ccbef940fe6bc209823de9e7a274",
+      "inspected_sha256": "02affa6b83f4c2a294cbbc5ace927fc08d64ccbef940fe6bc209823de9e7a274"
+    },
+    {
+      "path": "audio/mixer.h",
+      "baseline_sha256": "3c2ba11d770d7678ed65e7a8454c1c5ba57713ff6b9aadd4d8434043e8bd82f4",
+      "inspected_sha256": "3c2ba11d770d7678ed65e7a8454c1c5ba57713ff6b9aadd4d8434043e8bd82f4"
+    },
+    {
+      "path": "audio/mixer.cpp",
+      "baseline_sha256": "1e636371ac69a89c023b69d6ffd521938ba7729e353826ac43a7a160cab13e59",
+      "inspected_sha256": "1e636371ac69a89c023b69d6ffd521938ba7729e353826ac43a7a160cab13e59"
+    }
+  ],
+  "baseline_note": "Uplink paths use captured working-tree hashes. Inherited engine/base/mixer paths were outside that inventory and use the recorded baseline commit bytes."
+}

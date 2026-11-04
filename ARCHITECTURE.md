@@ -63,7 +63,7 @@ Other library choices remain to be demonstrated by their named slices.
 | --- | --- | --- |
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
 | Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | M4d2 integrates native base catalogs with the preview. Synthetic shaping/pixel tests do not prove whole-language UI support. |
-| Audio | UN05/WAV ownership and SDL dummy-device mixing complete locally through M10c | Owned streams, bounded control-thread queues, drained completion and validated independent gain inputs are checked. Selected main music policy/execution is implemented in M10d1. Frontend menu music is integrated through M10d2. Shared-control click policy/playback is integrated through M10d3. Initial connection cues are integrated through M10d4a. Gateway/boot effects, settings and physical/audible/platform acceptance remain M10 work. |
+| Audio | UN05/WAV ownership and SDL dummy-device mixing complete locally through M10c | Owned streams, bounded control-thread queues, drained completion and validated independent gain inputs are checked. Selected main music policy/execution is implemented in M10d1. Frontend menu music is integrated through M10d2. Shared-control click policy/playback is integrated through M10d3. Initial connection and gateway/boot cues are integrated through M10d4a/b. Saved audio controls are implemented through M10d5. Other UI consumers and physical/audible/platform acceptance remain M10 work. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode static login integration is implemented in M4d2. |
 | Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU, Lua, PicoSHA2 and MikMod | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
@@ -2942,6 +2942,34 @@ records reject read-only. No dependency/toolchain, persisted queue or provider
 state change. [Evidence](docs/evidence/gateway-sounds.md) records recovered silent
 branches, source differences, publication/retry checks and acceptance limits.
 Other UI sounds, saved settings and physical/audible acceptance remain M10 work.
+
+## M10d5 application audio preferences
+
+Preferences now reads v1 unchanged and supports v2 with independent audio fields
+and nullable first-time state. Explicit audio writes upgrade valid v1 records;
+first-time-only writes preserve the existing format and other fields. Both use
+the checked single-writer transport. Source master defaults are 192/256 for
+music/effects, global mute off and music enabled. This replaces the temporary
+unity frontend masters; direct AudioOutput callers still default to unity.
+
+Frontend reads one snapshot before routing/music. A login override skips routing
+while still applying audio. Invalid initial reads retain login and silence until
+explicit retry. Public setAudioPreferences saves first; failed writes retain
+playback and can retry without replaying UI/session initialization. Options UI
+and live file watching remain unsupported. Probe --audio reads/writes settings.
+
+AudioOutput retains track gain separately from music master, as effects already
+retain sample gain. Selected Lua owns track selection/gain/repeat and disable/reset;
+C++ owns user master constraints. Global mute and zero volume leave active playback
+running silently.
+Music disable also zeros its master, so a custom provider cannot play above the
+user setting even when it ignores the enabled notification.
+
+Base/runtime v35, script API and gameplay/session identity stay fixed; only the
+application preference format and an authored catalog caption evolve. Native
+music enable and source global-volume controls are distinguished in
+[evidence](docs/evidence/audio-settings.md). Physical/audible and other-platform
+acceptance remain open.
 
 ## Owners and execution
 

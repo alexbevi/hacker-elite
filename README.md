@@ -1686,7 +1686,8 @@ login commands use the default SDL output; no new launch flags or persisted audi
 settings are introduced by M10d2. M10d3 adds selected clicks under base
 0.33.0/runtime v33.
 [Frontend evidence](docs/evidence/frontend-music.md) records scope and limits.
-Effects, volume/mute settings and audible acceptance remain subsequent work.
+Selected effects and saved audio controls are described below. Audible acceptance
+remains open.
 
 ## Shared-control click sound
 
@@ -1702,8 +1703,8 @@ replace ui.click with another Resources key/gain or intentional silence through
 [the public contract](docs/CONTENT_PACKS.md#implemented-m10d3-shared-control-click).
 Base 0.35.0/runtime v35 rejects older gameplay records read-only. No new launch
 flags, display text or saved audio settings are added. Dummy-device checks do not
-prove physical/listening or native sample/latency parity. Onboarding effects and
-saved audio settings remain later work.
+prove physical/listening or native sample/latency parity. Connection/boot cues and
+saved audio controls are described below.
 
 ## Initial connection sounds
 
@@ -1736,7 +1737,35 @@ allow custom or silent replacements through the same API. Base 0.35.0/runtime v3
 rejects older gameplay records read-only. No new flags, display text or saved
 audio settings are added. [Evidence](docs/evidence/gateway-sounds.md) records native
 branches and tested limits. Dummy audio does not establish listening or physical
-playback. Other UI sounds and saved volume/mute remain later M10 work.
+playback. Other UI sounds remain later M10 work; saved controls are described below.
+
+## Saved audio settings
+
+Live frontend audio now uses saved music/effects volumes, global mute and music
+enable. Both volume defaults are 192 on the source 0..256 master scale. Global
+mute and zero volume leave playback running silently; disabling music stops/resets
+the default playlist. Lua track/sample gain still multiplies the user master.
+
+Use an existing standalone preferences directory:
+
+```sh
+out/dev/bin/hacker-elite-preferences-probe --audio /path/to/preferences
+out/dev/bin/hacker-elite-preferences-probe --audio /path/to/preferences 128 192 false true
+```
+
+The four write values are music volume, effects volume, global mute and music
+enable. Volumes accept integers 0..256; booleans accept true/false. A successful
+write preserves first-time state and applies on the next launch with that
+preferences directory. Options UI and live file watching remain unsupported.
+--startup login still loads an explicitly supplied preferences directory's audio.
+Invalid initial settings retain login and offer an explicit read retry.
+
+V1 records read unchanged; an audio write upgrades a valid record to v2. Audio
+writes can preserve unset first-time state until the existing startup rule chooses
+it. Invalid/unsupported records remain untouched. Session/gameplay identity stays
+v35. Run `ctest --preset dev -R '^audio-preferences-contract$' --output-on-failure`
+for storage, live gain/mute and failure/retry checks. [Evidence](docs/evidence/audio-settings.md)
+records source/native distinctions and remaining physical/platform limits.
 
 ## Iterating
 

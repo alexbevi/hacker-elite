@@ -196,6 +196,10 @@ jobs:
           menu_music_contract = contract_dir / ("menu-music-contract.exe" if os.name == "nt" else "menu-music-contract")
           menu_music_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "menu_music.py"
           subprocess.run([sys.executable, str(menu_music_checks), str(menu_music_contract), str(menu_music_probe), str(icu_data), str(base_pack)], check=True, timeout=150)
+          audio_preferences_contract = contract_dir / ("audio-preferences-contract.exe" if os.name == "nt" else "audio-preferences-contract")
+          audio_preferences_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / ("hacker-elite-preferences-probe.exe" if os.name == "nt" else "hacker-elite-preferences-probe")
+          audio_preferences_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "audio_preferences.py"
+          subprocess.run([sys.executable, str(audio_preferences_checks), str(audio_preferences_contract), str(audio_preferences_probe), str(executable), str(icu_data), str(base_pack)], check=True, timeout=210)
           gateway_sounds_contract = contract_dir / ("gateway-sounds-contract.exe" if os.name == "nt" else "gateway-sounds-contract")
           gateway_sounds_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_sounds.py"
           subprocess.run([sys.executable, str(gateway_sounds_checks), str(gateway_sounds_contract), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)

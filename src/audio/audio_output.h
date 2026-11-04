@@ -31,7 +31,8 @@ public:
     void stopEffects();
     // Stops previous music first, including on replacement failure. Repeat is an
     // explicit caller request; it never advances/selects a playlist.
-    void playMusic(std::vector<std::uint8_t> uni, MusicRepeat repeat = MusicRepeat::once);
+    // Finite 0..1 track gain multiplies the independent music master gain.
+    void playMusic(std::vector<std::uint8_t> uni, MusicRepeat repeat = MusicRepeat::once, float trackGain = 1);
     bool musicFinished() const;
     void stopMusic();
     // Validated 0..1 mechanism inputs. Gain zero mutes without pausing cursors.

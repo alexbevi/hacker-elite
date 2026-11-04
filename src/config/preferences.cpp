@@ -22,7 +22,8 @@ fs::path directory(const fs::path &path) {
     return root;
 }
 struct Snapshot {
-    std::optional<bool> firstTime;
+    PreferenceValues values;
+    bool explicitAudio = false;
     std::vector<std::uint8_t> bytes;
     fs::file_time_type modified{};
     bool operator==(const Snapshot &) const = default;
@@ -70,11 +71,33 @@ Snapshot read(const fs::path &path) {
         fail(PreferenceCode::Io, ioError());
     try {
         const auto value = ContentDetail::parseJson(result.bytes, "Preferences");
-        if (!value.is_object() || value.size() != 2 || !value.contains("format") ||
-            value.at("format") != "hacker-elite.preferences.v1" || !value.contains("game_firsttime") ||
-            !value.at("game_firsttime").is_boolean())
+        if (!value.is_object() || !value.contains("format") || !value.contains("game_firsttime"))
             fail(PreferenceCode::Invalid);
-        result.firstTime = value.at("game_firsttime").get<bool>();
+        const auto &first = value.at("game_firsttime");
+        if (value.at("format") == "hacker-elite.preferences.v1") {
+            if (value.size() != 2 || !first.is_boolean())
+                fail(PreferenceCode::Invalid);
+        } else if (value.at("format") == "hacker-elite.preferences.v2") {
+            if (value.size() != 3 || !value.contains("audio") || (!first.is_null() && !first.is_boolean()))
+                fail(PreferenceCode::Invalid);
+            const auto &audio = value.at("audio");
+            if (!audio.is_object() || audio.size() != 4 || !audio.contains("music_volume") ||
+                !audio.contains("effects_volume") || !audio.contains("muted") || !audio.contains("music_enabled") ||
+                !audio.at("muted").is_boolean() || !audio.at("music_enabled").is_boolean())
+                fail(PreferenceCode::Invalid);
+            const auto volume = [](const Json &number) {
+                if (!number.is_number_integer() || number < 0 || number > maxAudioVolume)
+                    fail(PreferenceCode::Invalid);
+                return number.get<int>();
+            };
+            result.values.audio = {volume(audio.at("music_volume")), volume(audio.at("effects_volume")),
+                                   audio.at("muted").get<bool>(), audio.at("music_enabled").get<bool>()};
+            result.explicitAudio = true;
+        } else {
+            fail(PreferenceCode::Invalid);
+        }
+        if (!first.is_null())
+            result.values.firstTime = first.get<bool>();
     } catch (const PreferenceError &) {
         throw;
     } catch (const std::exception &) {
@@ -149,21 +172,45 @@ Preferences::Preferences(fs::path directory) {
         fail(PreferenceCode::Io, std::make_error_code(std::errc::invalid_argument));
     _directory = fs::absolute(std::move(directory));
 }
-std::optional<bool> Preferences::firstTime() const {
+void AudioPreferences::validate() const {
+    if (musicVolume < 0 || musicVolume > maxAudioVolume || effectsVolume < 0 || effectsVolume > maxAudioVolume)
+        throw std::invalid_argument("Audio volumes must be 0..256");
+}
+PreferenceValues Preferences::values() const {
     try {
-        return read(directory(_directory) / "preferences.json").firstTime;
+        return read(directory(_directory) / "preferences.json").values;
     } catch (const fs::filesystem_error &error) {
         fail(PreferenceCode::Io, error.code());
     }
 }
-PreferenceWrite Preferences::setFirstTime(bool value) const {
+std::optional<bool> Preferences::firstTime() const { return values().firstTime; }
+PreferenceWrite Preferences::setFirstTime(bool value) const { return update(value, {}); }
+PreferenceWrite Preferences::setAudio(const AudioPreferences &value) const {
+    value.validate();
+    return update({}, value);
+}
+PreferenceWrite Preferences::update(std::optional<bool> firstTime, std::optional<AudioPreferences> audio) const {
     Staging staging;
     try {
         const auto root = directory(_directory), path = root / "preferences.json";
         const auto previous = read(path);
-        if (previous.firstTime && *previous.firstTime == value)
+        if ((!firstTime || previous.values.firstTime == firstTime) &&
+            (!audio || (previous.explicitAudio && previous.values.audio == *audio)))
             return {false, {}};
-        const auto text = Json{{"format", "hacker-elite.preferences.v1"}, {"game_firsttime", value}}.dump() + "\n";
+        auto next = previous.values;
+        if (firstTime)
+            next.firstTime = firstTime;
+        if (audio)
+            next.audio = *audio;
+        const bool includeAudio = previous.explicitAudio || audio.has_value();
+        Json value{{"format", includeAudio ? "hacker-elite.preferences.v2" : "hacker-elite.preferences.v1"},
+                   {"game_firsttime", next.firstTime ? Json(*next.firstTime) : Json(nullptr)}};
+        if (includeAudio)
+            value["audio"] = {{"music_volume", next.audio.musicVolume},
+                              {"effects_volume", next.audio.effectsVolume},
+                              {"muted", next.audio.muted},
+                              {"music_enabled", next.audio.musicEnabled}};
+        const auto text = value.dump() + "\n";
         const auto temporary = staging.write(root, text);
         if (read(path) != previous)
             fail(PreferenceCode::Stale);

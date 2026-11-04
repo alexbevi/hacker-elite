@@ -23,6 +23,7 @@ def fixtures(root):
     scene_images(root)
     dialler_images(root)
     (root / "active").mkdir()
+    (root / "prefs").mkdir()
     (root / "sounds").mkdir()
     tone = wav(struct.pack("<h", 16384) * 66150, bits=16)
     for name in ["mouseclick", "custom"]:

@@ -711,6 +711,17 @@ Lua additions, shared queue and installed-owner delivery are authored here;
 no ScummVM mixer/controller is copied. Prepared/save retry audio lifetime is a
 standalone contract, not a claim of native save behavior.
 
+### M10d5 audio settings check, 2026-11-04
+
+[The seven-path record](source-revisions/2026-11-04-audio-settings.json) checks
+Uplink sync/AudioManager and the inherited Engine, command-line defaults and mixer
+volume boundary at clean source HEAD 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
+Native music enable is independently verified; the 192/256 master defaults and
+global mute belong to ScummVM's source environment. Standalone authors checked
+application persistence and applies those controls without importing Common,
+ConfigManager or the mixer. [Evidence](evidence/audio-settings.md) separates these
+origins and records the default gain change. Source state/inventory remain intact.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

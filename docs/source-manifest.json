@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "520bb0183a2d755eea3db5f455a042d469d1f03f089230ad728aa30c115a9515",
+    "sha256": "c6d13fc532d6b40ee18272e9a8f29813b2695c2560d86aff1345e29344719a0c",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -885,7 +885,8 @@
       "Added standalone M10d2 frontend-owned selected music, startup/entry/Load requests, idle real-time refill and save-before-cancel lifetime; effects/settings and physical/audible acceptance remain pending",
       "Added standalone M10d3 selected shared-control click configuration, preload outcome and native quarter sample gain with shared voice budget/frontend feedback under runtime v33; onboarding effects/settings and audible/platform acceptance remain pending",
       "Added standalone M10d4a selected initial connection preload/cue commands, bounded transactional delivery and shared cache/voice execution under runtime v34; gateway/boot effects, settings and audible/platform acceptance remain pending",
-      "Added standalone M10d4b selected gateway/boot sound cues with shared transactional queues and publication/save-retry lifetime under runtime v35; other UI effects, settings and audible/platform acceptance remain pending"
+      "Added standalone M10d4b selected gateway/boot sound cues with shared transactional queues and publication/save-retry lifetime under runtime v35; other UI effects, settings and audible/platform acceptance remain pending",
+      "Added standalone M10d5 checked v2 audio preferences, source master defaults and independent track/master gain with startup/read retry and save-before-apply; gameplay/runtime v35 stays fixed, Options UI and audible/platform acceptance remain pending"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

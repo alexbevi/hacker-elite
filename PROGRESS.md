@@ -105,7 +105,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
-| M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; other UI effects, saved settings and physical/audible acceptance remain pending |
+| M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; other UI effects and physical/audible acceptance remain pending |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
@@ -5187,6 +5187,71 @@ Windows, Apple Silicon, minimum compilers, physical playback/listening, native
 sample/mix/latency parity and scheduling under sustained stalls remain unverified.
 Next is **M10d5 saved audio settings**, with other UI cues alongside their consumers.
 Remaining M10/M11/M12/M13/M14 acceptance and the overall migration goal stay active.
+
+## M10d5 saved audio settings, 2026-11-04
+
+Preferences v2 adds source music/effects volumes, global mute and music enable,
+preserving first-time state, including unset. Valid v1 reads remain unchanged;
+explicit audio writes upgrade them. Frontend applies one snapshot before playback,
+including login override, and retains login/silence on invalid initial reads until
+explicit retry. Public setAudioPreferences saves first; preference failures retain
+playback. Track/sample gains multiply independent user masters, so selected Lua
+cannot overwrite user volume. Global mute/zero leaves playback running silently;
+default music disable stops/resets. Options UI and live file watching remain unsupported.
+
+[Evidence](docs/evidence/audio-settings.md) distinguishes the native music toggle
+from inherited source master controls and records fresh Options defaults/change
+and SgPlaySound reads. The [seven-path source record](docs/source-revisions/2026-11-04-audio-settings.json)
+includes inherited Engine/defaults/mixer references. Source master defaults
+192/256 replace temporary unity frontend gains; direct mechanism callers retain
+unity. No dependency/toolchain or VM/host/gameplay rule change is introduced.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed with
+  `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`.
+  Dev passed **113/113** with
+  `uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure`.
+  Release and ASan each passed **11/11** with
+  `uv run --no-project --with cmake==3.28.4 ctest --preset PRESET --parallel 2 --output-on-failure -R '^audio-preferences-contract$|^preferences-contract$|^startup-routing-contract$|^menu-music-contract$|^audio-output-contract$|^frontend-music-contract$|^click-sound-contract$|^gateway-sounds-contract$|^loading-sounds-contract$|^session-record-contract$|^session-storage-contract$'`.
+  Changed preferences/probe, frontend, music/output and contract sanitizer flags
+  were verified. Final builds contain no compiler/linker warnings.
+- Fresh-process storage checks cover defaults, v1 read/v2 upgrade, nullable
+  first-time, independent writes, no-op bytes/mtimes, strict fields/types/ranges,
+  invalid CLI values and partial-write retry. SDL dummy postmix checks exact
+  effect/track/master gain products, mute ownership, default disable/reset and
+  custom policy under the same user master constraint. Removed music input checks
+  guard against reload on mute/volume changes. Failure/retry, invalid startup,
+  login override and first-time bootstrap checks pass.
+- Existing startup fault cases now inject write failure after initial settings
+  load; the deferred roster notice checks the selected catalog caption. Two older
+  app fixtures now create their explicit preferences directories. Earlier runs
+  exposed those assumptions and were stopped/corrected before the final full run.
+- Installed Release with `cmake --install build/release --prefix '/tmp/hacker élite M10d5 install'`.
+  From /tmp, tests/audio_preferences.py passed against the built Release contract
+  and installed preferences probe/app/ICU/base on dummy/software and Cocoa/Metal,
+  both with dummy audio. Installed app startup/close preserves configured bytes;
+  storage and direct Frontend signal checks remain distinct. Inputs are authored
+  resources and disposable profiles/settings. Base bytes and three NOTICE copies
+  match source; no personal data or native executable was used at runtime.
+- Base **0.35.0**/runtime **org.hackerelite.lua-5.5.1.v35**, API 1 and session/
+  checkpoint wire versions stay fixed. Resolved gameplay SHA-256 remains
+  `24989e0d09df63923616db60dec6d76fde8375b991eba1a280e1296b75412a34`.
+  Actual preceding v35 checkpoint/session files open through installed storage
+  before absent-mask/invalid-seed factory work; bytes and mtimes stay unchanged.
+  Only application preference format v2 and an existing authored English/pseudo
+  caption evolve. No new string ID or persistent provider state is added.
+- New/touched mechanism C++ formatting, new Python Ruff/format, affected Python/
+  JSON syntax and CI YAML/embedded Python checks passed. Source HEAD/status and
+  all 153 captured hashes remain unchanged, including four inherited references
+  beyond the preceding 149. Source inventory/architecture hash, documentation
+  links and complete staged diff/whitespace checks complete this checkpoint.
+
+CI includes the new driver; remote jobs were not run. Linux, Windows, Apple
+Silicon, minimum compilers, physical playback/listening and native sample/mix/
+latency parity remain unverified. Next is **M11b1 expanded map**, with remaining
+UI cues alongside their consumers. Remaining M10/M11/M12/M13/M14 acceptance and
+the overall migration goal stay active.
 
 ## Recording subsequent slices
 
