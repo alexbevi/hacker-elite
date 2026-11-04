@@ -443,6 +443,17 @@ game_session.cpp. Common/OSystem, clock/autosave/logoff, GUI integration and sou
 save transport are excluded. Fresh native load/disconnect/reset reads separately
 establish the supported home-route invariant and omitted world side effects.
 
+### M9c2a source check, 2026-11-03
+
+The clean source HEAD remains 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[five-path boot comparison](source-revisions/2026-11-03-gateway-boot.json) records
+scoped boot presentation, resize arithmetic/update order and the controller
+boundary. Native Script36/40/41/42 and timer/animation code were independently
+rechecked. Rules/text move to selected base Lua/catalogs; C++ adapts presentation
+and lifetime with its source notice. Session completion save/retry, frontend
+publication, desktop, Common/OSystem and audio remain separate work. No source
+checkout state or original inventory is changed.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

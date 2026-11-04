@@ -381,10 +381,12 @@ remain incomplete while these M9 prerequisites land.
   changed gameplay must not be treated as missing state or replaced with defaults.
 - **M9c: gateway boot and handoff.** **M9c1 is complete locally:** prepared ownership
   and read-before-create/save-before-publication, with retained retry candidates.
-  **M9c2 is next:** integrate the owner/preparation into frontend and the real boot
-  destination after
-  checked completion; consume the startup request once and preserve failures. Recover
-  boot controls/timing and completion writes before implementing them. This closes
+  **M9c2a is complete locally for the selected boot screen:** native download/check
+  timing, localizable text and a completion intent, with custom-provider checks.
+  **M9c2b is next:** integrate owner/preparation and that real destination into the
+  frontend after checked completion; consume startup once, persist boot completion
+  before handoff and retain explicit retry on failure. Splitting presentation from
+  session publication keeps both contracts independently reviewable. This closes
   the remaining M8 startup dependency; integrate supported M7c3 restoration afterward.
 
 Source controller autosave and later desktop/mail state remain separate slices.

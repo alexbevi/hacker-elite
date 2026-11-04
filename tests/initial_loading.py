@@ -73,7 +73,7 @@ def custom(root, source, feature=True, scene=False, dialler=False):
             "title": "Original initial-loading fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-            "dependencies": {"org.hackerelite.base": "0.20.0"},
+            "dependencies": {"org.hackerelite.base": "0.21.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {

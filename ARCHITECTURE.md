@@ -2130,6 +2130,39 @@ The [pack guide](docs/CONTENT_PACKS.md#implemented-m9c1-session-opening) and
 [evidence](docs/evidence/session-opening.md) record lifetime/order, source differences,
 checks and the remaining native Disconnect/world side effects.
 
+## M9c2a selected gateway boot
+
+[GatewayBoot](src/ui/gateway_boot.h) is a transient main-thread screen; it borrows
+frozen content/fonts and owns one selected VM, timers, presentation, controls and
+error feedback. [GatewayBootView](src/ui/gateway_boot.cpp) owns renderer caches.
+No session pointer or storage capability is exposed to the screen or script.
+The frontend integration remains the next slice.
+
+Base 0.21.0/runtime v21 add session.boot and gateway-boot-v1. Lua chooses delays,
+thresholds/check ordering and catalog keys through the same public replacement
+contract as custom providers. C++ supplies fixed native geometry, bounded commands,
+selected catalog preparation and float32-velocity resize. Each update samples
+one strictly due timer before resizing; elapsed time does not cause catch-up.
+Successful completion emits an intent once and keeps check rows available until
+the caller persists bootComplete. This slice performs no such save or desktop
+handoff. done.wav is still an M10 dependency.
+
+Provider effects are staged until a valid exported return. Invalid text/layout,
+arguments, results or script execution preserve the preceding frame and stop
+pending work. Return remains usable; cancellation revokes callbacks and intents.
+The screen uses structural blank captions only, with recovered display strings
+in selected boot.* catalogs. The percent formatter has a named integer argument.
+The added Text style shares native small-font baseline and DefaultText colour
+without the map Location style's white override. No new font or renderer exists.
+
+Both save wire versions remain fixed. Added selected gameplay/runtime content
+changes the fingerprint; old v20 checkpoints require explicit migration or fail
+compatibility checks. No Lua-state transport is added. Earlier version statements
+record their slice's contract; current examples/fixtures require base 0.21.0.
+See [pack API](docs/CONTENT_PACKS.md#implemented-m9c2a-gateway-boot) and
+[native evidence](docs/evidence/gateway-boot.md). Presentation, persistence retry
+and frontend publication are separate reviewable boundaries within M9c2.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. Resources, content

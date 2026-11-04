@@ -249,3 +249,10 @@ HEONBD01 encoder and staging/hard-link publisher are reused; no ScummVM save bac
 or native world save is copied. Retry label/tooltip come from the source engine;
 other completion feedback is authored. See docs/evidence/gateway-completion.md and
 its dated source revision record. Session initialization and startup are deferred.
+
+Gateway OS download/check presentation and timer/resize ordering adapt ScummVM
+Uplink interfaces/gateway_boot.*, button_animation.cpp and animation_manager.cpp
+at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The adapted C++ retains its GPL
+notice. Native Script40/41 text is catalog-owned; see the boot provenance inventory
+and docs/evidence/gateway-boot.md. Session save/retry, frontend/desktop handoff and
+done.wav playback are excluded from this presentation slice.

@@ -3794,6 +3794,26 @@ No additional decoder or audio owner exists.
 | GciTimerFunc / GciMainLoop / idle | 0x08176570 / 0x08176200 / 0x08050d10 | Current-time deadlines, strict dispatch before animation/audio/game updates |
 | SgPlaySound | 0x08173680 | Cached one-shot sound, unused third boolean |
 
+### Standalone M9c2a mapping
+
+The ScummVM behavior above remains the source reference. Standalone
+[GatewayBoot](src/ui/gateway_boot.h) now owns the transient view, selected VM,
+strict due timer and float32-velocity resize. Base 0.21.0/runtime v21 map recovered
+Script36/40/41/42 policy to `org.hackerelite.base:session.boot`, start/advance() -> nil,
+null persisted state and gateway-boot-v1. The script owns thresholds, delays,
+check ordering and catalog keys; `boot.*` owns the native strings and typed percent.
+The default rule uses the same selected hosts as custom providers.
+
+Timer polling precedes resize, one step per update. Default geometry and fourteen
+rows retain prior-row OK ordering and the two final delays. Completion emits one
+intent and retains rows until an engine-owned save succeeds. This slice does not
+save bootComplete, install the prepared session, route the frontend or enter
+Desktop. done.wav remains M10. Cancellation/error stops pending work; provider
+errors discard staged changes and preserve the last accepted frame. See
+[boot evidence](docs/evidence/gateway-boot.md),
+[pack API](docs/CONTENT_PACKS.md#implemented-m9c2a-gateway-boot) and the
+[source comparison](docs/source-revisions/2026-11-03-gateway-boot.json).
+
 ## Sound effects
 
 ButtonManager borrows AudioManager and requests sounds/mouseclick.wav from

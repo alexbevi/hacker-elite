@@ -1,0 +1,60 @@
+{
+  "date": "2026-11-03",
+  "source_revision": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "native": {
+    "project": "/Users/alex/Uplink.gpr",
+    "program": "/Linux/uplink.bin.x86",
+    "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+    "functions": {
+      "ScriptLibrary::Script36": "0x08060500",
+      "ScriptLibrary::Script40": "0x0805ff50",
+      "ScriptLibrary::Script41": "0x0805f470",
+      "ScriptLibrary::Script42": "0x0805fd80"
+    }
+  },
+  "behavior": "org.hackerelite.base:session.boot",
+  "evidence": "docs/evidence/gateway-boot.md",
+  "strings": {
+    "boot.download": "Downloading UPLINK Operating System...",
+    "boot.download-tooltip": "Shows the progress of the download",
+    "boot.ok": "[OK]",
+    "boot.package.core": "Downloading Core services",
+    "boot.package.kernel": "Downloading Kernel",
+    "boot.package.loader": "Downloading Loader package",
+    "boot.package.gateway": "Downloading Gateway package",
+    "boot.package.memory": "Downloading Memory package",
+    "boot.package.status": "Downloading Status package",
+    "boot.package.finance": "Downloading Finance package",
+    "boot.package.mail": "Downloading Mail package",
+    "boot.package.mission": "Downloading Mission package",
+    "boot.package.clock": "Downloading Clock package",
+    "boot.package.multitasking": "Downloading Multitasking package",
+    "boot.package.map": "Downloading Map package",
+    "boot.package.communications": "Downloading Global communications package",
+    "boot.package.security": "Downloading Security package",
+    "boot.package.utilities": "Downloading File utilities",
+    "boot.package.tutorial": "Downloading Tutorial daemon",
+    "boot.package.renderer": "Downloading Remote renderer package",
+    "boot.package.connect": "Downloading Site connect package",
+    "boot.check.cpu": "Checking gateway HARDWARE : Trinity Ax086 2GQs cpu...",
+    "boot.check.modem": "Checking gateway HARDWARE : K256 512KQds modem...",
+    "boot.check.memory": "Checking gateway HARDWARE : 24 GQds DR-RAM memory...",
+    "boot.check.integrity": "Verifying integrity of Uplink Operating System...",
+    "boot.check.security": "Verifying security of Uplink Operating System...",
+    "boot.check.files": "Installing UPLINK Operating system files...",
+    "boot.check.tsr": "Initialising TSR programs in memory...",
+    "boot.check.run-kernel": "Sending RUN signal to core Uplink Kernel...",
+    "boot.check.kernel-init": "Checking Kernel Initilisation...",
+    "boot.check.network": "Establishing Network communications protocols...",
+    "boot.check.copier": "Installing File-Copier...",
+    "boot.check.deleter": "Installing File-Deleter...",
+    "boot.check.tasks": "Installing Task-Manager you can read fast...",
+    "boot.check.gui": "Running Graphical User Interface..."
+  },
+  "percent": {
+    "native": "%d %%",
+    "catalog": "boot.percent",
+    "argument": "percent: integer"
+  },
+  "limits": "Native-derived presentation and completion intent only. Session persistence/frontend/desktop handoff and done.wav playback remain separate slices."
+}

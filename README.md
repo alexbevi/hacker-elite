@@ -934,7 +934,7 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.20.0` includes scripted
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.21.0` includes scripted
 gateway connection/explanation/selection, registration, initial loading, load feedback, retirement, roster selection,
 navigation, Exit, help,
 23 English login/dialog
@@ -1271,6 +1271,23 @@ The source reference is currently the sibling `/Users/alex/Workspace/scummvm-upl
 checkout. Its code links and optional Ghidra workflow links need that local
 workspace; the standalone build will not. The
 [source manifest](docs/source-manifest.json) identifies the inspected bytes.
+
+## Check the gateway boot screen
+
+Run `ctest --preset dev -R '^gateway-boot-contract$'` for the selected native-derived
+OS download/check sequence and an original custom French provider. The test uses
+synthetic fonts and no retail assets, checks strict timer/resize order, draws through
+SDL and exercises failed scripts and cancellation. It also checks the installed
+base/data in CI. Linux/Windows jobs are configured; recorded local execution remains
+in [PROGRESS.md](PROGRESS.md).
+
+The screen emits a completion intent and retains its rows. Frontend session
+publication, boot-completion save/retry and desktop handoff are still pending;
+the interactive login completion path remains unchanged. The screen itself writes
+no session files and does not play done.wav yet. Base 0.21.0/runtime v21 change
+gameplay identity; v20 checkpoints require an explicit migration or fail validation.
+Wire versions are unchanged. See [boot API](docs/CONTENT_PACKS.md#implemented-m9c2a-gateway-boot)
+and [evidence](docs/evidence/gateway-boot.md).
 
 ## Iterating
 

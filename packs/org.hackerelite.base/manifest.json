@@ -24,10 +24,11 @@
     "gateway-connection-dialler-v1",
     "session-start-date-v1",
     "gateway-locations-v1",
-    "session-initialize-v1"
+    "session-initialize-v1",
+    "gateway-boot-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -332,6 +333,22 @@
         "instructions": 100000,
         "heap_bytes": 8388608
       }
+    },
+    "session.boot": {
+      "script": "scripts/gateway_boot.lua",
+      "exports": {
+        "start": {
+          "function": "start",
+          "arguments": [],
+          "result": "nil"
+        },
+        "advance": {
+          "function": "advance",
+          "arguments": [],
+          "result": "nil"
+        }
+      },
+      "state_schema": null
     }
   }
 }

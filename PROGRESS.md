@@ -61,6 +61,7 @@ M9a3 adds complete supported starting-state candidates with selected rules/text.
 M9b1 adds compatible versioned session records and read-only restore inspection.
 M9b2 adds generation-checked two-slot publication, recovery and preserved retry state.
 M9c1 adds prepared session ownership and save-before-live-publication.
+M9c2a adds the selected gateway boot screen and a completion intent; frontend integration is next.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
@@ -77,7 +78,7 @@ records can be persisted; live session publication/restoration remains M9.
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
 | M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement and checked completion complete locally; startup/restoration require M9 |
-| M9 session, saves and boot | In progress: candidates, compatible storage and prepared ownership through M9c1; frontend handoff, clock and boot remain pending |
+| M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and selected boot presentation through M9c2a; frontend handoff, completion save/retry and clock remain pending |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
 | M12 inspection panes | Not started |
@@ -3895,6 +3896,47 @@ still requires quiescent access, with no Windows ACL management or power-loss
 claim. Linux, Windows, arm64 macOS, minimum compilers and native runtime/raster/audio
 parity were not tested. Personal profiles, retail files and the original checkout
 remain unchanged.
+
+## M9c2a selected gateway boot, 2026-11-03
+
+GatewayBoot now runs the selected session.boot provider through a real SDL view.
+The base Lua rule owns download thresholds, fourteen check captions and delays;
+catalogs own all visible wording and the typed integer percent. C++ supplies
+bounded presentation, strict timer-before-resize order and scoped lifetime.
+Completion freezes work, retains rows and emits one intent. Failed providers
+preserve the preceding frame and Return; cancellation revokes pending work.
+
+[Evidence](docs/evidence/gateway-boot.md) records fresh native Script36/40/41/42,
+timer/resize reads, exact binary identity and the known doctor basename mismatch.
+The [five-path comparison](docs/source-revisions/2026-11-03-gateway-boot.json)
+records source provenance; the source GPL notice is retained. This separates boot
+presentation from frontend publication and completion save/retry in M9c2b. It does
+not advance the session clock, change hardware/RNG/delivery or set bootComplete.
+
+Base 0.21.0/runtime v21 add gateway-boot-v1 and its selected behavior/hosts. Existing
+examples and fixtures update their exact dependency. Both wire versions, Lua/numeric
+patches, script API 1 and dependency/toolchain pins remain unchanged. Gameplay identity
+changes; coherent v20 checkpoints reject until explicitly migrated. Catalog-only
+compatibility remains. The [pack guide](docs/CONTENT_PACKS.md#implemented-m9c2a-gateway-boot)
+documents authoring and the bounded operations.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- All three builds passed with `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`, for Dev, Release and ASan. Compiler/linker logs contain no warnings; the existing HarfBuzz configure advisory remains.
+- `ctest --preset dev --parallel 2 --output-on-failure` through the pinned wrapper passed **90/90**. Release and ASan passed **19/19 each** with the same wrapper and `-R '^gateway-(boot|connection|explanation|selection)-contract$|^session-(opening|storage|record|creation|start-date)-|^gameplay-pack-contract$|^behavior-lifecycle$|^script-program-contract$|^base-catalog-'`. Their full suites were not run.
+- Boot checks cover equality/wrapping deadlines, prior-frame sampling, all eighteen package bands, late-frame retention, prior-row OK order, both final delays, one-time intent, custom French text/formatting, suppressed defaults, rejected hosts/contracts, script budgets, staged failure and cancellation. SDL pixel reads confirm bar/check drawing. Initial fixture errors and implicit Lua returns were corrected before the passing runs; exports explicitly return nil and percent uses the supported integer skeleton.
+- Installed with `cmake --install build/dev --prefix '/tmp/hacker élite M9c2a install'` through the pinned wrapper. From /tmp, the built boot harness passed against installed base/ICU using both dummy/software and native Cocoa/Metal. No retail assets were used. Installed asset-free application lifecycle also passed.
+- Installed opening rejected a coherent checkpoint made from the preceding v20 selection before reading an absent mask or parsing an invalid seed; checkpoint bytes stayed unchanged. Base/example bytes and all three NOTICE copies match source. Installed gameplay SHA-256 is `c35652edf2d5ef3d48337d59e585de143f5cc5d39e8c91fe4bcf38c37738fc86`.
+- Driver Ruff/formatting, affected Python/JSON, CI YAML/embedded Python, documentation links, immutable inventory/architecture checksum and staged diff checks passed. Existing three-platform CI adds the boot harness against installed content; remote jobs were not run.
+- Source HEAD/status, 149 captured file hashes and all five consulted hashes remain unchanged. The native disk hash and PID 9614's Uplink.rep handles were reverified. No Ghidra mutation or native runtime execution was performed.
+
+M9c2a is complete locally. Next: **M9c2b frontend session/boot handoff**, retaining
+SessionOpening across destination/save failure and consuming startup once, then
+checked boot completion/retry and M7c3 restoration routing. The interactive login
+completion path still reports pending startup. Desktop, clock/autosave/logoff,
+done.wav/audio and provider-state transport remain pending. Linux, Windows,
+arm64 macOS, minimum compilers and native raster/audio/gameplay parity were not
+tested. Personal profiles, retail inputs and the original checkout remain unchanged.
 
 ## Recording subsequent slices
 

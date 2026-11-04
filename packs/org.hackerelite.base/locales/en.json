@@ -774,6 +774,189 @@
         "target_file": "string",
         "contact": "string"
       }
+    },
+    "boot.download": {
+      "format": "plain",
+      "text": "Downloading UPLINK Operating System...",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.download-tooltip": {
+      "format": "plain",
+      "text": "Shows the progress of the download",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.ok": {
+      "format": "plain",
+      "text": "[OK]",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.core": {
+      "format": "plain",
+      "text": "Downloading Core services",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.kernel": {
+      "format": "plain",
+      "text": "Downloading Kernel",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.loader": {
+      "format": "plain",
+      "text": "Downloading Loader package",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.gateway": {
+      "format": "plain",
+      "text": "Downloading Gateway package",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.memory": {
+      "format": "plain",
+      "text": "Downloading Memory package",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.status": {
+      "format": "plain",
+      "text": "Downloading Status package",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.finance": {
+      "format": "plain",
+      "text": "Downloading Finance package",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.mail": {
+      "format": "plain",
+      "text": "Downloading Mail package",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.mission": {
+      "format": "plain",
+      "text": "Downloading Mission package",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.clock": {
+      "format": "plain",
+      "text": "Downloading Clock package",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.multitasking": {
+      "format": "plain",
+      "text": "Downloading Multitasking package",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.map": {
+      "format": "plain",
+      "text": "Downloading Map package",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.communications": {
+      "format": "plain",
+      "text": "Downloading Global communications package",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.security": {
+      "format": "plain",
+      "text": "Downloading Security package",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.utilities": {
+      "format": "plain",
+      "text": "Downloading File utilities",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.tutorial": {
+      "format": "plain",
+      "text": "Downloading Tutorial daemon",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.renderer": {
+      "format": "plain",
+      "text": "Downloading Remote renderer package",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.package.connect": {
+      "format": "plain",
+      "text": "Downloading Site connect package",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.check.cpu": {
+      "format": "plain",
+      "text": "Checking gateway HARDWARE : Trinity Ax086 2GQs cpu...",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.check.modem": {
+      "format": "plain",
+      "text": "Checking gateway HARDWARE : K256 512KQds modem...",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.check.memory": {
+      "format": "plain",
+      "text": "Checking gateway HARDWARE : 24 GQds DR-RAM memory...",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.check.integrity": {
+      "format": "plain",
+      "text": "Verifying integrity of Uplink Operating System...",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.check.security": {
+      "format": "plain",
+      "text": "Verifying security of Uplink Operating System...",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.check.files": {
+      "format": "plain",
+      "text": "Installing UPLINK Operating system files...",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.check.tsr": {
+      "format": "plain",
+      "text": "Initialising TSR programs in memory...",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.check.run-kernel": {
+      "format": "plain",
+      "text": "Sending RUN signal to core Uplink Kernel...",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.check.kernel-init": {
+      "format": "plain",
+      "text": "Checking Kernel Initilisation...",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.check.network": {
+      "format": "plain",
+      "text": "Establishing Network communications protocols...",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.check.copier": {
+      "format": "plain",
+      "text": "Installing File-Copier...",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.check.deleter": {
+      "format": "plain",
+      "text": "Installing File-Deleter...",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.check.tasks": {
+      "format": "plain",
+      "text": "Installing Task-Manager you can read fast...",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.check.gui": {
+      "format": "plain",
+      "text": "Running Graphical User Interface...",
+      "context": "Gateway boot. Native Script40/41 wording; see provenance/gateway-boot.json."
+    },
+    "boot.percent": {
+      "format": "icu-mf1",
+      "text": "{percent,number,::precision-integer group-off} %",
+      "arguments": {
+        "percent": "integer"
+      },
+      "context": "Sampled download percent. Native %d %% is integer text followed by space and percent."
     }
   }
 }
