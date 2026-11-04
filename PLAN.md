@@ -419,9 +419,10 @@ Do not mark M8/M9 complete from checkpoint storage or a boot animation alone.
 Now that real Desktop and booted restoration exist, migrate the source's existing
 save consumers without inventing full simulation:
 
-- **M9e1 autosave:** recover native/source timing and failure ownership; save through
-  the existing checked storage with visible failures and explicit scheduling. Keep
-  autosave independent of game speed and avoid per-frame retries after failure.
+- **M9e1 autosave:** complete locally for selected strict whole-second timing,
+  checked in-session writes, paused/boot scheduling, deferred retry and visible
+  storage/provider errors. Live revisions and pending completion survive local
+  generation advances. Default timing is independent of game speed.
 - **M9e2 manual/exit saves:** recover existing manual save input and checked shutdown
   behavior. Preserve live owners when a required save fails; do not silently close.
 

@@ -346,3 +346,10 @@ Booted restoration reuses the preceding Desktop, selected Lua and source ownersh
 references. Fresh native App::LoadGame/Proceed/generated-page reads confirm ordinary
 load into page 3. The new preparation-error caption is authored. See
 docs/evidence/booted-restore.md; no additional backend or native save code is copied.
+
+Autosave references ScummVM Uplink game_session.cpp, menu_controller.cpp and
+uplink.cpp at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e, independently checked
+against native Game::Update/App::SaveGame. Selected Lua owns timing; existing
+standalone storage retains its notices. Error strings are authored. See
+docs/evidence/session-autosave.md and base provenance/session-autosave.json.
+No Common or native/source save backend is copied.

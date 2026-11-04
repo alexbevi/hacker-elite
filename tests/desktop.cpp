@@ -183,19 +183,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Pause did not use shared modal");
         desktopClick(frontend, "hud_mainmenu", 1141);
         require(frontend.desktop() && frontend.session(), "Shared pause modal leaked logoff input");
-        frontend.update(200000);
+        frontend.update(20000);
         require(frontend.session()->date == date && !frontend.animating(),
                 "Paused desktop advanced time or failed to finish UI animations");
-        desktopClick(frontend, "msgbox_close", 200001);
+        desktopClick(frontend, "msgbox_close", 20001);
         require(frontend.session()->speed == 1 && frontend.animating(), "Pause did not resume scheduler");
-        frontend.update(200002);
+        frontend.update(20002);
         require(frontend.session()->date == date + 1, "Resume caught up or updated the clock twice");
-        desktopClick(frontend, "linksscreen_deletelink 0", 200003);
+        desktopClick(frontend, "linksscreen_deletelink 0", 20003);
         require(frontend.session()->links.size() == 4 && snapshot(profiles) == files,
                 "Links mutation saved early or failed");
         const auto expectedDate = frontend.session()->date;
         std::weak_ptr<Button> old = frontend.desktop()->buttons().get("hud_mainmenu");
-        desktopClick(frontend, "hud_mainmenu", 200004);
+        desktopClick(frontend, "hud_mainmenu", 20004);
         require(frontend.login() && !frontend.desktop() && !frontend.session() && old.expired(),
                 "Checked logoff did not transfer owners to login");
         saved = shared->sessions->load(profile, *shared->content);

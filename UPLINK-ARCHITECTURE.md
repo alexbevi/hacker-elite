@@ -4022,6 +4022,29 @@ Base 0.29.0/runtime v29 and all wire/API/pins remain unchanged. See
 [evidence](docs/evidence/booted-restore.md), the [pack API](docs/CONTENT_PACKS.md#implemented-m7c3b-booted-restoration)
 and [four-path source comparison](docs/source-revisions/2026-11-04-booted-restore.json).
 
+### Standalone M9e1 autosave mapping
+
+Fresh native Game::Update at 0x0805ab80 checks time() after the speed-gated world/
+view/interface work. It calls App::SaveGame at 0x0804d880 after strictly more than
+60 seconds, then refreshes the boundary after the attempt, including failure.
+App::SaveGame skips NEWAGENT and has open/copy failure returns. Native unchecked
+world persistence is not the standalone format or error contract.
+
+[SessionAutosave](src/game/session_autosave.h) maps timing to selected
+org.hackerelite.base:session.autosave, due(integer)->boolean with no hosts or saved
+locals. Default Lua owns elapsed > 60. Frontend checks after UI and saves through
+existing checked storage, independently of speed and modal state. Failure retains
+live state; the next interval can retry. A failed provider stops with visible
+feedback and no fallback. Idle SDL timed wakes service paused autosave.
+
+In-session saves advance generation without retiring live views. Pending boot
+completion permits only that transport change while retaining semantic/revision
+freshness and storage checks. Base 0.30.0/runtime v30 change gameplay identity;
+wire/API/pins remain fixed. Monotonic ticks, wrap handling and queued failure UI are
+standalone conventions. See [evidence](docs/evidence/session-autosave.md), the
+[pack API](docs/CONTENT_PACKS.md#implemented-m9e1-session-autosave) and
+[three-path comparison](docs/source-revisions/2026-11-04-session-autosave.json).
+
 ## Sound effects
 
 ButtonManager borrows AudioManager and requests sounds/mouseclick.wav from

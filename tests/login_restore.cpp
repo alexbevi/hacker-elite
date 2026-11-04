@@ -300,21 +300,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         !frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1") &&
                         frontend.desktop()->buttons().get("text2 0 0")->caption == "Welcome back to your Gateway",
                     "Restoration skipped the native login acknowledgement or repeated Started");
-            frontend.update(100000);
+            frontend.update(20000);
             require(frontend.session()->date == saved.date && !frontend.animating(),
                     "Restored paused speed advanced time or failed to finish UI motion");
-            desktopClick(frontend, "okbutton 0 0 127.0.0.1", 100001);
+            desktopClick(frontend, "okbutton 0 0 127.0.0.1", 20001);
             require(frontend.desktop()->buttons().get("linksscreen_link 0") &&
                         !frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1"),
                     "Restored acknowledgement did not open Links directly");
             draw(frontend);
             require(snapshot(root / "active") == files, "Read-only desktop restore rewrote session files");
             if (restart) {
-                desktopClick(frontend, "hud_speed 3", 100002);
-                frontend.update(100003);
+                desktopClick(frontend, "hud_speed 3", 20002);
+                frontend.update(20003);
                 require(frontend.session()->speed == 3 && frontend.session()->date == saved.date + 3903,
                         "Restored clock resumed with catch-up or multiple updates");
-                desktopClick(frontend, "hud_mainmenu", 100004);
+                desktopClick(frontend, "hud_mainmenu", 20004);
                 require(frontend.login() && !frontend.desktop() && !frontend.session(),
                         "Restored Desktop could not log off");
                 expected.speed = 3;
@@ -325,7 +325,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                          encodeSessionRecord(expected, *shared->content),
                         "Restored logoff lost supported state");
                 const auto after = snapshot(root / "active");
-                proceed(frontend, "Booted", 100005);
+                proceed(frontend, "Booted", 20005);
                 require(frontend.desktop() &&
                             encodeSessionRecord(*frontend.session(), *shared->content) ==
                                 encodeSessionRecord(expected, *shared->content) &&

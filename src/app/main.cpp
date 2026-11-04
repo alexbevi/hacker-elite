@@ -177,11 +177,12 @@ int runApp(int argc, char *argv[]) {
         }
 
         SDL_Event event{};
-        const bool animating = frontend && frontend->animating();
+        const auto timeout = frontend ? frontend->waitTimeout(static_cast<std::uint32_t>(SDL_GetTicks()))
+                                      : std::optional<int>{};
         bool received = false;
-        if (animating) {
+        if (timeout) {
             SDL_ClearError();
-            received = SDL_WaitEventTimeout(&event, 16);
+            received = SDL_WaitEventTimeout(&event, *timeout);
             if (!received && *SDL_GetError()) return fail("Wait for caption/event");
         } else {
             received = SDL_WaitEvent(&event);

@@ -77,6 +77,8 @@ M11a3c/M9c2c compose Desktop, preserve Started/Setup/Links prompts and save boot
 completion before handoff, with retained retry and checked logoff.
 M7c3b restores completed sessions into selected Login/Links Desktop without writes
 or replaying initialization, with retained explicit retry.
+M9e1 adds selected real-time autosave, checked in-session writes, paused scheduling
+and deferred storage retry with visible failures.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding and supported session
@@ -95,7 +97,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
 | M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement, checked completion and session/boot entry complete locally; desktop completion and supported booted restoration are implemented; first-time preferences and acceptance audit remain pending |
-| M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; completion save/retry and checked logoff complete through M9c2c; booted restoration complete through M7c3b; automatic/manual/exit save triggers and acceptance audit remain pending; full native event simulation is outside migration scope |
+| M9 session, saves and boot | In progress: candidates, compatible storage, prepared ownership and frontend boot entry through M9c2b and selected no-event clock through M9d; completion save/retry and checked logoff complete through M9c2c; booted restoration complete through M7c3b; autosave complete through M9e1; manual/exit save triggers and acceptance audit remain pending; full native event simulation is outside migration scope |
 | M10 effects and music | Not started |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
@@ -4406,6 +4408,49 @@ Full native simulation, native saves, provider-state transport and native raster
 timing/audio/gameplay parity remain outside this result. Linux, Windows, arm64
 macOS and minimum compilers were not tested. Original checkout, retail inputs and
 personal profiles remain unchanged.
+
+## M9e1 selected autosave, 2026-11-04
+
+Published sessions now autosave through selected session.autosave Lua after strictly
+more than 60 whole real-time seconds, including while paused or booting. C++ retains
+whole-second phase, checked I/O and ownership. Each attempt, successful or failed,
+consumes its interval including I/O time. A delayed update saves once without catch-up.
+Failed writes preserve live/selected state and defer another attempt; failed rules
+stop with distinct catalog feedback and no default fallback. Notices wait for an
+unrelated modal, and a later successful save clears obsolete queued write feedback.
+
+The frontend services autosave after UI. The SDL loop uses second-boundary timed
+wakes for idle sessions without reporting UI animation. Successful writes advance
+only generation, preserving route/connection, world fields and live publication
+revision. Pending boot completion now permits that local transport change while
+still checking semantic state/revision and external-storage freshness. Session
+reset/replacement/logoff retires the VM, timer and notices; restore starts a fresh
+transient interval. Manual/exit saves remain separate.
+
+[Evidence](docs/evidence/session-autosave.md) records fresh native Game::Update and
+App::SaveGame reads. The [three-path source comparison](docs/source-revisions/2026-11-04-session-autosave.json)
+records timing, failure/rebase and post-UI ownership. Existing standalone services
+are reused; no additional backend is copied. Base 0.30.0/runtime v30 add the host-free
+due(integer)->boolean contract and two authored failure captions. Preceding v29
+records reject unchanged. API 1, wire formats, Lua/numeric patches and pins stay
+fixed. Catalog-only changes remain gameplay-compatible. Monotonic wrap handling,
+pre-rebase timestamp guards and queued errors are explicit standalone conventions.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed through `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`. Final build logs contain no compiler/linker warnings.
+- Full Dev CTest passed **101/101** using the pinned wrapper with `ctest --preset dev --parallel 2 --output-on-failure`. Focused Release and ASan passed **19/19 each** with `ctest --preset PRESET --parallel 2 --output-on-failure -R '^session-autosave-contract$|^login-restore-contract$|^desktop-contract$|^links-contract$|^compact-map-contract$|^hud-(cpu|notifications|toolbar|header)-contract$|^gateway-boot-contract$|^session-(clock|startup|opening|storage|record)-contract$|^behavior-(selection|lifecycle)$|^message-box-contract$|^base-catalog-contract$'`. After final review corrected obsolete queued write feedback, the rebuilt affected flows passed **4/4 on each preset** with `ctest --preset PRESET --parallel 2 --output-on-failure -R '^session-autosave-contract$|^desktop-contract$|^login-restore-contract$|^session-startup-contract$'`. The new regression keeps an unrelated modal through failure and later success, then verifies no stale error reopens.
+- Installed the final Dev build through the pinned wrapper to `/tmp/hacker élite M9e1 install`. From /tmp, the final built autosave contract with installed base/ICU passed on dummy/software and Cocoa/Metal. Installed asset-free lifecycle, base/example bytes and three NOTICE copies passed. A preceding v29 install's session rejects v30 before absent-mask/invalid-seed work, preserving bytes/timestamps. Gameplay SHA-256 is `71d5434878e0da3c1ef3458ecd35220b0bd141939a97caddb60635ccda5b2ee0`.
+- Driver Ruff/format, affected Python/JSON, CI YAML/embedded Python, explicit new C++ formatting, local documentation links/anchors, immutable inventory/architecture checksum and staged whitespace checks passed. All 24 existing fixture/example pin-only edits update exact base dependencies. Desktop/restore UI-only timestamps now stay below the autosave interval, while dedicated autosave tests cover the new writes. Existing three-platform CI adds the built autosave contract against installed base/ICU; remote jobs were not run.
+- Original HEAD/status, 149 captured hashes and three consulted hashes remain unchanged. Exact native project/program, imported/on-disk SHA-256, analysis state and PID 9614 project handles were verified. Doctor retains its known basename/program mismatch. No Ghidra mutation, native runtime execution or retail rendering was performed. Public checks use authored resources and temporary profiles, including POSIX partial-write injection.
+
+M9e1 completes this autosave boundary. Next: **M9e2 manual/exit saves**, preserving
+active owners when a required save fails. M8/M9/M11 remain open. First-time
+preferences, audio, full navigation/inspection and adopted mail remain later work.
+Native world saves, required provider-state transport and full native simulation
+remain outside migration scope. Linux, Windows, arm64 macOS, minimum compilers and
+native raster/timing/audio/gameplay parity were not tested. Original checkout,
+retail inputs and personal profiles remain unchanged.
 
 ## Recording subsequent slices
 

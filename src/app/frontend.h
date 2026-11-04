@@ -24,6 +24,8 @@ public:
     void update(std::uint32_t now);
     void draw(std::int64_t unixSeconds);
     bool animating() const;
+    // UI motion wakes at 16ms; idle autosave polls at whole-second boundaries.
+    std::optional<int> waitTimeout(std::uint32_t now) const;
     bool closeRequested() const { return _close; }
     bool failed() const { return _failed; }
     LoginScreen *login() const { return _login.get(); }
@@ -53,6 +55,7 @@ private:
     void consumeBoot(std::uint32_t now);
     void enterDesktop(std::uint32_t now);
     void consumeDesktop(std::uint32_t now);
+    void serviceAutosave(std::uint32_t now);
     void enterRegistration(std::uint32_t now);
     void consumeRegistration(std::uint32_t now);
     void enterLoading(std::uint32_t now);
@@ -68,6 +71,7 @@ private:
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
     GameSession _session;
+    std::optional<std::string_view> _autosaveNotice;
     std::optional<SessionOpening> _opening;
     std::optional<SessionCompletion> _completion;
     std::unique_ptr<Desktop> _pendingDesktop, _desktop;

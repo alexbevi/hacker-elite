@@ -1,0 +1,34 @@
+{
+  "behavior": "org.hackerelite.base:session.autosave",
+  "script": "scripts/session_autosave.lua",
+  "feature": "session-autosave-v1",
+  "base_version": "0.30.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v30",
+  "exports": [
+    "due(integer) -> boolean"
+  ],
+  "hosts": [],
+  "state_schema": null,
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "timing": "Game::Update 0x0805ab80: time() > last+60 outside speed gate, boundary refreshed after attempt",
+    "storage": "App::SaveGame 0x0804d880: NEWAGENT skip, open/copy failure returns; native world format excluded"
+  },
+  "default": "Strict elapsed whole seconds >60; one checked save per accepted update, no catch-up. Both failed and successful attempts defer the next interval.",
+  "catalog_ids": [
+    "session.autosave.failed",
+    "session.autosave.stopped"
+  ],
+  "text_origin": "Authored engine failure feedback and en-xa; no new native wording.",
+  "source": "Reference-only game_session.cpp/menu_controller.cpp/uplink.cpp at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Existing standalone services reused.",
+  "conventions": [
+    "Monotonic SDL uint32 milliseconds, retained floor-second phase through wrap, ignore timestamps before a rebase within half-cycle observation bound.",
+    "Checked storage, queued modal-safe error feedback and disabled failed providers strengthen native unchecked persistence.",
+    "In-session save advances generation only; boot completion normalizes only that transport field before semantic freshness comparison."
+  ],
+  "limits": [
+    "No manual/quit-time saving, native world save import, required provider state or native runtime parity.",
+    "v29 gameplay records reject unchanged; API 1/wire versions/pins stay fixed."
+  ]
+}

@@ -2653,7 +2653,7 @@ The frontend consumes boot's completion intent once. M11a3c/M9c2c below now prep
 Desktop and save bootComplete before handoff, retaining unfinished rows on failure.
 M7c3b now restores stored bootComplete sessions directly through prepared Desktop
 entry without rewriting them. Selected/connected restoration and
-the selected clock are implemented; autosave and audio remain later slices.
+the selected clock are implemented; M9e1 below adds autosave. Audio remains later work.
 
 New session.open.* and session.boot.* entries are authored engine feedback, with
 matching en-xa entries. The earlier gateway-completion pending popup is no longer
@@ -2830,7 +2830,7 @@ notifications, CPU/tasks, desktop entry, save/logoff or audio. See
 
 Base 0.26.0/runtime org.hackerelite.lua-5.5.1.v26 add the replaceable target
 `org.hackerelite.base:desktop.notifications`. Replacements require behaviors-v1,
-desktop-notifications-v1, API 1/Lua 5.5, current exact base 0.29.0 and these exports with
+desktop-notifications-v1, API 1/Lua 5.5, current exact base 0.30.0 and these exports with
 state_schema null:
 
 | Export | Contract |
@@ -3117,6 +3117,55 @@ bounded loader capacity change, not an unknown-feature opt-in. Runtime v29 chang
 gameplay identity and rejects v28 records unchanged. Catalog-only contributions
 stay compatible; API 1, wire versions and dependency pins remain fixed. See
 [desktop evidence](evidence/desktop.md) and [provenance](../packs/org.hackerelite.base/provenance/desktop.json).
+
+## Implemented M9e1 session autosave
+
+Base 0.30.0/runtime org.hackerelite.lua-5.5.1.v30 add
+`org.hackerelite.base:session.autosave`. Replacements declare catalogs-v1,
+behaviors-v1, session-autosave-v1, API 1/Lua 5.5 and exact base 0.30.0. The single
+export is `due(elapsed: integer) -> boolean`, with state_schema null and no hosts.
+It cannot access files, credentials, game speed or raw session state. Use the
+current exact base dependency; earlier sections retain their introduction versions.
+
+Elapsed counts whole real-time seconds since session publication or the completed
+last attempt, preserving the publication/attempt millisecond phase. The default
+returns elapsed > 60. False suppresses saving; true asks C++ to save the current
+supported state once through SessionStorage. A delayed update never catches up
+multiple intervals. The rule can be queried every frontend update, so use elapsed
+rather than treating call count as a clock. A healthy instance retains locals;
+locals and the timer are not saved. A custom provider can use a different interval
+or suppress all saves. Wrong results, errors, cancellation or instruction exhaustion
+stop that provider and publish one engine-owned failure message, without fallback.
+Invalid module initialization or feature/export declarations reject preparation.
+
+SessionOpening prepares the VM before publication. Scalar-only start begins its
+timer after publication. Both completed and unfinished boot sessions autosave,
+independently of speed or modals, after UI updates. Every attempted write consumes
+the interval including I/O time, even on failure. Storage failure preserves live
+state and selected files; the next selected interval can retry. It does not disable
+the rule or silently regenerate state. Engine-owned session.autosave.failed and
+session.autosave.stopped explain these distinct outcomes through en/en-xa. Feedback
+waits for an existing modal to close; a later successful save clears obsolete queued
+write feedback. Reset, successful logoff or session replacement retires
+the timer and queued feedback.
+
+In-session saves advance only transport generation, preserving the session's live
+publication revision and view bindings. A retained boot completion compares all
+semantic state and its revision while allowing this local generation change, then
+rebases its candidate before checked completion save. External/stale storage still
+rejects. There is no new save field or native save import.
+
+The SDL loop retains 16ms UI wakes while animating. An otherwise idle live session
+wakes at the next whole-second boundary to service autosave; a failed provider
+stops these idle wakes. uint32 tick wrap preserves elapsed phase. Timestamps just
+before a rebased start are ignored; intervals must be observed within half a tick
+cycle. These monotonic-clock conventions replace native wall-clock adjustments.
+
+Runtime v30 changes gameplay identity; preceding v29 records reject unchanged.
+Catalog-only contributions remain compatible. API 1, wire formats, Lua/numeric
+patches and dependency/toolchain pins stay fixed. Manual/exit saving remains M9e2.
+See [evidence](evidence/session-autosave.md) and
+[provenance](../packs/org.hackerelite.base/provenance/session-autosave.json).
 
 ## Implementation checkpoints
 

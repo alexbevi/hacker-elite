@@ -386,8 +386,8 @@ defer or suppress restoration through the same validated API.
 Identity-less legacy records and earlier gameplay selections need explicit migration;
 no converter or automatic identity rewrite is provided. Base 0.22.0/runtime v22
 reject preceding v21 gameplay records unchanged. Booted records now restore into
-Desktop with the native Log on complete acknowledgement. Saved files remain unchanged
-until an explicit save. Run
+Desktop with the native Log on complete acknowledgement. Restoration preserves saved
+files; later autosave or logoff writes the live session. Run
 `ctest --preset dev -R '^login-restore-contract$'` for synthetic resume/retry/custom
 checks. See [restore evidence](docs/evidence/login-restore.md).
 
@@ -1321,8 +1321,8 @@ Links. Restore changes no saved bytes or generation and never repeats boot/deliv
 Run `ctest --preset dev -R '^session-startup-contract$'` for synthetic frontend
 journeys, including a real partial-write failure on POSIX and a custom French boot.
 No retail assets are needed for these checks. Installed-content/CI results and
-platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.29.0/runtime
-v29 adds composed desktop navigation and checked completion/logoff; save wire
+platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.30.0/runtime
+v30 adds selected autosave and checked in-session saves; save wire
 versions remain unchanged. See the
 [startup contract](docs/CONTENT_PACKS.md#implemented-m9c2b-frontend-session-startup).
 
@@ -1338,9 +1338,26 @@ with the calendar fixture font. No retail assets or personal profiles are used.
 Proceed on a compatible booted record prepares the HUD and Log on complete page
 before replacing login. OK opens Links directly. It uses the selected navigation
 provider, skips boot and reads no world-generation mask. A failed destination keeps
-login/fields and offers explicit retry. Runtime v29 and gameplay identity remain
-unchanged from the preceding desktop slice. See [evidence](docs/evidence/booted-restore.md)
+login/fields and offers explicit retry. Restoration validates the current selected
+gameplay identity; mismatched records reject unchanged. See [evidence](docs/evidence/booted-restore.md)
 and [pack authoring](docs/CONTENT_PACKS.md#implemented-m7c3b-booted-restoration).
+
+## Automatic saves
+
+Published sessions now autosave after strictly more than 60 whole real-time seconds,
+including while paused or booting. Selected Lua owns that timing rule. The SDL loop
+wakes idle sessions for autosave without treating them as animated. Successful
+saves preserve live state and advance generation; a failed write preserves the
+session and selected files, shows feedback and waits for the next interval.
+A failed custom rule stops automatic saving with explicit feedback and no fallback.
+
+Run `ctest --preset dev -R '^session-autosave-contract$'` for synthetic timing,
+paused scheduling, checked write/retry, restart and custom-provider checks. No
+retail assets or profiles are required. Manual and quit-time saving remain M9e2.
+Base 0.30.0/runtime v30 reject preceding v29 gameplay records without rewriting them.
+See [evidence](docs/evidence/session-autosave.md),
+[authoring API](docs/CONTENT_PACKS.md#implemented-m9e1-session-autosave) and
+[actual platform results](PROGRESS.md).
 
 ## Session clock
 
@@ -1354,7 +1371,7 @@ freeze time until reload, without falling back to default policy.
 Run `ctest --preset dev -R '^session-clock-contract$'` for asset-free timing,
 custom-provider, ownership and restore checks. The ordinary onboarding journey now
 runs this clock on Desktop, including speed/pause controls and visible failures.
-There is no event scheduler or autosave.
+There is no world-event scheduler. M9e1 adds real-time autosave.
 Base 0.23.0/runtime v23 reject preceding v22 gameplay records unchanged; save wire
 versions remain fixed. See the [clock contract](docs/CONTENT_PACKS.md#implemented-m9d-session-clock)
 and [evidence](docs/evidence/session-clock.md).
@@ -1376,11 +1393,11 @@ Window close still performs no save. Booted records can re-enter from login thro
 Proceed; saved speed/date and supported state survive. Failed preparation retains
 login and its fields for another explicit Proceed.
 
-Base 0.29.0/runtime v29 reject preceding v28 gameplay records without changing them.
+Base 0.30.0/runtime v30 reject preceding v29 gameplay records without changing them.
 API/wire versions and pins are fixed. See [desktop evidence](docs/evidence/desktop.md),
 [authoring API](docs/CONTENT_PACKS.md#implemented-m11a3c-desktop-navigation) and
 [actual platform results](PROGRESS.md). Tutorial, full navigation, event simulation,
-audio and autosave remain pending.
+audio and manual/exit saves remain pending.
 
 ## Desktop header component
 
@@ -1471,8 +1488,8 @@ connection consumer. Lists reaching the native filter/scroll threshold reject ex
 
 Run `ctest --preset dev -R '^links-contract$'` for synthetic rendering, selected
 rules, scoped state changes, explicit save round-trip and publication lifetime.
-No retail assets or profiles are required. Current base 0.29.0/runtime v29 reject
-preceding v28 gameplay records unchanged; API 1, save wire versions and pins remain fixed.
+No retail assets or profiles are required. Current base 0.30.0/runtime v30 reject
+preceding v29 gameplay records unchanged; API 1, save wire versions and pins remain fixed.
 See [pack contract](docs/CONTENT_PACKS.md#implemented-m11a3b-initial-links),
 [evidence](docs/evidence/links.md) and [progress](PROGRESS.md).
 

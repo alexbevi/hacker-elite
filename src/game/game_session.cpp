@@ -34,8 +34,10 @@ void disconnect(SessionState &state) {
 }
 }
 SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
-                               SessionOrigin origin, std::vector<std::uint8_t> original, std::unique_ptr<SessionClock> clock)
-    : _storage(std::move(storage)), _state(std::move(state)), _origin(origin), _original(std::move(original)), _clock(std::move(clock)) {}
+                               SessionOrigin origin, std::vector<std::uint8_t> original, std::unique_ptr<SessionClock> clock,
+                               std::unique_ptr<SessionAutosave> autosave)
+    : _storage(std::move(storage)), _state(std::move(state)), _origin(origin), _original(std::move(original)),
+      _clock(std::move(clock)), _autosave(std::move(autosave)) {}
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -59,8 +61,9 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     disconnect(*state);
     state->validate(content);
     auto clock = std::make_unique<SessionClock>(content, cancellation);
+    auto autosave = std::make_unique<SessionAutosave>(content, cancellation);
     checkCancellation(cancellation);
-    return SessionOpening(storage, std::move(state), origin, std::move(original), std::move(clock));
+    return SessionOpening(storage, std::move(state), origin, std::move(original), std::move(clock), std::move(autosave));
 }
 SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -81,6 +84,7 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     // transfer cannot fail after a successful first save.
     _state = std::move(opening._state);
     _clock = std::move(opening._clock);
+    _autosave = std::move(opening._autosave);
     ++_revision;
     return result;
 }
@@ -98,13 +102,22 @@ SessionCompletion GameSession::prepareCompletion(const ContentSet &content) cons
 SessionPublication GameSession::complete(SessionCompletion &completion, const SessionStorage &storage,
                                           const ContentSet &content, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
-    if (!completion._state || !_state || _revision != completion._revision ||
-        encodeSessionRecord(*_state, content) != completion._original)
+    if (!completion._state || !_state || _revision != completion._revision)
         throw SessionStorageError(SessionStorageCode::Stale);
+    // Local saves advance transport generation while the prepared destination waits.
+    auto current = *_state;
+    current.generation = completion._originalGeneration;
+    if (encodeSessionRecord(current, content) != completion._original)
+        throw SessionStorageError(SessionStorageCode::Stale);
+    completion._state->generation = _state->generation;
     const auto result = storage.save(*completion._state, content);
     _state = std::move(completion._state);
     ++_revision;
     return result;
+}
+SessionPublication GameSession::save(const SessionStorage &storage, const ContentSet &content) {
+    if (!_state) throw std::logic_error("Save requires an active session");
+    return storage.save(*_state, content);
 }
 SessionPublication GameSession::logoff(const SessionStorage &storage, const ContentSet &content,
                                         ScriptCancellation cancellation) {

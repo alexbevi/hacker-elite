@@ -2,6 +2,7 @@
 #pragma once
 #include "game/session_storage.h"
 #include "game/session_clock.h"
+#include "game/session_autosave.h"
 #include "scripts/program.h"
 #include <functional>
 
@@ -27,12 +28,14 @@ private:
     friend SessionOpening prepareSession(const SessionStorage &, const ContentSet &,
         const OnboardingProfile &, const NewSessionFactory &, ScriptCancellation);
     SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
-                   SessionOrigin origin, std::vector<std::uint8_t> original, std::unique_ptr<SessionClock> clock);
+                   SessionOrigin origin, std::vector<std::uint8_t> original, std::unique_ptr<SessionClock> clock,
+                   std::unique_ptr<SessionAutosave> autosave);
     SessionStorage _storage;
     std::unique_ptr<SessionState> _state;
     SessionOrigin _origin;
     std::vector<std::uint8_t> _original;
     std::unique_ptr<SessionClock> _clock;
+    std::unique_ptr<SessionAutosave> _autosave;
 };
 // Read before considering creation. The synchronous factory is called only for
 // absent slots and is not retained. Preparation never saves or changes live state.
@@ -49,7 +52,9 @@ public:
 private:
     friend class GameSession;
     SessionCompletion(std::unique_ptr<SessionState> state, std::vector<std::uint8_t> original, std::uint64_t revision)
-        : _state(std::move(state)), _original(std::move(original)), _revision(revision) {}
+        : _originalGeneration(state->generation), _state(std::move(state)), _original(std::move(original)),
+          _revision(revision) {}
+    std::uint32_t _originalGeneration;
     std::unique_ptr<SessionState> _state;
     std::vector<std::uint8_t> _original;
     std::uint64_t _revision;
@@ -67,7 +72,13 @@ public:
     const SessionState *state() const { return _state.get(); }
     // Transient ownership revision; RNG/save generations may change within a session.
     std::uint64_t revision() const noexcept { return _revision; }
-    void reset() { _clock.reset(); _state.reset(); ++_revision; }
+    void reset() { _autosave.reset(); _clock.reset(); _state.reset(); ++_revision; }
+    void startAutosave(std::uint32_t now) noexcept { if (_autosave) _autosave->start(now); }
+    bool autosaveRunning() const { return _state && _autosave && _autosave->running(); }
+    bool autosaveDue(std::uint32_t now) { return _state && _autosave && _autosave->due(now); }
+    void autosaveAttempted(std::uint32_t now) noexcept { if (_autosave) _autosave->attempted(now); }
+    // In-session save advances generation only; live views retain their revision.
+    SessionPublication save(const SessionStorage &storage, const ContentSet &content);
     // Before interface updates; boot-incomplete state never invokes the rule.
     // Provider failure throws once and freezes this clock until reset/publication.
     void updateClock(std::uint32_t now);
@@ -86,6 +97,7 @@ public:
 private:
     std::unique_ptr<SessionState> _state;
     std::unique_ptr<SessionClock> _clock;
+    std::unique_ptr<SessionAutosave> _autosave;
     std::uint64_t _revision = 0;
 };
 }

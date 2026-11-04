@@ -23,7 +23,7 @@ void Frontend::enterLoading(std::uint32_t now) {
             _shared->assets->fonts, _shared->localized, now, ScriptCancellation{}, _shared->resources.get(), _shared->resourceVariant);
         if (next->takeError()) throw std::runtime_error("Selected loading start failed");
         auto view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, next.get());
-        _opening.reset(); _restoreProfile.reset(); _session.reset(); _onboardingProfile.reset(); _registrationDraft.reset();
+        _opening.reset(); _restoreProfile.reset(); _session.reset(); _autosaveNotice.reset(); _onboardingProfile.reset(); _registrationDraft.reset();
         _login.reset(); _loading = std::move(next); _loadingView = std::move(view);
     } catch (const std::exception &) {
         _failed = true;
@@ -38,7 +38,7 @@ void Frontend::enterLogin(std::uint32_t now) {
         _pendingDesktop.reset();
         _completion.reset();
         _retryDesktop = false;
-        _bootView.reset(); _boot.reset(); _opening.reset(); _restoreProfile.reset(); _session.reset();
+        _bootView.reset(); _boot.reset(); _opening.reset(); _restoreProfile.reset(); _session.reset(); _autosaveNotice.reset();
         _connectionView.reset(); _connection.reset();
         _explanationView.reset(); _explanation.reset();
         _gatewayView.reset(); _gateway.reset(); _gatewayPending=false;
@@ -310,6 +310,8 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         failure = "org.hackerelite.base:session.open.failed";
         const auto result = _session.publish(*_opening, *_shared->content);
         const auto entered = now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
+        _session.startAutosave(entered);
+        _autosaveNotice.reset();
         if (desktop) {
             desktop->start(entered);
             _desktop = std::move(desktop);
@@ -397,6 +399,8 @@ void Frontend::enterDesktop(std::uint32_t now) {
             _pendingDesktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_completion->state(), now);
         _pendingDesktop->draw();
         const auto result = _session.complete(*_completion, *_shared->sessions, *_shared->content);
+        if (_autosaveNotice == std::string_view("org.hackerelite.base:session.autosave.failed"))
+            _autosaveNotice.reset();
         _pendingDesktop->start(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
         _desktop = std::move(_pendingDesktop);
         _completion.reset();
@@ -434,6 +438,7 @@ void Frontend::consumeDesktop(std::uint32_t now) {
         next->draw(0);
         const auto result = _session.logoff(*_shared->sessions, *_shared->content);
         _desktop.reset();
+        _autosaveNotice.reset();
         _onboardingProfile.reset();
         _registrationDraft.reset();
         _login = std::move(next);
@@ -445,6 +450,46 @@ void Frontend::consumeDesktop(std::uint32_t now) {
         std::fprintf(stderr, "Hacker Elite: Logoff failed; desktop retained: %s\n", why.what());
         _desktop->reportSaveFailure(now);
     }
+}
+
+void Frontend::serviceAutosave(std::uint32_t now) {
+    bool due = false;
+    try {
+        due = _session.autosaveDue(now);
+    } catch (const std::exception &) {
+        _failed = true;
+        _autosaveNotice = "org.hackerelite.base:session.autosave.stopped";
+        std::fputs("Hacker Elite: session.autosave rule failed; automatic saving stopped\n", stderr);
+    }
+    if (due) {
+        const auto started = static_cast<std::uint32_t>(SDL_GetTicks());
+        try {
+            if (!_shared->sessions)
+                throw std::runtime_error("Autosave requires session storage");
+            const auto result = _session.save(*_shared->sessions, *_shared->content);
+            _autosaveNotice.reset();
+            if (result.cleanup)
+                std::fputs("Hacker Elite: Autosave published; staging cleanup needs attention\n", stderr);
+        } catch (const std::exception &) {
+            _failed = true;
+            _autosaveNotice = "org.hackerelite.base:session.autosave.failed";
+            std::fputs("Hacker Elite: Autosave failed; live state retained\n", stderr);
+        }
+        _session.autosaveAttempted(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
+    }
+    if (_autosaveNotice && (_desktop || _boot) && !activeMessages().visible()) {
+        activeMessages().show(
+            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, *_autosaveNotice), now);
+        _autosaveNotice.reset();
+    }
+}
+std::optional<int> Frontend::waitTimeout(std::uint32_t now) const {
+    if (animating())
+        return 16;
+    if (_session.autosaveRunning())
+        return static_cast<int>(1000 - now % 1000);
+    return {};
 }
 
 void Frontend::event(const SDL_Event &event, std::uint32_t now) {
@@ -526,6 +571,7 @@ void Frontend::update(std::uint32_t now) {
         }
         if(_loading->takePublicServerRequest())enterAbout(now);
     }
+    serviceAutosave(now);
 }
 void Frontend::draw(std::int64_t unixSeconds) {
     if (_desktop) _desktop->draw();

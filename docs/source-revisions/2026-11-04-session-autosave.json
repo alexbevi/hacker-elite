@@ -1,0 +1,27 @@
+{
+  "date": "2026-11-04",
+  "scope": "M9e1 selected wall-time autosave, checked in-session storage, paused scheduling and retained boot completion",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/game_session.cpp",
+      "baseline_sha256": "4a4e1e244960a03dfdd1b6561c8cf280cb5da04159e4bbfa60949db2488f357c",
+      "inspected_sha256": "85aec2def449b3dabf4c57ebc78760989c122349ae5daa6edc4fde1f4a3de733",
+      "review": "Strict whole-second delay, post-attempt I/O-inclusive boundary and checked save reference. Existing standalone storage reused; timing becomes selected Lua."
+    },
+    {
+      "path": "engines/uplink/menu_controller.cpp",
+      "baseline_sha256": "bfc71293edf15a5e9d4fdb72a31d64a726a1fcd08ed1dbd25966c473fb86f8c8",
+      "inspected_sha256": "f0d4fd7002366e8601bff6b929f40792d8b6dc6ddad6fffcf1510aff25b28108",
+      "review": "Post-UI autosave consumer, transient desktop state capture and visible save error reference. No source controller/save backend copied."
+    },
+    {
+      "path": "engines/uplink/uplink.cpp",
+      "baseline_sha256": "31ea11e1562d670d5f517f2e15b467979e2d47f3ab449a736a04e8773b3ff943",
+      "inspected_sha256": "f7c7b8fffe9deb81681bc6d5b0083b03b5e5d8714e9988436f72ff6b4b7eef94",
+      "review": "Menu/buttons/Desktop update before controller autosave; independent of world speed. Existing standalone frontend/SDL loop extended."
+    }
+  ]
+}

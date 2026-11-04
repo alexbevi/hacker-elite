@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "e546971da9c2069951a80c4358a64ee505584dc73daf361decb42af3fd785cc0",
+    "sha256": "2b7f3157e90b725e7ca013252916f2d48da406cce5a344c7c6552275b14af4f6",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -872,7 +872,8 @@
       "Added standalone M11a3a compact-map component, selected timing/action intents and publication-safe map/notification lifetime",
       "Added standalone M11a3b prepared initial Links, selected protected deletion/display mutations and publication-checked connection intents; scrolling/filtering and desktop consumers remain pending",
       "Added standalone M11a3c composed Desktop and selected Started/Setup/Links navigation, with M9c2c checked completion save/retry/handoff and checked logoff; booted restoration and full destinations remain pending",
-      "Added standalone M7c3b completed-session restoration into selected Login/Links Desktop with read-only publication, retained explicit retry and unchanged v29 gameplay compatibility"
+      "Added standalone M7c3b completed-session restoration into selected Login/Links Desktop with read-only publication, retained explicit retry and unchanged v29 gameplay compatibility",
+      "Added standalone M9e1 selected autosave timing, checked in-session saves, paused SDL wake and semantic boot-completion freshness across local generation changes under runtime v30"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

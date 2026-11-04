@@ -575,6 +575,18 @@ opening/Desktop/selected Lua services are reused; no Common, save backend, nativ
 world import or audio is copied. The immutable inventory and original checkout
 remain unchanged.
 
+### M9e1 source check, 2026-11-04
+
+The source remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[three-path autosave comparison](source-revisions/2026-11-04-session-autosave.json)
+records whole-second timing, post-attempt boundary and update/error ownership.
+Fresh native Game::Update/App::SaveGame reads independently establish the default
+interval and pause/failure behavior. Existing standalone session/storage/frontend
+services are reused; no Common or native/source save backend is copied. Monotonic
+wrap handling, queued errors and transport-generation freshness are standalone
+mechanisms. Manual/exit saving remains separate. Original checkout and inventory
+remain unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

@@ -2503,7 +2503,8 @@ and invoke no Lua. Failure retains boot rows, unfinished live state, the candida
 and any fully prepared Desktop. Explicit Yes/No retry reuses them without replaying
 checks, initialization, RNG draws or delivery. Return first prepares login and
 then discards transient ownership, preserving saved files. Stale completion rejects
-if the original revision or encoded live state changed. No wire field is added.
+if the original revision or semantic live state changed. M9e1 below permits local
+transport-generation advances. No wire field is added.
 
 Desktop supplies scalar event times to its children, then dispatches the shared
 manager once. Frontend advances the session clock once before Desktop updates.
@@ -2563,6 +2564,49 @@ ordinary supported source restoration, not native world-save import, special nat
 gateway-upgrade/dead-agent branches or persistent Lua locals. See
 [evidence](docs/evidence/booted-restore.md) and the
 [pack contract](docs/CONTENT_PACKS.md#implemented-m7c3b-booted-restoration).
+
+## M9e1 selected autosave
+
+[SessionAutosave](src/game/session_autosave.h) prepares one selected session.autosave
+VM alongside the clock in SessionOpening. It starts after publication, with fresh
+transient state on restore. Lua owns the default strict >60 whole-second decision;
+C++ owns elapsed-time conversion, checked storage and lifetime. There are no Lua
+filesystem or save hosts. Both unfinished boot and completed sessions participate,
+independently of game speed and dialogs.
+
+Frontend checks autosave after UI updates. One due result saves the active state
+through GameSession::save/SessionStorage. It keeps route, connection, speed, date,
+RNG and supported world fields intact; successful storage advances generation only.
+The publication revision does not change, so live views remain bound. Current controls
+mutate the live model directly. Future view-local drafts must flush before save,
+matching source Desktop::storeState. Both successful
+and failed attempts reset the interval after measured I/O time. Failure preserves
+live/selected state and queues visible feedback without replacing an existing modal.
+A later successful save clears obsolete queued write feedback.
+A failed rule disables automatic saving until another session publication, with a
+distinct message and no default fallback. Reset/logoff/replacement retires its VM,
+timer and notices. No autosave runs while an opening remains unpublished.
+
+SessionCompletion now separates semantic freshness from transport generation. A
+local in-session save may advance generation while a completed destination waits.
+Completion still compares its captured revision and canonical state after normalizing
+only generation, then rebases the candidate to the active generation before save.
+Other mutations or stale external storage continue to reject. This preserves retained
+boot retry without another world, destination or delivery preparation.
+
+The SDL event loop asks Frontend::waitTimeout. UI motion keeps the existing 16ms
+poll; an otherwise idle session polls at whole-second boundaries while autosave is
+running. Paused sessions can therefore save without being labeled as animating.
+The timer retains floor-second phase through uint32 tick wrap and ignores timestamps
+before a rebased publication/attempt. Observations must stay within half a tick cycle.
+Native uses time() and an unchecked SaveGame; source uses monotonic milliseconds and
+checked storage. These clock/error conventions are deliberate standalone choices.
+
+Base 0.30.0/runtime v30 add session-autosave-v1 and two authored error strings.
+Prior v29 gameplay records reject unchanged. API 1, wire versions and pins stay fixed;
+catalog-only changes remain compatible. Manual/quit-time saving remains M9e2. See
+[evidence](docs/evidence/session-autosave.md) and the
+[pack contract](docs/CONTENT_PACKS.md#implemented-m9e1-session-autosave).
 
 ## Owners and execution
 

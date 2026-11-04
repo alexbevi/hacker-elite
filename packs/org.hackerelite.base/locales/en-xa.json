@@ -1133,6 +1133,16 @@
       "format": "plain",
       "text": "⟦The desktop could not open. Close this message, then retry or return to login.⟧",
       "context": "Authored destination preparation failure. Login Proceed or connection Retry can try again; saved session files stay unchanged."
+    },
+    "session.autosave.failed": {
+      "format": "plain",
+      "text": "⟦Automatic save failed. Your session is still open. Autosave will try again later.⟧",
+      "context": "Authored automatic-save failure feedback. A storage failure defers the next attempt; a failed selected rule stops autosave until reload."
+    },
+    "session.autosave.stopped": {
+      "format": "plain",
+      "text": "⟦Automatic saving has stopped. You can try logging off to save this session.⟧",
+      "context": "Authored automatic-save failure feedback. A storage failure defers the next attempt; a failed selected rule stops autosave until reload."
     }
   }
 }
