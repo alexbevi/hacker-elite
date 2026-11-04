@@ -539,9 +539,13 @@ command API executes base/custom providers through Resources/AudioOutput; errors
 cancel without default fallback/retry. Owned repetition preserves the SDL stream.
 Base 0.32.0/runtime v32 changes gameplay identity; older records reject read-only.
 
-**Next: M10d2 frontend menu music.** Connect selected requests and the control-thread
-pump to real frontend wake/lifetime, preserving first-draw order, checked failures,
-shutdown and independent session time. Keep effect request policy/consumers and
-persisted music/volume/mute settings in subsequent bounded slices. Native/audible
-and other-platform acceptance remain separate; probe checks do not complete M10
-or earlier flow audio dependencies.
+**M10d2 frontend menu music is integrated locally:** one frontend owner services
+selected startup/entry/Load requests before first draw and across screen changes.
+Real-time wakes pump independently of session speed; accepted close cancels after
+saving, and music failures end the run without fallback.
+
+**Next: M10d3 shared-control effect requests.** Recover and select the click policy,
+then connect the existing WAV/voice mechanism through the frontend owner. Keep
+onboarding effect consumers and persisted music/volume/mute settings in subsequent
+bounded slices. Native/audible and other-platform acceptance remain separate;
+synthetic checks do not complete M10 or earlier flow audio dependencies.

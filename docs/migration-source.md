@@ -670,6 +670,15 @@ execution. Source pending intent/error behavior is distinguished from native
 request/idle behavior in [music evidence](evidence/menu-music.md). No ScummVM
 playlist manager or mixer is copied. Original source state/inventory stay unchanged.
 
+### M10d2 source check, 2026-11-04
+
+The clean source remains at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The
+[four-path frontend record](source-revisions/2026-11-04-frontend-music.json) checks
+startup/loop ownership and login/loading/request call sites. Standalone authors
+frontend ownership and timed wakes; no ScummVM mixer, event loop or controller is
+copied. [Evidence](evidence/frontend-music.md) distinguishes native/source timing
+from the existing standalone clock/UI order. Source state/inventory stay unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

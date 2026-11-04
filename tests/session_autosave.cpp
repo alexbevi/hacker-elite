@@ -167,29 +167,32 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto [shared, profiles] = sharedData();
         const auto profile = put(*shared);
         auto expected = shared->sessions->load(profile, *shared->content)->state;
-        Frontend frontend(*window, *renderer, *shared, 0);
-        const auto entered = open(frontend);
-        require(frontend.desktop() != nullptr, "No restored desktop");
-        const auto before = snapshot(profiles);
-        frontend.update(entered + 59000);
-        require(snapshot(profiles) == before && !frontend.animating() && frontend.waitTimeout(60000) == 1000 &&
-                    frontend.waitTimeout(60550) == 450,
-                "Paused scheduler lost timed wake or saved early");
-        frontend.update(entered + 62000);
-        expected.generation++;
-        require(encodeSessionRecord(*frontend.session(), *shared->content) ==
-                    encodeSessionRecord(expected, *shared->content),
-                "Autosave changed world fields instead of generation only");
-        require(shared->sessions->load(profile, *shared->content)->state.generation == 2,
-                "Paused autosave was not published");
-        const auto saved = snapshot(profiles);
-        frontend.update(entered + 120000);
-        require(snapshot(profiles) == saved, "Autosave repeated before its interval");
-        frontend.update(entered + 125000);
-        require(frontend.session()->generation == 3, "Late update did not save once");
-        const auto once = snapshot(profiles);
-        frontend.update(entered + 125001);
-        require(snapshot(profiles) == once, "Autosave caught up multiple intervals");
+        Files once;
+        {
+            Frontend frontend(*window, *renderer, *shared, 0);
+            const auto entered = open(frontend);
+            require(frontend.desktop() != nullptr, "No restored desktop");
+            const auto before = snapshot(profiles);
+            frontend.update(entered + 59000);
+            require(snapshot(profiles) == before && !frontend.animating() && frontend.waitTimeout(60000) == 16 &&
+                        frontend.waitTimeout(60550) == 16,
+                    "Paused scheduler lost audio wake or saved early");
+            frontend.update(entered + 62000);
+            expected.generation++;
+            require(encodeSessionRecord(*frontend.session(), *shared->content) ==
+                        encodeSessionRecord(expected, *shared->content),
+                    "Autosave changed world fields instead of generation only");
+            require(shared->sessions->load(profile, *shared->content)->state.generation == 2,
+                    "Paused autosave was not published");
+            const auto saved = snapshot(profiles);
+            frontend.update(entered + 120000);
+            require(snapshot(profiles) == saved, "Autosave repeated before its interval");
+            frontend.update(entered + 125000);
+            require(frontend.session()->generation == 3, "Late update did not save once");
+            once = snapshot(profiles);
+            frontend.update(entered + 125001);
+            require(snapshot(profiles) == once, "Autosave caught up multiple intervals");
+        }
         Frontend restarted(*window, *renderer, *shared, 0);
         const auto resumed = open(restarted, 200000);
         restarted.update(resumed + 59000);
@@ -284,9 +287,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         "Provider failure was not visible");
                 frontend.desktop()->messages().close();
                 frontend.update(entered + 200000);
-                require(!frontend.desktop()->messages().visible() && !frontend.waitTimeout(entered + 200001) &&
+                require(!frontend.desktop()->messages().visible() && frontend.waitTimeout(entered + 200001) == 16 &&
                             snapshot(profiles) == before,
-                        "Failed provider kept waking, retried or fell back");
+                        "Failed autosave provider retried or fell back; audio wake lost");
             }
         }
     }

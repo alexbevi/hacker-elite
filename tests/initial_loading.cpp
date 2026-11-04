@@ -312,6 +312,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         assets->loadPointerImages(resources);
         CatalogLoginData candidate{startup->data, std::make_unique<const ContentSet>(ContentSet::load({base, root / variant}, &startup->data)),
             std::move(assets), "en", false, {}, {}, {}, {}};
+        candidate.resources = std::make_unique<Resources>();
+        candidate.resources->load(root, ResourceVariant::MacOS);
+        candidate.resourceVariant = ResourceVariant::MacOS;
         Frontend menu(*window, *renderer, candidate, 0); auto originalName = menu.login()->controls.buttons.get("userid_name");
         focusName(menu);
         require(menu.login()->input.replace("userid_name", "Retained"), "Could not set field before failed/suppressed entry");

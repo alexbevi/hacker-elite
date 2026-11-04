@@ -1,0 +1,29 @@
+{
+  "date": "2026-11-04",
+  "scope": "M10d2 frontend main music requests, pump and lifetime; no ScummVM service code copied",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/uplink.cpp",
+      "inspected_sha256": "f7c7b8fffe9deb81681bc6d5b0083b03b5e5d8714e9988436f72ff6b4b7eef94",
+      "baseline_sha256": "f7c7b8fffe9deb81681bc6d5b0083b03b5e5d8714e9988436f72ff6b4b7eef94"
+    },
+    {
+      "path": "engines/uplink/main_menu.cpp",
+      "inspected_sha256": "e3789bd5711c153534e0245dd720ea809639810589bd0a8e78aa191a1007c2d5",
+      "baseline_sha256": "e3789bd5711c153534e0245dd720ea809639810589bd0a8e78aa191a1007c2d5"
+    },
+    {
+      "path": "engines/uplink/interfaces/login.cpp",
+      "inspected_sha256": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
+      "baseline_sha256": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94"
+    },
+    {
+      "path": "engines/uplink/interfaces/first_time_loading.cpp",
+      "inspected_sha256": "4bbb1d3ee59914599c58494d29448fc7066061f1ea492d4956fb84338cde5fc2",
+      "baseline_sha256": "4bbb1d3ee59914599c58494d29448fc7066061f1ea492d4956fb84338cde5fc2"
+    }
+  ]
+}

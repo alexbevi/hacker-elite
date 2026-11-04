@@ -1667,9 +1667,25 @@ advancing the playlist at ordinary module EOF.
 Base 0.32.0/runtime v32 rejects older gameplay records read-only. API/wire versions
 stay fixed; existing examples pin the new base. [Pack contract](docs/CONTENT_PACKS.md#implemented-m10d1-menu-music)
 and [evidence](docs/evidence/menu-music.md) describe commands, custom replacement,
-failure/cancellation and limits. The normal frontend remains silent until M10d2
-request/wake/lifetime wiring. Effects, settings and physical/audible acceptance
-remain later work.
+failure/cancellation and limits. M10d2 connects the live frontend to the same
+selected music instance. Effects, settings and physical/audible acceptance remain
+later work.
+
+## Live menu music
+
+Live `--login` now starts selected menu music before its first draw and keeps the
+same device/provider across onboarding, boot, Desktop and logoff. Idle and paused
+screens wake at 16 ms to service audio; session speed does not change playback.
+An accepted close stops music after any required save. Audio/provider failures
+end the run with an error. Shell and static preview modes need no audio backend.
+
+Run `ctest --preset dev -R '^frontend-music-contract$' --output-on-failure` for
+synthetic frontend, custom/silent provider and failure checks. Tests use SDL dummy
+audio, so they do not prove listening or physical-device behavior. Existing live
+login commands use the default SDL output; no new launch flags or persisted audio
+settings are introduced. Base 0.32.0/runtime v32 and gameplay identity are unchanged.
+[Frontend evidence](docs/evidence/frontend-music.md) records scope and limits.
+Effects, volume/mute settings and audible acceptance remain subsequent work.
 
 ## Iterating
 

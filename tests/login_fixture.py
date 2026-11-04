@@ -4,11 +4,13 @@ from archive_probe import archive
 from font_fixture import font_bytes
 from resources_probe import NAMES
 from tiff_probe import tiff
+from un05 import un05
 
 
 def login_dataset(root, font=None, *, pointer_images=True):
     for name in NAMES[:6]:
         (root / name).write_bytes(archive([]))
+    (root / "music.dat").write_bytes(archive([("music/bluevalley.uni", un05())]))
     (root / "fonts.dat").write_bytes(
         archive([("fonts/dungeon.ttf", font_bytes() if font is None else font)])
     )

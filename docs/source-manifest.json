@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "c27a2cef1986077c15500ac3f42d0510db721e64b86c10bd5e6350430acb9ea2",
+    "sha256": "6a21e2b97ee217d7f0de62a4c9aeff0a992fb072f6e0a519389e5770ae1b2d27",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -881,7 +881,8 @@
       "Added standalone M10a owned UN05/PCM mapping through pinned MikMod with explicit stop/replacement, restart and sample-conversion fixes; device, playlist and audible acceptance remain pending",
       "Added standalone M10b SDL PCM WAV decoding, immutable effect cache and 15 independent generational voice owners; device/mixing, gain and sound policy remain pending",
       "Added standalone M10c SDL logical device/bound-stream ownership, bounded control-thread refill and drain-retained effect slots with independent gain inputs; selected audio policy, live frontend and physical/audible acceptance remain pending",
-      "Added standalone M10d1 selected main music Lua policy, staged validated command execution and owned current-track repeat under runtime v32; frontend music, effects/settings and audible/platform acceptance remain pending"
+      "Added standalone M10d1 selected main music Lua policy, staged validated command execution and owned current-track repeat under runtime v32; frontend music, effects/settings and audible/platform acceptance remain pending",
+      "Added standalone M10d2 frontend-owned selected music, startup/entry/Load requests, idle real-time refill and save-before-cancel lifetime; effects/settings and physical/audible acceptance remain pending"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

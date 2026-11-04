@@ -37,7 +37,7 @@ include(CTest)
 
 add_library(hacker-elite-frontend STATIC src/app/startup_policy.cpp src/app/desktop.cpp src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)
 target_include_directories(hacker-elite-frontend PUBLIC src)
-target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session hacker-elite-preferences)
+target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session hacker-elite-preferences PUBLIC hacker-elite-menu-music)
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp)
 add_library(hacker-elite-resources STATIC
     src/resources/archive.cpp src/resources/detail.cpp src/resources/resources.cpp
@@ -162,6 +162,9 @@ list(APPEND project_targets hacker-elite-session hacker-elite-session-probe)
 list(APPEND project_targets hacker-elite-session-storage-probe)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(frontend-music-contract tests/frontend_music.cpp)
+    target_link_libraries(frontend-music-contract PRIVATE hacker-elite-frontend)
+    list(APPEND project_targets frontend-music-contract)
     add_executable(menu-music-contract tests/menu_music.cpp)
     target_link_libraries(menu-music-contract PRIVATE hacker-elite-menu-music)
     list(APPEND project_targets menu-music-contract)
@@ -496,6 +499,10 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME frontend-music-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/frontend_music.py"
+        "$<TARGET_FILE:frontend-music-contract>" "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(frontend-music-contract PROPERTIES TIMEOUT 120
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1;ASAN_OPTIONS=halt_on_error=1")
     add_test(NAME menu-music-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/menu_music.py"
         "$<TARGET_FILE:menu-music-contract>" "$<TARGET_FILE:hacker-elite-menu-music-probe>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(menu-music-contract PROPERTIES TIMEOUT 150
@@ -849,4 +856,9 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:hacker-elite-catalog-probe>" "${icu_data_file}"
         "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base" "${CMAKE_CURRENT_SOURCE_DIR}/docs/evidence/login-strings.json")
     set_tests_properties(base-catalog-probe PROPERTIES TIMEOUT 90)
+endif()
+
+if(BUILD_TESTING)
+    get_property(contract_tests DIRECTORY PROPERTY TESTS)
+    set_property(TEST ${contract_tests} APPEND PROPERTY ENVIRONMENT "SDL_AUDIO_DRIVER=dummy")
 endif()

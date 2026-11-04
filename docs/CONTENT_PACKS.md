@@ -3376,8 +3376,12 @@ with a new owner; there is no state-schema/transport promise. Runtime v32 change
 gameplay identity and rejects preceding records read-only, while catalog-only
 edits remain compatible. Native/source/default comparisons and independent custom
 replacement checks are in [evidence](evidence/menu-music.md). The probe exercises
-execution; frontend event-loop/requests, effects and saved audio settings remain
-later slices.
+execution. M10d2 uses the same selected instance throughout the live frontend;
+startup requests once, login/loading/Load coalesce pending intent, and updates
+pump at a 16-ms wake target even while idle or paused. Accepted close cancels
+after saving; initialization/runtime errors end the run without fallback. No
+additional hosts/exports, content bytes or gameplay identity change. Effects
+and saved audio settings remain later slices. See [frontend evidence](evidence/frontend-music.md).
 
 ## Implementation checkpoints
 

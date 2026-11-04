@@ -8,6 +8,11 @@
 
 namespace HackerElite {
 namespace {
+const Resources &frontendResources(const CatalogLoginData &shared) {
+    if (!shared.resources)
+        throw std::invalid_argument("Live frontend requires resources");
+    return *shared.resources;
+}
 bool sameCheckpoint(const OnboardingProfile &left, const OnboardingProfile &right) {
     return left.registration==right.registration && left.gateway==right.gateway && left.stage==right.stage
         && right.identity && onboardingCompatibility(left,*right.identity)==OnboardingCompatibility::Compatible;
@@ -15,9 +20,18 @@ bool sameCheckpoint(const OnboardingProfile &left, const OnboardingProfile &righ
 }
 Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now)
     : _window(&window), _renderer(&renderer), _shared(&shared),
+      _music(*shared.content, frontendResources(shared), _audio),
       _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {
     if (_shared->preferences && !_shared->startupLogin)
         chooseStartup(now);
+    serviceMusic();
+    _audio.start();
+}
+void Frontend::serviceMusic() {
+    if (std::exchange(_musicRequest, false))
+        _music.request();
+    _audio.update();
+    _music.update();
 }
 void Frontend::chooseStartup(std::uint32_t now) {
     try {
@@ -114,6 +128,7 @@ void Frontend::servicePreferences(std::uint32_t now) {
 }
 
 void Frontend::enterLoading(std::uint32_t now) {
+    _musicRequest = true;
     std::string provider = "org.hackerelite.base:onboarding.initial-loading";
     try {
         provider = _shared->content->behavior(provider).provider;
@@ -144,6 +159,7 @@ void Frontend::enterLoading(std::uint32_t now) {
     }
 }
 void Frontend::enterLogin(std::uint32_t now) {
+    _musicRequest = true;
     try {
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
         _pendingDesktop.reset();
@@ -632,6 +648,7 @@ void Frontend::requestClose(std::uint32_t now) {
         _autosaveNotice.reset();
         _exitSaveFailed = false;
         _close = true;
+        _music.cancel();
     } catch (const std::exception &) {
         _failed = true;
         _exitSaveFailed = true;
@@ -640,7 +657,7 @@ void Frontend::requestClose(std::uint32_t now) {
     }
 }
 std::optional<int> Frontend::waitTimeout(std::uint32_t now) const {
-    if (animating())
+    if (animating() || _music.active())
         return 16;
     if (_session.autosaveRunning())
         return static_cast<int>(1000 - now % 1000);
@@ -694,7 +711,10 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     }
     if (auto request = _login->actions.takeRequest()) {
         if (request->destination == LoginDestination::NewUser) { enterLoading(now); return; }
-        if (request->destination == LoginDestination::Load) _login->loading.load(request->username, now);
+        if (request->destination == LoginDestination::Load) {
+            _musicRequest = true;
+            _login->loading.load(request->username, now);
+        }
         else _login->actions.reportUnavailable(*request, now);
     }
     if (_login->loading.takeError()) {
@@ -737,6 +757,7 @@ void Frontend::update(std::uint32_t now) {
         }
         if(_loading->takePublicServerRequest())enterAbout(now);
     }
+    serviceMusic();
     serviceAutosave(now);
     servicePreferences(now);
 }

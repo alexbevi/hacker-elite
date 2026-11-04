@@ -6198,3 +6198,19 @@ retry, Options and different-playlist fades are not claimed. No retail/native
 runtime or listening result is added. The [source record](docs/source-revisions/2026-11-04-menu-music.json)
 remains read-only. Base 0.32.0/runtime v32 changes gameplay identity; no display
 text, save wire or persisted Lua-state API changes. Frontend music is M10d2.
+
+## Standalone M10d2 frontend music, 2026-11-04
+
+[Frontend](src/app/frontend.h) owns one device/selected music instance across its
+screens. Constructor completion prepares requested playback before first draw;
+login/loading/Load set pending intent. Screen updates service real-time audio
+before autosave/preferences, independent of session speed. Active rules wake at
+16 ms, including silent custom providers. Accepted close cancels after saving;
+failed close retains music; music errors end the run and unwind the owners.
+
+[Evidence](docs/evidence/frontend-music.md) checks native Login/FirstTime Create,
+Run_MainMenu, setcallbacks, GciIdleFunc, GciMainLoop and idle. Native animations,
+audio and app update order is distinguished from the retained standalone
+clock/UI order. The [source record](docs/source-revisions/2026-11-04-frontend-music.json)
+remains read-only. No pack/runtime/save identity changes. Physical playback,
+listening, effects and saved audio options remain separate acceptance work.

@@ -63,7 +63,7 @@ Other library choices remain to be demonstrated by their named slices.
 | --- | --- | --- |
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
 | Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | M4d2 integrates native base catalogs with the preview. Synthetic shaping/pixel tests do not prove whole-language UI support. |
-| Audio | UN05/WAV ownership and SDL dummy-device mixing complete locally through M10c | Owned streams, bounded control-thread queues, drained completion and validated independent gain inputs are checked. Selected main music policy/execution is implemented in M10d1. Frontend, effect policy/settings and physical/audible/platform acceptance remain M10 work. |
+| Audio | UN05/WAV ownership and SDL dummy-device mixing complete locally through M10c | Owned streams, bounded control-thread queues, drained completion and validated independent gain inputs are checked. Selected main music policy/execution is implemented in M10d1. Frontend menu music is integrated through M10d2. Effect policy/settings and physical/audible/platform acceptance remain M10 work. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode static login integration is implemented in M4d2. |
 | Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU, Lua, PicoSHA2 and MikMod | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
@@ -2855,7 +2855,25 @@ remain independent. No display text or persistent Lua state API is added. Native
 order, x87 gain constants, source-model differences, custom contract and checks are
 in [music evidence](docs/evidence/menu-music.md). The installed selected-music probe
 executes base/custom policy on a real dummy SDL device with synthetic resources.
-Normal frontend music, effects and settings remain later M10d slices.
+M10d2 connects normal frontend music; effects and settings remain later M10d slices.
+
+## M10d2 live frontend music
+
+Frontend owns AudioOutput before MenuMusic; both outlive its screens and borrow
+shared content/resources. Startup services one selected request before first draw
+and resumes the prepared logical device. Login/loading entry and Load navigation
+set pending intent; the next service pass coalesces it. Each frontend update pumps
+audio after its screen work, independently of session speed, before autosave and
+preferences. An active provider limits event waits to 16 ms, including an idle
+or silent custom rule. This is a wake target, not a scheduling guarantee.
+
+Accepted close cancels music after the required save succeeds. Rejected close
+retains playback. Initialization/runtime music errors end the run and unwind the
+owners without fallback. Shell/static previews construct no audio device. The
+same v32 contract serves probes and live screens; base content/runtime/save
+identity are unchanged. [Frontend evidence](docs/evidence/frontend-music.md)
+records native/source order, ownership, custom checks and remaining acceptance.
+Effects, saved audio settings and physical/audible checks remain later work.
 
 ## Owners and execution
 

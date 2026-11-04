@@ -105,7 +105,7 @@ completion. Supported booted login restoration is implemented through M7c3b.
 | M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
-| M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; frontend music, effect policy/settings and physical/audible acceptance remain pending |
+| M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music complete locally; effect policy/settings and physical/audible acceptance remain pending |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
@@ -4941,6 +4941,65 @@ remain unverified. No different-playlist fade or generic playlist registry is
 added. Next is **M10d2 frontend menu music request/pump/lifetime wiring**. Effect
 policy/consumers, saved audio settings and remaining M10/M11/M12/M13/M14 acceptance
 remain open; the overall migration goal stays active.
+
+## M10d2 frontend menu music, 2026-11-04
+
+Frontend now owns one AudioOutput/MenuMusic pair across login, onboarding, boot,
+Desktop and logoff. Constructor completion prepares the selected stream before
+first draw and resumes the logical device. Login/loading entry and Load set
+coalesced pending intent. Each frontend update services audio independently of
+session speed; active providers wake at 16 ms even on idle/paused screens.
+Accepted close cancels after required saving; rejected close retains music.
+Initialization/runtime failures end the run and unwind without default fallback.
+Shell/static previews still construct no audio owner.
+
+[Frontend evidence](docs/evidence/frontend-music.md) records fresh native
+Login/FirstTime Create, Run_MainMenu, setcallbacks, GciIdleFunc, GciMainLoop and
+idle. It distinguishes native/source timing from the retained standalone clock/UI
+order. The [four-path source record](docs/source-revisions/2026-11-04-frontend-music.json)
+remains read-only. Base 0.32.0/runtime v32, pack bytes, API/wire versions and resolved
+gameplay identity are unchanged. Effects and saved audio settings remain later work.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Dev, Release and ASan builds passed with
+  `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel 2`.
+  Dev passed **109/109** with
+  `uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure`.
+  Release and ASan each passed **8/8** using
+  `uv run --no-project --with cmake==3.28.4 ctest --preset PRESET --parallel 2 --output-on-failure -R '^frontend-music-contract$|^menu-music-contract$|^audio-output-contract$|^desktop-contract$|^startup-routing-contract$|^session-autosave-contract$|^session-exit-contract$|^initial-loading-contract$'`.
+  Project wrappers/MikMod are instrumented; SDL retains normal vendor flags.
+  Final build logs contain no compiler/linker warnings.
+- The new contract checks selected setup before drawing, idle wake/refill and
+  fresh dummy postmix PCM after the finite fixture's first pass, New User/Return
+  retention, custom/silent providers, constructor/runtime failure, accepted close
+  and final subsystem release. The real app checks base/custom/silent startup,
+  sanitized errors and invalid backend failure; shell/static preview succeed with
+  that invalid backend. No retail inputs or personal profiles/settings used.
+- Existing frontend fixtures now include authored bluevalley UN05 bytes, and all
+  CTests select dummy audio. Broader checks exposed a simultaneous-old/new-owner
+  simulated restart and manually assembled data without resources. The restart
+  now destroys its old frontend; the loading fixture supplies resources. Frontend
+  explicitly rejects missing resources. Paused autosave checks expect the earlier
+  audio wake while retaining save-deadline/state checks.
+- Installed Release with `cmake --install build/release --prefix '/tmp/hacker élite M10d2 install'`.
+  From /tmp, tests/frontend_music.py passed against the installed app, ICU/base
+  and built Release contract on dummy/software and Cocoa/Metal, both with dummy
+  audio. Installed base bytes and three NOTICE copies match source. The installed
+  pack probe confirms unchanged gameplay SHA-256
+  `5cc061758c16c4b3301404f4d413a13bdd7d67be92a9fefc2160103a4b381fce`.
+- New C++/changed autosave formatting, new Python Ruff/format, affected Python
+  syntax, CI YAML/embedded Python, JSON, documentation links and immutable source
+  inventory/architecture checksum checks passed. Source HEAD/status and all 149
+  captured hashes remain unchanged; four consulted paths match their records.
+  Complete staged diff and whitespace checks passed.
+
+CI includes the synthetic/installed frontend checks but remote jobs were not run.
+Windows, Linux, Apple Silicon, minimum compilers, physical playback/listening,
+native sample/loop-seam/interleaving parity, hotplug and sustained event/thread
+stalls remain unverified. Next is **M10d3 shared-control click effect policy and
+requests**, followed by onboarding effects and saved audio settings. Remaining
+M10/M11/M12/M13/M14 acceptance and the overall migration goal stay active.
 
 ## Recording subsequent slices
 

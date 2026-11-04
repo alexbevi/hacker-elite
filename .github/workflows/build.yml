@@ -64,6 +64,7 @@ jobs:
           APP_RELATIVE_PATH: ${{ matrix.binary }}
           SDL_VIDEO_DRIVER: dummy
           SDL_RENDER_DRIVER: software
+          SDL_AUDIO_DRIVER: dummy
         run: |
           python - <<'PY'
           import os
@@ -195,6 +196,9 @@ jobs:
           menu_music_contract = contract_dir / ("menu-music-contract.exe" if os.name == "nt" else "menu-music-contract")
           menu_music_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "menu_music.py"
           subprocess.run([sys.executable, str(menu_music_checks), str(menu_music_contract), str(menu_music_probe), str(icu_data), str(base_pack)], check=True, timeout=150)
+          frontend_music_contract = contract_dir / ("frontend-music-contract.exe" if os.name == "nt" else "frontend-music-contract")
+          frontend_music_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "frontend_music.py"
+          subprocess.run([sys.executable, str(frontend_music_checks), str(frontend_music_contract), str(executable), str(icu_data), str(base_pack)], check=True, timeout=120)
           registration_contract = contract_dir / ("registration-contract.exe" if os.name == "nt" else "registration-contract")
           registration_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "registration.py"
           subprocess.run([sys.executable, str(registration_checks), str(registration_contract), str(icu_data), str(base_pack)], check=True, timeout=120)

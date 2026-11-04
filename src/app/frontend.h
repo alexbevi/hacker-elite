@@ -3,6 +3,7 @@
 #pragma once
 
 #include "app/login_screen.h"
+#include "audio/menu_music.h"
 #include "app/startup_policy.h"
 #include "app/registration_screen.h"
 #include "app/desktop.h"
@@ -25,12 +26,14 @@ public:
     void update(std::uint32_t now);
     void draw(std::int64_t unixSeconds);
     bool animating() const;
-    // UI motion wakes at 16ms; idle autosave polls at whole-second boundaries.
+    // UI motion and live audio wake at 16ms; idle autosave polls at whole-second boundaries.
     std::optional<int> waitTimeout(std::uint32_t now) const;
     // Platform and selected Exit requests share checked save-before-close.
     void requestClose(std::uint32_t now);
     bool closeRequested() const { return _close; }
     bool failed() const { return _failed; }
+    AudioOutput &audioOutput() { return _audio; }
+    const MenuMusic &menuMusic() const { return _music; }
     LoginScreen *login() const { return _login.get(); }
     LoadingSequence *loading() const { return _loading.get(); }
     PublicServerAbout *about() const { return _about.get(); }
@@ -46,6 +49,7 @@ public:
     const std::optional<AgentRegistration> &registrationDraft() const { return _registrationDraft; }
     const std::optional<OnboardingProfile> &onboardingProfile() const { return _onboardingProfile; }
 private:
+    void serviceMusic();
     void chooseStartup(std::uint32_t now);
     void persistPreference(StartupTransition transition);
     void retryPreference();
@@ -78,6 +82,9 @@ private:
     SDL_Window *_window;
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
+    AudioOutput _audio;
+    MenuMusic _music;
+    bool _musicRequest = true;
     GameSession _session;
     std::optional<StartupTransition> _pendingPreferenceEvent;
     std::optional<bool> _pendingPreferenceValue;
