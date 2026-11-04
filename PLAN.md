@@ -363,8 +363,13 @@ remain incomplete while these M9 prerequisites land.
   inputs without replacing live state. Split along recovered dependencies if needed.
   **M9a1 calendar prerequisite is complete locally:** checked 360-day serial values,
   selected date/month catalogs and an installed probe. GameSession::create's warmup
-  uses this calendar. Next recover seed/RNG semantics and construct the selected
-  complete candidate; no session or advancing clock exists yet.
+  uses this calendar. **M9a2 owned RNG and selected starting date are complete locally:**
+  explicit portable state, checked date/random hosts and transactional rule choice.
+  **Next M9a3:** construct the complete candidate, with checked connected identity,
+  selected mask/known hosts, gateway/account defaults, welcome mail and test mission.
+  Use the same candidate RNG throughout and the selected date rule after earlier
+  draws. Production seed acquisition, full validation and model/text ownership must
+  be explicit; no session or advancing clock exists yet.
 - **M9b: compatible state persistence.** Define standalone session state/provider
   transport, versions and publication. Validate saved identity/schema before restore;
   check missing/changed packs, catalog-only edits, failure/retry and restart without

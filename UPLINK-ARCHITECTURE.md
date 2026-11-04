@@ -2798,6 +2798,30 @@ complete candidate initialization, RNG sequence, advancing clock, persistence an
 boot remain M9 work. Source HUD/mail consumers described above are not migrated
 by this slice.
 
+### Standalone M9a2 starting-date/RNG mapping
+
+[SessionRandom](src/game/session_random.h) now adapts only the source Common
+32-bit generator, with explicit state, inclusive checked ranges and no OSystem,
+recorder or wall-clock seeding. This is a portable engineering choice; native
+NumberGenerator uses libc rand with float scaling. No native sequence/distribution
+parity is claimed. The zero-constructor-seed normalization is not saved-state
+validation; future session restore must reject invalid zero state.
+
+[The selected starting-date rule](packs/org.hackerelite.base/scripts/session_start_date.lua)
+owns the supported February-to-March warmup, drawing hours before minutes.
+[The C++ adapter](src/game/session_start_date.h) supplies checked random/calendar
+hosts and validates a nonzero uint32 result. It operates on copied RNG and returns
+both candidate values without live publication; failure/cancellation cannot change
+the caller. Default/custom providers use the same activation path. Catalogs and
+locale do not influence dates or draws.
+
+[Evidence](docs/evidence/session-start-date.md) records fresh World constructor,
+Game::NewGame and NumberGenerator reads, exact binary identity and source drift.
+Native world updates, mission generation and intervening draws remain excluded,
+as in the supported source subset. Base 0.19.0/runtime v19 advance gameplay identity;
+older checkpoints need explicit compatibility work. Complete candidate construction,
+live time, persistence, boot and source HUD/mail consumers remain later work.
+
 ### Compact world map
 
 [WorldMapInterface](../scummvm-uplink/engines/uplink/interfaces/world_map.cpp) derives from Interface

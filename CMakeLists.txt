@@ -116,12 +116,22 @@ target_link_libraries(hacker-elite-calendar PRIVATE hacker-elite-content)
 add_executable(hacker-elite-date-probe tools/date_probe.cpp)
 target_link_libraries(hacker-elite-date-probe PRIVATE hacker-elite-calendar nlohmann_json::nlohmann_json)
 
+add_library(hacker-elite-session STATIC src/game/session_random.cpp src/game/session_start_date.cpp)
+target_include_directories(hacker-elite-session PUBLIC src)
+target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime)
+add_executable(hacker-elite-session-probe tools/session_probe.cpp)
+target_link_libraries(hacker-elite-session-probe PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+
 set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-elite-probe
     hacker-elite-fonts hacker-elite-font-probe hacker-elite-content hacker-elite-catalog-probe
     hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout hacker-elite-login hacker-elite-scripts hacker-elite-script-probe hacker-elite-pack-probe)
 list(APPEND project_targets hacker-elite-content-runtime hacker-elite-calendar hacker-elite-date-probe)
+list(APPEND project_targets hacker-elite-session hacker-elite-session-probe)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(session-start-date-contract tests/session_start_date.cpp)
+    target_link_libraries(session-start-date-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets session-start-date-contract)
     add_executable(game-date-contract tests/game_date.cpp)
     target_link_libraries(game-date-contract PRIVATE hacker-elite-calendar)
     list(APPEND project_targets game-date-contract)
@@ -308,7 +318,7 @@ endif()
 install(TARGETS hacker-elite BUNDLE DESTINATION . RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-probe hacker-elite-font-probe hacker-elite-catalog-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-pack-probe RUNTIME DESTINATION bin)
-install(TARGETS hacker-elite-profile-probe hacker-elite-date-probe RUNTIME DESTINATION bin)
+install(TARGETS hacker-elite-profile-probe hacker-elite-date-probe hacker-elite-session-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-script-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-message-probe RUNTIME DESTINATION bin)
 install(TARGETS hacker-elite-text-probe RUNTIME DESTINATION bin)
@@ -513,6 +523,15 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/catalog_selection.py"
             "$<TARGET_FILE:hacker-elite-catalog-probe>" "$<TARGET_FILE:catalog-selection-lifecycle>")
     set_tests_properties(catalog-selection PROPERTIES TIMEOUT 45)
+    add_test(NAME session-start-date-contract
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_start_date.py"
+            "$<TARGET_FILE:hacker-elite-session-probe>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+            --contract "$<TARGET_FILE:session-start-date-contract>")
+    set_tests_properties(session-start-date-contract PROPERTIES TIMEOUT 180)
+    add_test(NAME session-start-date-probe
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_start_date.py"
+            "$<TARGET_FILE:hacker-elite-session-probe>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(session-start-date-probe PROPERTIES TIMEOUT 180)
     add_test(NAME game-date-contract COMMAND game-date-contract)
     set_tests_properties(game-date-contract PROPERTIES TIMEOUT 20)
     add_test(NAME game-date-probe

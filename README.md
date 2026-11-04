@@ -934,7 +934,7 @@ and limits. Native base-string extraction and catalog-driven login follow below.
 ## Inspect the base login catalog
 
 The initial base pack installs under
-`share/hacker-elite/packs/org.hackerelite.base`. Release `0.18.2` includes scripted
+`share/hacker-elite/packs/org.hackerelite.base`. Release `0.19.0` includes scripted
 gateway connection/explanation/selection, registration, initial loading, load feedback, retirement, roster selection,
 navigation, Exit, help,
 23 English login/dialog
@@ -1131,6 +1131,30 @@ clock advancement, boot and restoration remain pending. Run
 `ctest --preset dev -R '^game-date-'` for focused checks. See the
 [calendar contract](docs/CONTENT_PACKS.md#implemented-m9a1-game-calendar) and
 [evidence](docs/evidence/game-calendar.md).
+
+## Inspect the selected session starting date
+
+The session probe invokes the selected starting-date rule with an explicit uint32
+seed, without retail assets or profiles:
+
+```sh
+out/dev/bin/hacker-elite-session-probe --start-date 12345 out/dev/share/hacker-elite/icu/icudt79l.dat out/dev/share/hacker-elite/packs/org.hackerelite.base
+```
+
+Use the corresponding `.exe` under `out/windows/bin` on Windows. Add enabled custom
+pack directories after the base directory. JSON reports the selected provider,
+checked date/fields, final RNG state and gameplay identity. Zero input seeds
+normalize to one. Errors produce no JSON and never invoke the base provider as a
+fallback. The current rule advances the 360-day calendar from 24 February until
+at least 24 March 2010, using the portable source-engine RNG.
+
+This prepares a date/RNG candidate only. Complete session construction, live clock,
+persistence and boot remain pending; this does not reproduce native libc RNG or
+world simulation. Base 0.19.0/runtime v19 change gameplay identity; older checkpoint
+identities need explicit compatibility handling. Run
+`ctest --preset dev -R '^session-start-date-'` for default/custom checks. See the
+[host contract](docs/CONTENT_PACKS.md#implemented-m9a2-session-starting-date) and
+[evidence](docs/evidence/session-start-date.md).
 
 ## Working documents
 

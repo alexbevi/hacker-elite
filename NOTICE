@@ -22,6 +22,12 @@ SDL 3.4.18 is built from the source archive pinned in cmake/SDL.cmake under
 the zlib license. Installation includes its LICENSE.txt as SDL3-LICENSE.txt
 alongside this notice and COPYING.
 
+SessionRandom adapts the generator transition and output mapping in common/random.cpp
+from ScummVM revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later.
+The upstream notice remains in src/game/session_random.cpp. No Common runtime or
+wall-clock seeding is imported. docs/evidence/session-start-date.md and its dated
+source record describe the adaptation and native/source differences.
+
 GameDate's value/conversion code adapts engines/uplink/game_date.cpp/.h from
 ScummVM Uplink revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later.
 Their notices remain in src/game/game_date.cpp/.h. Date patterns and month names

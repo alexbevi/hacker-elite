@@ -40,7 +40,7 @@ def pack(root, source, feature=True, loading=False):
             "title": "Original About fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-            "dependencies": {"org.hackerelite.base": "0.18.2"},
+            "dependencies": {"org.hackerelite.base": "0.19.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {

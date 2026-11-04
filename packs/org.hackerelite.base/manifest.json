@@ -21,10 +21,11 @@
     "gateway-selection-v1",
     "gateway-explanation-v1",
     "gateway-connection-v1",
-    "gateway-connection-dialler-v1"
+    "gateway-connection-dialler-v1",
+    "session-start-date-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.18.2",
+  "version": "0.19.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -279,6 +280,17 @@
           "function": "advance",
           "arguments": [],
           "result": "nil"
+        }
+      },
+      "state_schema": null
+    },
+    "session.start-date": {
+      "script": "scripts/session_start_date.lua",
+      "exports": {
+        "choose": {
+          "function": "choose",
+          "arguments": [],
+          "result": "integer"
         }
       },
       "state_schema": null

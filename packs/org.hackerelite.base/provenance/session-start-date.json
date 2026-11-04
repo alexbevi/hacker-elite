@@ -1,0 +1,26 @@
+{
+  "behavior": "org.hackerelite.base:session.start-date",
+  "script": "scripts/session_start_date.lua",
+  "feature": "session-start-date-v1",
+  "exports": [
+    "choose() -> integer"
+  ],
+  "base_version": "0.19.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v19",
+  "state_schema": null,
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "world_start": "World::World 0x08171c30 initializes 24 February 2010 at midnight.",
+    "warmup": "Game::NewGame 0x0805b6f0 advances day, random hour, random minute, then tests a 24 March target.",
+    "rng": "NumberGenerator::RandomNumber 0x08143e80 uses libc rand and float scaling/clamping; standalone uses the portable source-engine sequence."
+  },
+  "catalogs": {},
+  "differences": [
+    "Supported source subset omits native world updates, generated missions and their extra RNG draws.",
+    "Source Common RNG is a portable engineering choice; native RNG sequence/distribution and exact startup timestamp are not reproduced.",
+    "Standalone makes hours-before-minutes order explicit in Lua and returns date/RNG candidates without publishing session or files.",
+    "Seed is an explicit input. Zero normalizes to one for construction; future persistence must reject invalid zero saved state rather than silently reseed."
+  ],
+  "evidence": "docs/evidence/session-start-date.md"
+}

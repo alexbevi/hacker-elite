@@ -1,0 +1,39 @@
+{
+  "date": "2026-11-03",
+  "scope": "M9a2 portable owned RNG and selected session starting-date rule",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/game_session.cpp",
+      "baseline_sha256": "4a4e1e244960a03dfdd1b6561c8cf280cb5da04159e4bbfa60949db2488f357c",
+      "inspected_sha256": "85aec2def449b3dabf4c57ebc78760989c122349ae5daa6edc4fde1f4a3de733",
+      "review": "Adapted only the date warmup formula and supported source RNG consumption, now explicit hours then minutes in selected Lua. Host generation, complete SessionState, live clock, session open and persistence remain deferred."
+    },
+    {
+      "path": "engines/uplink/game_session.h",
+      "baseline_sha256": "3a4fcff380d3493e84e0b4df7f0428de23719ce7689af12b212a88f0fd380860",
+      "inspected_sha256": "382aab54e04a47498c9a8290ef7d22fe90d3b3aaf748e8a64895e2054ef4773f",
+      "review": "Reference-only ownership and nonzero date/RNG validity. No SessionState or source save transport imported."
+    },
+    {
+      "path": "test/engines/uplink/game_session.h",
+      "baseline_sha256": "2c6530551bd7b6de6d87e53f36960bcd8d8927222479d97167e933cc06ec2ae1",
+      "inspected_sha256": "2c6530551bd7b6de6d87e53f36960bcd8d8927222479d97167e933cc06ec2ae1",
+      "review": "Reviewed deterministic repetition, initial date bound and failed-candidate checks; standalone tests use their own runner and fixtures."
+    },
+    {
+      "path": "common/random.cpp",
+      "baseline_sha256": null,
+      "inspected_sha256": "91a03eeffac02b5537ef2b2005f7c3e832825133a5a97684b7202c7a3ceab2ba",
+      "review": "Adapted only zero-seed normalization, xorshift state transition and wrapped multiplication/modulo mapping. No OSystem, configuration, recorder, wall-clock seeding or general Common compatibility layer."
+    },
+    {
+      "path": "common/random.h",
+      "baseline_sha256": null,
+      "inspected_sha256": "8c32f60e0ab2fcc06e53679547bccce3bd33b5bc2d0e7846d871f1be5c9e5813",
+      "review": "Reference-only current-state meaning and inclusive bounds. Standalone signed-range validation/64-bit width avoids overflow and defines its new host API."
+    }
+  ]
+}

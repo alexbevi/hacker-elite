@@ -1978,6 +1978,40 @@ release versions remain excluded from gameplay identity. The
 [evidence](docs/evidence/game-calendar.md) record exact signatures, native anchors,
 source provenance and validation limits.
 
+## M9a2 owned randomness and selected starting date
+
+[SessionRandom](src/game/session_random.h) adapts the source engine's portable
+32-bit generator, not native libc rand. It owns one scrambled state and accepts
+inclusive int32 ranges with checked 64-bit width. Invalid ranges consume no draw;
+singleton intervals consume one. Zero construction seeds normalize to one. Future
+save validation must reject invalid zero state before constructing a generator.
+No host time, global random stream or implementation-dependent distribution is used.
+
+[chooseSessionStartDate](src/game/session_start_date.h) operates on a copy. The
+selected `org.hackerelite.base:session.start-date` rule owns the initial date,
+hour/minute draws and warmup termination. C++ supplies only checked random/calendar
+operations and validates the returned nonzero uint32 date. A transient VM cannot
+escape the synchronous call; host use outside choose is rejected. Failure or
+cancellation returns no candidate and cannot advance the caller's RNG. Future
+complete session creation passes the generator after prior host/account draws and
+publishes date and final RNG state together with its complete candidate.
+
+`hacker-elite-session` links the existing calendar/content runtime services and has
+no SDL dependency. The installed session probe exposes this starting-date boundary
+without retail files. No world/session owner, live clock, seed acquisition,
+session serialization or boot consumer is introduced. The source subset omits
+native world updates/mission creation and their intervening draws, so this does
+not reproduce the native RNG stream or exact starting timestamp.
+
+Base 0.19.0 and runtime v19 identify the new behavior, portable draw semantics and
+typed hosts. API 1, Lua/numeric patches, HEONBD01 and dependency/toolchain pins stay
+fixed. Gameplay identity changes; previous v18 checkpoints require explicit
+compatibility/migration work, not relabeling. Catalog-only edits remain independent
+of date/RNG outcomes. See the
+[pack contract](docs/CONTENT_PACKS.md#implemented-m9a2-session-starting-date) and
+[evidence](docs/evidence/session-start-date.md) for native/source boundaries,
+host signatures, rejection behavior and verification limits.
+
 ## Owners and execution
 
 These roles describe ownership across migration stages. `Resources` is now

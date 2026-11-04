@@ -292,13 +292,14 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     std::set<std::string> features;
     for (const auto &value : requirements) {
         const auto feature = text(value, context + " required feature", 32);
-        if ((feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "login-help-v1" && feature != "login-exit-v1" && feature != "login-navigation-v1" && feature != "login-roster-v1" && feature != "login-retirement-v1" && feature != "login-load-feedback-v1" && feature != "initial-loading-v1" && feature != "initial-loading-scene-v1" && feature != "initial-loading-dialler-v1" && feature != "initial-loading-handoff-v1" && feature != "public-server-about-v1" && feature != "public-server-menu-v1" && feature != "public-server-membership-v1" && feature != "registration-v1" && feature != "gateway-selection-v1" && feature != "gateway-explanation-v1" && feature != "gateway-connection-v1" && feature != "gateway-connection-dialler-v1") || !features.insert(feature).second)
+        if ((feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "login-help-v1" && feature != "login-exit-v1" && feature != "login-navigation-v1" && feature != "login-roster-v1" && feature != "login-retirement-v1" && feature != "login-load-feedback-v1" && feature != "initial-loading-v1" && feature != "initial-loading-scene-v1" && feature != "initial-loading-dialler-v1" && feature != "initial-loading-handoff-v1" && feature != "public-server-about-v1" && feature != "public-server-menu-v1" && feature != "public-server-membership-v1" && feature != "registration-v1" && feature != "gateway-selection-v1" && feature != "gateway-explanation-v1" && feature != "gateway-connection-v1" && feature != "gateway-connection-dialler-v1" && feature != "session-start-date-v1") || !features.insert(feature).second)
             fail(context, "unsupported or duplicate required feature '" + feature + "'");
     }
     if (!features.contains("catalogs-v1"))
         fail(context, "requires must include catalogs-v1");
     const bool translations = features.contains("translations-v1");
     const bool gameplay = features.contains("behaviors-v1");
+    if (features.contains("session-start-date-v1") && !gameplay) fail(context, "session-start-date-v1 requires behaviors-v1");
     if (features.contains("login-help-v1") && !gameplay) fail(context, "login-help-v1 requires behaviors-v1");
     if (features.contains("login-exit-v1") && !gameplay) fail(context, "login-exit-v1 requires behaviors-v1");
     if (features.contains("login-navigation-v1") && !gameplay) fail(context, "login-navigation-v1 requires behaviors-v1");

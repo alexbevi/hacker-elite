@@ -976,7 +976,7 @@ stay frozen until a new selection. M9 still owns save compatibility.
 The installed original [example](../examples/packs/org.example.help/manifest.json)
 provides its own `custom.help` declaration, `help.body` catalogs in English/French
 and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
-base `0.18.2`. Copy/edit its directory, enable it with `--pack` and choose a locale;
+base `0.19.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
 C++ need not be rebuilt. Keep every declared file and provenance/license notice.
 ZIP/online packaging and mission mechanics remain later work.
 
@@ -1108,7 +1108,7 @@ This host addition advances `scriptRuntimeContract` to
 `org.hackerelite.lua-5.5.1.v3`. Lua release/numeric patches are unchanged. Base
 version/declarations/scripts/features and the tag change gameplay fingerprints;
 no saved schema is introduced. The help example and fixtures now depend exactly
-on base `0.18.2`. Existing older exact dependencies need an explicit update.
+on base `0.19.0`. Existing older exact dependencies need an explicit update.
 Navigation requests are described below; retirement remains M7.
 [Evidence](evidence/login-exit.md) records native mapping and validation limits.
 
@@ -1151,7 +1151,7 @@ return { activate = function(name)
 end }
 ```
 
-Declare the two plain catalog entries, the feature, dependency on base `0.18.2`
+Declare the two plain catalog entries, the feature, dependency on base `0.19.0`
 and explicit replacement of `org.hackerelite.base:login.proceed`. Declare exactly
 `activate` with one string argument and nil result. Native default Proceed has
 no empty-name check; this example deliberately changes policy.
@@ -1205,7 +1205,7 @@ Base `0.5.0` adds `org.hackerelite.base:login.select-agent`. Providers require
 remain identity metadata, with no persistence transport yet. A replacement declares its
 own behavior and maps this qualified base ID through `replacements`, as in the
 [English/French example](../examples/packs/org.example.roster/README.md). Current
-examples depend exactly on base `0.18.2`; update older exact dependencies explicitly.
+examples depend exactly on base `0.19.0`; update older exact dependencies explicitly.
 M7a2b introduced runtime tag v5; M7b2 below advances it to v6, with unchanged
 Lua/numeric patches and script API. New features, declarations/scripts and runtime tag affect
 gameplay fingerprints; catalogs alone remain outside them.
@@ -1280,7 +1280,7 @@ exactly `activate(name: string) -> nil` and `confirm(name: string) -> nil`.
 Formatted catalogs additionally require `messageformat-v1`. Base state schema
 is null; persistence remains M9. M7b2 introduced runtime contract v6; M7c2 below
 advances it to v7. Lua/numeric patches and API 1 are unchanged.
-Current examples pin base `0.18.2`; update older exact dependencies explicitly.
+Current examples pin base `0.19.0`; update older exact dependencies explicitly.
 
 Default Lua chooses a nonempty Name prefix within 255 bytes, checks fresh exact
 membership and requests native confirmation/rejection IDs. Unicode prefixes stay
@@ -1411,7 +1411,7 @@ end }
 ```
 
 Declare those plain catalog IDs, the feature and an exact dependency on base
-`0.18.2`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
+`0.19.0`, with explicit replacement of `org.hackerelite.base:login.load-feedback`.
 This changes feedback only; C++ still validates every request. The
 [evidence](evidence/login-loading.md) records default/native distinctions and
 custom status/stage, localized catalog, suppression and failure checks.
@@ -1492,7 +1492,7 @@ return {
 }
 ```
 
-Declare the feature, matching exports and a dependency on base `0.18.2`, with an
+Declare the feature, matching exports and a dependency on base `0.19.0`, with an
 explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
 There is no filesystem, arbitrary navigation, widget or world-generation API.
 The [evidence](evidence/initial-loading.md) records native/default and custom checks.
@@ -1562,7 +1562,7 @@ return {
 }
 ```
 
-Declare both loading features, matching exports, dependency on base `0.18.2` and
+Declare both loading features, matching exports, dependency on base `0.19.0` and
 an explicit replacement of `org.hackerelite.base:onboarding.initial-loading`.
 [Evidence](evidence/loading-scene.md) records native/source mappings and checks.
 
@@ -1631,7 +1631,7 @@ return {
 ```
 
 Declare all three loading features, the matching exports, dependency on base
-`0.18.2` and explicit replacement of the base initial-loading behavior.
+`0.19.0` and explicit replacement of the base initial-loading behavior.
 [Evidence](evidence/loading-dialler.md) separates recovered default behavior,
 custom contracts, rendering and the pending destination/audio boundaries.
 
@@ -1700,7 +1700,7 @@ return {
 }
 ```
 
-Declare the About feature, exact exports, dependency on base `0.18.2` and explicit
+Declare the About feature, exact exports, dependency on base `0.19.0` and explicit
 replacement of the base About behavior. Custom title/body/action text is scoped
 to that provider and direct dependencies. [Evidence](evidence/public-server-about.md)
 records native/default/custom checks, source provenance and remaining menu/world,
@@ -1712,7 +1712,7 @@ Base `0.12.0` adds `org.hackerelite.base:onboarding.public-server-menu` and
 `public-server-menu-v1`, requiring `behaviors-v1`. Providers declare exactly
 `start() -> nil` and `activate(action: string) -> nil`. Base state schema is null.
 Runtime v12 records the new hosts; Lua/numeric patches and script API 1 are fixed.
-Current examples and fixtures pin base `0.18.2`.
+Current examples and fixtures pin base `0.19.0`.
 
 | Menu host | Contract |
 | --- | --- |
@@ -1758,7 +1758,7 @@ return {
 ```
 
 Declare these catalog entries, the feature, matching exports, dependency on base
-`0.18.2` and explicit replacement of the base menu behavior. Scoping, byte limits,
+`0.19.0` and explicit replacement of the base menu behavior. Scoping, byte limits,
 layout rejection and engine-owned Return match About. Enter/keypad Enter/Escape
 have no menu action. About/menu navigation works; M8b3 adds membership. Registration,
 security filtering, general menu widgets, world creation and saved state remain
@@ -1771,7 +1771,7 @@ Base `0.13.0` adds `org.hackerelite.base:onboarding.public-server-membership` an
 `public-server-membership-v1`, requiring `behaviors-v1`. Providers declare exactly
 `start() -> nil` and `activate(action: string) -> nil`. Base state schema is null.
 Runtime v13 records the host surface; Lua/numeric patches and script API 1 stay fixed.
-Current examples/fixtures pin base `0.18.2`.
+Current examples/fixtures pin base `0.19.0`.
 
 | Membership host | Contract |
 | --- | --- |
@@ -1822,7 +1822,7 @@ return {
 ```
 
 Declare these plain catalog entries, the feature, matching exports, dependency on
-base `0.18.2` and explicit replacement of the base membership behavior. This API
+base `0.19.0` and explicit replacement of the base membership behavior. This API
 presents membership and emits navigation intents; financial state remains separate.
 [Evidence](evidence/public-server-membership.md) records native/default/custom
 checks, source provenance and remaining registration/world/persistence boundaries.
@@ -2034,7 +2034,7 @@ return {
 ```
 
 Declare those plain entries, matching exports, the feature, dependency on base
-`0.18.2` and explicit replacement of the base explanation behavior. Custom providers
+`0.19.0` and explicit replacement of the base explanation behavior. Custom providers
 may instead stage a scoped message or suppress presentation. All providers use
 the same candidate-before-replace frontend consumer after checked publication.
 
@@ -2060,7 +2060,7 @@ Base `0.17.0` and runtime `org.hackerelite.lua-5.5.1.v17` add gateway-connection
 requiring behaviors-v1. Select `org.hackerelite.base:onboarding.gateway-connection`.
 Declare exactly `start() -> nil` and `advance() -> nil`; base state schema is null.
 Lua/numeric patches and script API 1 stay fixed. Use an explicit replacement and
-dependency on base `0.18.2` for a custom provider.
+dependency on base `0.19.0` for a custom provider.
 
 The shared LoadingSequence mechanism hosts initial and gateway rules separately.
 Gateway instances expose wait, reveal_status, show_image, show_link and move with
@@ -2118,7 +2118,7 @@ dialling; checked completion requires a subsequent slice.
 Base `0.18.0`/runtime `org.hackerelite.lua-5.5.1.v18` add
 `gateway-connection-dialler-v1`, requiring gateway-connection-v1. The same selected
 onboarding.gateway-connection behavior exports start/advance() -> nil with null
-state schema. Declare both features, exact exports, dependency on base `0.18.2`
+state schema. Declare both features, exact exports, dependency on base `0.19.0`
 and explicit replacement for a custom rule. Lua/numeric patches and API 1 stay fixed.
 
 This feature exposes the existing uptime, show_dialler, set_dialler and hide_dialler
@@ -2233,6 +2233,60 @@ values or resolved gameplay identity. No Lua rule, C++ gameplay fallback or miss
 API is introduced. See [evidence](evidence/game-calendar.md) and
 [catalog provenance](../packs/org.hackerelite.base/provenance/calendar.json).
 
+## Implemented M9a2 session starting date
+
+Base 0.19.0 declares `org.hackerelite.base:session.start-date`, requiring
+`session-start-date-v1` and behaviors-v1. It exports exactly `choose() -> integer`
+with null base state_schema. A custom pack declares the same public export and
+explicitly replaces the base target. Current examples/fixtures pin base 0.19.0.
+This is synchronous candidate construction, not a timer or live clock API.
+
+| Host operation | Contract |
+| --- | --- |
+| `random(minimum: integer, maximum: integer) -> integer` | Inclusive int32 bounds. Reversed/out-of-range inputs fail without a draw. A singleton interval consumes one draw. Uses the owned portable session generator, never Lua math.random or host time. |
+| `date(year, month, day, hour, minute, second: integer) -> integer` | Full year, one-based month/day and the checked M9a1 360-day calendar. Arguments must fit int32; invalid/unrepresentable dates fail. No timezone or Gregorian conversion. |
+
+Hosts are available only during choose, not module loading. C++ works from a copy
+of the supplied generator. It accepts only a nonzero uint32 serial result and
+returns the checked date and final RNG state together. Provider failures, bad
+results, limits or cancellation return no candidate and do not advance caller state.
+No default-provider fallback or automatic retry occurs. Future creation passes the
+generator after earlier world draws and commits these results with the complete
+session; this slice does not create, save or activate one.
+
+The default starts at 24 February 2010 and repeatedly adds a day plus -6..5 hours
+then 0..59 minutes until at least 24 March. Dates, order and termination live only
+in Lua. This preserves the supported source subset, which omits native world
+updates, mission generation and extra random draws. It does not claim the native
+RNG stream or exact timestamp. A custom policy can choose a different date:
+
+```lua
+return {
+  choose = function()
+    return host.date(2010, 2, 30, 0, 0, 0) + host.random(0, 59) * 60
+  end
+}
+```
+
+Declare the feature, matching export, dependency on base `0.19.0` and explicit
+replacement of `org.hackerelite.base:session.start-date`. This needs no display
+catalog entry. Numeric results and RNG are independent of language; date rendering
+continues through the existing selected calendar catalogs.
+
+The portable generator uses the source Common xorshift state transition and wrapped
+multiply/modulo mapping. State is the scrambled value before multiplication. A zero
+input constructor seed becomes one; future saved-state validation must reject zero
+rather than silently reseeding. Signed width is computed in 64 bits, including the
+full int32 range. The mapping retains source modulo bias. The host exposes no raw
+state/reseed operation; persist the engine-owned result through future session saves.
+
+Runtime `org.hackerelite.lua-5.5.1.v19` records these game-visible semantics. API 1,
+Lua/numeric patches and HEONBD01 stay fixed. New behavior/runtime changes gameplay
+identity, so v18 checkpoints need explicit compatibility/migration handling in M9b.
+Catalog-only contributions remain compatible. See
+[evidence](evidence/session-start-date.md) and
+[provenance](../packs/org.hackerelite.base/provenance/session-start-date.json).
+
 ## Saves and compatibility
 
 Saves record resolved gameplay pack IDs, release versions for diagnostics,
@@ -2301,7 +2355,7 @@ able to identify that provider. Custom variants remain explicitly custom.
 | M4 | Complete locally for catalog/Unicode contracts and the static login preview: native English reference, expanded LTR pseudo/custom text, explicit fallback fonts, hard-line composition and themed replacements for English panel art. Whole-language/input/timing and other platform execution remain unverified. |
 | M5 | M5a supplies bounded execution. M5b1 adds declared source candidates and local digests; M5b2 resolves providers, fingerprints gameplay selections and activates typed instances. M5c2 runs/replaces native help through the UI with timing/failure checks; M5c3 supplies the shared message-box response/teardown mechanism. |
 | M8 onward | Extend flows and host operations from proven native contracts. Add mission APIs when their mechanics land. |
-| M9 | M9a1 supplies checked calendar values and selected date/month presentation. Session initialization and clock/RNG remain next; then persist/validate gameplay identity/state, migrations and translation-only compatibility. |
+| M9 | Calendar and selected starting-date/RNG candidates are implemented through M9a2. Complete session initialization and clock remain next; then persist/validate gameplay identity/state, migrations and translation-only compatibility. |
 | M14 | Exercise installed base/custom packs, portability, notices and distribution validation. Record actual results; broad mission gameplay remains later work. |
 
 Keep this contract current when each slice lands. Add a tested authoring example

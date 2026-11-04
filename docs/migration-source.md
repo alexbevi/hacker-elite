@@ -388,6 +388,18 @@ month bytes confirm calendar and English presentation. The source's serial epoch
 is an engineering convention. World generation, RNG, clock advancement, saves and
 HUD/mail consumers remain excluded; no source checkout state is changed.
 
+### M9a2 source check, 2026-11-03
+
+Source HEAD/status and 149 captured hashes remain unchanged. The
+[starting-date record](source-revisions/2026-11-03-session-start-date.json) compares
+session inputs/tests and records Common random.cpp/.h as additional reference
+inputs with no original baseline hashes. Only the portable transition/mapping is
+adapted; OSystem, recorder, configuration and time-based seeding are excluded.
+The source warmup becomes selected Lua with explicit hours-before-minutes order.
+Fresh native constructor/NewGame/random reads establish bounds/order while also
+showing the omitted world/mission calls and different RNG. No complete SessionState,
+source backend or original save format is imported.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

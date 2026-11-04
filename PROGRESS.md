@@ -56,6 +56,7 @@ M8b7a adds scripted gateway disconnect/departure/arrival through shared loading 
 M8b7b adds live gateway dialling, link restoration and acknowledgement.
 M8b7c adds identity-checked companion completion and explicit save retry.
 M9a1 adds checked game-calendar values, selected date/month catalogs and an installed probe.
+M9a2 adds owned portable RNG and selected starting-date candidates.
 The content-pack contract is now selected and documented in
 [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md); its catalog/runtime and first
 replacement contracts are implemented locally. Onboarding identity is persisted;
@@ -72,7 +73,7 @@ full session persistence/restoration remains M9.
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | In progress: discovery, roster/selection, retirement, records and load feedback complete locally; M7c3 restoration depends on M8/M9 |
 | M8 onboarding | In progress: loading, public-server pages, registration, checked gateway choice, explanation, connection movement, dialling/acknowledgement and checked completion complete locally; startup/restoration require M9 |
-| M9 session, saves and boot | In progress: M9a1 calendar prerequisite complete locally; owned initialization, clock/RNG, persistence and boot remain pending |
+| M9 session, saves and boot | In progress: calendar and selected starting-date/RNG candidates complete locally through M9a2; complete initialization, live clock, persistence and boot remain pending |
 | M10 effects and music | Not started |
 | M11 desktop navigation | Not started |
 | M12 inspection panes | Not started |
@@ -3547,6 +3548,81 @@ M8 startup and M7c3 restoration remain incomplete. Linux, Windows, arm64 macOS,
 minimum compilers, live clock behavior, native runtime/raster/audio parity and
 whole-language support were not tested. No personal profiles, retail files or
 original checkout state were changed.
+
+## M9a2 owned RNG and selected starting date, 2026-11-03
+
+The new session probe invokes the selected starting-date rule with explicit input
+RNG state and returns a checked date and final generator state. C++ owns checked
+conversion/randomness and works on a copy; Lua owns the February-to-March warmup,
+hours-before-minutes draw order and termination. Failure/cancellation cannot
+advance caller state or invoke a default fallback. No session or live clock is
+created, saved or activated by this boundary.
+
+[Evidence](docs/evidence/session-start-date.md) records fresh World constructor,
+NewGame, NumberGenerator, Date::SetDate/Before and exact identity queries, with
+the known doctor basename mismatch. Native startup runs world/mission updates and
+extra draws; the portable source subset deliberately omits them and uses Common's
+integer generator. Neither native RNG sequence/distribution nor exact timestamp
+parity is claimed. The five-path
+[source record](docs/source-revisions/2026-11-03-session-start-date.json) separates
+adopted algorithm/rule inputs from deferred SessionState/open/save work. Common
+files outside the original inventory receive inspected hashes with null baselines.
+
+SessionRandom retains the scrambled uint32 state, source xorshift/multiply/modulo
+mapping and zero-seed-to-one construction. Checked inclusive int32 ranges use a
+64-bit width; invalid ranges consume no draw and singleton ranges consume one.
+Saved-state validation must reject invalid zero state before construction. No
+Common runtime, OSystem, recorder, host time or Lua math.random is imported.
+Base 0.19.0/runtime v19 identify session-start-date-v1, exactly choose() -> integer,
+and checked random/date hosts. Existing examples/fixtures update exact dependencies.
+API 1, Lua/numeric patches, HEONBD01 and dependency/toolchain pins stay fixed.
+Gameplay identity changes; prior v18 checkpoints require explicit compatibility
+work in M9b. No new display strings or persisted provider schema are introduced.
+
+Validation on Intel macOS, AppleClang 21, CMake 3.28.4 and Ninja 1.13.2:
+
+- Pinned `uv run --no-project --with cmake==3.28.4` builds using
+  `cmake --build --preset PRESET --parallel 2` passed for Dev, Release and ASan.
+  `ctest --preset dev` passed **81/81**. Release/ASan selected **11/11 each** with
+  `-R '^session-start-date-|^game-date-contract$|^behavior-(selection|lifecycle)$|^gameplay-pack-(contract|probe)$|^script-(program-contract|probe)$|^onboarding-profile-(contract|probe)$'`.
+  Full Release/ASan suites were not run. Final compiler/linker logs have no warnings;
+  the existing HarfBuzz configure advisory remains.
+- C++ checks cover independent RNG vectors, full signed/singleton intervals,
+  failed-range preservation, zero normalization, deterministic replay, pre-cancel
+  and failure after a draw without caller mutation. Python compares six explicit
+  seeds against an independent expected date/state, native bounds and calendar;
+  custom policy accepts February 30, preserves typed arguments and rejects bad
+  hosts, exports, features, results, top-level calls and runaway scripts. Catalog
+  edits/host locale/timezone preserve chosen date, RNG and gameplay identity.
+  Initial fixture assumptions about qualified provider IDs and existing VM error
+  wording were corrected. A check issued before new binaries existed was rerun
+  after the build; the completed checks use the built executables.
+- Installed using the pinned wrapper with
+  `cmake --install build/dev --prefix '/tmp/hacker élite M9a2 install'`.
+  From /tmp, the installed session driver passed **6/6 Python cases** with installed
+  ICU/base. All four installed example selections report runtime v19. Asset-free
+  and both retail-layout installed login smokes passed using native SDL defaults;
+  an unrelated synthetic opaque profile stayed unchanged. Base bytes, examples
+  and three NOTICE copies match source. The new probe requires no retail assets.
+- New/affected-driver Ruff and new-driver formatting checks passed. The same four
+  baseline diagnostics remain in the version-only catalog-login/message-box edits.
+  Affected JSON/Python syntax and CI YAML/embedded Python parse checks passed.
+  Existing Linux/GCC, Windows/MSVC and macOS/AppleClang jobs now include the installed
+  session driver; remote CI was not run.
+- Source HEAD/status, 149 captured hashes and five consulted hashes remain unchanged.
+  Previous v18 versus installed v19 selection comparison verifies changed identity,
+  one added starting-date provider and preserved earlier provider mappings.
+  Documentation links, immutable inventory/architecture checksum and complete staged
+  whitespace/byte review passed.
+
+M9a2 is complete locally. Next: **M9a3 complete candidate initialization**, including
+connected gameplay identity, seed acquisition, selected mask/known hosts, gateway/
+account defaults, welcome mail and test mission. Carry the same owned RNG through
+all earlier draws into this selected date rule and publish only a fully valid
+candidate. Live time, M9b persistence, M8 boot/startup and M7c3 restoration remain
+pending. Linux, Windows, arm64 macOS, minimum compilers, native world/RNG/runtime/
+raster/audio parity and whole-language support were not tested. Personal profiles,
+retail files and the original checkout remain unchanged.
 
 ## Recording subsequent slices
 
