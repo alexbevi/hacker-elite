@@ -96,7 +96,8 @@ completion. Supported booted login restoration is implemented through M7c3b.
 M11 now includes selected expanded-map handoff, snapshots, route editing and
 disconnection/notice acknowledgement. Live map Connect uses the selected gameplay
 dialler and current route to open gateway Links or shared public-server pages.
-Quick-link/account routing, native world effects and platform acceptance remain open.
+Quick-link routing is now implemented; account routing, native world effects and
+platform acceptance remain open.
 
 | Stage | Status |
 | --- | --- |
@@ -111,7 +112,7 @@ Quick-link/account routing, native world effects and platform acceptance remain 
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; other UI effects and physical/audible acceptance remain pending |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages complete locally; quick-link/account connection and full navigation/inspection remain pending |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection complete locally; account connection and full navigation/inspection remain pending |
 | M12 inspection panes | Not started |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -5863,6 +5864,80 @@ remain unsupported. Linux/Windows, Apple Silicon, minimum compilers, physical
 input/listening and exact native font/GL/fractional-clock/RNG/save parity remain
 unverified. Allocation/GPU failure after publication is not fault-injected.
 M10/M11/M12/M13/M14 acceptance and the overall migration goal remain active.
+
+## M11b3c selected quick-link connection, 2026-11-05
+
+Released saved-link rows now dial their retained address through selected navigation.
+Supported requests reset to disconnected localhost after preparation, retain the old
+remote during dialling, then reset again and connect to the original address.
+Editing the live route or deleting the saved row does not change that target.
+
+- Fresh read-only Ghidra checks establish expanded-map blocking, released row lookup,
+  owned-number copying, disconnect/reset before dial, reset/add/connect on callback
+  and singleton/game-before-dialler order. [Evidence](docs/evidence/quick-link.md)
+  records binary/revision, source hashes and authored capability/transaction choices.
+  No native execution, annotations or retail resource checks were performed.
+- desktop-quick-link-v1 requires desktop-connection-v1. Four scoped hosts expose the
+  released/completing address, supported capability, staged dial and staged completion.
+  Default Lua owns dial/root/feedback decisions. Existing start/request shapes and
+  destination-unavailable text stay fixed; custom suppression/errors/redial use the
+  same selected provider without fallback. Map and quick completion scopes are disjoint.
+- C++ validates row identity, prepares reset/header/caption/keypad before mutation,
+  and retains the target as transient widget identity. Unsupported rows preserve
+  prior state/page/keypad. Preparation errors retain prior state/page and cancel
+  uncertain navigation. Later completion errors keep the already accepted start
+  reset. Replacement sets its own map/quick mode; page, dialog, pause, logoff,
+  teardown and frontend audio ownership reuse the preceding contracts.
+- Base **0.43.0**/runtime **org.hackerelite.lua-5.5.1.v43** record the new hosts.
+  API 1, Lua/numeric patches, toolchain/dependency pins, catalogs and save wire
+  formats remain unchanged. There is no new persisted field/schema or immediate
+  write. Installed gameplay digest: `ac5956bd72766e67be73eb1ad96517f17777926c5fb9eb25132031701d667c2b`.
+- On **macOS 26.7.1 x86-64, AppleClang 21.0.0**, full dev/release/asan builds pass
+  with `uv run --no-project --with cmake==3.28.4 cmake --build --preset PRESET --parallel N`,
+  N=4 for dev and N=2 otherwise. Build logs contain no compiler/linker warnings.
+  Initial focused Development checks passed **5/5** before the added map/quick
+  replacement and frontend regressions. Final Development and Release pass **14/14**
+  using the pinned wrapper and
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(desktop-quick-link-contract|desktop-connection-contract|desktop-contract|desktop-dialler-contract|desktop-disconnect-contract|links-contract|map-handoff-contract|expanded-map-contract|route-edit-contract|behavior-selection|behavior-lifecycle|session-record-contract|session-startup-contract|login-restore-contract)$'`.
+  Final ASan/UBSan passes **5/5** with inherited UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+  and ASAN_OPTIONS=halt_on_error=1, using the pinned wrapper and
+  `ctest --preset asan --parallel 2 --output-on-failure -R '^(desktop-quick-link-contract|desktop-connection-contract|desktop-contract|links-contract|behavior-lifecycle)$'`.
+  Captured output contains no sanitizer diagnostics. This is focused verification;
+  the full CTest suite was not rerun for this slice.
+- Default authored checks cover connected/disconnected release, press/release target,
+  expanded-map blocking, unsupported initial/pending requests, live route edits,
+  deletion, localhost, pause and quick/map replacement. Custom cases cover suppression,
+  results/budgets/feature/scope/argument failures, keypad constructor/control conflict,
+  discarded completion and redial. Existing frontend now consumes a real quick-link
+  request and drains its commands before checked logoff.
+- Release installs using the pinned wrapper and
+  `cmake --install build/release --prefix '/tmp/hacker élite M11b3c install'`.
+  From /tmp, installed asset-free app --smoke-test passes dummy/software and
+  Cocoa/Metal with dummy audio. Built quick-link, map and Desktop driver modes pass
+  Cocoa/Metal using installed ICU/base, separately from the installed executable.
+  All 81 source pack files, four explicit installed provenance/license files and
+  three NOTICE copies match. CI configures the installed quick-link driver;
+  no remote jobs were executed.
+- The v42 fixture uses authored checkpoints carrying the preceding installed
+  selection and a session written by its storage probe. Installed v43 --open rejects
+  it with gameplay-mismatch before absent-mask/zero-seed creation. All three files
+  retain bytes and nanosecond mtimes. This proves checkpoint identity rejection,
+  not conversion of an older session envelope.
+- Changed Python/JSON, CI YAML/embedded Python, new Python Ruff/format and touched
+  C++ format checks pass. Existing Python fixture/example edits are exact base pin
+  updates. Original binary hash matches; source clean HEAD/status and all 153
+  captured hashes are checked unchanged. Documentation links, immutable source
+  inventory/current architecture hash and complete staged whitespace/diff are
+  checked before commit. Existing notices remain.
+
+**Next: M11b3d account connection**, recovering the bank menu/account overview and
+current-account authentication path as reviewable slices. Generic bank quick links
+remain unavailable pending their entry rules. Native logging/timestamp/trace/security/
+LAN/plot effects and remote metadata/restrictions remain outside the model. Linux/
+Windows, Apple Silicon, minimum compilers, physical input/listening and exact native
+font/GL/fractional-clock/RNG/save parity remain unverified. Allocation/GPU failure
+after publication is not fault-injected. M10/M11/M12/M13/M14 and the migration goal
+remain active.
 
 ## Recording subsequent slices
 

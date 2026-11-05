@@ -470,3 +470,7 @@ and integration fixtures are authored here. Existing notices and native catalog
 provenance remain. Destination/desktop-registration unavailable text describes
 standalone implementation boundaries, not newly recovered retail messages.
 See docs/evidence/desktop-connection.md and base provenance/desktop-connection.json.
+
+Quick-link routing reuses those presentations and notices. Released-row/target
+scopes, staged route/header publication and synthetic fixtures are authored here.
+See docs/evidence/quick-link.md and base provenance/quick-link.json.

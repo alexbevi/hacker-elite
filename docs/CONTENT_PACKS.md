@@ -3366,7 +3366,7 @@ return {
 ```
 
 Declare feature menu-music-v1, depend on the current org.hackerelite.base version
-0.42.0 and
+0.43.0 and
 explicitly replace org.hackerelite.base:menu.music with the local behavior ID.
 All exports/host calls use the same contract as the default. A custom silent
 provider can emit no commands; errors still fail explicitly. The example's
@@ -3408,7 +3408,7 @@ master; it never changes music or another voice's sample gain. Repeated press
 requests another voice; hover, release, activate/Return, editing and passive
 controls do not request clicks. Accepted close stops effects after saving.
 
-A replacement declares ui-click-v1, depends on base 0.42.0 and explicitly replaces
+A replacement declares ui-click-v1, depends on base 0.43.0 and explicitly replaces
 org.hackerelite.base:ui.click. For example, this configures another Resources key
 at half gain through the same API:
 
@@ -3516,7 +3516,7 @@ may finish across handoff. Loading completion/failure also clears undrained
 requests. Missing samples skip through the existing once-per-owner preparation
 cache; runtime device failures remain checked errors.
 
-Current replacements pin base 0.42.0. API 1, save wire versions and catalog
+Current replacements pin base 0.43.0. API 1, save wire versions and catalog
 compatibility stay fixed. There is no persisted sound/provider state or new
 retail audio contribution format. [Evidence](evidence/gateway-sounds.md) separates
 native cue contracts from the new extension API and publication behavior.
@@ -3730,7 +3730,7 @@ replacement examples/fixtures pinned 0.37.0. See [evidence](evidence/map-handoff
 
 The selected desktop.expanded-map provider can opt into
 `desktop-route-snapshot-v1`, which requires desktop-expanded-map-v1. Current
-replacements depend on base **0.42.0**, API 1/Lua 5.5. Its three existing exports
+replacements depend on base **0.43.0**, API 1/Lua 5.5. Its three existing exports
 and transient state_schema null stay unchanged.
 
 | Host | Arguments | Result and constraints |
@@ -3778,7 +3778,7 @@ and [provenance](../packs/org.hackerelite.base/provenance/route-snapshot.json).
 ## Implemented M11b2b route edits and loading
 
 A selected desktop.expanded-map provider may declare `desktop-route-edit-v1`,
-which requires desktop-expanded-map-v1. Current replacements pin base 0.42.0,
+which requires desktop-expanded-map-v1. Current replacements pin base 0.43.0,
 API 1/Lua 5.5; the same three transient exports remain required.
 
 | Host | Arguments | Result and constraints |
@@ -3833,7 +3833,7 @@ only changes remain compatible. See [evidence](evidence/route-edits.md) and
 ## Implemented M11b3a map disconnection
 
 A selected desktop.navigation replacement may declare `desktop-disconnect-v1`,
-which requires desktop-navigation-v1. Current replacements pin base **0.42.0**.
+which requires desktop-navigation-v1. Current replacements pin base **0.43.0**.
 Existing start/request exports and map/disconnect and gateway/continue intents
 remain unchanged. The feature adds:
 
@@ -3881,7 +3881,7 @@ and check custom replacement separately. See [evidence](evidence/desktop-disconn
 
 The prepared [DesktopDialler](../src/ui/desktop_dialler.h) activates
 `org.hackerelite.base:desktop.dialler` through
-ContentSet. Replacements pin current base **0.42.0**, declare desktop-dialler-v1
+ContentSet. Replacements pin current base **0.43.0**, declare desktop-dialler-v1
 (which requires behaviors-v1), and use state_schema null. Exactly two exports are
 required: start(string number) -> nil and advance(integer now_ms) -> nil. Protocol
 input is at most 63 printable ASCII bytes, including an empty string. It is not
@@ -3939,7 +3939,7 @@ See [evidence](evidence/desktop-dialler.md) and
 
 ## Implemented M11b3b2 live map connection
 
-Current replacements pin base **0.42.0**. The existing desktop.navigation
+Current replacements pin base **0.43.0**. The existing desktop.navigation
 start(string)/request(string,string) -> nil exports and transient schema remain.
 `desktop-connection-v1` requires desktop-navigation-v1 and adds these hosts:
 
@@ -4000,11 +4000,50 @@ immediate save is added. Base 0.42.0/runtime org.hackerelite.lua-5.5.1.v42 recor
 new hosts and embedded bindings; API 1, Lua/numeric patches and dependencies remain.
 Older gameplay identities reject read-only; catalog-only changes stay compatible.
 
-Quick-link/account routing and native world/remote effects remain unsupported.
+Quick-link routing is implemented below; account routing and native world/remote
+effects remain unsupported.
 Default native-backed checks and deliberate custom root/suppression/redial cases
 are separate in the [authoring fixtures](../tests/desktop_connection.py). See
 [evidence](evidence/desktop-connection.md) and
 [provenance](../packs/org.hackerelite.base/provenance/desktop-connection.json).
+
+## Implemented M11b3c quick-link connection
+
+Current replacements pin base **0.43.0**. Feature `desktop-quick-link-v1` requires
+`desktop-connection-v1`, including its desktop-navigation-v1 prerequisite. Existing
+transient start(string)/request(string,string) -> nil exports remain unchanged.
+The engine retains the validated LinkRequest for the links/connect invocation.
+
+| Host | Result and constraints |
+| --- | --- |
+| link_address() | string; only during delivered links/connect or connection/quick-complete. The released row is checked by index/address; completion returns the pending original target independently of the current Links list. |
+| link_destination(address) | gateway, public-server or unavailable; live exported call, not startup. Queries known engine capability without changing route/state. |
+| dial_link(address) | nil; one staged effect. Requires the released/completing address and supported capability. Can start while connected. Rechecks identity, prepares a fresh keypad and reset candidate, then publishes disconnected localhost/header/caption while retaining the old remote. |
+| connect_link(page) | nil; only during quick-link completion. Prepares a reset route plus the retained target once, validates it, then publishes Links for localhost or about/menu/membership for the public server. |
+
+Default links/connect queries its address/capability and requests dial_link, or
+shows the existing destination-unavailable message. Default connection/quick-complete
+queries again, then chooses Links or About. Its target never comes from the keypad
+caption or edited route. The existing connection/complete event and connect_route
+remain map-only; connect_route and connect_link reject the other pending mode.
+
+Custom providers can suppress, provide feedback, choose another supported public
+root or redial the same completing link. A different released/completing address
+passed to dial_link rejects. Quick/map replacement uses one keypad owner and sets
+its own mode/target. Selected Lua errors or bad results do not invoke base policy.
+Unsupported rows report unavailable before reset/replacement; preparation errors
+retain the prior model/page but cancel uncertain navigation/pending work. Accepted
+start resets remain if a later completion fails. Ordinary page changes retain the
+pending dial; checked logoff, pause and cancellation reuse the preceding contracts.
+
+No catalog key, persistent field/schema, save wire change or immediate write is
+added. Existing destination-unavailable IDs retain their authored provenance.
+Base 0.43.0/runtime org.hackerelite.lua-5.5.1.v43 record the new hosts and scopes;
+API 1, Lua/numeric patches and dependencies remain. Older gameplay identities reject
+read-only; catalog-only changes remain compatible. Account routing and native world
+side effects remain unsupported. See [evidence](evidence/quick-link.md),
+[provenance](../packs/org.hackerelite.base/provenance/quick-link.json) and the
+[custom fixtures](../tests/desktop_quick_link.py).
 
 ## Implementation checkpoints
 

@@ -3432,6 +3432,17 @@ native logging/trace/security/LAN/plot/remote metadata remain unsupported. Publi
 UI animations run independently of pause through native idle/Eclipse; the keypad
 and Return use positive-speed gating.
 
+### Standalone M11b3c quick-link connection
+
+[Quick-link evidence](docs/evidence/quick-link.md) maps native LinksScreenInterface
+LinkClick/AfterPhoneDialler to selected links/connect and connection/quick-complete.
+The engine retains the released address, resets before dial and again at completion,
+and preserves the current remote until prepared replacement. Map completion remains
+live-route based. New scoped hosts use the same selected navigation provider;
+unsupported endpoints and preparation errors retain explicit standalone boundaries.
+Base 0.43.0/runtime v43 record the contract without a new persisted field or catalog
+key. Account/bank routing and native world effects remain pending.
+
 ### Gateway saved links
 
 [LinksInterface](../scummvm-uplink/engines/uplink/interfaces/links.cpp) derives from RemoteInterface

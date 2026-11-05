@@ -251,12 +251,26 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         desktopClick(frontend, "disconnectedscreen_click 0 127.0.0.1", 21001);
         require(!frontend.session()->connected && snapshot(profiles) == files,
                 "Frontend connection/disconnection implicitly saved");
-        desktopClick(frontend, "linksscreen_deletelink 0", 21210);
+        const auto lastLink = frontend.session()->links.size() - 1;
+        desktopClick(frontend, "linksscreen_link " + std::to_string(lastLink), 21002);
+        require(frontend.desktop()->buttons().get("dialler.number") && frontend.session()->route.size() == 1 &&
+                    frontend.desktop()->takeSoundCommands().empty(),
+                "Frontend did not consume a released quick link");
+        for (unsigned i = 0; i <= 9; ++i)
+            frontend.update(21003 + i * 110);
+        require(frontend.session()->connected &&
+                    frontend.session()->route == std::vector<std::string>{"127.0.0.1", address} &&
+                    frontend.desktop()->buttons().get("publicserver_message") &&
+                    frontend.desktop()->takeSoundCommands().empty(),
+                "Frontend did not route and drain the quick-link completion");
+        desktopClick(frontend, "worldmap_connect", 22000);
+        desktopClick(frontend, "disconnectedscreen_click 0 127.0.0.1", 22001);
+        desktopClick(frontend, "linksscreen_deletelink 0", 22210);
         require(frontend.session()->links.size() == 4 && snapshot(profiles) == files,
                 "Links mutation saved early or failed");
         const auto expectedDate = frontend.session()->date;
         std::weak_ptr<Button> old = frontend.desktop()->buttons().get("hud_mainmenu");
-        desktopClick(frontend, "hud_mainmenu", 21211);
+        desktopClick(frontend, "hud_mainmenu", 22211);
         require(frontend.login() && !frontend.desktop() && !frontend.session() && old.expired(),
                 "Checked logoff did not transfer owners to login");
         saved = shared->sessions->load(profile, *shared->content);

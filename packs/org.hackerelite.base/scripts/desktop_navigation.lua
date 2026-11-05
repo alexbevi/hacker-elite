@@ -28,6 +28,21 @@ return {
                 host.show_links(prefix .. "tutorial.title", prefix .. "tutorial.body")
                 page = "links"
             end
+        elseif source == "links" and action == "connect" then
+            local address = host.link_address()
+            if host.link_destination(address) == "unavailable" then
+                host.show_message("org.hackerelite.base:desktop.destination.unavailable.title",
+                    "org.hackerelite.base:desktop.destination.unavailable.body")
+            else host.dial_link(address) end
+        elseif source == "connection" and action == "quick-complete" then
+            local destination = host.link_destination(host.link_address())
+            if destination == "unavailable" then
+                host.show_message("org.hackerelite.base:desktop.destination.unavailable.title",
+                    "org.hackerelite.base:desktop.destination.unavailable.body")
+            else
+                page = destination == "gateway" and "links" or "about"
+                host.connect_link(page)
+            end
         elseif source == "map" and action == "connect" then
             if host.destination() == "unavailable" then
                 host.show_message("org.hackerelite.base:desktop.destination.unavailable.title",

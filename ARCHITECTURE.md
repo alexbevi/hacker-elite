@@ -3329,9 +3329,30 @@ menu CPU images are cached lazily for the Desktop lifetime.
 Base 0.42.0/runtime v42 record new hosts and embedded bindings. API 1, Lua/numeric
 patches, dependencies and wire versions remain; no field, persisted dial state or
 immediate save is added. Agent, revision/generation, clock/RNG and savedRoute keep
-their owners. Native world/remote metadata and quick-link/account routing remain
-pending. See [evidence](docs/evidence/desktop-connection.md) and
+their owners. Quick-link routing is added below; native world/remote metadata and
+account routing remain pending. See [evidence](docs/evidence/desktop-connection.md) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b3b2-live-map-connection).
+
+## M11b3c quick-link connection
+
+Desktop delivers one retained LinkRequest while invoking selected links/connect.
+The opt-in quick-link hosts expose its address/capability and stage a validated dial.
+C++ prepares the reset route, disconnected HUD/caption and keypad before publication;
+unsupported rows leave the old route/page/keypad intact. The remote page survives
+accepted dialling. Link deletion or live route edits do not retarget that keypad.
+
+Quick completion resets again to localhost plus the retained target and uses the
+existing prepared destination transaction. Map completion continues to use live
+hops; the two completion hosts reject the other mode. Every replacement sets its
+mode/target, including custom redial. Failure, pause, modal, logoff and teardown
+retain the preceding ownership contracts. The target is transient C++ identity,
+not another active rule or a new save field. Lua chooses dial/root/feedback policy.
+
+Base 0.43.0/runtime v43 add desktop-quick-link-v1. Export shapes, API 1, Lua/numeric
+patches, dependencies, wire formats and catalogs remain. Existing frontend playback
+consumes both dial modes. Account/bank routing and native world effects remain
+pending. See [evidence](docs/evidence/quick-link.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m11b3c-quick-link-connection).
 
 ## Localizable text
 

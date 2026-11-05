@@ -598,10 +598,13 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   the prepared keypad and current-route completion, shared gateway/public pages,
   scoped dialogs and frontend digit playback. Pending replacement, pause, failed
   logoff and teardown keep explicit owners; unsupported destinations never connect.
-- **Next: M11b3c quick-link connection:** retain the released row's address through
-  reset/dial/completion, reject unsupported destinations before mutation, reset
-  again on completion and preserve native singleton/remote-page/error lifetime.
-  Account/bank routing remains its own supported-destination slice.
+- **M11b3c quick-link connection, complete locally:** retain the released row's
+  address through reset/dial/completion, reject unsupported destinations before
+  mutation, reset again on completion and preserve singleton/page/error lifetime.
+- **Next: M11b3d account connection:** recover the account dial callback and supported
+  bank menu/account overview, including authentication, current-account routing and
+  remote ownership. Split menu/overview into independent slices if needed; generic
+  bank quick links remain an explicit boundary until their entry rules are recovered.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

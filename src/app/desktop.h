@@ -54,6 +54,10 @@ private:
     void prepareGateway(std::span<const ScriptValue> arguments);
     void registerGateway(Gateway &page);
     std::string destination() const;
+    std::string destination(std::string_view address) const;
+    std::string linkAddress() const;
+    void requestLink(LinkRequest request, std::uint32_t now);
+    void prepareConnection(std::string page);
     std::unique_ptr<PublicPage> preparePublic(std::string_view page, std::uint32_t now);
     std::vector<std::shared_ptr<Button>> remoteRegistrations() const;
     void clearRemote();
@@ -85,6 +89,8 @@ private:
     std::shared_ptr<const PublicServerMenuImages> _publicMenuImages;
     std::unique_ptr<DesktopDialler> _dialler;
     std::vector<std::string> _nextDialRoute;
+    std::string _dialTarget, _nextDialTarget;
+    std::optional<LinkRequest> _linkRequest;
     std::string _nextPublic;
     bool _finishingDial = false, _fromPublic = false;
     std::unique_ptr<Links> _nextLinks;

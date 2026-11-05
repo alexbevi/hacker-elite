@@ -821,6 +821,16 @@ separates fresh native behavior, source-only destination/registration boundaries
 and the remaining quick-link/world work. Source HEAD/status and all 153 captured
 hashes are checked before and after the slice.
 
+### M11b3c quick-link connection, 2026-11-05
+
+The original remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
+[Six reference paths](source-revisions/2026-11-05-quick-link.json) identify Desktop,
+LinksInterface and PhoneDialler bytes; the initial inventory stays fixed. Selected
+hosts, staged state/UI publication and authored tests are standalone code using
+existing migrated presentations/notices. [Evidence](evidence/quick-link.md) separates
+fresh native release/owned-target/reset findings from capability and failure-handling
+choices. Source HEAD/status and all 153 captured hashes are checked unchanged.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

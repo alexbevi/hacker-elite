@@ -32,7 +32,7 @@ Files snapshot(const fs::path &root) {
                                                         e.last_write_time()};
     return files;
 }
-void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font) {
+void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font, bool quickLinks) {
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit {
         ~Quit() { SDL_Quit(); }
@@ -54,8 +54,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
         shared->locale = std::move(locale);
         if (!variant.empty())
-            shared->content = std::make_unique<const ContentSet>(
-                ContentSet::load({base, root / ("connect-" + std::string(variant))}, &shared->data));
+            shared->content = std::make_unique<const ContentSet>(ContentSet::load(
+                {base, root / ((quickLinks ? "quick-" : "connect-") + std::string(variant))}, &shared->data));
         return shared;
     };
     unsigned serial = 0;
@@ -170,6 +170,195 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         check(SDL_ReadSurfacePixel(pixels, x, y, &r, &g, &b, &a));
         return std::array{r, g, b};
     };
+    if (quickLinks) {
+        for (const auto name :
+             {"default", "localhost", "deleted", "unsupported", "paused", "replace", "map-replace", "quick-replace"}) {
+            auto shared = sharedData({}, name == std::string_view("localhost") ? "en-xa" : "en");
+            GameSession session;
+            const auto middle = prepare(*shared, session);
+            auto &model = *session.state();
+            model.route = {"127.0.0.1", middle, "234.773.0.666"};
+            const bool initialConnected = name != std::string_view("quick-replace");
+            model.connected = initialConnected;
+            if (name == std::string_view("replace"))
+                model.links.push_back("127.0.0.1");
+            if (name == std::string_view("localhost"))
+                model.links[1] = "127.0.0.1";
+            if (name == std::string_view("paused"))
+                model.speed = 0;
+            const auto saved = model.savedRoute;
+            const auto seed = model.randomSeed;
+            const auto generation = model.generation;
+            const auto date = model.date;
+            const auto revision = session.revision();
+            const auto files = snapshot(root / "active");
+            Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+            open(desktop);
+            const auto remote = desktop.buttons().get("linksscreen_link 0");
+            expand(desktop, 10);
+            click(desktop, "linksscreen_link 1", 11);
+            require(!desktop.buttons().get("dialler.number") && model.connected == initialConnected &&
+                        model.route.size() == 3,
+                    "Expanded map did not block quick-link release");
+            click(desktop, "worldmap_close", 12);
+            (void)drain(desktop);
+            if (name == std::string_view("quick-replace")) {
+                expand(desktop, 12);
+                click(desktop, "worldmap_connect", 12);
+                cache(desktop);
+                require(model.route.size() == 3 && desktop.buttons().get("dialler.number"),
+                        "Map replacement fixture failed");
+            }
+            if (name == std::string_view("unsupported")) {
+                click(desktop, "linksscreen_link 0", 12);
+                require(model.connected && model.route.size() == 3 && desktop.buttons().contains(remote) &&
+                            desktop.messages().visible() && !desktop.buttons().get("dialler.number"),
+                        "Unsupported initial row disconnected or reset the old route");
+                desktop.messages().close();
+            }
+            // Release chooses the target even when the press began over another row.
+            auto pressed = desktop.buttons().get("linksscreen_link 0");
+            SDL_Event down{};
+            down.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+            down.button.button = SDL_BUTTON_LEFT;
+            down.button.windowID = SDL_GetWindowID(window.get());
+            check(SDL_RenderCoordinatesToWindow(renderer.get(), pressed->bounds.x + 1.f, pressed->bounds.y + 1.f,
+                                                &down.button.x, &down.button.y));
+            desktop.event(down, 13);
+            click(desktop, "linksscreen_link 1", 14);
+            cache(desktop);
+            const auto pending = desktop.buttons().get("dialler.number");
+            require(pending && !model.connected && model.route == std::vector<std::string>{"127.0.0.1"} &&
+                        desktop.buttons().contains(remote) &&
+                        desktop.buttons().get("hud_location")->caption == "127.0.0.1" &&
+                        desktop.buttons().get("worldmap_connect")->caption.empty(),
+                    "Quick dial did not reset/header-update before retaining the old remote");
+            if (name == std::string_view("replace")) {
+                click(desktop, "linksscreen_link 2", 15);
+                cache(desktop);
+                require(desktop.buttons().get("dialler.number") != pending && model.route.size() == 1,
+                        "A new supported row did not replace the pending quick dial");
+            }
+            if (name == std::string_view("paused")) {
+                desktop.update(1000);
+                require(pending->caption.empty() && drain(desktop).empty(), "Paused quick dial advanced");
+                model.speed = 1;
+            }
+            if (name == std::string_view("unsupported")) {
+                click(desktop, "linksscreen_link 0", 15);
+                require(desktop.messages().visible() && desktop.buttons().get("dialler.number") == pending &&
+                            model.route.size() == 1,
+                        "Unsupported release replaced the keypad or changed the route");
+                desktop.messages().close();
+            }
+            if (name == std::string_view("deleted")) {
+                click(desktop, "linksscreen_deletelink 1", 15);
+                require(model.links == std::vector<std::string>{middle}, "Pending target was not deleted");
+            }
+            // An edited bounce route must not choose a quick-link completion target.
+            expand(desktop, 16);
+            click(desktop, "worldmap " + middle, 17);
+            (void)drain(desktop);
+            require(model.route.back() == middle, "Cannot edit route during quick dial");
+            const bool mapReplacement = name == std::string_view("map-replace");
+            if (mapReplacement) {
+                click(desktop, "worldmap 234.773.0.666", 18);
+                (void)drain(desktop);
+                click(desktop, "worldmap_connect", 19);
+                cache(desktop);
+                require(model.route.size() == 3 && desktop.buttons().get("dialler.number") != pending,
+                        "Map replacement reset the route or reused the quick dial");
+            }
+            finish(desktop);
+            const bool local = name == std::string_view("localhost") || name == std::string_view("replace");
+            require(model.route ==
+                            (local ? std::vector<std::string>{"127.0.0.1"}
+                                   : (mapReplacement ? std::vector<std::string>{"127.0.0.1", middle, "234.773.0.666"}
+                                                     : std::vector<std::string>{"127.0.0.1", "234.773.0.666"})) &&
+                        model.connected == !local && !desktop.buttons().get("worldmap_largemap") &&
+                        !desktop.buttons().get("dialler.number") && !desktop.buttons().contains(remote) &&
+                        desktop.buttons().get(local ? "linksscreen_link 0" : "publicserver_message") &&
+                        !desktop.takeError(),
+                    "Quick completion did not reset again to the original released target");
+            require(model.savedRoute == saved && model.randomSeed == seed && model.date == date &&
+                        model.generation == generation && session.revision() == revision &&
+                        snapshot(root / "active") == files,
+                    "Quick connection changed snapshot/RNG/date/identity/storage");
+            frame(desktop);
+        }
+        for (const auto name : {"silent", "after", "wrong", "duplicate", "budget", "wrong-address", "completion-scope",
+                                "feature", "keypad-error", "keypad-conflict", "complete-after", "complete-map",
+                                "complete-wrong", "complete-suppress", "complete-redial"}) {
+            auto shared = sharedData(name == std::string_view("keypad-conflict") ? std::string_view{} : name);
+            GameSession session;
+            const auto middle = prepare(*shared, session);
+            auto &model = *session.state();
+            model.connected = true;
+            model.route = {"127.0.0.1", middle, "234.773.0.666"};
+            const auto before = model.route, saved = model.savedRoute;
+            const auto files = snapshot(root / "active");
+            Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+            open(desktop);
+            const auto remote = desktop.buttons().get("linksscreen_link 0");
+            std::shared_ptr<Button> foreign;
+            if (name == std::string_view("keypad-conflict"))
+                foreign = desktop.buttons().add("dialler.number", {1, 1, 1, 1});
+            click(desktop, "linksscreen_link 1", 10);
+            (void)drain(desktop);
+            const bool completion = std::string_view(name).starts_with("complete-");
+            if (!completion) {
+                require(model.connected && model.route == before && desktop.buttons().contains(remote) &&
+                            desktop.buttons().get("hud_location")->caption == "234.773.0.666" &&
+                            desktop.buttons().get("dialler.number") == foreign,
+                        "Rejected/silent quick dial reset the live state or lost the old remote");
+                require((name == std::string_view("silent"))
+                            ? !desktop.messages().visible() && !desktop.takeError()
+                            : desktop.messages().visible() && bool(desktop.takeError()),
+                        "Quick failure/suppression fell back");
+            } else {
+                require(!model.connected && model.route.size() == 1, "Accepted custom quick start did not reset");
+                if (name == std::string_view("complete-redial")) {
+                    const auto old = desktop.buttons().get("dialler.number");
+                    finish(desktop);
+                    require(!model.connected && desktop.buttons().get("dialler.number") != old &&
+                                desktop.buttons().get("dialler.number"),
+                            "Quick redial lost its replacement owner");
+                    finish(desktop, 3000);
+                    require(model.connected && model.route.back() == "234.773.0.666" && !desktop.takeError(),
+                            "Quick redial did not retain the original address");
+                } else {
+                    expand(desktop, 11);
+                    click(desktop, "worldmap " + middle, 12);
+                    (void)drain(desktop);
+                    const auto edited = model.route;
+                    finish(desktop);
+                    require(!model.connected && model.route == edited && desktop.buttons().contains(remote) &&
+                                desktop.buttons().get("worldmap_largemap") && !desktop.buttons().get("dialler.number"),
+                            "Rejected/suppressed completion changed route, page or map mode");
+                    require(name == std::string_view("complete-suppress")
+                                ? !desktop.messages().visible() && !desktop.takeError()
+                                : desktop.messages().visible() && bool(desktop.takeError()),
+                            "Completion failure/suppression fell back");
+                }
+            }
+            require(model.savedRoute == saved && snapshot(root / "active") == files,
+                    "Quick extension wrote storage/snapshot");
+        }
+        for (const auto name : {"requires", "address-scope"}) {
+            bool rejected = false;
+            try {
+                auto shared = sharedData(name);
+                GameSession session;
+                prepare(*shared, session);
+                Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+            } catch (const std::exception &) {
+                rejected = true;
+            }
+            require(rejected, "Invalid quick-link feature/start scope was accepted");
+        }
+        std::cout << "Renderer: " << SDL_GetRendererName(renderer.get()) << "\nDesktop quick-link contracts passed\n";
+        return;
+    }
     {
         auto shared = sharedData();
         GameSession session;
@@ -515,13 +704,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
 } // namespace
 int main(int argc, char **argv) {
     try {
-        if (argc != 5)
-            throw std::runtime_error("Usage: desktop-connection-contract FIXTURES ICU BASE FONT");
+        if (argc != 5 && (argc != 6 || std::string_view(argv[5]) != "--quick-links"))
+            throw std::runtime_error("Usage: desktop-connection-contract FIXTURES ICU BASE FONT [--quick-links]");
         const auto path = [&](int i) {
             const std::string s = argv[i];
             return fs::path(std::u8string(s.begin(), s.end()));
         };
-        run(path(1), path(2), path(3), path(4));
+        run(path(1), path(2), path(3), path(4), argc == 6);
         return 0;
     } catch (const std::exception &why) {
         std::cerr << why.what() << '\n';
