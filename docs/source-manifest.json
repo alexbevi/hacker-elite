@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "09ba91ffbf27fb437de35c0ebd8e6fc3d3f9739a61dc63956f0abd0491312b45",
+    "sha256": "c8c9f09ea3fe7a68751cf056259c975c304c1495050bb2f89b22ba17c1b7f824",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -894,7 +894,8 @@
       "Added standalone M11b2a selected ordered route snapshot and transactional localized success caption under runtime v38, preserving the existing session field and deferring edit/reset/load consumers",
       "Added standalone M11b2b selected route edit/reset/load with prepared reversible controls, retained interaction and post-publication addlink cues under runtime v39",
       "Added standalone M11b3a selected map disconnection, prepared route/header/notice publication and paused acknowledgement under runtime v40; normal connect/dialling and native world effects remain pending",
-      "Added standalone M11b3b1 prepared selected gameplay dialler with native digit cadence and completion-before-retirement intent under runtime v41; live Desktop routing remains pending"
+      "Added standalone M11b3b1 prepared selected gameplay dialler with native digit cadence and completion-before-retirement intent under runtime v41; live Desktop routing remains pending",
+      "Added standalone M11b3b2 live selected map dial/current-route connection, shared public pages and frontend digit playback under runtime v42; quick links and native world effects remain pending"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

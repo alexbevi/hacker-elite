@@ -3275,7 +3275,7 @@ No new persistent field/schema or immediate save is added. Base 0.40.0/runtime
 v40 add desktop-disconnect-v1; API 1, Lua/numeric patches and wire versions stay
 fixed. The supported route/remote transition excludes native access-log/trace/LAN/
 account-revocation effects and metadata without a world model. Tests seed a valid
-connected state; normal Connect/dialling is the next slice. See
+connected state; M11b3b2 below implements normal map Connect. See
 [evidence](docs/evidence/desktop-disconnect.md) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b3a-map-disconnection).
 
@@ -3295,13 +3295,43 @@ keypad; cancellation removes only its controls. Both discard undrained commands
 and suppress completion. Renderer failures propagate; allocation failure is not
 fault-injected. Shared services outlive this thread-confined owner.
 
-This slice supplies a dependency of live Connect, without wiring Desktop events,
-changing sessions or executing cues in the frontend. M11b3b2 must compose supported
-remote pages, singleton replacement, route publication and audio delivery. No new
-persistent field or catalog key is added. Base 0.41.0/runtime v41 add the behavior
+This component is integrated by M11b3b2 below, which composes Desktop events,
+supported remote pages, singleton replacement, route publication and audio delivery.
+That component added no persistent field or catalog key. Base 0.41.0/runtime v41 add the behavior
 and hosts; API 1, Lua/numeric patches and wire versions stay fixed. See
 [evidence](docs/evidence/desktop-dialler.md) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b3b1-gameplay-dialler).
+
+## M11b3b2 live map connection
+
+Desktop composes the selected gameplay dialler and public pages. Navigation Lua
+owns dial/page choice and unsupported-boundary feedback. C++ exposes destination
+capabilities, validates the live route and publishes prepared state/UI together.
+Only a valid dialler completion permits connection publication; it uses the current
+route rather than the displayed dialled number. No native world effects are guessed.
+
+The old remote survives pending dialling. Silent map collapse and replacement prepare
+through reversible registrations. Navigation/preparation errors retain old state/
+page and cancel navigation/pending dialling once. Completion routes before keypad
+retirement, including under a Desktop-owned dialog. Custom redial retains its new
+owner. The frontend drains navigation, map and keypad queues, at most 192 commands,
+through existing playback. Pause gates digit progression/completion and Return;
+public reveal/movement continues on UI time. Teardown and checked logoff cancel
+pending work; failed logoff retains the same keypad.
+
+PublicServerControls owns standalone services or borrows Desktop's single manager/
+dialogs. Existing selected public providers, catalogs, geometry and image cache are
+shared. Embedded initial presentation is strict, transient and feature-gated; views
+paint without canvas clear/overlays and omit onboarding Return. Scoped controls and
+page-owned dialogs retire together while unrelated Desktop errors survive. Accepted
+menu CPU images are cached lazily for the Desktop lifetime.
+
+Base 0.42.0/runtime v42 record new hosts and embedded bindings. API 1, Lua/numeric
+patches, dependencies and wire versions remain; no field, persisted dial state or
+immediate save is added. Agent, revision/generation, clock/RNG and savedRoute keep
+their owners. Native world/remote metadata and quick-link/account routing remain
+pending. See [evidence](docs/evidence/desktop-connection.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m11b3b2-live-map-connection).
 
 ## Localizable text
 

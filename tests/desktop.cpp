@@ -4,6 +4,8 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <atomic>
+#include <cmath>
 #include <iostream>
 #include <map>
 #ifndef _WIN32
@@ -29,6 +31,28 @@ template <class F> void rejects(F f) {
     }
     throw std::runtime_error("Expected rejection");
 }
+struct DigitTap {
+    std::uint32_t device;
+    std::atomic<unsigned> matches{0};
+    explicit DigitTap(std::uint32_t id) : device(id) { check(SDL_SetAudioPostmixCallback(device, observe, this)); }
+    ~DigitTap() { SDL_SetAudioPostmixCallback(device, nullptr, nullptr); }
+    static void SDLCALL observe(void *user, const SDL_AudioSpec *, float *samples, int bytes) {
+        auto &tap = *static_cast<DigitTap *>(user);
+        for (int i = 0; i < bytes / static_cast<int>(sizeof(float)); ++i)
+            if (std::abs(samples[i] - .09375f) < .0001f)
+                ++tap.matches;
+    }
+    void wait(AudioOutput &output) {
+        const auto start = SDL_GetTicks();
+        do {
+            output.update();
+            if (matches >= 128)
+                return;
+            SDL_Delay(2);
+        } while (SDL_GetTicks() - start < 3000);
+        throw std::runtime_error("Frontend did not execute the accepted quarter-gain digit cue");
+    }
+};
 std::string utf8(const fs::path &p) {
     auto s = p.u8string();
     return {s.begin(), s.end()};
@@ -204,12 +228,35 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.session()->speed == 1 && frontend.animating(), "Pause did not resume scheduler");
         frontend.update(20002);
         require(frontend.session()->date == date + 1, "Resume caught up or updated the clock twice");
-        desktopClick(frontend, "linksscreen_deletelink 0", 20003);
+        desktopClick(frontend, "worldmap_smallmap", 20003);
+        desktopClick(frontend, "worldmap " + address, 20003);
+        desktopClick(frontend, "worldmap_connect", 20004);
+        require(frontend.desktop()->buttons().get("dialler.number") &&
+                    frontend.audioOutput().hasEffect("sounds/2.wav") && frontend.desktop()->takeSoundCommands().empty(),
+                "Frontend did not create the keypad and execute accepted preload commands");
+        frontend.audioOutput().stopEffects();
+        frontend.update(20005);
+        frontend.audioOutput().setMusicGain(0);
+        {
+            DigitTap tap(frontend.audioOutput().deviceId());
+            tap.wait(frontend.audioOutput());
+        }
+        for (unsigned i = 1; i <= 9; ++i)
+            frontend.update(20005 + i * 110);
+        require(frontend.session()->connected && frontend.desktop()->buttons().get("publicserver_message") &&
+                    !frontend.desktop()->buttons().get("dialler.number") &&
+                    frontend.desktop()->takeSoundCommands().empty(),
+                "Frontend did not complete the live route and public-server handoff");
+        desktopClick(frontend, "worldmap_connect", 21000);
+        desktopClick(frontend, "disconnectedscreen_click 0 127.0.0.1", 21001);
+        require(!frontend.session()->connected && snapshot(profiles) == files,
+                "Frontend connection/disconnection implicitly saved");
+        desktopClick(frontend, "linksscreen_deletelink 0", 21210);
         require(frontend.session()->links.size() == 4 && snapshot(profiles) == files,
                 "Links mutation saved early or failed");
         const auto expectedDate = frontend.session()->date;
         std::weak_ptr<Button> old = frontend.desktop()->buttons().get("hud_mainmenu");
-        desktopClick(frontend, "hud_mainmenu", 20004);
+        desktopClick(frontend, "hud_mainmenu", 21211);
         require(frontend.login() && !frontend.desktop() && !frontend.session() && old.expired(),
                 "Checked logoff did not transfer owners to login");
         saved = shared->sessions->load(profile, *shared->content);
@@ -282,14 +329,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto [shared, profiles] = sharedData();
         Frontend frontend(*window, *renderer, *shared, 0);
         enter(frontend);
+        links(frontend);
+        desktopClick(frontend, "worldmap_smallmap", 1130);
+        desktopClick(frontend, "worldmap " + frontend.session()->links.back(), 1131);
+        desktopClick(frontend, "worldmap_connect", 1132);
+        const auto pending = frontend.desktop()->buttons().get("dialler.number");
+        require(bool(pending), "Logoff fixture did not retain a pending keypad");
         const auto profile = frontend.session()->profile;
         const auto before = snapshot(profiles);
         const auto state = encodeSessionRecord(*frontend.session(), *shared->content);
         const auto parked = profiles / "parked-state";
         fs::rename(profiles / "Agent.state0", parked);
         fs::create_directory(profiles / "Agent.state0");
-        desktopClick(frontend, "hud_mainmenu", 1120);
+        desktopClick(frontend, "hud_mainmenu", 1140);
         require(frontend.desktop() && !frontend.login() &&
+                    frontend.desktop()->buttons().get("dialler.number") == pending &&
                     encodeSessionRecord(*frontend.session(), *shared->content) == state &&
                     frontend.desktop()->messages().visible(),
                 "Failed logoff changed active session or removed desktop");
@@ -297,7 +351,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::rename(parked, profiles / "Agent.state0");
         require(snapshot(profiles) == before, "Failed logoff damaged session bytes/timestamps");
         frontend.desktop()->messages().close();
-        desktopClick(frontend, "hud_mainmenu", 1121);
+        desktopClick(frontend, "hud_mainmenu", 1141);
         require(frontend.login() && !frontend.session() &&
                     shared->sessions->load(profile, *shared->content)->state.generation == 3,
                 "Explicit logoff retry failed");

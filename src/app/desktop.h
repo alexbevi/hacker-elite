@@ -4,12 +4,16 @@
 #include "audio/sound_command.h"
 #include "game/game_session.h"
 #include "ui/compact_map.h"
+#include "ui/desktop_dialler.h"
 #include "ui/expanded_map.h"
 #include "ui/hud_cpu.h"
 #include "ui/hud_header.h"
 #include "ui/hud_notifications.h"
 #include "ui/hud_toolbar.h"
 #include "ui/links.h"
+#include "ui/public_server_about.h"
+#include "ui/public_server_membership.h"
+#include "ui/public_server_menu.h"
 #include "ui/tooltip.h"
 
 namespace HackerElite {
@@ -42,11 +46,20 @@ public:
 private:
     struct Gateway;
     struct Disconnection;
-    enum class Effect { None, Message, Gateway, Links, Map, Disconnect };
+    struct PublicPage;
+    struct Connection;
+    enum class Effect { None, Message, Gateway, Links, Map, Disconnect, Dial, Connect, Public };
     bool live() const;
     void invoke(std::string_view operation, std::span<const ScriptValue> arguments, std::uint32_t now);
     void prepareGateway(std::span<const ScriptValue> arguments);
     void registerGateway(Gateway &page);
+    std::string destination() const;
+    std::unique_ptr<PublicPage> preparePublic(std::string_view page, std::uint32_t now);
+    std::vector<std::shared_ptr<Button>> remoteRegistrations() const;
+    void clearRemote();
+    void installPublic(std::string_view page, std::uint32_t now, Connection *connection = nullptr);
+    void installDial();
+    void updateDialler(std::uint32_t now);
     void installDisconnection();
     void updateGateway(std::uint32_t now);
     void navigationFailure(const std::exception &why, std::uint32_t now);
@@ -67,6 +80,13 @@ private:
     Effect _effect = Effect::None;
     std::unique_ptr<Gateway> _gateway, _nextGateway;
     std::unique_ptr<Disconnection> _nextDisconnect;
+    std::unique_ptr<Connection> _nextConnection;
+    std::unique_ptr<PublicPage> _public;
+    std::shared_ptr<const PublicServerMenuImages> _publicMenuImages;
+    std::unique_ptr<DesktopDialler> _dialler;
+    std::vector<std::string> _nextDialRoute;
+    std::string _nextPublic;
+    bool _finishingDial = false, _fromPublic = false;
     std::unique_ptr<Links> _nextLinks;
     std::unique_ptr<LinksView> _nextLinksView;
     bool _expandedActive = false, _nextExpanded = false;

@@ -3419,6 +3419,19 @@ pending-route lifetime remain subsequent standalone work. Existing onboarding
 sequences retain their own policy and share only the keypad presentation. The
 uint32 clock adapter is checked separately from native fractional/overflow behavior.
 
+### Standalone M11b3b2 live map connection
+
+[Live connection evidence](docs/evidence/desktop-connection.md) maps Map Connect
+through selected desktop.navigation/desktop.dialler to the supported current-route
+connection and gateway/public-server pages. Source root/page mappings, immediate
+HUD refresh, silent collapse, pending replacement, pause and cancellation now have
+standalone consumers. Shared public providers omit onboarding Return in Desktop;
+registration remains an explicit unavailable boundary. Base 0.42.0/runtime v42
+record the new hosts and embedded-page semantics. Quick-link/account routing and
+native logging/trace/security/LAN/plot/remote metadata remain unsupported. Public
+UI animations run independently of pause through native idle/Eclipse; the keypad
+and Return use positive-speed gating.
+
 ### Gateway saved links
 
 [LinksInterface](../scummvm-uplink/engines/uplink/interfaces/links.cpp) derives from RemoteInterface

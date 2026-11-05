@@ -463,3 +463,10 @@ ScummVM notice. src/ui/desktop_dialler.cpp and scripts/desktop_dialler.lua are
 standalone implementations of the selected host boundary and reverified native
 PhoneDialler progression; they import no Common or App singleton implementation.
 Source hashes and native anchors are recorded in docs/evidence/desktop-dialler.md.
+
+Live map connection reuses the migrated keypad and public-server presentations.
+Shared-service lifetimes, selected navigation bindings, publication transactions
+and integration fixtures are authored here. Existing notices and native catalog
+provenance remain. Destination/desktop-registration unavailable text describes
+standalone implementation boundaries, not newly recovered retail messages.
+See docs/evidence/desktop-connection.md and base provenance/desktop-connection.json.

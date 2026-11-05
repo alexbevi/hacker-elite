@@ -35,6 +35,8 @@ private:
     MapAnimation animation() const noexcept;
     void setAnimation(MapAnimation value) noexcept;
     void clearDisconnectCaption() noexcept;
+    std::string connectionCaption(bool connected) const;
+    void publishConnectionCaption(std::string caption) noexcept;
     friend class CompactMapView;
     struct State;
     std::shared_ptr<State> _state;

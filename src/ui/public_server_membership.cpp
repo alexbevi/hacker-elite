@@ -25,6 +25,7 @@ struct PublicServerMembership::State {
     const FontSet *fonts;
     std::string locale;
     bool reference;
+    PublicServerControls *controls = nullptr;
     ButtonManager *buttons;
     MessageBox *messages;
     ScriptCancellation cancellation;
@@ -66,18 +67,20 @@ struct PublicServerMembership::State {
         } invocation(*this);
         try {
             instance->invoke(operation,args,cancellation);
+            if (controls->embedded() && operation == "start" && (!staged || !std::holds_alternative<Page>(*staged)))
+                throw std::runtime_error("Embedded public page start must present a page");
             if (stopped() || !staged) return;
             if (auto *next = std::get_if<Page>(&*staged)) {
                 page = std::move(*next);
                 const auto passive = [&](const char *id,const RemoteText &part) {
-                    auto button = buttons->add(id,part.bounds); button->caption = part.text;
+                    auto button = controls->add(id,part.bounds); button->caption = part.text;
                     for (auto action : {PointerAction::Up,PointerAction::Down,PointerAction::Move}) button->on(action,{});
                 };
                 passive("publicserver_maintitle",page->title);
                 passive("publicserver_subtitle",page->subtitle);
                 passive("publicserver_membership",page->body);
                 const auto bind = [&](const char *id,const RemoteText &label,const std::string &tooltip,std::string action) {
-                    auto button = buttons->add(id,label.bounds); button->caption = label.text; button->tooltip = tooltip;
+                    auto button = controls->add(id,label.bounds); button->caption = label.text; button->tooltip = tooltip;
                     button->on(PointerAction::Up,[weak=self,action=std::move(action)](Button &) {
                         if (auto state=weak.lock()) state->invoke("activate",{action},state->invocationTime);
                     });
@@ -87,22 +90,33 @@ struct PublicServerMembership::State {
             } else if (auto *destination = std::get_if<MembershipDestination>(&*staged)) request = *destination;
             else {
                 const auto &message = std::get<MembershipMessage>(*staged);
-                messages->show(message.title,message.body,now);
+                controls->show(message.title,message.body,now);
             }
         } catch (const std::exception &failure) {
+            if (controls->embedded() && operation == "start") { instance->cancel(); throw; }
+
             instance->cancel();
             if (stopped()) return;
             failed = true; error = failure.what();
-            messages->show(content->catalogs().lookup(locale,"org.hackerelite.base:ui.action.failed.title"),
+            controls->show(content->catalogs().lookup(locale,"org.hackerelite.base:ui.action.failed.title"),
                 content->catalogs().lookup(locale,"org.hackerelite.base:ui.action.failed.body"),now);
         }
     }
 };
 
-PublicServerMembership::PublicServerMembership(const IcuData &data,const ContentSet &content,std::string locale,
-    const FontSet &fonts,bool force,std::uint32_t now,ScriptCancellation cancellation)
-    : messages(data,buttons,fonts,content.catalogs(),locale,1024,768,force) {
+PublicServerMembership::PublicServerMembership(const IcuData &data,const ContentSet &content,std::string locale,const FontSet &fonts,
+    bool force,std::uint32_t now,ScriptCancellation cancellation)
+    : PublicServerMembership(data,content,std::move(locale),fonts,force,now,std::move(cancellation),{}) {}
+PublicServerMembership::PublicServerMembership(const IcuData &data,const ContentSet &content,std::string locale,const FontSet &fonts,
+    bool force,std::uint32_t now,ButtonManager &buttons,MessageBox &messages,ScriptCancellation cancellation)
+    : PublicServerMembership(data,content,std::move(locale),fonts,force,now,std::move(cancellation),{&buttons,&messages}) {}
+PublicServerMembership::PublicServerMembership(const IcuData &data,const ContentSet &content,std::string locale,const FontSet &fonts,
+    bool force,std::uint32_t now,ScriptCancellation cancellation,PublicServerPageHost pageHost)
+    : _controls(std::make_unique<PublicServerControls>(data,content,fonts,locale,force,pageHost)),
+      buttons(_controls->buttons()),messages(_controls->messages()) {
     const auto selected = content.behavior(behavior);
+    if (_controls->embedded() && (selected.declaration.stateSchema || !selected.requirements.contains("desktop-public-server-v1")))
+        throw std::runtime_error("Embedded public page requires desktop-public-server-v1 and transient state");
     if (!selected.requirements.contains("public-server-membership-v1") || selected.declaration.exports.size()!=2)
         throw std::runtime_error("Membership provider requires public-server-membership-v1 and start/activate exports");
     for (const auto name : {"start","activate"}) {
@@ -112,13 +126,15 @@ PublicServerMembership::PublicServerMembership(const IcuData &data,const Content
             throw std::runtime_error("Membership provider requires start() -> nil and activate(string) -> nil");
     }
     _state = std::make_shared<State>(data,content,fonts,locale,force,buttons,messages,std::move(cancellation));
-    _state->self = _state;
-    _state->back = prepareRemoteText(data,fonts,content.catalogs().lookup(locale,"org.hackerelite.base:onboarding.return.label"),RemoteTextStyle::Button,returnBounds,_state->reference);
-    auto back = buttons.add("onboarding_return",returnBounds); back->caption = _state->back.text;
-    back->tooltip = content.catalogs().lookup(locale,"org.hackerelite.base:onboarding.return.tooltip").message.text;
-    buttons.enableTooltips(data,fonts,locale,768,_state->reference); buttons.validateTooltip(back->tooltip);
-    const std::weak_ptr<State> weak = _state;
-    back->on(PointerAction::Up,[weak](Button &) { if (auto state=weak.lock();state && !state->stopped()) state->returning=true; });
+    _state->self = _state; _state->controls = _controls.get();
+    const std::weak_ptr<State> weak=_state;
+    if (!_controls->embedded()) {
+        _state->back = prepareRemoteText(data,fonts,content.catalogs().lookup(locale,"org.hackerelite.base:onboarding.return.label"),RemoteTextStyle::Button,returnBounds,_state->reference);
+        auto back = _controls->add("onboarding_return",returnBounds); back->caption = _state->back.text;
+        back->tooltip = content.catalogs().lookup(locale,"org.hackerelite.base:onboarding.return.tooltip").message.text;
+        buttons.enableTooltips(data,fonts,locale,768,_state->reference); buttons.validateTooltip(back->tooltip);
+        back->on(PointerAction::Up,[weak](Button &) { if (auto state=weak.lock();state && !state->stopped()) state->returning=true; });
+    }
     const auto owner = [weak] {
         auto state=weak.lock();
         if (!state || !state->invoking || state->stopped()) throw std::runtime_error("Membership host requires an exported invocation");
@@ -144,6 +160,8 @@ PublicServerMembership::PublicServerMembership(const IcuData &data,const Content
     _state->instance = content.activate(behavior,std::move(host),_state->cancellation);
     _state->invoke("start",{},now);
 }
+void PublicServerMembership::setEventTime(std::uint32_t now) noexcept { _state->invocationTime = now; }
+const std::vector<std::shared_ptr<Button>> &PublicServerMembership::registrations() const { return _controls->registrations(); }
 PublicServerMembership::~PublicServerMembership() { cancel(); }
 void PublicServerMembership::event(SDL_Renderer &renderer,const SDL_Event &event,std::uint32_t now) {
     if (_state->stopped()) return;
@@ -154,12 +172,12 @@ void PublicServerMembership::event(SDL_Renderer &renderer,const SDL_Event &event
 }
 void PublicServerMembership::update(std::uint32_t now) {
     if (_state->stopped()) return;
-    _state->invocationTime = now; messages.update(now); buttons.updateTooltip(now);
+    _state->invocationTime = now; if (!_controls->embedded()) { messages.update(now); buttons.updateTooltip(now); }
 }
 void PublicServerMembership::cancel() {
     _state->cancelled = true;
     if (_state->instance) _state->instance->cancel();
-    _state->request.reset(); _state->returning = false; messages.close(); buttons.clear();
+    _state->request.reset(); _state->returning = false; _controls->cancel();
 }
 bool PublicServerMembership::animating() const { return !_state->stopped() && (messages.animating() || buttons.tooltipAnimating()); }
 bool PublicServerMembership::takeReturnRequest() { return std::exchange(_state->returning,false) && !_state->stopped(); }
@@ -173,7 +191,7 @@ PublicServerMembershipView::PublicServerMembershipView(SDL_Renderer &renderer,co
 void PublicServerMembershipView::draw(const PublicServerMembership &page) {
     if (_fonts!=page._state->fonts) throw std::invalid_argument("Membership view requires its page's fonts");
     check(SDL_SetRenderClipRect(_renderer,nullptr)); check(SDL_SetRenderDrawBlendMode(_renderer,SDL_BLENDMODE_NONE));
-    check(SDL_SetRenderDrawColor(_renderer,_background.r,_background.g,_background.b,255)); check(SDL_RenderClear(_renderer));
+    if (!page._controls->embedded()) { check(SDL_SetRenderDrawColor(_renderer,_background.r,_background.g,_background.b,255)); check(SDL_RenderClear(_renderer)); }
     const auto action = [&](const char *id,const RemoteText &label) {
         if (auto button=page.buttons.get(id)) {
             check(SDL_SetRenderClipRect(_renderer,&button->bounds)); _buttons.button(button->bounds,page.buttons.state(button)); _text.draw(label);
@@ -183,7 +201,7 @@ void PublicServerMembershipView::draw(const PublicServerMembership &page) {
         _text.draw(parts->title); _text.draw(parts->subtitle); _text.draw(parts->body);
         action("publicserver_cancel",parts->cancel); action("publicserver_continue",parts->next);
     }
-    action("onboarding_return",page._state->back);
-    check(SDL_SetRenderClipRect(_renderer,nullptr)); _tooltips.draw(page.buttons); _messages.draw(page.messages);
+    if (!page._controls->embedded()) action("onboarding_return",page._state->back);
+    check(SDL_SetRenderClipRect(_renderer,nullptr)); if (!page._controls->embedded()) { _tooltips.draw(page.buttons); _messages.draw(page.messages); }
 }
 } // namespace HackerElite

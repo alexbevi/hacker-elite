@@ -28,6 +28,25 @@ return {
                 host.show_links(prefix .. "tutorial.title", prefix .. "tutorial.body")
                 page = "links"
             end
+        elseif source == "map" and action == "connect" then
+            if host.destination() == "unavailable" then
+                host.show_message("org.hackerelite.base:desktop.destination.unavailable.title",
+                    "org.hackerelite.base:desktop.destination.unavailable.body")
+            else host.dial_map() end
+        elseif source == "connection" and action == "complete" then
+            local destination = host.destination()
+            if destination == "unavailable" then
+                host.show_message("org.hackerelite.base:desktop.destination.unavailable.title",
+                    "org.hackerelite.base:desktop.destination.unavailable.body")
+            else
+                page = destination == "gateway" and "links" or "about"
+                host.connect_route(page)
+            end
+        elseif source == "public-server" then
+            if action == "registration" then
+                host.show_message("org.hackerelite.base:desktop.public.registration.unavailable.title",
+                    "org.hackerelite.base:desktop.public.registration.unavailable.body")
+            else host.show_public(action); page = action end
         elseif source == "map" and action == "disconnect" then
             host.disconnect(prefix .. "blank", prefix .. "blank", prefix .. "disconnected.body",
                 prefix .. "ok", prefix .. "disconnected.tooltip", 2000)

@@ -594,10 +594,14 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
 - **M11b3b1 prepared gameplay dialler, complete locally:** a selected transient VM
   owns digit timing/progression/cues and emits completion before the caller removes
   the shared keypad. Public tests check native/default and custom contracts.
-- **Next: M11b3b2 live connection/dialling:** compose supported destination pages,
-  consume selected Connect requests, retain/recheck the live route and integrate
-  singleton replacement, remote-page lifetime, pause, errors and shared audio.
-  Split public-page composition or quick-link connection when independently reviewable.
+- **M11b3b2 live map connection, complete locally:** selected Map Connect consumes
+  the prepared keypad and current-route completion, shared gateway/public pages,
+  scoped dialogs and frontend digit playback. Pending replacement, pause, failed
+  logoff and teardown keep explicit owners; unsupported destinations never connect.
+- **Next: M11b3c quick-link connection:** retain the released row's address through
+  reset/dial/completion, reject unsupported destinations before mutation, reset
+  again on completion and preserve native singleton/remote-page/error lifetime.
+  Account/bank routing remains its own supported-destination slice.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

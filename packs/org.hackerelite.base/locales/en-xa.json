@@ -1287,6 +1287,26 @@
       "format": "plain",
       "text": "⟦Cliick tóó clóóséé thiis scréééén⟧",
       "context": "OK on the disconnect notice; return to saved links."
+    },
+    "desktop.destination.unavailable.title": {
+      "format": "plain",
+      "text": "⟦Dééstiinaátiióón úúnaávaáiilaábléé⟧",
+      "context": "Unsupported final destination in the current standalone model; not a native network failure."
+    },
+    "desktop.destination.unavailable.body": {
+      "format": "plain",
+      "text": "⟦Théé scréééén fóór thiis dééstiinaátiióón iis nóót aávaáiilaábléé yéét.⟧",
+      "context": "Standalone boundary before dialing or after a route changes during dialing; retains the current remote view."
+    },
+    "desktop.public.registration.unavailable.title": {
+      "format": "plain",
+      "text": "⟦Réégiistraátiióón úúnaávaáiilaábléé⟧",
+      "context": "Public-server membership Continue from a running agent; not onboarding registration."
+    },
+    "desktop.public.registration.unavailable.body": {
+      "format": "plain",
+      "text": "⟦Réégiistéériing aánóóthéér aágéént fróóm théé déésktóóp iis nóót aávaáiilaábléé yéét.⟧",
+      "context": "Standalone public-page boundary; leaves the current agent and connection intact."
     }
   }
 }

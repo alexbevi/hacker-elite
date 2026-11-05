@@ -192,6 +192,14 @@ DesktopDialler::DesktopDialler(SDL_Renderer &renderer, const ContentSet &content
     const std::array<ScriptValue, 1> args{std::move(number)};
     state.invoke("start", args);
 }
+std::vector<std::shared_ptr<Button>> DesktopDialler::registrations() const {
+    return {_state->dialler._controls.begin(), _state->dialler._controls.end()};
+}
+void DesktopDialler::raise() noexcept {
+    for (const auto &control : _state->dialler._controls)
+        if (control && _state->buttons->contains(control))
+            _state->buttons->bringToFront(control->id());
+}
 DesktopDialler::~DesktopDialler() = default;
 void DesktopDialler::update(std::uint32_t now, bool running) {
     auto &state = *_state;

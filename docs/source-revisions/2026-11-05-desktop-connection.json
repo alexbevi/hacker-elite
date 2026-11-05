@@ -1,0 +1,49 @@
+{
+  "date": "2026-11-05",
+  "scope": "M11b3b2 live map dial/connection, shared public pages and pending keypad lifetime; quick links and native world effects remain pending",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/desktop.cpp",
+      "baseline_sha256": "608d8da49351e52eb3bc49961e7621ce2025e2ab6297d18ef8cb053b1e752ae5",
+      "inspected_sha256": "f831df5facec294b325813dc127ae01be7d2610e056e32fab84b2756b7baf8fe"
+    },
+    {
+      "path": "engines/uplink/desktop.h",
+      "baseline_sha256": "be3868c565db0d9f03f6bdad7a012d6917e60f387e727e75dafa342020b77358",
+      "inspected_sha256": "61d46703eeabb41b96c13e55924d038227bcd1db12833d25b4d1e0a38fd7540c"
+    },
+    {
+      "path": "engines/uplink/interfaces/world_map.cpp",
+      "baseline_sha256": "d952b2857e73903e57f5048139f990a02e69fc1b75dc57f864b04c7a2245db58",
+      "inspected_sha256": "d952b2857e73903e57f5048139f990a02e69fc1b75dc57f864b04c7a2245db58"
+    },
+    {
+      "path": "engines/uplink/interfaces/world_map.h",
+      "baseline_sha256": "1a6689d96e06078d0cd20d12067318cefd213f2c00ae66899f386e2c2553a02f",
+      "inspected_sha256": "1a6689d96e06078d0cd20d12067318cefd213f2c00ae66899f386e2c2553a02f"
+    },
+    {
+      "path": "engines/uplink/interfaces/public_server.cpp",
+      "baseline_sha256": "5bfd10266e87b48720687bda448547ad32cc42299382011d44cc17d7b6e9fba1",
+      "inspected_sha256": "5bfd10266e87b48720687bda448547ad32cc42299382011d44cc17d7b6e9fba1"
+    },
+    {
+      "path": "engines/uplink/interfaces/public_server.h",
+      "baseline_sha256": "4b51fde8098b82b63ed8a71f291498e9f84792677591a9e8a9da19a214f4ebf1",
+      "inspected_sha256": "4b51fde8098b82b63ed8a71f291498e9f84792677591a9e8a9da19a214f4ebf1"
+    },
+    {
+      "path": "engines/uplink/phone_dialler.cpp",
+      "baseline_sha256": "0b1ee3a8dc0bf88fe141af09f8448444e562c2bb47510669d4c1a2d48dc6f196",
+      "inspected_sha256": "0b1ee3a8dc0bf88fe141af09f8448444e562c2bb47510669d4c1a2d48dc6f196"
+    },
+    {
+      "path": "engines/uplink/phone_dialler.h",
+      "baseline_sha256": "36eee07bb51aba5d3c558a5248f0a5cc6ac1bfd5be0ff6339c309ce5508d901b",
+      "inspected_sha256": "36eee07bb51aba5d3c558a5248f0a5cc6ac1bfd5be0ff6339c309ce5508d901b"
+    }
+  ]
+}

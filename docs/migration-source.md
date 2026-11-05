@@ -809,6 +809,18 @@ here. [Evidence](evidence/desktop-dialler.md) records fresh native timing and
 lifetime reads; live Desktop connection remains pending. Source HEAD/status and
 all 153 captured hashes are preserved; the initial inventory is unchanged.
 
+### M11b3b2 live map connection, 2026-11-05
+
+The source remains clean at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e`.
+[Eight reference paths](source-revisions/2026-11-05-desktop-connection.json) identify
+Desktop, public_server, world_map and phone_dialler bytes without replacing the
+initial inventory. The existing standalone public presentations/keypad and notices
+are reused. Shared service ownership, transactions, new pack hosts, command delivery
+and synthetic checks are authored here. [Evidence](evidence/desktop-connection.md)
+separates fresh native behavior, source-only destination/registration boundaries
+and the remaining quick-link/world work. Source HEAD/status and all 153 captured
+hashes are checked before and after the slice.
+
 ### Original import
 
 The architecture import adds a provenance preface and rebases 142 source links.

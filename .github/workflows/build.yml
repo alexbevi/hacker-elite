@@ -184,6 +184,9 @@ jobs:
           handoff_contract = contract_dir / ("map-handoff-contract.exe" if os.name == "nt" else "map-handoff-contract")
           handoff_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "map_handoff.py"
           subprocess.run([sys.executable, str(handoff_checks), str(handoff_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+          desktop_connection_contract = contract_dir / ("desktop-connection-contract.exe" if os.name == "nt" else "desktop-connection-contract")
+          desktop_connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "desktop_connection.py"
+          subprocess.run([sys.executable, str(desktop_connection_checks), str(desktop_connection_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           desktop_dialler_contract = contract_dir / ("desktop-dialler-contract.exe" if os.name == "nt" else "desktop-dialler-contract")
           desktop_dialler_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "desktop_dialler.py"
           subprocess.run([sys.executable, str(desktop_dialler_checks), str(desktop_dialler_contract), str(icu_data), str(base_pack)], check=True, timeout=180)

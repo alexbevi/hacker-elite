@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
+#include "ui/public_server_controls.h"
 
 #include "ui/message_box.h"
 #include "ui/remote_text.h"
@@ -10,10 +11,16 @@ namespace HackerElite {
 enum class MembershipDestination { Menu, Registration };
 
 class PublicServerMembership {
+private:
+    friend class Desktop;
+    std::unique_ptr<PublicServerControls> _controls;
 public:
     // Content/fonts outlive the page and its scoped VM. Use on the owner thread.
     PublicServerMembership(const IcuData &data, const ContentSet &content, std::string locale,
         const FontSet &fonts, bool forceLocalized, std::uint32_t now, ScriptCancellation cancellation = {});
+    PublicServerMembership(const IcuData &data, const ContentSet &content, std::string locale,
+        const FontSet &fonts, bool forceLocalized, std::uint32_t now, ButtonManager &buttons,
+        MessageBox &messages, ScriptCancellation cancellation = {});
     ~PublicServerMembership();
     PublicServerMembership(const PublicServerMembership &) = delete;
     PublicServerMembership &operator=(const PublicServerMembership &) = delete;
@@ -26,9 +33,13 @@ public:
     std::optional<std::string> takeError();
     const std::string &provider() const;
     const std::string &text() const;
-    ButtonManager buttons;
-    MessageBox messages;
+    void setEventTime(std::uint32_t now) noexcept;
+    const std::vector<std::shared_ptr<Button>> &registrations() const;
+    ButtonManager &buttons;
+    MessageBox &messages;
 private:
+    PublicServerMembership(const IcuData &data, const ContentSet &content, std::string locale,
+        const FontSet &fonts, bool forceLocalized, std::uint32_t now, ScriptCancellation cancellation, PublicServerPageHost host);
     friend class PublicServerMembershipView;
     struct State;
     std::shared_ptr<State> _state;

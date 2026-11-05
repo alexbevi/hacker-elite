@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #pragma once
+#include "ui/public_server_controls.h"
 
 #include "ui/message_box.h"
 #include "ui/tooltip.h"
@@ -12,11 +13,18 @@ namespace HackerElite {
 using PublicServerMenuImages = std::array<std::shared_ptr<const Image>,3>;
 enum class PublicServerDestination { About, Membership };
 class PublicServerMenu {
+private:
+    friend class Desktop;
+    std::unique_ptr<PublicServerControls> _controls;
 public:
     // Shared content/fonts/resources outlive this page and its selected VM.
     PublicServerMenu(const IcuData &data, const ContentSet &content, std::string locale,
         const FontSet &fonts, bool forceLocalized, std::uint32_t now, const Resources *resources,
         ScriptCancellation cancellation = {}, std::shared_ptr<const PublicServerMenuImages> images = {});
+    PublicServerMenu(const IcuData &data, const ContentSet &content, std::string locale,
+        const FontSet &fonts, bool forceLocalized, std::uint32_t now, const Resources *resources,
+        ButtonManager &buttons, MessageBox &messages, ScriptCancellation cancellation = {},
+        std::shared_ptr<const PublicServerMenuImages> images = {});
     ~PublicServerMenu();
     PublicServerMenu(const PublicServerMenu &) = delete;
     PublicServerMenu &operator=(const PublicServerMenu &) = delete;
@@ -30,9 +38,14 @@ public:
     const std::string &provider() const;
     // Share accepted CPU images across page replacement; no renderer ownership.
     std::shared_ptr<const PublicServerMenuImages> images() const;
-    ButtonManager buttons;
-    MessageBox messages;
+    void setEventTime(std::uint32_t now) noexcept;
+    const std::vector<std::shared_ptr<Button>> &registrations() const;
+    ButtonManager &buttons;
+    MessageBox &messages;
 private:
+    PublicServerMenu(const IcuData &data, const ContentSet &content, std::string locale,
+        const FontSet &fonts, bool forceLocalized, std::uint32_t now, const Resources *resources,
+        ScriptCancellation cancellation, std::shared_ptr<const PublicServerMenuImages> images, PublicServerPageHost host);
     friend class PublicServerMenuView;
     struct State;
     std::shared_ptr<State> _state;

@@ -1834,8 +1834,8 @@ the new driver with installed ICU/base content. Base 0.37.0/runtime v37 rejects
 older gameplay identities read-only; API 1 and save formats remain unchanged.
 
 Failed preparation retains the current view, discards cues and cancels navigation
-with explicit feedback; a new Desktop is required after that failure. Connect
-still reports unavailable; disconnection is implemented below.
+with explicit feedback; a new Desktop is required after that failure. Map connection
+and disconnection are implemented below; quick-link connection remains unavailable.
 Save is implemented as described below. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b1c-desktop-map-handoff),
 [evidence](docs/evidence/map-handoff.md) and [progress](PROGRESS.md).
 
@@ -1849,8 +1849,9 @@ Selected replacement packs can suppress or customize this action and its text.
 
 Run `ctest --preset dev -R '^(expanded-map-contract|map-handoff-contract|session-record-contract)$' --output-on-failure`.
 Authored fixtures check default behavior, custom providers and rollback; no retail
-assets are required. Current base 0.41.0/runtime v41 rejects older gameplay
-identities read-only. API 1 and save wire formats are unchanged. Connect/dialling remain pending. See
+assets are required. Current base 0.42.0/runtime v42 rejects older gameplay
+identities read-only. API 1 and save wire formats are unchanged. Live map connection
+is implemented below; quick links remain pending. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b2a-route-snapshot) and
 [evidence](docs/evidence/route-snapshot.md).
 
@@ -1870,7 +1871,7 @@ accepted edits. Load/reset add no success caption or sound.
 
 Run `ctest --preset dev -R '^(route-edit-contract|expanded-map-contract|map-handoff-contract|desktop-contract)$' --output-on-failure`.
 Fixtures are authored; no retail assets are required. Existing CI also runs the
-route driver with installed content. Current base 0.41.0/runtime v41 rejects old
+route driver with installed content. Current base 0.42.0/runtime v42 rejects old
 gameplay identities read-only, with save wire versions unchanged. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b2b-route-edits-and-loading) and
 [evidence](docs/evidence/route-edits.md).
@@ -1886,9 +1887,9 @@ the previous connected page/map intact. No extra disconnect cue or save is issue
 
 Run `ctest --preset dev -R '^(desktop-disconnect-contract|map-handoff-contract|desktop-contract)$' --output-on-failure`.
 The new contract uses authored fonts/maps and a valid connected SessionState;
-normal Connect/dialling remains the next slice. No retail assets are required.
+normal map connection is implemented below. No retail assets are required.
 CI also configures the driver against installed content; that does not establish
-another platform passed. Current base 0.41.0/runtime v41 rejects older gameplay
+another platform passed. Current base 0.42.0/runtime v42 rejects older gameplay
 identities read-only. Native logs/security/trace/account side effects remain
 unsupported. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b3a-map-disconnection),
 [evidence](docs/evidence/desktop-disconnect.md) and [progress](PROGRESS.md).
@@ -1899,14 +1900,35 @@ A new selected desktop.dialler owner reuses the existing keypad, with default Lu
 for native digit pacing, skipped bytes, highlight/cues and completion. Authored
 checks cover pause, cancellation, custom providers and rejected changes. Completion
 is delivered once while controls remain available for the caller's destination
-transition. This component does not yet wire normal Desktop Connect or playback.
+transition. M11b3b2 below wires it into normal Desktop map connection and playback.
 
 Run `ctest --preset dev -R '^(desktop-dialler-contract|initial-loading-contract|gateway-connection-contract|loading-sounds-contract|gateway-sounds-contract)$' --output-on-failure`.
 No retail assets are needed. CI configures an installed-content check; execution
-on another platform must be reported separately. Current base 0.41.0/runtime v41
+on another platform must be reported separately. Current base 0.42.0/runtime v42
 rejects older gameplay identities read-only. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b3b1-gameplay-dialler),
 [evidence](docs/evidence/desktop-dialler.md) and [progress](PROGRESS.md).
+
+## Live map connection
+
+Expand the map, plan a route and choose Connect to dial the last hop. Supported
+endpoints are localhost and the public server. Completion checks the current route,
+so edits made while dialling affect the destination. Unsupported endpoints report
+unavailable without fabricating a connection. The saved route remains independent.
+
+The public server shares its About/Menu/Membership presentation with onboarding,
+retains the HUD and omits Return to login. Membership Continue reports registration
+unavailable. Connected map Disconnect returns through the gateway notice to Links.
+Pause stops dial progression and Return, while public reveal/movement continues.
+Quick-link/account connection and native world side effects remain pending.
+
+Run `ctest --preset dev -R '^(desktop-connection-contract|desktop-contract|desktop-dialler-contract|public-server-about-contract|public-server-menu-contract|public-server-membership-contract)$' --output-on-failure`.
+Authored checks include frontend digit playback through SDL dummy postmix. No retail
+assets are required by tests. CI configures the installed driver; other-platform
+execution and native audiovisual parity must be verified separately. Current base
+0.42.0/runtime v42 rejects older gameplay identities read-only. See
+[pack API](docs/CONTENT_PACKS.md#implemented-m11b3b2-live-map-connection),
+[evidence](docs/evidence/desktop-connection.md) and [progress](PROGRESS.md).
 
 ## Iterating
 

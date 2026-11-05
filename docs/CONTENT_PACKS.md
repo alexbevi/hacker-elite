@@ -3366,7 +3366,7 @@ return {
 ```
 
 Declare feature menu-music-v1, depend on the current org.hackerelite.base version
-0.41.0 and
+0.42.0 and
 explicitly replace org.hackerelite.base:menu.music with the local behavior ID.
 All exports/host calls use the same contract as the default. A custom silent
 provider can emit no commands; errors still fail explicitly. The example's
@@ -3408,7 +3408,7 @@ master; it never changes music or another voice's sample gain. Repeated press
 requests another voice; hover, release, activate/Return, editing and passive
 controls do not request clicks. Accepted close stops effects after saving.
 
-A replacement declares ui-click-v1, depends on base 0.41.0 and explicitly replaces
+A replacement declares ui-click-v1, depends on base 0.42.0 and explicitly replaces
 org.hackerelite.base:ui.click. For example, this configures another Resources key
 at half gain through the same API:
 
@@ -3516,7 +3516,7 @@ may finish across handoff. Loading completion/failure also clears undrained
 requests. Missing samples skip through the existing once-per-owner preparation
 cache; runtime device failures remain checked errors.
 
-Current replacements pin base 0.41.0. API 1, save wire versions and catalog
+Current replacements pin base 0.42.0. API 1, save wire versions and catalog
 compatibility stay fixed. There is no persisted sound/provider state or new
 retail audio contribution format. [Evidence](evidence/gateway-sounds.md) separates
 native cue contracts from the new extension API and publication behavior.
@@ -3696,8 +3696,8 @@ A custom navigation provider may suppress by returning nil, redirect the mode,
 or choose another canonical resource/gain. A sound-only request is invalid.
 Remote page publication collapses an active expanded map in C++ without inventing
 a sound. M11b2a/b below implement Save/load/reset/edit, and M11b3a implements disconnect.
-Connect still produces selected unavailable feedback; its destination/dialling
-consumer remains future work.
+M11b3b2 below implements map Connect/current-route completion; quick-link/account
+consumers remain future work.
 
 The compact and expanded behavior instances retain their VM locals for the
 Desktop lifetime, with only the visible map updating or accepting actions.
@@ -3730,7 +3730,7 @@ replacement examples/fixtures pinned 0.37.0. See [evidence](evidence/map-handoff
 
 The selected desktop.expanded-map provider can opt into
 `desktop-route-snapshot-v1`, which requires desktop-expanded-map-v1. Current
-replacements depend on base **0.41.0**, API 1/Lua 5.5. Its three existing exports
+replacements depend on base **0.42.0**, API 1/Lua 5.5. Its three existing exports
 and transient state_schema null stay unchanged.
 
 | Host | Arguments | Result and constraints |
@@ -3778,7 +3778,7 @@ and [provenance](../packs/org.hackerelite.base/provenance/route-snapshot.json).
 ## Implemented M11b2b route edits and loading
 
 A selected desktop.expanded-map provider may declare `desktop-route-edit-v1`,
-which requires desktop-expanded-map-v1. Current replacements pin base 0.41.0,
+which requires desktop-expanded-map-v1. Current replacements pin base 0.42.0,
 API 1/Lua 5.5; the same three transient exports remain required.
 
 | Host | Arguments | Result and constraints |
@@ -3800,7 +3800,7 @@ for an empty snapshot. Both preserve the saved snapshot and emit no default
 success caption/cue. Connected location/load uses map.expanded.cannot-modify at
 50 ms/grapheme. Cancel resets a disconnected planned route while retaining the
 map, or requests Close when connected/localhost-only. M11b3a below implements
-disconnection; Connect/dialling remain unavailable. Legacy request edit/reset/load
+disconnection; M11b3b2 adds map connection. Legacy request edit/reset/load
 still emits intents; the default uses only change_route for these mutations.
 
 One optional status may follow change_route, just as for save_route. It retains
@@ -3833,7 +3833,7 @@ only changes remain compatible. See [evidence](evidence/route-edits.md) and
 ## Implemented M11b3a map disconnection
 
 A selected desktop.navigation replacement may declare `desktop-disconnect-v1`,
-which requires desktop-navigation-v1. Current replacements pin base **0.41.0**.
+which requires desktop-navigation-v1. Current replacements pin base **0.42.0**.
 Existing start/request exports and map/disconnect and gateway/continue intents
 remain unchanged. The feature adds:
 
@@ -3872,16 +3872,16 @@ works while paused. There is no additional disconnect cue or profile write.
 Base 0.40.0/runtime org.hackerelite.lua-5.5.1.v40 change gameplay identity; prior
 records reject read-only. API 1, Lua/numeric patches, save wire formats and provider
 state declarations remain unchanged. Catalog-only changes remain compatible.
-Normal Connect/dialling and native log/security/trace/LAN/account-revocation work
-remain unsupported. Tests seed a valid authored connected state and check custom
-replacement separately. See [evidence](evidence/desktop-disconnect.md) and
+M11b3b2 below adds normal map connection. Native log/security/trace/LAN/account-
+revocation work remains unsupported. Tests seed a valid authored connected state
+and check custom replacement separately. See [evidence](evidence/desktop-disconnect.md) and
 [provenance](../packs/org.hackerelite.base/provenance/desktop-disconnect.json).
 
 ## Implemented M11b3b1 gameplay dialler
 
 The prepared [DesktopDialler](../src/ui/desktop_dialler.h) activates
 `org.hackerelite.base:desktop.dialler` through
-ContentSet. Replacements pin current base **0.41.0**, declare desktop-dialler-v1
+ContentSet. Replacements pin current base **0.42.0**, declare desktop-dialler-v1
 (which requires behaviors-v1), and use state_schema null. Exactly two exports are
 required: start(string number) -> nil and advance(integer now_ms) -> nil. Protocol
 input is at most 63 printable ASCII bytes, including an empty string. It is not
@@ -3929,13 +3929,82 @@ controls and discards completion. Completion retains controls until the caller
 finishes routing, then retires the owner. Delivery rechecks ownership and discards
 the intent if controls disappeared. It cannot replay on another update.
 
-This is a prepared component. Normal Desktop Connect, session changes, singleton
-replacement and frontend sound delivery remain M11b3b2. No new string/session/
+This component is integrated by M11b3b2 below, including normal map Connect,
+connection publication, replacement and frontend sound delivery. No new string/session/
 provider-state schema is added. Base 0.41.0/runtime org.hackerelite.lua-5.5.1.v41
 record the new surface; API 1, Lua/numeric patches and wire versions remain.
 Older gameplay identities reject read-only; translation-only edits stay compatible.
 See [evidence](evidence/desktop-dialler.md) and
 [provenance](../packs/org.hackerelite.base/provenance/desktop-dialler.json).
+
+## Implemented M11b3b2 live map connection
+
+Current replacements pin base **0.42.0**. The existing desktop.navigation
+start(string)/request(string,string) -> nil exports and transient schema remain.
+`desktop-connection-v1` requires desktop-navigation-v1 and adds these hosts:
+
+| Host | Result and constraints |
+| --- | --- |
+| destination() | gateway, public-server or unavailable from the current last hop and engine capabilities; live exported call, not startup. This does not claim that unsupported native hosts cannot connect. |
+| dial_map() | nil; live disconnected supported route. One staged effect; preserves hops and old remote, prepares/replaces the selected keypad, collapses expanded mode silently. |
+| connect_route(page) | nil; only during a delivered dialler completion. Links requires localhost; about/menu/membership requires the public server. Uses/rechecks the current live route. |
+| show_public(page) | nil; connected public server, page about/menu/membership. Prepares a remote replacement and collapses expanded mode silently. |
+
+Page values and event names are semantic protocol IDs. They are independent of
+catalog captions. Native/default request policy is:
+
+- map/connect queries destination, reports unavailable or requests dial_map.
+- connection/complete queries again, then chooses Links for gateway or About for
+  the public server. An unsupported new last hop retains the current remote/route.
+- public-server/about, menu and membership request that page. Registration reports
+  the explicit standalone boundary rather than creating another agent.
+
+Public-server page requests use source public-server. Existing requests and export
+shapes remain unchanged; the engine delivers the new connection/complete event
+while the completed keypad is still owned. It bypasses input-modal gating so a
+pending connection can finish underneath a Desktop-owned error. Pause still gates
+progression and completion delivery. Public reveal/movement uses independent UI
+time; Return is pause-gated, mouse controls are not.
+
+Default Lua owns root-page choice and these new catalog IDs:
+`desktop.destination.unavailable.title`, `.body`, and
+`desktop.public.registration.unavailable.title`, `.body`, qualified by
+org.hackerelite.base. Their wording is an authored implementation boundary, not
+new retail text. The existing public catalogs/providers are reused.
+
+The selected onboarding.public-server-about/menu/membership providers also serve
+Desktop. Embedded providers declare `desktop-public-server-v1` (requires
+behaviors-v1), their existing page feature, and state_schema null. Start must
+produce one valid present effect; silence, messages, navigation, bad results or
+errors reject preparation without publishing shared UI. Runtime bindings remain
+the same. Standalone onboarding retains its Return control; embedded presentation
+omits it and borrows Desktop's manager/dialogs, which must outlive the page.
+Page-owned dialogs cancel with their page, while unrelated Desktop errors survive.
+No shared input or overlays dispatch twice. Accepted menu CPU images cache for the Desktop lifetime.
+
+Custom navigation may suppress/redirect the dial, choose another supported public
+root, suppress completion or redial. Custom diallers retain their own cadence/cues;
+their prefix cannot choose a gameplay address. Only validated current-route
+connection publication changes connected. A successful typed nil result precedes
+candidate/page/registration preparation and publication. Errors discard attempts
+without base fallback; navigation failure cancels pending dialling. A failed keypad
+owner reports once and retires without automatically retrying. Ordinary remote
+page replacement keeps pending dialling; successful logoff/destruction cancels it,
+while failed logoff retains it.
+
+Frontend drains navigation/map/dialler queues through shared playback, at most
+192 commands combined. Each owner keeps its 16-per-invocation/64-pending limits.
+Default connect/callback adds no close, ringout or pickup cue beyond digit playback
+and ordinary shared press feedback. No persistent field/schema, wire change or
+immediate save is added. Base 0.42.0/runtime org.hackerelite.lua-5.5.1.v42 record the
+new hosts and embedded bindings; API 1, Lua/numeric patches and dependencies remain.
+Older gameplay identities reject read-only; catalog-only changes stay compatible.
+
+Quick-link/account routing and native world/remote effects remain unsupported.
+Default native-backed checks and deliberate custom root/suppression/redial cases
+are separate in the [authoring fixtures](../tests/desktop_connection.py). See
+[evidence](evidence/desktop-connection.md) and
+[provenance](../packs/org.hackerelite.base/provenance/desktop-connection.json).
 
 ## Implementation checkpoints
 

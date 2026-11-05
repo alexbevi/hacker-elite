@@ -43,6 +43,7 @@ struct PublicServerMenu::State {
     std::shared_ptr<const Images> cachedImages;
     std::string locale;
     bool reference;
+    PublicServerControls *controls = nullptr;
     ButtonManager *buttons;
     MessageBox *messages;
     ScriptCancellation cancellation;
@@ -94,17 +95,19 @@ struct PublicServerMenu::State {
         } invocation(*this);
         try {
             instance->invoke(operation,args,cancellation);
+            if (controls->embedded() && operation == "start" && (!staged || !std::holds_alternative<Page>(*staged)))
+                throw std::runtime_error("Embedded public page start must present a page");
             if(stopped() || !staged) return;
             if(auto *next=std::get_if<Page>(&*staged)) {
                 page=std::move(*next);
                 const auto passive=[&](const char *id,const RemoteText &text) {
-                    auto button=buttons->add(id,text.bounds);button->caption=text.text;
+                    auto button=controls->add(id,text.bounds);button->caption=text.text;
                     for(auto action:{PointerAction::Up,PointerAction::Down,PointerAction::Move})button->on(action,{});
                 };
                 passive("publicserver_maintitle",page->title);passive("publicserver_subtitle",page->subtitle);
                 for(int i=0;i<2;++i) {
-                    auto icon=buttons->add(iconId(i),{-350,120+30*i,16,16});
-                    auto text=buttons->add(textId(i),{-300,115+30*i,300,32});
+                    auto icon=controls->add(iconId(i),{-350,120+30*i,16,16});
+                    auto text=controls->add(textId(i),{-300,115+30*i,300,32});
                     icon->bounds={-350,120+30*i,16,16};text->bounds={-300,115+30*i,300,32};
                     icon->tooltip=text->tooltip=page->rows[i].tooltip;text->caption=page->rows[i].label.text;
                     const std::string action=i==0?"about":"register";
@@ -114,21 +117,34 @@ struct PublicServerMenu::State {
                 }
             } else if(auto *destination=std::get_if<PublicServerDestination>(&*staged)) request=*destination;
             else {
-                const auto &message=std::get<MenuMessage>(*staged);messages->show(message.title,message.body,now);
+                const auto &message=std::get<MenuMessage>(*staged);controls->show(message.title,message.body,now);
             }
         } catch(const std::exception &failure) {
+            if (controls->embedded() && operation == "start") { instance->cancel(); throw; }
+
             instance->cancel();if(page)for(auto &row:page->rows)row.moving=false;
             if(stopped())return;
             failed=true;error=failure.what();
-            messages->show(content->catalogs().lookup(locale,"org.hackerelite.base:ui.action.failed.title"),
+            controls->show(content->catalogs().lookup(locale,"org.hackerelite.base:ui.action.failed.title"),
                 content->catalogs().lookup(locale,"org.hackerelite.base:ui.action.failed.body"),now);
         }
     }
 };
 PublicServerMenu::PublicServerMenu(const IcuData &data,const ContentSet &content,std::string locale,const FontSet &fonts,
     bool force,std::uint32_t now,const Resources *resources,ScriptCancellation cancellation,std::shared_ptr<const PublicServerMenuImages> images)
-    : messages(data,buttons,fonts,content.catalogs(),locale,1024,768,force) {
+    : PublicServerMenu(data,content,std::move(locale),fonts,force,now,resources,std::move(cancellation),std::move(images),{}) {}
+PublicServerMenu::PublicServerMenu(const IcuData &data,const ContentSet &content,std::string locale,const FontSet &fonts,
+    bool force,std::uint32_t now,const Resources *resources,ButtonManager &buttons,MessageBox &messages,
+    ScriptCancellation cancellation,std::shared_ptr<const PublicServerMenuImages> images)
+    : PublicServerMenu(data,content,std::move(locale),fonts,force,now,resources,std::move(cancellation),std::move(images),{&buttons,&messages}) {}
+PublicServerMenu::PublicServerMenu(const IcuData &data,const ContentSet &content,std::string locale,const FontSet &fonts,
+    bool force,std::uint32_t now,const Resources *resources,ScriptCancellation cancellation,
+    std::shared_ptr<const PublicServerMenuImages> images,PublicServerPageHost pageHost)
+    : _controls(std::make_unique<PublicServerControls>(data,content,fonts,locale,force,pageHost)),
+      buttons(_controls->buttons()),messages(_controls->messages()) {
     const auto selected=content.behavior(behavior);
+    if (_controls->embedded() && (selected.declaration.stateSchema || !selected.requirements.contains("desktop-public-server-v1")))
+        throw std::runtime_error("Embedded public page requires desktop-public-server-v1 and transient state");
     if(!selected.requirements.contains("public-server-menu-v1") || selected.declaration.exports.size()!=2)
         throw std::runtime_error("Menu provider requires public-server-menu-v1 and start/activate exports");
     for(const auto name:{"start","activate"}) {
@@ -137,13 +153,15 @@ PublicServerMenu::PublicServerMenu(const IcuData &data,const ContentSet &content
         if(found==selected.declaration.exports.end() || found->second.arguments!=args || found->second.result!=ScriptKind::Nil)
             throw std::runtime_error("Menu provider requires start() -> nil and activate(string) -> nil");
     }
-    _state=std::make_shared<State>(data,content,fonts,resources,locale,force,buttons,messages,std::move(cancellation),std::move(images));_state->self=_state;
-    _state->back=prepareRemoteText(data,fonts,content.catalogs().lookup(locale,"org.hackerelite.base:onboarding.return.label"),RemoteTextStyle::Button,returnBounds,_state->reference);
-    auto back=buttons.add("onboarding_return",returnBounds);back->caption=_state->back.text;
-    back->tooltip=content.catalogs().lookup(locale,"org.hackerelite.base:onboarding.return.tooltip").message.text;
-    buttons.enableTooltips(data,fonts,locale,768,_state->reference);buttons.validateTooltip(back->tooltip);
+    _state=std::make_shared<State>(data,content,fonts,resources,locale,force,buttons,messages,std::move(cancellation),std::move(images));_state->self=_state; _state->controls = _controls.get();
     const std::weak_ptr<State> weak=_state;
-    back->on(PointerAction::Up,[weak](Button &){if(auto state=weak.lock();state && !state->stopped())state->returning=true;});
+    if (!_controls->embedded()) {
+        _state->back=prepareRemoteText(data,fonts,content.catalogs().lookup(locale,"org.hackerelite.base:onboarding.return.label"),RemoteTextStyle::Button,returnBounds,_state->reference);
+        auto back=_controls->add("onboarding_return",returnBounds);back->caption=_state->back.text;
+        back->tooltip=content.catalogs().lookup(locale,"org.hackerelite.base:onboarding.return.tooltip").message.text;
+        buttons.enableTooltips(data,fonts,locale,768,_state->reference);buttons.validateTooltip(back->tooltip);
+        back->on(PointerAction::Up,[weak](Button &){if(auto state=weak.lock();state && !state->stopped())state->returning=true;});
+    }
     const auto owner=[weak]{auto state=weak.lock();if(!state || !state->invoking || state->stopped())throw std::runtime_error("Menu host requires an exported invocation");return state;};
     const std::vector<ScriptHostFunction> host{
         {"present",{ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Nil,
@@ -170,6 +188,8 @@ PublicServerMenu::PublicServerMenu(const IcuData &data,const ContentSet &content
     };
     _state->instance=content.activate(behavior,host,_state->cancellation);_state->invoke("start",{},now);
 }
+void PublicServerMenu::setEventTime(std::uint32_t now) noexcept { _state->invocationTime = now; }
+const std::vector<std::shared_ptr<Button>> &PublicServerMenu::registrations() const { return _controls->registrations(); }
 PublicServerMenu::~PublicServerMenu(){cancel();}
 void PublicServerMenu::event(SDL_Renderer &renderer,const SDL_Event &event,std::uint32_t now) {
     if(_state->stopped())return;
@@ -186,9 +206,9 @@ void PublicServerMenu::update(std::uint32_t now) {
         if(auto text=buttons.get(textId(i)))text->bounds={position(-300,row.textRateX,140),position(115+30*i,row.textRateY,125+30*i),300,32};
         row.moving=!done;
     }
-    messages.update(now);buttons.updateTooltip(now);
+    if (!_controls->embedded()) { messages.update(now);buttons.updateTooltip(now); }
 }
-void PublicServerMenu::cancel(){_state->cancelled=true;if(_state->instance)_state->instance->cancel();if(_state->page)for(auto &row:_state->page->rows)row.moving=false;_state->request.reset();_state->returning=false;messages.close();buttons.clear();}
+void PublicServerMenu::cancel(){_state->cancelled=true;if(_state->instance)_state->instance->cancel();if(_state->page)for(auto &row:_state->page->rows)row.moving=false;_state->request.reset();_state->returning=false;_controls->cancel();}
 bool PublicServerMenu::animating() const {
     return !_state->stopped() && ((_state->page && std::any_of(_state->page->rows.begin(),_state->page->rows.end(),[](const auto &row){return row.moving;})) || messages.animating() || buttons.tooltipAnimating());
 }
@@ -212,7 +232,7 @@ void PublicServerMenuView::prepareImages(const PublicServerMenu &menu) {
 void PublicServerMenuView::draw(const PublicServerMenu &menu) {
     if(_fonts!=menu._state->fonts)throw std::invalid_argument("Menu view requires its page's fonts");
     prepareImages(menu);check(SDL_SetRenderClipRect(_renderer,nullptr));check(SDL_SetRenderDrawBlendMode(_renderer,SDL_BLENDMODE_NONE));
-    check(SDL_SetRenderDrawColor(_renderer,_background.r,_background.g,_background.b,255));check(SDL_RenderClear(_renderer));
+    if (!menu._controls->embedded()) { check(SDL_SetRenderDrawColor(_renderer,_background.r,_background.g,_background.b,255));check(SDL_RenderClear(_renderer)); }
     if(const auto &page=menu._state->page) {
         _text.draw(page->title);_text.draw(page->subtitle);
         for(int i=0;i<2;++i) {
@@ -224,9 +244,9 @@ void PublicServerMenuView::draw(const PublicServerMenu &menu) {
                 _text.draw(translated(page->rows[i].label,text->bounds));
         }
     }
-    if(auto back=menu.buttons.get("onboarding_return")) {
+    if(auto back=menu.buttons.get("onboarding_return"); !menu._controls->embedded() && back) {
         check(SDL_SetRenderClipRect(_renderer,&returnBounds));_buttons.button(returnBounds,menu.buttons.state(back));_text.draw(menu._state->back);
     }
-    check(SDL_SetRenderClipRect(_renderer,nullptr));_tooltips.draw(menu.buttons);_messages.draw(menu.messages);
+    check(SDL_SetRenderClipRect(_renderer,nullptr));if (!menu._controls->embedded()) { _tooltips.draw(menu.buttons);_messages.draw(menu.messages); }
 }
 } // namespace HackerElite

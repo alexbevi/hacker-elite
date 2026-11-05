@@ -26,6 +26,9 @@ public:
     void cancel();
 
 private:
+    friend class Desktop;
+    std::vector<std::shared_ptr<Button>> registrations() const;
+    void raise() noexcept;
     struct State;
     std::unique_ptr<State> _state;
 };

@@ -1,0 +1,49 @@
+{
+  "behavior": "org.hackerelite.base:desktop.navigation",
+  "script": "scripts/desktop_navigation.lua",
+  "features": [
+    "desktop-connection-v1",
+    "desktop-public-server-v1"
+  ],
+  "base_version": "0.42.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v42",
+  "state_schema": null,
+  "added_hosts": [
+    "destination() -> string",
+    "dial_map() -> nil",
+    "connect_route(string) -> nil during completion",
+    "show_public(string) -> nil"
+  ],
+  "shared_behaviors": [
+    "org.hackerelite.base:desktop.dialler",
+    "org.hackerelite.base:onboarding.public-server-about",
+    "org.hackerelite.base:onboarding.public-server-menu",
+    "org.hackerelite.base:onboarding.public-server-membership"
+  ],
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "map": "WorldMapInterface::ConnectClick 0x08086ed0 / AfterPhoneDialler 0x08086e80",
+    "connection": "Connection::Connect 0x08120520 / Connected 0x0811ffa0",
+    "remote": "RemoteInterface::RunNewLocation 0x080aed20 / RunScreen 0x080ae120",
+    "public": "WorldGenerator::GenerateUplinkPublicAccessServer 0x08161640",
+    "ui_clock": "idle 0x08050d10 / EclUpdateAllAnimations 0x08178a20",
+    "dialler": "App::Update 0x0804dad0 / PhoneDialler::UpdateSpecial 0x0807cfa0"
+  },
+  "catalog_ids_added": [
+    "desktop.destination.unavailable.title",
+    "desktop.destination.unavailable.body",
+    "desktop.public.registration.unavailable.title",
+    "desktop.public.registration.unavailable.body"
+  ],
+  "catalog_origin": "Authored standalone/source capability boundaries; existing public-page catalogs retain their native provenance.",
+  "default": "Map dial preserves planned route/old remote, collapses silently, completes using live route to gateway Links or public About, and reuses public Menu/Membership. Unsupported endpoints and desktop registration report unavailable.",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-05-desktop-connection.json",
+  "evidence": "docs/evidence/desktop-connection.md",
+  "limits": [
+    "Native log/timestamp/trace/security/LAN/plot/remote metadata remain outside the standalone model.",
+    "Quick-link/account routing remains pending. No new persistence field or immediate write.",
+    "API 1, Lua/numeric patches and wire versions stay fixed; older gameplay identities reject read-only.",
+    "Synthetic/dummy audio checks do not establish native execution, physical input/listening or other-platform acceptance."
+  ]
+}

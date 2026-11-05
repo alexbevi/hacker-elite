@@ -1470,6 +1470,26 @@
       "format": "plain",
       "text": "Click to close this screen",
       "context": "OK on the disconnect notice; return to saved links."
+    },
+    "desktop.destination.unavailable.title": {
+      "format": "plain",
+      "text": "Destination unavailable",
+      "context": "Unsupported final destination in the current standalone model; not a native network failure."
+    },
+    "desktop.destination.unavailable.body": {
+      "format": "plain",
+      "text": "The screen for this destination is not available yet.",
+      "context": "Standalone boundary before dialing or after a route changes during dialing; retains the current remote view."
+    },
+    "desktop.public.registration.unavailable.title": {
+      "format": "plain",
+      "text": "Registration unavailable",
+      "context": "Public-server membership Continue from a running agent; not onboarding registration."
+    },
+    "desktop.public.registration.unavailable.body": {
+      "format": "plain",
+      "text": "Registering another agent from the desktop is not available yet.",
+      "context": "Standalone public-page boundary; leaves the current agent and connection intact."
     }
   }
 }

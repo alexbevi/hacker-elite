@@ -27,6 +27,72 @@ struct Desktop::Disconnection {
     std::vector<std::string> before;
     HudHeader::LocationPresentation location;
 };
+struct Desktop::Connection {
+    SessionState candidate;
+    std::vector<std::string> before;
+    HudHeader::LocationPresentation location;
+    std::string mapCaption;
+};
+struct Desktop::PublicPage {
+    std::unique_ptr<PublicServerAbout> about;
+    std::unique_ptr<PublicServerMenu> menu;
+    std::unique_ptr<PublicServerMembership> membership;
+    std::unique_ptr<PublicServerAboutView> aboutView;
+    std::unique_ptr<PublicServerMenuView> menuView;
+    std::unique_ptr<PublicServerMembershipView> membershipView;
+    const std::vector<std::shared_ptr<Button>> &registrations() const {
+        return about ? about->registrations() : menu ? menu->registrations() : membership->registrations();
+    }
+    void setEventTime(std::uint32_t now) {
+        if (about)
+            about->setEventTime(now);
+        else if (menu)
+            menu->setEventTime(now);
+        else
+            membership->setEventTime(now);
+    }
+    void update(std::uint32_t now) {
+        if (about)
+            about->update(now);
+        else if (menu)
+            menu->update(now);
+        else
+            membership->update(now);
+    }
+    void draw() {
+        if (about)
+            aboutView->draw(*about);
+        else if (menu)
+            menuView->draw(*menu);
+        else
+            membershipView->draw(*membership);
+    }
+    void message(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now) {
+        auto *controls = about ? about->_controls.get() : menu ? menu->_controls.get() : membership->_controls.get();
+        controls->show(title, body, now);
+    }
+    bool animating() const { return about ? about->animating() : menu ? menu->animating() : membership->animating(); }
+    std::optional<std::string> takeError() {
+        return about ? about->takeError() : menu ? menu->takeError() : membership->takeError();
+    }
+    std::optional<std::string> takeRequest() {
+        if (about && about->takeMenuRequest())
+            return "menu";
+        if (menu)
+            if (auto request = menu->takeRequest())
+                return *request == PublicServerDestination::About ? "about" : "membership";
+        if (membership)
+            if (auto request = membership->takeRequest())
+                return *request == MembershipDestination::Menu ? "menu" : "registration";
+        return {};
+    }
+    void enter(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now) {
+        if (about)
+            about->event(renderer, event, now);
+        else if (membership)
+            membership->event(renderer, event, now);
+    }
+};
 Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session,
                  const SessionState &initial, std::uint32_t now, Entry entry)
     : _renderer(&renderer), _shared(&shared), _session(&session),
@@ -173,6 +239,60 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                              return {};
                          }});
     }
+    if (selected.requirements.contains("desktop-connection-v1")) {
+        hosts.push_back({"destination", {}, ScriptKind::String, [this](std::span<const ScriptValue>) -> ScriptValue {
+                             if (!_invoking || _candidate || !live())
+                                 throw std::runtime_error("Destination lookup requires a live navigation call");
+                             return destination();
+                         }});
+        hosts.push_back({"dial_map", {}, ScriptKind::Nil, [this, guard](std::span<const ScriptValue>) -> ScriptValue {
+                             guard();
+                             if (_candidate || !live() || _session->state()->connected ||
+                                 destination() == "unavailable")
+                                 throw std::runtime_error("Map dial requires a supported disconnected route");
+                             _nextDialRoute = _session->state()->route;
+                             _effect = Effect::Dial;
+                             return {};
+                         }});
+        hosts.push_back({"connect_route",
+                         {ScriptKind::String},
+                         ScriptKind::Nil,
+                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
+                             guard();
+                             if (_candidate || !live() || !_finishingDial || _session->state()->connected)
+                                 throw std::runtime_error("Connection publication requires dialler completion");
+                             _nextPublic = std::get<std::string>(args[0]);
+                             const auto kind = destination();
+                             if ((kind == "gateway" && _nextPublic != "links") ||
+                                 (kind == "public-server" && _nextPublic != "about" && _nextPublic != "menu" &&
+                                  _nextPublic != "membership") ||
+                                 kind == "unavailable")
+                                 throw std::runtime_error(
+                                     "Connection page does not belong to the supported destination");
+                             auto candidate = *_session->state();
+                             candidate.connected = kind == "public-server";
+                             candidate.validate(*_shared->content);
+                             _nextConnection = std::make_unique<Connection>(
+                                 Connection{candidate, candidate.route, _header->prepareLocation(candidate),
+                                            _map->connectionCaption(candidate.connected)});
+                             _effect = Effect::Connect;
+                             return {};
+                         }});
+        hosts.push_back({"show_public",
+                         {ScriptKind::String},
+                         ScriptKind::Nil,
+                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
+                             guard();
+                             if (_candidate || !live() || !_session->state()->connected ||
+                                 destination() != "public-server")
+                                 throw std::runtime_error("Public navigation requires the connected public server");
+                             _nextPublic = std::get<std::string>(args[0]);
+                             if (_nextPublic != "about" && _nextPublic != "menu" && _nextPublic != "membership")
+                                 throw std::runtime_error("Unknown public-server page");
+                             _effect = Effect::Public;
+                             return {};
+                         }});
+    }
     _navigation = content.activate(behavior, std::move(hosts));
     const auto &fonts = shared.assets->fonts;
     _buttons.enableTooltips(shared.data, fonts, shared.locale, 768, !shared.localized && shared.locale == "en");
@@ -202,6 +322,8 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
         throw std::runtime_error("Desktop start did not prepare a remote page");
 }
 Desktop::~Desktop() {
+    _dialler.reset();
+    _public.reset();
     if (_navigation)
         _navigation->cancel();
     removeGateway();
@@ -237,6 +359,7 @@ void Desktop::request(std::string source, std::string action, std::uint32_t now)
 void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> args, std::uint32_t now) {
     _now = now;
     _invoking = true;
+    _fromPublic = operation == "request" && std::get<std::string>(args[0]) == "public-server";
     struct Call {
         Desktop &owner;
         explicit Call(Desktop &d) : owner(d) {}
@@ -244,11 +367,15 @@ void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> ar
         Call &operator=(const Call &) = delete;
         ~Call() {
             owner._invoking = false;
+            owner._fromPublic = false;
             owner._effect = Effect::None;
             owner._staged.reset();
             owner._sounds.discardStaged();
             owner._nextGateway.reset();
             owner._nextDisconnect.reset();
+            owner._nextConnection.reset();
+            owner._nextDialRoute.clear();
+            owner._nextPublic.clear();
             owner._nextLinksView.reset();
             owner._nextLinks.reset();
         }
@@ -270,6 +397,7 @@ void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
     if (_navigationFailed)
         return;
     _navigationFailed = true;
+    _dialler.reset();
     _navigation->cancel();
     if (_gateway && _gateway->reveal)
         _gateway->reveal->cancel();
@@ -350,8 +478,172 @@ void Desktop::installMap(bool expanded) {
         replacement.commit();
     }
     _expandedActive = expanded;
+    if (_dialler)
+        _dialler->raise();
+}
+std::string Desktop::destination() const {
+    const auto *model = _session->state();
+    if (!model || model->route.empty() || !model->findHost(model->route.back()))
+        return "unavailable";
+    if (model->route.back() == "127.0.0.1")
+        return "gateway";
+    if (model->route.back() == "234.773.0.666")
+        return "public-server";
+    return "unavailable";
+}
+std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
+    if (_links)
+        return _links->registrations();
+    if (_public)
+        return _public->registrations();
+    return _gateway ? _gateway->controls : std::vector<std::shared_ptr<Button>>{};
+}
+void Desktop::clearRemote() {
+    removeGateway();
+    _linksView.reset();
+    _links.reset();
+    _public.reset();
+}
+std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(std::string_view page, std::uint32_t now) {
+    auto next = std::make_unique<PublicPage>();
+    const auto &shared = *_shared;
+    const auto &fonts = shared.assets->fonts;
+    const auto &theme = shared.assets->theme;
+    if (page == "about") {
+        next->about = std::make_unique<PublicServerAbout>(shared.data, *shared.content, shared.locale, fonts,
+                                                          shared.localized, now, _buttons, _messages);
+        next->aboutView = std::make_unique<PublicServerAboutView>(*_renderer, fonts, theme);
+    } else if (page == "menu") {
+        next->menu = std::make_unique<PublicServerMenu>(shared.data, *shared.content, shared.locale, fonts,
+                                                        shared.localized, now, shared.resources.get(), _buttons,
+                                                        _messages, ScriptCancellation{}, _publicMenuImages);
+        next->menuView = std::make_unique<PublicServerMenuView>(*_renderer, fonts, theme, *next->menu);
+    } else if (page == "membership") {
+        next->membership = std::make_unique<PublicServerMembership>(shared.data, *shared.content, shared.locale, fonts,
+                                                                    shared.localized, now, _buttons, _messages);
+        next->membershipView = std::make_unique<PublicServerMembershipView>(*_renderer, fonts, theme);
+    } else
+        throw std::runtime_error("Unknown public-server page");
+    next->draw();
+    return next;
+}
+void Desktop::installPublic(std::string_view page, std::uint32_t now, Connection *connection) {
+    if (!live() || (connection && (_session->state()->connected || _session->state()->route != connection->before)))
+        throw std::runtime_error("Connection source changed before publication");
+    auto removed = remoteRegistrations();
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    if (_expandedActive) {
+        const auto map = _expanded->registrations();
+        removed.insert(removed.end(), map.begin(), map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons, removed);
+    if (_expandedActive) {
+        replacement.attach(_map->registrations());
+        _mapView->draw(*_map);
+    }
+    std::unique_ptr<PublicPage> nextPublic;
+    std::unique_ptr<Links> nextLinks;
+    std::unique_ptr<LinksView> nextLinksView;
+    if (page == "links") {
+        if (!connection || connection->candidate.connected)
+            throw std::runtime_error("Gateway connection requires a disconnected candidate");
+        nextLinks = std::make_unique<Links>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
+                                            _buttons, _messages, *_session, connection->candidate, *_shared->resources,
+                                            768, _shared->localized);
+        nextLinksView =
+            std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *nextLinks);
+        nextLinksView->draw(*nextLinks);
+    } else
+        nextPublic = preparePublic(page, now);
+    // The old page and model survive all candidate/provider/renderer preparation.
+    if (connection) {
+        _header->publishLocation(std::move(connection->location));
+        _session->state()->connected = connection->candidate.connected;
+        _map->publishConnectionCaption(std::move(connection->mapCaption));
+    }
+    if (_expandedActive) {
+        _map->setAnimation(animation);
+        _expanded->clearStatus();
+    }
+    _expandedActive = false;
+    clearRemote();
+    _public = std::move(nextPublic);
+    _links = std::move(nextLinks);
+    _linksView = std::move(nextLinksView);
+    if (_links)
+        _links->start();
+    if (_public && _public->menu)
+        _publicMenuImages = _public->menu->images();
+    replacement.commit();
+    if (_dialler)
+        _dialler->raise();
+}
+void Desktop::installDial() {
+    if (!live() || _session->state()->connected || _session->state()->route != _nextDialRoute || _nextDialRoute.empty())
+        throw std::runtime_error("Map dial source changed before publication");
+    std::vector<std::shared_ptr<Button>> removed =
+        _dialler ? _dialler->registrations() : std::vector<std::shared_ptr<Button>>{};
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    if (_expandedActive) {
+        const auto map = _expanded->registrations();
+        removed.insert(removed.end(), map.begin(), map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons, removed);
+    if (_expandedActive) {
+        replacement.attach(_map->registrations());
+        _mapView->draw(*_map);
+    }
+    auto next =
+        std::make_unique<DesktopDialler>(*_renderer, *_shared->content, _shared->assets->fonts.get(FontRole::Small),
+                                         _shared->assets->theme, _buttons, *_shared->resources, _nextDialRoute.back());
+    _dialler.reset();
+    _dialler = std::move(next);
+    if (_expandedActive) {
+        _map->setAnimation(animation);
+        _expanded->clearStatus();
+    }
+    _expandedActive = false;
+    replacement.commit();
+}
+void Desktop::updateDialler(std::uint32_t now) {
+    if (!_dialler || _navigationFailed)
+        return;
+    const bool running = _session->state()->speed > 0;
+    _dialler->update(now, running);
+    const bool complete = running && _dialler->takeCompletion();
+    if (auto error = _dialler->takeError()) {
+        record("desktop.dialler", *error);
+        _dialler.reset();
+        _messages.show(
+            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+            _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
+        return;
+    }
+    if (!complete)
+        return;
+    const auto *finished = _dialler.get();
+    _finishingDial = true;
+    struct Completion {
+        Desktop &owner;
+        explicit Completion(Desktop &value) : owner(value) {}
+        Completion(const Completion &) = delete;
+        ~Completion() { owner._finishingDial = false; }
+    } completion(*this);
+    const std::array<ScriptValue, 2> args{std::string("connection"), std::string("complete")};
+    // A pending completion still routes beneath an existing Desktop-owned dialog.
+    invoke("request", args, now);
+    if (_dialler.get() == finished)
+        _dialler.reset();
 }
 void Desktop::installEffect(std::uint32_t now) {
+    if (_effect == Effect::Dial) {
+        installDial();
+        return;
+    }
+    if (_effect == Effect::Public || _effect == Effect::Connect) {
+        installPublic(_nextPublic, now, _nextConnection.get());
+        return;
+    }
     if (_effect == Effect::Disconnect) {
         installDisconnection();
         return;
@@ -361,12 +653,16 @@ void Desktop::installEffect(std::uint32_t now) {
         return;
     }
     if (_effect == Effect::Message) {
-        _messages.show(_staged->first, _staged->second, now);
+        if (_fromPublic && _public)
+            _public->message(_staged->first, _staged->second, now);
+        else
+            _messages.show(_staged->first, _staged->second, now);
         return;
     }
     if (_effect == Effect::Links) {
         installMap(false);
         removeGateway();
+        _public.reset();
         _links = std::move(_nextLinks);
         _linksView = std::move(_nextLinksView);
         if (_started)
@@ -381,6 +677,7 @@ void Desktop::installEffect(std::uint32_t now) {
     removeGateway();
     _linksView.reset();
     _links.reset();
+    _public.reset();
     _gateway = std::move(_nextGateway);
     registerGateway(*_gateway);
 }
@@ -438,7 +735,7 @@ void Desktop::installDisconnection() {
     if (!live() || !_nextDisconnect || !_nextGateway || !_session->state()->connected ||
         _session->state()->route != _nextDisconnect->before)
         throw std::runtime_error("Disconnect source changed before publication");
-    auto removed = _links ? _links->registrations() : _gateway->controls;
+    auto removed = remoteRegistrations();
     const auto map = _expandedActive ? _expanded->registrations() : std::vector<std::shared_ptr<Button>>{};
     removed.insert(removed.end(), map.begin(), map.end());
     ButtonManager::Replacement replacement(_buttons, removed);
@@ -454,9 +751,7 @@ void Desktop::installDisconnection() {
     _map->clearDisconnectCaption();
     if (_expandedActive)
         _expanded->clearStatus();
-    removeGateway();
-    _linksView.reset();
-    _links.reset();
+    clearRemote();
     _gateway = std::move(_nextGateway);
     replacement.commit();
 }
@@ -552,6 +847,12 @@ void Desktop::consume(std::uint32_t now) {
         }
     if (_links && _links->takeRequest())
         request("links", "connect", now);
+    if (_public) {
+        if (auto error = _public->takeError())
+            record("public-server", *error);
+        if (auto action = _public->takeRequest())
+            request("public-server", *action, now);
+    }
 }
 void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (!live())
@@ -565,6 +866,16 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _expanded->setEventTime(now);
     if (_links)
         _links->setEventTime(now);
+    if (_public)
+        _public->setEventTime(now);
+    if (event.type == SDL_EVENT_KEY_DOWN && _public && !_messages.visible() &&
+        (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
+        if (_session->state()->speed) {
+            _public->enter(*_renderer, event, now);
+            consume(now);
+        }
+        return;
+    }
     if (event.type == SDL_EVENT_KEY_DOWN && _gateway && _gateway->kind == "disconnected" && !_messages.visible() &&
         (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
         if (_session->state()->speed)
@@ -588,8 +899,11 @@ void Desktop::update(std::uint32_t now) {
         _map->update(now);
     if (_links && _session->state()->speed)
         _links->update(now);
+    if (_public)
+        _public->update(now);
     consume(now);
     serviceErrors(now);
+    updateDialler(now);
     updateGateway(now);
     _messages.update(now);
     _buttons.updateTooltip(now);
@@ -630,13 +944,17 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
         auto map = _expanded->takeSoundCommands();
         result.insert(result.end(), std::make_move_iterator(map.begin()), std::make_move_iterator(map.end()));
     }
+    if (_dialler) {
+        auto commands = _dialler->takeSoundCommands();
+        result.insert(result.end(), std::make_move_iterator(commands.begin()), std::make_move_iterator(commands.end()));
+    }
     return live() ? std::move(result) : std::vector<SoundCommand>{};
 }
 bool Desktop::animating() const {
-    return live() &&
-           (_session->state()->speed || (_expandedActive && _expanded->animating()) || _toolbar->animating() ||
-            _notifications->animating() || (_gateway && _gateway->reveal && _gateway->reveal->active()) ||
-            _messages.animating() || _buttons.tooltipAnimating());
+    return live() && (_session->state()->speed || (_expandedActive && _expanded->animating()) ||
+                      _toolbar->animating() || _notifications->animating() || (_public && _public->animating()) ||
+                      (_gateway && _gateway->reveal && _gateway->reveal->active()) || _messages.animating() ||
+                      _buttons.tooltipAnimating());
 }
 void Desktop::draw() {
     if (_started && !live())
@@ -673,8 +991,12 @@ void Desktop::draw() {
         _linksView->draw(*_links);
     else if (_gateway)
         drawGateway(*_gateway);
+    else if (_public)
+        _public->draw();
     if (_expandedActive)
         _expanded->draw();
+    if (_dialler)
+        _dialler->draw();
     _tooltips.draw(_buttons);
     _messageView.draw(_messages);
 }

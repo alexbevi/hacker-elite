@@ -17,7 +17,7 @@ def behavior_pack(root, target, feature, exports, source):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.desktop"
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.41.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.42.0"}
     manifest["behaviors"] = {
         "flow": {
             "script": "scripts/flow.lua",
@@ -52,7 +52,7 @@ def behavior_pack(root, target, feature, exports, source):
 def fixtures(root, base):
     startup_fixtures(root, base)
     (root / "sounds").mkdir(exist_ok=True)
-    for sound in ("close", "addlink"):
+    for sound in ("close", "addlink", *(str(digit) for digit in range(1, 10))):
         (root / f"sounds/{sound}.wav").write_bytes(
             wav(struct.pack("<h", 16384) * 22050, bits=16)
         )

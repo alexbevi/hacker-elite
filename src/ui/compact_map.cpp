@@ -310,6 +310,12 @@ std::vector<std::shared_ptr<Button>> CompactMap::registrations() const {
     return {_state->controls.begin(), _state->controls.end()};
 }
 MapAnimation CompactMap::animation() const noexcept { return {_state->phase, _state->lastUpdate}; }
+std::string CompactMap::connectionCaption(bool connected) const {
+    return connected ? _state->disconnect.text : std::string{};
+}
+void CompactMap::publishConnectionCaption(std::string caption) noexcept {
+    _state->controls[1]->caption = std::move(caption);
+}
 void CompactMap::clearDisconnectCaption() noexcept { _state->controls[1]->caption.clear(); }
 void CompactMap::setAnimation(MapAnimation value) noexcept {
     _state->phase = value.phase;
