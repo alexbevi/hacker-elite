@@ -1874,6 +1874,60 @@
         "items": "string"
       },
       "context": "Ordered installed upgrade labels or None, including trailing line breaks."
+    },
+    "gateway.layout.title": {
+      "format": "plain",
+      "text": "GATEWAY",
+      "context": "Gateway overview heading."
+    },
+    "gateway.layout.empty.cpu": {
+      "format": "plain",
+      "text": "Empty CPU slot",
+      "context": "Tooltip for an unoccupied CPU position."
+    },
+    "gateway.layout.memory": {
+      "format": "plain",
+      "text": "Memory (8 Gqs)",
+      "context": "Tooltip for an occupied eight-unit memory position. Preserve the original unit."
+    },
+    "gateway.layout.empty.memory": {
+      "format": "plain",
+      "text": "Empty memory slot",
+      "context": "Tooltip for an unoccupied memory position."
+    },
+    "gateway.layout.empty.security": {
+      "format": "plain",
+      "text": "Empty security slot",
+      "context": "Tooltip for an unoccupied security position."
+    },
+    "gateway.layout.power": {
+      "format": "plain",
+      "text": "Power Supply Unit",
+      "context": "Tooltip for the power supply."
+    },
+    "gateway.layout.cpu": {
+      "format": "icu-mf1",
+      "text": "CPU ( {speed,number,::precision-integer group-off} Ghz )",
+      "arguments": {
+        "speed": "integer"
+      },
+      "context": "Numeric source-model CPU label; native tooltips use stored CPU names."
+    },
+    "gateway.layout.security": {
+      "format": "icu-mf1",
+      "text": "{label}",
+      "arguments": {
+        "label": "string"
+      },
+      "context": "Installed saved security label, shown verbatim under the source-model adapter."
+    },
+    "gateway.layout.modem": {
+      "format": "icu-mf1",
+      "text": "Modem ({bandwidth,number,::precision-integer group-off}Gqs)",
+      "arguments": {
+        "bandwidth": "integer"
+      },
+      "context": "Installed modem capped by the selected definition; preserve native spacing and unit."
     }
   }
 }

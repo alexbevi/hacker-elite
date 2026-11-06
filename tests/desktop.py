@@ -10,6 +10,7 @@ from catalog_fixture import message, write_json
 from effect_voices import wav
 from gameplay_pack_fixture import gameplay_pack
 from gateway_fixture import write_gateway_catalog
+from gateway_layout_fixture import layout_images
 from links import scroll_images
 from session_startup import fixtures as startup_fixtures
 from tiff_probe import tiff
@@ -19,7 +20,7 @@ def behavior_pack(root, target, feature, exports, source):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.desktop"
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.48.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.49.0"}
     manifest["behaviors"] = {
         "flow": {
             "script": "scripts/flow.lua",
@@ -54,6 +55,7 @@ def behavior_pack(root, target, feature, exports, source):
 def fixtures(root, base):
     startup_fixtures(root, base)
     write_gateway_catalog(root)
+    layout_images(root)
     scroll_images(root)
     (root / "sounds").mkdir(exist_ok=True)
     for sound in ("close", "addlink", *(str(digit) for digit in range(1, 10))):

@@ -336,7 +336,7 @@ ordered JSON array with `name_hex`, `image_index`, `bandwidth`, `width`, `height
 CPU/memory/security slot arrays and modem/power coordinates. Names use hex to
 preserve padding and legacy bytes without claiming UTF-8. Failed parsing produces
 an error and no partial report. Desktop loads this catalog on first hardware
-inspection. Dynamic definitions, hardware purchases and layout rendering remain
+inspection. Dynamic definitions and hardware purchases remain
 later work. Run the
 synthetic checks with
 `ctest --preset dev --output-on-failure -R '^gateway-definitions-(contract|probe)$'`.
@@ -2079,16 +2079,24 @@ does not establish native gameplay/pixel or other-platform parity. See the
 
 The live Desktop now opens the selected read-only Hardware pane from its toolbar.
 It shows CPU totals, capped bandwidth, memory and ordered installed labels. Title
-or repeated toolbar selection closes it; View Gateway reports that layout is
-pending. Text/reveal policy is replaceable through desktop.hardware, with catalog
+or repeated toolbar selection closes it. View Gateway opens a read-only diagram
+with occupied/empty component slots and localized tooltips. It hides the map and
+retires the local pane; closing restores the compact map. Independent newer local
+and remote pages survive. Slot releases perform no action. Text/reveal policy is
+replaceable through desktop.hardware, with catalog
 messages for new static text. Existing saved hardware labels remain verbatim.
 
-Run `ctest --preset dev --output-on-failure -R '^(hardware-contract|finance-contract|desktop-contract|map-handoff-contract)$'`
-for the authored integration checks. Base 0.48.0/runtime v48 change gameplay
-identity without changing saved fields. Older v47 sessions require their previous
+Run `ctest --preset dev --output-on-failure -R '^(gateway-layout-contract|hardware-contract|finance-contract|desktop-contract|map-handoff-contract)$'`
+for the authored integration checks. Layout occupancy/tooltips and close intent
+are replaceable through desktop.gateway-layout; C++ owns images and geometry.
+Required retail diagrams/icons load only when opening the overlay. Tests supply
+authored images. Base 0.49.0/runtime v49 change gameplay
+identity without changing saved fields. Older v48 sessions require their previous
 content/runtime; this slice adds no conversion. See
 [hardware evidence](docs/evidence/hardware-pane.md) and
 [pack authoring](docs/CONTENT_PACKS.md#implemented-m12a1b-hardware-inspection).
+See also [layout evidence](docs/evidence/gateway-layout.md) and its
+[pack API](docs/CONTENT_PACKS.md#implemented-m12a2-gateway-layout).
 
 ## Iterating
 

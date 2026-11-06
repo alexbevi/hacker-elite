@@ -1,0 +1,49 @@
+{
+  "date": "2026-11-06",
+  "scope": "M12a2 gateway layout; geometry, image/button drawing and desktop/local/map ownership. Later source mail, mission and autosave changes excluded.",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/gateway_layout.cpp",
+      "baseline_sha256": "2c20b839d2b86972c4a2ea93ec8d9e6d94e198ff62c06ad2c2cb1bd74e6850fb",
+      "inspected_sha256": "2c20b839d2b86972c4a2ea93ec8d9e6d94e198ff62c06ad2c2cb1bd74e6850fb"
+    },
+    {
+      "path": "engines/uplink/interfaces/gateway_layout.h",
+      "baseline_sha256": "e143cd910ec1df1cae33474aee4273f3790964343d52f6ae3e150e1b3021e61d",
+      "inspected_sha256": "e143cd910ec1df1cae33474aee4273f3790964343d52f6ae3e150e1b3021e61d"
+    },
+    {
+      "path": "engines/uplink/desktop.cpp",
+      "baseline_sha256": "608d8da49351e52eb3bc49961e7621ce2025e2ab6297d18ef8cb053b1e752ae5",
+      "inspected_sha256": "f831df5facec294b325813dc127ae01be7d2610e056e32fab84b2756b7baf8fe"
+    },
+    {
+      "path": "engines/uplink/button.cpp",
+      "baseline_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "inspected_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0"
+    },
+    {
+      "path": "engines/uplink/button.h",
+      "baseline_sha256": "c3852a7640d67b12cf9e8029de16d62b4f00fb1bf99c8a73e84ca0cf88550b07",
+      "inspected_sha256": "c3852a7640d67b12cf9e8029de16d62b4f00fb1bf99c8a73e84ca0cf88550b07"
+    },
+    {
+      "path": "engines/uplink/interfaces/interface.cpp",
+      "baseline_sha256": "f7a38f218e16c2313191567eb62a97a2c4072616c689eedc4c0e7879b079f13b",
+      "inspected_sha256": "f7a38f218e16c2313191567eb62a97a2c4072616c689eedc4c0e7879b079f13b"
+    },
+    {
+      "path": "engines/uplink/gateway_defs.cpp",
+      "baseline_sha256": "4eb11c8b87b62ef86ae4622ba8c58d92b0f8ac4d447c28fbc3f08861c04c9cb5",
+      "inspected_sha256": "4eb11c8b87b62ef86ae4622ba8c58d92b0f8ac4d447c28fbc3f08861c04c9cb5"
+    },
+    {
+      "path": "engines/uplink/interfaces/world_map.cpp",
+      "baseline_sha256": "d952b2857e73903e57f5048139f990a02e69fc1b75dc57f864b04c7a2245db58",
+      "inspected_sha256": "d952b2857e73903e57f5048139f990a02e69fc1b75dc57f864b04c7a2245db58"
+    }
+  ]
+}

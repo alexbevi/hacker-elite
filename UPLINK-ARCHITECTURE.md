@@ -6378,6 +6378,27 @@ remains read-only. Base 0.34.0/runtime v34 changes gameplay identity; no display
 text, wire or persisted-state API changes. Gateway/boot and other UI effects,
 settings and physical/listening acceptance remain open.
 
+## Standalone M12a2 gateway layout, 2026-11-06
+
+The standalone View Gateway action now activates selected desktop.gateway-layout
+policy through ContentSet. Fresh native Create 0x080695a0, Remove 0x08069240,
+draw callbacks and x87 scaling disassembly establish the overlay, local/map
+handoff, separate-half centering, intrinsic images, slot occupancy/tooltips and
+no-op slot releases. Close restores compact mode and preserves independent
+local/remote siblings. Repeated entry does nothing, including no close cue.
+
+Lua owns occupancy, memory division, bandwidth cap, tooltip IDs/arguments and
+close intent. C++ owns validated snapshots, geometry, resources/textures and
+reversible controls. Hidden map owners survive without polling/drawing; close
+resumes compact controls. Source-model numeric CPU/security-label adapters and
+lazy selected-image preparation are explicit. Base 0.49.0/runtime v49 version
+the new hosts without saved fields/schema changes. See
+[evidence](docs/evidence/gateway-layout.md),
+[source comparison](docs/source-revisions/2026-11-06-gateway-layout.json) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m12a2-gateway-layout).
+Synthetic checks do not establish native visual/audio parity or memory/purchase
+behavior. Imported ScummVM claims elsewhere retain their original scope.
+
 ## Standalone M10d4b gateway and boot sounds, 2026-11-04
 
 Selected gateway-connection/session.boot Lua now owns native departure/arrival,

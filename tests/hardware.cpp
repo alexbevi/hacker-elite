@@ -164,8 +164,19 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto after = frame(desktop);
         require(color(before.get(), 20, 200) == color(after.get(), 20, 200), "Hardware painted outside its panel");
         click(desktop, "hw_showgateway", 6002);
-        require(desktop.messages().visible() && desktop.buttons().get("hw_title"),
-                "Pending layout did not report unavailable while retaining hardware");
+        require(desktop.buttons().get("gateway_background") && !desktop.buttons().get("hw_title") &&
+                    !desktop.buttons().get("worldmap_smallmap") && !desktop.messages().visible(),
+                "Layout did not retire hardware and hide the map");
+        require(desktop.takeSoundCommands().size() == 1, "Layout entry lost its close cue");
+        click(desktop, "gateway_close", 6002);
+        require(!desktop.buttons().get("gateway_background") && desktop.buttons().get("worldmap_smallmap") &&
+                    desktop.takeSoundCommands().size() == 1,
+                "Layout close did not restore compact mode");
+        click(desktop, "hud_hardware", 6002);
+        require(desktop.messages().show(
+                    shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
+                    shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 6002),
+                "Cannot prepare modal gating check");
         click(desktop, "hw_title", 6003);
         require(desktop.buttons().get("hw_title") && desktop.takeSoundCommands().empty(), "Modal leaked a close");
         click(desktop, "msgbox_title", 6004);

@@ -638,10 +638,13 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   labels and caption timing. Reversible local-pane replacement, custom providers,
   failure/cancellation and unchanged persistent state are checked. Base/runtime
   v48 version the new hosts; layout remains explicitly unavailable.
-- **Next: M12a2 gateway layout overlay:** recover overlay/map/local-pane handoff,
-  image ownership, diagram scaling and occupied/empty component slots. Use the
-  loaded definition catalog and explicit close/restore ownership. Memory, hardware
-  purchases and task actions remain separate.
+- **M12a2 gateway layout overlay, complete locally:** selected occupancy/tooltips
+  and close intent now use host-owned intrinsic images, definition geometry and
+  reversible map/local handoff. Hidden map providers suspend; close restores
+  compact controls and preserves newer siblings. Base/runtime v49 version the hosts.
+- **Next: M12a3 memory inspection:** recover native memory rows, grouping and
+  local-pane lifetime before implementing the read-only pane. Hardware purchases
+  and task actions remain separate.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

@@ -931,3 +931,15 @@ mail/mission, autosave and exit services; none are imported here. The standalone
 pane adapts geometry and source-model fields, reuses shared text/caption/input
 mechanisms and selects Lua policy/catalogs. [Native evidence](evidence/hardware-pane.md)
 records the independent recovery and deliberately deferred layout/bitfield work.
+
+### M12a2 gateway layout, 2026-11-06
+
+[The eight-path comparison](source-revisions/2026-11-06-gateway-layout.json)
+records layout, Desktop, button, Interface, definition and map inputs at the same
+clean source revision. The standalone overlay adapts geometry, slot/control and
+intrinsic image behavior while using existing Resources/SDL/input owners. Later
+mail, mission and autosave changes in consulted Desktop code are excluded. Lua
+policy/catalogs are authored here from independent Ghidra recovery. The original
+notice stays in gateway_layout.cpp. [Evidence](evidence/gateway-layout.md) records
+lazy image loading and retained-map ownership decisions. The original source
+inventory stays fixed.

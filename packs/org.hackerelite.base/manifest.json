@@ -57,10 +57,12 @@
     "desktop-bank-pages-v1",
     "desktop-bank-account-v1",
     "desktop-links-filter-v1",
-    "desktop-hardware-v1"
+    "desktop-hardware-v1",
+    "desktop-layout-v1",
+    "desktop-gateway-layout-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.48.0",
+  "version": "0.49.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -751,6 +753,29 @@
         "heap_bytes": 8388608,
         "instructions": 100000,
         "host_calls": 1024
+      }
+    },
+    "desktop.gateway-layout": {
+      "script": "scripts/gateway_layout.lua",
+      "state_schema": null,
+      "exports": {
+        "start": {
+          "function": "start",
+          "arguments": [],
+          "result": "nil"
+        },
+        "activate": {
+          "function": "activate",
+          "arguments": [
+            "string"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 100000,
+        "host_calls": 4096
       }
     }
   }

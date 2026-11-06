@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "2c4bd79348cd8a7bd8950f8b763fa33f64eca7cdf50d212ca91c51db9f3e9272",
+    "sha256": "a8c45133ace8cb02ccdc40c3d27278edbcd3aaf121b843001bde7298150ff322",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -904,7 +904,8 @@
       "Recorded native Links filtering/deletion order and standalone M11b4b1 reversible editable controls; live consumer remains M11b4b2 and runtime v46 stays fixed",
       "Added standalone M11b4b2 selected live Links filtering/scrolling, saved-row identity and native apply/delete ordering under runtime v47, with scoped editor retirement and prepared callback retention",
       "Added standalone M12a1a bounded retail gateway catalog/probe with exact legacy identities, ordered coordinates and failed-reload retention; hardware UI and signed/dynamic formats remain pending, runtime v47 stays fixed",
-      "Added standalone M12a1b selected hardware inspection, Desktop-owned gateway metadata, native list/timing adapters and reversible local-pane navigation under base/runtime v48; layout/memory and purchases remain pending"
+      "Added standalone M12a1b selected hardware inspection, Desktop-owned gateway metadata, native list/timing adapters and reversible local-pane navigation under base/runtime v48; layout/memory and purchases remain pending",
+      "M12a2 gateway layout: fresh Create/Remove/draw/scaling evidence, selected Lua occupancy/tooltips, intrinsic image and local/map ownership mapping; docs/evidence/gateway-layout.md."
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

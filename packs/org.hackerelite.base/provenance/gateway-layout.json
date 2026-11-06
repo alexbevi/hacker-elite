@@ -1,0 +1,47 @@
+{
+  "behavior": "org.hackerelite.base:desktop.gateway-layout",
+  "script": "scripts/gateway_layout.lua",
+  "features": [
+    "desktop-gateway-layout-v1",
+    "desktop-layout-v1"
+  ],
+  "base_version": "0.49.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v49",
+  "exports": {
+    "start": "() -> nil",
+    "activate": "(string action) -> nil"
+  },
+  "state_schema": null,
+  "native": {
+    "create": "GatewayInterface::Create 0x080695a0",
+    "remove": "GatewayInterface::Remove 0x08069240",
+    "close": "GatewayInterface::CloseClick 0x08069570",
+    "title": "GatewayInterface::DrawMainTitle 0x0806a0c0",
+    "background": "GatewayInterface::DrawGatewayBackground 0x0806a140",
+    "filled": "GatewayInterface::DrawPopulatedItem 0x0806a190",
+    "empty": "GatewayInterface::DrawUnPopulatedItem 0x08069180",
+    "image": "imagebutton_draw 0x08055b00",
+    "scaling": "GetScaledX 0x080520b0 / GetScaledY 0x080520e0"
+  },
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-06-gateway-layout.json",
+  "evidence": "docs/evidence/gateway-layout.md",
+  "catalog_ids": [
+    "org.hackerelite.base:gateway.layout.title",
+    "org.hackerelite.base:gateway.layout.cpu",
+    "org.hackerelite.base:gateway.layout.empty.cpu",
+    "org.hackerelite.base:gateway.layout.memory",
+    "org.hackerelite.base:gateway.layout.empty.memory",
+    "org.hackerelite.base:gateway.layout.security",
+    "org.hackerelite.base:gateway.layout.empty.security",
+    "org.hackerelite.base:gateway.layout.modem",
+    "org.hackerelite.base:gateway.layout.power"
+  ],
+  "adapters": [
+    "Numeric CPU speeds format through the source CPU ( %u Ghz ) adapter; saved security labels remain verbatim. Native item identities remain unsupported.",
+    "C++ owns native geometry, intrinsic image drawing and scoped controls. Lua owns occupancy, tooltip selection, modem cap and close intent.",
+    "Selected diagram and occupied icon types load lazily rather than using the source eager all-definition cache. Required image failures roll back entry.",
+    "Desktop retains both map owners while hidden, suspends compact updates/requests/drawing and restores compact controls on close. No transient overlay state is saved."
+  ]
+}

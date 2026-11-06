@@ -3582,14 +3582,48 @@ UI time during pause; numeric fields remain snapshots until reopening.
 RemoteTextPainter adds local clipped text and large TitleText mini-titles with
 native English offsets. Translated/custom text follows existing shaped layout and
 fit checks. Default title/toolbar close uses selected navigation and post-commit
-quarter-gain close audio. Layout currently reports explicit unavailability.
+quarter-gain close audio. View Gateway now opens the separate M12a2 overlay below.
 
 Base 0.48.0/runtime v48 add desktop-hardware-v1 and set_local(hardware). The new
 provider uses null state schema; no saved fields/wire formats, library versions or
-toolchain minimums change. Current fixture/example pins follow 0.48.0. See
+toolchain minimums change. That slice advanced fixture/example pins to 0.48.0. See
 [native/adapters](docs/evidence/hardware-pane.md) and the
 [pack API](docs/CONTENT_PACKS.md#implemented-m12a1b-hardware-inspection). Native HUD
-bitfield conversion, purchases and gateway layout/memory remain separate.
+bitfield conversion, purchases and memory remain separate.
+
+## M12a2 gateway layout overlay
+
+Desktop owns GatewayLayout independently of local and remote panes. Entry uses
+reversible registrations and prepares all images/text before retiring the local
+pane and hiding the active map. Both map owners survive; hidden compact updates,
+requests and rendering suspend. Close restores compact controls, preserving newer
+local/remote siblings and retained expanded camera state. Teardown cancels without
+restoring controls or producing close audio. After navigation, input order raises
+the overlay above siblings and below the dialler, matching drawing order.
+
+The selected desktop.gateway-layout provider uses a hardware snapshot and the
+existing immutable definition catalog. Lua owns occupancy, memory division,
+bandwidth cap, tooltip selection/arguments and close intent. C++ owns definition
+coordinates, checked reads, transactional control lifetime, formatting and SDL
+textures. Required selected diagram, occupied icon types and close images load
+lazily before publication. Images draw intrinsically within native control clips;
+the diagram is centered using separate integer halves. The geometry helper
+preserves stored-float screen scaling and truncation; Desktop stays logically
+1024x768. Missing unused diagrams are harmless, required-image errors roll back.
+
+RemoteText adds white, large overlay titles with native English baseline and no
+input-bound clipping. Localized/custom text uses shaped layout and fit checks.
+Start/close failures cancel without fallback or publishing pending effects/audio.
+The new desktop-layout-v1 navigation extension supplies layout_open/set_layout;
+default repeated View Gateway returns without another cue or local retirement.
+
+Base 0.49.0/runtime v49 version the new VM hosts. Exact current example/fixture
+pins follow 0.49.0. No dependencies, toolchain minimums, saved fields, state schemas
+or wire formats change. v48 records require their previous execution/content;
+catalog-only changes preserve gameplay identity. See
+[native/source boundaries](docs/evidence/gateway-layout.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m12a2-gateway-layout). Memory,
+purchases/tasks and native/other-platform parity remain later work.
 
 ## Localizable text
 

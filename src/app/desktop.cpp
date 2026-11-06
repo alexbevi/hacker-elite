@@ -184,14 +184,15 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                              return {};
                          }});
     }
-    if (selected.requirements.contains("desktop-map-v1") || selected.requirements.contains("desktop-local-v1")) {
+    if (selected.requirements.contains("desktop-map-v1") || selected.requirements.contains("desktop-local-v1") ||
+        selected.requirements.contains("desktop-layout-v1")) {
         hosts.push_back({"play_sound",
                          {ScriptKind::String, ScriptKind::Number},
                          ScriptKind::Nil,
                          [this](std::span<const ScriptValue> args) -> ScriptValue {
                              if (!_invoking || !live() || _candidate ||
-                                 (_effect != Effect::Map && _effect != Effect::Local))
-                                 throw std::runtime_error("Desktop sound requires a staged map/local change");
+                                 (_effect != Effect::Map && _effect != Effect::Local && _effect != Effect::Layout))
+                                 throw std::runtime_error("Desktop sound requires a staged map/local/layout change");
                              const auto gain = std::get<double>(args[1]);
                              if (!std::isfinite(gain) || gain < 0 || gain > 1)
                                  throw std::runtime_error("Desktop sound gain must be finite within 0..1");
@@ -384,6 +385,29 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                              return {};
                          }});
     }
+    if (selected.requirements.contains("desktop-layout-v1")) {
+        hosts.push_back(
+            {"layout_open", {}, ScriptKind::Boolean, [this, guard](std::span<const ScriptValue>) -> ScriptValue {
+                 guard();
+                 if (_candidate || !live())
+                     throw std::runtime_error("Layout lookup requires a live Desktop");
+                 return bool(_layout);
+             }});
+        hosts.push_back({"set_layout",
+                         {ScriptKind::String},
+                         ScriptKind::Nil,
+                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
+                             guard();
+                             if (_candidate || !live())
+                                 throw std::runtime_error("Gateway layout selection requires a live Desktop");
+                             const auto &mode = std::get<std::string>(args[0]);
+                             if (mode != "open" && mode != "closed")
+                                 throw std::runtime_error("Unknown gateway layout mode");
+                             _nextLayoutOpen = mode == "open";
+                             _effect = Effect::Layout;
+                             return {};
+                         }});
+    }
     if (selected.requirements.contains("desktop-local-v1")) {
         hosts.push_back({"set_local",
                          {ScriptKind::String},
@@ -429,6 +453,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
 }
 Desktop::~Desktop() {
     _dialler.reset();
+    _layout.reset();
     _hardwareView.reset();
     _hardware.reset();
     _financeView.reset();
@@ -512,6 +537,10 @@ void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> ar
             throw std::runtime_error("Desktop start must supply a remote page");
         _sounds.preparePublication();
         installEffect(now);
+        if (_layout)
+            _layout->raise();
+        if (_dialler)
+            _dialler->raise();
         _sounds.publish();
     } catch (const std::exception &why) {
         if (_candidate)
@@ -575,6 +604,11 @@ void Desktop::removeGateway() {
     _gateway.reset();
 }
 void Desktop::installMap(bool expanded) {
+    if (_layout) {
+        if (expanded)
+            throw std::runtime_error("Cannot expand a hidden map");
+        return;
+    }
     if (expanded == _expandedActive)
         return;
     auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
@@ -1061,7 +1095,52 @@ void Desktop::installLocal(std::string_view page) {
     if (_dialler)
         _dialler->raise();
 }
+void Desktop::installLayout(bool open) {
+    if (open == bool(_layout))
+        return;
+    if (!open) {
+        const auto removed = _layout->registrations();
+        ButtonManager::Replacement replacement(_buttons, removed);
+        replacement.attach(_map->registrations());
+        _mapView->draw(*_map);
+        _layout.reset();
+        replacement.commit();
+        return;
+    }
+    if (_gatewayDefinitions.entries().empty())
+        _gatewayDefinitions.load(*_shared->resources);
+    const auto *definition = _gatewayDefinitions.find(_session->state()->gateway.definition);
+    if (!definition)
+        throw std::runtime_error("Selected gateway definition is missing");
+    auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
+    const auto local = _finance    ? _finance->registrations()
+                       : _hardware ? _hardware->registrations()
+                                   : std::vector<std::shared_ptr<Button>>{};
+    removed.insert(removed.end(), local.begin(), local.end());
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    ButtonManager::Replacement replacement(_buttons, removed);
+    auto next = std::make_unique<GatewayLayout>(*_renderer, _shared->data, *_shared->content, _shared->locale,
+                                                _shared->assets->fonts, _shared->assets->theme, _buttons, _messages,
+                                                *_session, *definition, *_shared->resources, _now, _shared->localized);
+    next->draw();
+    _financeView.reset();
+    _finance.reset();
+    _hardwareView.reset();
+    _hardware.reset();
+    _map->setAnimation(animation);
+    if (_expandedActive)
+        _expanded->clearStatus();
+    _expandedActive = false;
+    _layout = std::move(next);
+    _toolbar->setSelection(HudAction::None);
+    _notifications->setSelection({});
+    replacement.commit();
+}
 void Desktop::installEffect(std::uint32_t now) {
+    if (_effect == Effect::Layout) {
+        installLayout(_nextLayoutOpen);
+        return;
+    }
     if (_effect == Effect::BankPage) {
         installBankPage(now);
         return;
@@ -1276,8 +1355,9 @@ void Desktop::consume(std::uint32_t now) {
                 : r->entry.kind == NotificationKind::Message ? "mail"
                                                              : "mission",
                 now);
-    if (auto r = _map->takeRequest())
-        request("map", *r == CompactMapAction::Expand ? "expand" : "disconnect", now);
+    if (!_layout)
+        if (auto r = _map->takeRequest())
+            request("map", *r == CompactMapAction::Expand ? "expand" : "disconnect", now);
     if (_expandedActive)
         if (auto r = _expanded->takeRequest()) {
             constexpr std::array names{"close", "save", "load", "reset", "edit", "connect", "disconnect"};
@@ -1300,6 +1380,12 @@ void Desktop::consume(std::uint32_t now) {
             record("desktop.finance", *error);
         if (auto action = _finance->takeRequest())
             request("finance", *action == FinanceAction::Close ? "close" : "account", now);
+    }
+    if (_layout) {
+        if (auto error = _layout->takeError())
+            record("desktop.gateway-layout", *error);
+        if (_layout->takeCloseRequest())
+            request("gateway-layout", "close", now);
     }
     if (_hardware) {
         if (auto error = _hardware->takeError())
@@ -1333,6 +1419,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _finance->setEventTime(now);
     if (_hardware)
         _hardware->setEventTime(now);
+    if (_layout)
+        _layout->setEventTime(now);
     if (_public)
         _public->setEventTime(now);
     if (_bank)
@@ -1377,7 +1465,7 @@ void Desktop::update(std::uint32_t now) {
     _notifications->update(now);
     if (_expandedActive)
         _expanded->update(now);
-    else
+    else if (!_layout)
         _map->update(now);
     if (_finance && _session->state()->speed)
         _finance->update(now);
@@ -1430,7 +1518,7 @@ bool Desktop::takeLogoffRequest() {
 std::optional<std::string> Desktop::takeError() { return std::exchange(_error, {}); }
 std::vector<SoundCommand> Desktop::takeSoundCommands() {
     auto result = _sounds.take();
-    if (_expanded) {
+    if (_expanded && !_layout) {
         auto map = _expanded->takeSoundCommands();
         result.insert(result.end(), std::make_move_iterator(map.begin()), std::make_move_iterator(map.end()));
     }
@@ -1472,7 +1560,8 @@ void Desktop::draw() {
     // starts a new encoder without resetting its cached sampler bindings.
     check(SDL_FlushRenderer(_renderer));
     check(SDL_RenderClear(_renderer));
-    _mapView->draw(*_map);
+    if (!_layout)
+        _mapView->draw(*_map);
     _toolbarView->draw(*_toolbar);
     _headerView->draw(*_header);
     _cpuView->draw(*_cpu);
@@ -1493,6 +1582,8 @@ void Desktop::draw() {
         _financeView->draw(*_finance);
     if (_hardware)
         _hardwareView->draw(*_hardware);
+    if (_layout)
+        _layout->draw();
     if (_dialler)
         _dialler->draw();
     _tooltips.draw(_buttons);

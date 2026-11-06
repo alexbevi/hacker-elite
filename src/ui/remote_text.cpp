@@ -16,9 +16,11 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
                              SDL_Rect bounds, bool reference) {
     if (selected.message.text.size() > 65536)
         throw std::runtime_error("Public-server text exceeds 65536 bytes");
-    const auto role = style == Style::Title || style == Style::MenuOption || style == Style::MiniTitle ? FontRole::Large
-                      : style == Style::Subtitle ? FontRole::Medium
-                                                 : FontRole::Small;
+    const auto role =
+        style == Style::Title || style == Style::MenuOption || style == Style::MiniTitle || style == Style::OverlayTitle
+            ? FontRole::Large
+        : style == Style::Subtitle ? FontRole::Medium
+                                   : FontRole::Small;
     const bool legacy = reference && selected.provider == "org.hackerelite.base" && selected.message.locale == "en" &&
                         std::all_of(selected.message.text.begin(), selected.message.text.end(),
                                     [](unsigned char c) { return c < 128; });
@@ -52,12 +54,14 @@ RemoteTextPainter::RemoteTextPainter(SDL_Renderer &renderer, const FontSet &font
       _large(renderer, fonts.cascade(FontRole::Large)) {}
 void RemoteTextPainter::draw(const RemoteText &part) {
     auto &text = part.role == FontRole::Large ? _large : part.role == FontRole::Medium ? _medium : _small;
-    const auto color = part.style == Style::MiniTitle                                  ? _titleText
-                       : part.style == Style::Location                                 ? Rgb{255, 255, 255}
-                       : part.style == Style::Title || part.style == Style::MenuOption ? _menuText
-                                                                                       : _foreground;
-    check(SDL_SetRenderClipRect(
-        _renderer, part.style == Style::MenuOption || part.style == Style::MiniTitle ? nullptr : &part.bounds));
+    const auto color = part.style == Style::MiniTitle                                       ? _titleText
+                       : part.style == Style::Location || part.style == Style::OverlayTitle ? Rgb{255, 255, 255}
+                       : part.style == Style::Title || part.style == Style::MenuOption      ? _menuText
+                                                                                            : _foreground;
+    check(SDL_SetRenderClipRect(_renderer, part.style == Style::MenuOption || part.style == Style::MiniTitle ||
+                                                   part.style == Style::OverlayTitle
+                                               ? nullptr
+                                               : &part.bounds));
     const bool inset = part.style == Style::Body || part.style == Style::LocalText || part.style == Style::MiniTitle;
     if (part.legacy) {
         int baseline = part.style == Style::Location     ? part.bounds.y + 12

@@ -9,6 +9,7 @@
 #include "ui/desktop_dialler.h"
 #include "ui/expanded_map.h"
 #include "ui/finance_pane.h"
+#include "ui/gateway_layout.h"
 #include "ui/hardware_pane.h"
 #include "ui/hud_cpu.h"
 #include "ui/hud_header.h"
@@ -52,7 +53,21 @@ private:
     struct Disconnection;
     struct PublicPage;
     struct Connection;
-    enum class Effect { None, Message, Gateway, Links, Map, Disconnect, Dial, Connect, Public, Local, Bank, BankPage };
+    enum class Effect {
+        None,
+        Message,
+        Gateway,
+        Links,
+        Map,
+        Disconnect,
+        Dial,
+        Connect,
+        Public,
+        Local,
+        Bank,
+        BankPage,
+        Layout
+    };
     enum class DialMode { Map, Link, Account };
     enum class MessageOwner { Desktop, Public, Bank };
     struct AccountIdentity {
@@ -88,6 +103,7 @@ private:
     void installEffect(std::uint32_t now);
     void installMap(bool expanded);
     void installLocal(std::string_view page);
+    void installLayout(bool open);
     void drawGateway(const Gateway &page);
     void removeGateway();
     void consume(std::uint32_t now);
@@ -136,6 +152,8 @@ private:
     std::unique_ptr<HudNotifications> _notifications;
     std::unique_ptr<Links> _links;
     GatewayDefinitions _gatewayDefinitions;
+    std::unique_ptr<GatewayLayout> _layout;
+    bool _nextLayoutOpen = false;
     std::unique_ptr<HardwarePane> _hardware;
     std::unique_ptr<HardwarePaneView> _hardwareView;
     std::unique_ptr<FinancePane> _finance;

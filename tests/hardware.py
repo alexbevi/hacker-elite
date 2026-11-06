@@ -13,11 +13,13 @@ from catalog_selection_fixture import translation_fixture
 from desktop_connection import fixtures as connection_fixtures
 from gameplay_pack_fixture import gameplay_pack
 from gateway_fixture import write_gateway_catalog
+from gateway_layout_fixture import layout_images
 
 
 def fixtures(root, base):
     connection_fixtures(root, base)
     write_gateway_catalog(root)
+    layout_images(root)
     manifest = json.loads((base / "manifest.json").read_text())
     original = (base / "scripts/desktop_hardware.lua").read_text()
     marker = "        return nil\n    end,\n    activate"
@@ -50,7 +52,7 @@ def fixtures(root, base):
         directory = root / ("hardware-" + name)
         pack = gameplay_pack(directory)
         pack["id"] = "org.example.hardware"
-        pack["dependencies"] = {"org.hackerelite.base": "0.48.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.49.0"}
         pack["requires"].append("messageformat-v1")
         if name != "feature":
             pack["requires"].append("desktop-hardware-v1")
@@ -75,7 +77,7 @@ def fixtures(root, base):
     pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                    messages={key: translated}, replaces=[key])
     pack["requires"].append("messageformat-v1")
-    pack["dependencies"]["org.hackerelite.base"] = "0.48.0"
+    pack["dependencies"]["org.hackerelite.base"] = "0.49.0"
     write_json(directory / "manifest.json", pack)
 
 

@@ -510,3 +510,10 @@ from the ScummVM Uplink source at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
 The original notice remains in hardware_pane.cpp. New Lua policy is authored here;
 recovered game strings remain Introversion Software text. Pending-layout feedback
 is authored here. See docs/evidence/hardware-pane.md and base provenance/hardware-pane.json.
+
+M12a2 GatewayLayout adapts interfaces/gateway_layout.cpp/.h geometry, image and
+control behavior, with Desktop ownership informed by desktop.cpp and button.cpp.
+The original notice remains in gateway_layout.cpp. Lua occupancy/intent policy
+and catalog structure are authored here; recovered game strings remain
+Introversion Software text.
+See docs/evidence/gateway-layout.md and base provenance/gateway-layout.json.

@@ -26,8 +26,13 @@ return {
             host.set_local("none")
             host.play_sound("sounds/close.wav", 0.25)
         elseif source == "hardware" and action == "layout" then
-            host.show_message("org.hackerelite.base:desktop.hardware.layout.unavailable.title",
-                "org.hackerelite.base:desktop.hardware.layout.unavailable.body")
+            if not host.layout_open() then
+                host.set_layout("open")
+                host.play_sound("sounds/close.wav", 0.25)
+            end
+        elseif source == "gateway-layout" and action == "close" then
+            host.set_layout("closed")
+            host.play_sound("sounds/close.wav", 0.25)
         elseif source == "finance" and action == "account" then
             if host.account_available() then host.dial_account()
             else host.show_message("org.hackerelite.base:desktop.destination.unavailable.title",

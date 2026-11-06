@@ -6565,3 +6565,75 @@ Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest use
 image ownership, diagram scaling and occupied/empty slots. Memory inspection,
 purchases/tasks, native interactive/pixel/audio parity and other-platform runtime
 remain separate. M12/M13/M14 and the migration stay active.
+
+## M12a2 gateway layout overlay, 2026-11-06
+
+Complete locally. View Gateway now opens a selected read-only diagram with
+occupied/empty component slots and localized tooltips. Entry retires the local
+pane and hides map controls; close restores compact controls while preserving
+independent newer local/remote pages and pending diallers.
+
+- GatewayLayout activates desktop.gateway-layout through ContentSet. Lua owns
+  occupancy, memory division, modem cap, tooltip IDs/arguments and close intent.
+  C++ owns checked snapshots, definition geometry, formatting, scoped controls
+  and intrinsic clipped images. Nine catalog IDs have translator context.
+- Desktop prepares required images/text and reversible registrations before
+  publication. Both map owners survive; hidden compact updates, requests and
+  drawing suspend. Repeated default View Gateway neither retires a newer local
+  pane nor plays another cue. Close restores compact mode, retaining expanded
+  camera state for later expansion. Overlay input/drawing stays below the dialler.
+- Start/resource/navigation failure preserves the previous view and discards
+  audio. Runtime close failure cancels once without fallback, retaining the
+  overlay and discarding pending intent. Custom providers can change occupancy
+  or suppress close. Teardown restores no map and emits no user-close cue.
+- [Evidence](docs/evidence/gateway-layout.md), [source comparison](docs/source-revisions/2026-11-06-gateway-layout.json),
+  [pack API](docs/CONTENT_PACKS.md#implemented-m12a2-gateway-layout) and
+  [provenance](packs/org.hackerelite.base/provenance/gateway-layout.json) record
+  fresh native Create/Remove/draw/scaling recovery. Numeric CPU/saved security
+  labels retain the source-model adapter. Selected/occupied image loading is
+  lazy rather than the source eager all-definition cache.
+- Base 0.49.0/runtime org.hackerelite.lua-5.5.1.v49 version the new layout and
+  navigation hosts. Exact current fixture/example pins follow 0.49.0. API 1,
+  dependencies/toolchains, Lua numeric patches, saved fields/schema and wire
+  versions stay fixed. Transient overlay state is not persisted.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with
+  `cmake --build --preset PRESET --parallel 3`. Sanitizer layout, hardware,
+  Desktop and map-handoff targets build with --parallel 2.
+- Debug and Release each pass **14/14** with
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(gateway-layout-contract|hardware-contract|finance-contract|desktop-contract|map-handoff-contract|desktop-connection-contract|desktop-quick-link-contract|bank-account-contract|public-server-about-contract|public-server-menu-contract|base-catalog-contract|behavior-lifecycle|session-storage-contract|window-lifecycle)$'`.
+- Fatal ASan/UBSan passes **4/4** with
+  `ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ctest --preset asan --parallel 2 --output-on-failure -R '^(gateway-layout-contract|hardware-contract|desktop-contract|map-handoff-contract)$'`.
+- New authored contracts cover separate-half centering, selected diagram index,
+  stored-float truncation, slot occupancy/tooltips, filled/empty pointer drawing,
+  intrinsic image size, required-image rollback, read-only state/files, local/
+  map/remote handoff, repeated entry, hidden-provider suspension, pending-dialler
+  order, custom replacement/suppression, translation, phase/type/budget failure,
+  cancellation and stale controls. Hardware/frontend tests traverse the real
+  overlay. No check requires retail assets or native execution.
+- Release installs with
+  `cmake --install build/release --prefix '/tmp/hacker élite M12a2 install'`.
+  Outside the checkout, the installed asset-free app passes --smoke-test on
+  dummy/software and Cocoa/Metal with dummy audio. Final Release layout,
+  hardware and Desktop drivers pass on Cocoa/Metal using installed ICU/base and
+  authored resources. All 18 executable hashes, 92 source pack files, four
+  additional files and three NOTICE copies match. These are driver/lifecycle
+  checks, not an installed retail playthrough.
+- Resolved gameplay digest is
+  06f8e7c4b11aac89f4aade09b1d602f715a0866369601d3ccdc0ac413931de67.
+  Translation-only layout text retains it. A record made by the actual prior
+  installed v48 writer rejects under v49 with gameplay-mismatch, preserving all
+  three profile files' bytes and nanosecond mtimes. No save conversion is added.
+- Focused clang-format/Ruff, Python/JSON, CI YAML/embedded Python, Markdown links,
+  provenance/pin scope, original inventory/architecture hash and diff/whitespace
+  checks pass. Source HEAD/status and 153 captured hashes remain unchanged.
+  CI adds the installed-content layout driver. Linux/GCC and Windows/MSVC were
+  configured but not executed here.
+
+**Next: M12a3 memory inspection**, recovering native rows, grouping and local-pane
+lifetime. Memory, hardware purchases/tasks, native interactive/pixel/audio parity
+and other-platform runtime remain separate. M12/M13/M14 and the migration stay
+active.

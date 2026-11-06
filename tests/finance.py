@@ -61,7 +61,7 @@ def fixtures(root, base):
         directory = root / ("finance-" + name)
         m = gameplay_pack(directory)
         m["id"] = "org.example.finance"
-        m["dependencies"] = {"org.hackerelite.base": "0.48.0"}
+        m["dependencies"] = {"org.hackerelite.base": "0.49.0"}
         m["requires"].append("messageformat-v1")
         if name != "feature":
             m["requires"].append("desktop-finance-v1")
@@ -101,7 +101,7 @@ def fixtures(root, base):
         directory = root / ("finance-" + name)
         m = gameplay_pack(directory)
         m["id"] = "org.example.finance"
-        m["dependencies"] = {"org.hackerelite.base": "0.48.0"}
+        m["dependencies"] = {"org.hackerelite.base": "0.49.0"}
         m["requires"] += ["desktop-navigation-v1", "desktop-map-v1"]
         if name != "local-feature":
             m["requires"].append("desktop-local-v1")

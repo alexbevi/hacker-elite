@@ -4401,9 +4401,9 @@ The existing desktop-local-v1 navigation host now accepts set_local(hardware) as
 well as finance/none. Default toolbar hardware opens it; repeated selection or
 hardware/close selects none with quarter-gain close.wav after publication. Opening
 preserves remote/expanded-map/dialler siblings. Map expansion retires the pane.
-Hardware/layout currently shows explicit unavailable feedback while retaining
-hardware; gateway layout is the next slice. Custom navigation may suppress these
-requests. Defaults use the same lookup and activation path as custom packs.
+Hardware/layout now opens the separate M12a2 overlay below. Custom navigation may
+suppress these requests. Defaults use the same lookup and activation path as
+custom packs.
 
 No saved fields, state schema or wire versions change. The new selected behavior,
 base version and runtime contract change gameplay identity; v47 records require
@@ -4412,3 +4412,70 @@ changes retain the new gameplay digest. [Evidence](evidence/hardware-pane.md),
 [source comparison](source-revisions/2026-11-06-hardware-pane.json) and
 [provenance](../packs/org.hackerelite.base/provenance/hardware-pane.json) record
 native/source/extension boundaries and the default-versus-custom checks.
+
+## Implemented M12a2 gateway layout
+
+Base 0.49.0/runtime org.hackerelite.lua-5.5.1.v49 add selected
+`org.hackerelite.base:desktop.gateway-layout`. Replacements declare
+desktop-gateway-layout-v1, behaviors-v1, catalogs-v1 and messageformat-v1, API 1,
+Lua 5.5 and exact base 0.49.0. The layout feature requires behaviors-v1 and
+messageformat-v1. Use null state_schema and exactly `start() -> nil` and
+`activate(action: string) -> nil`. The only action is close. There is no advance
+export or saved provider state.
+
+The owner captures gateway hardware on entry and borrows its exact definition.
+Renderer, content, fonts, controls/dialogs, session and definition outlive it.
+The ICU runtime handle is retained by value. C++ owns bounded geometry and image
+selection; Lua chooses occupancy and all tooltip IDs/arguments.
+
+| Host | Contract |
+| --- | --- |
+| present(title: string) -> nil | Start only, once before place. Provider-authorized plain catalog ID. |
+| count(kind: string) -> integer | Start only. Definition slot count for cpu/memory/security; modem/power each return 1. |
+| value(field: string) -> integer | Start only. Snapshot cpu-count, security-count, memory, modem, or definition bandwidth-limit. |
+| cpu(index: integer) -> integer | Start only. Raw installed speed, checked 1-based index. |
+| security(index: integer) -> string | Start only. Raw saved label, checked 1-based index. |
+| place(kind: string, index: integer, filled: boolean, tooltip: string, number: integer, label: string) -> nil | Start only. Exactly once per definition slot, checked 1-based index. Geometry remains host-owned. |
+| request_close() -> nil | Activate only, at most once. Publishes after a successful typed return and live-owner check. |
+
+Place formats filled cpu/modem tooltips with named integer speed/bandwidth, filled
+security with named string label, and all others as plain text. Unused number
+must be zero and unused label empty. IDs use provider-authorized lookup/format;
+tooltips validate before publication. Start requires the title and every slot.
+Default Lua fills the first installed-count CPU/security slots and the first
+memory // 8 memory slots, and always fills modem/power. It caps displayed modem bandwidth by
+the definition. No host mutates hardware or responds to slot releases.
+
+The base declaration has an 8 MiB heap, 100000 instructions and 4096 host calls
+per invocation, covering the parser's maximum 64 CPU, 1024 memory, 64 security
+and two fixed slots. Replacements use their declared budgets. New IDs under
+org.hackerelite.base:gateway.layout. are title, cpu, empty.cpu, memory,
+empty.memory, security, empty.security, modem and power. Numeric templates have
+named arguments; the security template preserves a saved label verbatim.
+
+The desktop-layout-v1 extension requires desktop-navigation-v1. It grants
+`layout_open() -> boolean` before staging an effect, and
+`set_layout(mode: string) -> nil` for open/closed, mutually exclusive with other
+navigation effects. After staging layout, play_sound uses the existing checked
+sound boundary. Default hardware/layout checks layout_open before opening and
+stages one quarter-gain close cue. Gateway-layout/close selects closed with the
+same cue. Successful entry retires the local pane and hides map controls;
+successful close restores compact controls, preserving independent local/remote
+siblings. Repeated default entry is a no-op. Hidden map updates/requests/drawing
+are suspended. Overlay controls remain above siblings and below the dialler.
+
+All images, text and controls prepare before publication. Required resource or
+provider start errors restore previous registrations and discard staged audio.
+Runtime close errors cancel once, retain the overlay, discard intent and show an
+owned failure dialog. A provider may suppress close by returning nil without a
+request. There is no fallback provider. Cancellation cannot remove replacement
+controls that reuse an ID. Teardown restores no map and emits no close cue.
+
+No saved fields, schema or wire versions change. New hosts and selected behavior
+change gameplay identity, so v48 records need their previous content/runtime.
+Translation-only changes retain gameplay identity. Historical hardware layout
+unavailable IDs remain unused. [Evidence](evidence/gateway-layout.md),
+[source comparison](source-revisions/2026-11-06-gateway-layout.json) and
+[provenance](../packs/org.hackerelite.base/provenance/gateway-layout.json) separate
+native behavior, source adapters and extension contracts. Memory, purchases,
+dynamic definitions, slot actions and native pixel/audio parity remain separate.

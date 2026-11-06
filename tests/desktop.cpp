@@ -196,9 +196,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.desktop()->buttons().get("hw_title") && !frontend.desktop()->messages().visible(),
                 "Frontend did not enter the selected hardware pane");
         desktopClick(frontend, "hw_showgateway", 1130);
-        require(frontend.desktop()->messages().visible(), "Unavailable gateway layout had no explicit feedback");
-        frontend.desktop()->messages().close();
-        require(!frontend.audioOutput().hasEffect("sounds/close.wav"), "Map cue loaded before its consumer");
+        require(frontend.desktop()->buttons().get("gateway_background") &&
+                    !frontend.desktop()->buttons().get("hw_title") && !frontend.desktop()->messages().visible(),
+                "Frontend did not enter the selected gateway layout");
+        require(frontend.audioOutput().hasEffect("sounds/close.wav") && frontend.desktop()->takeSoundCommands().empty(),
+                "Frontend did not consume the accepted layout-entry cue");
+        desktopClick(frontend, "gateway_close", 1130);
+        require(!frontend.desktop()->buttons().get("gateway_background") &&
+                    frontend.desktop()->buttons().get("worldmap_smallmap"), "Frontend did not close the gateway layout");
         desktopClick(frontend, "worldmap_smallmap", 1131);
         require(frontend.desktop()->buttons().get("worldmap_largemap") && !frontend.desktop()->messages().visible(),
                 "Map expansion did not publish the prepared overlay");
