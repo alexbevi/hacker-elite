@@ -494,3 +494,7 @@ base provenance/bank-menu.json.
 M11b3d3 BankAccountPage layout/presentation adapts engines/uplink/interfaces/finance.cpp
 from the ScummVM Uplink source at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
 See docs/source-revisions/2026-11-05-bank-account.json and docs/evidence/bank-account.md.
+
+M11b4a ScrollBar/ScrollBarView adapt engines/uplink/scroll_bar.cpp and scroll_bar.h
+from the ScummVM Uplink source at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
+See docs/source-revisions/2026-11-05-scroll-bar.json and docs/evidence/scroll-bar.md.

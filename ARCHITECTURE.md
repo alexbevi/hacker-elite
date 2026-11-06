@@ -3444,6 +3444,28 @@ defines authoring, phases and typed arguments. [Native/source evidence](docs/evi
 separates human owner from authenticated numeric identity and names the uptime
 adaptation to native wall-clock polling. No generic remote-screen framework is added.
 
+## M11b4a shared scrollbar
+
+ScrollBar owns a transient index/count/window and three registrations in the
+caller's ButtonManager. It retains shared CPU arrow images and weak callbacks;
+retirement preserves foreign controls and newer registrations with reused names.
+Callbacks can retire the widget, including during shared press feedback. This is
+a UI viewport mechanism, with no Lua, session, storage or second input owner.
+
+ScrollBarView copies arrow textures, reuses the existing track/thumb gradients,
+paints its column and restores clip/blend/draw-color state. The caller supplies
+selected tooltip strings. Observe pointer events before shared button dispatch to
+preserve native ungrab-before-release routing; the observer converts a copy and
+never dispatches controls. Source bounded setter notifications, empty-list handling
+and focus-loss cancellation are explicit adapters in [evidence](docs/evidence/scroll-bar.md).
+Long-double geometry disables contraction per file, following existing UI numeric
+conventions; non-x86/native boundary parity remains unverified.
+
+This component precedes live Links filtering/scrolling in M11b4b. The current list
+still rejects threshold-sized input. Pack APIs, base 0.46.0/runtime v46, gameplay
+identity and save formats stay fixed. Keep list/filter policy and catalog IDs in
+the selected provider when that consumer is implemented.
+
 ## Localizable text
 
 Use qualified IDs such as `org.hackerelite.base:login.error.missing_name`.

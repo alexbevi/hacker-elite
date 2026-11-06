@@ -2008,6 +2008,22 @@ transactions, interest and native security/world effects remain unsupported.
 See [pack API](docs/CONTENT_PACKS.md#implemented-m11b3d3-account-overview) and
 [evidence](docs/evidence/bank-account.md).
 
+## Prepared scrollbar
+
+M11b4a adds a shared scrollbar component with single-row arrows, page releases,
+centered dragging and scoped control/callback lifetime. Run the asset-free check:
+
+```sh
+ctest --preset dev -R '^scroll-bar-contract$' --output-on-failure
+```
+
+The driver opens an SDL window and checks real input, rendering and teardown with
+authored images. It can also run directly as build/dev/scroll-bar-contract with a
+native SDL backend. This prepares M11b4b; live Links still rejects lists at the
+filter/scroll threshold. Pack APIs and base/runtime 0.46.0/v46 stay unchanged.
+See [evidence](docs/evidence/scroll-bar.md) and [progress](PROGRESS.md) for tested
+backends and limits.
+
 ## Iterating
 
 Ask for one slice at a time, or explicitly name a larger scope. Each slice

@@ -875,3 +875,14 @@ typed snapshots, transactional publication and synthetic fixtures are authored
 here. [Evidence](evidence/bank-account.md) separates fresh native owner/poll/APR/
 return findings from source uptime adaptation and the one-account grant.
 Original HEAD/status and all 153 captured hashes are checked before and after.
+
+### M11b4a shared scrollbar, 2026-11-05
+
+[Eight reference paths](source-revisions/2026-11-05-scroll-bar.json) identify
+scroll_bar, button/manager, Links and scrollbar tests at clean revision
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. ScrollBar adapts the source geometry,
+input and bounded setter behavior with its notice. Shared registration/image/
+SDL ownership and authored checks use standalone services. [Evidence](evidence/scroll-bar.md)
+records native/source differences and the pending live Links consumer. The
+original inventory stays fixed; source HEAD/status and all 153 captured hashes
+are checked before and after.

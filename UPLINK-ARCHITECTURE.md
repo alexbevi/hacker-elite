@@ -6511,3 +6511,21 @@ transient grant; preparation/error/retirement preserve local and remote ownershi
 Base 0.46.0/runtime v46 capture the bindings without persisted field/wire changes.
 Other bank pages, interest/transactions, arbitrary accounts/security/world effects
 and full native/other-platform parity remain unsupported or unverified.
+
+## Standalone M11b4a shared scrollbar, 2026-11-05
+
+[ScrollBar/ScrollBarView](src/ui/scroll_bar.h) now provide the scoped C++ mechanism
+needed by the next long-Links slice. Fresh ScrollBox CreateInterface/DrawScrollBar,
+step/page/grab/setter and mouse dispatch reads confirm geometry and release order.
+UpdateGrabScroll disassembly establishes x87 intermediates and truncation despite
+misleading float temporaries in the decompiler. [Evidence](docs/evidence/scroll-bar.md)
+records exact program/revision, source comparison and native/source API differences.
+
+The widget shares ButtonManager and preloaded arrow images, permits callback-time
+retirement, observes an SDL event copy before shared dispatch and restores renderer
+state. Bounded setter notifications and the full-track empty thumb follow the
+source adapter. Focus loss and invalid coordinates have explicit platform handling.
+No Lua/gameplay/save contract changes; current base/runtime remain 0.46.0/v46.
+Live Links filtering/scrolling is still pending in M11b4b, and its existing
+threshold rejection remains. Native interactive/GL and other-platform parity are
+unverified.

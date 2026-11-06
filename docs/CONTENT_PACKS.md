@@ -4254,3 +4254,16 @@ API 1, Lua/numeric patches, dependencies, persisted fields, schemas and wire
 formats remain fixed. Earlier gameplay identities reject unchanged; catalog-only
 compatibility remains. See [provenance](../packs/org.hackerelite.base/provenance/bank-account.json)
 and [custom fixtures](../tests/bank_account.py).
+
+## M11b4a scrollbar prerequisite
+
+The C++ ScrollBar/ScrollBarView mechanism is prepared for live Links filtering and
+scrolling in M11b4b. It owns no game rule, Lua exports or catalog namespace. The
+caller supplies preloaded shared images and tooltip text already resolved through
+its selected catalog provider. Control identities never become translated text.
+List/filter decisions and row publication remain for that consumer's pack contract;
+the current live Links threshold rejection is unchanged.
+
+Base 0.46.0/runtime org.hackerelite.lua-5.5.1.v46, API 1, scripts/catalogs and save
+contracts remain unchanged. [Evidence](evidence/scroll-bar.md) separates native
+scroll mechanics from source setter/empty-list and SDL ownership adaptations.

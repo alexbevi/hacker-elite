@@ -6218,3 +6218,73 @@ CI is configured but not run here. Other bank pages, transactions/interest,
 arbitrary accounts/login, native world/security effects and allocation/GPU failure
 injection remain unsupported or unverified. M10/M11/M12/M13/M14 and the full
 migration goal remain active.
+
+## M11b4a shared scrollbar, 2026-11-05
+
+The prepared ScrollBar/ScrollBarView supplies real arrow, track paging and drag
+controls for long Links. Live Links integration remains M11b4b; its threshold
+rejection is unchanged.
+
+- Fresh read-only ScrollBox, Links threshold and native mouse-dispatch reads prove
+  geometry, single-row arrows, page releases, centered dragging and ungrab before
+  release-position dispatch. Disassembly confirms x87 intermediates and truncation
+  despite decompiled float temporaries. [Evidence](docs/evidence/scroll-bar.md)
+  records exact program/hash/revision and source/native differences.
+- The C++ mechanism shares ButtonManager and preloaded arrow images. Weak callbacks,
+  retained dispatch handles and scoped identity-based retirement permit callback/
+  press-time deletion without removing foreign or replacement controls. Failed
+  preparation preserves shared interaction. It owns no game state or Lua VM.
+- SDL observation converts an event copy before shared dispatch. Drag continues
+  outside the track; left release/focus loss ends it. Foreign/right releases do
+  not. Bounded source setters, empty/short-list thumbs, zero-height drawing and
+  overflow-safe input handling are explicit adapters. Callback errors propagate
+  after index publication. No repeat, wheel or global capture policy is added.
+- View drawing copies textures, uses existing gradient services and restores clip,
+  blend and draw color. The caller supplies selected tooltip strings. Filtering,
+  catalog IDs and row publication belong to the next consumer. Base **0.46.0**,
+  runtime **org.hackerelite.lua-5.5.1.v46**, API 1, scripts/catalogs, dependencies,
+  persisted fields/schemas and wire formats remain unchanged.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0, 64-bit long-double mantissa;
+CMake/CTest use `uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with `cmake --build --preset PRESET --parallel 3`.
+  Sanitizers build scroll-bar-contract with --parallel 2. The per-file contraction
+  flag is verified in compile_commands.json; MSVC's configured equivalent is
+  /fp:strict. No other-platform compilation is claimed.
+- Debug and Release pass **5/5** with
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(scroll-bar-contract|links-contract|login-pointer-contract|theme-contract|hud-cpu-contract)$'`.
+  After adding the two down-arrow pixel assertions, each rebuilt scrollbar target
+  passes its focused 1/1 check. No existing production/test contract changes.
+- Fatal ASan/UBSan scroll-bar-contract passes **1/1** on final code using
+  `ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ctest --preset asan --output-on-failure -R '^scroll-bar-contract$'`.
+  The same final sanitizer driver passes directly on Cocoa/Metal with those fatal
+  settings. Checks cover all six arrow images, thumb/panel/border pixels, scaled
+  input, clamping/invalid input, state restoration, callback errors and retirement.
+- Release installation passes with
+  `cmake --install build/release --prefix '/tmp/hacker élite M11b4a install'`.
+  Outside the checkout the installed asset-free app passes --smoke-test on
+  dummy/software and Cocoa/Metal with dummy audio; the built Release scrollbar
+  driver passes both backends. The widget is not a live app/Links consumer yet.
+  All 18 installed executable hashes, 87 pack files, four explicit additional
+  files and three NOTICE copies match. CI adds the standalone driver; hosted jobs
+  and other platforms are configured but not run here.
+- Complete resolved selection matches the prior install, including gameplay
+  digest ad8993e04d01aa0ab88b4af4270d567ccb4ceb817b533c489a294ac26b2786cf.
+  An actual record written by the prior v46 storage probe restores identically
+  through the new installed probe. All three profile bytes/nanosecond mtimes
+  remain unchanged, and no mask is needed for restore. These are authored records,
+  not original/legacy save conversion or personal-profile checks.
+- Focused clang-format, CI YAML/embedded Python, JSON, Markdown targets/anchors,
+  source inventory/architecture hash and complete staged whitespace/diff checks
+  pass. Original source HEAD/status and all 153 captured reference hashes remain
+  unchanged; native disk SHA matches the imported program.
+
+**Next: M11b4b live Links filtering and scrolling**, with selected filter policy,
+editable text, persistent-in-view scroll/row-offset semantics and actual widget
+publication. Follow fresh Ghidra evidence for filter/deletion callback ordering.
+
+Native interactive/GL pixel parity, boundary rounding on other toolchains,
+keyboard/wheel/repeat policies, allocation/GPU failure injection and other-platform
+runtime remain unverified or outside this slice. Live long lists are still pending;
+this component does not complete M11/M12 or the full migration goal.

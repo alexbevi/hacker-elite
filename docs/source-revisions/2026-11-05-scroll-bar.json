@@ -1,0 +1,49 @@
+{
+  "date": "2026-11-05",
+  "scope": "M11b4a shared scrollbar mechanism and rendering; live Links filtering/scrolling remains M11b4b",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/scroll_bar.cpp",
+      "baseline_sha256": "0c40491f04d1738d4ed803c3a2332b08055f059f9154aa7d109bf910e00114eb",
+      "inspected_sha256": "0c40491f04d1738d4ed803c3a2332b08055f059f9154aa7d109bf910e00114eb"
+    },
+    {
+      "path": "engines/uplink/scroll_bar.h",
+      "baseline_sha256": "ff9e56d28def80aa3f73c9f4b602bc1de648a5227e645729da5563401466236b",
+      "inspected_sha256": "ff9e56d28def80aa3f73c9f4b602bc1de648a5227e645729da5563401466236b"
+    },
+    {
+      "path": "engines/uplink/button_manager.cpp",
+      "baseline_sha256": "720b96a68e6b843eb503df0a5627518e97ade90fe1948df0c1519d0b04ff18a0",
+      "inspected_sha256": "018bbc29f0becd533648aabbaae01937f8baccb6980105b2620dbd97eff2fb6e"
+    },
+    {
+      "path": "engines/uplink/button_manager.h",
+      "baseline_sha256": "907d2e612ac1fd6b3c8be8eadd058ff630112e86bf8ae774f64bdbd654a7b60b",
+      "inspected_sha256": "ad6bc84d20c062e64bdafd19d1e223725bb79512fab90cf3454c75832b07be70"
+    },
+    {
+      "path": "engines/uplink/button.cpp",
+      "baseline_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "inspected_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0"
+    },
+    {
+      "path": "engines/uplink/button.h",
+      "baseline_sha256": "c3852a7640d67b12cf9e8029de16d62b4f00fb1bf99c8a73e84ca0cf88550b07",
+      "inspected_sha256": "c3852a7640d67b12cf9e8029de16d62b4f00fb1bf99c8a73e84ca0cf88550b07"
+    },
+    {
+      "path": "engines/uplink/interfaces/links.cpp",
+      "baseline_sha256": "0eb9a1130e63f628b50eb07b290ea19f15e638ab6716bf2df341a4f08983b36d",
+      "inspected_sha256": "0eb9a1130e63f628b50eb07b290ea19f15e638ab6716bf2df341a4f08983b36d"
+    },
+    {
+      "path": "test/engines/uplink/scroll_bar.h",
+      "baseline_sha256": "43d5fc94a26c81f837cba873fcf2b69dd62fe62af9586a6ca93f6a9513ab06b8",
+      "inspected_sha256": "43d5fc94a26c81f837cba873fcf2b69dd62fe62af9586a6ca93f6a9513ab06b8"
+    }
+  ]
+}

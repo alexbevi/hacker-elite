@@ -616,12 +616,15 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   through the granted bank-page host. Default/custom publication, cancellation,
   failure rollback and local/remote lifetime are checked. Generic bank links and
   other pages remain separate.
-- **Next: M11b4 Links filtering and scrolling:** finish the source's gateway Links
-  consumer at/above its recovered row threshold, including filter input/apply and
-  retained scroll selection. Inspect native trigger/pattern/order semantics before
-  extending the selected rule. Split scrollbar mechanism and live integration if
-  they have independently reviewable contracts. Other list types and M12 inspection
-  remain separate slices.
+- **M11b4a shared scrollbar, complete locally:** scoped controls, native ratios/
+  page/centered drag, callback retirement and SDL drawing are checked with authored
+  images. This is the prerequisite mechanism; live Links still rejects the
+  filter/scroll threshold. Pack and save contracts remain unchanged.
+- **Next: M11b4b live Links filtering and scrolling:** consume the widget at the
+  recovered threshold, with selected filter/apply policy, editable text and
+  retained row offset/scroll index. Recover native pattern/order and deletion
+  refresh semantics before extending the provider. Other list types and M12
+  inspection remain separate slices.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.
