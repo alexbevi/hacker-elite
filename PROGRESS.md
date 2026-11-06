@@ -7076,3 +7076,79 @@ visual/audio parity, OS-level IME usability or a retail playthrough.
 and reveal/cancellation rules. M13c pickers, sending/data transfer and remaining
 M10/M11/native/other-platform acceptance stay separate. M13/M14 and the migration
 remain active.
+
+## M13b2 reply prefill, 2026-11-06
+
+Complete locally. Reply hands the current reader to the selected composer, using
+the original sender and localized reply subject/body framing. It quotes only
+the original subject, preserves the original message and retains attachment
+metadata. Pickers, recipient routing, sending and data transfer stay deferred.
+
+- Selected desktop.mail stages copied fields after typed return; selected
+  navigation carries the captured request and selected desktop.compose schedules
+  prefill. Identity checks precede publication, and the new owner/first draw
+  prepare before reader retirement. Failed reader/navigation/composer effects
+  retain accepted state without default fallback.
+- Lua chooses 1 ms for To, bounded Subject byte count times 50 ms, and 1000 ms for
+  Body. C++ fit/animate hosts enforce UTF-8, whole-grapheme truncation within
+  existing byte limits, prepared layouts and bounded durations. Existing
+  CaptionReveal supplies float timing and whole-grapheme prefixes.
+- Typing does not cancel pending reveals; completion stops overwrites. Empty
+  targets never assign text. Clear/explicit replacement, failure and retirement
+  cancel work. Reveals continue while paused. Storage captures visible committed
+  prefixes without finishing targets, and reopening keeps that partial value.
+- [Evidence](docs/evidence/mail-reply.md), [twelve source inputs](docs/source-revisions/2026-11-06-mail-reply.json)
+  and [pack API](docs/CONTENT_PACKS.md#implemented-m13b2-reply-prefill) record native
+  anchors, safe stale-reader return and Unicode/source adapters. Two new catalog
+  IDs hold reply framing. Base 0.55.0/runtime v55 version hosts/exports and policy;
+  dependencies, toolchains, Lua numeric patches and saved fields/schema/wire
+  versions stay fixed. Forty-one fixture/example files change only version pins;
+  reader/composer fixtures also add contract cases.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest commands use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with
+  `cmake --build --preset PRESET --parallel N`, N=3/2. Sanitizer composer/reader/
+  Desktop targets build with --parallel 2. Final incremental builds include fit
+  and its bounded-duration contract.
+- Debug passes **10/10** with
+  `ctest --preset dev --parallel 2 --output-on-failure -R '^(mail-composer-contract|mail-reader-contract|desktop-contract|caption-reveal-contract|field-captions-contract|catalog-format|base-catalog-contract|session-storage-contract|map-handoff-contract|login-input-contract)$'`.
+- Release passes **12/12** with
+  `ctest --preset release --parallel 2 --output-on-failure -R '^(mail-composer-contract|mail-reader-contract|desktop-contract|caption-reveal-contract|field-captions-contract|catalog-format|base-catalog-contract|session-storage-contract|map-handoff-contract|login-input-contract|window-lifecycle|behavior-lifecycle)$'`.
+- Fatal ASan/UBSan passes **3/3** with
+  `ctest --preset asan --parallel 2 --output-on-failure -R '^(mail-composer-contract|mail-reader-contract|desktop-contract)$'`.
+  Commands set ASAN_OPTIONS=halt_on_error=1 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- Authored checks cover current/stale reply identity, native framing/deadlines,
+  bounded Subject duration, pending typing overwrite, finished/empty targets,
+  paused reveal, partial storage, attachment retention, Clear/retirement,
+  record round-trip and no unsolicited saves. Selected reader/composer/navigation
+  failures, suppression/custom prefill, incompatible exports and translated
+  combining-text truncation/framing pass. The translation fixture now declares
+  its required formatter metadata; missing exports are checked at pack selection.
+- Release installs with
+  `cmake --install build/release --prefix '/tmp/hacker élite M13b2 install'`.
+  Installed --smoke-test passes outside the checkout on dummy/software and
+  Cocoa/Metal with dummy audio. Release composer/reader/Desktop drivers pass with
+  installed ICU/base on Cocoa/Metal. All 18 executable hashes, 103 pack files,
+  four additional files and three NOTICE copies match.
+- Gameplay digest is
+  00bc2e8f007cb19d68848b48ae21c4c72be8d51af473a1f94c0b61ea998f374c.
+  Translation-only contributions retain it. A record from the actual prior
+  installed v54 writer rejects under v55 with gameplay-mismatch; all three
+  profile files retain bytes and nanosecond mtimes. No converter is added.
+
+Focused formatting/Ruff, Python/JSON, CI YAML/embedded Python, Markdown targets,
+provenance/pin scope, original inventory/architecture hash and diff checks pass.
+Source HEAD/status and all 153 captured hashes remain unchanged. Existing CI
+installed reader/composer drivers cover the new checks. Linux/GCC and Windows/MSVC
+remain configured, not run. No retail assets or native execution were used.
+Native visual/audio parity, OS-level IME usability, allocation fault injection,
+retail playthrough and native animation speed options remain unverified or
+unsupported.
+
+**Next: M13c1 address picker**, recovering contact ordering, empty/toggle behavior
+and recipient selection/reveal. File/attachment selection follows as M13c2.
+M13/M14 and the migration remain active; remaining M10/M11/native and other-platform
+acceptance stay separate.

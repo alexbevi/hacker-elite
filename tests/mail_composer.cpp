@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
 #include "ui/text_input_owner.h"
+#include "i18n/text_buffer.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -342,6 +343,147 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             buttons.remove(replacement);
         }
         require(buttons.drawing().size() == 1, "Composer teardown retained controls");
+    }
+
+    const auto reply = [&](Desktop &desktop) {
+        desktop.start(0);
+        click(desktop, "okbutton 0 0 127.0.0.1", 1);
+        desktop.update(1000);
+        click(desktop, "hud_message 0", 1001);
+        click(desktop, "email_reply", 1100);
+    };
+    {
+        auto shared = load();
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.draft = {"Before", "Before subject", "Before body", std::int32_t(model.gateway.software[0].slot)};
+        const auto original = encodeSessionRecord(model, *shared->content);
+        const auto files = snapshot(root / "active");
+        const auto sender = formatSessionText(*shared->content, "en", model.messages[0].from);
+        const auto subject = formatSessionText(*shared->content, "en", model.messages[0].subject);
+        const auto body = "RE your email\n'" + subject + "'\n\n";
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        reply(desktop);
+        require(desktop.buttons().get("sendmail_title") && !desktop.buttons().get("email_title") &&
+                    text(desktop, "sendmail_to") == "Before" && text(desktop, "sendmail_body box") == "Before body" &&
+                    encodeSessionRecord(model, *shared->content) == original,
+                "Reply changed retained fields before its first update");
+        desktop.update(1100);
+        require(text(desktop, "sendmail_to").empty() && text(desktop, "sendmail_subject").empty() &&
+                    text(desktop, "sendmail_body box").empty(),
+                "Reply did not start at the zero prefix");
+        desktop.update(1101);
+        require(text(desktop, "sendmail_to") == sender && text(desktop, "sendmail_subject").empty(),
+                "Recipient's 1 ms reveal or subject timing changed");
+        desktop.update(1151);
+        require(text(desktop, "sendmail_subject") == "R", "Subject lost native 50 ms/byte timing");
+        desktop.update(1750);
+        require(text(desktop, "sendmail_subject") == "RE your email" &&
+                    text(desktop, "sendmail_body box").size() < body.size(),
+                "Reply subject/body did not keep independent deadlines");
+        focus(desktop, "sendmail_body box", 1751);
+        type(desktop, " typed", 1752);
+        require(text(desktop, "sendmail_body box").ends_with(" typed"), "Pending reveal blocked editing");
+        model.speed = 0;
+        desktop.update(1800);
+        require(!text(desktop, "sendmail_body box").ends_with(" typed"), "Typing canceled the native pending reveal");
+        desktop.storeState();
+        const auto partial = model.draft.body;
+        require(body.starts_with(partial) && partial.size() < body.size(), "Storage completed a pending reveal");
+        desktop.update(2100);
+        draw(desktop);
+        require(text(desktop, "sendmail_body box") == body && model.draft.body == partial &&
+                    model.messages.size() == 1 && model.draft.attachment >= 0,
+                "Reply quoted the wrong text, eagerly stored it or lost attachment metadata");
+        type(desktop, " kept", 2101);
+        desktop.update(2200);
+        require(text(desktop, "sendmail_body box") == body + " kept", "Finished reveal overwrote a later edit");
+        click(desktop, "sendmail_close", 2201);
+        const auto restored =
+            decodeSessionRecord(encodeSessionRecord(model, *shared->content), model.profile, *shared->content);
+        require(restored.draft.body == body + " kept" && restored.draft.to == sender &&
+                    snapshot(root / "active") == files,
+                "Reply close lost its visible draft or performed an unsolicited save");
+    }
+    for (bool clear : {false, true}) {
+        auto shared = load();
+        GameSession session;
+        prepare(*shared, session);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        reply(desktop);
+        desktop.update(1400);
+        const auto partial = text(desktop, "sendmail_body box");
+        click(desktop, clear ? "sendmail_clear" : "hud_hardware", 1401);
+        desktop.update(3000);
+        if (clear)
+            require(text(desktop, "sendmail_body box") == " " && session.state()->draft.body == " ",
+                    "Clear left reply animations active");
+        else {
+            click(desktop, "hud_sendmail", 3001);
+            require(text(desktop, "sendmail_body box") == partial && session.state()->draft.body == partial,
+                    "Retired reply continued into the retained/reopened draft");
+        }
+    }
+    for (const auto variant :
+         {"prefill-after", "prefill-wrong", "prefill-budget", "prefill-duration", "prefill-duplicate", "nav-after"}) {
+        auto shared = load(variant);
+        GameSession session;
+        prepare(*shared, session);
+        session.state()->draft = {"Kept", "subject", "body", -1};
+        const auto record = encodeSessionRecord(*session.state(), *shared->content);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        reply(desktop);
+        require(desktop.buttons().get("email_title") && !desktop.buttons().get("sendmail_title") &&
+                    desktop.messages().visible() && desktop.takeError() &&
+                    encodeSessionRecord(*session.state(), *shared->content) == record,
+                "Failed selected composer/navigation prefill replaced the reader or changed the draft");
+    }
+    for (const auto variant : {"prefill-suppress", "prefill-empty", "prefill-custom", "translation"}) {
+        auto shared = load(variant);
+        GameSession session;
+        prepare(*shared, session);
+        session.state()->draft = {"Kept", "subject", "body", -1};
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        reply(desktop);
+        focus(desktop, "sendmail_body box", 1101);
+        type(desktop, " typed", 1102);
+        for (unsigned time = 1150; time <= 2300; time += 50) {
+            desktop.update(time);
+            draw(desktop);
+            TextBuffer valid(shared->data, text(desktop, "sendmail_body box"));
+        }
+        if (variant == std::string_view("translation")) {
+            require(text(desktop, "sendmail_to") == std::string(126, 'a') &&
+                        text(desktop, "sendmail_subject") == "Réponse e\u0301" &&
+                        text(desktop, "sendmail_body box") == "Suite\n'Épreuve e\u0301'\n\n",
+                    "Translated reply split a truncated grapheme or lost localized framing");
+            require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
+                    "Reply translations changed gameplay identity");
+        } else if (variant == std::string_view("prefill-custom"))
+            require(text(desktop, "sendmail_to") == "custom recipient" &&
+                        text(desktop, "sendmail_body box") == "custom body",
+                    "Selected custom prefill fell back to default values");
+        else
+            require(text(desktop, "sendmail_to") == "Kept" && text(desktop, "sendmail_body box") == "body typed",
+                    "Suppressed/empty prefill overwrote accepted fields or edits");
+    }
+    {
+        auto shared = load("prefill-long");
+        GameSession session;
+        prepare(*shared, session);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        reply(desktop);
+        desktop.update(7450);
+        require(text(desktop, "sendmail_subject") == std::string(127, 'x'),
+                "Subject duration used the unbounded target rather than the accepted field");
+    }
+    try {
+        auto shared = load("prefill-missing");
+        throw std::logic_error("Composer accepted a missing prefill export");
+    } catch (const std::runtime_error &why) {
+        require(std::string_view(why.what()).find("incompatible public contract") != std::string_view::npos,
+                "Unexpected missing-prefill rejection");
     }
     try {
         auto shared = load("requires");

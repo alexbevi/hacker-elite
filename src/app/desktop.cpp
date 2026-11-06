@@ -429,6 +429,12 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
             if (!_invoking || _candidate || !live()) throw std::runtime_error("Composer visibility requires a live Desktop call");
             return bool(_composer);
         }});
+        hosts.push_back({"open_reply", {}, ScriptKind::Nil, [this, guard](std::span<const ScriptValue>) -> ScriptValue {
+            guard();
+            if (_candidate || !live() || !_replyRequest || !_mail || _mail->entry() != _replyRequest->entry)
+                throw std::runtime_error("Reply requires its captured mail request");
+            _effect = Effect::Composer; return {};
+        }});
         hosts.push_back({"open_composer", {}, ScriptKind::Nil, [this, guard](std::span<const ScriptValue>) -> ScriptValue {
             guard(); if (_candidate || !live()) throw std::runtime_error("Composer requires a live Desktop request");
             _effect = Effect::Composer; return {};
@@ -1237,13 +1243,20 @@ void Desktop::retireComposer() {
     _composer.reset();
 }
 void Desktop::installComposer() {
+    if (_replyRequest) {
+        const auto &entry = _replyRequest->entry;
+        const auto &mail = _session->state()->messages;
+        if (!_mail || _mail->entry() != entry || entry.index >= mail.size() || mail[entry.index].id != entry.id)
+            throw std::runtime_error("Reply no longer matches its captured message");
+    }
     const auto old = _finance ? _finance->registrations() : _hardware ? _hardware->registrations()
         : _memory ? _memory->registrations() : _status ? _status->registrations()
         : _composer ? _composer->registrations() : _mail ? _mail->registrations() : std::vector<std::shared_ptr<Button>>{};
     ButtonManager::Replacement replacement(_buttons, old);
     auto next = std::make_unique<MailComposer>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
-        _composer ? _composer->draft() : _session->state()->draft, _now, _shared->localized);
+        _composer ? _composer->draft() : _session->state()->draft, _now, _shared->localized, ScriptCancellation{},
+        _replyRequest ? &_replyRequest->fields : nullptr);
     next->draw();
     retireComposer(); retireMemory(); retireStatus(); _mail.reset();
     _hardwareView.reset(); _hardware.reset(); _financeView.reset(); _finance.reset();
@@ -1574,7 +1587,13 @@ void Desktop::consume(std::uint32_t now) {
     }
     if (_mail) {
         if (auto error = _mail->takeError()) record("desktop.mail", *error);
-        if (!_messages.visible() && _mail->takeCloseRequest()) request("mail", "close", now);
+        if (!_messages.visible()) {
+            if (auto reply = _mail->takeReplyRequest()) {
+                _replyRequest = std::move(reply);
+                request("mail", "reply", now);
+                _replyRequest.reset();
+            } else if (_mail->takeCloseRequest()) request("mail", "close", now);
+        }
     }
     if (_status) {
         if (auto error = _status->takeError())
@@ -1702,7 +1721,7 @@ void Desktop::update(std::uint32_t now) {
     if (_mail)
         _mail->update(now);
     if (_composer)
-        _composer->synchronizeInput();
+        _composer->update(now);
     if (_memory && _session->state()->speed)
         _memory->update(now);
     if (_links && _session->state()->speed)

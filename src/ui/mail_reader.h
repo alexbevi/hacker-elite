@@ -3,8 +3,13 @@
 #include "game/game_session.h"
 #include "ui/hud_notifications.h"
 #include "ui/scroll_text.h"
+#include "ui/mail_prefill.h"
 
 namespace HackerElite {
+struct MailReplyRequest {
+    NotificationIdentity entry;
+    MailPrefill fields;
+};
 class MailReader {
 public:
     // All shared services outlive this local pane. Mail is captured by value.
@@ -20,6 +25,7 @@ public:
     void update(std::uint32_t now);
     void draw();
     bool takeCloseRequest();
+    std::optional<MailReplyRequest> takeReplyRequest();
     bool animating() const;
     std::optional<std::string> takeError();
     NotificationIdentity entry() const;

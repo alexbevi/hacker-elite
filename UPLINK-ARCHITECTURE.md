@@ -6713,3 +6713,25 @@ occupied-slot metadata and Unicode behavior. Base 0.54.0/runtime v54 version the
 new rule/hosts. The [source comparison](docs/source-revisions/2026-11-06-mail-composer.json)
 and [pack API](docs/CONTENT_PACKS.md#implemented-m13b1-retained-composer) retain the
 implementation boundary; synthetic checks do not establish native visual parity.
+
+## Standalone M13b2 reply prefill
+
+Fresh EmailInterface::EmailReply 0x080667c0 establishes sender, fixed reply subject,
+quoted original subject body and 1 ms/default/1000 ms reveals after composer
+refresh. EclRegisterCaptionChange 0x08178780/0x08178710 and animation registration/
+update 0x08178450/0x08178a20 establish byte-count default duration, copied targets,
+zero-rate empty text and overwrite/completion order. Existing CaptionReveal
+implements the shared timing mechanism.
+
+Selected desktop.mail stages copied fields, selected desktop.navigation carries
+the captured request and selected desktop.compose schedules validated prefill.
+C++ rechecks index/ID before handoff, prepares the new owner before retiring the
+reader and stores only visible committed prefixes. SessionDraft and retained
+attachment ownership stay fixed. Unicode truncation/reveal uses graphemes;
+Subject timing still uses byte count. The source's safe stale-reader return is
+retained instead of native continuation through a retired pointer.
+
+[Evidence](docs/evidence/mail-reply.md), [source comparison](docs/source-revisions/2026-11-06-mail-reply.json)
+and [pack API](docs/CONTENT_PACKS.md#implemented-m13b2-reply-prefill) record the
+boundaries under base 0.55.0/runtime v55. Pickers, routing and dispatch remain
+separate; authored checks do not prove native visual parity.

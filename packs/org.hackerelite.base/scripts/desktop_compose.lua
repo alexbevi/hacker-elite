@@ -13,6 +13,13 @@ return {
         host.scroll(prefix .. "scroll.up", prefix .. "scroll.track", prefix .. "scroll.down")
         return nil
     end,
+    prefill = function(to, subject, body)
+        subject = host.fit("subject", subject)
+        host.animate("to", to, 1)
+        host.animate("subject", subject, #subject * 50)
+        host.animate("body", body, 1000)
+        return nil
+    end,
     activate = function(action)
         if action == "close" then host.close()
         elseif action == "clear" then

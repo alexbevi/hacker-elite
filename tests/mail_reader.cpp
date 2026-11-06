@@ -132,10 +132,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     body.find("secret-a") < body.find("secret-b"),
                 "Mail links/codes lost source order, framing or address sorting");
         click(desktop, "email_reply", 1102);
-        require(desktop.messages().visible() && desktop.buttons().get("email_title"),
-                "Reply did not preserve the reader at its composer boundary");
-        desktop.messages().close();
-        click(desktop, "email_close", 1103);
+        require(desktop.buttons().get("sendmail_title") && !desktop.buttons().get("email_title") &&
+                    !desktop.messages().visible(),
+                "Reply did not hand off to the selected composer");
+        click(desktop, "sendmail_close", 1103);
         require(!desktop.buttons().get("email_title") && model.messages.size() == 1, "Close did not preserve mail");
         require(encodeSessionRecord(model, *shared->content) == record && snapshot(root / "active") == files,
                 "Reading/closing wrote state or files");
@@ -328,6 +328,34 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             buttons.remove(replacement);
         }
         require(buttons.drawing().size() == 1, "Mail teardown retained controls");
+    }
+    for (const auto variant : {"reply-after", "reply-wrong", "reply-budget", "reply-conflict", "reply-suppress"}) {
+        auto shared = load(variant);
+        GameSession session;
+        prepare(*shared, session);
+        session.state()->draft = {"Kept", "subject", "body", -1};
+        const auto before = encodeSessionRecord(*session.state(), *shared->content);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        click(desktop, "email_reply", 1100);
+        require(desktop.buttons().get("email_title") && !desktop.buttons().get("sendmail_title") &&
+                    encodeSessionRecord(*session.state(), *shared->content) == before,
+                "Failed or suppressed reply changed the draft/reader");
+        if (variant != std::string_view("reply-suppress"))
+            require(desktop.messages().visible() && desktop.takeError(), "Failed reply hid its error");
+    }
+    {
+        auto shared = load();
+        GameSession session;
+        prepare(*shared, session);
+        const auto draft = session.state()->draft;
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        session.state()->messages.clear();
+        click(desktop, "email_reply", 1100);
+        require(!desktop.buttons().get("email_title") && !desktop.buttons().get("sendmail_title") &&
+                    session.state()->draft.to == draft.to && session.state()->draft.body == draft.body,
+                "Stale reply opened a composer or changed the draft");
     }
     try {
         auto shared = load("requires");

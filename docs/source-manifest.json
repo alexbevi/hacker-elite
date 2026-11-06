@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "bcbc59a211f3a8632f2eb23f49cdeac8dccbaa06f3c1688d641d51a73b5b2667",
+    "sha256": "2e47530466e1c6e276083304c0c6db80db7551ad2d6c487b48e820eb6cd2c36e",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -911,7 +911,8 @@
       "Added standalone M12c1 retained native hover-name lookup and shared inclusive hit query, custom hover integration and explicit reset/source limits; docs/evidence/launcher-input.md. Base/runtime v51 stay fixed; launcher policy/UI remain M12c2.",
       "Added standalone M12c2 selected software menus, slot/version grouping, hover/selection and explicit source-model/task adapters under base/runtime v52; docs/evidence/software-launcher.md.",
       "Added standalone M13a selected mail reader, captured slot/ID lifetime, shared read-only scrolling and staged deletion under base/runtime v53; docs/evidence/mail-reader.md.",
-      "Added standalone M13b1 retained composer, native single-space reset/teardown capture and scoped Unicode input ownership under base/runtime v54; docs/evidence/mail-composer.md."
+      "Added standalone M13b1 retained composer, native single-space reset/teardown capture and scoped Unicode input ownership under base/runtime v54; docs/evidence/mail-composer.md.",
+      "Added standalone M13b2 selected reader/navigation/composer reply handoff, native reveal timing and visible-prefix retention under base/runtime v55; docs/evidence/mail-reply.md."
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

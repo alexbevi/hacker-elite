@@ -21,6 +21,7 @@
 
 #include "ui/mail_composer.h"
 #include "ui/text_input_owner.h"
+#include "ui/caption_reveal.h"
 #include "i18n/text_buffer.h"
 #include <algorithm>
 #include <cmath>
@@ -85,7 +86,7 @@ struct MailComposer::State {
     std::uint64_t revision;
     SessionDraft initial;
     bool reference, failed = false, cancelled = false, requested = false, windowFocused = true;
-    std::uint32_t now;
+    std::uint32_t now, captionStart = 0;
     ScriptCancellation cancellation;
     std::unique_ptr<BehaviorInstance> instance;
     std::array<std::optional<Label>, 7> labels;
@@ -103,6 +104,8 @@ struct MailComposer::State {
     std::optional<std::size_t> active;
     std::optional<Composition> composition;
     std::optional<Replacement> replacement;
+    std::array<std::unique_ptr<CaptionReveal>, 3> captions, stagedCaptions;
+    std::array<bool, 3> captionWrites{}, stagedWrites{};
     std::optional<std::pair<CatalogSelection, CatalogSelection>> notice;
     std::weak_ptr<Button> dialog;
     std::optional<std::string> error;
@@ -130,6 +133,7 @@ struct MailComposer::State {
     }
     void cancel() {
         cancelled = true;
+        stopCaptions();
         requested = false;
         input.stop();
         composition.reset();
@@ -168,55 +172,61 @@ struct MailComposer::State {
         else
             previews[index].reset();
     }
+    std::string fit(std::size_t index, const std::string &value) const {
+        if (value.size() > 65536)
+            throw std::runtime_error("Composer prefill exceeds its text limit");
+        TextBuffer text(*data, value);
+        const auto &offsets = text.byteOffsets();
+        return text.text().substr(0, *std::prev(std::upper_bound(offsets.begin(), offsets.end(), byteLimits[index])));
+    }
+    void stopCaptions() {
+        for (auto &caption : captions)
+            caption.reset();
+    }
+    void present(std::array<std::optional<std::string>, 3> values) {
+        std::array<std::optional<WrappedText>, 2> prepared, marked;
+        for (unsigned i = 0; i < 2; ++i)
+            if (values[i]) {
+                prepared[i] = prepareWrappedText(*data, *fonts, raw(*values[i]), fieldBounds[i]);
+                marked[i] = prepareWrappedText(*data, *fonts, raw(*values[i] + "_"), fieldBounds[i]);
+            }
+        if (composition && values[composition->field])
+            cancelComposition();
+        // Body preparation may fail; headers and retained metadata still hold accepted values.
+        if (values[2])
+            body->setText(raw(*values[2]));
+        for (unsigned i = 0; i < 2; ++i)
+            if (values[i]) {
+                text[i] = std::move(prepared[i]);
+                cursors[i] = std::move(marked[i]);
+                previews[i].reset();
+                fields[i]->caption.swap(*values[i]);
+            }
+    }
     void show(std::size_t index, std::string value, bool preview) {
-        auto selected = raw(std::move(value));
-        if (index == 2) {
-            body->setText(std::move(selected), preview ? TextPublication::Preview : TextPublication::Committed);
-            return;
-        }
-        selected.referenceEnglish = reference && !preview;
-        auto layout = prepareWrappedText(*data, *fonts, selected, fieldBounds[index]);
-        std::optional<WrappedText> cursor;
         if (!preview) {
-            auto marked = selected;
-            marked.text += "_";
-            cursor = prepareWrappedText(*data, *fonts, marked, fieldBounds[index]);
+            std::array<std::optional<std::string>, 3> values;
+            values[index] = std::move(value);
+            present(std::move(values));
+        } else if (index == 2)
+            body->setText(raw(std::move(value)), TextPublication::Preview);
+        else {
+            auto selected = raw(std::move(value));
+            selected.referenceEnglish = false;
+            previews[index] = prepareWrappedText(*data, *fonts, selected, fieldBounds[index]);
         }
-        if (preview) {
-            previews[index] = std::move(layout);
-            return;
-        }
-        previews[index].reset();
-        auto caption = selected.text;
-        text[index] = std::move(layout);
-        cursors[index] = std::move(cursor);
-        if (!preview)
-            fields[index]->caption.swap(caption);
     }
     void apply(Replacement next) {
         SessionDraft stored{next.values[0], next.values[1], next.values[2],
                             next.clearAttachment ? -1 : session->state()->draft.attachment};
         auto fileCaption = next.file ? next.file->text : std::string{};
-        std::array<WrappedText, 2> prepared{prepareWrappedText(*data, *fonts, raw(next.values[0]), fieldBounds[0]),
-                                            prepareWrappedText(*data, *fonts, raw(next.values[1]), fieldBounds[1])};
-        std::array<WrappedText, 2> marked{prepareWrappedText(*data, *fonts, raw(next.values[0] + "_"), fieldBounds[0]),
-                                          prepareWrappedText(*data, *fonts, raw(next.values[1] + "_"), fieldBounds[1])};
-        input.clearComposition();
-        // Body preparation may fail; no header or retained metadata is published yet.
-        body->setText(raw(next.values[2]));
-        for (unsigned i = 0; i < 2; ++i) {
-            text[i] = std::move(prepared[i]);
-            cursors[i] = std::move(marked[i]);
-            fields[i]->caption.swap(next.values[i]);
-        }
+        present({std::move(next.values[0]), std::move(next.values[1]), std::move(next.values[2])});
+        stopCaptions();
         if (next.file) {
             labels[6]->text = std::move(*next.file);
             controls[7]->caption.swap(fileCaption);
         }
         session->state()->draft = std::move(stored);
-        composition.reset();
-        for (auto &preview : previews)
-            preview.reset();
     }
     void failure(const std::exception &why) {
         for (auto &preview : previews)
@@ -224,6 +234,7 @@ struct MailComposer::State {
         if (body)
             body->restorePreview();
         failed = true;
+        stopCaptions();
         requested = false;
         input.stop();
         composition.reset();
@@ -245,6 +256,8 @@ struct MailComposer::State {
             throw std::logic_error("Composer invocation is already active");
         call = std::move(operation);
         replacement.reset();
+        for (auto &caption : stagedCaptions)
+            caption.reset();
         notice.reset();
         stagedClose = false;
         struct Call {
@@ -254,6 +267,8 @@ struct MailComposer::State {
             ~Call() {
                 s.call.clear();
                 s.replacement.reset();
+                for (auto &caption : s.stagedCaptions)
+                    caption.reset();
                 s.notice.reset();
                 s.stagedClose = false;
             }
@@ -270,6 +285,10 @@ struct MailComposer::State {
                 if (!scrollTips || std::ranges::any_of(labels, [](const auto &v) { return !v; }) ||
                     std::ranges::any_of(initialFields, [](const auto &v) { return !v; }))
                     throw std::runtime_error("Composer start requires labels, fields and scroll text");
+            } else if (call == "prefill") {
+                captions = std::move(stagedCaptions);
+                captionWrites = stagedWrites;
+                captionStart = now;
             } else if (replacement) {
                 if (replacement->clearAttachment != bool(replacement->file))
                     throw std::runtime_error("Attachment reset requires its staged label");
@@ -281,7 +300,7 @@ struct MailComposer::State {
             } else if (stagedClose)
                 requested = true;
         } catch (const std::exception &why) {
-            if (call == "start")
+            if (call == "start" || call == "prefill")
                 throw;
             failure(why);
         }
@@ -361,7 +380,8 @@ struct MailComposer::State {
 MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                            const FontSet &fonts, const Theme &theme, ButtonManager &buttons, MessageBox &messages,
                            GameSession &session, const Resources &resources, const SessionDraft &initial,
-                           std::uint32_t now, bool localized, ScriptCancellation cancellation) {
+                           std::uint32_t now, bool localized, ScriptCancellation cancellation,
+                           const MailPrefill *prefill) {
     if (!session.state() || !session.state()->bootComplete || !SDL_GetRenderWindow(&renderer))
         throw std::runtime_error("Composer requires a booted session and window renderer");
     session.state()->validate(content);
@@ -373,10 +393,10 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
         throw std::runtime_error("Draft attachment exceeds gateway memory");
     const auto selected = content.behavior(behavior);
     if (!selected.requirements.contains("desktop-compose-v1") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != 2)
+        selected.declaration.exports.size() != 3)
         throw std::runtime_error("Composer requires desktop-compose-v1 and transient exports");
-    for (const auto &[name, args] :
-         std::map<std::string, std::vector<Kind>>{{"start", {}}, {"activate", {Kind::String}}}) {
+    for (const auto &[name, args] : std::map<std::string, std::vector<Kind>>{
+             {"start", {}}, {"activate", {Kind::String}}, {"prefill", {Kind::String, Kind::String, Kind::String}}}) {
         const auto found = selected.declaration.exports.find(name);
         if (found == selected.declaration.exports.end() || found->second.arguments != args ||
             found->second.result != Kind::Nil)
@@ -482,6 +502,38 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
              s->scrollTips = ScrollBarText{tips[0], tips[1], tips[2]};
              return {};
          }},
+        {"fit",
+         {Kind::String, Kind::String},
+         Kind::String,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->guard("prefill");
+             return s->fit(field(std::get<std::string>(a[0])), std::get<std::string>(a[1]));
+         }},
+        {"animate",
+         {Kind::String, Kind::String, Kind::Integer},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->guard("prefill");
+             const auto i = field(std::get<std::string>(a[0]));
+             const auto duration = std::get<std::int64_t>(a[2]);
+             if (duration < 0 || duration > 2147483647 || s->stagedCaptions[i])
+                 throw std::runtime_error("Invalid composer caption duration or duplicate field");
+             auto target = s->fit(i, std::get<std::string>(a[1]));
+             auto layout = prepareWrappedText(*s->data, *s->fonts, s->raw(target), fieldBounds[i]);
+             if (i == 2 && layout.shaped)
+                 for (const auto &line : layout.shaped->lines)
+                     if (line.shaped.overflow || line.right - line.left > layout.shaped->bounds.w)
+                         throw std::runtime_error("Composer prefill has an unbreakable body line");
+             if (i < 2)
+                 prepareWrappedText(*s->data, *s->fonts, s->raw(target + "_"), fieldBounds[i]);
+             auto caption = std::make_unique<CaptionReveal>(*s->data, s->fields[i]->caption);
+             s->stagedWrites[i] = !target.empty();
+             caption->start(std::move(target), s->now, std::uint32_t(duration));
+             s->stagedCaptions[i] = std::move(caption);
+             return {};
+         }},
         {"replace",
          {Kind::String, Kind::String, Kind::String, Kind::Boolean},
          Kind::Nil,
@@ -577,6 +629,12 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
                                           ScrollTextOptions{true});
     s.fields[2] = buttons.get(fieldIds[2]);
     s.fields[2]->tooltip = s.inputTips[2];
+    if (prefill) {
+        const std::array<ScriptValue, 3> values{prefill->to, prefill->subject, prefill->body};
+        s.invoke("prefill", values);
+    }
+    if (!s.live())
+        throw std::runtime_error("Composer preparation was canceled");
     transaction.commit(ButtonManager::Replacement::Interaction::Retain);
 }
 MailComposer::~MailComposer() = default;
@@ -656,6 +714,34 @@ bool MailComposer::event(const SDL_Event &event) {
         return true;
     }
     return false;
+}
+void MailComposer::update(std::uint32_t now) {
+    auto &s = *_state;
+    s.now = now;
+    if (!s.live()) {
+        s.cancel();
+        return;
+    }
+    if (s.failed)
+        return;
+    try {
+        if (!s.registered())
+            throw std::runtime_error("Composer registrations changed");
+        std::array<std::optional<std::string>, 3> values;
+        for (unsigned i = 0; i < 3; ++i)
+            if (static_cast<std::int32_t>(now - s.captionStart) >= 0 && s.captions[i] && s.captions[i]->active()) {
+                s.captions[i]->update(now);
+                // Empty native targets have zero rate and never overwrite user edits.
+                if (s.captionWrites[i]) {
+                    const auto &text = s.captions[i]->text();
+                    values[i] = text;
+                }
+            }
+        s.present(std::move(values));
+        s.synchronize();
+    } catch (const std::exception &why) {
+        s.failure(why);
+    }
 }
 void MailComposer::synchronizeInput() {
     auto &s = *_state;
@@ -738,7 +824,9 @@ void MailComposer::draw() {
 bool MailComposer::animating() const {
     const auto &s = *_state;
     const auto focus = s.focused();
-    return focus && *focus < 2 && !s.composition && s.buttons->state(s.fields[*focus]) != ButtonState::Pressed;
+    return s.live() && !s.failed &&
+           (std::ranges::any_of(s.captions, [](const auto &c) { return c && c->active(); }) ||
+            (focus && *focus < 2 && !s.composition && s.buttons->state(s.fields[*focus]) != ButtonState::Pressed));
 }
 bool MailComposer::takeCloseRequest() { return _state->live() && std::exchange(_state->requested, false); }
 std::optional<std::string> MailComposer::takeError() { return std::exchange(_state->error, {}); }

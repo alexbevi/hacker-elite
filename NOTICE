@@ -559,3 +559,10 @@ implementation files, including WrappedText extracted from adapted ScrollText.
 TextInputOwner, Lua policy, catalogs and new contract fixtures are authored here. See
 docs/evidence/mail-composer.md, docs/source-revisions/2026-11-06-mail-composer.json
 and base provenance/mail-composer.json.
+
+M13b2 reply prefill extends the existing adapted MailReader/MailComposer and
+Desktop owners, retaining their notices. No additional ScummVM implementation
+is copied. Selected Lua framing/timing, catalogs and new synthetic checks are
+authored here; the shared caption mechanism retains its earlier provenance.
+See docs/evidence/mail-reply.md, docs/source-revisions/2026-11-06-mail-reply.json
+and base provenance/mail-reply.json.

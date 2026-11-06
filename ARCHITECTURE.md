@@ -3850,7 +3850,7 @@ field. C++ validates UTF-8/byte bounds, prepares replacement text and applies it
 with attachment metadata only after typed return. User text stays raw UTF-8,
 separate from catalog authority. The file caption resolves an occupied gateway
 slot without transferring data. Send and address/file selection show explicit
-unavailable notices. Reader Reply still reports its pending handoff.
+unavailable notices. Reply uses the prefill extension below.
 
 WrappedText shares reference-English wrapping and measured Unicode layout between
 reader and editor. ScrollText accepts committed or preview text; it retains the
@@ -3871,3 +3871,32 @@ Catalog-only contributions preserve gameplay identity; v53 records need their
 previous content/runtime. [Evidence](docs/evidence/mail-composer.md) and the
 [pack API](docs/CONTENT_PACKS.md#implemented-m13b1-retained-composer) describe the
 native/source adapters and unsupported work.
+
+## M13b2 reply handoff and prefill
+
+MailReader stages copied reply fields after selected policy returns successfully.
+Desktop carries the captured index/ID through selected navigation, validates it
+again, and prepares the selected MailComposer start/prefill exports and first
+draw before retiring the reader. Failed phases retain the reader/draft without
+default fallback. MailPrefill contains raw text, with no attachment or recipient
+routing authority.
+
+Default reader Lua/catalogs own reply framing. Default composer Lua owns To's
+1 ms reveal, Subject's bounded byte count times 50 ms and Body's 1000 ms reveal. C++
+truncates at grapheme boundaries within existing editor byte limits, validates
+target layouts, and stages CaptionReveal work until typed return. A custom
+composer can suppress or replace prefill independently of custom reader policy.
+
+Prefix updates use shared prepared text and preserve native overwrite semantics.
+Typing does not cancel a pending reveal; completion, Clear/explicit replacement,
+failure and retirement stop it. Empty targets never assign captions. Updates
+continue while the session is paused. Overwrites cancel affected IME preedit.
+Storage captures visible committed prefixes without finishing their targets;
+reopening restores the partial draft. Existing attachment metadata is retained.
+
+Base 0.55.0/runtime v55 version the extended hosts/exports and rules. Dependencies,
+Lua numeric patches, saved fields/schema and wire versions stay fixed. Prior
+v54 records need prior runtime/content; catalog-only changes preserve gameplay
+identity. Raw editable drafts do not retranslate on locale changes. See
+[evidence](docs/evidence/mail-reply.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m13b2-reply-prefill).

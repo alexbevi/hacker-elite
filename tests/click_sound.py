@@ -53,7 +53,7 @@ def fixtures(root):
         pack = root / name
         m = gameplay_pack(pack)
         m["id"] = "org.example.click"
-        m["dependencies"] = {"org.hackerelite.base": "0.54.0"}
+        m["dependencies"] = {"org.hackerelite.base": "0.55.0"}
         m["requires"].append("ui-click-v1")
         m["behaviors"] = {
             "click": {

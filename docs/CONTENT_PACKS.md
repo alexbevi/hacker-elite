@@ -4844,3 +4844,54 @@ packs retain gameplay identity; v53 records require their previous runtime/conte
 and [provenance](../packs/org.hackerelite.base/provenance/mail-composer.json)
 record native triggers and adapters. Reply prefill remains M13b2; pickers remain
 M13c. Sending and attached-data transfer are unsupported.
+
+## Implemented M13b2 reply prefill
+
+Base 0.55.0/runtime org.hackerelite.lua-5.5.1.v55 extend desktop.mail,
+desktop.navigation and desktop.compose under their existing feature declarations.
+Custom replacements depend on exact base 0.55.0 and the same required features.
+The composer now requires start(), activate(string) and
+prefill(to: string, subject: string, body: string), all returning nil. Prefill is
+called once during reply construction, after start has supplied the controls;
+ordinary New Mail does not call it.
+
+| Owner and host | Contract |
+| --- | --- |
+| desktop.mail value(field: string) -> string | Now allowed in start and activate. Resolve captured sender/subject/body under their saved producer authority. |
+| desktop.mail reply(to, subject, body: string) -> nil | Activate-only, one action effect instead of close/erase/unavailable. Require the live captured entry. Copy strict UTF-8 fields, each at most 65536 bytes; validate identity again after typed return. No draft mutation or mail deletion. |
+| desktop.navigation open_reply() -> nil | Requires desktop-compose-v1 and the current captured mail/reply request. Stage composer opening; identity is checked again before publication. No script-supplied message index. |
+| desktop.compose fit(field, value: string) -> string | Prefill-only. Validate input at most 65536 bytes and return its whole-grapheme prefix within the field's byte limit. Default Lua uses the bounded subject to calculate duration. |
+| desktop.compose animate(field, value: string, duration: integer) -> nil | Prefill-only, at most once per to/subject/body. Bound input to 65536 bytes, then truncate at whole graphemes within 127/127/32768 bytes. Validate target layouts and duration 0..2147483647 ms; zero becomes 1 ms. Stage work until typed return. |
+
+Existing reader and composer budgets apply. A prefill export may omit fields,
+including every field, to suppress replacement. Duplicate fields, invalid UTF-8,
+invalid durations, wrong typed results, script errors and budget exhaustion
+reject preparation. Composer start/prefill and the first draw must succeed before
+the reader retires. A failed reader/navigation/composer phase retains accepted
+state and reports its selected-provider error without default fallback.
+
+Default reader Lua supplies sender plus new catalog IDs desktop.mail.reply.subject
+and desktop.mail.reply.body. The subject is RE your email; the body contains that
+opening, the original subject in literal single quotes and two newlines. It does
+not quote the original body. The body formatter takes named string value.
+Existing unavailable-reply IDs remain available to custom providers; default
+Reply no longer uses them.
+
+Default composer Lua schedules To at 1 ms, Subject at bounded byte count times 50 ms and
+Body at 1000 ms. Unicode reveals and truncation retain whole graphemes. Initial
+values/focus remain until update. Typing does not cancel a pending reveal and the
+next update may overwrite edits. Completion stops future overwrites. Empty
+targets never assign text. Clear/explicit replacement, failure and retirement
+cancel pending work. Overwriting a composing field cancels preedit. Reveals run
+while the session is paused, independently of game-time advancement.
+
+SessionDraft remains the saved owner. Storage/retirement captures visible
+committed prefixes, without completing targets, changing attachment metadata or
+saving automatically. Reopening does not restart the reveal. Draft values are
+editable raw text in their original composition language, not catalog references
+or recipient routing identities. No saved fields/schema/wire version changes.
+Translation-only packs retain gameplay identity; v54 records require their prior
+runtime/content. Pickers, recipient routing, sending and data transfer remain
+unsupported. [Evidence](evidence/mail-reply.md), [source comparison](source-revisions/2026-11-06-mail-reply.json)
+and [provenance](../packs/org.hackerelite.base/provenance/mail-reply.json) record
+native behavior and adapters.

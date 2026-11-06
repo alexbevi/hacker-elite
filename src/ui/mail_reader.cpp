@@ -21,6 +21,7 @@
 
 #include "ui/mail_reader.h"
 #include "ui/caption_reveal.h"
+#include "i18n/text_buffer.h"
 #include "game/game_date.h"
 #include <algorithm>
 #include <limits>
@@ -74,6 +75,7 @@ struct MailReader::State {
     Rgb border;
     std::weak_ptr<Button> dialog;
     std::optional<std::string> error, action;
+    std::optional<MailPrefill> reply, pendingReply;
     std::optional<std::pair<CatalogSelection, CatalogSelection>> notice;
     std::uint32_t now;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, const FontSet &f, const Theme &t, ButtonManager &b,
@@ -107,6 +109,7 @@ struct MailReader::State {
     void cancel() {
         cancelled = true;
         requested = false;
+        pendingReply.reset();
         stop();
         if (instance)
             instance->cancel();
@@ -142,6 +145,7 @@ struct MailReader::State {
     void fail(const std::exception &why) {
         failed = true;
         requested = false;
+        pendingReply.reset();
         stop();
         instance->cancel();
         error = why.what();
@@ -150,12 +154,13 @@ struct MailReader::State {
             dialog = buttons->get("msgbox_title");
     }
     void invoke(std::string operation, std::span<const ScriptValue> args = {}) {
-        if (!live() || failed || requested)
+        if (!live() || failed || requested || pendingReply)
             return;
         if (!call.empty())
             throw std::logic_error("Mail invocation is already active");
         call = std::move(operation);
         action.reset();
+        reply.reset();
         notice.reset();
         struct Invocation {
             State &s;
@@ -164,6 +169,7 @@ struct MailReader::State {
             ~Invocation() {
                 s.call.clear();
                 s.action.reset();
+                s.reply.reset();
                 s.notice.reset();
             }
         } invocation(*this);
@@ -179,6 +185,10 @@ struct MailReader::State {
                 if (!bodyText || std::ranges::any_of(labels, [](const auto &v) { return !v; }) ||
                     std::ranges::any_of(captions, [](const auto &v) { return !v; }))
                     throw std::runtime_error("Mail start requires its labels, three headers and body");
+            } else if (reply) {
+                if (!current())
+                    throw std::runtime_error("Mail reply no longer matches its captured entry");
+                pendingReply = std::move(reply);
             } else if (action) {
                 if (*action == "delete") {
                     if (!current())
@@ -239,7 +249,8 @@ MailReader::MailReader(SDL_Renderer &renderer, const IcuData &data, const Conten
          Kind::String,
          [owner](std::span<const ScriptValue> a) -> ScriptValue {
              auto s = owner();
-             s->guard("start");
+             if (s->call != "start" && s->call != "activate")
+                 throw std::runtime_error("Mail value requires start or activate");
              const auto &field = std::get<std::string>(a[0]);
              const SessionText *value = field == "sender"    ? &s->snapshot.from
                                         : field == "subject" ? &s->snapshot.subject
@@ -402,7 +413,7 @@ MailReader::MailReader(SDL_Renderer &renderer, const IcuData &data, const Conten
          Kind::Nil,
          [owner](std::span<const ScriptValue>) -> ScriptValue {
              auto s = owner();
-             if ((s->call != "activate" && s->call != "poll") || s->action || s->notice)
+             if ((s->call != "activate" && s->call != "poll") || s->action || s->reply || s->notice)
                  throw std::runtime_error("Invalid mail close");
              s->action = "close";
              return {};
@@ -413,9 +424,27 @@ MailReader::MailReader(SDL_Renderer &renderer, const IcuData &data, const Conten
          [owner](std::span<const ScriptValue>) -> ScriptValue {
              auto s = owner();
              s->guard("activate");
-             if (!s->current() || s->action || s->notice)
+             if (!s->current() || s->action || s->reply || s->notice)
                  throw std::runtime_error("Invalid mail deletion");
              s->action = "delete";
+             return {};
+         }},
+        {"reply",
+         {Kind::String, Kind::String, Kind::String},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->guard("activate");
+             if (!s->current() || s->action || s->reply || s->notice)
+                 throw std::runtime_error("Invalid mail reply");
+             for (const auto &value : a) {
+                 const auto &text = std::get<std::string>(value);
+                 if (text.size() > 65536)
+                     throw std::runtime_error("Mail reply exceeds its text limit");
+                 TextBuffer checked(*s->data, text);
+             }
+             s->reply =
+                 MailPrefill{std::get<std::string>(a[0]), std::get<std::string>(a[1]), std::get<std::string>(a[2])};
              return {};
          }},
         {"unavailable",
@@ -424,7 +453,7 @@ MailReader::MailReader(SDL_Renderer &renderer, const IcuData &data, const Conten
          [owner](std::span<const ScriptValue> a) -> ScriptValue {
              auto s = owner();
              s->guard("activate");
-             if (s->action || s->notice)
+             if (s->action || s->reply || s->notice)
                  throw std::runtime_error("Invalid mail notice");
              s->notice = std::pair{s->lookup(std::get<std::string>(a[0])), s->lookup(std::get<std::string>(a[1]))};
              return {};
@@ -486,7 +515,7 @@ void MailReader::update(std::uint32_t now) {
         s.cancel();
         return;
     }
-    if (s.failed || s.requested)
+    if (s.failed || s.requested || s.pendingReply)
         return;
     try {
         if (!s.registered())
@@ -541,6 +570,18 @@ void MailReader::draw() {
     }
     check(SDL_SetRenderClipRect(s.renderer, nullptr));
     s.scroll->draw();
+}
+std::optional<MailReplyRequest> MailReader::takeReplyRequest() {
+    auto &s = *_state;
+    if (!s.pendingReply || s.messages->visible())
+        return {};
+    if (!s.current()) {
+        s.pendingReply.reset();
+        s.requested = s.live();
+        return {};
+    }
+    auto fields = std::exchange(s.pendingReply, {});
+    return MailReplyRequest{s.identity, std::move(*fields)};
 }
 bool MailReader::takeCloseRequest() { return _state->live() && std::exchange(_state->requested, false); }
 bool MailReader::animating() const {

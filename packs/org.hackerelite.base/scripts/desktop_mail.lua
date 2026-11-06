@@ -45,7 +45,7 @@ return {
     activate = function(action, current)
         if action == "close" or not current then host.close()
         elseif action == "delete" then host.erase()
-        elseif action == "reply" then host.unavailable(prefix .. "reply.unavailable.title", prefix .. "reply.unavailable.body") end
+        elseif action == "reply" then host.reply(host.value("sender"), host.text(prefix .. "reply.subject"), format("reply.body", host.value("subject"))) end
         return nil
     end,
     poll = function(seconds, current)

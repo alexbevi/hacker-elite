@@ -32,13 +32,24 @@ def fixtures(root, base):
         "clear-budget": source.replace(clear, clear + '; while true do end'),
         "missing-label": source.replace('host.attachment_label(prefix .. "file.none")', ''),
         "suppress": source.replace(clear, '-- Suppress reset.'),
+        "prefill-after": source.replace('host.animate("body", body, 1000)', 'host.animate("body", body, 1000); error("discard prefill")'),
+        "prefill-wrong": source.replace('host.animate("body", body, 1000)', 'host.animate("body", body, 1000); return true'),
+        "prefill-budget": source.replace('host.animate("body", body, 1000)', 'host.animate("body", body, 1000); while true do end'),
+        "prefill-duration": source.replace('host.animate("body", body, 1000)', 'host.animate("body", body, -1)'),
+        "prefill-duplicate": source.replace('host.animate("body", body, 1000)', 'host.animate("body", body, 1000); host.animate("body", body, 1)'),
+        "prefill-suppress": source.replace('host.animate("to", to, 1)', '').replace('host.animate("subject", subject, #subject * 50)', '').replace('host.animate("body", body, 1000)', ''),
+        "prefill-long": source.replace('subject = host.fit("subject", subject)', 'subject = host.fit("subject", string.rep("x", 200))'),
+        "prefill-empty": source.replace('host.animate("to", to, 1)', 'host.animate("to", "", 1)').replace('host.animate("subject", subject, #subject * 50)', 'host.animate("subject", "", 1)').replace('host.animate("body", body, 1000)', 'host.animate("body", "", 1)'),
+        "prefill-custom": source.replace('host.animate("to", to, 1)', 'host.animate("to", "custom recipient", 50)').replace('host.animate("subject", subject, #subject * 50)', 'host.animate("subject", "custom subject", 50)').replace('host.animate("body", body, 1000)', 'host.animate("body", "custom body", 50)'),
+        "prefill-missing": source,
+        "nav-after": source,
         "custom": source.replace('prefix .. key,', 'key == "title" and "org.example.compose:title" or prefix .. key,').replace(clear, 'host.replace("custom", "rules", "body", false)'),
     }
     for name, script in cases.items():
         directory = root / ("composer-" + name)
         model = gameplay_pack(directory)
         model["id"] = "org.example.compose"
-        model["dependencies"] = {"org.hackerelite.base": "0.54.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.55.0"}
         model["requires"] += ["messageformat-v1", "desktop-compose-v1"]
         if name == "feature":
             model["requires"].remove("desktop-compose-v1")
@@ -46,15 +57,31 @@ def fixtures(root, base):
             model["requires"].remove("messageformat-v1")
         declaration = copy.deepcopy(manifest["behaviors"]["desktop.compose"])
         declaration["script"] = "scripts/flow.lua"
+        if name == "prefill-missing":
+            del declaration["exports"]["prefill"]
         model["behaviors"] = {"flow": declaration}
         model["replacements"] = {"org.hackerelite.base:desktop.compose": "flow"}
+        if name == "nav-after":
+            model["requires"] = copy.deepcopy(manifest["requires"])
+            navigation = copy.deepcopy(manifest["behaviors"]["desktop.navigation"])
+            navigation["script"] = "scripts/navigation.lua"
+            model["behaviors"]["navigation"] = navigation
+            model["replacements"]["org.hackerelite.base:desktop.navigation"] = "navigation"
+            text = (base / "scripts/desktop_navigation.lua").read_text(encoding="utf-8").replace('host.open_reply()', 'host.open_reply(); error("discard handoff")')
+            (directory / "scripts/navigation.lua").write_text(text, encoding="utf-8")
         (directory / "scripts/flow.lua").write_text(script, encoding="utf-8")
         write_json(directory / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {"title": message("POST")}})
         write_json(directory / "manifest.json", model)
     directory = root / "composer-translation"
     model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
-                                   messages={"desktop.compose.title": message("Courrier e\u0301")}, replaces=["desktop.compose.title"])
-    model["dependencies"]["org.hackerelite.base"] = "0.54.0"
+                                   messages={"desktop.compose.title": message("Courrier e\u0301"),
+                                             "desktop.mail.reply.subject": message("Réponse e\u0301"),
+                                             "desktop.mail.reply.body": {"format": "icu-mf1", "text": "Suite\n''{value}''\n\n", "arguments": {"value": "string"}, "context": "Translated reply opening with the original subject."},
+                                             "session.mail.welcome.from": message("a" * 126 + "e\u0301fin"),
+                                             "session.mail.welcome.subject": message("Épreuve e\u0301")},
+                                   replaces=["desktop.compose.title", "desktop.mail.reply.subject", "desktop.mail.reply.body", "session.mail.welcome.from", "session.mail.welcome.subject"])
+    model["requires"].append("messageformat-v1")
+    model["dependencies"]["org.hackerelite.base"] = "0.55.0"
     write_json(directory / "manifest.json", model)
 
 

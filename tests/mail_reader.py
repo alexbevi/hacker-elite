@@ -30,6 +30,11 @@ def fixtures(root, base):
         "delete-wrong": original.replace('host.erase()', 'host.erase(); return true'),
         "delete-budget": original.replace('host.erase()', 'host.erase(); while true do end'),
         "poll-after": original.replace('if not current then host.close() end', 'if not current then host.close(); error("discard poll") end'),
+        "reply-after": original.replace('host.reply(host.value("sender"), host.text(prefix .. "reply.subject"), format("reply.body", host.value("subject")))', 'host.reply("to", "subject", "body"); error("discard reply")'),
+        "reply-wrong": original.replace('host.reply(host.value("sender"), host.text(prefix .. "reply.subject"), format("reply.body", host.value("subject")))', 'host.reply("to", "subject", "body"); return true'),
+        "reply-budget": original.replace('host.reply(host.value("sender"), host.text(prefix .. "reply.subject"), format("reply.body", host.value("subject")))', 'host.reply("to", "subject", "body"); while true do end'),
+        "reply-conflict": original.replace('host.reply(host.value("sender"), host.text(prefix .. "reply.subject"), format("reply.body", host.value("subject")))', 'host.reply("to", "subject", "body"); host.erase()'),
+        "reply-suppress": original.replace('host.reply(host.value("sender"), host.text(prefix .. "reply.subject"), format("reply.body", host.value("subject")))', '-- No reply effect.\n'),
         "suppress": original.replace('host.erase()', '-- Suppress deletion.\n'),
         "custom": original.replace('prefix .. "title",', '"org.example.mail:title",').replace('host.erase()', 'host.close()').replace('local body = host.value("body")', 'local body = name("missing")'),
     }
@@ -37,7 +42,7 @@ def fixtures(root, base):
         directory = root / ("mail-" + name)
         model = gameplay_pack(directory)
         model["id"] = "org.example.mail"
-        model["dependencies"] = {"org.hackerelite.base": "0.54.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.55.0"}
         model["requires"] += ["messageformat-v1", "desktop-mail-v1"]
         if name == "feature":
             model["requires"].remove("desktop-mail-v1")
@@ -56,7 +61,7 @@ def fixtures(root, base):
              "session.mail.welcome.body": message("Ligne e\u0301\n" * 60)}
     model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                    messages=texts, replaces=list(texts))
-    model["dependencies"]["org.hackerelite.base"] = "0.54.0"
+    model["dependencies"]["org.hackerelite.base"] = "0.55.0"
     write_json(directory / "manifest.json", model)
 
 

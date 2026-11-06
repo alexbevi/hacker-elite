@@ -665,9 +665,11 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
 - **M13b1 retained composer, complete locally:** editable fields, Clear and retained attachment
   metadata, with committed text captured before pane replacement and saves.
   Reply prefill is split out because it has a separate reader trigger.
-- **Next: M13b2 reply prefill:** recover the reader-to-composer handoff, framing
-  and reveal/cancellation rules. Address and file pickers follow as M13c;
-  sending/transfer remain explicitly unsupported.
+- **M13b2 reply prefill, complete locally:** selected reader/navigation/composer handoff, catalog
+  framing, independent reveals and visible-prefix retention. Base/runtime v55.
+- **Next: M13c1 address picker:** recover contact ordering, empty/toggle behavior
+  and recipient selection/reveal with the retained composer. File selection and
+  attachment metadata follow as M13c2. Sending/transfer remain unsupported.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

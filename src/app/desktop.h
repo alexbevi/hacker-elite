@@ -173,6 +173,7 @@ private:
     std::unique_ptr<MailReader> _mail;
     std::unique_ptr<MailComposer> _composer;
     std::optional<NotificationIdentity> _mailRequest;
+    std::optional<MailReplyRequest> _replyRequest;
     std::unique_ptr<StatusPane> _status;
     std::unique_ptr<StatusPaneView> _statusView;
     std::unique_ptr<MemoryPane> _memory;

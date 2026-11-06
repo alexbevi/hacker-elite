@@ -30,6 +30,8 @@ return {
         elseif source == "notification" and action == "close" then
             host.set_local("none")
             host.play_sound("sounds/close.wav", 0.25)
+        elseif source == "mail" and action == "reply" then
+            host.open_reply()
         elseif source == "mail" and action == "close" then
             host.set_local("none")
             host.play_sound("sounds/close.wav", 0.25)

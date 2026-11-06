@@ -1,0 +1,58 @@
+{
+  "behavior": "org.hackerelite.base:desktop.mail",
+  "consumer": "org.hackerelite.base:desktop.compose",
+  "navigation": "org.hackerelite.base:desktop.navigation",
+  "base_version": "0.55.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v55",
+  "scripts": [
+    "scripts/desktop_mail.lua",
+    "scripts/desktop_compose.lua",
+    "scripts/desktop_navigation.lua"
+  ],
+  "composer_exports": {
+    "start": {
+      "function": "start",
+      "arguments": [],
+      "result": "nil"
+    },
+    "activate": {
+      "function": "activate",
+      "arguments": [
+        "string"
+      ],
+      "result": "nil"
+    },
+    "prefill": {
+      "function": "prefill",
+      "arguments": [
+        "string",
+        "string",
+        "string"
+      ],
+      "result": "nil"
+    }
+  },
+  "state_schema": null,
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "evidence": "docs/evidence/mail-reply.md",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-06-mail-reply.json",
+  "catalog_ids": [
+    "org.hackerelite.base:desktop.mail.reply.subject",
+    "org.hackerelite.base:desktop.mail.reply.body"
+  ],
+  "native": {
+    "reply": "EmailInterface::EmailReply 0x080667c0",
+    "default_duration": "EclRegisterCaptionChange 0x08178780",
+    "explicit_duration": "EclRegisterCaptionChange 0x08178710",
+    "schedule": "EclRegisterAnimation 0x08178450",
+    "reveal": "EclUpdateAllAnimations 0x08178a20",
+    "retained_draft": "SendMailInterface::Update 0x0807d880"
+  },
+  "adapters": [
+    "Return after stale-reader close, following the source correction rather than native continuing through a retired pointer.",
+    "UTF-8 targets truncate at grapheme boundaries to existing 127/127/32768 byte limits; reveals use graphemes. Default Subject duration retains byte count times 50 ms.",
+    "Existing attachment metadata survives reply. Current visible prefixes, not full targets, enter the retained draft on storage/retirement. Engine-created saved fields/schema/wire versions remain fixed.",
+    "Selected reader, navigation and composer calls prepare before handoff; failed provider effects retain the reader/draft without default fallback."
+  ]
+}

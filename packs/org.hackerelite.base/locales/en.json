@@ -2554,6 +2554,19 @@
         "value": "string"
       },
       "context": "Attachment display label. Saved title/slot identity is independent of translations."
+    },
+    "desktop.mail.reply.subject": {
+      "format": "plain",
+      "text": "RE your email",
+      "context": "Reply subject. The original subject appears separately in the reply body."
+    },
+    "desktop.mail.reply.body": {
+      "format": "icu-mf1",
+      "text": "RE your email\n''{value}''\n\n",
+      "arguments": {
+        "value": "string"
+      },
+      "context": "Reply opening, followed by the original subject in literal single quotes and two newlines. The original body is not quoted."
     }
   }
 }

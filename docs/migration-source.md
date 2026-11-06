@@ -1013,3 +1013,14 @@ actions. Reply, pickers, missions and sending are excluded. Fresh native recover
 independently establishes single-space Clear and teardown capture; the source
 occupied-slot lookup bounds attachment metadata. See
 [evidence](evidence/mail-composer.md). The initial inventory remains fixed.
+
+### M13b2 reply prefill, 2026-11-06
+
+[The twelve-path comparison](source-revisions/2026-11-06-mail-reply.json) records
+reader/composer, Desktop/local ownership, animation/scroll text and focused tests
+at the same clean source revision. Existing adapted owners retain their notices.
+No new source implementation is copied. Selected Lua/catalogs own reply framing
+and reveal durations; existing CaptionReveal and prepared editor services own
+validated publication and cancellation. The source safe-return, byte-limit and
+attachment adapters are explicit in [evidence](evidence/mail-reply.md). Pickers,
+dispatch and missions are excluded. The original inventory remains fixed.
