@@ -6651,3 +6651,23 @@ Explicit screen reset/clear still discard interaction as a source-adapter choice
 policy, task execution, script host, catalog or saved-state change lands here.
 Base/runtime v51 and gameplay identity stay fixed. M12c2 remains the software UI
 slice; native visual/audio and other-platform acceptance remain separate.
+
+## Standalone M12c2 software launcher, 2026-11-06
+
+Selected desktop.software now owns native category availability, first-slot/
+highest-version grouping, duplicate-preserving versions, strict one-shot hover
+timing, motion durations, menu cues and launch intent. Fresh SWInterface and
+starting-data reads establish these contracts. C++ reuses M12c1 retained hover
+identity, shared input, gradients and text, with checked slot-ordered snapshots
+and reversible publication. The source HUD pause gate is retained while UI
+motion continues; native paused playthrough has not been performed.
+
+[Evidence](docs/evidence/software-launcher.md), [source comparison](docs/source-revisions/2026-11-06-software-launcher.json)
+and [pack API](docs/CONTENT_PACKS.md#implemented-m12c2-software-launcher) separate
+native facts from adapters and custom differences. The source model maps only
+three starting titles; unknown metadata rejects before controls publish. Native
+one-decimal float selection stays independent of translated captions. Exact
+live matches report task execution unavailable, without a run cue, save or
+inventory mutation. Base 0.52.0/runtime v52 version the hosts/rule without saved
+field/schema/wire changes. Arbitrary catalog metadata, purchases, tasks and
+native visual/audio/other-platform acceptance remain separate.

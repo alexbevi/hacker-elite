@@ -1,0 +1,69 @@
+{
+  "date": "2026-11-06",
+  "scope": "M12c2 installed-software grouping, menu callbacks/drawing and task-unavailable adapter; later mail, mission, autosave and exit source changes excluded",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/software.cpp",
+      "baseline_sha256": "99e36c85a951365e63591c8afb5ab9ff5d6bbee51e543798ca8bd6c21fdeaefe",
+      "inspected_sha256": "99e36c85a951365e63591c8afb5ab9ff5d6bbee51e543798ca8bd6c21fdeaefe"
+    },
+    {
+      "path": "engines/uplink/interfaces/software.h",
+      "baseline_sha256": "86da1bcf945c9cc714d5d3945a3e21d2e74a0961ced082eb17dbe7a25c6debb4",
+      "inspected_sha256": "86da1bcf945c9cc714d5d3945a3e21d2e74a0961ced082eb17dbe7a25c6debb4"
+    },
+    {
+      "path": "engines/uplink/interfaces/hud.cpp",
+      "baseline_sha256": "929d9a402623e0cafc841ebb4beaa4b1123d2f984ba0502cfb46fe196641b8d9",
+      "inspected_sha256": "c70213863d45b61322e860117139411832f7b5423b6127c1d30e8cf28887c8bb"
+    },
+    {
+      "path": "engines/uplink/interfaces/hud.h",
+      "baseline_sha256": "0c8ca95b4ece4f0a349094bd56a4cd7a4e9731a3beffab7ea80fe5b01c45f8e3",
+      "inspected_sha256": "2923bc8a355bcf1a61ddca0a558185ec08ff163c0dc212d7746444df59cc2748"
+    },
+    {
+      "path": "engines/uplink/desktop.cpp",
+      "baseline_sha256": "608d8da49351e52eb3bc49961e7621ce2025e2ab6297d18ef8cb053b1e752ae5",
+      "inspected_sha256": "f831df5facec294b325813dc127ae01be7d2610e056e32fab84b2756b7baf8fe"
+    },
+    {
+      "path": "engines/uplink/desktop.h",
+      "baseline_sha256": "be3868c565db0d9f03f6bdad7a012d6917e60f387e727e75dafa342020b77358",
+      "inspected_sha256": "61d46703eeabb41b96c13e55924d038227bcd1db12833d25b4d1e0a38fd7540c"
+    },
+    {
+      "path": "engines/uplink/game_session.h",
+      "baseline_sha256": "3a4fcff380d3493e84e0b4df7f0428de23719ce7689af12b212a88f0fd380860",
+      "inspected_sha256": "382aab54e04a47498c9a8290ef7d22fe90d3b3aaf748e8a64895e2054ef4773f"
+    },
+    {
+      "path": "engines/uplink/button_manager.cpp",
+      "baseline_sha256": "720b96a68e6b843eb503df0a5627518e97ade90fe1948df0c1519d0b04ff18a0",
+      "inspected_sha256": "018bbc29f0becd533648aabbaae01937f8baccb6980105b2620dbd97eff2fb6e"
+    },
+    {
+      "path": "engines/uplink/button_manager.h",
+      "baseline_sha256": "907d2e612ac1fd6b3c8be8eadd058ff630112e86bf8ae774f64bdbd654a7b60b",
+      "inspected_sha256": "ad6bc84d20c062e64bdafd19d1e223725bb79512fab90cf3454c75832b07be70"
+    },
+    {
+      "path": "engines/uplink/button.cpp",
+      "baseline_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "inspected_sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0"
+    },
+    {
+      "path": "engines/uplink/fonts.cpp",
+      "baseline_sha256": "4cdfdcf033435587c45a3302655b11c72614f5df3c78644f62d892886b43969e",
+      "inspected_sha256": "4cdfdcf033435587c45a3302655b11c72614f5df3c78644f62d892886b43969e"
+    },
+    {
+      "path": "engines/uplink/message_box.cpp",
+      "baseline_sha256": "6488538facd04dae1939970a24b213ef5537bbfc3bee5a226d2da96c975d5290",
+      "inspected_sha256": "a434b8bd24392535337cf8980ccd823479f478e72d38f20ad9f66fcc4ccc6cd5"
+    }
+  ]
+}

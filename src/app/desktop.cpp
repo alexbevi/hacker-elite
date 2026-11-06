@@ -424,6 +424,17 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                              return {};
                          }});
     }
+    if (selected.requirements.contains("desktop-software-v1")) {
+        hosts.push_back({"software_open", {}, ScriptKind::Boolean, [this](std::span<const ScriptValue>) -> ScriptValue {
+            if (!_invoking || !live() || _candidate) throw std::runtime_error("Software visibility requires a live Desktop call");
+            return _software && _software->visible();
+        }});
+        hosts.push_back({"set_software", {ScriptKind::Boolean}, ScriptKind::Nil, [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
+            guard();
+            if (_candidate || !live()) throw std::runtime_error("Software selection requires a live Desktop");
+            _nextSoftwareOpen = std::get<bool>(args[0]); _effect = Effect::Software; return {};
+        }});
+    }
     _navigation = content.activate(behavior, std::move(hosts));
     const auto &fonts = shared.assets->fonts;
     _buttons.enableTooltips(shared.data, fonts, shared.locale, 768, !shared.localized && shared.locale == "en");
@@ -453,6 +464,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
         throw std::runtime_error("Desktop start did not prepare a remote page");
 }
 Desktop::~Desktop() {
+    _software.reset();
     _dialler.reset();
     _layout.reset();
     retireMemory();
@@ -542,8 +554,12 @@ void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> ar
         installEffect(now);
         if (_layout)
             _layout->raise();
+        if (_software)
+            _software->raise();
         if (_dialler)
             _dialler->raise();
+        if (_software)
+            _messages.raise();
         _sounds.publish();
     } catch (const std::exception &why) {
         if (_candidate)
@@ -1200,6 +1216,18 @@ void Desktop::installLayout(bool open) {
     replacement.commit();
 }
 void Desktop::installEffect(std::uint32_t now) {
+    if (_effect == Effect::Software) {
+        if (!_nextSoftwareOpen) _software.reset();
+        else if (!_software || !_software->visible()) {
+            ButtonManager::Replacement replacement(_buttons, std::span<const std::shared_ptr<Button>>{});
+            auto next = std::make_unique<SoftwareLauncher>(*_renderer, _shared->data, *_shared->content, _shared->locale,
+                _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, now, _shared->localized);
+            next->draw();
+            _software = std::move(next);
+            replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+        }
+        return;
+    }
     if (_effect == Effect::Layout) {
         installLayout(_nextLayoutOpen);
         return;
@@ -1392,6 +1420,8 @@ void Desktop::drawGateway(const Gateway &page) {
     }
 }
 void Desktop::consume(std::uint32_t now) {
+    if (_software)
+        if (auto error = _software->takeError()) record("desktop.software", *error);
     if (auto e = _header->takeError())
         record("desktop.header", *e);
     if (auto e = _toolbar->takeError())
@@ -1477,6 +1507,11 @@ void Desktop::consume(std::uint32_t now) {
         if (auto action = _public->takeRequest())
             request("public-server", *action, now);
     }
+    if (_software) {
+        _software->raise();
+        if (_dialler) _dialler->raise();
+        _messages.raise();
+    }
 }
 void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (!live())
@@ -1496,6 +1531,10 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _hardware->setEventTime(now);
     if (_status)
         _status->setEventTime(now);
+    if (_software) {
+        _software->setEventTime(now);
+        _software->event(event, now);
+    }
     if (_memory) {
         _memory->setEventTime(now);
         _memory->event(event);
@@ -1548,6 +1587,8 @@ void Desktop::update(std::uint32_t now) {
         _expanded->update(now);
     else if (!_layout)
         _map->update(now);
+    if (_software)
+        _software->update(now);
     if (_finance && _session->state()->speed)
         _finance->update(now);
     if (_hardware)
@@ -1603,6 +1644,10 @@ bool Desktop::takeLogoffRequest() {
 std::optional<std::string> Desktop::takeError() { return std::exchange(_error, {}); }
 std::vector<SoundCommand> Desktop::takeSoundCommands() {
     auto result = _sounds.take();
+    if (_software) {
+        auto commands = _software->takeSoundCommands();
+        result.insert(result.end(), std::make_move_iterator(commands.begin()), std::make_move_iterator(commands.end()));
+    }
     if (_expanded && !_layout) {
         auto map = _expanded->takeSoundCommands();
         result.insert(result.end(), std::make_move_iterator(map.begin()), std::make_move_iterator(map.end()));
@@ -1615,7 +1660,7 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
 }
 bool Desktop::animating() const {
     return live() && (_session->state()->speed || (_expandedActive && _expanded->animating()) ||
-                      _toolbar->animating() || _notifications->animating() || (_public && _public->animating()) ||
+                      (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() || (_public && _public->animating()) ||
                       (_bank && _bank->animating()) || (_gateway && _gateway->reveal && _gateway->reveal->active()) ||
                       (_links && _links->animating()) || _messages.animating() || _buttons.tooltipAnimating());
 }
@@ -1673,6 +1718,8 @@ void Desktop::draw() {
         _memory->draw();
     if (_layout)
         _layout->draw();
+    if (_software)
+        _software->draw();
     if (_dialler)
         _dialler->draw();
     _tooltips.draw(_buttons);

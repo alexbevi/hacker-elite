@@ -536,3 +536,11 @@ M12c1 extends the adapted ButtonManager hover/name and inclusive hit-query
 mechanisms, retaining its original notice. Existing map, link and notification
 callbacks use that helper. See docs/evidence/launcher-input.md and
 docs/source-revisions/2026-11-06-launcher-input.json.
+
+M12c2 SoftwareLauncher adapts interfaces/software.cpp/.h geometry, callbacks,
+motion and selection boundaries, using existing input/gradient/text mechanisms.
+Its original notice remains in software_launcher.cpp. Lua grouping/presentation
+and catalog structure are authored here; recovered category/program strings
+remain Introversion Software text. See docs/evidence/software-launcher.md,
+docs/source-revisions/2026-11-06-software-launcher.json and base
+provenance/software-launcher.json.

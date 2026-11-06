@@ -47,6 +47,13 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
     }
     if (value.shaped && (style == Style::MemoryIndex || style == Style::MemoryLabel))
         value.shaped->baseline = bounds.y + std::max(style == Style::MemoryIndex ? 9 : 8, value.shaped->above);
+    if (value.shaped && style == Style::SoftwareLabel) {
+        if (value.shaped->lines.size() != 1)
+            throw std::runtime_error("Software labels require a single line");
+        // Fallback-font descenders must remain inside the fixed row.
+        value.shaped->baseline =
+            bounds.y + std::clamp(3 + bounds.h / 2, value.shaped->above, bounds.h - value.shaped->below);
+    }
     return value;
 }
 RemoteTextPainter::RemoteTextPainter(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
@@ -58,18 +65,19 @@ void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity) {
     auto &text = part.role == FontRole::Large ? _large : part.role == FontRole::Medium ? _medium : _small;
     const auto color = part.style == Style::MiniTitle ? _titleText
                        : (part.style == Style::Location || part.style == Style::OverlayTitle ||
-                          part.style == Style::MemoryIndex || part.style == Style::MemoryLabel)
+                          part.style == Style::MemoryIndex || part.style == Style::MemoryLabel || part.style == Style::SoftwareLabel)
                            ? Rgb{255, 255, 255}
                        : part.style == Style::Title || part.style == Style::MenuOption ? _menuText
                                                                                        : _foreground;
     check(SDL_SetRenderClipRect(_renderer, part.style == Style::MenuOption || part.style == Style::MiniTitle ||
                                                    part.style == Style::OverlayTitle ||
-                                                   part.style == Style::MemoryIndex || part.style == Style::MemoryLabel
+                                                   part.style == Style::MemoryIndex || part.style == Style::MemoryLabel || part.style == Style::SoftwareLabel
                                                ? nullptr
                                                : &part.bounds));
     const bool inset = part.style == Style::Body || part.style == Style::LocalText || part.style == Style::MiniTitle;
     if (part.legacy) {
         int baseline = part.style == Style::MemoryIndex   ? part.bounds.y + 9
+                       : part.style == Style::SoftwareLabel ? part.bounds.y + 3 + part.bounds.h / 2
                        : part.style == Style::MemoryLabel ? part.bounds.y + 8
                        : part.style == Style::Location    ? part.bounds.y + 12
                        : inset                            ? part.bounds.y + 10

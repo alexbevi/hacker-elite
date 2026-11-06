@@ -2129,13 +2129,26 @@ saved fields; v50 sessions require their previous content/runtime. See
 [status evidence](docs/evidence/status-pane.md) and its
 [pack API](docs/CONTENT_PACKS.md#implemented-m12b-status-inspection).
 
-## Software launcher migration
+## Browse installed software
 
-M12c1 prepares the shared hover identity and inclusive hit query needed by the
-software launcher's delayed version menu. The software toolbar still reports
-unavailable; menus and task-launch handling remain M12c2. Run
-`ctest --preset dev --output-on-failure -R '^(login-pointer-contract|compact-map-contract|expanded-map-contract|hud-notifications-contract|links-contract)$'`
-for the affected input contracts. See [launcher input evidence](docs/evidence/launcher-input.md).
+The Software toolbar button toggles a separate launcher. Hover a category to
+browse installed programs; a program with multiple copies opens its version
+menu after more than one second. Program grouping and hover policy live in the
+selected desktop.software Lua provider. Labels and version text are localizable;
+translation does not change selection identity.
+
+The default adapter covers File_Copier, File_Deleter and Tutorial. Unknown titles
+report missing catalogue support before a partial menu appears. Selecting an
+installed matching version reports Software unavailable; task execution and
+purchases remain unimplemented. Blank left release or the toolbar closes the
+menu independently of other views.
+
+Run `ctest --preset dev --output-on-failure -R '^(software-launcher-contract|desktop-contract|login-pointer-contract)$'`
+for authored checks. Base 0.52.0/runtime v52 change gameplay identity without new
+saved fields; v51 sessions need their previous runtime/content. See
+[launcher evidence](docs/evidence/software-launcher.md),
+[input evidence](docs/evidence/launcher-input.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m12c2-software-launcher).
 
 ## Iterating
 

@@ -6845,3 +6845,83 @@ menus, native grouping/hover timing and the explicit task-launch boundary.
 Native visual/audio and retail-playthrough acceptance remain separate. Linux/GCC
 and Windows/MSVC remain configured, not executed here. M12/M13/M14 and the
 migration stay active.
+
+## M12c2 installed-software launcher, 2026-11-06
+
+Complete locally. The Software toolbar now opens selected category/program/version
+menus independently of local, remote, map, layout and pending-dialler owners.
+
+- Default desktop.software Lua owns availability, first-slot/highest-version
+  grouping, duplicate-preserving versions, one-shot strict >1000 ms hover,
+  motion durations, cues and launch intent. C++ owns bounded snapshots, scoped
+  controls, checked staging, shared gradients/text and live launch integrity.
+  The source HUD pause gate controls policy while UI motion keeps advancing.
+- Fresh visibility recovery corrects the source's empty-list early return while
+  a launcher is open: an initially available category still selects/plays after
+  losing all its entries, and repeated hover rescans. Lua explicitly supplies
+  category selection; C++ does not infer it or suppress cues from row count.
+  Reopening starts fresh view/provider state as in the source adapter, rather
+  than retaining a native static empty-menu marker.
+- Twenty-three catalog IDs extract labels, tooltips, number text and boundary
+  notices. Raw saved titles and canonical one-decimal float selection stay
+  independent of translations. Fixed-English ICU normalization retains the
+  existing macOS deployment/toolchain requirements. Shaped labels stay on one
+  line with their ink inside the title/version regions.
+- Typed successful return and live ownership precede reversible publication.
+  Failure freezes accepted rows, stops watches and discards intent/cues without
+  fallback. MessageBox raises only its own registrations above retained menus.
+  Cancellation removes only owned controls/dialogs. No transient state is saved.
+- The source model maps only File_Copier/File_Deleter/Tutorial. Unknown titles
+  report missing catalogue support before controls publish. Exact live matches
+  report task execution unavailable; removed/unmatched rounded versions close
+  silently. No task, inventory mutation, save or runsoftware.wav is invented.
+- [Evidence](docs/evidence/software-launcher.md), [twelve source inputs](docs/source-revisions/2026-11-06-software-launcher.json),
+  [pack API](docs/CONTENT_PACKS.md#implemented-m12c2-software-launcher) and
+  [provenance](packs/org.hackerelite.base/provenance/software-launcher.json)
+  record native facts, adapter choices and custom-provider differences.
+  Base 0.52.0/runtime v52 version the hosts/rule; dependencies, toolchains, Lua
+  numeric patches, saved fields/schemas and wire versions stay fixed.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with
+  `cmake --build --preset PRESET --parallel N`, N=3/2 respectively. Sanitizer
+  software/Desktop/memory/map-handoff/message-box targets build with --parallel 2.
+- Debug passes **15/15** with
+  `ctest --preset dev --parallel 2 --output-on-failure -R '^(software-launcher-contract|desktop-contract|status-contract|hardware-contract|memory-contract|finance-contract|map-handoff-contract|expanded-map-contract|compact-map-contract|links-contract|hud-notifications-contract|message-box-contract|login-pointer-contract|click-sound-contract|gateway-layout-contract)$'`.
+  After the empty-menu/row-layout refinements, the final launcher/frontend pair
+  passes **2/2** with `-R '^(software-launcher-contract|desktop-contract)$'`.
+- Release passes **9/9** with
+  `ctest --preset release --parallel 2 --output-on-failure -R '^(software-launcher-contract|desktop-contract|memory-contract|map-handoff-contract|message-box-contract|base-catalog-contract|behavior-lifecycle|session-storage-contract|window-lifecycle)$'`.
+  Fatal ASan/UBSan passes **5/5** with the software/Desktop/memory/map-handoff/
+  message-box subset. Final shaped-row launcher checks pass **1/1** in Release
+  and ASan with `-R '^software-launcher-contract$'`. Sanitizer commands use
+  ASAN_OPTIONS=halt_on_error=1 and UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- Authored checks cover grouping/rounding/duplicates, geometry/motion, retained
+  names/deadlines/pause, blank/passive/foreign/right releases, empty-category
+  drawing/cues, live revalidation, provider phases/types/budgets and rollback,
+  custom routing/suppression, translation, scoped modal order and cancellation.
+  The real frontend opens/closes the launcher and consumes its authored WAV cue.
+- Release installs with
+  `cmake --install build/release --prefix '/tmp/hacker élite M12c2 install'`.
+  Installed --smoke-test passes outside the checkout on dummy/software and
+  Cocoa/Metal with dummy audio. Release launcher/Desktop drivers pass using
+  installed ICU/base on Cocoa/Metal. All 18 executable hashes, 98 pack files,
+  four additional files and three NOTICE copies match.
+- Gameplay digest is
+  06d0c0dd8fe1985e779a532c3822f6302af56a878964f4b58eaf922fdd404dda.
+  Translation-only changes retain it. A record from the actual prior installed
+  v51 writer rejects under v52 with gameplay-mismatch, preserving all three
+  profile files' bytes and nanosecond mtimes. No converter is added.
+
+Focused formatting/Ruff, Python/JSON, CI YAML/embedded Python, Markdown links,
+provenance/pin scope, original inventory/architecture hash and diff checks pass.
+Source HEAD/status and 153 captured hashes remain unchanged. CI adds the installed
+launcher driver; Linux/GCC and Windows/MSVC remain configured, not executed here.
+
+**Next: M13a mail reader**, recovering message selection, scrolling and reader
+lifetime from current source/native evidence. M12 inspection is complete locally
+within the source adapters. Arbitrary catalog metadata, purchases, tasks, native
+visual/audio parity, retail playthrough and other-platform acceptance remain
+separate. M13/M14 and the migration stay active.

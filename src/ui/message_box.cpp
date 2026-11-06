@@ -152,6 +152,11 @@ bool MessageBox::open(const CatalogSelection &title, const CatalogSelection &bod
 }
 
 void MessageBox::close() { _state.reset(); }
+void MessageBox::raise() {
+    if (!visible()) return;
+    for (const auto &control : _state->registrations)
+        if (_buttons->contains(control)) _buttons->bringToFront(control->id());
+}
 bool MessageBox::visible() const { return _state && _buttons->contains(_state->registrations.front()); }
 bool MessageBox::animating() const { return visible() && _buttons->contains(_state->registrations[3]) && _state->caption.active(); }
 std::string_view MessageBox::text() const { return visible() ? std::string_view(_state->caption.text()) : std::string_view{}; }

@@ -31,6 +31,8 @@ public:
     bool showYesNo(const CatalogSelection &title, const CatalogSelection &body, std::uint32_t now,
                    Callback yes = {}, Callback no = {});
     void close();
+    // Keep the modal above newly published HUD overlays without resetting input.
+    void raise();
     void update(std::uint32_t now, bool animations = true);
     // Inclusive hit edges, release-position dispatch, no capture. Keyboard is not blocked.
     // A response may close/replace/destroy this owner; no state is touched after calling out.

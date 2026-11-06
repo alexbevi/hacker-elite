@@ -18,6 +18,7 @@
 #include "ui/links.h"
 #include "ui/memory_pane.h"
 #include "ui/status_pane.h"
+#include "ui/software_launcher.h"
 #include "ui/public_server_about.h"
 #include "ui/public_server_membership.h"
 #include "ui/public_server_menu.h"
@@ -68,7 +69,8 @@ private:
         Local,
         Bank,
         BankPage,
-        Layout
+        Layout,
+        Software
     };
     enum class DialMode { Map, Link, Account };
     enum class MessageOwner { Desktop, Public, Bank };
@@ -158,6 +160,8 @@ private:
     GatewayDefinitions _gatewayDefinitions;
     std::unique_ptr<GatewayLayout> _layout;
     bool _nextLayoutOpen = false;
+    bool _nextSoftwareOpen = false;
+    std::unique_ptr<SoftwareLauncher> _software;
     std::unique_ptr<StatusPane> _status;
     std::unique_ptr<StatusPaneView> _statusView;
     std::unique_ptr<MemoryPane> _memory;

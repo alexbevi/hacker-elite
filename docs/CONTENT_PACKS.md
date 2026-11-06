@@ -4631,3 +4631,90 @@ These are C++ input mechanisms, with no script hosts, behavior replacements,
 catalog IDs, persistent state or pack changes. Base 0.51.0/runtime v51 and gameplay
 identity remain fixed. M12c2 will define the selected category/program/version
 policy and task-launch boundary from [native evidence](evidence/launcher-input.md).
+
+## Implemented M12c2 software launcher
+
+Base 0.52.0/runtime org.hackerelite.lua-5.5.1.v52 add selected
+`org.hackerelite.base:desktop.software`. Replacements use API 1, Lua 5.5, exact
+base 0.52.0, null state_schema and required catalogs-v1, behaviors-v1,
+messageformat-v1 and desktop-software-v1. The software feature requires behaviors
+and MessageFormat. Exactly these transient exports return nil:
+
+| Export | Inputs and trigger |
+| --- | --- |
+| start() | One call when opening a fresh launcher. Must supply a nonempty category menu or a catalogue notice. |
+| browse(kind: string, key: integer, title: string) | Validated category/program hover. Category key is its declared ID and title is empty; program key is its zero-based row and title is its retained raw identity. |
+| advance(elapsed: integer, is_current: boolean, title: string) | Each unpaused update while watching a program. Elapsed is UI milliseconds since anchor(..., true), below 2^31; title is the retained raw program identity. is_current checks the live retained hover-name registration. |
+| activate(title: string, version: number) | Program/version release. Raw title and canonical one-decimal float selection are independent of translated captions. |
+| dismiss(reason: string) | Blank left release in the same renderer window. The reason is blank. Registered passive controls prevent this event. |
+
+Each call reads a checked application snapshot in ascending memory-slot order.
+The selected provider owns grouping, availability, presentation and intent. Hosts
+are primitive and valid only during an exported call, including snapshot reads:
+
+| Host | Contract |
+| --- | --- |
+| count() -> integer | Snapshot length, at most 256. |
+| title(index: integer) -> string | Raw saved title at zero-based snapshot index. |
+| version(index: integer) -> number | Saved float promoted exactly to double. |
+| menu(kind: string) -> nil | Once per call. category in start; program in category browse; version in program browse or advance. An empty program menu clears programs/versions; an empty version menu clears versions. |
+| category(id: integer, label_id, tooltip_id, press_mode: string, duration: integer) -> nil | Append to a staged category menu. Unique ID 1..65535, at most seven rows. Both text IDs are provider-authorized plain catalogs. no-press suppresses down feedback; click retains it. All category up callbacks are null. |
+| entry(index: integer, label_id, version_id, tooltip_id: string, duration: integer) -> nil | Append to the staged program/version menu, at most 256 rows. Capture raw title/version from the snapshot index. Resolve a plain display label/tooltip and format version_id with named number version. |
+| select_category(id: integer) -> nil | Once after menu(program) during category browse. Select a registered category ID, or zero to clear. Required even for an empty replacement program menu. Selection is independent of row presence. |
+| anchor(row: integer, watch: boolean) -> nil | Once in browse/advance. Retain a registered program row for text opacity; -1 clears it and requires false. true starts a new watch at the call's UI time; false stops watching. A replacement program menu must clear its old anchor. |
+| close() -> nil | Once in activate/dismiss. Stage menu retirement, without a cue. |
+| notice(title_id, body_id, program: string) -> nil | Start only, instead of a menu. Resolve title and format body with named string program for an unmapped saved title. |
+| unavailable(title: string, version: number, label_id, title_id, body_id: string) -> nil | Activate only. Require a live installed exact title/version, resolve display label/title and format body with named program/version. Stage notice and menu close; no task, save or run cue occurs. |
+| play_sound(resource: string, gain: number) -> nil | Require a staged menu, normalized WAV key and finite gain 0..1. Publish bounded commands after presentation; existing EffectPlayback loads/caches on demand. |
+
+Motion duration is 0..2147483647 ms; zero is immediate. C++ supplies native
+1024x768 category/program/version geometry and stored-float vertical motion.
+Reference English uses native overflow and baseline; shaped translations must
+fit the title/version regions. ICU, renderer, fonts, content, controls/dialogs and
+session outlive the launcher. No transient view state is saved.
+
+Default Lua maps File_Copier/File_Deleter to category 1 and Tutorial to 10,
+rejecting an unmapped starting inventory with a notice before controls publish.
+It retains entry availability, groups by first slot occurrence and highest
+version, and lists every matching version copy in slot order. A different program
+starts a one-shot strict >1000 ms check. Blank/passive motion can retain its name;
+ordinary hover elsewhere prevents that check from opening versions. Animation
+continues during pause; the deadline rule resumes with elapsed UI time.
+
+An available category whose inventory later becomes empty still selects itself
+and plays its opening cue. Native submenu visibility also requires a first
+program row, so repeated hover rescans/replays. Hovering an unavailable category
+in that state retains the old category selection. Default Lua owns these native
+branches; C++ does not infer selection or suppress cues from row count.
+Retirement/reopening starts fresh provider/view state, following the source
+adapter rather than retaining a native static empty-menu category marker.
+
+Canonical selection formats the saved float to one decimal in fixed English
+with half-even rounding, then converts ASCII tenths back to float. This engine
+protocol never parses translated display text. Default Lua compares the result
+with live installed versions; unmatched/removed selections close silently.
+A match reports the source adapter's unavailable-task notice. Custom providers
+may change grouping, labels, watch policy, sounds or suppress selection; they
+cannot fabricate a live launch match or directly mutate the session.
+
+All targets, layout, tooltip and duration checks precede a reversible control
+publication. Successful typed return and live ownership precede effects/cues.
+Errors cancel once, retain accepted rows, freeze motion, stop watches and discard
+new intents/cues, without default fallback. The independently selected Desktop
+navigation provider can retire the failed launcher through a toolbar toggle.
+Its desktop-software-v1 hosts are software_open() -> boolean and
+set_software(open: boolean) -> nil, valid only in a live exported request. Software
+is independent of local/remote/map/layout/dialler owners. Modal registrations
+remain above HUD overlays; cancellation removes only owned controls/dialogs.
+
+Default budgets are 8 MiB, 1000000 instructions and 4096 host calls per invocation.
+Twenty-three catalog IDs under desktop.software. cover seven category labels and
+tooltips, three starting display labels, run.tooltip, version and two pairs of
+boundary notices. [Provenance](../packs/org.hackerelite.base/provenance/software-launcher.json)
+maps their source/native uses. New hosts/behavior/base/runtime change gameplay
+identity without saved fields/schema/wire changes. v51 sessions require their
+previous runtime/content; translations retain gameplay identity. See
+[evidence](evidence/software-launcher.md) and
+[source comparison](source-revisions/2026-11-06-software-launcher.json). Arbitrary
+catalogue metadata, purchases, tasks, native visual/audio and other-platform
+acceptance remain separate.

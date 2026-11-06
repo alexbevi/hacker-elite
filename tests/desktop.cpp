@@ -219,6 +219,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         desktopClick(frontend, "status_title", 1130);
         require(!frontend.desktop()->buttons().get("status_title") && frontend.desktop()->takeSoundCommands().empty(),
                 "Frontend did not retire status or consume its close cue");
+        desktopClick(frontend, "hud_software", 1130);
+        require(frontend.desktop()->buttons().get("hud_swmenu 1") && !frontend.desktop()->messages().visible() &&
+                    frontend.desktop()->takeSoundCommands().empty(),
+                "Frontend did not open software or consume its menu cue");
+        desktopClick(frontend, "hud_software", 1130);
+        require(!frontend.desktop()->buttons().get("hud_swmenu 1"), "Frontend did not toggle software independently");
         desktopClick(frontend, "worldmap_smallmap", 1131);
         require(frontend.desktop()->buttons().get("worldmap_largemap") && !frontend.desktop()->messages().visible(),
                 "Map expansion did not publish the prepared overlay");

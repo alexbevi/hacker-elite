@@ -978,3 +978,15 @@ callbacks reuse hover after their validation; memory and dialler feedback remain
 highlight-only. Later mail, task and save helpers are excluded. The original
 manager notice remains; the initial inventory stays fixed. See
 [native evidence and reset limits](evidence/launcher-input.md).
+
+### M12c2 software launcher, 2026-11-06
+
+[The twelve-path comparison](source-revisions/2026-11-06-software-launcher.json)
+records launcher, HUD/Desktop, model, input and drawing references at the same
+clean source revision. Later mail, mission, autosave and exit changes are
+excluded. SoftwareLauncher retains the original source notice; Lua/catalogs own
+grouping, presentation, deadlines, cues and unavailable-task policy. Existing
+input, text, gradients and WAV cache mechanisms are reused. The source's bounded
+starting-title metadata and explicit task boundary remain visible. See
+[native evidence and adapters](evidence/software-launcher.md). The original
+inventory stays fixed.

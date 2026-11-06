@@ -2172,6 +2172,131 @@
         "rating": "string"
       },
       "context": "Unofficial Neuromancer rating, using a separately resolved label."
+    },
+    "desktop.software.category.files": {
+      "format": "plain",
+      "text": "File Utilities",
+      "context": "Native installed-software category heading."
+    },
+    "desktop.software.category.files.tooltip": {
+      "format": "plain",
+      "text": "Eg file copiers, deleters, encrypters etc",
+      "context": "Native installed-software category tooltip."
+    },
+    "desktop.software.category.drivers": {
+      "format": "plain",
+      "text": "Hardware Drivers",
+      "context": "Native installed-software category heading."
+    },
+    "desktop.software.category.drivers.tooltip": {
+      "format": "plain",
+      "text": "Eg gateway cameras",
+      "context": "Native installed-software category tooltip."
+    },
+    "desktop.software.category.security": {
+      "format": "plain",
+      "text": "Security",
+      "context": "Native installed-software category heading."
+    },
+    "desktop.software.category.security.tooltip": {
+      "format": "plain",
+      "text": "Eg log deleters, Trace trackers etc",
+      "context": "Native installed-software category tooltip."
+    },
+    "desktop.software.category.crackers": {
+      "format": "plain",
+      "text": "Crackers",
+      "context": "Native installed-software category heading."
+    },
+    "desktop.software.category.crackers.tooltip": {
+      "format": "plain",
+      "text": "Eg password breakers, decrypters etc",
+      "context": "Native installed-software category tooltip."
+    },
+    "desktop.software.category.bypassers": {
+      "format": "plain",
+      "text": "Bypassers",
+      "context": "Native installed-software category heading."
+    },
+    "desktop.software.category.bypassers.tooltip": {
+      "format": "plain",
+      "text": "Eg proxy bypass, firewall bypass etc",
+      "context": "Native installed-software category tooltip."
+    },
+    "desktop.software.category.lan": {
+      "format": "plain",
+      "text": "LAN tools",
+      "context": "Native installed-software category heading."
+    },
+    "desktop.software.category.lan.tooltip": {
+      "format": "plain",
+      "text": "Eg LAN Scan, LAN probe etc",
+      "context": "Native installed-software category tooltip."
+    },
+    "desktop.software.category.other": {
+      "format": "plain",
+      "text": "Other",
+      "context": "Native installed-software category heading."
+    },
+    "desktop.software.category.other.tooltip": {
+      "format": "plain",
+      "text": "Other software programs",
+      "context": "Native installed-software category tooltip."
+    },
+    "desktop.software.program.file_copier": {
+      "format": "plain",
+      "text": "File_Copier",
+      "context": "Display label for the verified starting program; translation does not change its saved title identity."
+    },
+    "desktop.software.program.file_deleter": {
+      "format": "plain",
+      "text": "File_Deleter",
+      "context": "Display label for the verified starting program; translation does not change its saved title identity."
+    },
+    "desktop.software.program.tutorial": {
+      "format": "plain",
+      "text": "Tutorial",
+      "context": "Display label for the verified starting program; translation does not change its saved title identity."
+    },
+    "desktop.software.run.tooltip": {
+      "format": "plain",
+      "text": "Runs this software application",
+      "context": "Native program/version row tooltip; task execution is unavailable in this migration slice."
+    },
+    "desktop.software.catalogue.unavailable.title": {
+      "format": "plain",
+      "text": "Software catalogue unavailable",
+      "context": "Source-adapter boundary for saved titles without verified category metadata."
+    },
+    "desktop.software.unavailable.title": {
+      "format": "plain",
+      "text": "Software unavailable",
+      "context": "Source-adapter task-execution boundary."
+    },
+    "desktop.software.version": {
+      "format": "icu-mf1",
+      "text": " v{version,number,::.0 rounding-mode-half-even group-off}",
+      "arguments": {
+        "version": "number"
+      },
+      "context": "Native row suffix includes the leading space. Saved float is promoted exactly; formatting does not define selection identity."
+    },
+    "desktop.software.unavailable.body": {
+      "format": "icu-mf1",
+      "text": "{program} v{version,number,::.0 rounding-mode-half-even group-off} cannot be run yet.",
+      "arguments": {
+        "program": "string",
+        "version": "number"
+      },
+      "context": "Selected installed application cannot execute tasks yet."
+    },
+    "desktop.software.catalogue.unavailable.body": {
+      "format": "icu-mf1",
+      "text": "The launcher does not support {program} yet.",
+      "arguments": {
+        "program": "string"
+      },
+      "context": "Unmapped saved program title; no partial menu is published."
     }
   }
 }

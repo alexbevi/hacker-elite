@@ -1,0 +1,515 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/desktop.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include <SDL3/SDL_main.h>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <limits>
+#include <map>
+using namespace HackerElite;
+namespace fs = std::filesystem;
+namespace {
+void require(bool ok, const char *why) {
+    if (!ok)
+        throw std::runtime_error(why);
+}
+void check(bool ok) {
+    if (!ok)
+        throw std::runtime_error(SDL_GetError());
+}
+std::string utf8(const fs::path &p) {
+    const auto s = p.u8string();
+    return {s.begin(), s.end()};
+}
+using Files = std::map<fs::path, std::pair<std::vector<std::uint8_t>, fs::file_time_type>>;
+Files snapshot(const fs::path &root) {
+    Files result;
+    for (const auto &e : fs::recursive_directory_iterator(root))
+        if (e.is_regular_file())
+            result[e.path().lexically_relative(root)] = {Detail::readFile(e.path(), 4 * 1024 * 1024),
+                                                         e.last_write_time()};
+    return result;
+}
+void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font) {
+    check(SDL_Init(SDL_INIT_VIDEO));
+    struct Quit {
+        ~Quit() { SDL_Quit(); }
+    } quit;
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Software", 1024, 768, 0),
+                                                                     SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr),
+                                                                           SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    const auto sharedData = [&](std::string_view variant = {}, std::string locale = "en") {
+        std::vector<std::string> args{"test",       "--login",  "macos",      utf8(root),
+                                      utf8(icu),    utf8(base), "--profiles", utf8(root / "active"),
+                                      "--fallback", utf8(font)};
+        std::vector<char *> argv;
+        for (auto &arg : args)
+            argv.push_back(arg.data());
+        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        shared->locale = std::move(locale);
+        if (!variant.empty())
+            shared->content = std::make_unique<const ContentSet>(
+                ContentSet::load({base, root / ("software-" + std::string(variant))}, &shared->data));
+        return shared;
+    };
+    unsigned serial = 0;
+    const auto prepare = [&](const CatalogLoginData &shared, GameSession &session) {
+        OnboardingProfile profile{{"Software" + std::to_string(++serial), "software-private-key"},
+                                  {3, true},
+                                  OnboardingProfile::Stage::GatewaySelected,
+                                  captureOnboardingIdentity(*shared.content)};
+        require(shared.onboarding->create(profile).succeeded() && shared.onboarding->complete(profile).succeeded(),
+                "Cannot create software checkpoint");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto opening = prepareSession(*shared.sessions, *shared.content, profile, [&](ScriptCancellation token) {
+            return createSession(*shared.content, profile,
+                                 Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
+                                 std::move(token));
+        });
+        session.publish(opening, *shared.content);
+        auto &model = *session.state();
+        model.bootComplete = true;
+        model.gateway.memory = 128;
+        model.speed = 1;
+        model.route = {"127.0.0.1"};
+        model.connected = false;
+        model.links = {model.account.bank, "234.773.0.666"};
+        model.validate(*shared.content);
+    };
+    const auto click = [&](Desktop &desktop, std::string_view id, std::uint32_t now,
+                           Uint32 type = SDL_EVENT_MOUSE_BUTTON_UP) {
+        auto b = desktop.buttons().get(id);
+        if (!b)
+            throw std::runtime_error("Missing software control: " + std::string(id));
+        SDL_Event e{};
+        e.type = type;
+        e.button.windowID = SDL_GetWindowID(window.get());
+        e.button.button = SDL_BUTTON_LEFT;
+        check(SDL_RenderCoordinatesToWindow(renderer.get(), b->bounds.x + 1.f, b->bounds.y + 1.f, &e.button.x,
+                                            &e.button.y));
+        if (type == SDL_EVENT_MOUSE_MOTION) {
+            const auto x = e.button.x, y = e.button.y;
+            e.motion.windowID = SDL_GetWindowID(window.get());
+            e.motion.x = x;
+            e.motion.y = y;
+        }
+        desktop.event(e, now);
+    };
+    const auto open = [&](Desktop &desktop) {
+        desktop.start(0);
+        click(desktop, "okbutton 0 0 127.0.0.1", 1);
+        desktop.update(1000);
+        click(desktop, "hud_software", 1001);
+    };
+    const auto capture = [&] {
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> p(SDL_RenderReadPixels(renderer.get(), nullptr),
+                                                                      SDL_DestroySurface);
+        check(bool(p));
+        check(SDL_RenderPresent(renderer.get()));
+        return p;
+    };
+    const auto frame = [&](Desktop &desktop) {
+        desktop.draw();
+        return capture();
+    };
+    const auto caption = [&](Desktop &desktop, std::string_view id) {
+        const auto b = desktop.buttons().get(id);
+        require(bool(b), "Software caption is absent");
+        return b->caption;
+    };
+    const auto send = [&](Desktop &desktop, float x, float y, Uint32 type, std::uint32_t now) {
+        SDL_Event e{};
+        e.type = type;
+        float wx = 0, wy = 0;
+        check(SDL_RenderCoordinatesToWindow(renderer.get(), x, y, &wx, &wy));
+        if (type == SDL_EVENT_MOUSE_MOTION) {
+            e.motion.windowID = SDL_GetWindowID(window.get());
+            e.motion.x = wx;
+            e.motion.y = wy;
+        } else {
+            e.button.windowID = SDL_GetWindowID(window.get());
+            e.button.button = SDL_BUTTON_LEFT;
+            e.button.x = wx;
+            e.button.y = wy;
+        }
+        desktop.event(e, now);
+    };
+    const auto cue = [&](Desktop &desktop, unsigned count = 1) {
+        auto commands = desktop.takeSoundCommands();
+        require(commands.size() == count, "Wrong software cue count");
+        for (const auto &command : commands) {
+            const auto *play = std::get_if<PlaySound>(&command);
+            require(play && play->resource == "sounds/softwaremenu.wav" && play->gain == 1,
+                    "Wrong menu sound or fabricated run cue");
+        }
+    };
+    const auto settle = [&](Desktop &desktop) {
+        desktop.update(1501);
+        cue(desktop);
+    };
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.gateway.software = {{"File_Copier", 1, 40, 1},     {"Tutorial", 4, 17, 1},    {"File_Deleter", 1, 15, 1},
+                                  {"File_Copier", 1, 14, 2.04f}, {"File_Copier", 1, 50, 2}, {"File_Copier", 1, 55, 2}};
+        model.validate(*shared->content);
+        const auto record = encodeSessionRecord(model, *shared->content);
+        const auto files = snapshot(root / "active");
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        const auto category = desktop.buttons().get("hud_swmenu 1");
+        require(category && category->bounds.x == 3 && category->bounds.y == 678 && category->bounds.w == 100,
+                "Software menu did not begin at the native anchor");
+        desktop.update(1498);
+        require(category->bounds.y == 577, "Category slide completed early");
+        desktop.update(1499);
+        require(category->bounds.y == 576 && desktop.buttons().get("hud_swmenu 10")->bounds.y == 678,
+                "Category slide final geometry changed");
+        cue(desktop);
+        unsigned presses = 0;
+        desktop.buttons().setPressFeedback([&] { ++presses; });
+        click(desktop, "hud_swmenu 1", 1500, SDL_EVENT_MOUSE_BUTTON_DOWN);
+        click(desktop, "hud_swmenu 2", 1500, SDL_EVENT_MOUSE_BUTTON_DOWN);
+        click(desktop, "hud_swmenu 10", 1500, SDL_EVENT_MOUSE_BUTTON_DOWN);
+        require(presses == 1, "Category availability/File Utilities press callbacks changed");
+        click(desktop, "hud_swmenu 1", 1501, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        const auto copier = desktop.buttons().get("hud_software 0"), deleter = desktop.buttons().get("hud_software 1");
+        require(copier && deleter && copier->caption == "File_Copier v2.0" && deleter->caption == "File_Deleter v1.0" &&
+                    !desktop.buttons().get("hud_software 2") && copier->bounds.x == 105 && deleter->bounds.y == 576,
+                "Program grouping, maximum version, slot order or anchor changed");
+        desktop.update(1751);
+        require(deleter->bounds.y == 559, "Program rows did not fan upward");
+        click(desktop, "hud_software 0", 1800, SDL_EVENT_MOUSE_MOTION);
+        send(desktop, 600, 730, SDL_EVENT_MOUSE_MOTION, 1801);
+        require(desktop.buttons().getCurrentButton() == copier && !desktop.buttons().highlighted(),
+                "Blank motion lost retained program name");
+        desktop.update(2800);
+        require(!desktop.buttons().get("hud_version 0"), "Version menu lost its strict deadline");
+        desktop.update(2801);
+        cue(desktop);
+        require(desktop.buttons().get("hud_version 0")->bounds.x == 247 &&
+                    desktop.buttons().get("hud_version 0")->bounds.w == 120 &&
+                    caption(desktop, "hud_version 0") == "File_Copier v2.0" &&
+                    caption(desktop, "hud_version 1") == "File_Copier v1.0" &&
+                    caption(desktop, "hud_version 2") == "File_Copier v2.0" &&
+                    caption(desktop, "hud_version 3") == "File_Copier v2.0" && !desktop.buttons().get("hud_version 4"),
+                "Version copies were sorted/deduplicated or used the wrong anchor");
+        desktop.update(3301);
+        frame(desktop);
+        click(desktop, "hud_swmenu 1", 3302, SDL_EVENT_MOUSE_MOTION);
+        require(bool(desktop.buttons().get("hud_version 0")), "Same-category hover removed an existing version menu");
+        cue(desktop, 0);
+        click(desktop, "hud_swmenu 2", 3303, SDL_EVENT_MOUSE_MOTION);
+        require(!desktop.buttons().get("hud_software 0") && !desktop.buttons().get("hud_version 0"),
+                "Empty category retained submenus");
+        cue(desktop, 0);
+        click(desktop, "hud_swmenu 1", 3304, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        desktop.update(3804);
+        click(desktop, "hud_software 0", 3805, SDL_EVENT_MOUSE_BUTTON_UP);
+        require(!desktop.buttons().get("hud_swmenu 1") && desktop.messages().visible(),
+                "Matching rounded version did not close/report unavailable");
+        desktop.update(10000);
+        require(
+            desktop.messages().text() == "File_Copier v2.0 cannot be run yet.",
+            ("Unavailable result lost selected identity/version: " + std::string(desktop.messages().text())).c_str());
+        cue(desktop, 0);
+        require(encodeSessionRecord(model, *shared->content) == record && snapshot(root / "active") == files,
+                "Software browsing/selection changed records or files");
+    }
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.gateway.software.push_back({"File_Copier", 1, 40, 1});
+        model.validate(*shared->content);
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        click(desktop, "hud_swmenu 1", 1502, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        desktop.update(2002);
+        click(desktop, "hud_software 0", 2003, SDL_EVENT_MOUSE_MOTION);
+        click(desktop, "hud_status", 2004, SDL_EVENT_MOUSE_MOTION);
+        desktop.update(3004);
+        require(!desktop.buttons().get("hud_version 0"), "Foreign current control opened versions");
+        click(desktop, "hud_software 0", 3005, SDL_EVENT_MOUSE_MOTION);
+        desktop.update(5000);
+        require(!desktop.buttons().get("hud_version 0"), "One-shot deadline restarted on the same row");
+        click(desktop, "hud_software 1", 5001, SDL_EVENT_MOUSE_MOTION);
+        click(desktop, "hud_software 0", 5002, SDL_EVENT_MOUSE_MOTION);
+        const auto passive = desktop.buttons().add("software-passive", {600, 730, 10, 10});
+        passive->on(PointerAction::Move, {});
+        passive->on(PointerAction::Up, {});
+        send(desktop, 601, 731, SDL_EVENT_MOUSE_MOTION, 5003);
+        send(desktop, 601, 731, SDL_EVENT_MOUSE_BUTTON_UP, 5004);
+        require(bool(desktop.buttons().get("hud_swmenu 1")), "Passive release dismissed software");
+        model.speed = 0;
+        desktop.update(7000);
+        require(!desktop.buttons().get("hud_version 0"), "Paused HUD advanced version policy");
+        model.speed = 1;
+        desktop.update(7001);
+        require(bool(desktop.buttons().get("hud_version 0")), "Resume lost UI-time deadline/passive name");
+        cue(desktop);
+        desktop.buttons().remove(passive);
+        send(desktop, 600, 730, SDL_EVENT_MOUSE_BUTTON_DOWN, 7002);
+        require(bool(desktop.buttons().get("hud_swmenu 1")), "Outside down dismissed software");
+        SDL_Event ignored{};
+        ignored.type = SDL_EVENT_KEY_DOWN;
+        ignored.key.key = SDLK_ESCAPE;
+        desktop.event(ignored, 7002);
+        ignored = {};
+        ignored.type = SDL_EVENT_MOUSE_BUTTON_UP;
+        ignored.button.windowID = SDL_GetWindowID(window.get()) + 100;
+        ignored.button.button = SDL_BUTTON_LEFT;
+        desktop.event(ignored, 7002);
+        ignored.button.windowID = SDL_GetWindowID(window.get());
+        ignored.button.button = SDL_BUTTON_RIGHT;
+        desktop.event(ignored, 7002);
+        require(bool(desktop.buttons().get("hud_swmenu 1")), "Escape/right/foreign release dismissed software");
+        send(desktop, 600, 730, SDL_EVENT_MOUSE_BUTTON_UP, 7003);
+        require(!desktop.buttons().get("hud_swmenu 1"), "Blank release did not dismiss software");
+        cue(desktop, 0);
+    }
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        session.state()->gateway.software.front().version = 2.04f;
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        click(desktop, "hud_swmenu 1", 1502, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        desktop.update(2002);
+        click(desktop, "hud_software 0", 2003);
+        require(!desktop.buttons().get("hud_swmenu 1") && !desktop.messages().visible(),
+                "Unmatched rounded version fabricated a task result");
+        cue(desktop, 0);
+        click(desktop, "hud_software", 2004);
+        desktop.update(2604);
+        cue(desktop);
+        click(desktop, "hud_swmenu 1", 2605, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        desktop.update(3105);
+        session.state()->gateway.software.clear();
+        click(desktop, "hud_software 0", 3106);
+        require(!desktop.buttons().get("hud_swmenu 1") && !desktop.messages().visible(),
+                "Removed program fabricated a task result");
+    }
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        send(desktop, 600, 730, SDL_EVENT_MOUSE_MOTION, 1502);
+        const auto color = [&](SDL_Surface &surface) {
+            Uint8 r, g, b, a;
+            check(SDL_ReadSurfacePixel(&surface, 4, 577, &r, &g, &b, &a));
+            return std::array{r, g, b};
+        };
+        auto normal = frame(desktop);
+        const auto normalColor = color(*normal);
+        std::erase_if(model.gateway.software, [](const auto &item) { return item.title != "Tutorial"; });
+        click(desktop, "hud_swmenu 1", 1503, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        require(!desktop.buttons().get("hud_software 0"), "Empty available category fabricated programs");
+        send(desktop, 600, 730, SDL_EVENT_MOUSE_MOTION, 1504);
+        auto selected = frame(desktop);
+        require(color(*selected) != normalColor, "Empty available category lost native selected drawing");
+        click(desktop, "hud_swmenu 2", 1505, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop, 0);
+        send(desktop, 600, 730, SDL_EVENT_MOUSE_MOTION, 1506);
+        auto retained = frame(desktop);
+        require(color(*retained) == color(*selected), "Unavailable hover cleared the native empty-menu selection");
+        click(desktop, "hud_swmenu 1", 1507, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        click(desktop, "hud_swmenu 1", 1508, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        model.gateway.software.push_back({"File_Copier", 1, 14, 1});
+        click(desktop, "hud_swmenu 1", 1509, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        require(bool(desktop.buttons().get("hud_software 0")),
+                "Empty submenu visibility blocked a fresh inventory scan");
+    }
+    for (const auto variant :
+         {"start-after", "start-wrong", "start-silent", "start-budget", "scope", "feature", "missing"}) {
+        auto shared = sharedData(variant);
+        GameSession session;
+        prepare(*shared, session);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        require(!desktop.buttons().get("hud_swmenu 1") && desktop.buttons().get("linksscreen_link 0") &&
+                    desktop.messages().visible() && desktop.takeError(),
+                "Invalid selected software start published a partial menu or retired its remote");
+        cue(desktop, 0);
+    }
+    for (const auto variant : {"browse-after", "browse-budget", "bad-index", "bad-duration", "duplicate", "bad-phase",
+                               "long-label", "anchor-missing", "select-missing", "select-invalid"}) {
+        auto shared = sharedData(variant);
+        GameSession session;
+        prepare(*shared, session);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        const auto category = desktop.buttons().get("hud_swmenu 1");
+        click(desktop, "hud_swmenu 1", 1502, SDL_EVENT_MOUSE_MOTION);
+        require(desktop.buttons().get("hud_swmenu 1") == category && !desktop.buttons().get("hud_software 0") &&
+                    desktop.messages().visible() && desktop.takeError(),
+                "Failed software browse published controls or lost accepted menu");
+        require(desktop.buttons().findAt({4, 577})->id() == "msgbox_background",
+                "Launcher raising exposed controls above its modal");
+        cue(desktop, 0);
+        desktop.update(10000);
+        require(!desktop.takeError(), "Failed provider retried");
+    }
+    for (const auto variant : {"advance-after", "advance-budget"}) {
+        auto shared = sharedData(variant);
+        GameSession session;
+        prepare(*shared, session);
+        session.state()->gateway.software.push_back({"File_Copier", 1, 40, 1});
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        click(desktop, "hud_swmenu 1", 1502, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        desktop.update(2002);
+        click(desktop, "hud_software 0", 2003, SDL_EVENT_MOUSE_MOTION);
+        const auto program = desktop.buttons().get("hud_software 0");
+        desktop.update(3004);
+        require(desktop.buttons().get("hud_software 0") == program && !desktop.buttons().get("hud_version 0") &&
+                    desktop.messages().visible() && desktop.takeError(),
+                "Failed deadline published versions or retired programs");
+        cue(desktop, 0);
+        desktop.update(10000);
+        require(!desktop.takeError(), "Failed deadline retried");
+    }
+    for (const auto variant : {"activate-after", "activate-wrong", "suppress", "translation", "custom"}) {
+        auto shared = sharedData(variant);
+        GameSession session;
+        prepare(*shared, session);
+        if (variant == std::string_view("translation"))
+            require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
+                    "Translation changed gameplay identity");
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        const auto key = variant == std::string_view("custom") ? "hud_swmenu 2" : "hud_swmenu 1";
+        click(desktop, key, 1502, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        desktop.update(2102);
+        frame(desktop);
+        const auto program = desktop.buttons().get("hud_software 0");
+        if (variant == std::string_view("custom"))
+            require(program->caption == "COPIEUR v1.0", "Custom grouping/text fell back");
+        if (variant == std::string_view("translation"))
+            require(program->caption == "Copieur e\u0301 v1.0", "Translated program label failed");
+        click(desktop, "hud_software 0", 2103);
+        if (variant == std::string_view("activate-after") || variant == std::string_view("activate-wrong")) {
+            require(desktop.buttons().get("hud_software 0") == program && desktop.messages().visible() &&
+                        desktop.takeError(),
+                    "Failed selection committed close or lost error");
+        } else if (variant == std::string_view("suppress"))
+            require(desktop.buttons().get("hud_software 0") == program && !desktop.messages().visible(),
+                    "Custom suppression called default selection");
+        else
+            require(!desktop.buttons().get("hud_swmenu 1") && desktop.messages().visible(),
+                    "Selected translated/custom row did not resolve raw identity");
+        cue(desktop, 0);
+    }
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        const auto menu = desktop.buttons().get("hud_swmenu 1");
+        click(desktop, "hud_status", 1502);
+        require(desktop.buttons().get("status_title") && desktop.buttons().get("hud_swmenu 1") == menu,
+                "Status retired software");
+        click(desktop, "worldmap_smallmap", 1503);
+        require(desktop.buttons().get("worldmap_largemap") && desktop.buttons().get("hud_swmenu 1") == menu,
+                "Map expansion retired software");
+        desktop.takeSoundCommands();
+        click(desktop, "hud_hardware", 1504);
+        click(desktop, "hw_showgateway", 1505);
+        require(desktop.buttons().get("gateway_background") && desktop.buttons().get("hud_swmenu 1") == menu,
+                "Layout retired software");
+        click(desktop, "hud_software", 1506);
+        require(!desktop.buttons().get("hud_swmenu 1") && desktop.buttons().get("gateway_background"),
+                "Software toggle retired sibling layout");
+        session.state()->gateway.software.push_back({"Unknown_App", 1, 40, 1});
+        click(desktop, "hud_software", 1507);
+        require(!desktop.buttons().get("hud_swmenu 1") && desktop.messages().visible(),
+                "Unknown title published a partial menu");
+    }
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        ButtonManager buttons;
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        auto token = std::make_shared<std::atomic_bool>(false);
+        const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
+        {
+            SoftwareLauncher launcher(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
+                                      shared->assets->theme, buttons, messages, session, 0, false, token);
+            const SDL_Rect clip{1, 2, 10, 20};
+            check(SDL_SetRenderClipRect(renderer.get(), &clip));
+            launcher.draw();
+            SDL_Rect restored{};
+            check(SDL_GetRenderClipRect(renderer.get(), &restored));
+            require(SDL_RenderClipEnabled(renderer.get()) && SDL_RectsEqual(&clip, &restored),
+                    "Launcher drawing changed caller clip");
+            check(SDL_SetRenderClipRect(renderer.get(), nullptr));
+            buttons.remove("hud_swmenu 1");
+            const auto replacement = buttons.add("hud_swmenu 1", {0, 0, 1, 1});
+            token->store(true);
+            launcher.update(500);
+            launcher.cancel();
+            require(buttons.contains(replacement) && buttons.contains(foreign),
+                    "Cancelled launcher removed replacement or foreign controls");
+            buttons.remove(replacement);
+        }
+        require(buttons.drawing().size() == 1 && buttons.contains(foreign), "Launcher teardown retained controls");
+    }
+    try {
+        auto shared = sharedData("requires");
+        throw std::logic_error("Software feature accepted without formatter");
+    } catch (const std::runtime_error &why) {
+        require(std::string_view(why.what()).find("desktop-software-v1 requires") != std::string_view::npos,
+                "Unexpected software requirement error");
+    }
+    std::cout << "Renderer: " << SDL_GetRendererName(renderer.get()) << "\nSoftware launcher contracts passed\n";
+}
+} // namespace
+int main(int argc, char **argv) {
+    try {
+        if (argc != 5)
+            throw std::runtime_error("software-launcher-contract ROOT ICU BASE FONT");
+        const auto path = [&](int i) {
+            const std::string s = argv[i];
+            return fs::path(std::u8string(s.begin(), s.end()));
+        };
+        run(path(1), path(2), path(3), path(4));
+        return 0;
+    } catch (const std::exception &why) {
+        std::cerr << "Software: " << why.what() << '\n';
+        return 1;
+    }
+}

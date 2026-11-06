@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "02b4f7a75c71f06f1f9d2b0fd1a8ab4186365dac7b4bda735657372b63e42b10",
+    "sha256": "57d04dedf583af347be98031511735e4370f8298801cb3b0a1bc0cd18de7c404",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -908,7 +908,8 @@
       "M12a2 gateway layout: fresh Create/Remove/draw/scaling evidence, selected Lua occupancy/tooltips, intrinsic image and local/map ownership mapping; docs/evidence/gateway-layout.md.",
       "Added standalone M12a3 selected memory inspection, native slot/group/caption and task boundary evidence, source-model adapters and shared opacity under base/runtime v50; docs/evidence/memory-pane.md.",
       "Added standalone M12b selected status snapshot, native rating-table/string and float-caption evidence, local lifetime and explicit conviction/award/progression limits under base/runtime v51; docs/evidence/status-pane.md.",
-      "Added standalone M12c1 retained native hover-name lookup and shared inclusive hit query, custom hover integration and explicit reset/source limits; docs/evidence/launcher-input.md. Base/runtime v51 stay fixed; launcher policy/UI remain M12c2."
+      "Added standalone M12c1 retained native hover-name lookup and shared inclusive hit query, custom hover integration and explicit reset/source limits; docs/evidence/launcher-input.md. Base/runtime v51 stay fixed; launcher policy/UI remain M12c2.",
+      "Added standalone M12c2 selected software menus, slot/version grouping, hover/selection and explicit source-model/task adapters under base/runtime v52; docs/evidence/software-launcher.md."
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

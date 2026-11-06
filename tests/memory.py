@@ -47,7 +47,7 @@ def fixtures(root, base):
         directory = root / ("memory-" + name)
         model = gameplay_pack(directory)
         model["id"] = "org.example.memory"
-        model["dependencies"] = {"org.hackerelite.base": "0.51.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.52.0"}
         model["requires"] += ["messageformat-v1", "desktop-memory-v1"]
         if name == "feature":
             model["requires"].remove("desktop-memory-v1")
@@ -65,7 +65,7 @@ def fixtures(root, base):
         "desktop.memory.capacity": {"format": "icu-mf1", "text": "Capacité {memory,number,::precision-integer group-off}", "arguments": {"memory": "integer"}, "context": "Synthetic capacity"},
     }, replaces=["desktop.memory.title", "desktop.memory.capacity"])
     model["requires"].append("messageformat-v1")
-    model["dependencies"]["org.hackerelite.base"] = "0.51.0"
+    model["dependencies"]["org.hackerelite.base"] = "0.52.0"
     write_json(directory / "manifest.json", model)
 
 

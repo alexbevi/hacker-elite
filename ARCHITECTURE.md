@@ -3708,6 +3708,42 @@ cache, Lua host, pack/catalog change or runtime version bump is needed. Native
 anchors and adapter limits are in [the evidence record](docs/evidence/launcher-input.md).
 Software menus, their policy/timing and task-launch handling remain M12c2.
 
+## M12c2 software launcher
+
+Desktop owns SoftwareLauncher as a separate HUD overlay. Selected navigation
+opens/retires it without changing local, remote, map, layout or dialler ownership.
+Menus draw and hit-test above local/layout controls and below the dialler/modal.
+MessageBox can raise only its own registrations, preserving interaction.
+
+The selected desktop.software provider owns category availability, first-slot/
+highest-version grouping, duplicate-preserving versions, hover deadline, motion
+durations, cues and launch intent. C++ supplies bounded slot-ordered snapshots,
+scoped controls, stored-float motion and shared gradient/text rendering. The source
+HUD pause gate applies to policy updates; UI motion still advances while paused.
+Every invocation stages changes until successful typed return and live ownership.
+Failure cancels once, freezes accepted rows and discards intent/cues without a
+fallback. Explicit selected navigation can retire a failed overlay.
+
+Display labels and version suffixes use separate catalogs. Native one-decimal
+float selection is an engine protocol: fixed-English ICU half-even formatting
+followed by ASCII-tenths normalization. It never parses translated captions.
+This retains the macOS 13 deployment target without floating-point charconv's
+newer availability. Reference English keeps native baseline/overflow; shaped
+translations must fit each title/version region. Existing EffectPlayback loads
+and caches menu WAVs on demand.
+
+Default metadata covers only File_Copier/File_Deleter/Tutorial because the source
+model lacks an arbitrary category catalog. Unknown titles produce a notice before
+controls publish. Custom providers may map additional saved identities. A live
+exact title/version match closes and reports task execution unavailable; no task,
+run cue, save or inventory mutation is invented.
+
+Base 0.52.0/runtime v52 version the hosts and rule. Dependencies, toolchains, Lua
+numeric patches and save fields/schemas/wire versions stay fixed. v51 records
+need their previous runtime/content; translations retain gameplay identity. See
+[native/source evidence](docs/evidence/software-launcher.md) and
+[authoring API](docs/CONTENT_PACKS.md#implemented-m12c2-software-launcher).
+
 ## Localizable text
 
 Use qualified IDs such as `org.hackerelite.base:login.error.missing_name`.

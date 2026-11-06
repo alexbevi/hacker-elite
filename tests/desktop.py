@@ -20,7 +20,7 @@ def behavior_pack(root, target, feature, exports, source):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.desktop"
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.51.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.52.0"}
     manifest["behaviors"] = {
         "flow": {
             "script": "scripts/flow.lua",
@@ -58,7 +58,7 @@ def fixtures(root, base):
     layout_images(root)
     scroll_images(root)
     (root / "sounds").mkdir(exist_ok=True)
-    for sound in ("close", "addlink", *(str(digit) for digit in range(1, 10))):
+    for sound in ("close", "addlink", "softwaremenu", *(str(digit) for digit in range(1, 10))):
         (root / f"sounds/{sound}.wav").write_bytes(
             wav(struct.pack("<h", 16384) * 22050, bits=16)
         )

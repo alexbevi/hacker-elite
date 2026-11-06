@@ -20,7 +20,8 @@ enum class RemoteTextStyle {
     MiniTitle,
     OverlayTitle,
     MemoryIndex,
-    MemoryLabel
+    MemoryLabel,
+    SoftwareLabel
 };
 struct RemoteText {
     std::string text;

@@ -654,8 +654,12 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   name is separate from visible highlight; dispatch and observers share the
   inclusive hit query. Default/custom hover, passive/blank motion, removal and
   replacement are checked. Base/runtime v51 stay fixed.
-- **Next: M12c2 software browsing:** migrate selected category/program/version
-  menus, native grouping/hover timing and the explicit task-launch boundary.
+- **M12c2 software browsing, complete locally:** selected category/program/version
+  menus preserve slot grouping, duplicate copies, hover timing and explicit
+  unavailable-task results. Empty-menu selection/cues and translated identities
+  are checked. Base/runtime v52 version the hosts and rule.
+- **Next: M13a mail reader:** inspect current source mail changes and recover
+  message selection, body scrolling and reader lifetime before implementation.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.
