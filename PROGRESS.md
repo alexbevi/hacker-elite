@@ -119,7 +119,7 @@ remain open.
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; M11b3d2 account dial/bank menu complete locally; M11b3d3 account overview and M11b4a/b live Links filtering/controls complete locally; full native navigation, mission/world execution and platform acceptance remain separate |
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
-| M14 acceptance and retirement | Next: behavior, policy/string and acceptance inventory; native/audible and other-platform gates remain open |
+| M14 acceptance and retirement | M14a source/behavior/string inventory complete locally. Notification-arrival audio, native/audible and actual other-platform acceptance remain open; PLAN/PROGRESS stay in use |
 
 ## M0, 2026-11-01
 
@@ -7310,3 +7310,65 @@ playthrough and native animation-speed options remain separate acceptance work.
 behaviors to owners/checks, review policy/string extraction and record remaining
 native, audible and platform gates. Keep PLAN/PROGRESS until those gates and the
 retirement requirements are satisfied. The migration remains active.
+
+## M14a migration inventory and acceptance audit, 2026-11-06
+
+Complete locally as an audit, not migration acceptance. The new
+[durable record](docs/migration-result.md) maps source families, all 43 declared
+base behaviors and their Lua/C++/contract/evidence owners. It accounts for all
+486 English IDs in 27 disjoint families, with 305 actual pseudo entries and 181
+English fallbacks. It records representation/integrity mechanisms that remain
+in C++, raw-value/developer-text exceptions and unsupported mechanics.
+
+- Current consumers use ContentSet::activate and the selected provider. All 43
+  state schemas are null; persistent mission state and mission execution APIs
+  remain planned. The audit distinguishes current directory-pack capabilities
+  from the broader future content-pack design. No runtime/API/schema changes.
+- The audit found an in-scope gap: source HUD mail/mission refresh requests
+  newmail.wav for newly registered icons; standalone notification policy has no
+  cue request. M10d6 is the next implementation slice. Existing source/native
+  evidence identifies the contract, which needs fresh recovery before editing.
+- Three current source mission-detail files are absent from baseline HEAD and
+  the captured pending inventory. [The comparison](docs/source-revisions/2026-11-06-migration-audit.json)
+  records them as post-baseline exclusions, not imports. Initial mission data
+  and notifications are supported; detail/execute/abandon/reward work is excluded.
+- Known native file-index/copied-attachment differences remain explicit source
+  adapters. The engine-created-save alternative is implemented; native/legacy
+  import and gameplay-version conversion remain unsupported. No source scope or
+  acceptance gate is expanded or silently marked complete.
+
+Checks on x86_64 macOS 26.7.1, AppleClang 21.0.0, at the unchanged v57 runtime:
+
+- With `uv run --no-project --with cmake==3.28.4`,
+  `ctest --preset release --show-only=json-v1` enumerates 138 configured tests.
+  The full `ctest --preset release --parallel 2 --output-on-failure` passes
+  **138/138**. This replaces reliance on selected earlier suites for the local
+  Release snapshot. It does not prove native gameplay or another OS.
+- Production catalog-probe --format checks every English key in en and en-xa,
+  **972/972** calls, with string/integer/number samples matching declared
+  arguments. Owner/provider, locale, context and fallback are checked; plain
+  outputs match the selected entries. Counts are 433 plain/53 formatted in en,
+  282 plain/23 formatted in en-xa, with 151 plain/30 formatted fallbacks. This
+  does not prove every native literal, formatting value or translated pane fit.
+- The existing M13c2 installation matches all 18 built executables and 105 source
+  pack files. Installed Cocoa/Metal --smoke-test passes from /tmp with dummy
+  audio. Installed pack-probe confirms unchanged gameplay digest
+  e73c3efe97825ee78f140070c6b3bdd0902d36155db93844c1f70df721d2aca5.
+  otool -L reports only system libraries/frameworks for the app. These are local
+  macOS results, not minimum-OS/Apple-Silicon/Windows/Linux coverage.
+- Registry/source/contract links, 27-family exact catalog partition, all Markdown
+  targets, original inventory/architecture hash, JSON and diff checks pass.
+  All 153 captured source hashes plus three consulted mission hashes retain
+  their bytes; source HEAD/status remain unchanged. Tracked binary inputs are
+  the eight authored test fonts. No new gameplay code, dependencies or tests.
+
+README, architecture and the pack guide link the current record so dated earlier
+slices are not mistaken for today's implemented boundary. PLAN names M10d6 and
+the remaining acceptance/retirement slices. Linux/GCC and Windows/MSVC CI remain
+configured, with no executed results or Git remote in this checkout. Native
+visual/audio checks, physical/IME usability and content/distribution review remain
+open. A green synthetic suite and complete string counts do not close them.
+
+**Next: M10d6 notification arrival effects**, with fresh Ghidra recovery and
+selected Lua requests through the shared audio output. Keep PLAN/PROGRESS until
+required acceptance results and the final retirement slice are complete.

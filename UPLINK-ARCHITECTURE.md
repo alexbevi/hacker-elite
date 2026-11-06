@@ -6786,3 +6786,20 @@ transfer stay unsupported. [Evidence](docs/evidence/mail-files.md),
 [source comparison](docs/source-revisions/2026-11-06-mail-files.json) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m13c2-file-picker) record the mapping
 under base 0.57.0/runtime v57 without saved schema/wire changes.
+
+## Standalone M14a migration audit
+
+[The acceptance record](docs/migration-result.md) maps the supported source
+families and all 43 current base behaviors to their standalone owners, scripts
+and checks. It inventories all 486 English IDs, 305 pseudo entries and explicit
+raw-value/developer-text exceptions. This is a source/implementation audit, not
+new native recovery or an executable parity result.
+
+HUD notification arrival sounds remain in scope and unimplemented. Existing
+HUD evidence records newmail.wav for newly registered mail/mission controls;
+standalone selected notification policy currently has no cue request. M10d6
+must establish timing/ownership again and wire that consumer. Newer reference
+mission detail files are outside the captured baseline and are not adopted.
+Native file-array/copy differences remain documented source adapters, separate
+from the baseline's metadata-only mail contract. Cross-platform execution,
+native runtime/audio acceptance and migration-document retirement remain open.

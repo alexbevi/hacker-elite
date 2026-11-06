@@ -1048,3 +1048,19 @@ Fresh DataBank recovery distinguishes file indices from memory placement. Slot
 order, lowest-slot title lookup and missing-title reset remain source adapters;
 no native Data copying or sending is added. See [evidence](evidence/mail-files.md).
 The initial source inventory remains fixed and the source checkout unchanged.
+
+### M14a migration inventory, 2026-11-06
+
+[The acceptance record](migration-result.md) maps source families and all current
+selected behaviors to standalone owners/checks. [The audit comparison](source-revisions/2026-11-06-migration-audit.json)
+records routing/audio inputs and current mission.cpp/.h and mission test hashes.
+Those three mission paths are absent from baseline HEAD and the captured pending
+inventory. They are inspected as post-baseline exclusions, not adopted. No new
+implementation or text is copied. The frozen inventory remains unchanged.
+
+The audit confirms an in-scope gap: original HUD mail/mission refresh requests
+newmail.wav when registering new controls, while the standalone notification
+provider has no arrival cue. M10d6 will recover and implement that contract.
+Source checkout HEAD/status, all 153 captured hashes and the three additionally
+inspected hashes remain unchanged. Current validation and platform/native limits
+are recorded separately from historical ScummVM results.

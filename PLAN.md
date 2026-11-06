@@ -464,6 +464,22 @@ source/native evidence before choosing exact timing or input contracts.
   preserving supported state with read-only publication and explicit retry.
   Full map/navigation, remote/local interactions and M12 inspection remain separate.
 
+## M14 acceptance slices
+
+- **M14a, complete locally:** inventory current source/behavior/pack/string
+  ownership and acceptance evidence in docs/migration-result.md. Record gaps
+  without retiring the migration documents or treating counts as parity.
+- **M10d6, next:** close the notification-arrival cue gap found by M14a, then
+  reconcile other in-scope source consumers against the inventory.
+- **M14b:** record installed base/custom execution, dependency/notices and
+  localization/retail acceptance with explicit backend/data scope. Run the actual
+  Linux/GCC and Windows/MSVC build/install/runtime jobs; configured YAML is not
+  completion. Preserve user data and distinguish supported source behavior from
+  native/full-game differences.
+- **M14c:** when required gates have actual results, update the durable record,
+  architectures and README, remove PLAN/PROGRESS, and adapt their instruction/skill
+  references in one final retirement slice. Do not remove provenance/baselines.
+
 ## Migration acceptance
 
 - The standalone installed application reproduces the source's supported login,
@@ -675,9 +691,15 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   shared picker ownership. Base/runtime v57 version hosts/export. Native file-array
   indices and copied attachments differ from the source model and remain explicit
   acceptance gaps. Sending/transfer remain unsupported.
-- **Next: M14a migration inventory and acceptance audit:** map supported source
-  behaviors to standalone owners/checks, review policy/string extraction and list
-  native, audible and platform gates before any migration-document retirement.
+- **M14a migration inventory and acceptance audit, complete locally:** the
+  [durable record](docs/migration-result.md) maps source families, all 43 selected
+  rules and all 486 English catalog IDs. Full v57 Release checks pass locally;
+  native/audible, platform and publication gates remain explicit. The audit found
+  a missing source-supported notification arrival cue.
+- **Next: M10d6 notification arrival effects:** recover newmail.wav timing and
+  lifetime for newly registered mail/mission controls. Add selected Lua cue
+  requests through the shared output, checking no replay on refresh/reflow,
+  failed publication or retirement. Sending and mission execution stay excluded.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

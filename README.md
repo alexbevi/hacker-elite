@@ -1,8 +1,10 @@
 # Hacker Elite
 
 A standalone C++ reimplementation of Uplink for Linux, Windows and macOS,
-grounded in the original executable through Ghidra. Game rules will move into
-scripts, with display text in separately localizable string tables.
+grounded in the original executable through Ghidra. Recovered rules run through
+replaceable Lua providers, with display text in separately localizable catalogs.
+See the [migration acceptance record](docs/migration-result.md) for current
+behavior/source mappings and open runtime/platform gates.
 
 The first standalone shell opens a resizable window and exits on window-close
 or application-quit events. It needs no retail assets. A separate asset probe
@@ -268,9 +270,11 @@ delivery work.
 
 [CI](.github/workflows/build.yml) configures Ubuntu 24.04/GCC 12,
 Windows Server 2022/MSVC and macOS 15/AppleClang jobs. Each builds, runs the
-headless lifecycle and synthetic archive tests, installs, then checks both
-installed executables from the runner's temporary directory. These jobs are configured; their results must be recorded
-after execution. See [PROGRESS.md](PROGRESS.md) for local results.
+configured contract suite and installs. Application/probe checks and authored
+contract drivers then use installed content from the runner's temporary directory.
+These jobs are configured; their results must be recorded after execution. See
+[the acceptance record](docs/migration-result.md) for tested platforms and
+[PROGRESS.md](PROGRESS.md) for local slice checks.
 
 ## Probe one archive
 

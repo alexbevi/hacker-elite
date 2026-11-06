@@ -1,5 +1,9 @@
 # Standalone architecture
 
+The [migration acceptance record](docs/migration-result.md) maps the current
+implemented source contracts, selected providers and remaining gates. Milestone
+sections below retain decisions and limits from the revisions when they landed.
+
 This file records Hacker Elite's design decisions. M1 implements the application
 shell; M2 adds dataset mounts; M3 adds images, themes, fonts and a static login preview.
 M4a adds pack-owned plain catalogs through an independent probe.

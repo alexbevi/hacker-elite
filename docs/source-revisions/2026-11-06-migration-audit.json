@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-06",
+  "scope": "M14a source routing/audio inventory and post-baseline mission scope audit; no implementation imported",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/desktop.cpp",
+      "baseline_sha256": "608d8da49351e52eb3bc49961e7621ce2025e2ab6297d18ef8cb053b1e752ae5",
+      "inspected_sha256": "f831df5facec294b325813dc127ae01be7d2610e056e32fab84b2756b7baf8fe"
+    },
+    {
+      "path": "engines/uplink/interfaces/hud.cpp",
+      "baseline_sha256": "929d9a402623e0cafc841ebb4beaa4b1123d2f984ba0502cfb46fe196641b8d9",
+      "inspected_sha256": "c70213863d45b61322e860117139411832f7b5423b6127c1d30e8cf28887c8bb"
+    },
+    {
+      "path": "engines/uplink/interfaces/local.cpp",
+      "baseline_sha256": "1cf3627c01d644e52449355cd67a3bc7c9948ed5197066987b4e5c8482d0e77e",
+      "inspected_sha256": "577eacce341112fc6a5685b634063c39aca0d52230f1d57c7603b80721ac87c4"
+    },
+    {
+      "path": "engines/uplink/interfaces/email.cpp",
+      "baseline_sha256": "ced9e950ea1348b8c156aa29d4aa2cee34aec0a3f0e9cc35f3d12e49e3e345a4",
+      "inspected_sha256": "14c2bcb2a633bc55b93b7d0e87ad806ead6ddb8bc9c90156596be6e3c7da65ed"
+    },
+    {
+      "path": "engines/uplink/menu_controller.cpp",
+      "baseline_sha256": "bfc71293edf15a5e9d4fdb72a31d64a726a1fcd08ed1dbd25966c473fb86f8c8",
+      "inspected_sha256": "f0d4fd7002366e8601bff6b929f40792d8b6dc6ddad6fffcf1510aff25b28108"
+    },
+    {
+      "path": "engines/uplink/audio.cpp",
+      "baseline_sha256": "06b998b0f21f4262b9f0ffc4057dfa0432d4dd0a7bb2ad171cdb95afc24e56a6",
+      "inspected_sha256": "06b998b0f21f4262b9f0ffc4057dfa0432d4dd0a7bb2ad171cdb95afc24e56a6"
+    },
+    {
+      "path": "engines/uplink/phone_dialler.cpp",
+      "baseline_sha256": "0b1ee3a8dc0bf88fe141af09f8448444e562c2bb47510669d4c1a2d48dc6f196",
+      "inspected_sha256": "0b1ee3a8dc0bf88fe141af09f8448444e562c2bb47510669d4c1a2d48dc6f196"
+    },
+    {
+      "path": "engines/uplink/interfaces/session_error.cpp",
+      "baseline_sha256": "ecd8b2778250ed085f6498add23783c72be8d1b5a9220bf8527f0c8d813df09d",
+      "inspected_sha256": "ecd8b2778250ed085f6498add23783c72be8d1b5a9220bf8527f0c8d813df09d"
+    }
+  ],
+  "post_baseline_exclusions": [
+    {
+      "path": "engines/uplink/interfaces/mission.cpp",
+      "baseline_head_has_file": false,
+      "in_initial_inventory": false,
+      "inspected_sha256": "2203e0730adffbd57ed830dfa2716ece6bcec60b5818ffdcf91eb093e53dae6b",
+      "adopted": false
+    },
+    {
+      "path": "engines/uplink/interfaces/mission.h",
+      "baseline_head_has_file": false,
+      "in_initial_inventory": false,
+      "inspected_sha256": "df9582e814155899a25e8ed1bd7640347b96a0c737a96321248f9bbe515b460a",
+      "adopted": false
+    },
+    {
+      "path": "test/engines/uplink/mission.h",
+      "baseline_head_has_file": false,
+      "in_initial_inventory": false,
+      "inspected_sha256": "4695847332ee90782ff91df128511539da5a2c1207b335d6c6ca1e4c44bf4c99",
+      "adopted": false
+    }
+  ]
+}

@@ -1,0 +1,259 @@
+# Migration result and acceptance record
+
+M14a audit, 2026-11-06, against runtime commit `40f7a03`. This is an acceptance
+inventory, not migration completion. The supported source flows are implemented
+locally, with the notification-arrival audio gap below. Cross-platform execution
+and the remaining runtime acceptance work are still open. Keep PLAN/PROGRESS.
+
+The source baseline is the working-tree inventory captured at
+156591e135ce2a5c840f91b4398f46c16b8bbb80, including pending mail files. The
+read-only comparison checkout is clean at
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. [The original inventory](source-manifest.json)
+contains 102 engine paths, 45 test paths and six guidance/notice paths. It
+remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-audit.json)
+records inspected routing/audio inputs and three post-baseline mission files.
+Source-code existence and earlier ScummVM results do not prove standalone parity.
+
+The current base is 0.57.0, runtime contract org.hackerelite.lua-5.5.1.v57.
+Its resolved gameplay SHA-256 is
+`e73c3efe97825ee78f140070c6b3bdd0902d36155db93844c1f70df721d2aca5`.
+The [manifest](../packs/org.hackerelite.base/manifest.json),
+[pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
+remain authoritative for individual contracts. Provenance versions record when a
+slice landed; they are not current replacement dependency constraints.
+
+## Source families and standalone owners
+
+Source filenames below are relative to engines/uplink. Integration-only detection,
+plugin, Engine/OSystem and module.mk code is replaced by the application/build,
+not imported as a ScummVM compatibility layer.
+
+| Source contract | Standalone owner and evidence | Boundary |
+| --- | --- | --- |
+| uplink.*, menu_controller.*, main_menu.*, interfaces/main_menu.* | [Application loop](../src/app/main.cpp), [Frontend](../src/app/frontend.cpp), [startup evidence](evidence/startup-routing.md) | SDL events, checked transitions, preference transport and installed paths. Source launcher integration is excluded. |
+| resources.*, gateway_defs.*, tiff.*, image.* | [Resources](../src/resources/resources.cpp), [TIFF](../src/resources/tiff.cpp), [mount evidence](evidence/resource-mounts.md) | Explicit retail variants, ordered/loose precedence, owned bytes, supported image formats. |
+| fonts.*, text.*, theme.* | [Fonts](../src/ui/font.cpp), [text layout](../src/ui/text_paragraph.cpp), [theme](../src/ui/theme.cpp), [text evidence](evidence/text-rendering.md) | Native-informed metrics and reference layout, shaped Unicode extension and explicit fallback fonts. Full raster/language parity is unverified. |
+| button*, animation_manager.cpp, cursor.* | [Controls](../src/ui/button_manager.cpp), [caption reveal](../src/ui/caption_reveal.cpp), [pointer evidence](evidence/login-pointer.md) | Scoped registrations, release-position dispatch, input ownership and callback teardown. SDL cursor composition lives in main.cpp. |
+| interfaces/interface.*, message_box.*, scroll_bar.*, scroll_text.*, phone_dialler.* | [Dialogs](../src/ui/message_box.cpp), [scroll text](../src/ui/scroll_text.cpp), [dialler view](../src/ui/phone_dialler.cpp), [scroll evidence](evidence/scroll-bar.md) | Shared rendering/input/lifetime mechanisms. Selected flows own content, pacing, digit choices and outcomes. |
+| interfaces/login.*, interfaces/session_error.*, profiles.* | [Login owner](../src/app/login_screen.cpp), [profile storage](../src/profiles/profile_directory.cpp), [retirement](evidence/profile-retirement.md) | Roster, registration validation, checked storage and failure/retry. Native saves reject unchanged. Preparation errors retain explicit retry/Return; pixel-identical source error panels are not claimed. |
+| first_time_loading, public_server, registration, nearest_gateway, gateway_connection, gateway_boot interfaces | Selected onboarding/session rules in the registry below; [restart audit](evidence/onboarding-session-audit.md) | Supported first-time sequence, checkpoints, boot and no-double-initialization restore. Earlier evidence documents its revision, not today's whole runtime. |
+| game_date.*, game_session.*, session_save.cpp | [GameSession](../src/game/game_session.cpp), [state](../src/game/session_state.cpp), [records](../src/game/session_record.cpp), [storage](evidence/session-storage.md) | Portable engine-created records, selected initialization/clock/autosave, validated publication. No native save converter or full simulation. |
+| audio.*, ScummVM mixer/WAV/UniversalTracker services | [Audio device](../src/audio/audio_output.cpp), [decoder evidence](evidence/un05-decoder.md), [playback](evidence/audio-output.md) | MikMod UN05/WAV decoding, SDL voice ownership and selected cues/music. Physical/audible acceptance remains open. |
+| desktop.*, hud, gateway, remote, world_map, world_map_layout and links interfaces | [Desktop](../src/app/desktop.cpp), [map view](../src/ui/world_map_viewport.cpp), [route model](../src/ui/map_route.cpp), [connection evidence](evidence/desktop-connection.md) | Prepared remote/local/map owners, supported connections and route/filter state. Unsupported destinations stay explicit. |
+| finance, hardware, gateway_layout, memory, status and software interfaces | Selected desktop inspection rules below; [launcher evidence](evidence/software-launcher.md) | Read-only source behavior. No purchases, bank mutations or software tasks. |
+| Pending-at-baseline email interfaces and text helpers | [Reader](../src/ui/mail_reader.cpp), [composer](../src/ui/mail_composer.cpp), [shared picker](../src/ui/mail_picker.cpp), [file evidence](evidence/mail-files.md) | Reader/delete/reply, committed drafts, contact/file metadata selection. No sending or Data transfer. |
+
+## Selected behavior registry
+
+All IDs here have prefix org.hackerelite.base:. There are 43 declared rules and
+43 Lua files. Each listed host calls ContentSet::activate for the target; that
+method resolves the selected provider. There is no direct default-script load in
+these consumers. All current state_schema values are null. Lua locals hold
+transient flow state, not a persistent mission VM.
+
+The contract column identifies existing focused checks and recovery records.
+Some drivers cover several exports or rules. Their custom-provider cases prove
+replacement behavior separately from default/native comparisons. A test name or
+a successful synthetic run does not establish native executable parity.
+
+| Behavior and Lua source | C++ host owner | Focused contract and recovery |
+| --- | --- | --- |
+| [login.help](../packs/org.hackerelite.base/scripts/login_help.lua) | [login_help.cpp](../src/ui/login_help.cpp) | [login-help-contract](../tests/login_help.py), [evidence](evidence/scripted-login-help.md) |
+| [login.exit](../packs/org.hackerelite.base/scripts/login_exit.lua) | [login_exit.cpp](../src/ui/login_exit.cpp) | [login-exit-contract](../tests/login_exit.py), [evidence](evidence/login-exit.md) |
+| [login.proceed](../packs/org.hackerelite.base/scripts/login_proceed.lua) | [login_actions.cpp](../src/ui/login_actions.cpp) | [login-actions-contract](../tests/login_actions.py), [evidence](evidence/login-navigation.md) |
+| [login.new-user](../packs/org.hackerelite.base/scripts/login_new_user.lua) | [login_actions.cpp](../src/ui/login_actions.cpp) | [login-actions-contract](../tests/login_actions.py), [evidence](evidence/login-navigation.md) |
+| [login.options](../packs/org.hackerelite.base/scripts/login_options.lua) | [login_actions.cpp](../src/ui/login_actions.cpp) | [login-actions-contract](../tests/login_actions.py), [evidence](evidence/login-navigation.md) |
+| [login.select-agent](../packs/org.hackerelite.base/scripts/login_select_agent.lua) | [login_roster.cpp](../src/ui/login_roster.cpp) | [login-roster-contract](../tests/login_roster.py), [evidence](evidence/login-roster.md) |
+| [login.retire-agent](../packs/org.hackerelite.base/scripts/login_retire_agent.lua) | [login_retirement.cpp](../src/ui/login_retirement.cpp) | [login-retirement-contract](../tests/login_retirement.py), [evidence](evidence/login-retirement.md) |
+| [login.load-feedback](../packs/org.hackerelite.base/scripts/login_load_feedback.lua) | [login_loading.cpp](../src/ui/login_loading.cpp) | [login-loading-contract](../tests/login_loading.py), [evidence](evidence/login-restore.md) |
+| [onboarding.initial-loading](../packs/org.hackerelite.base/scripts/initial_loading.lua) | [loading_sequence.cpp](../src/ui/loading_sequence.cpp) | [initial-loading-contract](../tests/initial_loading.py), [evidence](evidence/initial-loading.md) |
+| [onboarding.public-server-about](../packs/org.hackerelite.base/scripts/public_server_about.lua) | [public_server_about.cpp](../src/ui/public_server_about.cpp) | [public-server-about-contract](../tests/public_server_about.py), [evidence](evidence/public-server-about.md) |
+| [onboarding.public-server-menu](../packs/org.hackerelite.base/scripts/public_server_menu.lua) | [public_server_menu.cpp](../src/ui/public_server_menu.cpp) | [public-server-menu-contract](../tests/public_server_menu.py), [evidence](evidence/public-server-menu.md) |
+| [onboarding.public-server-membership](../packs/org.hackerelite.base/scripts/public_server_membership.lua) | [public_server_membership.cpp](../src/ui/public_server_membership.cpp) | [public-server-membership-contract](../tests/public_server_membership.py), [evidence](evidence/public-server-membership.md) |
+| [onboarding.registration](../packs/org.hackerelite.base/scripts/registration.lua) | [registration_screen.cpp](../src/app/registration_screen.cpp) | [registration-contract](../tests/registration.py), [evidence](evidence/registration.md) |
+| [onboarding.gateway-selection](../packs/org.hackerelite.base/scripts/gateway_selection.lua) | [nearest_gateway.cpp](../src/ui/nearest_gateway.cpp) | [gateway-selection-contract](../tests/gateway_selection.py), [evidence](evidence/gateway-map.md) |
+| [onboarding.gateway-explanation](../packs/org.hackerelite.base/scripts/gateway_explanation.lua) | [gateway_explanation.cpp](../src/ui/gateway_explanation.cpp) | [gateway-explanation-contract](../tests/gateway_explanation.py), [evidence](evidence/gateway-explanation.md) |
+| [onboarding.gateway-connection](../packs/org.hackerelite.base/scripts/gateway_connection.lua) | [loading_sequence.cpp](../src/ui/loading_sequence.cpp) | [gateway-connection-contract](../tests/gateway_connection.py), [evidence](evidence/gateway-connection.md) |
+| [session.start-date](../packs/org.hackerelite.base/scripts/session_start_date.lua) | [session_start_date.cpp](../src/game/session_start_date.cpp) | [session-start-date-probe](../tests/session_start_date.py), [evidence](evidence/session-start-date.md) |
+| [world.gateway-locations](../packs/org.hackerelite.base/scripts/gateway_locations.lua) | [gateway_locations.cpp](../src/game/gateway_locations.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
+| [session.initialize](../packs/org.hackerelite.base/scripts/session_initialize.lua) | [session_creation.cpp](../src/game/session_creation.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
+| [session.boot](../packs/org.hackerelite.base/scripts/gateway_boot.lua) | [gateway_boot.cpp](../src/ui/gateway_boot.cpp) | [gateway-boot-contract](../tests/gateway_boot.py), [evidence](evidence/gateway-boot.md) |
+| [session.clock](../packs/org.hackerelite.base/scripts/session_clock.lua) | [session_clock.cpp](../src/game/session_clock.cpp) | [session-clock-contract](../tests/session_clock.py), [evidence](evidence/session-clock.md) |
+| [desktop.header](../packs/org.hackerelite.base/scripts/desktop_header.lua) | [hud_header.cpp](../src/ui/hud_header.cpp) | [hud-header-contract](../tests/hud_header.py), [evidence](evidence/hud-header.md) |
+| [desktop.toolbar](../packs/org.hackerelite.base/scripts/desktop_toolbar.lua) | [hud_toolbar.cpp](../src/ui/hud_toolbar.cpp) | [hud-toolbar-contract](../tests/hud_toolbar.py), [evidence](evidence/hud-toolbar.md) |
+| [desktop.notifications](../packs/org.hackerelite.base/scripts/desktop_notifications.lua) | [hud_notifications.cpp](../src/ui/hud_notifications.cpp) | [hud-notifications-contract](../tests/hud_notifications.py), [evidence](evidence/hud-notifications.md) |
+| [desktop.compact-map](../packs/org.hackerelite.base/scripts/desktop_compact_map.lua) | [compact_map.cpp](../src/ui/compact_map.cpp) | [compact-map-contract](../tests/compact_map.py), [evidence](evidence/compact-map.md) |
+| [desktop.links](../packs/org.hackerelite.base/scripts/desktop_links.lua) | [links.cpp](../src/ui/links.cpp) | [links-contract](../tests/links.py), [evidence](evidence/links-filter.md) |
+| [desktop.navigation](../packs/org.hackerelite.base/scripts/desktop_navigation.lua) | [desktop.cpp](../src/app/desktop.cpp) | [desktop-contract](../tests/desktop.py), [evidence](evidence/desktop.md) |
+| [session.autosave](../packs/org.hackerelite.base/scripts/session_autosave.lua) | [session_autosave.cpp](../src/game/session_autosave.cpp) | [session-autosave-contract](../tests/session_autosave.py), [evidence](evidence/session-autosave.md) |
+| [onboarding.startup](../packs/org.hackerelite.base/scripts/onboarding_startup.lua) | [startup_policy.cpp](../src/app/startup_policy.cpp) | [startup-routing-contract](../tests/startup_routing.py), [evidence](evidence/startup-routing.md) |
+| [menu.music](../packs/org.hackerelite.base/scripts/menu_music.lua) | [menu_music.cpp](../src/audio/menu_music.cpp) | [menu-music-contract](../tests/menu_music.py), [evidence](evidence/menu-music.md) |
+| [ui.click](../packs/org.hackerelite.base/scripts/click_sound.lua) | [click_sound.cpp](../src/audio/click_sound.cpp) | [click-sound-contract](../tests/click_sound.py), [evidence](evidence/click-sound.md) |
+| [desktop.expanded-map](../packs/org.hackerelite.base/scripts/desktop_expanded_map.lua) | [expanded_map.cpp](../src/ui/expanded_map.cpp) | [expanded-map-contract](../tests/expanded_map.py), [evidence](evidence/expanded-map.md) |
+| [desktop.dialler](../packs/org.hackerelite.base/scripts/desktop_dialler.lua) | [desktop_dialler.cpp](../src/ui/desktop_dialler.cpp) | [desktop-dialler-contract](../tests/desktop_dialler.py), [evidence](evidence/desktop-dialler.md) |
+| [desktop.finance](../packs/org.hackerelite.base/scripts/desktop_finance.lua) | [finance_pane.cpp](../src/ui/finance_pane.cpp) | [finance-contract](../tests/finance.py), [evidence](evidence/finance.md) |
+| [desktop.bank-menu](../packs/org.hackerelite.base/scripts/bank_menu.lua) | [bank_menu.cpp](../src/ui/bank_menu.cpp) | [bank-contract](../tests/bank.py), [evidence](evidence/bank-menu.md) |
+| [desktop.bank-account](../packs/org.hackerelite.base/scripts/bank_account.lua) | [bank_account.cpp](../src/ui/bank_account.cpp) | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-account.md) |
+| [desktop.hardware](../packs/org.hackerelite.base/scripts/desktop_hardware.lua) | [hardware_pane.cpp](../src/ui/hardware_pane.cpp) | [hardware-contract](../tests/hardware.py), [evidence](evidence/hardware-pane.md) |
+| [desktop.gateway-layout](../packs/org.hackerelite.base/scripts/gateway_layout.lua) | [gateway_layout.cpp](../src/ui/gateway_layout.cpp) | [gateway-layout-contract](../tests/gateway_layout.py), [evidence](evidence/gateway-layout.md) |
+| [desktop.memory](../packs/org.hackerelite.base/scripts/desktop_memory.lua) | [memory_pane.cpp](../src/ui/memory_pane.cpp) | [memory-contract](../tests/memory.py), [evidence](evidence/memory-pane.md) |
+| [desktop.status](../packs/org.hackerelite.base/scripts/desktop_status.lua) | [status_pane.cpp](../src/ui/status_pane.cpp) | [status-contract](../tests/status.py), [evidence](evidence/status-pane.md) |
+| [desktop.software](../packs/org.hackerelite.base/scripts/desktop_software.lua) | [software_launcher.cpp](../src/ui/software_launcher.cpp) | [software-launcher-contract](../tests/software_launcher.py), [evidence](evidence/software-launcher.md) |
+| [desktop.mail](../packs/org.hackerelite.base/scripts/desktop_mail.lua) | [mail_reader.cpp](../src/ui/mail_reader.cpp) | [mail-reader-contract](../tests/mail_reader.py), [evidence](evidence/mail-reader.md) |
+| [desktop.compose](../packs/org.hackerelite.base/scripts/desktop_compose.lua) | [mail_composer.cpp](../src/ui/mail_composer.cpp) | [mail-files-contract](../tests/mail_files.py), [evidence](evidence/mail-files.md) |
+
+Desktop navigation additionally uses the [connection](../tests/desktop_connection.py),
+[quick-link](../tests/desktop_quick_link.py), [bank](../tests/bank.py),
+[map handoff](../tests/map_handoff.py) and [mail](../tests/mail_composer.py) drivers.
+Composer coverage includes [editing/reply](../tests/mail_composer.cpp) and
+[address selection](../tests/mail_address_book.cpp), alongside file selection.
+The [provider resolver](../src/content/content_set.cpp) and
+[restricted VM](../src/scripts/detail/context.c) have independent conflict,
+typed-result, resource-budget and cancellation checks.
+
+## C++ responsibilities
+
+These are current representation, integrity or device boundaries. Future gameplay
+rules must use the same selected-provider path, without another active default.
+
+| C++ responsibility | Reason and check |
+| --- | --- |
+| Archive precedence, legacy decoding, bitmap/font layout, clipping, hit tests and motion interpolation | Mechanisms over explicit resources, prepared text and controls. Geometry does not decide mission outcomes. See Resources, UI and layout targets in CMakeLists.txt. |
+| Thirty-day calendar, portable RNG, UI ticks and state field/range/reference validation | Representation and deterministic services. Selected start-date/initialization/clock rules choose values, draws and steps. Full native RNG/world/event scheduling is not implemented. |
+| Profile filenames, checkpoint/session wire formats, identity checks, two-slot writes and publication | Storage and integrity. Scripts request validated operations and cannot rewrite a model or identity. Storage is single-writer; no cross-process locking or power-loss guarantee is claimed. |
+| Supported destination kinds, borrowed-owner lifetimes, staged effects and error notices | Host authority and failure boundaries. Lua selects intents and normal framing; C++ rejects unsupported/stale operations and selects catalog-owned engine failure notices. |
+| SDL audio lifetime, gain validation, cache/voice ownership and fixed device configuration | Device mechanism. Lua chooses supported track/cue requests, pacing and enablement; user gain settings feed the validated mechanism. |
+| Native file placement/size/version metadata | The migrated source model lacks native sparse file indices and copied Data. Slot ordering remains an explicit source adapter, not a second native rule. |
+
+## String inventory and exceptions
+
+The base [English catalog](../packs/org.hackerelite.base/locales/en.json) contains
+486 messages: 433 plain and 53 typed ICU MessageFormat 1 entries. Every message
+has a semantic ID/context. There are 305 entries in
+[en-xa](../packs/org.hackerelite.base/locales/en-xa.json): 282 plain and 23 formatted.
+The remaining 181 IDs use English fallback, including 30 formatted entries.
+Prefix counts below partition all English IDs exactly once. Values are snapshot
+counts, not translated-language or visual-fit claims.
+
+| ID prefix | English IDs | en-xa entries |
+| --- | --- | --- |
+| boot | 36 | 0 |
+| calendar | 14 | 14 |
+| desktop.bank | 32 | 32 |
+| desktop.clock | 1 | 1 |
+| desktop.compose | 29 | 0 |
+| desktop.destination | 2 | 2 |
+| desktop.finance | 13 | 13 |
+| desktop.gateway | 17 | 17 |
+| desktop.hardware | 14 | 0 |
+| desktop.logoff | 1 | 1 |
+| desktop.mail | 25 | 0 |
+| desktop.memory | 10 | 0 |
+| desktop.public | 2 | 2 |
+| desktop.software | 23 | 0 |
+| desktop.status | 35 | 0 |
+| desktop.unavailable | 2 | 2 |
+| gateway | 40 | 31 |
+| hud | 25 | 25 |
+| links | 14 | 14 |
+| login | 22 | 22 |
+| map | 25 | 25 |
+| onboarding | 4 | 4 |
+| preferences | 2 | 2 |
+| public-server | 16 | 16 |
+| registration | 25 | 25 |
+| session | 30 | 30 |
+| ui | 27 | 27 |
+
+[Pack provenance](../packs/org.hackerelite.base/provenance),
+[login literal inventory](evidence/login-strings.json) and the registry's evidence
+records distinguish recovered wording, source adapters and authored failure text.
+The native login inventory covers its bounded subset; it does not independently
+verify every later catalog literal against executable bytes. Formatting all 486
+entries does not prove every displayed field selects the correct ID or fits.
+
+Display text comes from catalogs or authorized saved CatalogText values. Raw user
+input, draft text, contact/mailbox identities, host addresses, access codes,
+resource paths, software/data titles and retail gateway names remain values.
+Catalog framing does not rename those identities. Saved authored display text
+retains its producer/ID/arguments; editable drafts do not retranslate on locale
+changes. Catalog-only changes do not alter the resolved gameplay digest.
+
+The inspected C++ display-literal assignments are single-space placeholders in
+loading_scene.cpp, tooltip.cpp, gateway_layout.cpp and nearest_gateway.cpp.
+Additional deliberate exceptions are the product/window name Hacker Elite and
+the fixed native reference footer 1.55 in catalog_login.cpp. CLI usage, developer
+previews and stderr/exception diagnostics are developer-facing English. These
+exceptions are not permission to add English gameplay captions to C++. Retail
+image pixels remain external resources; catalog translation does not replace artwork.
+
+Reference English uses the documented native-informed layout. Localized paths
+use ICU/HarfBuzz/FreeType and explicit fallback fonts. Authored font fixtures use
+rectangular glyphs and prove mechanics, not readability. The suite covers
+non-ASCII/grapheme input, bidi/shaping and pseudo expansion/wrapping/reveal in
+focused fixtures. It does not prove full Arabic/Hebrew/CJK usability, OS-level
+IME behavior, every translated pane's fit or a complete non-English release.
+
+## Open work and explicit scope
+
+| Item | Evidence and required next action |
+| --- | --- |
+| Notification arrival cues | Source HUDInterface::refreshMail/refreshMissions request newmail.wav for each newly registered icon. The standalone hud_notifications.cpp and desktop_notifications.lua currently have no arrival cue host/policy. Existing [native evidence](evidence/hud-notifications.md) records the cue. M10d6 must recover its timing/ownership again and wire selected cue requests without replay on refresh, reflow or failed publication. |
+| Native file identities and attachments | Native file-array order differs from source slot order. Source metadata clears a missing title, while native retains a copied attachment. [M13c2 evidence](evidence/mail-files.md) records both. File-index/holes/copy semantics are deferred native model work; sending and transfer remain excluded from the baseline migration. |
+| Post-baseline mission detail | Current reference files interfaces/mission.cpp/.h and test/engines/uplink/mission.h are tracked but absent from both baseline HEAD and its captured pending inventory. They have not been adopted. The newer Desktop::showMission does not expand this migration silently. Source revision records identify these separately. Initial mission data/notifications are supported; detail/execute/abandon/reward APIs are not. |
+| Full game and authoring APIs | Tutorial/software task execution, full world/next-event simulation, mission evaluation and mail dispatch are outside the supported source baseline. Custom packs can replace exposed flows and text; a playable custom mission system still needs actual mechanics, persistent state APIs and schemas. Directory packs are implemented; pack ZIPs, online distribution and hot reload are deferred. |
+| Native visual/audio comparison | Static Ghidra recovery and synthetic checks establish bounded contracts. Retail runtime comparisons must record dataset/binary identity, backend, input and result. Native OpenGL raster parity and physical/audible output are not established by the current green suite. |
+| Platform matrix | x86_64 macOS 26.7.1/AppleClang 21 is tested. Linux/GCC and Windows/MSVC jobs are configured but have no recorded execution. Apple Silicon and minimum-version combinations remain unverified. No Git remote is configured in this checkout. Do not treat CI YAML as a result. |
+| Distribution and notices | CMake installs scripts, catalogs, ICU data and project/dependency notices. Local file hashes match the built artifacts. Tracked binary assets are the eight authored test fonts; no retail executables, archives, saves, images or audio are tracked. Complete target-platform dependency/install checks and the existing content-publication/provenance review before distributing a build. Signing/notarization/release installers remain separate delivery work. |
+| Retirement | Finish remaining in-scope cues and actual platform/runtime acceptance. Update this record with the accepted limitations and results, then remove PLAN/PROGRESS and their instruction/skill dependencies in a separate final slice. Do not remove them while these gates remain open. |
+
+## Current verification
+
+At runtime commit 40f7a03, this audit ran on x86_64 macOS 26.7.1 with AppleClang
+21.0.0. CMake/CTest commands use `uv run --no-project --with cmake==3.28.4`.
+
+- `ctest --preset release --parallel 2 --output-on-failure` passes **138/138**.
+  The configured tests and their actual fixture/driver inputs were inspected,
+  including default and explicit custom-provider checks. This is the full local
+  Release suite, not other-platform execution or native playthrough.
+- Catalog probes format every English ID in en and en-xa with synthetic typed
+  arguments, **972/972** calls. Provider, locale, fallback and context are checked;
+  plain text is compared with the selected entry. String/integer/number samples
+  exercise all 53 default formatted templates. This does not enumerate every
+  plural/number value or verify each template's native provenance.
+- The existing M13c2 install at `/tmp/hacker élite M13c2 install` matches all 18
+  built executables and 105 source pack files. Its Cocoa/Metal --smoke-test passes
+  from /tmp with dummy audio. Installed pack-probe reports the digest above.
+  otool -L shows only system library/framework paths for the application.
+- M13c2 additionally recorded Debug 9/9 plus its final picker rerun, Release 11/11,
+  fatal ASan/UBSan 5/5, installed base/custom contract drivers and unchanged rejection
+  of actual v56 records. Those are scoped prior-slice results, not a full sanitizer
+  rerun in this audit. v56 saves need their prior content/runtime; no converter exists.
+- Documentation target/registry/count checks, baseline inventory/hash checks and
+  source HEAD/status/consulted-file checks cover this documentation-only slice.
+  No new gameplay behavior, dependency, runtime contract, saved schema or tests
+  are introduced. The original checkout remains unchanged.
+
+## Updating this record
+
+Use the manifest and CMake test definitions as the registry inputs. Check each
+listed consumer actually activates the target, then inspect the selected Lua,
+provider/error paths and relevant fixture assertions. Recount catalogs from their
+JSON messages and distinguish actual pseudo entries from fallback.
+
+Run the configured suite for the revision being accepted. To inspect one message:
+
+```sh
+hacker-elite-catalog-probe --format ICU_DATA_FILE ARGUMENTS_JSON_FILE \
+  LOCALE QUALIFIED_ID PACK_DIRECTORY
+```
+
+Supply values matching its declared arguments. Inspect native provenance
+separately. Use pack-probe --selection with --icu to record the resolved gameplay
+digest. Preserve source hashes and inspect new
+reference files without adding them to the immutable baseline.
+
+Record new platform/runtime results with compiler, architecture, backend, data
+identity and exact check scope. Reconcile the open table before claiming migration
+completion; a generated count, green synthetic suite or configured workflow alone
+cannot close it.

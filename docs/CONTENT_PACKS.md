@@ -1,5 +1,10 @@
 # Content packs
 
+Current directory packs can replace implemented flows and text through the
+selected-provider API. Mission execution and persistent mission-state APIs remain
+planned. See the [current registry and acceptance limits](migration-result.md);
+the broader design below does not imply those future mechanics are implemented.
+
 Content packs hold recovered game rules, custom missions and localizable text.
 This is the evolving design contract. M4a loads one pack's manifest and plain
 UTF-8 catalogs through a probe. M4b resolves explicit catalog selections and
