@@ -477,6 +477,10 @@ source/native evidence before choosing exact timing or input contracts.
   Linux/GCC and Windows/MSVC build/install/runtime jobs; configured YAML is not
   completion. Preserve user data and distinguish supported source behavior from
   native/full-game differences.
+- **M14b1, complete locally:** x86_64 Ubuntu/GCC 12 Debug build, 139 contracts,
+  installed dummy/X11 software checks, source-free runtime and macOS save exchange.
+  [Execution scope](docs/evidence/linux-build.md) keeps hosted CI, Windows/MSVC,
+  physical audio/input and retail/native comparison open.
 - **M14c:** when required gates have actual results, update the durable record,
   architectures and README, remove PLAN/PROGRESS, and adapt their instruction/skill
   references in one final retirement slice. Do not remove provenance/baselines.
@@ -707,10 +711,12 @@ and other-platform acceptance remain separate M14 gates.
   control branches, selected Lua cue requests and shared playback cover initial/
   restored Desktop entry, staged refresh and boot-save retry. Refresh/reflow and
   canceled/retired owners do not replay queued requests. Base/runtime v58.
-- **Next: M14b installed/runtime/platform acceptance:** reconcile the inventory,
-  record remaining retail/localization/audible results and run actual Linux/GCC
-  and Windows/MSVC build/install/runtime jobs. Do not retire PLAN/PROGRESS from
-  configured YAML or synthetic tests alone.
+- **M14b1 Linux execution, complete locally:** GCC 12 build/install, the full
+  synthetic suite, X11 software help frames, source-free installed runs and
+  bidirectional macOS saves are checked. Hosted jobs remain unexecuted.
+- **Next: remaining M14b acceptance:** reconcile the inventory, record remaining
+  retail/localization/audible results and obtain actual Windows/MSVC and hosted
+  CI results. Do not retire PLAN/PROGRESS from local synthetic checks alone.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

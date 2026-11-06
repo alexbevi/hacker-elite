@@ -69,7 +69,7 @@ Other library choices remain to be demonstrated by their named slices.
 | Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | M4d2 integrates native base catalogs with the preview. Synthetic shaping/pixel tests do not prove whole-language UI support. |
 | Audio | UN05/WAV ownership and SDL dummy-device mixing complete locally through M10c | Owned streams, bounded control-thread queues, drained completion and validated independent gain inputs are checked. Selected main music policy/execution is implemented in M10d1. Frontend menu music is integrated through M10d2. Shared-control click policy/playback is integrated through M10d3. Initial connection and gateway/boot cues are integrated through M10d4a/b. Saved audio controls are implemented through M10d5. Other UI consumers and physical/audible/platform acceptance remain M10 work. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode static login integration is implemented in M4d2. |
-| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU, Lua, PicoSHA2 and MikMod | Extend the same acquisition path as dependencies land. Local macOS setup/install is checked; Windows/Linux CI execution remains pending. |
+| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU, Lua, PicoSHA2 and MikMod | Local macOS and x86_64 Linux/GCC setup/install are checked. Hosted CI and Windows execution remain pending; the Linux execution record notes a verified Lua download-cache exception. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
 
 [HarfBuzz's manual](https://harfbuzz.github.io/what-does-harfbuzz-do.html) describes
@@ -4004,3 +4004,22 @@ gameplay identity. [Evidence](docs/evidence/notification-sounds.md) records nati
 triggers, source/cache adapters and focused verification; the
 [pack guide](docs/CONTENT_PACKS.md#implemented-m10d6-notification-arrival-sounds)
 defines authoring contracts.
+
+## M14b1 Linux build requirements
+
+The Linux MikMod target privately defines `_DEFAULT_SOURCE`. Its CMake probes find
+`srandom`, but strict C11 hides glibc's `random` declaration used by that branch of
+the player. GCC 12 rejects the implicit declaration. Requesting the declarations
+keeps C11, upstream source, the two reviewed patches and warning checks intact.
+This is a dependency build adjustment, not a script or save contract change.
+See glibc's [feature-test macro guidance](https://sourceware.org/glibc/manual/latest/html_node/Feature-Test-Macros.html).
+
+Linux setup includes ALSA and PulseAudio development packages alongside the
+display headers. Without them, SDL can configure with only disk/dummy audio.
+The CI job allows 60 minutes for the full build, contract suite and installed
+drivers; per-test timeouts still apply. Its additional Linux step uses Xvfb to
+check the installed X11 window and default/custom/localized help paths through
+the software renderer and dummy audio. This exercises a display server without
+claiming physical display, GPU, input-method or audio acceptance.
+The [Linux execution record](docs/evidence/linux-build.md) records toolchain,
+dependency acquisition, unprivileged tests, installed isolation and save exchange.

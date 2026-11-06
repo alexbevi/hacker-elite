@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/links.h"
+#include <algorithm>
 #include "app/catalog_login_options.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"

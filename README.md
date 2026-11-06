@@ -187,8 +187,11 @@ without tests. Python is not needed to run the installed executables.
   a Windows SDK. Use the `windows` preset below from PowerShell. Ninja presets
   also work from an x64 Native Tools command prompt.
 - On Linux, install the compiler, CMake, Ninja, `pkg-config` and development
-  packages for your display backend. The Ubuntu 24.04 CI job lists its X11 and
-  Wayland packages in [build.yml](.github/workflows/build.yml). See SDL's
+  packages for your display and audio backends. The Ubuntu 24.04 CI job lists its
+  X11, Wayland, ALSA and PulseAudio packages in [build.yml](.github/workflows/build.yml).
+  Without audio development packages, SDL can configure successfully with only
+  disk/dummy audio drivers. Check its configure summary for the required backends.
+  See SDL's
   [Linux build dependencies](https://github.com/libsdl-org/SDL/blob/release-3.4.18/docs/README-linux.md)
   for other distributions or additional backends.
 
@@ -264,7 +267,7 @@ inspect the native window. Installation includes the application and project/SDL
 license notices. The probe and its miniz/libtiff/project notices install under `bin/`
 and `share/licenses/hacker-elite/` on all platforms. macOS installs an `.app`;
 other platforms install into `bin/`.
-The MSVC runtime is linked statically. System display/graphics libraries remain
+The MSVC runtime is linked statically. System display, graphics and audio libraries remain
 platform requirements. Signing, notarization and release installers are later
 delivery work.
 
@@ -272,9 +275,18 @@ delivery work.
 Windows Server 2022/MSVC and macOS 15/AppleClang jobs. Each builds, runs the
 configured contract suite and installs. Application/probe checks and authored
 contract drivers then use installed content from the runner's temporary directory.
+Linux additionally runs the installed window and help flow on X11 through Xvfb,
+with software rendering and dummy audio. The full job limit is 60 minutes;
+individual contract timeouts remain bounded.
 These jobs are configured; their results must be recorded after execution. See
 [the acceptance record](docs/migration-result.md) for tested platforms and
 [PROGRESS.md](PROGRESS.md) for local slice checks.
+
+The [Linux execution record](docs/evidence/linux-build.md) covers a local x86_64
+Ubuntu 24.04.5/GCC 12.4 Debug build, all 139 contracts, installed X11/software and
+source-free dummy runs, plus save exchange with macOS. Hosted CI and Windows/MSVC
+execution remain pending; these checks do not establish physical audio or retail
+playthrough parity.
 
 ## Probe one archive
 

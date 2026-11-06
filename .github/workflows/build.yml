@@ -12,7 +12,7 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -36,11 +36,11 @@ jobs:
           python-version: '3.12'
       - name: Install build tools
         run: python -m pip install cmake==3.28.4 ninja==1.13.2
-      - name: Install Linux video development packages
+      - name: Install Linux video and audio development packages
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++-12 libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev libdecor-0-dev libegl1-mesa-dev libgl1-mesa-dev
+          sudo apt-get install -y g++-12 pkg-config libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev libdecor-0-dev libegl1-mesa-dev libgl1-mesa-dev libasound2-dev libpulse-dev xvfb xauth
       - name: Configure (Linux)
         if: runner.os == 'Linux'
         env:
@@ -53,7 +53,7 @@ jobs:
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }} --parallel 2
       - name: Contract tests
-        run: ctest --preset ${{ matrix.preset }}
+        run: ctest --preset ${{ matrix.preset }} --parallel 2
       - name: Install
         run: cmake --install build/${{ matrix.preset }} --config Debug --prefix "${{ runner.temp }}/hacker-elite-install"
       - name: Run installed shell and probe outside the checkout
@@ -330,3 +330,17 @@ jobs:
           gateway_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_selection.py"
           subprocess.run([sys.executable, str(gateway_checks), str(gateway_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
           PY
+      - name: Run installed Linux window and help flow on X11
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        working-directory: ${{ runner.temp }}
+        env:
+          INSTALL_PREFIX: ${{ runner.temp }}/hacker-elite-install
+          BUILD_PRESET: ${{ matrix.preset }}
+          SDL_VIDEO_DRIVER: x11
+          SDL_RENDER_DRIVER: software
+          SDL_AUDIO_DRIVER: dummy
+        run: |
+          xvfb-run -a "$INSTALL_PREFIX/bin/hacker-elite" --smoke-test
+          xvfb-run -a python "$GITHUB_WORKSPACE/tests/login_help.py" "$INSTALL_PREFIX/bin/hacker-elite" "$INSTALL_PREFIX/share/hacker-elite/icu/icudt79l.dat" "$INSTALL_PREFIX/share/hacker-elite/packs/org.hackerelite.base"
+          xvfb-run -a python "$GITHUB_WORKSPACE/tests/login_help.py" "$INSTALL_PREFIX/bin/hacker-elite" "$INSTALL_PREFIX/share/hacker-elite/icu/icudt79l.dat" "$INSTALL_PREFIX/share/hacker-elite/packs/org.hackerelite.base" --contract "$GITHUB_WORKSPACE/build/$BUILD_PRESET/login-help-contract"

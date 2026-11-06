@@ -119,7 +119,7 @@ remain open.
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; M11b3d2 account dial/bank menu complete locally; M11b3d3 account overview and M11b4a/b live Links filtering/controls complete locally; full native navigation, mission/world execution and platform acceptance remain separate |
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
-| M14 acceptance and retirement | M14a inventory and M10d6 notification arrival cues complete locally. Native/audible and actual other-platform acceptance remain open; PLAN/PROGRESS stay in use |
+| M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1 local Linux/GCC checks complete. Hosted CI, Windows/MSVC and native/audible acceptance remain open; PLAN/PROGRESS stay in use |
 
 ## M0, 2026-11-01
 
@@ -7460,3 +7460,70 @@ execution remain separate acceptance work.
 consumers, record scoped retail/localization/audible results and obtain actual
 target-platform build/install/runtime evidence. Keep PLAN/PROGRESS until required
 gates and the final retirement slice are complete.
+
+## M14b1 Linux/GCC build and installed execution, 2026-11-06
+
+Complete for the local x86_64 Linux scope. [Execution record](docs/evidence/linux-build.md)
+identifies Ubuntu 24.04.5/glibc 2.39 on Docker Desktop's Linux VM, GCC 12.4,
+CMake 3.28.4, Ninja 1.13.2, Python 3.12.3 and the pinned Ubuntu image. Hosted CI
+and Windows/MSVC remain unexecuted; M14b and retirement are still open.
+
+- GCC exposed MikMod's missing glibc random declaration under strict C11.
+  A private Linux _DEFAULT_SOURCE definition fixes it without changing the
+  source pin, patches, warning checks or C standard. The Links harness gains its
+  required algorithm header. No game-policy, catalog, Lua or save-schema changes.
+- The first Linux SDL configuration enabled only disk/dummy audio. CI/setup now
+  install ALSA/PulseAudio headers, pkg-config and Xvfb/Xauth. Configure confirms
+  dynamic ALSA/PulseAudio and X11/Wayland backends. CI runs two contracts at a
+  time, allows 60 minutes overall and adds a bounded X11 window/help check.
+- lua.org timed out. After canceling the stalled downloader, the existing Lua
+  5.5.1 archive was reused only after its SHA-256 matched the pinned value.
+  Other archives downloaded in Linux; all existing source/patch checks remain.
+
+Checks use /opt/he-tools/bin on PATH in the Linux source archive at /work:
+
+- `CC=gcc-12 CXX=g++-12 cmake --preset dev` and
+  `cmake --build --preset dev --parallel 2` pass after both compile fixes.
+- `ctest --preset dev --parallel 2 --output-on-failure` passes **139/139** in
+  one run, 399.74 seconds. Tests run as ubuntu/uid 1000; profile discovery,
+  onboarding and retirement permission checks have no skipped cases. Video/audio
+  are dummy and rendering is software. These are synthetic contract results.
+- `cmake --install build/dev --prefix '/tmp/hacker élite M14b Linux install'`
+  passes. The complete installed-content Python block from the current CI
+  workflow passes from /tmp using installed ICU/base and dummy/software/audio.
+  This is local execution of that block, not a hosted job result.
+- The new Xvfb step's installed shell and help driver pass; the latter runs
+  3 tests including default/custom/pseudo and rejected providers. Its existing
+  frame/cancellation contract passes with `Video: x11; renderer: software`.
+- All 18 installed executables match the build; all 174 installed files match
+  the manifest and expected bytes, including base/examples, added provenance,
+  ICU, both NOTICE copies and 21 project/dependency notices.
+- A separate clean Ubuntu container receives only those verified installed files
+  and authored runtime fixtures. It has no Python, CMake, compiler or source tree.
+  Shell and base/custom/pseudo/custom-pseudo login-help-exit runs pass from /tmp
+  with dummy/software/audio and explicit existing state directories. Application
+  ldd output contains only system loader/C/C++/math/GCC runtime dependencies.
+- Installed Linux/macOS v58 probes resolve the unchanged gameplay digest
+  32c69c6b7b91b3c8437a33a55f837450ed7b378c3f48a6017ebabb0551116905.
+  With seed 12345 and the authored mask/checkpoint, both writers emit identical
+  generation-1 bytes. Linux loads the macOS record read-only, macOS loads Linux
+  generation 2 read-only, and Linux loads macOS generation 3. Checkpoints stay fixed.
+- `cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON` passes; the following
+  `cmake --build --preset dev --parallel 2` reports no work. No broad test repeat.
+
+clang-format 21.1.8, CI YAML/embedded Python, Markdown targets and diff checks
+pass. All 616 tracked build/test/content input hashes match the Linux build.
+Original HEAD/status and 153 captured source hashes remain unchanged. The native
+architecture/source inventory and all base/example content bytes stay fixed.
+No retail files, personal data, native execution or Ghidra changes are involved.
+
+Logs/input hashes are preserved under /tmp/he-m14b-*. The temporary Linux build
+container/volume was removed after verification; the checked installed copy stays
+in the stopped he-m14b-runtime container. Other Docker containers/volumes were
+left alone. Rebuild the Linux source archive to repeat its compilation/tests.
+
+Physical input/IME/audio, Wayland/GPU, retail/native comparison, other Linux
+distributions/architectures, minimum-version combinations and actual hosted/
+Windows jobs remain open. **Next: remaining M14b runtime/platform acceptance**,
+starting with scoped retail/native checks and Windows/MSVC runner access.
+Keep PLAN/PROGRESS until required gates and the final retirement slice are complete.

@@ -207,7 +207,7 @@ IME behavior, every translated pane's fit or a complete non-English release.
 | Post-baseline mission detail | Current reference files interfaces/mission.cpp/.h and test/engines/uplink/mission.h are tracked but absent from both baseline HEAD and its captured pending inventory. They have not been adopted. The newer Desktop::showMission does not expand this migration silently. Source revision records identify these separately. Initial mission data/notifications are supported; detail/execute/abandon/reward APIs are not. |
 | Full game and authoring APIs | Tutorial/software task execution, full world/next-event simulation, mission evaluation and mail dispatch are outside the supported source baseline. Custom packs can replace exposed flows and text; a playable custom mission system still needs actual mechanics, persistent state APIs and schemas. Directory packs are implemented; pack ZIPs, online distribution and hot reload are deferred. |
 | Native visual/audio comparison | Static Ghidra recovery and synthetic checks establish bounded contracts. Retail runtime comparisons must record dataset/binary identity, backend, input and result. Native OpenGL raster parity and physical/audible output are not established by the current green suite. |
-| Platform matrix | x86_64 macOS 26.7.1/AppleClang 21 is tested. Linux/GCC and Windows/MSVC jobs are configured but have no recorded execution. Apple Silicon and minimum-version combinations remain unverified. No Git remote is configured in this checkout. Do not treat CI YAML as a result. |
+| Platform matrix | x86_64 macOS 26.7.1/AppleClang 21 and local x86_64 Ubuntu 24.04.5/GCC 12.4 are tested. [Linux scope](evidence/linux-build.md) includes the full Debug suite, installed X11/software/dummy runs and macOS save exchange. Hosted jobs and Windows/MSVC remain unexecuted. Apple Silicon and minimum-version combinations remain unverified. No Git remote is configured. |
 | Distribution and notices | CMake installs scripts, catalogs, ICU data and project/dependency notices. Local file hashes match the built artifacts. Tracked binary assets are the eight authored test fonts; no retail executables, archives, saves, images or audio are tracked. Complete target-platform dependency/install checks and the existing content-publication/provenance review before distributing a build. Signing/notarization/release installers remain separate delivery work. |
 | Retirement | Finish remaining in-scope cues and actual platform/runtime acceptance. Update this record with the accepted limitations and results, then remove PLAN/PROGRESS and their instruction/skill dependencies in a separate final slice. Do not remove them while these gates remain open. |
 
@@ -260,6 +260,25 @@ The actual installed v57 writer's record rejects unchanged under v58, preserving
 all three profile files and nanosecond mtimes. Native audible/visual acceptance,
 minimum-version/Apple-Silicon execution and actual Windows/Linux jobs stay open.
 Exact commands and limits are in [PROGRESS](../PROGRESS.md).
+
+## M14b1 Linux execution
+
+[The execution record](evidence/linux-build.md) identifies the pinned Ubuntu image,
+GCC 12.4/CMake 3.28.4 toolchain, Lua cache acquisition exception and actual commands.
+The full Debug build passes; all 139 contracts pass as an unprivileged test user.
+The workflow's complete installed-content Python block and disconnected
+reconfiguration/no-op build also pass locally.
+Installed X11/software help frames and dummy base/custom/pseudo login-exit runs
+pass; a separate runtime container has no source or SDK. All 18 executables,
+174 installed paths and 21 project/dependency notices match their expected inputs.
+Installed Linux/macOS v58 writers produce identical seeded generation-1 records
+and load each other's subsequent saves. No runtime, catalog or save-schema change.
+
+GCC exposed a strict-C11 MikMod declaration failure and a missing Links-test
+algorithm header; both are fixed. Linux setup now enables ALSA/PulseAudio drivers
+instead of compiling only disk/dummy audio. Their physical playback remains
+unchecked. These are local Linux results, not hosted CI, Wayland/GPU, retail/native
+playthrough, IME or audible acceptance. Remaining M14 gates and PLAN/PROGRESS stay.
 
 ## Updating this record
 
