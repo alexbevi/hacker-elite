@@ -1990,6 +1990,188 @@
         "version": "number"
       },
       "context": "Saved float software version promoted exactly to a number, formatted with one fractional digit."
+    },
+    "desktop.status.title": {
+      "format": "plain",
+      "text": "STATUS",
+      "context": "Local agent status heading."
+    },
+    "desktop.status.close.tooltip": {
+      "format": "plain",
+      "text": "Remove the status screen",
+      "context": "Tooltip for closing agent status."
+    },
+    "desktop.status.heading.ratings": {
+      "format": "plain",
+      "text": "Ratings",
+      "context": "Agent rating section heading."
+    },
+    "desktop.status.heading.criminal": {
+      "format": "plain",
+      "text": "Criminal",
+      "context": "Criminal record section heading."
+    },
+    "desktop.status.none": {
+      "format": "plain",
+      "text": "None",
+      "context": "No modeled convictions; native absent-record/field fallback."
+    },
+    "desktop.status.rating.uplink.unregistered": {
+      "format": "plain",
+      "text": "Unregistered",
+      "context": "Native uplink rating index 0; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.registered": {
+      "format": "plain",
+      "text": "Registered",
+      "context": "Native uplink rating index 1; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.beginner": {
+      "format": "plain",
+      "text": "Beginner",
+      "context": "Native uplink rating index 2; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.novice": {
+      "format": "plain",
+      "text": "Novice",
+      "context": "Native uplink rating index 3; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.confident": {
+      "format": "plain",
+      "text": "Confident",
+      "context": "Native uplink rating index 4; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.intermediate": {
+      "format": "plain",
+      "text": "Intermediate",
+      "context": "Native uplink rating index 5; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.skilled": {
+      "format": "plain",
+      "text": "Skilled",
+      "context": "Native uplink rating index 6; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.experienced": {
+      "format": "plain",
+      "text": "Experienced",
+      "context": "Native uplink rating index 7; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.knowledgeable": {
+      "format": "plain",
+      "text": "Knowledgeable",
+      "context": "Native uplink rating index 8; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.uber_skilled": {
+      "format": "plain",
+      "text": "Uber-Skilled",
+      "context": "Native uplink rating index 9; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.professional": {
+      "format": "plain",
+      "text": "Professional",
+      "context": "Native uplink rating index 10; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.elite": {
+      "format": "plain",
+      "text": "Elite",
+      "context": "Native uplink rating index 11; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.mage": {
+      "format": "plain",
+      "text": "Mage",
+      "context": "Native uplink rating index 12; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.expert": {
+      "format": "plain",
+      "text": "Expert",
+      "context": "Native uplink rating index 13; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.veteran": {
+      "format": "plain",
+      "text": "Veteren",
+      "context": "Native uplink rating index 14; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.techno_mage": {
+      "format": "plain",
+      "text": "Techno-mage",
+      "context": "Native uplink rating index 15; preserve native spelling in English."
+    },
+    "desktop.status.rating.uplink.terminal": {
+      "format": "plain",
+      "text": "TERMINAL",
+      "context": "Native uplink rating index 16; preserve native spelling in English."
+    },
+    "desktop.status.rating.neuromancer.morally_bankrupt": {
+      "format": "plain",
+      "text": "Morally bankrupt",
+      "context": "Native neuromancer rating index 0; preserve native spelling in English."
+    },
+    "desktop.status.rating.neuromancer.sociopathic": {
+      "format": "plain",
+      "text": "Sociopathic",
+      "context": "Native neuromancer rating index 1; preserve native spelling in English."
+    },
+    "desktop.status.rating.neuromancer.indiscriminate": {
+      "format": "plain",
+      "text": "Indiscriminate",
+      "context": "Native neuromancer rating index 2; preserve native spelling in English."
+    },
+    "desktop.status.rating.neuromancer.notorious": {
+      "format": "plain",
+      "text": "Notorious",
+      "context": "Native neuromancer rating index 3; preserve native spelling in English."
+    },
+    "desktop.status.rating.neuromancer.untrustworthy": {
+      "format": "plain",
+      "text": "Untrustworthy",
+      "context": "Native neuromancer rating index 4; preserve native spelling in English."
+    },
+    "desktop.status.rating.neuromancer.neutral": {
+      "format": "plain",
+      "text": "Neutral",
+      "context": "Native neuromancer rating index 5; preserve native spelling in English."
+    },
+    "desktop.status.rating.neuromancer.aggressive": {
+      "format": "plain",
+      "text": "Aggressive",
+      "context": "Native neuromancer rating index 6; preserve native spelling in English."
+    },
+    "desktop.status.rating.neuromancer.single_minded": {
+      "format": "plain",
+      "text": "Single minded",
+      "context": "Native neuromancer rating index 7; preserve native spelling in English."
+    },
+    "desktop.status.rating.neuromancer.activist": {
+      "format": "plain",
+      "text": "Activist",
+      "context": "Native neuromancer rating index 8; preserve native spelling in English."
+    },
+    "desktop.status.rating.neuromancer.anarchic": {
+      "format": "plain",
+      "text": "Anarchic",
+      "context": "Native neuromancer rating index 9; preserve native spelling in English."
+    },
+    "desktop.status.rating.neuromancer.revolutionary": {
+      "format": "plain",
+      "text": "Revolutionary",
+      "context": "Native neuromancer rating index 10; preserve native spelling in English."
+    },
+    "desktop.status.uplink": {
+      "format": "icu-mf1",
+      "text": "GRADE {grade,number,::precision-integer group-off} UPLINK AGENT\nRating: {rating}",
+      "arguments": {
+        "grade": "integer",
+        "rating": "string"
+      },
+      "context": "Uplink grade is 17 minus the zero-based rating index; rating is a separately resolved label."
+    },
+    "desktop.status.neuromancer": {
+      "format": "icu-mf1",
+      "text": "NEUROMANCER (Unofficial)\nRating: {rating}",
+      "arguments": {
+        "rating": "string"
+      },
+      "context": "Unofficial Neuromancer rating, using a separately resolved label."
     }
   }
 }

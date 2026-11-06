@@ -2114,6 +2114,21 @@ gameplay identity without changing saved fields; older v49 sessions require thei
 previous content/runtime. See [memory evidence](docs/evidence/memory-pane.md) and
 the [pack API](docs/CONTENT_PACKS.md#implemented-m12a3-memory-inspection).
 
+## Inspect agent status
+
+The Status toolbar button opens ratings, grade and the source model's initial
+legal status. Rating labels and templates are localizable; selected desktop.status
+Lua owns label mapping, grade and reveal rates. The pane snapshots on entry, so
+reopen it to read changed ratings. Captions continue revealing during game pause.
+Title or repeated toolbar selection closes it without retiring sibling views.
+Criminal records, awards and rating progression remain unimplemented.
+
+Run `ctest --preset dev --output-on-failure -R '^(status-contract|desktop-contract|hardware-contract)$'`
+for authored checks. Base 0.51.0/runtime v51 change gameplay identity without new
+saved fields; v50 sessions require their previous content/runtime. See
+[status evidence](docs/evidence/status-pane.md) and its
+[pack API](docs/CONTENT_PACKS.md#implemented-m12b-status-inspection).
+
 ## Iterating
 
 Ask for one slice at a time, or explicitly name a larger scope. Each slice

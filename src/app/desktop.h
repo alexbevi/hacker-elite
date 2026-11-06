@@ -17,6 +17,7 @@
 #include "ui/hud_toolbar.h"
 #include "ui/links.h"
 #include "ui/memory_pane.h"
+#include "ui/status_pane.h"
 #include "ui/public_server_about.h"
 #include "ui/public_server_membership.h"
 #include "ui/public_server_menu.h"
@@ -105,6 +106,7 @@ private:
     void installMap(bool expanded);
     void installLocal(std::string_view page);
     void retireMemory();
+    void retireStatus();
     void installLayout(bool open);
     void drawGateway(const Gateway &page);
     void removeGateway();
@@ -156,6 +158,8 @@ private:
     GatewayDefinitions _gatewayDefinitions;
     std::unique_ptr<GatewayLayout> _layout;
     bool _nextLayoutOpen = false;
+    std::unique_ptr<StatusPane> _status;
+    std::unique_ptr<StatusPaneView> _statusView;
     std::unique_ptr<MemoryPane> _memory;
     MemoryViewState _memoryState;
     std::unique_ptr<HardwarePane> _hardware;

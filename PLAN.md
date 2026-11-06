@@ -646,8 +646,12 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   hover/close intents use a bounded snapshot, shared scrollbar and native row
   geometry. Offset/group survive local replacement; refresh failures retain the
   accepted page/thumb. Base/runtime v50 version the hosts/number formats.
-- **Next: M12b status inspection:** recover status fields, formatting and local
-  lifetime before implementing the read-only pane. Purchases/tasks remain separate.
+- **M12b status inspection, complete locally:** selected rating labels, grade,
+  initial legal text and reveal rates use entry snapshots and shared text/caption
+  mechanisms. Local replacement, sibling lifetime and failures are checked.
+  Base/runtime v51 version the hosts. Convictions/awards/progression stay deferred.
+- **Next: M12c software browsing:** recover software menu selection, grouping
+  and the explicit task-launch boundary before migrating the source UI.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

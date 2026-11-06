@@ -3658,6 +3658,36 @@ their previous execution/content; translations retain gameplay identity. See
 file types/catalog identities, task targeting and visual/audio/platform parity
 remain separate.
 
+## M12b status inspection
+
+Desktop owns StatusPane/View through the existing reversible local selection
+boundary. Entry captures the two saved rating indices once. The selected
+desktop.status provider owns default label tables/ranges, grade, initial legal
+caption and reveal rates. C++ owns checked snapshot reads, formatting, shared
+caption/text mechanisms and scoped controls. Native Update is a no-op; changing
+ratings takes effect when reopening. Caption animation continues on UI time
+during pause, using stored-float arithmetic and complete Unicode graphemes.
+
+Every target/font/layout prepares before publication. Animation batches changed
+prefixes before assigning controls. Provider failure cancels once, preserves
+accepted captions and discards close intent without default fallback. Invalid
+default rating indices leave the previous pane intact; custom providers may
+define presentation within the existing model's wider integer range.
+
+Remote pages, expanded maps, gateway layout and pending diallers remain
+independent. Expansion/layout entry retires status; selected title/repeated
+toolbar close uses local none and the existing post-publication cue. Teardown
+removes only owned controls and produces no cue. No transient state is saved.
+
+Base 0.51.0/runtime v51 version the new hosts and selected rule. Thirty-five
+catalog IDs extract new text and all 28 native labels. Dependencies, toolchains,
+Lua numeric patches and saved fields/schema/wire versions stay fixed. v50 sessions
+need their previous content/runtime; translations retain gameplay identity. See
+[native/source adapters](docs/evidence/status-pane.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m12b-status-inspection). Convictions,
+awards, rating progression and native/other-platform parity remain outside the
+source adapter; its legal caption remains the initial None.
+
 ## Localizable text
 
 Use qualified IDs such as `org.hackerelite.base:login.error.missing_name`.

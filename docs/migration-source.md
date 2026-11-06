@@ -955,3 +955,15 @@ mechanisms. Lua/catalogs own grouping and presentation policy. Task targeting an
 native file-type/catalog reconstruction are deferred explicitly. The original
 notice remains in memory_pane.cpp; [evidence](evidence/memory-pane.md) records fresh
 native recovery and the source-model adapters. The original inventory stays fixed.
+
+### M12b status inspection, 2026-11-06
+
+[The eight-path comparison](source-revisions/2026-11-06-status-pane.json) records
+status, hardware/local/Desktop, session and caption-loop inputs at the same clean
+source revision. Status code matches the original inventory. Later consulted mail,
+mission, autosave and exit changes are excluded. The standalone owner adapts
+geometry and snapshots, reusing shared reveals, text, controls and replacement.
+Lua/catalogs own label tables, grade, initial legal text and timing choices.
+[Evidence](evidence/status-pane.md) records native table reads and float timing,
+with convictions, awards and progression explicitly deferred. The original notice
+remains in status_pane.cpp and the initial inventory remains fixed.

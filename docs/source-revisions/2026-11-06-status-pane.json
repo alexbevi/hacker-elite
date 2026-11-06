@@ -1,0 +1,49 @@
+{
+  "date": "2026-11-06",
+  "scope": "M12b read-only status snapshot, rating tables and caption/local lifetime; later mail, mission, autosave and exit source changes excluded",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/status.cpp",
+      "baseline_sha256": "40d9465161e0df02af7b76a8ca71275d547afba203830b67e471449fa2dca667",
+      "inspected_sha256": "40d9465161e0df02af7b76a8ca71275d547afba203830b67e471449fa2dca667"
+    },
+    {
+      "path": "engines/uplink/interfaces/status.h",
+      "baseline_sha256": "1e7c212f517d2628eeced6de2863a3e725d2e91b9244f0f26e467b30b26c436c",
+      "inspected_sha256": "1e7c212f517d2628eeced6de2863a3e725d2e91b9244f0f26e467b30b26c436c"
+    },
+    {
+      "path": "engines/uplink/interfaces/hardware.cpp",
+      "baseline_sha256": "0f9801b52e385ce0ff6f2e94b40fbc1f30de59da1c833bf9c854517cca9b757b",
+      "inspected_sha256": "0f9801b52e385ce0ff6f2e94b40fbc1f30de59da1c833bf9c854517cca9b757b"
+    },
+    {
+      "path": "engines/uplink/interfaces/local.cpp",
+      "baseline_sha256": "1cf3627c01d644e52449355cd67a3bc7c9948ed5197066987b4e5c8482d0e77e",
+      "inspected_sha256": "577eacce341112fc6a5685b634063c39aca0d52230f1d57c7603b80721ac87c4"
+    },
+    {
+      "path": "engines/uplink/desktop.cpp",
+      "baseline_sha256": "608d8da49351e52eb3bc49961e7621ce2025e2ab6297d18ef8cb053b1e752ae5",
+      "inspected_sha256": "f831df5facec294b325813dc127ae01be7d2610e056e32fab84b2756b7baf8fe"
+    },
+    {
+      "path": "engines/uplink/game_session.h",
+      "baseline_sha256": "3a4fcff380d3493e84e0b4df7f0428de23719ce7689af12b212a88f0fd380860",
+      "inspected_sha256": "382aab54e04a47498c9a8290ef7d22fe90d3b3aaf748e8a64895e2054ef4773f"
+    },
+    {
+      "path": "engines/uplink/button_manager.cpp",
+      "baseline_sha256": "720b96a68e6b843eb503df0a5627518e97ade90fe1948df0c1519d0b04ff18a0",
+      "inspected_sha256": "018bbc29f0becd533648aabbaae01937f8baccb6980105b2620dbd97eff2fb6e"
+    },
+    {
+      "path": "engines/uplink/uplink.cpp",
+      "baseline_sha256": "31ea11e1562d670d5f517f2e15b467979e2d47f3ab449a736a04e8773b3ff943",
+      "inspected_sha256": "f7c7b8fffe9deb81681bc6d5b0083b03b5e5d8714e9988436f72ff6b4b7eef94"
+    }
+  ]
+}

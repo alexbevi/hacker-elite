@@ -524,3 +524,10 @@ original notice remains in memory_pane.cpp. Lua grouping/presentation policy and
 catalog structure are authored here; recovered strings remain Introversion
 Software text. Shared texture/font mechanisms provide opacity and rendering.
 See docs/evidence/memory-pane.md and base provenance/memory-pane.json.
+
+M12b StatusPane adapts interfaces/status.cpp/.h geometry and status snapshots,
+using the existing caption/text mechanisms and scoped local-pane ownership.
+The original notice remains in status_pane.cpp. Lua mapping/presentation policy
+and catalog structure are authored here; recovered strings remain Introversion
+Software text. See docs/source-revisions/2026-11-06-status-pane.json,
+docs/evidence/status-pane.md and base provenance/status-pane.json.

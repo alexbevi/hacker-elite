@@ -4553,3 +4553,67 @@ previous content/runtime. Translation-only changes retain identity. See
 [evidence](evidence/memory-pane.md),
 [source comparison](source-revisions/2026-11-06-memory-pane.json) and
 [provenance](../packs/org.hackerelite.base/provenance/memory-pane.json).
+
+## Implemented M12b status inspection
+
+Base 0.51.0/runtime org.hackerelite.lua-5.5.1.v51 add selected
+`org.hackerelite.base:desktop.status`. Replacements declare desktop-status-v1,
+behaviors-v1, catalogs-v1 and messageformat-v1, API 1, Lua 5.5 and exact base
+0.51.0. The status feature requires behaviors-v1 and messageformat-v1. Use null
+state_schema and exactly `start() -> nil`, `activate(action: string) -> nil`.
+The action is close; there is no advance export or saved provider state.
+
+C++ snapshots the existing saved rating indices on entry. Default Lua maps
+Uplink 0..16 and Neuromancer 0..10 to separately resolved plain labels, computes
+grade 17-index and selects initial legal None. Native Status Update does nothing;
+reopening takes a new snapshot. C++ does not duplicate tables/grade/range rules.
+The source model has no criminal records or award flags. No hosts fabricate that
+state or simulate rating progression. Custom providers may define presentation
+for the source model's wider validated index range.
+
+| Host | Contract |
+| --- | --- |
+| present(title, close_tooltip, ratings_heading, criminal_heading: string) -> nil | Start only, once before captions. Four provider-authorized plain catalog IDs. |
+| value(field: string) -> integer | Start only. Raw entry snapshot uplink-rating or neuromancer-rating. |
+| text(id: string) -> string | Start only. Provider-authorized plain text, used by default label lookup. |
+| caption(slot, id: string, grade: integer, rating: string, rate: integer) -> nil | Start only, once per slot. See formatting/timing below. |
+| request_close() -> nil | Activate only, at most once. Publishes after a successful typed return and live-owner check. |
+
+Caption slot uplink formats id with named integer grade and string rating;
+neuromancer formats named string rating and requires zero grade; legal resolves
+plain text and requires zero grade/empty rating. Each slot requires a positive
+rate below 2^31 milliseconds per grapheme. Total duration must fit that bound;
+empty text uses the existing 1 ms minimum. Default rate is 50, matching native
+ASCII strlen*50 duration and stored-float prefix truncation. Unicode reveals
+whole graphemes. Start must supply presentation and all three captions. Renderer,
+ICU data, content, fonts, session and shared controls/dialogs outlive their owners.
+
+All targets/fonts/tooltips prepare before publication. Animation uses UI time
+even during pause or modal dialogs and batches every changed prefix before
+publishing. Runtime failure cancels once, freezes accepted captions, discards
+intent and reports an owned action-failed dialog. Wrong phases/types, missing
+text, duplicate presentation/captions/close, invalid timing and budget errors
+reject. Activation may return nil without a request to suppress close. There is
+no default fallback. Cancellation cannot remove new controls that reuse an ID.
+
+The base declaration uses 8 MiB, 100000 instructions and 128 host calls per
+invocation; replacements use their declared budgets. Thirty-five IDs under
+org.hackerelite.base:desktop.status. cover title, close.tooltip,
+heading.ratings/criminal, none, uplink/neuromancer patterns and 28 labels under
+rating.uplink.* / rating.neuromancer.*. Semantic veteran preserves native English
+Veteren. [Provenance](../packs/org.hackerelite.base/provenance/status-pane.json)
+maps every label index/native string address to its ID. Translation-only label
+or template changes do not alter gameplay identity.
+
+The existing desktop-local-v1 navigation host accepts set_local(status).
+Default toolbar/status opens it; repeated selection or status/close selects none
+with one quarter-gain close cue after publication. Opening preserves remote,
+expanded-map, gateway-layout and dialler siblings. Expansion/layout entry retires
+status; closing does not cancel siblings. Defaults use the public selection API.
+
+New hosts/behavior and base/runtime versions change gameplay identity without
+saved fields, schemas or wire changes. v50 sessions need their previous
+execution/content; no conversion is added. See
+[evidence](evidence/status-pane.md) and
+[source comparison](source-revisions/2026-11-06-status-pane.json). Native
+convictions, awards, progression and visual/audio parity remain separate.

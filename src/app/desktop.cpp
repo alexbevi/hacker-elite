@@ -418,7 +418,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                                  throw std::runtime_error("Local pane selection requires a live Desktop");
                              _nextLocal = std::get<std::string>(args[0]);
                              if (_nextLocal != "finance" && _nextLocal != "hardware" && _nextLocal != "memory" &&
-                                 _nextLocal != "none")
+                                 _nextLocal != "status" && _nextLocal != "none")
                                  throw std::runtime_error("Unsupported local pane");
                              _effect = Effect::Local;
                              return {};
@@ -456,6 +456,7 @@ Desktop::~Desktop() {
     _dialler.reset();
     _layout.reset();
     retireMemory();
+    retireStatus();
     _hardwareView.reset();
     _hardware.reset();
     _financeView.reset();
@@ -626,6 +627,10 @@ void Desktop::installMap(bool expanded) {
         const auto local = _memory->registrations();
         removed.insert(removed.end(), local.begin(), local.end());
     }
+    if (expanded && _status) {
+        const auto local = _status->registrations();
+        removed.insert(removed.end(), local.begin(), local.end());
+    }
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     ButtonManager::Replacement replacement(_buttons, removed);
     if (expanded) {
@@ -647,6 +652,7 @@ void Desktop::installMap(bool expanded) {
         _financeView.reset();
         _finance.reset();
         retireMemory();
+        retireStatus();
         _hardwareView.reset();
         _hardware.reset();
         _expanded->clearStatus();
@@ -1054,9 +1060,14 @@ void Desktop::retireMemory() {
         _memoryState = _memory->viewState();
     _memory.reset();
 }
+void Desktop::retireStatus() {
+    _statusView.reset();
+    _status.reset();
+}
 void Desktop::installLocal(std::string_view page) {
     if (page == "none") {
         retireMemory();
+        retireStatus();
         _hardwareView.reset();
         _hardware.reset();
         _financeView.reset();
@@ -1073,15 +1084,31 @@ void Desktop::installLocal(std::string_view page) {
         const auto old = _finance    ? _finance->registrations()
                          : _hardware ? _hardware->registrations()
                          : _memory   ? _memory->registrations()
+                         : _status   ? _status->registrations()
                                      : std::vector<std::shared_ptr<Button>>{};
         ButtonManager::Replacement replacement(_buttons, old);
-        if (page == "memory") {
+        if (page == "status") {
+            auto pane =
+                std::make_unique<StatusPane>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
+                                             _buttons, _messages, *_session, _now, _shared->localized);
+            auto view = std::make_unique<StatusPaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
+            view->draw(*pane);
+            retireMemory();
+            retireStatus();
+            _hardwareView.reset();
+            _hardware.reset();
+            _financeView.reset();
+            _finance.reset();
+            _status = std::move(pane);
+            _statusView = std::move(view);
+        } else if (page == "memory") {
             auto pane = std::make_unique<MemoryPane>(
                 *_renderer, _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
                 _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
                 _memory ? _memory->viewState() : _memoryState, _now, _shared->localized);
             pane->draw();
             retireMemory();
+            retireStatus();
             _hardwareView.reset();
             _hardware.reset();
             _financeView.reset();
@@ -1094,6 +1121,7 @@ void Desktop::installLocal(std::string_view page) {
             auto view = std::make_unique<HardwarePaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
             view->draw(*pane);
             retireMemory();
+            retireStatus();
             _hardwareView.reset();
             _hardware.reset();
             _financeView.reset();
@@ -1107,6 +1135,7 @@ void Desktop::installLocal(std::string_view page) {
             auto view = std::make_unique<FinancePaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
             view->draw(*pane);
             retireMemory();
+            retireStatus();
             _hardwareView.reset();
             _hardware.reset();
             _financeView.reset();
@@ -1119,6 +1148,7 @@ void Desktop::installLocal(std::string_view page) {
     _toolbar->setSelection(page == "finance"    ? HudAction::Finance
                            : page == "hardware" ? HudAction::Hardware
                            : page == "memory"   ? HudAction::Memory
+                           : page == "status"   ? HudAction::Status
                                                 : HudAction::None);
     _notifications->setSelection({});
     if (_dialler)
@@ -1145,6 +1175,7 @@ void Desktop::installLayout(bool open) {
     const auto local = _finance    ? _finance->registrations()
                        : _hardware ? _hardware->registrations()
                        : _memory   ? _memory->registrations()
+                       : _status   ? _status->registrations()
                                    : std::vector<std::shared_ptr<Button>>{};
     removed.insert(removed.end(), local.begin(), local.end());
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
@@ -1156,6 +1187,7 @@ void Desktop::installLayout(bool open) {
     _financeView.reset();
     _finance.reset();
     retireMemory();
+    retireStatus();
     _hardwareView.reset();
     _hardware.reset();
     _map->setAnimation(animation);
@@ -1418,6 +1450,12 @@ void Desktop::consume(std::uint32_t now) {
         if (_layout->takeCloseRequest())
             request("gateway-layout", "close", now);
     }
+    if (_status) {
+        if (auto error = _status->takeError())
+            record("desktop.status", *error);
+        if (_status->takeCloseRequest())
+            request("status", "close", now);
+    }
     if (_memory) {
         if (auto error = _memory->takeError())
             record("desktop.memory", *error);
@@ -1456,6 +1494,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _finance->setEventTime(now);
     if (_hardware)
         _hardware->setEventTime(now);
+    if (_status)
+        _status->setEventTime(now);
     if (_memory) {
         _memory->setEventTime(now);
         _memory->event(event);
@@ -1512,6 +1552,8 @@ void Desktop::update(std::uint32_t now) {
         _finance->update(now);
     if (_hardware)
         _hardware->update(now);
+    if (_status)
+        _status->update(now);
     if (_memory && _session->state()->speed)
         _memory->update(now);
     if (_links && _session->state()->speed)
@@ -1625,6 +1667,8 @@ void Desktop::draw() {
         _financeView->draw(*_finance);
     if (_hardware)
         _hardwareView->draw(*_hardware);
+    if (_status)
+        _statusView->draw(*_status);
     if (_memory)
         _memory->draw();
     if (_layout)

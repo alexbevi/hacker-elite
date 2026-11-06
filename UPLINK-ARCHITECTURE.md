@@ -6617,3 +6617,22 @@ read-only source provenance. Base 0.50.0/runtime v50 version new hosts and exact
 number styles without saved fields/schema changes. See the
 [pack API](docs/CONTENT_PACKS.md#implemented-m12a3-memory-inspection).
 Synthetic driver checks are separate from native visual/audio or task parity.
+
+## Standalone M12b agent status, 2026-11-06
+
+Selected desktop.status now owns native label tables, default index bounds,
+grade, initial legal text and reveal rates. Fresh StatusInterface Create/Update/
+MiniTitleDraw/TitleClick, rating getter/table reads and caption instructions
+establish the entry snapshot, no-op update, 17-index grade and float-rate timing.
+The 28 native labels map to catalog IDs, preserving Veteren and TERMINAL.
+C++ reuses shared reveals, text and reversible local controls; UI animation
+continues during pause. Reopening reads changed ratings. Invalid default indices
+and provider errors preserve the prior view and never call a fallback rule.
+
+[Evidence](docs/evidence/status-pane.md), [source comparison](docs/source-revisions/2026-11-06-status-pane.json)
+and [pack API](docs/CONTENT_PACKS.md#implemented-m12b-status-inspection) separate
+native facts, the source adapter and custom presentation. Source legal None and
+no awards remain explicit initial-state limits; convictions, awards and rating
+progression are not simulated. Base 0.51.0/runtime v51 version the hosts/rule
+without new saved fields or schema changes. Synthetic checks are separate from
+native visual/audio, retail playthrough and other-platform acceptance.

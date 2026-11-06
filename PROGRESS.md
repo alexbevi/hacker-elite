@@ -6718,3 +6718,73 @@ Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest use
 **Next: M12b status inspection**, recovering its fields, formatting and local
 lifetime before implementation. Tasks, purchases, native visual/audio parity and
 other-platform runtime remain separate. M12/M13/M14 and the migration stay active.
+
+## M12b agent status inspection, 2026-11-06
+
+Complete locally. Status now opens a selected snapshot of ratings, grade and the
+source model's initial legal status, using shared caption/text mechanisms.
+Reopening reads changed ratings; UI reveals continue during game pause.
+
+- Selected desktop.status Lua owns label tables/default bounds, grade 17-index,
+  initial legal None and reveal rates. C++ provides checked entry reads,
+  formatting, scoped controls and shared CaptionReveal/RemoteText. Thirty-five
+  catalog IDs extract all new static text and 28 native labels, preserving
+  Veteren and TERMINAL. Native convictions, awards and rating progression remain
+  outside the source adapter; no fake state hosts are added.
+- Entry prepares complete targets/font/layout before replacing a local pane.
+  Animation batches changed prefixes before publication. Failure cancels once,
+  freezes accepted text, discards close intent and never invokes a fallback.
+  Default unsupported indices preserve the old pane; custom providers may
+  define presentation within the wider validated model range or suppress close.
+- Remote, expanded-map, layout and pending-dialler owners remain independent.
+  Expansion/layout entry retires status. Selected title/repeated toolbar close
+  uses local none and one post-publication quarter-gain cue. Teardown removes
+  only owned controls and emits no cue. No view/reveal state is saved.
+- [Evidence](docs/evidence/status-pane.md), [source comparison](docs/source-revisions/2026-11-06-status-pane.json),
+  [pack API](docs/CONTENT_PACKS.md#implemented-m12b-status-inspection) and
+  [provenance](packs/org.hackerelite.base/provenance/status-pane.json) record
+  fresh status/rating/record/caption reads. Individual native label addresses
+  map to catalog IDs. Caption instructions retain the native float-rate detail:
+  a nominal 50 ms step first reveals at 51 ms. Unicode uses complete graphemes.
+- Base 0.51.0/runtime org.hackerelite.lua-5.5.1.v51 version the hosts and rule.
+  Exact current fixtures/examples follow 0.51.0. API 1, dependencies, toolchains,
+  Lua numeric patches, saved fields/schema and wire versions stay fixed.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with
+  `cmake --build --preset PRESET --parallel 3`. Sanitizer status, Desktop,
+  hardware, memory and map-handoff targets build with --parallel 2.
+- Debug and Release each pass **14/14** with
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(status-contract|hardware-contract|memory-contract|finance-contract|desktop-contract|map-handoff-contract|gateway-layout-contract|desktop-connection-contract|desktop-quick-link-contract|bank-account-contract|base-catalog-contract|behavior-lifecycle|session-storage-contract|window-lifecycle)$'`.
+- Fatal ASan/UBSan passes **5/5** with
+  `ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ctest --preset asan --parallel 2 --output-on-failure -R '^(status-contract|desktop-contract|hardware-contract|memory-contract|map-handoff-contract)$'`.
+- Authored contracts check every native label/grade, exact float-rate/finish
+  timing, no-op snapshot updates, paused reveals, read-only records/files,
+  local/map/overlay/dialler lifetime, unsupported indices, phase/type/budget and
+  preparation errors, custom presentation/suppression, combining-text rendering,
+  cancellation and stale controls. The frontend enters/closes the real pane and
+  consumes its cue. No retail assets or native execution are required.
+- Release installs with
+  `cmake --install build/release --prefix '/tmp/hacker élite M12b install'`.
+  Outside the checkout, installed --smoke-test passes on dummy/software and
+  Cocoa/Metal with dummy audio. Release status/Desktop drivers pass with installed
+  ICU/base on Cocoa/Metal. All 18 executable hashes, 96 source pack files, four
+  extra files and three NOTICE copies match. These are driver/lifecycle checks,
+  not an installed retail playthrough.
+- Resolved gameplay digest is
+  a54918226ee621918068c121c547cb2b9b38971bc536b959f5e52f85591bb435.
+  Translation-only status text retains it. A record from the actual prior
+  installed v50 writer rejects under v51 with gameplay-mismatch, preserving
+  all three profile files' bytes and nanosecond mtimes. No conversion is added.
+- Focused clang-format/Ruff, Python/JSON, CI YAML/embedded Python, Markdown links,
+  provenance/label/pin scope, original inventory/architecture hash and
+  diff/whitespace checks pass. Source HEAD/status and 153 captured hashes stay
+  unchanged. CI adds an installed-content status driver. Linux/GCC and
+  Windows/MSVC remain configured, not executed here.
+
+**Next: M12c software browsing**, recovering menu selection/grouping and the
+explicit task-launch boundary. Convictions, awards, rating progression, native
+visual/audio parity and other-platform runtime remain separate. M12/M13/M14 and
+the migration stay active.

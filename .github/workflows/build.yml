@@ -200,6 +200,9 @@ jobs:
           memory_contract = contract_dir / ("memory-contract.exe" if os.name == "nt" else "memory-contract")
           memory_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "memory.py"
           subprocess.run([sys.executable, str(memory_checks), str(memory_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+          status_contract = contract_dir / ("status-contract.exe" if os.name == "nt" else "status-contract")
+          status_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "status.py"
+          subprocess.run([sys.executable, str(status_checks), str(status_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           finance_contract = contract_dir / ("finance-contract.exe" if os.name == "nt" else "finance-contract")
           finance_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "finance.py"
           subprocess.run([sys.executable, str(finance_checks), str(finance_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
