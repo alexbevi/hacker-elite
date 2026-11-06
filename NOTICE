@@ -504,3 +504,9 @@ gateway_defs.cpp and test/engines/uplink/gateway_defs.h from the ScummVM Uplink
 source at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Original notices remain in the
 adapted files. See docs/source-revisions/2026-11-06-gateway-definitions.json and
 docs/evidence/gateway-definitions.md. No retail definition bytes are distributed.
+
+M12a1b HardwarePane adapts interfaces/hardware.cpp and the local-panel geometry
+from the ScummVM Uplink source at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
+The original notice remains in hardware_pane.cpp. New Lua policy is authored here;
+recovered game strings remain Introversion Software text. Pending-layout feedback
+is authored here. See docs/evidence/hardware-pane.md and base provenance/hardware-pane.json.

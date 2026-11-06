@@ -191,6 +191,9 @@ jobs:
           subprocess.run([sys.executable, str(desktop_connection_checks), str(desktop_connection_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           quick_link_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "desktop_quick_link.py"
           subprocess.run([sys.executable, str(quick_link_checks), str(desktop_connection_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+          hardware_contract = contract_dir / ("hardware-contract.exe" if os.name == "nt" else "hardware-contract")
+          hardware_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "hardware.py"
+          subprocess.run([sys.executable, str(hardware_checks), str(hardware_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           finance_contract = contract_dir / ("finance-contract.exe" if os.name == "nt" else "finance-contract")
           finance_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "finance.py"
           subprocess.run([sys.executable, str(finance_checks), str(finance_contract), str(icu_data), str(base_pack)], check=True, timeout=300)

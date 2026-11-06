@@ -190,8 +190,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         links(frontend);
         draw(frontend);
         const auto files = snapshot(profiles);
-        desktopClick(frontend, "hud_hardware", 1130);
-        require(frontend.desktop()->messages().visible(), "Unavailable destination had no explicit feedback");
+        // The toolbar is still entering; hardware.cpp checks its settled mouse hit regions.
+        frontend.desktop()->buttons().activate("hud_hardware");
+        frontend.update(1130);
+        require(frontend.desktop()->buttons().get("hw_title") && !frontend.desktop()->messages().visible(),
+                "Frontend did not enter the selected hardware pane");
+        desktopClick(frontend, "hw_showgateway", 1130);
+        require(frontend.desktop()->messages().visible(), "Unavailable gateway layout had no explicit feedback");
         frontend.desktop()->messages().close();
         require(!frontend.audioOutput().hasEffect("sounds/close.wav"), "Map cue loaded before its consumer");
         desktopClick(frontend, "worldmap_smallmap", 1131);

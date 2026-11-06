@@ -633,10 +633,15 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   depends on retail definition bandwidth. The bounded catalog/probe now preserves
   padded legacy names, image order and slot coordinates through Resources, with
   failed reloads retaining the previous catalog. No Desktop or pack API changes.
-- **Next: M12a1b hardware inspection entry/summary:** integrate the catalog owner
-  and selected definition, then use the recovered local-pane trigger, contents
-  and close/navigation ownership for the first read-only view. Build on finance's
-  local-pane boundary; layout/memory and purchase/task actions remain separate.
+- **M12a1b hardware inspection, complete locally:** selected hardware summaries
+  now use Desktop-owned definition metadata, native aggregation/caps, ordered
+  labels and caption timing. Reversible local-pane replacement, custom providers,
+  failure/cancellation and unchanged persistent state are checked. Base/runtime
+  v48 version the new hosts; layout remains explicitly unavailable.
+- **Next: M12a2 gateway layout overlay:** recover overlay/map/local-pane handoff,
+  image ownership, diagram scaling and occupied/empty component slots. Use the
+  loaded definition catalog and explicit close/restore ownership. Memory, hardware
+  purchases and task actions remain separate.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

@@ -9,6 +9,7 @@
 #include "ui/desktop_dialler.h"
 #include "ui/expanded_map.h"
 #include "ui/finance_pane.h"
+#include "ui/hardware_pane.h"
 #include "ui/hud_cpu.h"
 #include "ui/hud_header.h"
 #include "ui/hud_notifications.h"
@@ -134,6 +135,9 @@ private:
     std::unique_ptr<HudCpu> _cpu;
     std::unique_ptr<HudNotifications> _notifications;
     std::unique_ptr<Links> _links;
+    GatewayDefinitions _gatewayDefinitions;
+    std::unique_ptr<HardwarePane> _hardware;
+    std::unique_ptr<HardwarePaneView> _hardwareView;
     std::unique_ptr<FinancePane> _finance;
     std::unique_ptr<FinancePaneView> _financeView;
     std::unique_ptr<CompactMapView> _mapView;

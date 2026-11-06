@@ -232,8 +232,8 @@ names. Its JSON dependency stays in the executable; the resource library has no
 new dependency. [Evidence and adapters](docs/evidence/gateway-definitions.md)
 separate native behavior from validation choices. No application/desktop load,
 Lua host, localized catalog, persisted field or gameplay identity changes here.
-Hardware inspection must integrate this owner before using definition bandwidth;
-it must not substitute a hardcoded limit when a selected definition is absent.
+M12a1b below now integrates this owner lazily. Hardware inspection requires its
+selected definition; missing metadata never substitutes a hardcoded limit.
 
 ## M3a CPU images
 
@@ -3562,6 +3562,34 @@ identity. [Pack API](docs/CONTENT_PACKS.md#implemented-m11b4b2-links-filtering-a
 and [evidence](docs/evidence/links-filter.md) describe phases, native/source
 adapters and checks. Other list types, expired hosts, wheel/repeat policy and
 native/other-platform parity remain outside this implementation.
+
+## M12a1b hardware inspection
+
+Desktop now owns a lazily loaded GatewayDefinitions catalog and HardwarePane/View.
+The catalog remains unchanged for that Desktop; panes borrow the exact selected
+entry. Missing/malformed metadata fails before replacing a live local pane. Both
+hardware and finance use reversible control replacement, preserving siblings and
+restoring the old pane when construction/drawing fails. Map expansion retires both
+local pane types. The pane/view retire before their shared services and catalog.
+
+The selected desktop.hardware provider owns aggregation, bandwidth cap, ordered
+list/empty rules and reveal rates. C++ exposes an entry snapshot and prepares
+formatted targets, grapheme-safe reveals and scoped controls. It publishes all
+changed animation prefixes together. Runtime failure freezes the accepted view,
+cancels the provider once and discards pending requests. Caption animation uses
+UI time during pause; numeric fields remain snapshots until reopening.
+
+RemoteTextPainter adds local clipped text and large TitleText mini-titles with
+native English offsets. Translated/custom text follows existing shaped layout and
+fit checks. Default title/toolbar close uses selected navigation and post-commit
+quarter-gain close audio. Layout currently reports explicit unavailability.
+
+Base 0.48.0/runtime v48 add desktop-hardware-v1 and set_local(hardware). The new
+provider uses null state schema; no saved fields/wire formats, library versions or
+toolchain minimums change. Current fixture/example pins follow 0.48.0. See
+[native/adapters](docs/evidence/hardware-pane.md) and the
+[pack API](docs/CONTENT_PACKS.md#implemented-m12a1b-hardware-inspection). Native HUD
+bitfield conversion, purchases and gateway layout/memory remain separate.
 
 ## Localizable text
 

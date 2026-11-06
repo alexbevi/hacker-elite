@@ -393,7 +393,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                              if (_candidate || !live())
                                  throw std::runtime_error("Local pane selection requires a live Desktop");
                              _nextLocal = std::get<std::string>(args[0]);
-                             if (_nextLocal != "finance" && _nextLocal != "none")
+                             if (_nextLocal != "finance" && _nextLocal != "hardware" && _nextLocal != "none")
                                  throw std::runtime_error("Unsupported local pane");
                              _effect = Effect::Local;
                              return {};
@@ -429,6 +429,8 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
 }
 Desktop::~Desktop() {
     _dialler.reset();
+    _hardwareView.reset();
+    _hardware.reset();
     _financeView.reset();
     _finance.reset();
     _accountView.reset();
@@ -580,6 +582,10 @@ void Desktop::installMap(bool expanded) {
         const auto local = _finance->registrations();
         removed.insert(removed.end(), local.begin(), local.end());
     }
+    if (expanded && _hardware) {
+        const auto local = _hardware->registrations();
+        removed.insert(removed.end(), local.begin(), local.end());
+    }
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     ButtonManager::Replacement replacement(_buttons, removed);
     if (expanded) {
@@ -600,6 +606,8 @@ void Desktop::installMap(bool expanded) {
         replacement.commit();
         _financeView.reset();
         _finance.reset();
+        _hardwareView.reset();
+        _hardware.reset();
         _expanded->clearStatus();
         _expanded->start();
         _toolbar->setSelection(HudAction::None);
@@ -1002,23 +1010,53 @@ void Desktop::updateDialler(std::uint32_t now) {
 }
 void Desktop::installLocal(std::string_view page) {
     if (page == "none") {
+        _hardwareView.reset();
+        _hardware.reset();
         _financeView.reset();
         _finance.reset();
     } else {
-        const auto old = _finance ? _finance->registrations() : std::vector<std::shared_ptr<Button>>{};
+        const GatewayDefinition *definition = nullptr;
+        if (page == "hardware") {
+            if (_gatewayDefinitions.entries().empty())
+                _gatewayDefinitions.load(*_shared->resources);
+            definition = _gatewayDefinitions.find(_session->state()->gateway.definition);
+            if (!definition)
+                throw std::runtime_error("Selected gateway definition is missing");
+        }
+        const auto old = _finance    ? _finance->registrations()
+                         : _hardware ? _hardware->registrations()
+                                     : std::vector<std::shared_ptr<Button>>{};
         ButtonManager::Replacement replacement(_buttons, old);
-        auto pane =
-            std::make_unique<FinancePane>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
-                                          _buttons, _messages, *_session, _shared->localized);
-        auto view = std::make_unique<FinancePaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
-        view->draw(*pane);
-        _financeView.reset();
-        _finance.reset();
-        _finance = std::move(pane);
-        _financeView = std::move(view);
+        if (page == "hardware") {
+            auto pane = std::make_unique<HardwarePane>(_shared->data, *_shared->content, _shared->locale,
+                                                       _shared->assets->fonts, _buttons, _messages, *_session,
+                                                       *definition, _now, _shared->localized);
+            auto view = std::make_unique<HardwarePaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
+            view->draw(*pane);
+            _hardwareView.reset();
+            _hardware.reset();
+            _financeView.reset();
+            _finance.reset();
+            _hardware = std::move(pane);
+            _hardwareView = std::move(view);
+        } else {
+            auto pane =
+                std::make_unique<FinancePane>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
+                                              _buttons, _messages, *_session, _shared->localized);
+            auto view = std::make_unique<FinancePaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
+            view->draw(*pane);
+            _hardwareView.reset();
+            _hardware.reset();
+            _financeView.reset();
+            _finance.reset();
+            _finance = std::move(pane);
+            _financeView = std::move(view);
+        }
         replacement.commit();
     }
-    _toolbar->setSelection(page == "finance" ? HudAction::Finance : HudAction::None);
+    _toolbar->setSelection(page == "finance"    ? HudAction::Finance
+                           : page == "hardware" ? HudAction::Hardware
+                                                : HudAction::None);
     _notifications->setSelection({});
     if (_dialler)
         _dialler->raise();
@@ -1263,6 +1301,12 @@ void Desktop::consume(std::uint32_t now) {
         if (auto action = _finance->takeRequest())
             request("finance", *action == FinanceAction::Close ? "close" : "account", now);
     }
+    if (_hardware) {
+        if (auto error = _hardware->takeError())
+            record("desktop.hardware", *error);
+        if (auto action = _hardware->takeRequest())
+            request("hardware", *action == HardwareAction::Close ? "close" : "layout", now);
+    }
     if (_links)
         if (auto request = _links->takeRequest())
             requestLink(std::move(*request), now);
@@ -1287,6 +1331,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _links->setEventTime(now);
     if (_finance)
         _finance->setEventTime(now);
+    if (_hardware)
+        _hardware->setEventTime(now);
     if (_public)
         _public->setEventTime(now);
     if (_bank)
@@ -1335,6 +1381,8 @@ void Desktop::update(std::uint32_t now) {
         _map->update(now);
     if (_finance && _session->state()->speed)
         _finance->update(now);
+    if (_hardware)
+        _hardware->update(now);
     if (_links && _session->state()->speed)
         _links->update(now);
     if (_public)
@@ -1443,6 +1491,8 @@ void Desktop::draw() {
         _expanded->draw();
     if (_finance)
         _financeView->draw(*_finance);
+    if (_hardware)
+        _hardwareView->draw(*_hardware);
     if (_dialler)
         _dialler->draw();
     _tooltips.draw(_buttons);

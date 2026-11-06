@@ -335,8 +335,9 @@ The dataset form uses the normal loose-file/archive precedence. Output is an
 ordered JSON array with `name_hex`, `image_index`, `bandwidth`, `width`, `height`,
 CPU/memory/security slot arrays and modem/power coordinates. Names use hex to
 preserve padding and legacy bytes without claiming UTF-8. Failed parsing produces
-an error and no partial report. The app does not load this catalog yet. Dynamic
-definitions, hardware purchases and layout rendering remain later work. Run the
+an error and no partial report. Desktop loads this catalog on first hardware
+inspection. Dynamic definitions, hardware purchases and layout rendering remain
+later work. Run the
 synthetic checks with
 `ctest --preset dev --output-on-failure -R '^gateway-definitions-(contract|probe)$'`.
 See [the catalog evidence](docs/evidence/gateway-definitions.md) for supported
@@ -2073,6 +2074,21 @@ v47 change gameplay identity; previous records require explicit migration. This
 does not establish native gameplay/pixel or other-platform parity. See the
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b4b2-links-filtering-and-scrolling),
 [evidence](docs/evidence/links-filter.md) and [progress](PROGRESS.md).
+
+## Inspect gateway hardware
+
+The live Desktop now opens the selected read-only Hardware pane from its toolbar.
+It shows CPU totals, capped bandwidth, memory and ordered installed labels. Title
+or repeated toolbar selection closes it; View Gateway reports that layout is
+pending. Text/reveal policy is replaceable through desktop.hardware, with catalog
+messages for new static text. Existing saved hardware labels remain verbatim.
+
+Run `ctest --preset dev --output-on-failure -R '^(hardware-contract|finance-contract|desktop-contract|map-handoff-contract)$'`
+for the authored integration checks. Base 0.48.0/runtime v48 change gameplay
+identity without changing saved fields. Older v47 sessions require their previous
+content/runtime; this slice adds no conversion. See
+[hardware evidence](docs/evidence/hardware-pane.md) and
+[pack authoring](docs/CONTENT_PACKS.md#implemented-m12a1b-hardware-inspection).
 
 ## Iterating
 

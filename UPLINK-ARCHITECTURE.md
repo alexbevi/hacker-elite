@@ -2650,8 +2650,12 @@ Lua and Desktop. Fresh exact-path Ghidra reads confirm World::World's ordered
 base load, GatewayDef::LoadGatewayDefinition's fields/coordinates and
 Gateway::GetBandwidth's definition cap. [Evidence](docs/evidence/gateway-definitions.md)
 records the bounds, format differences and unsupported signed/dynamic metadata.
-The following hardware/layout/memory ownership and UI claims continue to describe
-the source ScummVM implementation until a standalone mapping replaces them.
+Standalone M12a1b now maps the hardware summary to
+[HardwarePane](src/ui/hardware_pane.h), base desktop.hardware Lua and fourteen
+catalog messages. [Pane evidence](docs/evidence/hardware-pane.md) records the fresh
+native reads, snapshot adapter, selected navigation and deferred layout action.
+The source class descriptions below retain their ScummVM names. Standalone
+hardware borrows Desktop's catalog; layout/memory remain source references.
 
 [GatewayDefinitions](../scummvm-uplink/engines/uplink/gateway_defs.cpp) reads data/gatewaydefs.txt
 through Resources' owned streams. World::World loads this catalogue before the

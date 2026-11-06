@@ -8,7 +8,7 @@
 #include "ui/theme.h"
 
 namespace HackerElite {
-enum class RemoteTextStyle { Title, Subtitle, Body, Button, MenuOption, Location, Text };
+enum class RemoteTextStyle { Title, Subtitle, Body, Button, MenuOption, Location, Text, LocalText, MiniTitle };
 struct RemoteText {
     std::string text;
     RemoteTextStyle style;
@@ -18,18 +18,19 @@ struct RemoteText {
     std::vector<std::string> lines;
     std::optional<TextBox> shaped;
 };
-RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts,
-    const CatalogSelection &selected, RemoteTextStyle style, SDL_Rect bounds, bool referenceEnglish);
+RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const CatalogSelection &selected,
+                             RemoteTextStyle style, SDL_Rect bounds, bool referenceEnglish);
 
 class RemoteTextPainter {
 public:
     // Renderer and fonts outlive these glyph caches.
     RemoteTextPainter(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme);
     void draw(const RemoteText &part);
+
 private:
     SDL_Renderer *_renderer;
     const FontSet *_fonts;
-    Rgb _foreground, _menuText;
+    Rgb _foreground, _menuText, _titleText;
     TextRenderer _small, _medium, _large;
 };
 } // namespace HackerElite

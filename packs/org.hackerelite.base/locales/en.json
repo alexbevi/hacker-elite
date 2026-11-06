@@ -1789,6 +1789,91 @@
       "format": "plain",
       "text": "Enter filter pattern here",
       "context": "Gateway Links editable filter; applies on Filter or Return, not while typing."
+    },
+    "desktop.hardware.title": {
+      "format": "plain",
+      "text": "GATEWAY",
+      "context": "Button heading for the read-only hardware pane."
+    },
+    "desktop.hardware.close.tooltip": {
+      "format": "plain",
+      "text": "Remove the gateway screen",
+      "context": "Tooltip for closing the hardware pane."
+    },
+    "desktop.hardware.heading.hardware": {
+      "format": "plain",
+      "text": "Hardware",
+      "context": "Hardware subsection heading."
+    },
+    "desktop.hardware.heading.upgrades": {
+      "format": "plain",
+      "text": "HUD Upgrades",
+      "context": "Installed heads-up display features heading."
+    },
+    "desktop.hardware.layout": {
+      "format": "plain",
+      "text": "View Gateway",
+      "context": "Open the gateway layout."
+    },
+    "desktop.hardware.layout.tooltip": {
+      "format": "plain",
+      "text": "Show the layout of your gateway",
+      "context": "Tooltip for the layout button."
+    },
+    "desktop.hardware.none": {
+      "format": "plain",
+      "text": "None",
+      "context": "Empty installed hardware or upgrade list."
+    },
+    "desktop.hardware.layout.unavailable.title": {
+      "format": "plain",
+      "text": "Gateway layout",
+      "context": "Authored feedback title for the pending layout view."
+    },
+    "desktop.hardware.layout.unavailable.body": {
+      "format": "plain",
+      "text": "The gateway layout is not available yet.",
+      "context": "Authored feedback while the layout view remains unimplemented."
+    },
+    "desktop.hardware.cpu": {
+      "format": "icu-mf1",
+      "text": "Total CPU speed: {speed,number,::precision-integer group-off} Ghz",
+      "arguments": {
+        "speed": "integer"
+      },
+      "context": "Combined installed CPU speed. Keep the original Ghz unit."
+    },
+    "desktop.hardware.bandwidth": {
+      "format": "icu-mf1",
+      "text": "Bandwidth: {bandwidth,number,::precision-integer group-off} Gq/s",
+      "arguments": {
+        "bandwidth": "integer"
+      },
+      "context": "Installed modem speed capped by the gateway definition."
+    },
+    "desktop.hardware.memory": {
+      "format": "icu-mf1",
+      "text": "Memory Capacity: {memory,number,::precision-integer group-off} Gq",
+      "arguments": {
+        "memory": "integer"
+      },
+      "context": "Installed memory capacity."
+    },
+    "desktop.hardware.devices": {
+      "format": "icu-mf1",
+      "text": "DEVICES\n{items}",
+      "arguments": {
+        "items": "string"
+      },
+      "context": "Devices heading followed by the ordered installed labels or None. Preserve the line break."
+    },
+    "desktop.hardware.upgrades": {
+      "format": "icu-mf1",
+      "text": "{items}",
+      "arguments": {
+        "items": "string"
+      },
+      "context": "Ordered installed upgrade labels or None, including trailing line breaks."
     }
   }
 }

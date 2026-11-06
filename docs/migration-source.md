@@ -920,3 +920,14 @@ values and byte spans. ScummVM services, images and panes are excluded. Native
 World/definition/bandwidth reads were checked independently in Ghidra; their
 signed format is broader than the imported parser. The initial inventory stays
 fixed and [evidence](evidence/gateway-definitions.md) records the adapters.
+
+### M12a1b hardware inspection, 2026-11-06
+
+[The nine-path comparison](source-revisions/2026-11-06-hardware-pane.json) records
+hardware, local/interface, desktop, definition, session and loop inputs at the
+unchanged clean source revision. Hardware and shared drawing/definition inputs
+match the original inventory. Consulted local/desktop/session/loop changes concern
+mail/mission, autosave and exit services; none are imported here. The standalone
+pane adapts geometry and source-model fields, reuses shared text/caption/input
+mechanisms and selects Lua policy/catalogs. [Native evidence](evidence/hardware-pane.md)
+records the independent recovery and deliberately deferred layout/bitfield work.

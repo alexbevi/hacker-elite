@@ -1,0 +1,55 @@
+{
+  "behavior": "org.hackerelite.base:desktop.hardware",
+  "script": "scripts/desktop_hardware.lua",
+  "features": [
+    "desktop-hardware-v1",
+    "desktop-local-v1"
+  ],
+  "base_version": "0.48.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v48",
+  "exports": {
+    "start": "() -> nil",
+    "activate": "(string action) -> nil"
+  },
+  "state_schema": null,
+  "native": {
+    "create": "HWInterface::CreateHWInterface 0x0806cea0",
+    "mini_title": "HWInterface::MiniTitleDraw 0x0806d7a0",
+    "values": "Gateway::GetCPUSpeed 0x08113ee0 / GetBandwidth 0x08113700",
+    "animation": "EclRegisterCaptionChange 0x08178780 / 0x08178710",
+    "text": "text_draw 0x08054f10",
+    "close": "HWInterface::TitleClick 0x0806d820 / LocalInterface::RunScreen 0x08079ad0",
+    "toolbar": "HUDInterface::HardwareClick 0x0806c490",
+    "deferred_layout": "HWInterface::ShowGatewayClick 0x0806d7f0"
+  },
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-06-hardware-pane.json",
+  "evidence": "docs/evidence/hardware-pane.md",
+  "catalog_ids": [
+    "org.hackerelite.base:desktop.hardware.title",
+    "org.hackerelite.base:desktop.hardware.close.tooltip",
+    "org.hackerelite.base:desktop.hardware.heading.hardware",
+    "org.hackerelite.base:desktop.hardware.heading.upgrades",
+    "org.hackerelite.base:desktop.hardware.layout",
+    "org.hackerelite.base:desktop.hardware.layout.tooltip",
+    "org.hackerelite.base:desktop.hardware.none",
+    "org.hackerelite.base:desktop.hardware.layout.unavailable.title",
+    "org.hackerelite.base:desktop.hardware.layout.unavailable.body",
+    "org.hackerelite.base:desktop.hardware.cpu",
+    "org.hackerelite.base:desktop.hardware.bandwidth",
+    "org.hackerelite.base:desktop.hardware.memory",
+    "org.hackerelite.base:desktop.hardware.devices",
+    "org.hackerelite.base:desktop.hardware.upgrades"
+  ],
+  "adapters": [
+    "SessionGateway stores validated numeric CPU speeds and ordered security/upgrade labels; native item catalog and HUD bitfield conversion remain unsupported.",
+    "English timing is 50 ms per ASCII byte natively; new text uses grapheme counts at the same rate. Devices use fixed 1000 ms.",
+    "Catalog loading is lazy and immutable for one Desktop. Missing metadata fails before replacing the current pane.",
+    "Layout feedback is authored and explicitly unavailable until its separate slice."
+  ],
+  "authored_catalog_ids": [
+    "org.hackerelite.base:desktop.hardware.layout.unavailable.title",
+    "org.hackerelite.base:desktop.hardware.layout.unavailable.body"
+  ]
+}

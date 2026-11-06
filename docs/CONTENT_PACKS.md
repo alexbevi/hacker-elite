@@ -4077,8 +4077,9 @@ Current replacements depend on base **0.45.0**. `desktop-local-v1` requires
 `messageformat-v1`. Resolve and activate providers through ContentSet, including
 the base provider. No private base-only UI or fallback rule exists.
 
-Navigation adds `set_local(page: string) -> nil`, live requests only, page finance
-or none. It stages one local selection. Existing `play_sound(resource, gain)` is
+Navigation adds `set_local(page: string) -> nil`, live requests only, page finance,
+hardware or none. M12a1b below documents the hardware extension. It stages one
+local selection. Existing `play_sound(resource, gain)` is
 available with either desktop-map-v1 or desktop-local-v1 and requires a staged
 map/local change in the same live invocation. It uses existing canonical paths,
 finite gain 0..1 and bounded post-publication commands. Start/preparation cannot
@@ -4338,3 +4339,76 @@ schema/wire versions and API 1 are unchanged. Filters/offsets/VM locals are not
 serialized. Other list types, expired hosts and adding saved links remain separate.
 See [evidence](evidence/links-filter.md) and
 [provenance](../packs/org.hackerelite.base/provenance/links-filter.json).
+
+## Implemented M12a1b hardware inspection
+
+Base 0.48.0/runtime org.hackerelite.lua-5.5.1.v48 add
+`org.hackerelite.base:desktop.hardware`. Replacements declare desktop-hardware-v1,
+behaviors-v1, catalogs-v1 and messageformat-v1, API 1/Lua 5.5, and exact base
+0.48.0. The hardware feature requires behaviors-v1 and messageformat-v1.
+Use null state_schema and exactly `start() -> nil`, `activate(action: string) -> nil`.
+Actions are close/layout. No advance export or persistent provider state is added.
+
+The C++ owner captures installed CPU speeds, modem/memory and ordered saved labels
+on entry, borrowing the selected gateway definition for its bandwidth limit.
+Its ICU data, session, definition, content, fonts and shared controls/dialogs must
+outlive it. Default Lua sums CPUs, caps modem by definition bandwidth and assembles lists
+in saved order. Empty devices use None, empty upgrades use None plus newline;
+nonempty lists append a newline after each label. Saved labels remain verbatim;
+native item identity/HUD bitfield conversion remains outside this adapter.
+
+| Host | Contract |
+| --- | --- |
+| present(title, close_tooltip, hardware_heading, upgrade_heading, layout_label, layout_tooltip: string) -> nil | Start only. Six provider-authorized plain catalog IDs. Exactly one presentation is required before caption hosts. |
+| value(field: string) -> integer | Start only. Raw snapshot fields cpu-count, modem, memory, device-count, upgrade-count, or selected-definition bandwidth-limit. |
+| cpu(index: integer) -> integer | Start only. Raw saved CPU speed at a checked 1-based index. |
+| item(kind: string, index: integer) -> string | Start only. Saved label from devices or upgrades at a checked 1-based index. |
+| text(id: string) -> string | Start only. Provider-authorized plain catalog text, used by the default empty-list rule. |
+| stat(slot, id: string, value, rate, duration: integer) -> nil | Start only. Slot cpu/bandwidth/memory formats id with the corresponding named integer argument speed/bandwidth/memory. Exactly once per slot. |
+| list(slot, id, items: string, rate, duration: integer) -> nil | Start only. Slot devices/upgrades formats id with named string items. Exactly once per slot. |
+| request(action: string) -> nil | Activate only. At most one checked close/layout intent. Publishes only after a successful typed return and owner check. |
+
+Start must supply the presentation and all five captions. Each caption supplies
+exactly one positive rate or duration; the other is zero. Rate is milliseconds per
+Unicode grapheme in the fully formatted text; duration is fixed milliseconds.
+Both are bounded below 2^31 and the computed duration must fit that bound. An empty
+formatted target gives the shared CaptionReveal minimum of 1 ms. Default stat and
+upgrade rate is 50; devices use fixed duration 1000. This preserves native ASCII
+timing and extends it to complete graphemes. All targets/fonts/tooltips prepare
+before controls publish. Animation uses the wrapping UI clock even during game
+pause. It does not reread saved hardware until a new pane is created.
+
+The base declaration uses the standard 8 MiB heap and 100000-instruction budget,
+with 1024 host calls per invocation to cover the existing 32 CPU and two 256-label
+model limits. Replacements inherit only their own declared budgets; the engine
+does not silently increase a custom budget. New strings under
+org.hackerelite.base:desktop.hardware. have semantic IDs title, close.tooltip,
+heading.hardware/upgrades, cpu/bandwidth/memory, devices, upgrades, none, layout,
+layout.tooltip and layout.unavailable.title/body. Typed patterns and their named
+arguments remain independent of control/action IDs and resource paths.
+
+Host calls are unavailable during module evaluation and outside their specified
+export. Duplicate presentation/captions/requests, malformed timing, wrong types,
+missing text and budget errors reject. A failed start leaves the previous local
+pane intact through Desktop's existing navigation failure path. Runtime failure
+cancels once, preserves displayed captions, discards pending intents and reports
+an owned action-failed dialog. It never executes a default provider. An activation
+may return nil without a request to suppress the action. Prefix preparation is
+batched before publication; cancellation/retirement cannot update new controls
+that reuse an old ID.
+
+The existing desktop-local-v1 navigation host now accepts set_local(hardware) as
+well as finance/none. Default toolbar hardware opens it; repeated selection or
+hardware/close selects none with quarter-gain close.wav after publication. Opening
+preserves remote/expanded-map/dialler siblings. Map expansion retires the pane.
+Hardware/layout currently shows explicit unavailable feedback while retaining
+hardware; gateway layout is the next slice. Custom navigation may suppress these
+requests. Defaults use the same lookup and activation path as custom packs.
+
+No saved fields, state schema or wire versions change. The new selected behavior,
+base version and runtime contract change gameplay identity; v47 records require
+their old execution/content contract and are not converted here. Translation-only
+changes retain the new gameplay digest. [Evidence](evidence/hardware-pane.md),
+[source comparison](source-revisions/2026-11-06-hardware-pane.json) and
+[provenance](../packs/org.hackerelite.base/provenance/hardware-pane.json) record
+native/source/extension boundaries and the default-versus-custom checks.

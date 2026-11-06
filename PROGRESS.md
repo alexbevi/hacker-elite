@@ -113,8 +113,8 @@ native world effects, other inspection panes and platform acceptance remain open
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; other UI effects and physical/audible acceptance remain pending |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; M11b3d2 account dial/bank menu complete locally; account overview and full navigation/inspection remain pending |
-| M12 inspection panes | Financial local pane delivered early as M11b3d1 account-dial prerequisite; other panes and bank operations remain pending |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; M11b3d2 account dial/bank menu complete locally; M11b3d3 account overview and M11b4a/b live Links filtering/controls complete locally; remaining navigation/inspection and platform/native acceptance remain pending |
+| M12 inspection panes | In progress: financial/account inspection delivered early through M11b3d1/d2/d3; M12a1a gateway metadata and M12a1b hardware summary complete locally. Layout, memory, status, software and mutating bank/hardware operations remain pending |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
 
@@ -6482,3 +6482,86 @@ and selected definition before publishing the read-only pane through the finance
 local-pane boundary. Missing metadata must fail explicitly. Layout/memory,
 purchase/task actions, native interactive/visual/audio parity and other-platform
 runtime remain separate. M12/M13/M14 and the migration stay active.
+
+## M12a1b hardware inspection, 2026-11-06
+
+Complete locally. Desktop now opens a selected read-only hardware summary using
+its retained gateway definition catalog. Missing/malformed metadata preserves the
+old pane and reports failure through the existing navigation boundary.
+
+- HardwarePane/View use the finance local-pane replacement transaction. Remote,
+  expanded-map and pending-dialler siblings survive entry; expansion retires the
+  pane. Title/repeated toolbar selection closes through selected navigation and
+  publishes one quarter-gain close cue. Layout reports explicit unavailability.
+- Base desktop.hardware Lua owns CPU aggregation, the modem/definition cap,
+  ordered lists, empty/newline rules and caption rates. Fourteen catalog IDs have
+  translator context and typed arguments. Saved security/upgrade labels remain
+  verbatim under the source model adapter; native bitfield conversion is deferred.
+- C++ owns checked snapshot reads, scoped controls, formatting and shared caption/
+  text mechanisms. It prepares complete targets before entry and batches changed
+  prefixes before publication. Animation uses UI time during pause. Custom rules
+  can replace presentation or suppress actions. Failures cancel without fallback,
+  preserve accepted captions and discard pending intents.
+- [Evidence](docs/evidence/hardware-pane.md), [source comparison](docs/source-revisions/2026-11-06-hardware-pane.json),
+  [pack API](docs/CONTENT_PACKS.md#implemented-m12a1b-hardware-inspection) and
+  [provenance](packs/org.hackerelite.base/provenance/hardware-pane.json) record the
+  native/source/extension boundaries. Consulted later mail/mission/autosave/exit
+  source changes are excluded. Original source HEAD/status and 153 captured
+  hashes stay fixed.
+- Base 0.48.0/runtime org.hackerelite.lua-5.5.1.v48 version the new hosts and
+  set_local(hardware). Current fixture/example exact pins follow it. API 1,
+  Lua/numeric patches, dependencies, toolchains, saved fields/schema and wire
+  versions stay fixed. No pane/animation state is persisted.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with
+  `cmake --build --preset PRESET --parallel 3`. Sanitizer hardware, finance,
+  Desktop and map-handoff targets build with --parallel 2.
+- Release passes **13/13** with
+  `ctest --preset release --parallel 2 --output-on-failure -R '^(hardware-contract|finance-contract|desktop-contract|map-handoff-contract|desktop-connection-contract|desktop-quick-link-contract|bank-account-contract|public-server-about-contract|public-server-menu-contract|base-catalog-contract|behavior-lifecycle|session-storage-contract|window-lifecycle)$'`.
+  Debug passes the twelve other contracts from this selection and the final
+  Desktop rerun with `ctest --preset dev --output-on-failure -R '^desktop-contract$'`.
+  Final Release Desktop also reruns 1/1. After correcting mini-title clipping, all
+  four affected pane/Desktop/map checks rerun 4/4 on Debug and Release with
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(hardware-contract|finance-contract|desktop-contract|map-handoff-contract)$'`.
+  The frontend entry check activates the
+  named control during toolbar entrance; the hardware driver checks settled mouse
+  hit regions. The original fixture map helper is retained alongside the new
+  authored definition helper.
+- Fatal ASan/UBSan passes **3/3** for hardware-contract, finance-contract and
+  map-handoff-contract, plus final Desktop **1/1**, using
+  `ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ctest --preset asan --parallel 2 --output-on-failure -R '^(hardware-contract|finance-contract|map-handoff-contract)$'`
+  and a separate `-R '^desktop-contract$'` run. All four rerun 4/4 after the final
+  mini-title correction with the four-contract selection above and fatal flags.
+- New contracts cover aggregation/cap branches, exact list ordering/newlines,
+  fixed/default reveal timing, paused UI animation, modal input, sibling identity,
+  replacement/rollback, metadata caching and errors, maximum model counts,
+  translated combining text, unclipped mini-title font/baseline/color against direct
+  drawing, custom replacement/suppression, phase/type/budget
+  errors, cancellation and stale controls. Read-only use retains encoded session
+  state and profile bytes/mtimes. No test needs retail assets.
+- Release installs with
+  `cmake --install build/release --prefix '/tmp/hacker élite M12a1b install'`.
+  Outside the checkout the asset-free installed app passes --smoke-test on
+  dummy/software and Cocoa/Metal with dummy audio. Final Release hardware and
+  Desktop drivers pass on Cocoa/Metal with installed ICU/base and authored
+  resources. These are drivers, not a retail playthrough through the installed
+  app. All 18 executable hashes, 90 source pack files, four extra files and three
+  NOTICE copies match.
+- Resolved gameplay digest is
+  102d94e27d151b5ea020918d708ad596967db0a62c3cb08c0e9e8eebeb25ffa1.
+  Translation-only hardware text retains it. An actual record made by the prior
+  installed v47 writer rejects with Session storage: record (gameplay-mismatch)
+  under v48, preserving all three profile files' bytes and nanosecond mtimes.
+  This adds no original/legacy save conversion.
+- Focused clang-format/Ruff, Python/JSON, CI YAML/embedded Python, Markdown links,
+  provenance/pin scope, source inventory/hash and staged diff/whitespace checks
+  pass. CI adds an installed-content hardware driver; hosted Linux/GCC and
+  Windows/MSVC were not run here.
+
+**Next: M12a2 gateway layout overlay**, including native map/local-pane handoff,
+image ownership, diagram scaling and occupied/empty slots. Memory inspection,
+purchases/tasks, native interactive/pixel/audio parity and other-platform runtime
+remain separate. M12/M13/M14 and the migration stay active.
