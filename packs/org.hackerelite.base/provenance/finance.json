@@ -1,0 +1,50 @@
+{
+  "behavior": "org.hackerelite.base:desktop.finance",
+  "script": "scripts/desktop_finance.lua",
+  "features": [
+    "desktop-finance-v1",
+    "desktop-local-v1"
+  ],
+  "base_version": "0.44.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v44",
+  "exports": {
+    "start": "() -> nil",
+    "advance": "(integer now_ms) -> nil",
+    "activate": "(string action) -> nil"
+  },
+  "state_schema": null,
+  "native": {
+    "create": "FinanceInterface::Create 0x08068430",
+    "poll": "FinanceInterface::Update 0x08067af0",
+    "draw": "DrawAccountButton 0x08068e10 / DrawAccountsTitle 0x08068fe0 / FinanceInterfaceTextDrawSplit 0x08068cf0",
+    "close": "FinanceInterface::TitleClick 0x08069050 / LocalInterface::RunScreen 0x08079ad0",
+    "panel": "LocalInterfaceScreen::CreateHeight 0x0807a350",
+    "deferred_account": "ClickAccountButton 0x08068aa0 / AfterPhoneDialler 0x080687c0"
+  },
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "program": "/Linux/uplink.bin.x86",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-05-finance.json",
+  "evidence": "docs/evidence/finance.md",
+  "catalog_ids": [
+    "org.hackerelite.base:desktop.finance.title",
+    "org.hackerelite.base:desktop.finance.close.tooltip",
+    "org.hackerelite.base:desktop.finance.heading.number",
+    "org.hackerelite.base:desktop.finance.heading.bank",
+    "org.hackerelite.base:desktop.finance.heading.balance",
+    "org.hackerelite.base:desktop.finance.loading",
+    "org.hackerelite.base:desktop.finance.account.tooltip",
+    "org.hackerelite.base:desktop.finance.total",
+    "org.hackerelite.base:desktop.finance.account.number",
+    "org.hackerelite.base:desktop.finance.account.bank",
+    "org.hackerelite.base:desktop.finance.account.balance",
+    "org.hackerelite.base:desktop.finance.delta.positive",
+    "org.hackerelite.base:desktop.finance.delta.negative"
+  ],
+  "limits": [
+    "One supported current account; no extra account collection, bank connection, interest or transactions.",
+    "Native signed 32-bit delta is retained; the source adapter uses a wider delta.",
+    "UI millisecond ticks replace native epoch time, with first-update and strict greater-than-five-integral-seconds polling.",
+    "Localized loading remains one message rather than splitting translated words.",
+    "No persisted pane state, schema or wire change; old gameplay identities reject read-only."
+  ]
+}

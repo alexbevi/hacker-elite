@@ -20,7 +20,7 @@ def fixtures(root, base):
     shared = root / "gateway-shared"
     manifest = gameplay_pack(shared)
     manifest["requires"].append("gateway-locations-v1")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.43.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.44.0"}
     manifest["behaviors"] = {
         "coordinates": {
             "script": "scripts/flow.lua",

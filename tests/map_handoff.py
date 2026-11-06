@@ -40,7 +40,7 @@ def fixtures(root, base):
         directory = root / ("map-handoff-" + name)
         manifest = gameplay_pack(directory)
         manifest["id"] = "org.example.handoff"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.43.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.44.0"}
         manifest["requires"] += [feature]
         if feature == "desktop-map-v1":
             manifest["requires"].append("desktop-navigation-v1")

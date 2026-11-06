@@ -19,7 +19,13 @@ return {
         return nil
     end,
     request = function(source, action)
-        if source == "gateway" and action == "continue" then
+        if source == "toolbar" and (action == "finance" or action == "none") then
+            host.set_local(action)
+            if action == "none" then host.play_sound("sounds/close.wav", 0.25) end
+        elseif source == "finance" and action == "close" then
+            host.set_local("none")
+            host.play_sound("sounds/close.wav", 0.25)
+        elseif source == "gateway" and action == "continue" then
             if page == "started" then present("setup")
             elseif page == "login" or page == "disconnected" then host.show_links("", ""); page = "links" end
         elseif source == "gateway" and page == "setup" then

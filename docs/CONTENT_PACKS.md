@@ -3366,7 +3366,7 @@ return {
 ```
 
 Declare feature menu-music-v1, depend on the current org.hackerelite.base version
-0.43.0 and
+0.44.0 and
 explicitly replace org.hackerelite.base:menu.music with the local behavior ID.
 All exports/host calls use the same contract as the default. A custom silent
 provider can emit no commands; errors still fail explicitly. The example's
@@ -3408,7 +3408,7 @@ master; it never changes music or another voice's sample gain. Repeated press
 requests another voice; hover, release, activate/Return, editing and passive
 controls do not request clicks. Accepted close stops effects after saving.
 
-A replacement declares ui-click-v1, depends on base 0.43.0 and explicitly replaces
+A replacement declares ui-click-v1, depends on base 0.44.0 and explicitly replaces
 org.hackerelite.base:ui.click. For example, this configures another Resources key
 at half gain through the same API:
 
@@ -3516,7 +3516,7 @@ may finish across handoff. Loading completion/failure also clears undrained
 requests. Missing samples skip through the existing once-per-owner preparation
 cache; runtime device failures remain checked errors.
 
-Current replacements pin base 0.43.0. API 1, save wire versions and catalog
+Current replacements pin base 0.44.0. API 1, save wire versions and catalog
 compatibility stay fixed. There is no persisted sound/provider state or new
 retail audio contribution format. [Evidence](evidence/gateway-sounds.md) separates
 native cue contracts from the new extension API and publication behavior.
@@ -3730,7 +3730,7 @@ replacement examples/fixtures pinned 0.37.0. See [evidence](evidence/map-handoff
 
 The selected desktop.expanded-map provider can opt into
 `desktop-route-snapshot-v1`, which requires desktop-expanded-map-v1. Current
-replacements depend on base **0.43.0**, API 1/Lua 5.5. Its three existing exports
+replacements depend on base **0.44.0**, API 1/Lua 5.5. Its three existing exports
 and transient state_schema null stay unchanged.
 
 | Host | Arguments | Result and constraints |
@@ -3778,7 +3778,7 @@ and [provenance](../packs/org.hackerelite.base/provenance/route-snapshot.json).
 ## Implemented M11b2b route edits and loading
 
 A selected desktop.expanded-map provider may declare `desktop-route-edit-v1`,
-which requires desktop-expanded-map-v1. Current replacements pin base 0.43.0,
+which requires desktop-expanded-map-v1. Current replacements pin base 0.44.0,
 API 1/Lua 5.5; the same three transient exports remain required.
 
 | Host | Arguments | Result and constraints |
@@ -3833,7 +3833,7 @@ only changes remain compatible. See [evidence](evidence/route-edits.md) and
 ## Implemented M11b3a map disconnection
 
 A selected desktop.navigation replacement may declare `desktop-disconnect-v1`,
-which requires desktop-navigation-v1. Current replacements pin base **0.43.0**.
+which requires desktop-navigation-v1. Current replacements pin base **0.44.0**.
 Existing start/request exports and map/disconnect and gateway/continue intents
 remain unchanged. The feature adds:
 
@@ -3881,7 +3881,7 @@ and check custom replacement separately. See [evidence](evidence/desktop-disconn
 
 The prepared [DesktopDialler](../src/ui/desktop_dialler.h) activates
 `org.hackerelite.base:desktop.dialler` through
-ContentSet. Replacements pin current base **0.43.0**, declare desktop-dialler-v1
+ContentSet. Replacements pin current base **0.44.0**, declare desktop-dialler-v1
 (which requires behaviors-v1), and use state_schema null. Exactly two exports are
 required: start(string number) -> nil and advance(integer now_ms) -> nil. Protocol
 input is at most 63 printable ASCII bytes, including an empty string. It is not
@@ -3939,7 +3939,7 @@ See [evidence](evidence/desktop-dialler.md) and
 
 ## Implemented M11b3b2 live map connection
 
-Current replacements pin base **0.43.0**. The existing desktop.navigation
+Current replacements pin base **0.44.0**. The existing desktop.navigation
 start(string)/request(string,string) -> nil exports and transient schema remain.
 `desktop-connection-v1` requires desktop-navigation-v1 and adds these hosts:
 
@@ -4009,7 +4009,7 @@ are separate in the [authoring fixtures](../tests/desktop_connection.py). See
 
 ## Implemented M11b3c quick-link connection
 
-Current replacements pin base **0.43.0**. Feature `desktop-quick-link-v1` requires
+Current replacements pin base **0.44.0**. Feature `desktop-quick-link-v1` requires
 `desktop-connection-v1`, including its desktop-navigation-v1 prerequisite. Existing
 transient start(string)/request(string,string) -> nil exports remain unchanged.
 The engine retains the validated LinkRequest for the links/connect invocation.
@@ -4060,3 +4060,69 @@ Keep this contract current when each slice lands. Add a tested authoring example
 once the API exists; until then, describe examples as designs. Add tests for
 observable resolution, lifecycle and compatibility contracts, not documentation
 wording or trivial manifest accessors.
+
+## Implemented M11b3d1 financial local pane
+
+Current replacements depend on base **0.44.0**. `desktop-local-v1` requires
+`desktop-navigation-v1`; `desktop-finance-v1` requires `behaviors-v1` and
+`messageformat-v1`. Resolve and activate providers through ContentSet, including
+the base provider. No private base-only UI or fallback rule exists.
+
+Navigation adds `set_local(page: string) -> nil`, live requests only, page finance
+or none. It stages one local selection. Existing `play_sound(resource, gain)` is
+available with either desktop-map-v1 or desktop-local-v1 and requires a staged
+map/local change in the same live invocation. It uses existing canonical paths,
+finite gain 0..1 and bounded post-publication commands. Start/preparation cannot
+play sound. Failed calls or failed UI preparation discard both selection and cues.
+
+Default toolbar/finance opens finance; toolbar/none and finance/close select none
+and request close.wav at 0.25 gain. Finance/account currently uses selected
+unavailable-destination feedback. Opening finance preserves the remote and expanded
+map. Expansion closes the pane with the existing map cue. Remote replacement and
+pending dialling preserve it. Closing a pane never cancels its sibling dialler.
+
+`org.hackerelite.base:desktop.finance` has null state_schema and exactly these
+exports: `start() -> nil`, `advance(now_ms: integer) -> nil`, and
+`activate(action: string) -> nil`. Actions are close and account. The owner borrows
+Desktop's session, controls/dialogs and fonts, all of which must outlive it.
+Advance is delivered once per positive-speed Desktop update, using unscaled UI
+milliseconds. Every invocation sees one copied current account snapshot.
+
+| Finance host | Contract |
+| --- | --- |
+| present(title, close_tooltip, heading_number, heading_bank, heading_balance, loading, account_tooltip: string) -> nil | Start only; seven qualified plain catalog IDs. Exactly one valid presentation is required. Text/font/tooltips are prepared before registrations publish. |
+| balance() -> integer | Advance only; read the captured signed 32-bit balance, without mutating state. |
+| update(total, number, bank, amount, delta: string, change: integer) -> nil | Advance only; prepare a replacement view. First four IDs format typed snapshot fields. An empty delta ID suppresses that column. Otherwise format change with the selected delta ID. |
+| request(action: string) -> nil | Activate only; close/account intent for selected Desktop navigation. No direct bank/session mutation. |
+| show_message(title, body: string) -> nil | Advance/activate only; scoped plain catalog selections, delivered after successful return. |
+
+The formatter argument contracts are `balance: integer` for total/amount,
+`number: integer`, `bank: string`, and `change: integer` for delta. Semantic keys
+under `org.hackerelite.base:desktop.finance.` are title, close.tooltip,
+heading.number/bank/balance, loading, account.tooltip, total,
+account.number/bank/balance and delta.positive/negative. Native strings/context
+are recorded in [provenance](../packs/org.hackerelite.base/provenance/finance.json).
+Custom providers can own all keys or explicitly request accessible base IDs;
+missing custom text never selects an unrelated default.
+
+There is one effect per invocation. Reads may accompany an update; conflicting
+page/request/message effects reject. Typed nil must succeed before publication.
+Runtime errors cancel once, keep the accepted view, discard pending requests and
+show scoped action-failed feedback. They never resume default policy. Independent
+toolbar navigation can close a failed pane. Retirement removes only owned
+registrations and dialogs. A foreign control conflict rejects preparation without
+removing that control. Silent runtime calls suppress polling/actions; a silent
+start rejects because it cannot supply a valid initial pane.
+
+Default Lua polls immediately, then strictly after five integral seconds,
+remembers previous balance, suppresses the -1 sentinel/equal delta and emulates
+native signed 32-bit subtraction. Translated/custom initial loading remains a
+whole message. Captions are diagnostic presentation, never account/state identity.
+Custom rules can alter cadence/patterns/actions within the read-only host contract.
+
+Base 0.44.0/runtime org.hackerelite.lua-5.5.1.v44 record the new hosts, scopes and
+behavior. API 1, Lua 5.5.1/numeric patches, save wire formats and session fields
+remain unchanged. Older gameplay identities reject read-only. Catalog-only edits
+remain compatible. No persisted pane/Lua state, extra accounts, bank connection,
+transactions or interest are implemented. See [evidence](evidence/finance.md) and
+[custom fixtures](../tests/finance.py).

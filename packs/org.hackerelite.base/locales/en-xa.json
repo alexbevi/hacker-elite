@@ -1307,6 +1307,89 @@
       "format": "plain",
       "text": "⟦Réégiistéériing aánóóthéér aágéént fróóm théé déésktóóp iis nóót aávaáiilaábléé yéét.⟧",
       "context": "Standalone public-page boundary; leaves the current agent and connection intact."
+    },
+    "desktop.finance.title": {
+      "format": "plain",
+      "text": "⟦FIiNAáNCIiAáL⟧",
+      "context": "Native Finance title/close control."
+    },
+    "desktop.finance.close.tooltip": {
+      "format": "plain",
+      "text": "⟦Réémóóvéé théé fiinaáncéé scréééén⟧",
+      "context": "Native local finance title tooltip."
+    },
+    "desktop.finance.heading.number": {
+      "format": "plain",
+      "text": "⟦AáccNóó⟧",
+      "context": "Native account-number column heading."
+    },
+    "desktop.finance.heading.bank": {
+      "format": "plain",
+      "text": "⟦Baánk⟧",
+      "context": "Native bank-address column heading."
+    },
+    "desktop.finance.heading.balance": {
+      "format": "plain",
+      "text": "⟦Baálaáncéé⟧",
+      "context": "Native balance column heading."
+    },
+    "desktop.finance.loading": {
+      "format": "plain",
+      "text": "⟦Lóóggiing óón...⟧",
+      "context": "Native initial account status; reference English splits words across columns."
+    },
+    "desktop.finance.account.tooltip": {
+      "format": "plain",
+      "text": "⟦Séét thiis tóó béé yóóúúr cúúrréént aáccóóúúnt⟧",
+      "context": "Native current-account row tooltip; account dial remains a later slice."
+    },
+    "desktop.finance.total": {
+      "format": "icu-mf1",
+      "text": "⟦Baálaáncéé : {balance,number,::precision-integer group-off} créédiits⟧",
+      "arguments": {
+        "balance": "integer"
+      },
+      "context": "Native total for the supported single account."
+    },
+    "desktop.finance.account.number": {
+      "format": "icu-mf1",
+      "text": "{number,number,::precision-integer group-off}",
+      "arguments": {
+        "number": "integer"
+      },
+      "context": "Protocol account number, without digit grouping."
+    },
+    "desktop.finance.account.bank": {
+      "format": "icu-mf1",
+      "text": "{bank}",
+      "arguments": {
+        "bank": "string"
+      },
+      "context": "Protocol bank address, never translated."
+    },
+    "desktop.finance.account.balance": {
+      "format": "icu-mf1",
+      "text": "{balance,number,::precision-integer group-off}c",
+      "arguments": {
+        "balance": "integer"
+      },
+      "context": "Native account balance in credits."
+    },
+    "desktop.finance.delta.positive": {
+      "format": "icu-mf1",
+      "text": "(+{change,number,::precision-integer group-off}c)",
+      "arguments": {
+        "change": "integer"
+      },
+      "context": "Native signed comparison chooses the plus prefix; change retains signed 32-bit wrapping."
+    },
+    "desktop.finance.delta.negative": {
+      "format": "icu-mf1",
+      "text": "({change,number,::precision-integer group-off}c)",
+      "arguments": {
+        "change": "integer"
+      },
+      "context": "Native decrease; formatted change normally includes the minus sign."
     }
   }
 }

@@ -6,6 +6,7 @@
 #include "ui/compact_map.h"
 #include "ui/desktop_dialler.h"
 #include "ui/expanded_map.h"
+#include "ui/finance_pane.h"
 #include "ui/hud_cpu.h"
 #include "ui/hud_header.h"
 #include "ui/hud_notifications.h"
@@ -48,7 +49,7 @@ private:
     struct Disconnection;
     struct PublicPage;
     struct Connection;
-    enum class Effect { None, Message, Gateway, Links, Map, Disconnect, Dial, Connect, Public };
+    enum class Effect { None, Message, Gateway, Links, Map, Disconnect, Dial, Connect, Public, Local };
     bool live() const;
     void invoke(std::string_view operation, std::span<const ScriptValue> arguments, std::uint32_t now);
     void prepareGateway(std::span<const ScriptValue> arguments);
@@ -69,6 +70,7 @@ private:
     void navigationFailure(const std::exception &why, std::uint32_t now);
     void installEffect(std::uint32_t now);
     void installMap(bool expanded);
+    void installLocal(std::string_view page);
     void drawGateway(const Gateway &page);
     void removeGateway();
     void consume(std::uint32_t now);
@@ -91,7 +93,7 @@ private:
     std::vector<std::string> _nextDialRoute;
     std::string _dialTarget, _nextDialTarget;
     std::optional<LinkRequest> _linkRequest;
-    std::string _nextPublic;
+    std::string _nextPublic, _nextLocal;
     bool _finishingDial = false, _fromPublic = false;
     std::unique_ptr<Links> _nextLinks;
     std::unique_ptr<LinksView> _nextLinksView;
@@ -108,6 +110,8 @@ private:
     std::unique_ptr<HudCpu> _cpu;
     std::unique_ptr<HudNotifications> _notifications;
     std::unique_ptr<Links> _links;
+    std::unique_ptr<FinancePane> _finance;
+    std::unique_ptr<FinancePaneView> _financeView;
     std::unique_ptr<CompactMapView> _mapView;
     std::unique_ptr<HudToolbarView> _toolbarView;
     std::unique_ptr<HudHeaderView> _headerView;

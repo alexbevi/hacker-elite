@@ -505,6 +505,30 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     saved->state.date == date && saved->state.speed == 1,
                 "Logoff did not preserve saved route/date/speed");
     }
+    {
+        auto [shared, profiles] = sharedData();
+        Frontend frontend(*window, *renderer, *shared, 0);
+        const auto started = SDL_GetTicks();
+        enter(frontend);
+        links(frontend);
+        // Publication rebases HUD animation by its measured preparation time.
+        const auto now = 2000 + static_cast<std::uint32_t>(SDL_GetTicks() - started);
+        frontend.update(now);
+        const auto files = snapshot(profiles);
+        const auto remote = frontend.desktop()->buttons().get("linksscreen_link 0");
+        desktopClick(frontend, "hud_finance", now + 1);
+        frontend.update(now + 2);
+        const auto balance = frontend.desktop()->buttons().get("finance_balance");
+        require(balance && frontend.desktop()->buttons().contains(remote) &&
+                    balance->caption == "Balance : 3000 credits",
+                "Frontend did not deliver finance selection/polling beside its remote page");
+        draw(frontend);
+        desktopClick(frontend, "finance_title", now + 3);
+        require(!frontend.desktop()->buttons().get("finance_title") &&
+                    frontend.audioOutput().hasEffect("sounds/close.wav") &&
+                    frontend.desktop()->takeSoundCommands().empty() && snapshot(profiles) == files,
+                "Frontend did not consume finance close audio or finance changed storage");
+    }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
     std::cout << "Desktop entry/pages, single input/update ownership, checked completion/logoff and selected failure "

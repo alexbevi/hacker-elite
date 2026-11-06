@@ -601,10 +601,16 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
 - **M11b3c quick-link connection, complete locally:** retain the released row's
   address through reset/dial/completion, reject unsupported destinations before
   mutation, reset again on completion and preserve singleton/page/error lifetime.
-- **Next: M11b3d account connection:** recover the account dial callback and supported
-  bank menu/account overview, including authentication, current-account routing and
-  remote ownership. Split menu/overview into independent slices if needed; generic
-  bank quick links remain an explicit boundary until their entry rules are recovered.
+- **M11b3d1 financial local pane, complete locally:** bring this M12 prerequisite
+  forward because the native account dial starts from its row. Implement live
+  selection, current-account presentation/polling, independent remote lifetime
+  and close behavior before adding the bank callback. Account activation remains
+  explicitly unavailable in this slice; M12 as a whole remains open.
+- **Next: M11b3d2 bank entry/menu and account dial:** recover the supported bank
+  entry/menu, authentication and current-account routing, then connect the real
+  finance-row trigger through the selected dialler. Split account overview into
+  **M11b3d3** if independently reviewable. Generic bank quick links require their
+  own verified entry policy. Other inspection panes remain M12 work.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

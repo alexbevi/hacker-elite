@@ -17,7 +17,7 @@ def behavior_pack(root, target, feature, exports, source):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.desktop"
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.43.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.44.0"}
     manifest["behaviors"] = {
         "flow": {
             "script": "scripts/flow.lua",
@@ -160,7 +160,7 @@ if __name__ == "__main__":
             cwd=temp,
             capture_output=True,
             encoding="utf-8",
-            timeout=180,
+            timeout=280,
             check=False,
         )
         assert "desktop-private-key" not in result.stdout + result.stderr

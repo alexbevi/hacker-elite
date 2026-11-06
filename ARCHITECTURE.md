@@ -3354,6 +3354,38 @@ consumes both dial modes. Account/bank routing and native world effects remain
 pending. See [evidence](docs/evidence/quick-link.md) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b3c-quick-link-connection).
 
+## M11b3d1 financial local pane
+
+Finance is the first concrete local pane, independent of remote pages and the
+pending keypad. Desktop owns FinancePane/View and retires them before shared
+controls/dialogs, fonts, content and session. It dispatches input/overlays once
+and polls finance before remote at positive speed. Each call captures the current
+account; it does not expose mutable session references to Lua.
+
+Selected navigation stages set_local(finance/none). Opening prepares the selected
+finance provider, fonts, controls and view using reversible registrations before
+replacing an accepted pane. Failure restores registrations and discards queued
+sound. Map expansion retires finance after successful preparation; opening finance
+preserves expanded mode. Ordinary remote replacement retains local state, and
+closing finance keeps pending dialling. No general local-screen framework or
+ScummVM compatibility layer is introduced for this single consumer.
+
+The transient desktop.finance provider owns poll cadence, previous-balance and
+delta rules, presentation IDs and action intents. C++ owns snapshot integrity,
+geometry, formatting, rendering and registration/dialog lifetimes. Runtime errors
+retain the last accepted view and cancel without fallback. Independent toolbar
+navigation can still close a failed pane. Default account activation reports the
+remaining bank-connection boundary rather than inventing success.
+
+Base 0.44.0/runtime v44 add desktop-finance-v1 and desktop-local-v1, extending the
+existing navigation sound grant to staged local changes. API 1, dependencies,
+Lua/numeric patches, session fields and wire formats stay fixed. Current authoring
+and host contracts are in [the pack guide](docs/CONTENT_PACKS.md#implemented-m11b3d1-financial-local-pane).
+[Evidence](docs/evidence/finance.md) records native geometry, strict poll timing,
+signed 32-bit delta, source differences and localized column limits. The finance
+prerequisite is brought forward from M12 so M11 account dialling has a real trigger;
+other inspection panes and bank pages remain separate slices.
+
 ## Localizable text
 
 Use qualified IDs such as `org.hackerelite.base:login.error.missing_name`.

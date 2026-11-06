@@ -6443,3 +6443,24 @@ capture stable addresses; surviving controls and localhost retain identity.
 Frontend consumes published addlink commands through the shared audio owner.
 Base 0.39.0/runtime v39 add desktop-route-edit-v1 without new catalogs, persisted
 fields or wire formats. Connection/dialling and full native parity remain open.
+
+## Standalone M11b3d1 financial local pane, 2026-11-05
+
+FinancePane/View now implements the first independent local pane over Desktop's
+shared controls/dialogs. Selected desktop.finance Lua owns strict polling,
+previous-balance/sentinel/delta policy and action intents; selected navigation
+owns local selection and close cues. The existing one-account SessionState is
+read-only to this provider. Account activation remains explicitly unavailable
+until the bank dial/menu slice. This is an M12 prerequisite brought forward for
+the native M11 account trigger, not completion of either milestone.
+
+[Evidence](docs/evidence/finance.md) records exact Linux identity, fresh Create/
+Update/draw/local-close reads, x87 geometry truncation and the native signed
+32-bit delta. The source adapter uses a wider delta; standalone preserves native
+wrap. UI ticks replace epoch seconds, typed fields replace caption parsing, and
+localized loading stays a whole message. Alpha 217 follows the source RGBA8 adapter,
+without claiming native GL raster parity. [Source comparison](docs/source-revisions/2026-11-05-finance.json)
+and [pack provenance](packs/org.hackerelite.base/provenance/finance.json) identify
+what was adapted and extracted. Base 0.44.0/runtime v44 adds local/finance grants
+without session-field or wire changes; old gameplay identities reject read-only.
+Multiple accounts, bank pages/transactions and physical/native parity remain open.

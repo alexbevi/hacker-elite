@@ -183,12 +183,15 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                              _effect = Effect::Map;
                              return {};
                          }});
+    }
+    if (selected.requirements.contains("desktop-map-v1") || selected.requirements.contains("desktop-local-v1")) {
         hosts.push_back({"play_sound",
                          {ScriptKind::String, ScriptKind::Number},
                          ScriptKind::Nil,
                          [this](std::span<const ScriptValue> args) -> ScriptValue {
-                             if (!_invoking || !live() || _candidate || _effect != Effect::Map)
-                                 throw std::runtime_error("Desktop sound requires a staged map change");
+                             if (!_invoking || !live() || _candidate ||
+                                 (_effect != Effect::Map && _effect != Effect::Local))
+                                 throw std::runtime_error("Desktop sound requires a staged map/local change");
                              const auto gain = std::get<double>(args[1]);
                              if (!std::isfinite(gain) || gain < 0 || gain > 1)
                                  throw std::runtime_error("Desktop sound gain must be finite within 0..1");
@@ -330,6 +333,21 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                              return {};
                          }});
     }
+    if (selected.requirements.contains("desktop-local-v1")) {
+        hosts.push_back({"set_local",
+                         {ScriptKind::String},
+                         ScriptKind::Nil,
+                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
+                             guard();
+                             if (_candidate || !live())
+                                 throw std::runtime_error("Local pane selection requires a live Desktop");
+                             _nextLocal = std::get<std::string>(args[0]);
+                             if (_nextLocal != "finance" && _nextLocal != "none")
+                                 throw std::runtime_error("Unsupported local pane");
+                             _effect = Effect::Local;
+                             return {};
+                         }});
+    }
     _navigation = content.activate(behavior, std::move(hosts));
     const auto &fonts = shared.assets->fonts;
     _buttons.enableTooltips(shared.data, fonts, shared.locale, 768, !shared.localized && shared.locale == "en");
@@ -360,6 +378,8 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
 }
 Desktop::~Desktop() {
     _dialler.reset();
+    _financeView.reset();
+    _finance.reset();
     _public.reset();
     if (_navigation)
         _navigation->cancel();
@@ -414,6 +434,7 @@ void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> ar
             owner._nextDialRoute.clear();
             owner._nextDialTarget.clear();
             owner._nextPublic.clear();
+            owner._nextLocal.clear();
             owner._nextLinksView.reset();
             owner._nextLinks.reset();
         }
@@ -487,7 +508,11 @@ void Desktop::removeGateway() {
 void Desktop::installMap(bool expanded) {
     if (expanded == _expandedActive)
         return;
-    const auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
+    auto removed = _expandedActive ? _expanded->registrations() : _map->registrations();
+    if (expanded && _finance) {
+        const auto local = _finance->registrations();
+        removed.insert(removed.end(), local.begin(), local.end());
+    }
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     ButtonManager::Replacement replacement(_buttons, removed);
     if (expanded) {
@@ -506,6 +531,8 @@ void Desktop::installMap(bool expanded) {
             _expanded->draw();
         }
         replacement.commit();
+        _financeView.reset();
+        _finance.reset();
         _expanded->clearStatus();
         _expanded->start();
         _toolbar->setSelection(HudAction::None);
@@ -736,7 +763,34 @@ void Desktop::updateDialler(std::uint32_t now) {
         _dialTarget.clear();
     }
 }
+void Desktop::installLocal(std::string_view page) {
+    if (page == "none") {
+        _financeView.reset();
+        _finance.reset();
+    } else {
+        const auto old = _finance ? _finance->registrations() : std::vector<std::shared_ptr<Button>>{};
+        ButtonManager::Replacement replacement(_buttons, old);
+        auto pane =
+            std::make_unique<FinancePane>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
+                                          _buttons, _messages, *_session, _shared->localized);
+        auto view = std::make_unique<FinancePaneView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
+        view->draw(*pane);
+        _financeView.reset();
+        _finance.reset();
+        _finance = std::move(pane);
+        _financeView = std::move(view);
+        replacement.commit();
+    }
+    _toolbar->setSelection(page == "finance" ? HudAction::Finance : HudAction::None);
+    _notifications->setSelection({});
+    if (_dialler)
+        _dialler->raise();
+}
 void Desktop::installEffect(std::uint32_t now) {
+    if (_effect == Effect::Local) {
+        installLocal(_nextLocal);
+        return;
+    }
     if (_effect == Effect::Dial) {
         installDial();
         return;
@@ -946,6 +1000,12 @@ void Desktop::consume(std::uint32_t now) {
             constexpr std::array names{"close", "save", "load", "reset", "edit", "connect", "disconnect"};
             request("map", names[static_cast<unsigned>(r->action)], now);
         }
+    if (_finance) {
+        if (auto error = _finance->takeError())
+            record("desktop.finance", *error);
+        if (auto action = _finance->takeRequest())
+            request("finance", *action == FinanceAction::Close ? "close" : "account", now);
+    }
     if (_links)
         if (auto request = _links->takeRequest())
             requestLink(std::move(*request), now);
@@ -968,6 +1028,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _expanded->setEventTime(now);
     if (_links)
         _links->setEventTime(now);
+    if (_finance)
+        _finance->setEventTime(now);
     if (_public)
         _public->setEventTime(now);
     if (event.type == SDL_EVENT_KEY_DOWN && _public && !_messages.visible() &&
@@ -999,6 +1061,8 @@ void Desktop::update(std::uint32_t now) {
         _expanded->update(now);
     else
         _map->update(now);
+    if (_finance && _session->state()->speed)
+        _finance->update(now);
     if (_links && _session->state()->speed)
         _links->update(now);
     if (_public)
@@ -1097,6 +1161,8 @@ void Desktop::draw() {
         _public->draw();
     if (_expandedActive)
         _expanded->draw();
+    if (_finance)
+        _financeView->draw(*_finance);
     if (_dialler)
         _dialler->draw();
     _tooltips.draw(_buttons);

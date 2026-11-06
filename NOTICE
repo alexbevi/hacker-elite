@@ -474,3 +474,10 @@ See docs/evidence/desktop-connection.md and base provenance/desktop-connection.j
 Quick-link routing reuses those presentations and notices. Released-row/target
 scopes, staged route/header publication and synthetic fixtures are authored here.
 See docs/evidence/quick-link.md and base provenance/quick-link.json.
+
+The financial local pane adapts geometry/column presentation from ScummVM Uplink
+interfaces/finance.cpp/.h and local.cpp/.h at revision
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later. The source notice
+remains in src/ui/finance_pane.cpp. Typed snapshots, selected Lua/hosts and tests
+are authored here. Native financial wording remains Introversion Software text,
+not re-licensed. See docs/evidence/finance.md and base provenance/finance.json.

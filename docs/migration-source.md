@@ -841,3 +841,14 @@ current working-copy fingerprints alongside the original source hashes.
 independent project. ScummVM's contribution workflow does not govern commits in
 this repository. Preserve upstream copyright/license notices on migrated code.
 See [NOTICE](../NOTICE) and [COPYING](../COPYING).
+
+### M11b3d1 financial pane, 2026-11-05
+
+[Eight reference paths](source-revisions/2026-11-05-finance.json) identify Finance,
+LocalInterface, Desktop/HUD and button rendering at clean source revision
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The original 153-file inventory remains
+fixed. Geometry/column composition is adapted with its source notice; selected
+Lua, typed snapshot hosts, publication and synthetic fixtures are authored here.
+[Evidence](evidence/finance.md) separates native 32-bit delta from the source's
+wider arithmetic and names the deferred bank connection. Source HEAD/status and
+all captured reference hashes are checked before and after the slice.

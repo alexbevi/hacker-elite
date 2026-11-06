@@ -96,8 +96,9 @@ completion. Supported booted login restoration is implemented through M7c3b.
 M11 now includes selected expanded-map handoff, snapshots, route editing and
 disconnection/notice acknowledgement. Live map Connect uses the selected gameplay
 dialler and current route to open gateway Links or shared public-server pages.
-Quick-link routing is now implemented; account routing, native world effects and
-platform acceptance remain open.
+Quick-link routing and the independent financial local pane are implemented.
+The pane supplies the real trigger for the upcoming account dial. Account routing,
+native world effects and platform acceptance remain open.
 
 | Stage | Status |
 | --- | --- |
@@ -112,8 +113,8 @@ platform acceptance remain open.
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; other UI effects and physical/audible acceptance remain pending |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection complete locally; account connection and full navigation/inspection remain pending |
-| M12 inspection panes | Not started |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; account connection and full navigation/inspection remain pending |
+| M12 inspection panes | Financial local pane delivered early as M11b3d1 account-dial prerequisite; other panes and bank operations remain pending |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
 
@@ -5946,3 +5947,92 @@ source/native evidence, exact checks, limits and next action. Commit that update
 with the slice. Mark a stage complete only when its acceptance conditions in
 [PLAN.md](PLAN.md) are covered. Put durable native findings and decisions in the
 architecture/evidence documents, so this file can be deleted after migration.
+
+## M11b3d1 financial local pane, 2026-11-05
+
+The FINANCIAL toolbar now opens an independent local pane for the supported
+current account. This M12 prerequisite is brought forward because its row is the
+native trigger for the next M11 account dial. Account activation deliberately
+reports unavailable until that callback and bank pages migrate.
+
+- Fresh read-only Linux Ghidra reads verify Create/Update, local geometry/close
+  and split drawing. Disassembly resolves x87 truncation and signed 32-bit delta
+  subtraction. [Evidence](docs/evidence/finance.md) records exact program/hash/
+  revision, source differences and the deferred callback. The source reference
+  uses a wider delta; default Lua follows native wrap, including both int32 edges.
+- `FinancePane` borrows Desktop's session/content/fonts/shared controls and dialogs.
+  Desktop owns its view/selection, services input/overlays once and polls local
+  before remote at positive speed. Remote changes and pending dialling preserve
+  local lifetime; map expansion closes it after successful preparation. Opening
+  finance keeps expanded mode. Retiring a pane removes only its controls/dialog.
+- The selected transient desktop.finance rule owns first/strict >5 integral-second
+  polling, previous-balance/-1 sentinel, one-poll delta and action intents. C++
+  supplies a captured read-only account and typed formatting/publication. Thirteen
+  contextualized keys in English/en-xa keep protocol account/bank values separate
+  from display text. Localized loading stays a whole message.
+- desktop-finance-v1 requires behaviors/messageformat; desktop-local-v1 requires
+  desktop-navigation. The latter adds set_local(finance/none), with existing
+  play_sound allowed after a staged local change. Typed nil and complete UI
+  preparation precede selection/cue publication. Failure cancels without fallback,
+  retains the accepted view and discards attempted effects. Cancellation is checked
+  before initial publication and prevents late poll/action delivery.
+- Base **0.44.0**/runtime **org.hackerelite.lua-5.5.1.v44** capture these bindings.
+  API 1, Lua/numeric patches, dependencies, session fields and save formats stay
+  fixed. [Pack contract](docs/CONTENT_PACKS.md#implemented-m11b3d1-financial-local-pane),
+  [provenance](packs/org.hackerelite.base/provenance/finance.json), source record,
+  README and architecture map policy, text, mechanism and compatibility.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest below use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full dev/release/asan builds pass with
+  `cmake --build --preset PRESET --parallel 2`. Final rebuilds include the
+  cancellation guard and Frontend fixture timing correction.
+- Debug/Release check the same 17 selected contracts with
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(finance-contract|desktop-contract|map-handoff-contract|desktop-connection-contract|desktop-quick-link-contract|desktop-dialler-contract|desktop-disconnect-contract|hud-toolbar-contract|links-contract|expanded-map-contract|route-edit-contract|behavior-selection|behavior-lifecycle|base-catalog-contract|session-record-contract|session-startup-contract|login-restore-contract)$'`.
+  Release passes 17/17. Debug passes the other 15 and the final finance/Desktop
+  rerun passes 2/2 after correcting the test clock for measured HUD publication
+  delay. Its initial fixed timestamp hit overlapping animated icons; the test
+  now checks pane presence before reading its caption. No routing change was made.
+- Fatal sanitizer checks use `ASAN_OPTIONS=halt_on_error=1` and
+  `UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1` with
+  `ctest --preset asan --parallel 2 --output-on-failure -R '^(finance-contract|desktop-contract|map-handoff-contract|desktop-connection-contract|behavior-lifecycle)$'`.
+  Finance, map-handoff and behavior-lifecycle pass. Frontend/connection wrappers
+  time out under heavy host load. Their serial rerun with the same environment
+  and `--parallel 1 -R '^(desktop-contract|desktop-connection-contract)$'` passes
+  2/2, completing all five selected contracts across runs. Frontend takes 215 s
+  serially; its enlarged fixture now uses a bounded 280 s wrapper/300 s CTest/CI
+  budget, matching other Desktop integration checks. Connection's existing
+  budget is retained. No sanitizer finding is reported in the completed checks.
+- Release installation passes with
+  `cmake --install build/release --prefix '/tmp/hacker élite M11b3d1 install'`.
+  Outside the checkout, the installed asset-free app passes --smoke-test with
+  SDL dummy/software and Cocoa/Metal, both with dummy audio. Built Release finance,
+  Desktop, map-connection and quick-link drivers pass with installed ICU/base
+  content on Cocoa/Metal. These are driver runs, not an automated financial flow
+  through the installed app executable. All 83 source pack files match installation;
+  four explicitly installed files and three NOTICE copies also match. CI adds the
+  installed-content finance driver; no hosted CI or other-platform run is claimed.
+- A v43 checkpoint fixture and actual session written by the previously installed
+  v43 storage probe are rejected by installed v44 --open with exactly
+  `Session storage: record (gameplay-mismatch)`. All three profile files retain
+  their bytes and nanosecond mtimes. The absent mask stays unused. This checks
+  standalone compatibility rejection, not native/legacy save conversion.
+- Python AST/JSON parsing, CI YAML/embedded Python parsing, Ruff and focused
+  clang-format checks pass. Manifest/catalog review confirms one new behavior,
+  two new grants and 13 new keys per locale; prior declarations/messages remain.
+  Other example/fixture edits are exact base-version pins, except the documented
+  Frontend wrapper deadline. Markdown links/anchors, source-inventory integrity,
+  architecture hash and staged whitespace checks pass.
+- Source HEAD/status and all 153 captured hashes match the before/after snapshots.
+  The native disk SHA matches the verified Ghidra import. No source checkout,
+  retail input, native program annotation or personal profile is changed.
+
+**Next: M11b3d2 bank entry/menu and account dial**, starting from the financial
+row and the recovered account callback. Split the account overview into M11b3d3
+if independently reviewable. The remaining inspection panes stay in M12.
+
+This slice does not establish native interactive, visual, font/GL raster, audible,
+physical-device or cross-platform parity. Multiple accounts, bank connection/pages,
+transactions, interest, full simulation and allocation/GPU fault injection remain
+unsupported or unverified. M10/M11/M12/M13/M14 and the migration goal remain active.
