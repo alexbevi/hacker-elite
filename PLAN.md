@@ -489,6 +489,10 @@ source/native evidence before choosing exact timing or input contracts.
   boot-complete Desktop Links and fresh-process restore pass for Linux/DEFCON
   and macOS/ordinary resources on Linux/X11. [Scope](docs/evidence/retail-onboarding.md)
   preserves the Cocoa full-flow, localization, native and audible/platform gates.
+- **M14b4, complete locally:** installed reference-English Desktop navigation,
+  inspection, supported connections, mail/draft/pickers, logoff and deletion pass
+  with both resource layouts on Linux/X11. [Scope](docs/evidence/retail-desktop.md)
+  keeps unsupported gameplay and other acceptance gates explicit.
 - **M14c:** when required gates have actual results, update the durable record,
   architectures and README, remove PLAN/PROGRESS, and adapt their instruction/skill
   references in one final retirement slice. Do not remove provenance/baselines.
@@ -728,10 +732,13 @@ and other-platform acceptance remain separate M14 gates.
 - **M14b3 complete locally:** installed default-content retail onboarding,
   boot, Desktop Links and fresh-process restoration pass for both resource
   variants on Linux/X11. No production/content contract changes.
-- **Next bounded runtime check, M14b4:** exercise installed retail Desktop
-  navigation and inspection with isolated profiles: expanded map, connections,
-  bank, hardware/status/software and mail. Keep resource/backend results separate;
-  this does not replace Windows/MSVC/hosted jobs or physical/audible acceptance.
+- **M14b4 complete locally:** reference-English installed Desktop navigation,
+  inspection, connections, mail/pickers/draft, fresh restoration, logoff/login
+  and deletion pass with both resource layouts on Linux/X11.
+- **Next bounded runtime check, M14b5:** run default installed onboarding and
+  Desktop with en-xa, localized layout and an explicit fallback font. Record
+  actual expansion/fallback/fit limits; keep Cocoa, Windows/MSVC/hosted jobs and
+  physical/audible acceptance separate.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

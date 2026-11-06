@@ -1,0 +1,271 @@
+{
+  "date": "2026-11-06",
+  "scope": "M14b4 installed default Desktop navigation, inspection, connections, draft/pickers, logoff/restore and deletion with both resource layouts on Linux only",
+  "runtime_build_commit": "2721812",
+  "base": "0.58.0",
+  "script_runtime": "org.hackerelite.lua-5.5.1.v58",
+  "gameplay_sha256": "32c69c6b7b91b3c8437a33a55f837450ed7b378c3f48a6017ebabb0551116905",
+  "environment": {
+    "image": "ubuntu@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852",
+    "os": "Ubuntu 24.04.5 x86_64",
+    "display": "Xvfb :103, 1024x768x24, no window manager",
+    "video": "SDL 3.4.18 x11/software",
+    "audio": "SDL dummy",
+    "input": "xdotool-generated X11 pointer and key events",
+    "cwd": "/tmp",
+    "default_providers": true,
+    "custom_or_fast_providers": false
+  },
+  "dataset_hashes": "retail-login.json#/datasets",
+  "baseline_records": "retail-onboarding.json#/cases",
+  "source_guard": {
+    "head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+    "status_before_and_after": "clean",
+    "hashes_unchanged": 153
+  },
+  "retail_guard": {
+    "original_files_unchanged": 41,
+    "checks": [
+      "sha256",
+      "size",
+      "mtime_ns"
+    ]
+  },
+  "installed_inputs": {
+    "/opt/hacker-elite/bin/hacker-elite": "1b671da3be59231fe735851fd05aa24e3a996dd07ce316fe66247097bca89f6a",
+    "/opt/hacker-elite/bin/hacker-elite-session-storage-probe": "331f5913916ffd3f945d9ddb5da7e4f7173133212f9fdc1d9ac4139e57673065",
+    "/opt/hacker-elite/share/hacker-elite/icu/icudt79l.dat": "208a8392975e81a351fd9e3759f7a2c7a5659c97ef258c7a7435e2d9c31a61ce"
+  },
+  "installed_pack_files_match_checkout": 110,
+  "private_helpers_sha256": {
+    "he-m14b4-runtime.py": "0182609fa398351776e4f8100ed35371edd5626025572fe369f874796092bc0d",
+    "he-m14b4-batch.py": "5c8283fde25b81a40e0d3c4b8752088beddef60f79435f50012b705d078b9a11",
+    "he-m14b4-mac-actions.json": "18bbf0e68a08bd370b88f264f69298d34924544e9f4f01d12763f132536daf87",
+    "he-m14b4-restore-actions.json": "d90a6fdadfc59be615afb9ea4b33718fe3484680a61640302d77b0e33efc845a",
+    "he-m14b4-check.py": "f63799d45a591c0fa0de922cf95c829b40513227375877c2e7c73fe347e8a5b7"
+  },
+  "cases": [
+    {
+      "case": "linux",
+      "argv": [
+        "/opt/hacker-elite/bin/hacker-elite",
+        "--login",
+        "windows-linux",
+        "/home/ubuntu/game",
+        "/opt/hacker-elite/share/hacker-elite/icu/icudt79l.dat",
+        "/opt/hacker-elite/share/hacker-elite/packs/org.hackerelite.base",
+        "--startup",
+        "login",
+        "--world-map",
+        "defcon",
+        "--profiles",
+        "/home/ubuntu/m14b4-linux/active",
+        "--retired-profiles",
+        "/home/ubuntu/m14b4-linux/retired",
+        "--preferences",
+        "/home/ubuntu/m14b4-linux/settings"
+      ],
+      "exit_codes": [
+        0,
+        0
+      ],
+      "generations": {
+        "initial": 4,
+        "navigation": 21,
+        "logoff": 22,
+        "final": 23
+      },
+      "random_state": 2460980477,
+      "account": {
+        "balance": 3000,
+        "loan": 3000
+      },
+      "saved_route": [
+        "127.0.0.1",
+        "234.773.0.666"
+      ],
+      "draft": {
+        "attachment": 14,
+        "body": "Default-content retail navigation verified.",
+        "subject": "Retail Desktop check",
+        "to": "internal@Uplink.net"
+      },
+      "messages_before": 1,
+      "messages_after": 0,
+      "unchanged_world_fields": [
+        "account",
+        "agent",
+        "boot_complete",
+        "connected",
+        "credential_addresses",
+        "defcon",
+        "found",
+        "gameplay_sha256",
+        "gateway",
+        "gateway_index",
+        "hosts",
+        "links",
+        "missions",
+        "random_state",
+        "ratings",
+        "route",
+        "speed"
+      ],
+      "checkpoint_bytes_and_mtimes_unchanged": true,
+      "original_m14b3_records_unchanged": true,
+      "logs_empty": [
+        "application.log",
+        "navigation.log"
+      ],
+      "captures": {
+        "retained-draft.png": "8ac243b20a811f37d28ef3fea1836929bc6ec9e07d200cd89d292df76e50340a",
+        "file-picker.png": "ab81fcf9b582ae4aa33d7a63cf3067668826b9b65b3463930e59ed6185c6b349",
+        "bank-account.png": "c69dd86db81ac7ec52a29f8333de354dbc6fbca873b79e25fe1e22482b1981e9",
+        "finance.png": "35a1d53268fe3368aa7831a712f47a3b1b873143d27a6b245e7c9de4f57c9c95",
+        "expanded-map-confirmed.png": "a9b6d7ed1136b61f1607fa2a562743341591f7e76cd00a490578ce171f5c2f0c",
+        "software-unavailable.png": "7c1223b6c4d27e239caf5473bb389fd0d514ff703a893db8c9f09073743e0adb",
+        "memory.png": "1668a435220d74211ad805b4be4e138654ca6e81e2307a0733f5cc88804d793c",
+        "bank-unavailable.png": "a0b76df400e9100098ce06dfdc6a9f45771be0d3a962042bca1ed989c2ed20fb",
+        "destination-unavailable.png": "a9199730bbfc6850090b95210844e0788e0b13c5d31bf33378d7184a771a71b8",
+        "file-selected.png": "3e32ce79de1c8e516b07d283fa9a3ca0cffcc8692848ad07d424a32e39e4f80f",
+        "gateway-layout.png": "d378759492c00a2da266fc90eee983684eb2a699ca0b79817c7c2f7667b22155",
+        "restored-mail-reader.png": "35bbedb64e77385883ca79d9c34faa9b0650460b68571e8e3d85dedc336a294a",
+        "hardware.png": "f7696a7a0657a24e37662b91920a5ada289152b89f14340905dcec4f23fb4470",
+        "mail-reply.png": "963da9f70a5c168ba64bccfedd4b38a83241a062de209d850f49bb7e9cd7c176",
+        "bank-menu.png": "029bf7026c38ec03671bea2e4f97461d72da183e110eaa6c85af753bfb8a1e35",
+        "address-selected.png": "372c85aa9be6989d4a2320627a439d089d6007da6ce6b0ae9d4c1c5f17cc2ca2",
+        "expanded-zoom-confirmed.png": "25ffaf8964b0adde46ff5ba263b9c22f1b696e374ecaef732be6331f2d0cddc1",
+        "fresh-restored-draft.png": "b34a609b84598e28d59e2d56dd2a7e75f905e3c77546fa60b28394703fe497c0",
+        "address-picker.png": "11808ac23bb49083b9f1c7706297a1141f997f5a8ec67245eca08ee00c194820",
+        "mail-reader.png": "d96dda783f716d6fb103e48bbd112878a2cb37c80e125a2e9aa481cd315b97a9",
+        "software-files.png": "a50b0f05399843009e9ffbc7d19244e9f3d4dd299c11bac35293e9d702fb70ef",
+        "route-loaded-confirmed.png": "95ff66b057f5aaf52ed3b1509f441b497466e464beb8e0d1c150f783feb13730",
+        "disconnected.png": "388c023f86d3e502c70573682346a0928b475a5a86831a431294c15304a9decf",
+        "status.png": "893f53c89dedef7fe15f89c46a7e377355b2a9ecb9f460d1d1e6d1cf642fbeb5",
+        "route-reset-confirmed.png": "9bdd695cb44c4245c3c939fc79df570fb0f206d75a5526f79311ada81372845e",
+        "mail-deleted.png": "a75504f18e203d7f46b302f13be09fc839e12123b7e4c046a4ca84f4c3d7f280",
+        "public-about.png": "5d8e32051348b2a905480cd57cf6491d2faf5eb982ec84b987afe213dc05dab0",
+        "route-appended.png": "0028bbb8a679f9336924b14663e9aa82ff1d7d37d879bb9f1c1adb568a9636f3",
+        "quick-public.png": "50e7eef10283a0b826bb3c69adfd05173b8f03bf839296a6bd9eff02dfdd1ec5",
+        "software-categories.png": "65c70f2a11440aa01dd8d22839308c3789653f347201ea92aac454d7550c27a0",
+        "logged-off.png": "d1257694e350bafb2def7e0b677a3bf9078396a8f53591ee27bc88612d2737ba",
+        "send-unavailable.png": "0c88e323a984681045475ab2713d9c6f8f2aee37b201d0f3b7e9aef9abf1d562",
+        "public-menu.png": "c2e1b2fed6ddeed297dafeeed6ceda736cfdb08479b8d29dff3a89a9061151df"
+      }
+    },
+    {
+      "case": "macos",
+      "argv": [
+        "/opt/hacker-elite/bin/hacker-elite",
+        "--login",
+        "macos",
+        "/home/ubuntu/macos-retail",
+        "/opt/hacker-elite/share/hacker-elite/icu/icudt79l.dat",
+        "/opt/hacker-elite/share/hacker-elite/packs/org.hackerelite.base",
+        "--startup",
+        "login",
+        "--world-map",
+        "original",
+        "--profiles",
+        "/home/ubuntu/m14b4-macos/active",
+        "--retired-profiles",
+        "/home/ubuntu/m14b4-macos/retired",
+        "--preferences",
+        "/home/ubuntu/m14b4-macos/settings"
+      ],
+      "exit_codes": [
+        0,
+        0
+      ],
+      "generations": {
+        "initial": 4,
+        "navigation": 7,
+        "logoff": 8,
+        "final": 9
+      },
+      "random_state": 543289326,
+      "account": {
+        "balance": 3000,
+        "loan": 3000
+      },
+      "saved_route": [
+        "127.0.0.1",
+        "234.773.0.666"
+      ],
+      "draft": {
+        "attachment": 14,
+        "body": "Default-content retail navigation verified.",
+        "subject": "Retail Desktop check",
+        "to": "internal@Uplink.net"
+      },
+      "messages_before": 1,
+      "messages_after": 0,
+      "unchanged_world_fields": [
+        "account",
+        "agent",
+        "boot_complete",
+        "connected",
+        "credential_addresses",
+        "defcon",
+        "found",
+        "gameplay_sha256",
+        "gateway",
+        "gateway_index",
+        "hosts",
+        "links",
+        "missions",
+        "random_state",
+        "ratings",
+        "route",
+        "speed"
+      ],
+      "checkpoint_bytes_and_mtimes_unchanged": true,
+      "original_m14b3_records_unchanged": true,
+      "logs_empty": [
+        "application.log",
+        "navigation.log"
+      ],
+      "captures": {
+        "retained-draft.png": "373cab367214abcf8edbc0b15f391849d7a29e6ca5981923c9d095070ee7be1b",
+        "file-picker.png": "edf722b8373525a513010e8f8494e572c163dce952168524e5d97cc9a287a61c",
+        "bank-account.png": "5e3646d07680c8f281dad47f974f992d29324375d3bf351dd26e5568a2865b2d",
+        "finance.png": "020aad3eae2e27442a92aade94236fa869d017e7921b1215c59da7e4c5d600fa",
+        "expanded-map-confirmed.png": "75962a2ce334f63ee13025f9e56af2027a2c32878e2eb40cf477525be0ec241c",
+        "software-unavailable.png": "caf2f8060b42129731c374e7841b0773da6121113e834d7d208c38833bfd2c78",
+        "memory.png": "17d3c1a2801ff05cb62e62044484221e0fa628cb2c506a7d7dc400690859cad3",
+        "bank-unavailable.png": "a397373f0ffaf217ba7f25b088de278101e637fb03f58f8b6c653363df31e6ad",
+        "destination-unavailable.png": "53f5a29a77530f5e481bc471329a9fb25e6fb3d501bd4d026d36e7dea81c2734",
+        "file-selected.png": "3f859a476bb082d1d902d09839bcc1a1a6e31a4ed601a13b3e835487f52fa310",
+        "gateway-layout.png": "46eb838e93907c1210d553fb08b505c1e3a83abd8b8e94d30706e4260ad0c6d4",
+        "restored-mail-reader.png": "e774c69b7fe84bb362fe719d007bd4f60abca877c009ad612bc5559be92211f0",
+        "hardware.png": "f604c20c6a23d8fc871af61726388b17fa67c7a1a44a434e447dee14937d1c08",
+        "mail-reply.png": "f65584cb7bd4e3ce6c5118a743e83fcd4d86acb1d30bfd9be5d36692a316f9b8",
+        "bank-menu.png": "4d497a519b82d89ff541c44ae4a9eefd7bfe958d2728a52c403db8826cae9683",
+        "address-selected.png": "85435e4f0ed82447ea78a56de3ec5321236d2495b0f0fbf031e3bb9127f2da20",
+        "expanded-zoom-confirmed.png": "dcfad42ab3e7792658549c7988c9fbd70415850d23f85197db7b52cd9ef7957e",
+        "fresh-restored-draft.png": "aeae94383ad1418faf5743b845151857f24eca6370831773676577c9178c8082",
+        "address-picker.png": "fa9ec6c7aa49d2850cc1274a5857370f29b3e85a8a48919b9d435c0739751ab8",
+        "mail-reader.png": "43acb2d7dc2519614c4a7610cccc4005d06c00fc07d65ef9b19dd7bf6951cebc",
+        "software-files.png": "a24e05c37ba8374e5f28804455fe9b400d12c9395b3c0d3c58713abeaef15e7b",
+        "route-loaded-confirmed.png": "e10916cc4e5364b1287af349aa903f1ae2163060f525cb34aa6b517270f3a1bd",
+        "disconnected.png": "3ffececd53f1934c6e0f6929b4f8fda804d0713644c131ee591e6dd5adb0da94",
+        "status.png": "8c8dde8474019dca10e482f785bae59a080b36df28adf445234f473c6266a6fe",
+        "route-reset-confirmed.png": "6e2b5ad6ea88eb9c19c2d18efa9c40a8d2376746a5df57473742645f289dc2b8",
+        "mail-deleted.png": "3e98e3ff2b902ba2a69a90640baa286eb5ed767be6c0559de9c54430c7e88875",
+        "public-about.png": "f5f25b79ba5c8ed2fd873d993e605027dd7147fda642f5b3ac6d91f2b598ff74",
+        "route-appended.png": "557c8a2af81d97d348d339c2014b60d70aae32bd989bf6430841c8a270667f15",
+        "quick-public.png": "15b51fa39caf91f6eaee7a14d570e174965e7c1ccb6ba9796984471d42b73f49",
+        "software-categories.png": "41690a82c196b014db978f2a6bf287a30a43caef8a954f4bc3db31454017b64f",
+        "logged-off.png": "65b6885453a7d6a2195888d07bdbbe263c2d963232febb89ad07d9cf4b639b28",
+        "send-unavailable.png": "3dc1370204a45d9e9e9ecae87bfa4800cdc67295443b6d43cd0e4e0ff8997288",
+        "public-menu.png": "d3484518bb4ce5ed6531cb9a31c9350cbeb45ddff43d87d0975756bf9cb475ee"
+      }
+    }
+  ],
+  "limitations": [
+    "Both resource variants run the Linux application, not Cocoa or Windows.",
+    "Reference English; localized full journeys remain open.",
+    "No native full-flow/raster/timing parity, physical input/IME, audible output or hosted-CI result.",
+    "Unsupported tasks, bank mutations, destinations, sending/transfer and simulation remain unsupported."
+  ]
+}

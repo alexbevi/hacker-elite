@@ -307,6 +307,17 @@ It does not close Cocoa full-flow, localized journeys, other Desktop consumers,
 native full-flow, physical/audible, Windows/MSVC or hosted-CI acceptance. Keep
 PLAN/PROGRESS until the remaining gates and retirement slice are complete.
 
+## M14b4 installed retail Desktop
+
+M14b4's [retail Desktop record](evidence/retail-desktop.md) accepts the named
+reference-English navigation paths on Linux with both resource layouts:
+inspection, map/routes, public/account connections, unavailable operations and
+mail/reply/pickers/draft/deletion. Fresh restoration and logoff/login preserve the
+draft and attachment. Independent records retain the remaining world state aside
+from clock/storage and intentional saved-route/mail changes. No runtime or pack
+contract changes. Localized/Cocoa full-flow and native/physical/audible/platform
+gates remain open.
+
 ## Updating this record
 
 Use the manifest and CMake test definitions as the registry inputs. Check each

@@ -293,8 +293,11 @@ resource layouts in English/en-xa on X11/software and Cocoa/Metal. A native Linu
 1.55 frame/Exit comparison records the existing one-level field-color difference.
 [Retail onboarding checks](docs/evidence/retail-onboarding.md) cover default
 New User, boot, Desktop Links and fresh-process restoration for both resource
-layouts on the installed Linux application. Cocoa full-flow, other Desktop
-navigation, native full-flow parity and physical audio/input remain unverified.
+layouts on the installed Linux application. [Retail Desktop checks](docs/evidence/retail-desktop.md)
+cover inspection panes, map/routes, supported connections, unavailable actions
+and mail/draft persistence. These journeys use reference English on Linux;
+localized/Cocoa full-flow, native full-flow parity and physical audio/input
+remain unverified.
 
 ## Probe one archive
 

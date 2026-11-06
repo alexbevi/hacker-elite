@@ -4049,3 +4049,15 @@ This validates existing ownership and persistence boundaries without changing
 them. The macOS dataset result is on Linux, not Cocoa. Full Desktop navigation,
 localized journeys, native full-flow comparison and audible/platform acceptance
 remain separate checks.
+
+## M14b4 installed Desktop validation
+
+[Retail Desktop checks](docs/evidence/retail-desktop.md) exercise supported
+navigation on Linux/X11 with both resource layouts: hardware/layout, memory,
+status, software browsing, map zoom/routes, public-server/account connections,
+unavailable actions and mail reader/reply/pickers/draft/deletion. Fresh-process
+restoration and logoff/login retain the draft and attachment; independent record
+comparisons preserve the remaining world state except clock/storage and the
+intentional saved-route/mail changes. Existing default ownership, script and save
+contracts remain unchanged. This is reference-English acceptance for the named
+paths, with localized/Cocoa full-flow and physical/audible/platform gates open.

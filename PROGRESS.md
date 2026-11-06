@@ -119,7 +119,7 @@ remain open.
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; M11b3d2 account dial/bank menu complete locally; M11b3d3 account overview and M11b4a/b live Links filtering/controls complete locally; full native navigation, mission/world execution and platform acceptance remain separate |
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
-| M14 acceptance and retirement | M14a inventory, M10d6 notification cues, M14b1 Linux/GCC, M14b2 retail login and M14b3 default retail onboarding/Links/restore checks complete locally. Other retail Desktop consumers, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
+| M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
 
 ## M0, 2026-11-01
 
@@ -7623,3 +7623,51 @@ tasks, missions, full simulation and mail sending stay unsupported.
 connections, bank, hardware/status/software and mail with isolated profiles.
 The remaining runtime/platform gates keep M14 and the migration goal active;
 PLAN/PROGRESS remain in use.
+
+## M14b4 installed retail Desktop navigation, 2026-11-06
+
+Complete for the named reference-English paths on Linux. [Evidence](docs/evidence/retail-desktop.md)
+and [metadata](docs/evidence/retail-desktop.json) record commands, capture hashes,
+observations and persistence comparisons. No production code, script, catalog,
+dependency, host API or save schema changes; base 0.58.0/runtime v58 stay fixed.
+
+- Installed x11/software/dummy runs from /tmp on Xvfb 1024x768x24 use the
+  unmodified default pack and copies of each M14b3 case's writable directories.
+  Linux/DEFCON and macOS/ordinary resources remain distinct. Xdotool drives the
+  real event loop, with default timing and no probe-created records.
+- Both cases render hardware/layout, 24-Gq memory with the expected software
+  slots, ratings/status and software categories/files. File Copier reports
+  execution unavailable. Expanded-map zoom, append/Save/Reset/Load and Connect
+  reach public-server About/menu; disconnect returns to gateway Links. Finance
+  dials the current account, whose owner/number, 3000 balance/loan and 20% APR
+  match the model. Loans, Test Machine and mail Send show explicit unavailable
+  notices. The public-server quick link also connects successfully.
+- Welcome mail opens with its headers/body/links and disposable credentials.
+  Reply prefills the composer. Address/file pickers select internal@Uplink.net
+  and File_Copier slot 14. Editing, unavailable Send, local-pane replacement and
+  F12 retain the exact synthetic draft/attachment. A fresh process restores it;
+  HUD logoff saves it and returns to login. Login again, Delete removes the
+  welcome message/notification, then F12 saves and exits. All four processes
+  exit with status 0 and both cases' navigation/restore logs are empty.
+- Independent read-only probes compare navigation, logoff and final records.
+  The draft and saved public-server route persist; only Delete removes mail.
+  Every inspected field except generation, clock, storage, saved route, draft
+  and messages equals the M14b3 baseline. Linux generations are 4/21/22/23;
+  ordinary-resource generations are 4/7/8/9. Default autosaves run during the
+  navigation check. Checkpoint bytes/mtimes and original M14b3 records stay fixed.
+- All 110 installed pack files match checkout inputs, and installed executable/
+  probe/ICU hashes match M14b3. Source HEAD/status and all 153 captured hashes
+  remain unchanged, as do 41 original retail hashes/sizes/nanosecond mtimes.
+  JSON consistency, local Markdown targets, complete/staged diff and whitespace
+  checks cover this evidence update. No broad rebuild or dummy test is added.
+  Private assets/captures/records/helpers remain outside Git; the owned
+  comparison container is stopped after verification.
+
+These are Linux execution results for both datasets, not Cocoa/Windows or native
+full-flow/raster/timing parity. Arbitrary worlds/routes, failure recovery,
+physical/IME input, audible output and unsupported gameplay remain separate.
+**Next: the queued Lua/gameplay ownership review**, after this checkpoint and
+before further acceptance work. The next runtime check remains M14b5 installed
+en-xa onboarding/Desktop with localized layout and explicit fallback fonts.
+M14, the migration goal and PLAN/PROGRESS stay active until the ownership work,
+remaining acceptance gates and retirement slice are complete.
