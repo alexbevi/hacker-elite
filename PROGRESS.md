@@ -97,8 +97,8 @@ M11 now includes selected expanded-map handoff, snapshots, route editing and
 disconnection/notice acknowledgement. Live map Connect uses the selected gameplay
 dialler and current route to open gateway Links or shared public-server pages.
 Quick-link routing and the independent financial local pane are implemented.
-The pane supplies the real trigger for the upcoming account dial. Account routing,
-native world effects and platform acceptance remain open.
+The pane now supplies account dial into the bank management menu. Account overview,
+native world effects, other inspection panes and platform acceptance remain open.
 
 | Stage | Status |
 | --- | --- |
@@ -113,7 +113,7 @@ native world effects and platform acceptance remain open.
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; other UI effects and physical/audible acceptance remain pending |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; account connection and full navigation/inspection remain pending |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; M11b3d2 account dial/bank menu complete locally; account overview and full navigation/inspection remain pending |
 | M12 inspection panes | Financial local pane delivered early as M11b3d1 account-dial prerequisite; other panes and bank operations remain pending |
 | M13 pending mail work | Not started |
 | M14 acceptance and retirement | Not started |
@@ -6036,3 +6036,95 @@ This slice does not establish native interactive, visual, font/GL raster, audibl
 physical-device or cross-platform parity. Multiple accounts, bank connection/pages,
 transactions, interest, full simulation and allocation/GPU fault injection remain
 unsupported or unverified. M10/M11/M12/M13/M14 and the migration goal remain active.
+
+## M11b3d2 account dial and bank menu, 2026-11-05
+
+Clicking the current FINANCIAL row now resets/dials its bank and opens the
+five-choice Manage Existing Account menu. Account overview is the next slice;
+all five menu destinations currently report an explicit unavailable boundary.
+
+- Fresh Linux Ghidra reads prove current-row trigger, retained bank/account info,
+  reset before/after dial, authentication callback and page 3. WorldGenerator and
+  MenuScreenInterface establish company heading, captions/tooltips, destinations,
+  five movements and release routing. Record construction confirms security 3 and
+  that remote Name identifies the account number, separately from its human owner.
+  [Evidence](docs/evidence/bank-menu.md) records exact identity/revision and the
+  source/native/standalone boundaries; no native execution or annotations occurred.
+- Desktop uses explicit Map/Link/Account modes and retains agent/bank/number.
+  Default navigation Lua chooses dial/menu/unavailable feedback; C++ validates
+  captured identity and prepares state/headers/controls before publication. Route
+  edits cannot retarget account completion. Changing account number or agent
+  rejects authentication. Other completion modes cannot consume that callback.
+- A transient current-account grant represents the source's supported model,
+  without importing RecordBank/security simulation or exposing credential setters.
+  Accepted dial/reset/disconnection and remote replacement revoke it. Persisted
+  connected state alone cannot recreate it. No save field/schema or wire changes.
+- BankMenu/View reuses scoped controls/dialogs, remote text and the shared three
+  menu images. Lua owns IDs/order/durations/intents. Start must prepare five unique
+  rows; failures retain the accepted remote/state and discard attempts. Runtime
+  errors cancel without fallback. Bank-origin messages retire with their page,
+  including a pending completion beneath a dialog; Desktop errors remain separate.
+- Local finance stays independent, including close during pending dial. Account
+  dial preserves an expanded map and updates its reset feedback; accepted bank
+  publication collapses it. All gateway/Links/disconnection replacement paths
+  retire bank controls and grants. A frame check catches missing bank painting
+  after the normal Desktop clear. Default English and en-xa are checked separately
+  from custom catalogs, suppression, feature/mode errors and publication rollback.
+- Base **0.45.0**/runtime **org.hackerelite.lua-5.5.1.v45** add desktop-account-v1
+  and desktop-bank-menu-v1. Four account hosts and the staged bank-menu API use
+  ContentSet's public activation path. Fourteen contextualized catalog keys keep
+  company text, actions and protocol identities separate. API 1, Lua/numeric
+  patches and dependencies stay fixed. [Pack contract](docs/CONTENT_PACKS.md#implemented-m11b3d2-account-dial-and-bank-menu),
+  [provenance](packs/org.hackerelite.base/provenance/bank-menu.json), architecture
+  and README describe the implemented boundary and current authoring pins.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest commands use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug build passes with `cmake --build --preset dev --parallel 3`.
+  Release builds the app and bank/finance/Desktop/connection/map-handoff,
+  behavior-lifecycle and session-record contract targets plus their pack/session/
+  storage probes with --parallel 2. Sanitizers build bank-contract,
+  finance-contract and desktop-contract with --parallel 2. All 18 installed
+  executable targets are also rebuilt in Release before final installation.
+- Debug passes **12/12** with
+  `ctest --preset dev --parallel 2 --output-on-failure -R '^(bank-contract|finance-contract|desktop-contract|desktop-connection-contract|desktop-quick-link-contract|map-handoff-contract|desktop-disconnect-contract|behavior-selection|behavior-lifecycle|session-record-contract|session-startup-contract|login-restore-contract)$'`.
+- Release passes **10/10** with
+  `ctest --preset release --parallel 1 --output-on-failure -R '^(bank-contract|finance-contract|desktop-contract|desktop-connection-contract|desktop-quick-link-contract|map-handoff-contract|desktop-disconnect-contract|behavior-selection|behavior-lifecycle|session-record-contract)$'`.
+- `cmake --install build/release --prefix '/tmp/hacker élite M11b3d2 install'`
+  passes. All 18 installed executables match their current Release hashes.
+  Outside the checkout the installed asset-free app passes --smoke-test on
+  dummy/software and Cocoa/Metal with dummy audio. Built Release bank and Desktop
+  drivers pass using installed ICU/base content on Cocoa/Metal; this is not an
+  automated bank flow through the installed app binary. All 85 source pack files,
+  four explicitly installed files and three NOTICE copies match. CI configures
+  the installed-content bank driver; hosted CI and other platforms are not run.
+- A checkpoint fixture and actual session written by the prior installed v44
+  storage probe reject under installed v45 --open with exactly
+  `Session storage: record (gameplay-mismatch)`. All three profile bytes and
+  nanosecond mtimes are unchanged. The absent mask remains unused. This is a
+  standalone compatibility check, not native/legacy save conversion.
+- Fatal AddressSanitizer/UBSan checks pass **3/3**, serially:
+  `ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ctest --preset asan --parallel 1 --output-on-failure -R '^(bank-contract|finance-contract|desktop-contract)$'`.
+  No sanitizer finding is reported. The inherited bounded deadlines are retained.
+- Python/JSON parsing, Ruff, focused clang-format, CI YAML/embedded Python and
+  Markdown target/anchor checks pass. Manifest/catalog review confirms one added
+  behavior, two grants and fourteen new keys per locale. Prior text/argument
+  contracts remain; an obsolete finance-tooltip context note is removed. That
+  metadata correction leaves the resolved gameplay identity unchanged, and all
+  installed pack bytes are rechecked afterward. Other example/fixture edits are
+  exact base-version pins. Source inventory and architecture hash stay coherent.
+- Original source HEAD/status and all 153 captured reference hashes match the
+  before/after snapshots. Native disk SHA matches the imported program. Complete
+  staged diff and whitespace checks pass before the automatic local commit.
+
+**Next: M11b3d3 account overview**, recovering owner/number/balance/loan/APR,
+first/strict polling and OK/Escape return through selected bank navigation. The
+native remote Name is an account identifier; display owner is a separate field.
+
+This does not establish native interactive, visual/font/GL, audible/physical-device,
+numeric/RNG/save or other-platform parity. Bank overview, statement, transfers,
+loan/interest operations, main bank menu, arbitrary accounts/login, native world
+security/logging/trace/plot effects and allocation/GPU failure injection remain
+unsupported or unverified. M10/M11/M12/M13/M14 and the full migration goal remain
+active; this checkpoint does not complete those milestones.

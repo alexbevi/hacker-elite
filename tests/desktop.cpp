@@ -528,6 +528,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     frontend.audioOutput().hasEffect("sounds/close.wav") &&
                     frontend.desktop()->takeSoundCommands().empty() && snapshot(profiles) == files,
                 "Frontend did not consume finance close audio or finance changed storage");
+        desktopClick(frontend, "hud_finance", now + 4);
+        desktopClick(frontend, "finance_account 0", now + 5);
+        const auto bank = frontend.session()->account.bank;
+        for (unsigned i = 0; i < 24 && frontend.desktop()->buttons().get("dialler.number"); ++i)
+            frontend.update(now + 200 + i * 110);
+        frontend.update(now + 4000);
+        require(frontend.session()->connected && frontend.session()->route.back() == bank &&
+                    frontend.desktop()->buttons().get("bank_maintitle") &&
+                    frontend.desktop()->buttons().get("finance_title") &&
+                    frontend.desktop()->takeSoundCommands().empty() && snapshot(profiles) == files,
+                "Frontend did not complete account dial and bank handoff with independent local/audio ownership");
+        draw(frontend);
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';

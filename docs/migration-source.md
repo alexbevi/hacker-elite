@@ -852,3 +852,15 @@ Lua, typed snapshot hosts, publication and synthetic fixtures are authored here.
 [Evidence](evidence/finance.md) separates native 32-bit delta from the source's
 wider arithmetic and names the deferred bank connection. Source HEAD/status and
 all captured reference hashes are checked before and after the slice.
+
+### M11b3d2 account dial and bank menu, 2026-11-05
+
+[Eight reference paths](source-revisions/2026-11-05-bank-menu.json) identify finance,
+remote layout, Desktop and button contracts at clean source revision
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The original inventory remains fixed.
+BankMenu adapts menu geometry and presentation with its source notice and
+reuses existing standalone services. Selected hosts/Lua, retained identity/grant,
+mode guards and synthetic checks are authored here. [Evidence](evidence/bank-menu.md)
+separates native authentication from the one-account source-model boundary and
+records pending account overview/pages. Original HEAD/status and all 153 captured
+hashes are checked before and after the slice.

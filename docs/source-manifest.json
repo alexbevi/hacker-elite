@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "c54752cc84711f3a1a15ce795c8351518e0e2898f66156b8d69fe832e74a4f83",
+    "sha256": "e9a7f944773098239994df9072eeef18cdfb1753f4f081870f80ae7afe1ed285",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -897,7 +897,8 @@
       "Added standalone M11b3b1 prepared selected gameplay dialler with native digit cadence and completion-before-retirement intent under runtime v41; live Desktop routing remains pending",
       "Added standalone M11b3b2 live selected map dial/current-route connection, shared public pages and frontend digit playback under runtime v42; quick links and native world effects remain pending",
       "Added standalone M11b3c selected released-link dial, reset/current-target publication and disjoint map/quick completion under runtime v43; account and native world effects remain pending",
-      "Added standalone M11b3d1 selected financial local pane and strict polling/native signed delta under runtime v44; bank dial and other inspection panes remain pending"
+      "Added standalone M11b3d1 selected financial local pane and strict polling/native signed delta under runtime v44; bank dial and other inspection panes remain pending",
+      "Added standalone M11b3d2 selected current-account dial and bank management menu under runtime v45, with retained identity, explicit modes and transient source-model grant; overview remains pending"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

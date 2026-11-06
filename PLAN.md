@@ -606,11 +606,15 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   selection, current-account presentation/polling, independent remote lifetime
   and close behavior before adding the bank callback. Account activation remains
   explicitly unavailable in this slice; M12 as a whole remains open.
-- **Next: M11b3d2 bank entry/menu and account dial:** recover the supported bank
-  entry/menu, authentication and current-account routing, then connect the real
-  finance-row trigger through the selected dialler. Split account overview into
-  **M11b3d3** if independently reviewable. Generic bank quick links require their
-  own verified entry policy. Other inspection panes remain M12 work.
+- **M11b3d2 bank entry/menu and account dial, complete locally:** selected finance
+  requests retain the current agent/bank/number through the shared dialler and
+  publish the five-choice bank menu after validated completion. The one-account
+  grant is transient; expanded/local/remote lifetimes and failure rollback are
+  checked. All five destination pages remain explicit boundaries in this slice.
+- **Next: M11b3d3 account overview:** recover typed owner/number/balance/loan/APR
+  presentation, first/strict polling and OK/Escape return to the bank menu. Grant
+  and page changes must use the selected public host path. Generic bank quick
+  links, other bank pages and inspection panes remain separate work.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

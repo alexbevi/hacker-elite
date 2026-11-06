@@ -6464,3 +6464,31 @@ and [pack provenance](packs/org.hackerelite.base/provenance/finance.json) identi
 what was adapted and extracted. Base 0.44.0/runtime v44 adds local/finance grants
 without session-field or wire changes; old gameplay identities reject read-only.
 Multiple accounts, bank pages/transactions and physical/native parity remain open.
+
+## Standalone M11b3d2 account dial and bank menu, 2026-11-05
+
+Finance/account now reaches the selected gameplay dialler and bank page 3 menu.
+Fresh Ghidra ClickAccountButton/AfterPhoneDialler reads prove retained bank/number,
+reset before and after dial, Name/Security restoration and page 3. Person account
+creation supplies security 3, permitting the menu's five threshold-10 options.
+The record-construction overload 0x08109300 writes Name from the account number;
+it is separate from the human owner used by account overview. SetSecurity
+0x081080c0 stores the level subsequently copied into the record.
+WorldGenerator supplies company heading, captions/tooltips and destinations;
+MenuScreenInterface supplies geometry, movement and release routing.
+
+[Evidence](docs/evidence/bank-menu.md) records exact identity/revision and separates
+those native contracts from the standalone one-account grant. Selected navigation
+and desktop.bank-menu Lua own policy/IDs/order/durations; C++ owns retained
+agent/bank/number, mode guards, candidate publication, shared controls/images and
+view lifetime. Account dial preserves source expanded-map lifetime until accepted
+remote replacement, while local finance may close independently. Every remote
+replacement path now retires the bank owner/grant.
+
+[Source comparison](docs/source-revisions/2026-11-05-bank-menu.json) and
+[provenance](packs/org.hackerelite.base/provenance/bank-menu.json) retain the read-only
+original and map fourteen new contextualized keys. Base 0.45.0/runtime v45 change
+gameplay identity without new persisted fields/schema/wire versions. All five
+menu destinations currently report unavailable; account overview follows next.
+Arbitrary login/accounts, native world/security and full parity remain unimplemented
+or unverified. Synthetic and installed checks do not establish native execution.

@@ -3,6 +3,7 @@
 #include "app/catalog_login_options.h"
 #include "audio/sound_command.h"
 #include "game/game_session.h"
+#include "ui/bank_menu.h"
 #include "ui/compact_map.h"
 #include "ui/desktop_dialler.h"
 #include "ui/expanded_map.h"
@@ -49,7 +50,19 @@ private:
     struct Disconnection;
     struct PublicPage;
     struct Connection;
-    enum class Effect { None, Message, Gateway, Links, Map, Disconnect, Dial, Connect, Public, Local };
+    enum class Effect { None, Message, Gateway, Links, Map, Disconnect, Dial, Connect, Public, Local, Bank };
+    enum class DialMode { Map, Link, Account };
+    enum class MessageOwner { Desktop, Public, Bank };
+    struct AccountIdentity {
+        std::string agent, bank;
+        std::uint32_t number;
+        bool operator==(const AccountIdentity &) const = default;
+    };
+    bool accountAvailable() const;
+    bool matchesAccount(const AccountIdentity &identity) const;
+    void prepareAccountDial();
+    void prepareAccountConnection();
+    void installBank(std::uint32_t now);
     bool live() const;
     void invoke(std::string_view operation, std::span<const ScriptValue> arguments, std::uint32_t now);
     void prepareGateway(std::span<const ScriptValue> arguments);
@@ -88,13 +101,18 @@ private:
     std::unique_ptr<Disconnection> _nextDisconnect;
     std::unique_ptr<Connection> _nextConnection;
     std::unique_ptr<PublicPage> _public;
-    std::shared_ptr<const PublicServerMenuImages> _publicMenuImages;
+    std::unique_ptr<BankMenu> _bank;
+    std::unique_ptr<BankMenuView> _bankView;
+    std::optional<AccountIdentity> _dialAccount, _nextDialAccount, _bankAccess;
+    DialMode _dialMode = DialMode::Map, _nextDialMode = DialMode::Map;
+    std::shared_ptr<const PublicServerMenuImages> _menuImages;
     std::unique_ptr<DesktopDialler> _dialler;
     std::vector<std::string> _nextDialRoute;
     std::string _dialTarget, _nextDialTarget;
     std::optional<LinkRequest> _linkRequest;
     std::string _nextPublic, _nextLocal;
-    bool _finishingDial = false, _fromPublic = false;
+    bool _finishingDial = false;
+    MessageOwner _messageOwner = MessageOwner::Desktop;
     std::unique_ptr<Links> _nextLinks;
     std::unique_ptr<LinksView> _nextLinksView;
     bool _expandedActive = false, _nextExpanded = false;

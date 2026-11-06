@@ -25,6 +25,20 @@ return {
         elseif source == "finance" and action == "close" then
             host.set_local("none")
             host.play_sound("sounds/close.wav", 0.25)
+        elseif source == "finance" and action == "account" then
+            if host.account_available() then host.dial_account()
+            else host.show_message("org.hackerelite.base:desktop.destination.unavailable.title",
+                "org.hackerelite.base:desktop.destination.unavailable.body") end
+        elseif source == "connection" and action == "account-complete" then
+            if host.account_available() then host.connect_account("menu")
+            else host.show_message("org.hackerelite.base:desktop.destination.unavailable.title",
+                "org.hackerelite.base:desktop.destination.unavailable.body") end
+        elseif source == "bank" then
+            if host.bank_available() then
+                host.show_message("org.hackerelite.base:desktop.bank.unavailable.title",
+                    "org.hackerelite.base:desktop.bank.unavailable.body")
+            else host.show_message("org.hackerelite.base:desktop.destination.unavailable.title",
+                "org.hackerelite.base:desktop.destination.unavailable.body") end
         elseif source == "gateway" and action == "continue" then
             if page == "started" then present("setup")
             elseif page == "login" or page == "disconnected" then host.show_links("", ""); page = "links" end

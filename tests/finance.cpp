@@ -182,11 +182,16 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(0);
         require(row(desktop) == prefix + "75c     (+25c)", "UI tick wrap did not follow the source adapter");
         click(desktop, "finance_account 0", 1);
-        require(desktop.messages().visible() && !model.connected && model.route.size() == 1 &&
-                    !desktop.buttons().get("dialler.number"),
-                "Account boundary fabricated bank connection");
-        desktop.messages().close();
+        require(!desktop.messages().visible() && !model.connected && model.route.size() == 1 &&
+                    desktop.buttons().get("dialler.number"),
+                "Account row did not start an owned pending dial");
+        const auto preloads = desktop.takeSoundCommands();
+        require(preloads.size() == 9 &&
+                    std::ranges::all_of(preloads, [](const auto &c) { return std::holds_alternative<CacheSound>(c); }),
+                "Account dial changed shared digit preloading");
+        const auto keypad = desktop.buttons().get("dialler.number");
         click(desktop, "finance_title", 2);
+        require(desktop.buttons().get("dialler.number") == keypad, "Finance close cancelled its sibling account dial");
         const auto commands = desktop.takeSoundCommands();
         require(!desktop.buttons().get("finance_title") && desktop.buttons().contains(remote) && commands.size() == 1 &&
                     std::holds_alternative<PlaySound>(commands[0]) &&

@@ -1524,7 +1524,7 @@
     "desktop.finance.account.tooltip": {
       "format": "plain",
       "text": "Set this to be your current account",
-      "context": "Native current-account row tooltip; account dial remains a later slice."
+      "context": "Native current-account row tooltip."
     },
     "desktop.finance.total": {
       "format": "icu-mf1",
@@ -1573,6 +1573,79 @@
         "change": "integer"
       },
       "context": "Native decrease; formatted change normally includes the minus sign."
+    },
+    "desktop.bank.menu.title": {
+      "format": "icu-mf1",
+      "text": "{bank}",
+      "arguments": {
+        "bank": "string"
+      },
+      "context": "Native bank company heading, from the selected current bank owner rather than its full host name."
+    },
+    "desktop.bank.menu.subtitle": {
+      "format": "plain",
+      "text": "Manage Existing Account",
+      "context": "Native bank page 3 subtitle."
+    },
+    "desktop.bank.menu.account.label": {
+      "format": "plain",
+      "text": "View Account",
+      "context": "Native bank page 3, destination 12; overview is the next standalone slice."
+    },
+    "desktop.bank.menu.account.tooltip": {
+      "format": "plain",
+      "text": "View account",
+      "context": "Native View Account tooltip."
+    },
+    "desktop.bank.menu.statement.label": {
+      "format": "plain",
+      "text": "View Statement",
+      "context": "Native destination 11; not yet implemented."
+    },
+    "desktop.bank.menu.statement.tooltip": {
+      "format": "plain",
+      "text": "View Statement",
+      "context": "Native statement tooltip."
+    },
+    "desktop.bank.menu.transfer.label": {
+      "format": "plain",
+      "text": "Transfer money",
+      "context": "Native destination 7; not yet implemented."
+    },
+    "desktop.bank.menu.transfer.tooltip": {
+      "format": "plain",
+      "text": "Transfer money",
+      "context": "Native transfer tooltip."
+    },
+    "desktop.bank.menu.loans.label": {
+      "format": "plain",
+      "text": "Loans",
+      "context": "Native destination 10; not yet implemented."
+    },
+    "desktop.bank.menu.loans.tooltip": {
+      "format": "plain",
+      "text": "Manage money loans",
+      "context": "Native loans tooltip."
+    },
+    "desktop.bank.menu.done.label": {
+      "format": "plain",
+      "text": "Done",
+      "context": "Native destination 0, main bank menu; not yet implemented."
+    },
+    "desktop.bank.menu.done.tooltip": {
+      "format": "plain",
+      "text": "Return to the main menu",
+      "context": "Native Done tooltip; does not disconnect."
+    },
+    "desktop.bank.unavailable.title": {
+      "format": "plain",
+      "text": "Bank page unavailable",
+      "context": "Authored standalone boundary, not recovered retail text."
+    },
+    "desktop.bank.unavailable.body": {
+      "format": "plain",
+      "text": "This bank page is not available yet.",
+      "context": "Keeps the connected bank menu and account values; overview follows in the next slice."
     }
   }
 }

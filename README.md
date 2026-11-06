@@ -1849,7 +1849,7 @@ Selected replacement packs can suppress or customize this action and its text.
 
 Run `ctest --preset dev -R '^(expanded-map-contract|map-handoff-contract|session-record-contract)$' --output-on-failure`.
 Authored fixtures check default behavior, custom providers and rollback; no retail
-assets are required. Current base 0.44.0/runtime v44 rejects older gameplay
+assets are required. Current base 0.45.0/runtime v45 rejects older gameplay
 identities read-only. API 1 and save wire formats are unchanged. Map and quick-link
 connections are implemented below. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b2a-route-snapshot) and
@@ -1871,7 +1871,7 @@ accepted edits. Load/reset add no success caption or sound.
 
 Run `ctest --preset dev -R '^(route-edit-contract|expanded-map-contract|map-handoff-contract|desktop-contract)$' --output-on-failure`.
 Fixtures are authored; no retail assets are required. Existing CI also runs the
-route driver with installed content. Current base 0.44.0/runtime v44 rejects old
+route driver with installed content. Current base 0.45.0/runtime v45 rejects old
 gameplay identities read-only, with save wire versions unchanged. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b2b-route-edits-and-loading) and
 [evidence](docs/evidence/route-edits.md).
@@ -1889,7 +1889,7 @@ Run `ctest --preset dev -R '^(desktop-disconnect-contract|map-handoff-contract|d
 The new contract uses authored fonts/maps and a valid connected SessionState;
 normal map connection is implemented below. No retail assets are required.
 CI also configures the driver against installed content; that does not establish
-another platform passed. Current base 0.44.0/runtime v44 rejects older gameplay
+another platform passed. Current base 0.45.0/runtime v45 rejects older gameplay
 identities read-only. Native logs/security/trace/account side effects remain
 unsupported. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b3a-map-disconnection),
 [evidence](docs/evidence/desktop-disconnect.md) and [progress](PROGRESS.md).
@@ -1904,7 +1904,7 @@ transition. M11b3b2 below wires it into normal Desktop map connection and playba
 
 Run `ctest --preset dev -R '^(desktop-dialler-contract|initial-loading-contract|gateway-connection-contract|loading-sounds-contract|gateway-sounds-contract)$' --output-on-failure`.
 No retail assets are needed. CI configures an installed-content check; execution
-on another platform must be reported separately. Current base 0.44.0/runtime v44
+on another platform must be reported separately. Current base 0.45.0/runtime v45
 rejects older gameplay identities read-only. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b3b1-gameplay-dialler),
 [evidence](docs/evidence/desktop-dialler.md) and [progress](PROGRESS.md).
@@ -1927,7 +1927,7 @@ Run `ctest --preset dev -R '^(desktop-connection-contract|desktop-contract|deskt
 Authored checks include frontend digit playback through SDL dummy postmix. No retail
 assets are required by tests. CI configures the installed driver; other-platform
 execution and native audiovisual parity must be verified separately. Current base
-0.44.0/runtime v44 rejects older gameplay identities read-only. See
+0.45.0/runtime v45 rejects older gameplay identities read-only. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b3b2-live-map-connection),
 [evidence](docs/evidence/desktop-connection.md) and [progress](PROGRESS.md).
 
@@ -1943,8 +1943,8 @@ Run `ctest --preset dev -R '^(desktop-quick-link-contract|desktop-connection-con
 Authored fixtures check default routing and custom Lua suppression/errors/redial.
 The same built driver has a separate --quick-links mode; no retail assets are
 needed. CI configures an installed-content check; actual platform results are in
-[PROGRESS.md](PROGRESS.md). Current base 0.44.0/runtime v44 rejects older gameplay
-identities read-only. Account/bank routing and native world effects remain pending.
+[PROGRESS.md](PROGRESS.md). Current base 0.45.0/runtime v45 rejects older gameplay
+identities read-only. Account routing is implemented below; native world effects remain pending.
 See [pack API](docs/CONTENT_PACKS.md#implemented-m11b3c-quick-link-connection) and
 [evidence](docs/evidence/quick-link.md).
 
@@ -1962,12 +1962,31 @@ pseudo-locale, custom Lua/catalog replacement, polling arithmetic, shared contro
 lifetimes and failed publication. CI also configures the built finance driver
 with installed content. Actual platform/backend runs are listed in [progress](PROGRESS.md).
 
-Current base 0.44.0/runtime v44 rejects older gameplay identities read-only; API 1
-and save formats remain unchanged. The account row currently reports unavailable;
-bank dial/menu/overview and the other inspection panes remain upcoming work.
+Current base 0.45.0/runtime v45 rejects older gameplay identities read-only; API 1
+and save formats remain unchanged. Account dial and its menu are implemented below;
+account overview and the other inspection panes remain upcoming work.
 See [pack API](docs/CONTENT_PACKS.md#implemented-m11b3d1-financial-local-pane) and
 [native/source evidence](docs/evidence/finance.md).
 
+
+## Account dial and bank management menu
+
+Click the current FINANCIAL row to dial its bank and open Manage Existing Account.
+The dial retains account identity independently of the pane and live route edits.
+Closing finance keeps the keypad alive; completion preserves an open local pane.
+The bank menu shows its company heading and five animated icon/text choices.
+
+Run `ctest --preset dev -R '^(bank-contract|finance-contract|desktop-contract|desktop-connection-contract|desktop-quick-link-contract)$' --output-on-failure`.
+The synthetic checks cover default/custom Lua/catalogs, identity and mode lifetime,
+failed publication and shared Frontend delivery. [Progress](PROGRESS.md) distinguishes
+actual local, installed-content and sanitizer runs from configured CI.
+
+Account overview is next. All five menu destinations currently report unavailable;
+ordinary bank map/quick links, transactions and native world/security simulation
+remain unsupported. The grant applies only to this current-account path. Current
+base 0.45.0/runtime v45 rejects old gameplay identities read-only without changing
+save formats. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b3d2-account-dial-and-bank-menu)
+and [evidence](docs/evidence/bank-menu.md).
 
 ## Iterating
 

@@ -481,3 +481,12 @@ interfaces/finance.cpp/.h and local.cpp/.h at revision
 remains in src/ui/finance_pane.cpp. Typed snapshots, selected Lua/hosts and tests
 are authored here. Native financial wording remains Introversion Software text,
 not re-licensed. See docs/evidence/finance.md and base provenance/finance.json.
+
+BankMenu adapts bank management presentation and shared remote menu geometry from
+ScummVM Uplink interfaces/finance.* and interfaces/remote.* at revision
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e under GPL-3.0-or-later. Its source notice
+remains in src/ui/bank_menu.cpp. It reuses existing standalone controls, text and
+images. Selected Lua/hosts, the bounded one-account grant and tests are authored
+here. Native bank captions remain Introversion Software text, not re-licensed;
+unsupported-page feedback is authored here. See docs/evidence/bank-menu.md and
+base provenance/bank-menu.json.

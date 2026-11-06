@@ -254,6 +254,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                              if (_candidate || !live() || _session->state()->connected ||
                                  destination() == "unavailable")
                                  throw std::runtime_error("Map dial requires a supported disconnected route");
+                             _nextDialMode = DialMode::Map;
                              _nextDialRoute = _session->state()->route;
                              _effect = Effect::Dial;
                              return {};
@@ -265,8 +266,8 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                              guard();
                              if (_candidate || !live() || !_finishingDial || _session->state()->connected)
                                  throw std::runtime_error("Connection publication requires dialler completion");
-                             if (!_dialTarget.empty())
-                                 throw std::runtime_error("Map completion cannot consume a quick-link dial");
+                             if (_dialMode != DialMode::Map)
+                                 throw std::runtime_error("Map completion cannot consume another dial mode");
                              prepareConnection(std::get<std::string>(args[0]));
                              _effect = Effect::Connect;
                              return {};
@@ -317,6 +318,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                                             _map->connectionCaption(false), model.connected});
                              _nextDialRoute = model.route;
                              _nextDialTarget = address;
+                             _nextDialMode = DialMode::Link;
                              _effect = Effect::Dial;
                              return {};
                          }});
@@ -325,13 +327,49 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                          ScriptKind::Nil,
                          [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
                              guard();
-                             if (!_finishingDial || _dialTarget.empty() || _candidate || !live() ||
-                                 _session->state()->connected)
+                             if (!_finishingDial || _dialMode != DialMode::Link || _dialTarget.empty() || _candidate ||
+                                 !live() || _session->state()->connected)
                                  throw std::runtime_error("Link publication requires quick-link completion");
                              prepareConnection(std::get<std::string>(args[0]));
                              _effect = Effect::Connect;
                              return {};
                          }});
+    }
+    if (selected.requirements.contains("desktop-account-v1")) {
+        hosts.push_back(
+            {"account_available", {}, ScriptKind::Boolean, [this](std::span<const ScriptValue>) -> ScriptValue {
+                 return accountAvailable();
+             }});
+        hosts.push_back(
+            {"bank_available", {}, ScriptKind::Boolean, [this](std::span<const ScriptValue>) -> ScriptValue {
+                 if (!_invoking || _candidate || !live())
+                     throw std::runtime_error("Bank lookup requires a live navigation call");
+                 const auto &model = *_session->state();
+                 return _bank && _bankAccess && matchesAccount(*_bankAccess) && model.connected &&
+                        !model.route.empty() && model.route.back() == _bankAccess->bank;
+             }});
+        hosts.push_back(
+            {"dial_account", {}, ScriptKind::Nil, [this, guard](std::span<const ScriptValue>) -> ScriptValue {
+                 guard();
+                 if (!accountAvailable())
+                     throw std::runtime_error("Current account destination is unavailable");
+                 prepareAccountDial();
+                 _effect = Effect::Dial;
+                 return {};
+             }});
+        hosts.push_back(
+            {"connect_account",
+             {ScriptKind::String},
+             ScriptKind::Nil,
+             [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
+                 guard();
+                 if (_candidate || !live() || !_finishingDial || _dialMode != DialMode::Account || !_dialAccount ||
+                     _session->state()->connected || std::get<std::string>(args[0]) != "menu")
+                     throw std::runtime_error("Bank publication requires account completion and the menu page");
+                 prepareAccountConnection();
+                 _effect = Effect::Bank;
+                 return {};
+             }});
     }
     if (selected.requirements.contains("desktop-local-v1")) {
         hosts.push_back({"set_local",
@@ -380,6 +418,8 @@ Desktop::~Desktop() {
     _dialler.reset();
     _financeView.reset();
     _finance.reset();
+    _bankView.reset();
+    _bank.reset();
     _public.reset();
     if (_navigation)
         _navigation->cancel();
@@ -416,7 +456,14 @@ void Desktop::request(std::string source, std::string action, std::uint32_t now)
 void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> args, std::uint32_t now) {
     _now = now;
     _invoking = true;
-    _fromPublic = operation == "request" && std::get<std::string>(args[0]) == "public-server";
+    _messageOwner = MessageOwner::Desktop;
+    if (operation == "request") {
+        const auto &source = std::get<std::string>(args[0]);
+        if (source == "public-server")
+            _messageOwner = MessageOwner::Public;
+        else if (source == "bank")
+            _messageOwner = MessageOwner::Bank;
+    }
     struct Call {
         Desktop &owner;
         explicit Call(Desktop &d) : owner(d) {}
@@ -424,7 +471,7 @@ void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> ar
         Call &operator=(const Call &) = delete;
         ~Call() {
             owner._invoking = false;
-            owner._fromPublic = false;
+            owner._messageOwner = MessageOwner::Desktop;
             owner._effect = Effect::None;
             owner._staged.reset();
             owner._sounds.discardStaged();
@@ -435,6 +482,8 @@ void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> ar
             owner._nextDialTarget.clear();
             owner._nextPublic.clear();
             owner._nextLocal.clear();
+            owner._nextDialAccount.reset();
+            owner._nextDialMode = DialMode::Map;
             owner._nextLinksView.reset();
             owner._nextLinks.reset();
         }
@@ -458,6 +507,8 @@ void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
     _navigationFailed = true;
     _dialler.reset();
     _dialTarget.clear();
+    _dialAccount.reset();
+    _dialMode = DialMode::Map;
     _navigation->cancel();
     if (_gateway && _gateway->reveal)
         _gateway->reveal->cancel();
@@ -547,6 +598,91 @@ void Desktop::installMap(bool expanded) {
     if (_dialler)
         _dialler->raise();
 }
+bool Desktop::matchesAccount(const AccountIdentity &identity) const {
+    const auto *model = _session->state();
+    return model && model->profile.registration.name == identity.agent && model->account.bank == identity.bank &&
+           model->account.number == identity.number && model->findHost(identity.bank);
+}
+bool Desktop::accountAvailable() const {
+    if (!_invoking || _candidate || !live())
+        throw std::runtime_error("Account lookup requires a live navigation call");
+    const auto &account = _session->state()->account;
+    if (_session->state()->route.empty() || account.bank == _session->state()->route.front() ||
+        !_session->state()->findHost(account.bank))
+        return false;
+    return !_finishingDial || _dialMode != DialMode::Account || (_dialAccount && matchesAccount(*_dialAccount));
+}
+void Desktop::prepareAccountDial() {
+    const auto &model = *_session->state();
+    const AccountIdentity identity{model.profile.registration.name, model.account.bank, model.account.number};
+    auto candidate = model;
+    candidate.connected = false;
+    candidate.route.resize(1);
+    candidate.validate(*_shared->content);
+    _nextConnection = std::make_unique<Connection>(Connection{
+        candidate, model.route, _header->prepareLocation(candidate), _map->connectionCaption(false), model.connected});
+    _nextDialRoute = model.route;
+    _nextDialTarget = identity.bank;
+    _nextDialAccount = identity;
+    _nextDialMode = DialMode::Account;
+}
+void Desktop::prepareAccountConnection() {
+    if (!_dialAccount || !matchesAccount(*_dialAccount))
+        throw std::runtime_error("Dialled account changed before completion");
+    const auto &model = *_session->state();
+    auto candidate = model;
+    candidate.route.resize(1);
+    if (_dialAccount->bank != candidate.route.front())
+        candidate.route.push_back(_dialAccount->bank);
+    candidate.connected = true;
+    candidate.validate(*_shared->content);
+    _nextConnection = std::make_unique<Connection>(Connection{
+        candidate, model.route, _header->prepareLocation(candidate), _map->connectionCaption(true), model.connected});
+}
+void Desktop::installBank(std::uint32_t now) {
+    if (!live() || !_nextConnection || !_dialAccount || !matchesAccount(*_dialAccount) ||
+        _session->state()->route != _nextConnection->before ||
+        _session->state()->connected != _nextConnection->connectedBefore)
+        throw std::runtime_error("Bank connection changed before publication");
+    auto access = *_dialAccount;
+    auto &connection = *_nextConnection;
+    const auto *host = connection.candidate.findHost(access.bank);
+    if (!host)
+        throw std::runtime_error("Connected bank is missing");
+    auto removed = remoteRegistrations();
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    if (_expandedActive) {
+        const auto map = _expanded->registrations();
+        removed.insert(removed.end(), map.begin(), map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons, removed);
+    if (_expandedActive) {
+        replacement.attach(_map->registrations());
+        _mapView->draw(*_map);
+    }
+    auto menu =
+        std::make_unique<BankMenu>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _buttons,
+                                   _messages, *_shared->resources, host->owner, now, _shared->localized, _menuImages);
+    auto view = std::make_unique<BankMenuView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *menu);
+    view->draw(*menu);
+    _header->publishLocation(std::move(connection.location));
+    _session->state()->route.swap(connection.candidate.route);
+    _session->state()->connected = true;
+    _map->publishConnectionCaption(std::move(connection.mapCaption));
+    if (_expandedActive) {
+        _map->setAnimation(animation);
+        _expanded->clearStatus();
+    }
+    _expandedActive = false;
+    clearRemote();
+    _bankAccess = std::move(access);
+    _bank = std::move(menu);
+    _bankView = std::move(view);
+    _menuImages = _bank->images();
+    replacement.commit();
+    if (_dialler)
+        _dialler->raise();
+}
 std::string Desktop::destination() const {
     const auto *model = _session->state();
     return model && !model->route.empty() ? destination(model->route.back()) : "unavailable";
@@ -569,7 +705,7 @@ std::string Desktop::linkAddress() const {
             throw std::runtime_error("Released link changed before publication");
         return _linkRequest->address;
     }
-    if (_finishingDial && !_dialTarget.empty())
+    if (_finishingDial && _dialMode == DialMode::Link && !_dialTarget.empty())
         return _dialTarget;
     throw std::runtime_error("Link address requires a released row or quick-link completion");
 }
@@ -607,9 +743,14 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
         return _links->registrations();
     if (_public)
         return _public->registrations();
+    if (_bank)
+        return _bank->registrations();
     return _gateway ? _gateway->controls : std::vector<std::shared_ptr<Button>>{};
 }
 void Desktop::clearRemote() {
+    _bankView.reset();
+    _bank.reset();
+    _bankAccess.reset();
     removeGateway();
     _linksView.reset();
     _links.reset();
@@ -627,7 +768,7 @@ std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(std::string_view pag
     } else if (page == "menu") {
         next->menu = std::make_unique<PublicServerMenu>(shared.data, *shared.content, shared.locale, fonts,
                                                         shared.localized, now, shared.resources.get(), _buttons,
-                                                        _messages, ScriptCancellation{}, _publicMenuImages);
+                                                        _messages, ScriptCancellation{}, _menuImages);
         next->menuView = std::make_unique<PublicServerMenuView>(*_renderer, fonts, theme, *next->menu);
     } else if (page == "membership") {
         next->membership = std::make_unique<PublicServerMembership>(shared.data, *shared.content, shared.locale, fonts,
@@ -686,7 +827,7 @@ void Desktop::installPublic(std::string_view page, std::uint32_t now, Connection
     if (_links)
         _links->start();
     if (_public && _public->menu)
-        _publicMenuImages = _public->menu->images();
+        _menuImages = _public->menu->images();
     replacement.commit();
     if (_dialler)
         _dialler->raise();
@@ -695,39 +836,54 @@ void Desktop::installDial() {
     if (!live() || _session->state()->route != _nextDialRoute || _nextDialRoute.empty() ||
         (!_nextConnection && _session->state()->connected))
         throw std::runtime_error("Dial source changed before publication");
-    if (_nextConnection && (_session->state()->connected != _nextConnection->connectedBefore ||
-                            linkAddress() != _nextDialTarget || destination(_nextDialTarget) == "unavailable"))
-        throw std::runtime_error("Quick-link source changed before publication");
+    if (_nextConnection) {
+        if (_session->state()->connected != _nextConnection->connectedBefore)
+            throw std::runtime_error("Dial connection source changed before publication");
+        if (_nextDialMode == DialMode::Link &&
+            (linkAddress() != _nextDialTarget || destination(_nextDialTarget) == "unavailable"))
+            throw std::runtime_error("Quick-link source changed before publication");
+        if (_nextDialMode == DialMode::Account &&
+            (!_nextDialAccount || !matchesAccount(*_nextDialAccount) || _nextDialAccount->bank != _nextDialTarget))
+            throw std::runtime_error("Account source changed before publication");
+    }
     std::vector<std::shared_ptr<Button>> removed =
         _dialler ? _dialler->registrations() : std::vector<std::shared_ptr<Button>>{};
     const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
-    if (_expandedActive) {
+    const bool collapse = _expandedActive && _nextDialMode != DialMode::Account;
+    if (collapse) {
         const auto map = _expanded->registrations();
         removed.insert(removed.end(), map.begin(), map.end());
     }
     ButtonManager::Replacement replacement(_buttons, removed);
-    if (_expandedActive) {
+    if (collapse) {
         replacement.attach(_map->registrations());
         _mapView->draw(*_map);
     }
     auto next = std::make_unique<DesktopDialler>(
         *_renderer, *_shared->content, _shared->assets->fonts.get(FontRole::Small), _shared->assets->theme, _buttons,
         *_shared->resources, _nextDialTarget.empty() ? _nextDialRoute.back() : _nextDialTarget);
+    if (_expandedActive && !collapse && _nextConnection)
+        _expanded->prepareResume(_nextConnection->candidate);
     _dialler.reset();
     _dialler = std::move(next);
     _dialTarget = std::move(_nextDialTarget);
+    _dialMode = _nextDialMode;
+    _dialAccount = std::move(_nextDialAccount);
+    _bankAccess.reset();
     if (_nextConnection) {
         _header->publishLocation(std::move(_nextConnection->location));
         _session->state()->route.swap(_nextConnection->candidate.route);
         _session->state()->connected = false;
         _map->publishConnectionCaption(std::move(_nextConnection->mapCaption));
     }
-    if (_expandedActive) {
+    if (collapse) {
         _map->setAnimation(animation);
         _expanded->clearStatus();
     }
-    _expandedActive = false;
+    if (collapse)
+        _expandedActive = false;
     replacement.commit();
+    _dialler->raise();
 }
 void Desktop::updateDialler(std::uint32_t now) {
     if (!_dialler || _navigationFailed)
@@ -739,6 +895,8 @@ void Desktop::updateDialler(std::uint32_t now) {
         record("desktop.dialler", *error);
         _dialler.reset();
         _dialTarget.clear();
+        _dialAccount.reset();
+        _dialMode = DialMode::Map;
         _messages.show(
             _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
@@ -755,12 +913,16 @@ void Desktop::updateDialler(std::uint32_t now) {
         ~Completion() { owner._finishingDial = false; }
     } completion(*this);
     const std::array<ScriptValue, 2> args{std::string("connection"),
-                                          std::string(_dialTarget.empty() ? "complete" : "quick-complete")};
+                                          std::string(_dialMode == DialMode::Map    ? "complete"
+                                                      : _dialMode == DialMode::Link ? "quick-complete"
+                                                                                    : "account-complete")};
     // A pending completion still routes beneath an existing Desktop-owned dialog.
     invoke("request", args, now);
     if (_dialler.get() == finished) {
         _dialler.reset();
         _dialTarget.clear();
+        _dialAccount.reset();
+        _dialMode = DialMode::Map;
     }
 }
 void Desktop::installLocal(std::string_view page) {
@@ -787,6 +949,10 @@ void Desktop::installLocal(std::string_view page) {
         _dialler->raise();
 }
 void Desktop::installEffect(std::uint32_t now) {
+    if (_effect == Effect::Bank) {
+        installBank(now);
+        return;
+    }
     if (_effect == Effect::Local) {
         installLocal(_nextLocal);
         return;
@@ -808,16 +974,17 @@ void Desktop::installEffect(std::uint32_t now) {
         return;
     }
     if (_effect == Effect::Message) {
-        if (_fromPublic && _public)
+        if (_messageOwner == MessageOwner::Public && _public)
             _public->message(_staged->first, _staged->second, now);
+        else if (_messageOwner == MessageOwner::Bank && _bank)
+            _bank->showMessage(_staged->first, _staged->second, now);
         else
             _messages.show(_staged->first, _staged->second, now);
         return;
     }
     if (_effect == Effect::Links) {
         installMap(false);
-        removeGateway();
-        _public.reset();
+        clearRemote();
         _links = std::move(_nextLinks);
         _linksView = std::move(_nextLinksView);
         if (_started)
@@ -829,10 +996,7 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect != Effect::Gateway)
         return;
     installMap(false);
-    removeGateway();
-    _linksView.reset();
-    _links.reset();
-    _public.reset();
+    clearRemote();
     _gateway = std::move(_nextGateway);
     registerGateway(*_gateway);
 }
@@ -1000,6 +1164,12 @@ void Desktop::consume(std::uint32_t now) {
             constexpr std::array names{"close", "save", "load", "reset", "edit", "connect", "disconnect"};
             request("map", names[static_cast<unsigned>(r->action)], now);
         }
+    if (_bank) {
+        if (auto error = _bank->takeError())
+            record("desktop.bank-menu", *error);
+        if (auto action = _bank->takeRequest())
+            request("bank", *action, now);
+    }
     if (_finance) {
         if (auto error = _finance->takeError())
             record("desktop.finance", *error);
@@ -1032,6 +1202,8 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _finance->setEventTime(now);
     if (_public)
         _public->setEventTime(now);
+    if (_bank)
+        _bank->setEventTime(now);
     if (event.type == SDL_EVENT_KEY_DOWN && _public && !_messages.visible() &&
         (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
         if (_session->state()->speed) {
@@ -1067,6 +1239,8 @@ void Desktop::update(std::uint32_t now) {
         _links->update(now);
     if (_public)
         _public->update(now);
+    if (_bank)
+        _bank->update(now);
     consume(now);
     serviceErrors(now);
     updateDialler(now);
@@ -1119,8 +1293,8 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
 bool Desktop::animating() const {
     return live() && (_session->state()->speed || (_expandedActive && _expanded->animating()) ||
                       _toolbar->animating() || _notifications->animating() || (_public && _public->animating()) ||
-                      (_gateway && _gateway->reveal && _gateway->reveal->active()) || _messages.animating() ||
-                      _buttons.tooltipAnimating());
+                      (_bank && _bank->animating()) || (_gateway && _gateway->reveal && _gateway->reveal->active()) ||
+                      _messages.animating() || _buttons.tooltipAnimating());
 }
 void Desktop::draw() {
     if (_started && !live())
@@ -1159,6 +1333,8 @@ void Desktop::draw() {
         drawGateway(*_gateway);
     else if (_public)
         _public->draw();
+    else if (_bank)
+        _bankView->draw(*_bank);
     if (_expandedActive)
         _expanded->draw();
     if (_finance)

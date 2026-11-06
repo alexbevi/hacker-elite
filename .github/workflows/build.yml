@@ -192,6 +192,9 @@ jobs:
           finance_contract = contract_dir / ("finance-contract.exe" if os.name == "nt" else "finance-contract")
           finance_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "finance.py"
           subprocess.run([sys.executable, str(finance_checks), str(finance_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+          bank_contract = contract_dir / ("bank-contract.exe" if os.name == "nt" else "bank-contract")
+          bank_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "bank.py"
+          subprocess.run([sys.executable, str(bank_checks), str(bank_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           desktop_dialler_contract = contract_dir / ("desktop-dialler-contract.exe" if os.name == "nt" else "desktop-dialler-contract")
           desktop_dialler_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "desktop_dialler.py"
           subprocess.run([sys.executable, str(desktop_dialler_checks), str(desktop_dialler_contract), str(icu_data), str(base_pack)], check=True, timeout=180)

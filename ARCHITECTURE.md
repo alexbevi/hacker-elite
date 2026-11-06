@@ -3329,8 +3329,8 @@ menu CPU images are cached lazily for the Desktop lifetime.
 Base 0.42.0/runtime v42 record new hosts and embedded bindings. API 1, Lua/numeric
 patches, dependencies and wire versions remain; no field, persisted dial state or
 immediate save is added. Agent, revision/generation, clock/RNG and savedRoute keep
-their owners. Quick-link routing is added below; native world/remote metadata and
-account routing remain pending. See [evidence](docs/evidence/desktop-connection.md) and
+their owners. Quick-link and account routing are implemented below. Native
+world effects and remote metadata remain unsupported. See [evidence](docs/evidence/desktop-connection.md) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b3b2-live-map-connection).
 
 ## M11b3c quick-link connection
@@ -3350,8 +3350,8 @@ not another active rule or a new save field. Lua chooses dial/root/feedback poli
 
 Base 0.43.0/runtime v43 add desktop-quick-link-v1. Export shapes, API 1, Lua/numeric
 patches, dependencies, wire formats and catalogs remain. Existing frontend playback
-consumes both dial modes. Account/bank routing and native world effects remain
-pending. See [evidence](docs/evidence/quick-link.md) and
+consumes both dial modes. Account routing is implemented below; native world
+effects remain pending. See [evidence](docs/evidence/quick-link.md) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b3c-quick-link-connection).
 
 ## M11b3d1 financial local pane
@@ -3385,6 +3385,41 @@ and host contracts are in [the pack guide](docs/CONTENT_PACKS.md#implemented-m11
 signed 32-bit delta, source differences and localized column limits. The finance
 prerequisite is brought forward from M12 so M11 account dialling has a real trigger;
 other inspection panes and bank pages remain separate slices.
+
+## M11b3d2 account dial and bank menu
+
+Desktop now names Map/Link/Account dial modes explicitly and retains the account
+agent/bank/number independently of the finance pane. Lua chooses dial/menu policy;
+C++ validates identity, owns reset/header/keypad candidates and prepares remote
+publication before changing connected state. Account completion resets again,
+ignoring intervening route edits. It cannot use map/quick completion operations.
+
+A transient one-account grant models the supported source boundary. It requires
+accepted account completion, the same identity and a connected bank route. Accepted
+dial, disconnection and remote replacement revoke it. It is not a general native
+security/RecordBank implementation and is not persisted or inferred from a save.
+No credential setter or arbitrary bank-login operation is exposed to scripts.
+
+BankMenu/View borrows shared services, reuses scoped PublicServerControls and
+RemoteTextPainter, and shares the accepted three CPU menu images with public
+pages. The view paints only its remote region; Desktop clears/presents and services
+input/overlays once. Every remote-replacement branch retires bank controls and its
+grant. The local pane remains independent. Account dial keeps expanded mode and
+prepares reset feedback there; accepted bank publication collapses that overlay.
+
+The selected transient desktop.bank-menu rule owns IDs, five row actions/order,
+movement durations and emitted requests. C++ owns bounded geometry, typed dynamic
+company-title formatting and control/texture lifetime. Start stages one complete
+page; errors cannot publish partial controls/state or fall back to base policy.
+Overview is the next slice; all five default destinations currently report the
+explicit unsupported-page boundary without claiming an account operation succeeded.
+
+Base 0.45.0/runtime v45 add desktop-account-v1 and desktop-bank-menu-v1. API 1,
+Lua/numeric patches, dependencies and save fields/wire versions stay fixed.
+[Pack API](docs/CONTENT_PACKS.md#implemented-m11b3d2-account-dial-and-bank-menu) defines
+host phases, row shape and authoring. [Evidence](docs/evidence/bank-menu.md) separates
+native callback/security/menu contracts from the one-account adapter and source
+mode lifetime. No generic remote-screen framework or ScummVM layer is introduced.
 
 ## Localizable text
 
