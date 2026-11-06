@@ -566,3 +566,11 @@ is copied. Selected Lua framing/timing, catalogs and new synthetic checks are
 authored here; the shared caption mechanism retains its earlier provenance.
 See docs/evidence/mail-reply.md, docs/source-revisions/2026-11-06-mail-reply.json
 and base provenance/mail-reply.json.
+
+M13c1 MailAddressBook adapts address-picker geometry, movement and ownership from
+interfaces/email.cpp/.h and the button animation implementation in the same
+read-only ScummVM Uplink source revision. Its implementation retains the original
+notice. Lua/catalog policy, selected host contracts and new authored fixtures use
+standalone services. See docs/evidence/mail-address-book.md,
+docs/source-revisions/2026-11-06-mail-address-book.json and base
+provenance/mail-address-book.json.

@@ -206,6 +206,9 @@ jobs:
           mail_contract = contract_dir / ("mail-reader-contract.exe" if os.name == "nt" else "mail-reader-contract")
           mail_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "mail_reader.py"
           subprocess.run([sys.executable, str(mail_checks), str(mail_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+          address_contract = contract_dir / ("mail-address-book-contract.exe" if os.name == "nt" else "mail-address-book-contract")
+          address_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "mail_address_book.py"
+          subprocess.run([sys.executable, str(address_checks), str(address_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           composer_contract = contract_dir / ("mail-composer-contract.exe" if os.name == "nt" else "mail-composer-contract")
           composer_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "mail_composer.py"
           subprocess.run([sys.executable, str(composer_checks), str(composer_contract), str(icu_data), str(base_pack)], check=True, timeout=300)

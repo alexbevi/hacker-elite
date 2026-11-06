@@ -1024,3 +1024,15 @@ and reveal durations; existing CaptionReveal and prepared editor services own
 validated publication and cancellation. The source safe-return, byte-limit and
 attachment adapters are explicit in [evidence](evidence/mail-reply.md). Pickers,
 dispatch and missions are excluded. The original inventory remains fixed.
+
+### M13c1 address picker, 2026-11-06
+
+[The ten-path comparison](source-revisions/2026-11-06-mail-address-book.json)
+records composer, Desktop, control/animation, model and focused tests at the same
+clean source revision. MailAddressBook retains the original notice and adapts
+source geometry, movement and scoped ownership through standalone services.
+Selected Lua/catalogs own ordering, empty presentation, durations and recipient
+intent. Raw captured contact values remain separate from translated labels.
+[Evidence](evidence/mail-address-book.md) records native recovery and source-model
+limits. File selection, sending and mission execution are excluded. The original
+inventory remains fixed.

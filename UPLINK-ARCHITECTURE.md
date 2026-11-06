@@ -6735,3 +6735,26 @@ retained instead of native continuation through a retired pointer.
 and [pack API](docs/CONTENT_PACKS.md#implemented-m13b2-reply-prefill) record the
 boundaries under base 0.55.0/runtime v55. Pickers, routing and dispatch remain
 separate; authored checks do not prove native visual parity.
+
+## Standalone M13c1 address picker
+
+Fresh SendMailInterface::ToClick 0x0807e3b0, ToggleAddressBook 0x0807e090,
+IsVisibleAddressBook 0x0807d840 and AddressClick 0x0807e370 establish mission-list
+order/duplicates, empty/toggle behavior and default-duration To selection.
+EclRegisterMovement 0x081788e0/0x08178870 supplies linear movement; row i targets
+y+20*i over i*floor(500/count) ms. Remove 0x0807e7d0 closes the picker after draft
+capture and composer teardown.
+
+Selected desktop.compose Lua owns row order, timing and selection intent.
+MailComposer captures raw source-model contacts and stages publication;
+MailAddressBook owns scoped controls/text/motion. Display labels are separate
+from captured recipient values. Selecting To replaces only its reveal, keeping
+Subject/Body deadlines and attachment metadata. Transient picker indices do not
+enter saved state. Clear keeps the picker open; retirement removes its owned
+identities. Native positions remain unclamped, with the existing 256-mission
+source-model limit.
+
+[Evidence](docs/evidence/mail-address-book.md), [source comparison](docs/source-revisions/2026-11-06-mail-address-book.json)
+and [pack API](docs/CONTENT_PACKS.md#implemented-m13c1-address-picker) record the
+adapters under base 0.56.0/runtime v56. File selection, sending and data transfer
+remain separate; authored checks do not establish native visual parity.

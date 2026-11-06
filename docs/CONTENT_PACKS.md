@@ -4895,3 +4895,60 @@ runtime/content. Pickers, recipient routing, sending and data transfer remain
 unsupported. [Evidence](evidence/mail-reply.md), [source comparison](source-revisions/2026-11-06-mail-reply.json)
 and [provenance](../packs/org.hackerelite.base/provenance/mail-reply.json) record
 native behavior and adapters.
+
+## Implemented M13c1 address picker
+
+Base 0.56.0/runtime org.hackerelite.lua-5.5.1.v56 extend desktop.compose under
+existing desktop-compose-v1. Replacements require API 1, Lua 5.5, exact base
+0.56.0, behaviors-v1, catalogs-v1, messageformat-v1 and desktop-compose-v1.
+The transient provider now requires choose_contact(index: integer) -> nil alongside
+start, activate and prefill. The index identifies the clicked captured contact,
+not its display position. Existing 8 MiB/1000000-instruction/4096-host-call budgets
+apply per export.
+
+| Host | Contract |
+| --- | --- |
+| addresses_open() -> boolean | Activate-only current picker ownership. |
+| contact_count() -> integer | Activate-only length of the current action's copied mission contact list, at most 256. Preserve source order/duplicates. |
+| contact(index: integer) -> string | Activate reads the current action snapshot; choose_contact reads the accepted opening snapshot. Zero-based indices, strict bounds. Values are raw recipient text. |
+| address_row(index: integer, label_id, tooltip_id: string, duration: integer) -> nil | Activate-only. Stage one row for a captured contact. Unique indices, at most 256 rows, in caller order. Format label_id with named string value; lookup the plain tooltip. Movement duration 0..2147483647 ms, zero becomes 1 ms. |
+| address_empty(label_id: string) -> nil | Activate-only alternative to contact rows. Stage one passive catalog label with no tooltip. Cannot mix with address_row. Custom policy may hide a nonempty list this way. |
+| close_addresses() -> nil | Once in activate or choose_contact. Stage picker closure; choose_contact may combine it with To animation. |
+
+Row staging/closure excludes ordinary close/replace/unavailable effects during
+activate. Rows and the first draw prepare before replacing accepted controls.
+Every host requires its live selected export. Errors, wrong results or budget
+exhaustion discard staged work, retain accepted fields/rows and report failure.
+Provider calls, editing and row movement stop; default policy is never retried.
+
+fit and animate are now valid in prefill or choose_contact. Selection can animate
+only To and leaves Subject/Body work unchanged. It can animate To without closing,
+close without animating, or emit no effects. Default Lua fits contact(index),
+schedules its bounded byte count times 50 ms, and closes the picker after typed
+return. UTF-8 fitting/reveal retains whole graphemes; empty targets preserve the
+existing zero-rate behavior. Selection does not send mail or change attachment
+metadata.
+
+Default To toggles the list. Nonempty rows preserve mission order/duplicates and
+use index*floor(500/count) ms movement; empty lists show No contacts. Geometry is
+an engine layout mechanism: anchor 578,210, 140x15 rows, 20-pixel target spacing.
+Movement follows the existing float-velocity/truncated-displacement mechanism.
+Rows are not clamped or scrolled; long lists can extend beyond the viewport.
+Clear cancels pending text work and leaves rows open. Retiring the pane removes
+the list and stores only visible committed draft text. No new saved fields,
+state schema, wire version or automatic save is introduced.
+
+New desktop.compose.address.empty/.contact/.tooltip IDs hold presentation.
+Contact labels use named string value; changing their framing cannot change raw
+selection. Custom providers may reorder/subset rows, suppress selection or choose
+replacement To text. The snapshot remains valid if missions later change;
+reopening refreshes it. Indices are transient and must not be persisted. These
+hosts expose text selection, not recipient routing authority or mission logic.
+The file-unavailable notice now describes only pending file selection.
+
+Translation-only contributions retain gameplay identity; v55 records require
+prior runtime/content. [Evidence](evidence/mail-address-book.md),
+[source comparison](source-revisions/2026-11-06-mail-address-book.json) and
+[provenance](../packs/org.hackerelite.base/provenance/mail-address-book.json)
+record native/source adapters. File selection, sending and transfer remain
+unsupported.

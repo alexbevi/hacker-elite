@@ -20,13 +20,30 @@ return {
         host.animate("body", body, 1000)
         return nil
     end,
+    choose_contact = function(index)
+        local to = host.fit("to", host.contact(index))
+        host.animate("to", to, #to * 50)
+        host.close_addresses()
+        return nil
+    end,
     activate = function(action)
         if action == "close" then host.close()
         elseif action == "clear" then
             host.replace(" ", " ", " ", true)
             host.attachment_label(prefix .. "file.none")
         elseif action == "send" then host.unavailable(prefix .. "send.unavailable.title", prefix .. "send.unavailable.body")
-        elseif action == "to" or action == "file" then host.unavailable(prefix .. "picker.unavailable.title", prefix .. "picker.unavailable.body") end
+        elseif action == "to" then
+            if host.addresses_open() then host.close_addresses()
+            else
+                local count = host.contact_count()
+                if count == 0 then host.address_empty(prefix .. "address.empty")
+                else
+                    for index = 0, count - 1 do
+                        host.address_row(index, prefix .. "address.contact", prefix .. "address.tooltip", index * (500 // count))
+                    end
+                end
+            end
+        elseif action == "file" then host.unavailable(prefix .. "picker.unavailable.title", prefix .. "picker.unavailable.body") end
         return nil
     end
 }

@@ -61,7 +61,7 @@ def fixtures(root, base):
         directory = root / ("connect-" + name)
         manifest = gameplay_pack(directory)
         manifest["id"] = "org.example.connect"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.55.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.56.0"}
         manifest["requires"] += [
             "desktop-map-v1",
             "desktop-navigation-v1",

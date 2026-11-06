@@ -2544,7 +2544,7 @@
     },
     "desktop.compose.picker.unavailable.body": {
       "format": "plain",
-      "text": "Address and file pickers are not available yet.",
+      "text": "File selection is not available yet.",
       "context": "Mail composer control or explicit migration boundary."
     },
     "desktop.compose.file.attached": {
@@ -2567,6 +2567,24 @@
         "value": "string"
       },
       "context": "Reply opening, followed by the original subject in literal single quotes and two newlines. The original body is not quoted."
+    },
+    "desktop.compose.address.empty": {
+      "format": "plain",
+      "text": "No contacts",
+      "context": "Address picker placeholder when there are no mission contacts. It does not select a recipient."
+    },
+    "desktop.compose.address.tooltip": {
+      "format": "plain",
+      "text": "Send to this recipient",
+      "context": "Address picker row tooltip. Selecting a contact fills To; it does not send mail."
+    },
+    "desktop.compose.address.contact": {
+      "format": "icu-mf1",
+      "text": "{value}",
+      "arguments": {
+        "value": "string"
+      },
+      "context": "Address picker contact label. The underlying contact value is independent of this display framing."
     }
   }
 }

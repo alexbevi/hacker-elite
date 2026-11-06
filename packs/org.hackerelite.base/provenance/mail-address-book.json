@@ -1,0 +1,63 @@
+{
+  "behavior": "org.hackerelite.base:desktop.compose",
+  "script": "scripts/desktop_compose.lua",
+  "feature": "desktop-compose-v1",
+  "base_version": "0.56.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v56",
+  "exports": {
+    "start": {
+      "function": "start",
+      "arguments": [],
+      "result": "nil"
+    },
+    "activate": {
+      "function": "activate",
+      "arguments": [
+        "string"
+      ],
+      "result": "nil"
+    },
+    "prefill": {
+      "function": "prefill",
+      "arguments": [
+        "string",
+        "string",
+        "string"
+      ],
+      "result": "nil"
+    },
+    "choose_contact": {
+      "function": "choose_contact",
+      "arguments": [
+        "integer"
+      ],
+      "result": "nil"
+    }
+  },
+  "state_schema": null,
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "evidence": "docs/evidence/mail-address-book.md",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-06-mail-address-book.json",
+  "catalog_ids": [
+    "org.hackerelite.base:desktop.compose.address.empty",
+    "org.hackerelite.base:desktop.compose.address.contact",
+    "org.hackerelite.base:desktop.compose.address.tooltip"
+  ],
+  "updated_catalog_ids": [
+    "org.hackerelite.base:desktop.compose.picker.unavailable.body"
+  ],
+  "native": {
+    "open": "SendMailInterface::ToClick 0x0807e3b0 / ToggleAddressBook 0x0807e090",
+    "visibility": "IsVisibleAddressBook 0x0807d840",
+    "select": "AddressClick 0x0807e370",
+    "move": "EclRegisterMovement 0x081788e0 / 0x08178870",
+    "retire": "SendMailInterface::Remove 0x0807e7d0"
+  },
+  "adapters": [
+    "Captured source-model mission contacts replace native mission pointers. Preserve order and duplicate values; reopen refreshes while selected rows keep captured values.",
+    "Provider-formatted display labels are separate from raw recipient values. Custom ordering/selection uses captured indices rather than parsing labels.",
+    "To-only reveal replaces its own deadline, preserving pending Subject/Body work. UTF-8/grapheme bounds extend native byte editing.",
+    "Native row positions are not clamped/scrolled. Engine-created state bounds mission contacts to 256; long lists can extend beyond the viewport. File selection and sending remain separate."
+  ]
+}

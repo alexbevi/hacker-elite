@@ -3849,8 +3849,8 @@ Lua owns labels, action intent and the native Clear values of one space in each
 field. C++ validates UTF-8/byte bounds, prepares replacement text and applies it
 with attachment metadata only after typed return. User text stays raw UTF-8,
 separate from catalog authority. The file caption resolves an occupied gateway
-slot without transferring data. Send and address/file selection show explicit
-unavailable notices. Reply uses the prefill extension below.
+slot without transferring data. Send and file selection show explicit
+unavailable notices. Address selection and Reply use the extensions below.
 
 WrappedText shares reference-English wrapping and measured Unicode layout between
 reader and editor. ScrollText accepts committed or preview text; it retains the
@@ -3900,3 +3900,37 @@ v54 records need prior runtime/content; catalog-only changes preserve gameplay
 identity. Raw editable drafts do not retranslate on locale changes. See
 [evidence](docs/evidence/mail-reply.md) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m13b2-reply-prefill).
+
+## M13c1 composer address picker
+
+Selected desktop.compose Lua owns contact order, empty/toggle behavior, movement
+intervals and recipient intent. C++ captures source-model mission contact values
+at the action boundary. Published rows retain that snapshot; reopening refreshes
+it. Row keys are transient snapshot indices, independent of display position,
+translated labels and persistent mission IDs.
+
+MailAddressBook owns prepared labels, controls and linear motion, borrowing the
+owner thread's renderer/fonts/theme and manager. MailComposer prepares replacement
+rows and the first draw before retiring the old picker. Callbacks use weak owner
+references; teardown removes owned identities and preserves foreign registrations.
+The view owns no session or script context.
+
+Default rows preserve mission order and duplicate values. At the existing logical
+layout they start at 578,210 and move down in 20-pixel steps over
+index*floor(500/count) ms. Labels use provider-authorized MessageFormat framing;
+selection uses the captured raw contact rather than the caption. The empty row
+has no selection callback or tooltip. Long lists keep native positions without
+new scrolling/clamping; engine-created state is bounded to 256 contacts.
+
+choose_contact stages a To-only reveal and picker closure until typed return.
+Per-field reveal clocks preserve pending Subject/Body deadlines. Clear cancels
+text work while keeping the list open; pane retirement stores visible committed
+fields and destroys it. Failures preserve accepted fields/rows, stop provider and
+motion work, and report the existing failure notice without fallback. No new
+saved fields, attachment operation or unsolicited save is added.
+
+Base 0.56.0/runtime v56 version hosts/exports and policy. Dependencies, toolchains,
+Lua numeric patches and saved schema/wire versions stay fixed. v55 records need
+prior runtime/content; catalog-only changes retain gameplay identity. See
+[evidence](docs/evidence/mail-address-book.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m13c1-address-picker).

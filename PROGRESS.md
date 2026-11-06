@@ -7152,3 +7152,79 @@ unsupported.
 and recipient selection/reveal. File/attachment selection follows as M13c2.
 M13/M14 and the migration remain active; remaining M10/M11/native and other-platform
 acceptance stay separate.
+
+## M13c1 composer address picker, 2026-11-06
+
+Complete locally. To toggles a transient list of mission contacts. Default rows
+preserve source order and duplicate values, move from the native anchor on
+staggered deadlines, and select the captured recipient through a To-only reveal.
+An empty list displays a passive No contacts row.
+
+- Selected desktop.compose Lua owns ordering, empty/toggle behavior, durations
+  and recipient intent. MailComposer captures contacts and stages effects until
+  typed return. MailAddressBook owns prepared rows, scoped registrations and
+  linear motion, using existing rendering/input services.
+- Display framing is separate from raw contact values. Reopening refreshes the
+  snapshot; existing rows retain their values if missions change. Custom policy
+  can reorder/subset rows, change labels or replace/suppress selection through
+  the same API. No default fallback occurs after provider errors.
+- Per-field caption clocks preserve pending Subject/Body deadlines when To is
+  replaced. Clear cancels text work while keeping the picker open. Pane retirement
+  stores committed visible fields and removes owned rows, preserving unrelated
+  or reused controls. No attachment change, dispatch or unsolicited save is added.
+- [Evidence](docs/evidence/mail-address-book.md), [ten source inputs](docs/source-revisions/2026-11-06-mail-address-book.json)
+  and [pack API](docs/CONTENT_PACKS.md#implemented-m13c1-address-picker) record native
+  anchors and source adapters. Three new catalog IDs hold address presentation;
+  the existing unavailable notice now describes only file selection. Native
+  positions remain unclamped/unscrolled under the existing 256-contact state
+  limit. Base 0.56.0/runtime v56 version hosts/export and policy; dependencies,
+  toolchains, Lua numeric patches and saved fields/schema/wire versions stay fixed.
+  Forty-two fixture/example files change only pins. The composer fixture also
+  corrects its earlier wrong-result script to use valid Lua.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest commands use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with
+  `cmake --build --preset PRESET --parallel N`, N=3/2. Sanitizer address-book/
+  composer/reader/Desktop targets build with --parallel 2. Final incremental
+  builds include the new contract's diagnostic context.
+- Debug passes **8/8** with
+  `ctest --preset dev --parallel 2 --output-on-failure -R '^(mail-address-book-contract|mail-composer-contract|mail-reader-contract|desktop-contract|base-catalog-contract|session-storage-contract|map-handoff-contract|field-captions-contract)$'`.
+- Release passes **10/10** with
+  `ctest --preset release --parallel 2 --output-on-failure -R '^(mail-address-book-contract|mail-composer-contract|mail-reader-contract|desktop-contract|base-catalog-contract|session-storage-contract|map-handoff-contract|field-captions-contract|window-lifecycle|behavior-lifecycle)$'`.
+- Fatal ASan/UBSan passes **4/4** with
+  `ctest --preset asan --parallel 2 --output-on-failure -R '^(mail-address-book-contract|mail-composer-contract|mail-reader-contract|desktop-contract)$'`.
+  Commands set ASAN_OPTIONS=halt_on_error=1 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- Authored checks cover geometry, duplicate/captured/refreshed order, intermediate
+  movement, paused deadlines, empty/toggle behavior, recipient timing, sibling
+  reply reveals, Clear/retirement, record round-trip and no unsolicited save.
+  Selected custom ordering/labels/recipient/suppression, translated framing,
+  staged failures and reused/foreign teardown pass. Wrong-result fixtures now
+  return a value from valid Lua after staging, exercising typed-result rejection
+  rather than a load-time syntax error.
+- Release installs with
+  `cmake --install build/release --prefix '/tmp/hacker élite M13c1 install'`.
+  Installed --smoke-test passes outside the checkout on dummy/software and
+  Cocoa/Metal with dummy audio. Release address-book/composer/reader/Desktop
+  drivers pass with installed ICU/base on Cocoa/Metal. All 18 executable hashes,
+  104 pack files, four additional files and three NOTICE copies match.
+- Gameplay digest is
+  0115270fc758a6ba14995e5244df1b1ed961919b9573f7a7860e48dda0bb79f1.
+  Translation-only contributions retain it. A record from the actual prior
+  installed v55 writer rejects under v56 with gameplay-mismatch; all three profile
+  files retain bytes and nanosecond mtimes. No converter is added.
+
+Focused formatting/Ruff, Python/JSON, CI YAML/embedded Python, Markdown targets,
+provenance/pin scope, original inventory/architecture hash and diff checks pass.
+Source HEAD/status and all 153 captured hashes remain unchanged. CI adds the
+installed address-book driver. Linux/GCC and Windows/MSVC remain configured,
+not run. No retail assets or native execution were used. Native visual/audio
+parity, OS-level IME usability, allocation fault injection, retail playthrough
+and native animation-speed options remain separate acceptance work.
+
+**Next: M13c2 file/attachment picker**, recovering file order, empty/toggle behavior,
+selection and retained attachment metadata. Sending/data transfer remain deferred.
+M13/M14 and the migration remain active; remaining M10/M11/native and other-platform
+acceptance stay separate.

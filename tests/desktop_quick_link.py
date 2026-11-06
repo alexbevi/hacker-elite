@@ -53,7 +53,7 @@ def fixtures(root, base):
         directory = root / ("quick-" + name)
         custom = gameplay_pack(directory)
         custom["id"] = "org.example.quick"
-        custom["dependencies"] = {"org.hackerelite.base": "0.55.0"}
+        custom["dependencies"] = {"org.hackerelite.base": "0.56.0"}
         custom["requires"] += [
             "desktop-map-v1",
             "desktop-navigation-v1",

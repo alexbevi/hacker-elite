@@ -33,7 +33,7 @@ def fixtures(root, base):
         "missing-label": source.replace('host.attachment_label(prefix .. "file.none")', ''),
         "suppress": source.replace(clear, '-- Suppress reset.'),
         "prefill-after": source.replace('host.animate("body", body, 1000)', 'host.animate("body", body, 1000); error("discard prefill")'),
-        "prefill-wrong": source.replace('host.animate("body", body, 1000)', 'host.animate("body", body, 1000); return true'),
+        "prefill-wrong": source.replace('host.animate("body", body, 1000)', 'host.animate("body", body, 1000); do return true end'),
         "prefill-budget": source.replace('host.animate("body", body, 1000)', 'host.animate("body", body, 1000); while true do end'),
         "prefill-duration": source.replace('host.animate("body", body, 1000)', 'host.animate("body", body, -1)'),
         "prefill-duplicate": source.replace('host.animate("body", body, 1000)', 'host.animate("body", body, 1000); host.animate("body", body, 1)'),
@@ -49,7 +49,7 @@ def fixtures(root, base):
         directory = root / ("composer-" + name)
         model = gameplay_pack(directory)
         model["id"] = "org.example.compose"
-        model["dependencies"] = {"org.hackerelite.base": "0.55.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.56.0"}
         model["requires"] += ["messageformat-v1", "desktop-compose-v1"]
         if name == "feature":
             model["requires"].remove("desktop-compose-v1")
@@ -81,7 +81,7 @@ def fixtures(root, base):
                                              "session.mail.welcome.subject": message("Épreuve e\u0301")},
                                    replaces=["desktop.compose.title", "desktop.mail.reply.subject", "desktop.mail.reply.body", "session.mail.welcome.from", "session.mail.welcome.subject"])
     model["requires"].append("messageformat-v1")
-    model["dependencies"]["org.hackerelite.base"] = "0.55.0"
+    model["dependencies"]["org.hackerelite.base"] = "0.56.0"
     write_json(directory / "manifest.json", model)
 
 

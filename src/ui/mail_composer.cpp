@@ -22,6 +22,7 @@
 #include "ui/mail_composer.h"
 #include "ui/text_input_owner.h"
 #include "ui/caption_reveal.h"
+#include "ui/mail_address_book.h"
 #include "i18n/text_buffer.h"
 #include <algorithm>
 #include <cmath>
@@ -69,16 +70,21 @@ struct Replacement {
     bool clearAttachment;
     std::optional<RemoteText> file;
 };
+struct AddressMenu {
+    std::vector<std::string> contacts;
+    std::vector<MailAddressRow> rows;
+};
 struct Composition {
     std::size_t field, first, cursor, last;
 };
 } // namespace
-struct MailComposer::State {
+struct MailComposer::State : std::enable_shared_from_this<State> {
     SDL_Renderer *renderer;
     SDL_Window *window;
     const IcuData *data;
     const ContentSet *content;
     const FontSet *fonts;
+    const Theme *theme;
     ButtonManager *buttons;
     MessageBox *messages;
     GameSession *session;
@@ -86,7 +92,8 @@ struct MailComposer::State {
     std::uint64_t revision;
     SessionDraft initial;
     bool reference, failed = false, cancelled = false, requested = false, windowFocused = true;
-    std::uint32_t now, captionStart = 0;
+    std::uint32_t now;
+    std::array<std::uint32_t, 3> captionStarts{};
     ScriptCancellation cancellation;
     std::unique_ptr<BehaviorInstance> instance;
     std::array<std::optional<Label>, 7> labels;
@@ -97,6 +104,10 @@ struct MailComposer::State {
     std::array<std::shared_ptr<Button>, 3> fields;
     std::array<std::optional<WrappedText>, 2> text, cursors, previews;
     std::unique_ptr<ScrollText> body;
+    std::unique_ptr<MailAddressBook> addresses;
+    std::vector<std::string> offeredContacts, contacts;
+    std::optional<AddressMenu> addressMenu;
+    bool closeAddresses = false;
     ButtonBackgrounds backgrounds;
     RemoteTextPainter painter;
     TextRenderer glyphs;
@@ -114,11 +125,11 @@ struct MailComposer::State {
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, const FontSet &f, const Theme &t, ButtonManager &b,
           MessageBox &m, GameSession &s, const SessionDraft &draft, std::string language, std::uint32_t time,
           bool force, ScriptCancellation token)
-        : renderer(&r), window(SDL_GetRenderWindow(&r)), data(&d), content(&c), fonts(&f), buttons(&b), messages(&m),
-          session(&s), locale(std::move(language)), agent(s.state()->profile.registration.name), revision(s.revision()),
-          initial(draft), reference(!force && locale == "en"), now(time), cancellation(std::move(token)),
-          backgrounds(r, t), painter(r, f, t), glyphs(r, f.cascade(FontRole::Small)), input(*window),
-          border(t.color("PanelBorder").rgb()), foreground(t.color("DefaultText").rgb()),
+        : renderer(&r), window(SDL_GetRenderWindow(&r)), data(&d), content(&c), fonts(&f), theme(&t), buttons(&b),
+          messages(&m), session(&s), locale(std::move(language)), agent(s.state()->profile.registration.name),
+          revision(s.revision()), initial(draft), reference(!force && locale == "en"), now(time),
+          cancellation(std::move(token)), backgrounds(r, t), painter(r, f, t), glyphs(r, f.cascade(FontRole::Small)),
+          input(*window), border(t.color("PanelBorder").rgb()), foreground(t.color("DefaultText").rgb()),
           hover(t.color("ButtonHighlightedB").rgb()), pressed(t.color("ButtonClickedB").rgb()) {}
     ~State() { cancel(); }
     bool live() const {
@@ -127,7 +138,8 @@ struct MailComposer::State {
                session->revision() == revision && model->profile.registration.name == agent;
     }
     bool registered() const {
-        return std::ranges::all_of(controls, [&](const auto &c) { return buttons->contains(c); }) &&
+        return (!addresses || addresses->registered()) &&
+               std::ranges::all_of(controls, [&](const auto &c) { return buttons->contains(c); }) &&
                (!body ||
                 std::ranges::all_of(body->registrations(), [&](const auto &c) { return buttons->contains(c); }));
     }
@@ -139,6 +151,8 @@ struct MailComposer::State {
         composition.reset();
         if (instance)
             instance->cancel();
+        addresses.reset();
+        contacts.clear();
         body.reset();
         for (const auto &control : controls)
             buttons->remove(control);
@@ -178,6 +192,40 @@ struct MailComposer::State {
         TextBuffer text(*data, value);
         const auto &offsets = text.byteOffsets();
         return text.text().substr(0, *std::prev(std::upper_bound(offsets.begin(), offsets.end(), byteLimits[index])));
+    }
+    void stageAddresses() {
+        guard("activate");
+        if (replacement || notice || stagedClose || closeAddresses)
+            throw std::runtime_error("Composer accepts one action effect");
+        if (!addressMenu)
+            addressMenu = AddressMenu{offeredContacts, {}};
+    }
+    const std::string &contact(std::int64_t index) const {
+        if (call != "activate" && call != "choose_contact")
+            throw std::runtime_error("Contacts require an active composer action");
+        const auto &values = call == "activate" ? offeredContacts : contacts;
+        if (index < 0 || std::uint64_t(index) >= values.size())
+            throw std::runtime_error("Contact index is out of range");
+        return values[std::size_t(index)];
+    }
+    void choose(std::size_t index) {
+        if (!live() || failed || messages->visible() || !addresses)
+            return;
+        const std::array<ScriptValue, 1> values{std::int64_t(index)};
+        invoke("choose_contact", values);
+    }
+    void publishAddresses(AddressMenu menu, std::weak_ptr<State> weak) {
+        const auto old = addresses ? addresses->registrations() : std::vector<std::shared_ptr<Button>>{};
+        ButtonManager::Replacement transaction(*buttons, old);
+        auto next = std::make_unique<MailAddressBook>(*renderer, *fonts, *theme, *buttons, SDL_Rect{578, 210, 140, 15},
+                                                      std::move(menu.rows), now, [weak](std::size_t index) {
+                                                          if (auto s = weak.lock())
+                                                              s->choose(index);
+                                                      });
+        next->draw();
+        addresses = std::move(next);
+        contacts = std::move(menu.contacts);
+        transaction.commit(ButtonManager::Replacement::Interaction::Retain);
     }
     void stopCaptions() {
         for (auto &caption : captions)
@@ -256,6 +304,9 @@ struct MailComposer::State {
             throw std::logic_error("Composer invocation is already active");
         call = std::move(operation);
         replacement.reset();
+        addressMenu.reset();
+        closeAddresses = false;
+        offeredContacts.clear();
         for (auto &caption : stagedCaptions)
             caption.reset();
         notice.reset();
@@ -267,6 +318,9 @@ struct MailComposer::State {
             ~Call() {
                 s.call.clear();
                 s.replacement.reset();
+                s.addressMenu.reset();
+                s.closeAddresses = false;
+                s.offeredContacts.clear();
                 for (auto &caption : s.stagedCaptions)
                     caption.reset();
                 s.notice.reset();
@@ -276,6 +330,12 @@ struct MailComposer::State {
         try {
             if (call != "start" && !registered())
                 throw std::runtime_error("Composer registrations changed");
+            if (call == "activate") {
+                if (session->state()->missions.size() > 256)
+                    throw std::runtime_error("Contact snapshot exceeds its limit");
+                for (const auto &mission : session->state()->missions)
+                    offeredContacts.push_back(mission.contact);
+            }
             instance->invoke(call, arguments, cancellation);
             if (!live()) {
                 cancel();
@@ -288,7 +348,22 @@ struct MailComposer::State {
             } else if (call == "prefill") {
                 captions = std::move(stagedCaptions);
                 captionWrites = stagedWrites;
-                captionStart = now;
+                captionStarts.fill(now);
+            } else if (call == "choose_contact") {
+                if (stagedCaptions[0]) {
+                    captions[0] = std::move(stagedCaptions[0]);
+                    captionWrites[0] = stagedWrites[0];
+                    captionStarts[0] = now;
+                }
+                if (closeAddresses) {
+                    addresses.reset();
+                    contacts.clear();
+                }
+            } else if (addressMenu) {
+                publishAddresses(std::move(*addressMenu), weak_from_this());
+            } else if (closeAddresses) {
+                addresses.reset();
+                contacts.clear();
             } else if (replacement) {
                 if (replacement->clearAttachment != bool(replacement->file))
                     throw std::runtime_error("Attachment reset requires its staged label");
@@ -393,10 +468,13 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
         throw std::runtime_error("Draft attachment exceeds gateway memory");
     const auto selected = content.behavior(behavior);
     if (!selected.requirements.contains("desktop-compose-v1") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != 3)
+        selected.declaration.exports.size() != 4)
         throw std::runtime_error("Composer requires desktop-compose-v1 and transient exports");
-    for (const auto &[name, args] : std::map<std::string, std::vector<Kind>>{
-             {"start", {}}, {"activate", {Kind::String}}, {"prefill", {Kind::String, Kind::String, Kind::String}}}) {
+    for (const auto &[name, args] :
+         std::map<std::string, std::vector<Kind>>{{"start", {}},
+                                                  {"activate", {Kind::String}},
+                                                  {"prefill", {Kind::String, Kind::String, Kind::String}},
+                                                  {"choose_contact", {Kind::Integer}}}) {
         const auto found = selected.declaration.exports.find(name);
         if (found == selected.declaration.exports.end() || found->second.arguments != args ||
             found->second.result != Kind::Nil)
@@ -502,12 +580,80 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
              s->scrollTips = ScrollBarText{tips[0], tips[1], tips[2]};
              return {};
          }},
+        {"addresses_open",
+         {},
+         Kind::Boolean,
+         [owner](std::span<const ScriptValue>) -> ScriptValue {
+             auto s = owner();
+             s->guard("activate");
+             return bool(s->addresses);
+         }},
+        {"contact_count",
+         {},
+         Kind::Integer,
+         [owner](std::span<const ScriptValue>) -> ScriptValue {
+             auto s = owner();
+             s->guard("activate");
+             return std::int64_t(s->offeredContacts.size());
+         }},
+        {"contact",
+         {Kind::Integer},
+         Kind::String,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             return owner()->contact(std::get<std::int64_t>(a[0]));
+         }},
+        {"address_row",
+         {Kind::Integer, Kind::String, Kind::String, Kind::Integer},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->stageAddresses();
+             const auto index = std::get<std::int64_t>(a[0]), duration = std::get<std::int64_t>(a[3]);
+             const auto &value = s->contact(index);
+             auto &rows = s->addressMenu->rows;
+             if (duration < 0 || duration > 2147483647 || rows.size() >= 256 ||
+                 std::ranges::any_of(rows,
+                                     [&](const auto &r) { return !r.contact || *r.contact == std::size_t(index); }))
+                 throw std::runtime_error("Invalid or duplicate address row");
+             auto selected = s->content->format(behavior, s->locale, std::get<std::string>(a[1]), {{"value", value}});
+             auto text = prepareRemoteText(*s->data, *s->fonts, selected, RemoteTextStyle::Button, {578, 210, 140, 15},
+                                           s->reference);
+             auto tooltip = s->lookup(std::get<std::string>(a[2])).message.text;
+             s->buttons->validateTooltip(tooltip);
+             rows.push_back({std::size_t(index), std::move(text), std::move(tooltip), std::uint32_t(duration)});
+             return {};
+         }},
+        {"address_empty",
+         {Kind::String},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->stageAddresses();
+             if (!s->addressMenu->rows.empty())
+                 throw std::runtime_error("Empty address row must stand alone");
+             auto text = prepareRemoteText(*s->data, *s->fonts, s->lookup(std::get<std::string>(a[0])),
+                                           RemoteTextStyle::Button, {578, 210, 140, 15}, s->reference);
+             s->addressMenu->rows.push_back({{}, std::move(text), {}, 0});
+             return {};
+         }},
+        {"close_addresses",
+         {},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue>) -> ScriptValue {
+             auto s = owner();
+             if ((s->call != "activate" && s->call != "choose_contact") || s->replacement || s->notice ||
+                 s->stagedClose || s->addressMenu || s->closeAddresses)
+                 throw std::runtime_error("Invalid address picker close");
+             s->closeAddresses = true;
+             return {};
+         }},
         {"fit",
          {Kind::String, Kind::String},
          Kind::String,
          [owner](std::span<const ScriptValue> a) -> ScriptValue {
              auto s = owner();
-             s->guard("prefill");
+             if (s->call != "prefill" && s->call != "choose_contact")
+                 throw std::runtime_error("Composer captions require prefill or contact selection");
              return s->fit(field(std::get<std::string>(a[0])), std::get<std::string>(a[1]));
          }},
         {"animate",
@@ -515,8 +661,11 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
          Kind::Nil,
          [owner](std::span<const ScriptValue> a) -> ScriptValue {
              auto s = owner();
-             s->guard("prefill");
+             if (s->call != "prefill" && s->call != "choose_contact")
+                 throw std::runtime_error("Composer captions require prefill or contact selection");
              const auto i = field(std::get<std::string>(a[0]));
+             if (s->call == "choose_contact" && i != 0)
+                 throw std::runtime_error("Contact selection can animate only To");
              const auto duration = std::get<std::int64_t>(a[2]);
              if (duration < 0 || duration > 2147483647 || s->stagedCaptions[i])
                  throw std::runtime_error("Invalid composer caption duration or duplicate field");
@@ -540,7 +689,7 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
          [owner](std::span<const ScriptValue> a) -> ScriptValue {
              auto s = owner();
              s->guard("activate");
-             if (s->replacement || s->notice || s->stagedClose)
+             if (s->replacement || s->notice || s->stagedClose || s->addressMenu || s->closeAddresses)
                  throw std::runtime_error("Composer accepts one action effect");
              Replacement next{{std::get<std::string>(a[0]), std::get<std::string>(a[1]), std::get<std::string>(a[2])},
                               std::get<bool>(a[3]),
@@ -568,7 +717,7 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
          [owner](std::span<const ScriptValue>) -> ScriptValue {
              auto s = owner();
              s->guard("activate");
-             if (s->replacement || s->notice || s->stagedClose)
+             if (s->replacement || s->notice || s->stagedClose || s->addressMenu || s->closeAddresses)
                  throw std::runtime_error("Composer accepts one action effect");
              s->stagedClose = true;
              return {};
@@ -579,7 +728,7 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
          [owner](std::span<const ScriptValue> a) -> ScriptValue {
              auto s = owner();
              s->guard("activate");
-             if (s->replacement || s->notice || s->stagedClose)
+             if (s->replacement || s->notice || s->stagedClose || s->addressMenu || s->closeAddresses)
                  throw std::runtime_error("Composer accepts one action effect");
              s->notice = std::pair{s->lookup(std::get<std::string>(a[0])), s->lookup(std::get<std::string>(a[1]))};
              return {};
@@ -729,7 +878,7 @@ void MailComposer::update(std::uint32_t now) {
             throw std::runtime_error("Composer registrations changed");
         std::array<std::optional<std::string>, 3> values;
         for (unsigned i = 0; i < 3; ++i)
-            if (static_cast<std::int32_t>(now - s.captionStart) >= 0 && s.captions[i] && s.captions[i]->active()) {
+            if (static_cast<std::int32_t>(now - s.captionStarts[i]) >= 0 && s.captions[i] && s.captions[i]->active()) {
                 s.captions[i]->update(now);
                 // Empty native targets have zero rate and never overwrite user edits.
                 if (s.captionWrites[i]) {
@@ -738,6 +887,8 @@ void MailComposer::update(std::uint32_t now) {
                 }
             }
         s.present(std::move(values));
+        if (s.addresses)
+            s.addresses->update(now);
         s.synchronize();
     } catch (const std::exception &why) {
         s.failure(why);
@@ -820,18 +971,25 @@ void MailComposer::draw() {
     s.body->draw();
     if (s.composition && s.composition->field == 2)
         s.body->decorate(s.composition->first, s.composition->cursor, s.composition->last);
+    if (s.addresses)
+        s.addresses->draw();
 }
 bool MailComposer::animating() const {
     const auto &s = *_state;
     const auto focus = s.focused();
     return s.live() && !s.failed &&
-           (std::ranges::any_of(s.captions, [](const auto &c) { return c && c->active(); }) ||
+           ((s.addresses && s.addresses->animating()) ||
+            std::ranges::any_of(s.captions, [](const auto &c) { return c && c->active(); }) ||
             (focus && *focus < 2 && !s.composition && s.buttons->state(s.fields[*focus]) != ButtonState::Pressed));
 }
 bool MailComposer::takeCloseRequest() { return _state->live() && std::exchange(_state->requested, false); }
 std::optional<std::string> MailComposer::takeError() { return std::exchange(_state->error, {}); }
 std::vector<std::shared_ptr<Button>> MailComposer::registrations() const {
     auto result = _state->controls;
+    if (_state->addresses) {
+        auto extra = _state->addresses->registrations();
+        result.insert(result.end(), extra.begin(), extra.end());
+    }
     if (_state->body) {
         auto extra = _state->body->registrations();
         result.insert(result.end(), extra.begin(), extra.end());

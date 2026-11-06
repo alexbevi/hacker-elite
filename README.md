@@ -2159,11 +2159,11 @@ message and closes the reader; the next normal save persists that change.
 
 The reader is a local pane and replaces hardware, memory, status or finance.
 Reply opens the retained composer with the sender and a quoted subject. The
-original message remains in the inbox; pickers and sending remain later work.
+original message remains in the inbox; file selection and sending remain later work.
 
 Run `ctest --preset dev --output-on-failure -R '^(mail-reader-contract|desktop-contract)$'`
-for authored checks. Base 0.55.0/runtime v55 change gameplay identity without new
-saved fields; v54 records require their previous runtime/content. Catalog-only
+for authored checks. Base 0.56.0/runtime v56 change gameplay identity without new
+saved fields; v55 records require their previous runtime/content. Catalog-only
 translations preserve gameplay identity. See [reader evidence](docs/evidence/mail-reader.md)
 and [pack API](docs/CONTENT_PACKS.md#implemented-m13a-mail-reader).
 
@@ -2180,15 +2180,20 @@ capture visible committed fields before saving; failed saves retain the session
 for retry. Existing attachment metadata displays a file title. Reply retains it
 and reveals To, Subject and Body over independent intervals. Typing during a
 pending reveal is overwritten by its next update; Clear cancels pending work.
-Closing mid-reveal stores the visible prefix. Address/file pickers, sending and
+Closing mid-reveal stores the visible prefix. Click the To label to toggle mission
+contacts, including duplicates in their original order. Selecting a row reveals
+its captured value in To and closes the list. An empty list shows No contacts.
+Labels can be translated independently of recipient values. Long lists retain
+native positions without added scrolling. File selection, sending and
 attached-data transfer remain pending.
 
-Run `ctest --preset dev --output-on-failure -R '^(mail-composer-contract|desktop-contract|login-input-contract)$'`
-for authored checks. Base 0.55.0/runtime v55 change gameplay identity without new
+Run `ctest --preset dev --output-on-failure -R '^(mail-address-book-contract|mail-composer-contract|desktop-contract)$'`
+for authored checks. Base 0.56.0/runtime v56 change gameplay identity without new
 saved fields or a converter; prior records need their prior content/runtime.
 See [composer evidence](docs/evidence/mail-composer.md),
-[reply evidence](docs/evidence/mail-reply.md) and
-[pack API](docs/CONTENT_PACKS.md#implemented-m13b2-reply-prefill).
+[reply evidence](docs/evidence/mail-reply.md),
+[address evidence](docs/evidence/mail-address-book.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m13c1-address-picker).
 
 ## Iterating
 
