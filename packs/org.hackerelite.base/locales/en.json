@@ -1646,6 +1646,114 @@
       "format": "plain",
       "text": "This bank page is not available yet.",
       "context": "Keeps the connected bank menu and account values; overview follows in the next slice."
+    },
+    "desktop.bank.account.title": {
+      "format": "icu-mf1",
+      "text": "{bank}",
+      "arguments": {
+        "bank": "string"
+      },
+      "context": "Current bank company heading; bank is producer-owned display text."
+    },
+    "desktop.bank.account.subtitle": {
+      "format": "plain",
+      "text": "View account",
+      "context": "Native page 12 subtitle."
+    },
+    "desktop.bank.account.owner": {
+      "format": "icu-mf1",
+      "text": "{owner}",
+      "arguments": {
+        "owner": "string"
+      },
+      "context": "Human account owner. Separate from the authenticated account number."
+    },
+    "desktop.bank.account.number": {
+      "format": "icu-mf1",
+      "text": "{number,number,::precision-integer group-off}",
+      "arguments": {
+        "number": "integer"
+      },
+      "context": "Protocol account number, without grouping."
+    },
+    "desktop.bank.account.balance": {
+      "format": "icu-mf1",
+      "text": "{balance,number,::precision-integer group-off}",
+      "arguments": {
+        "balance": "integer"
+      },
+      "context": "Native signed balance, without a credit suffix."
+    },
+    "desktop.bank.account.loan": {
+      "format": "icu-mf1",
+      "text": "{loan,number,::precision-integer group-off}",
+      "arguments": {
+        "loan": "integer"
+      },
+      "context": "Native signed outstanding loan."
+    },
+    "desktop.bank.account.apr": {
+      "format": "icu-mf1",
+      "text": "({rate,number,::precision-integer group-off}% apr)",
+      "arguments": {
+        "rate": "integer"
+      },
+      "context": "Native annual loan rate, already expressed as a whole percent."
+    },
+    "desktop.bank.account.loading": {
+      "format": "plain",
+      "text": "Accessing...",
+      "context": "Native balance/loan placeholder before the first successful poll."
+    },
+    "desktop.bank.account.close": {
+      "format": "plain",
+      "text": "OK",
+      "context": "Native account overview close button."
+    },
+    "desktop.bank.account.close.tooltip": {
+      "format": "plain",
+      "text": "Return to the account management screen",
+      "context": "Native OK tooltip."
+    },
+    "desktop.bank.account.owner.label": {
+      "format": "plain",
+      "text": "Account Name",
+      "context": "Native account overview owner heading."
+    },
+    "desktop.bank.account.owner.tooltip": {
+      "format": "plain",
+      "text": "Shows the name your account is in",
+      "context": "Native account overview owner tooltip; original wording preserved."
+    },
+    "desktop.bank.account.number.label": {
+      "format": "plain",
+      "text": "Account No.",
+      "context": "Native account overview number heading."
+    },
+    "desktop.bank.account.number.tooltip": {
+      "format": "plain",
+      "text": "Shows your account number",
+      "context": "Native account overview number tooltip; original wording preserved."
+    },
+    "desktop.bank.account.balance.label": {
+      "format": "plain",
+      "text": "Balance",
+      "context": "Native account overview balance heading."
+    },
+    "desktop.bank.account.balance.tooltip": {
+      "format": "plain",
+      "text": "Shows your bank balance",
+      "context": "Native account overview balance tooltip; original wording preserved."
+    },
+    "desktop.bank.account.loan.label": {
+      "format": "plain",
+      "text": "Loan",
+      "context": "Native account overview loan heading."
+    },
+    "desktop.bank.account.loan.tooltip": {
+      "format": "plain",
+      "text": "Shows your the size of your loan",
+      "context": "Native account overview loan tooltip; original wording preserved."
     }
   }
 }

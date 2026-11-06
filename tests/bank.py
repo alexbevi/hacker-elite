@@ -63,7 +63,7 @@ def fixtures(root, base):
         folder = root / ("bank-" + name)
         m = gameplay_pack(folder)
         m["id"] = "org.example.bank"
-        m["dependencies"] = {"org.hackerelite.base": "0.45.0"}
+        m["dependencies"] = {"org.hackerelite.base": "0.46.0"}
         if is_nav:
             m["requires"] += [
                 "desktop-navigation-v1",
@@ -71,7 +71,10 @@ def fixtures(root, base):
                 "desktop-connection-v1",
                 "desktop-local-v1",
                 "desktop-quick-link-v1",
+                "desktop-bank-pages-v1",
             ]
+            if name == "feature":
+                m["requires"].remove("desktop-bank-pages-v1")
             if name != "feature":
                 m["requires"].append("desktop-account-v1")
             if name == "requires":

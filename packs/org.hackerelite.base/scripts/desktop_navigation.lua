@@ -35,8 +35,9 @@ return {
                 "org.hackerelite.base:desktop.destination.unavailable.body") end
         elseif source == "bank" then
             if host.bank_available() then
-                host.show_message("org.hackerelite.base:desktop.bank.unavailable.title",
-                    "org.hackerelite.base:desktop.bank.unavailable.body")
+                if action == "account" or action == "menu" then host.show_bank(action)
+                else host.show_message("org.hackerelite.base:desktop.bank.unavailable.title",
+                    "org.hackerelite.base:desktop.bank.unavailable.body") end
             else host.show_message("org.hackerelite.base:desktop.destination.unavailable.title",
                 "org.hackerelite.base:desktop.destination.unavailable.body") end
         elseif source == "gateway" and action == "continue" then

@@ -539,6 +539,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     frontend.desktop()->buttons().get("finance_title") &&
                     frontend.desktop()->takeSoundCommands().empty() && snapshot(profiles) == files,
                 "Frontend did not complete account dial and bank handoff with independent local/audio ownership");
+        desktopClick(frontend, "bank_option0", now + 4001);
+        require(frontend.desktop()->buttons().get("accountscreen_balance") &&
+                    frontend.desktop()->buttons().get("accountscreen_balance")->caption == "3000" &&
+                    frontend.desktop()->buttons().get("accountscreen_loanrate")->caption == "(20% apr)",
+                "Frontend did not publish the polled account overview");
+        draw(frontend);
+        desktopClick(frontend, "accountscreen_close", now + 4002);
+        require(frontend.desktop()->buttons().get("bank_maintitle") &&
+                    !frontend.desktop()->buttons().get("accountscreen_close") &&
+                    frontend.desktop()->buttons().get("finance_title") && snapshot(profiles) == files,
+                "Frontend account return lost the local pane or wrote storage");
         draw(frontend);
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())

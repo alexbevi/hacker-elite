@@ -490,3 +490,7 @@ images. Selected Lua/hosts, the bounded one-account grant and tests are authored
 here. Native bank captions remain Introversion Software text, not re-licensed;
 unsupported-page feedback is authored here. See docs/evidence/bank-menu.md and
 base provenance/bank-menu.json.
+
+M11b3d3 BankAccountPage layout/presentation adapts engines/uplink/interfaces/finance.cpp
+from the ScummVM Uplink source at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
+See docs/source-revisions/2026-11-05-bank-account.json and docs/evidence/bank-account.md.

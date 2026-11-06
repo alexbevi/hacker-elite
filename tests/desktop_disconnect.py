@@ -50,7 +50,7 @@ def fixtures(root, base):
         pack = root / ("map-handoff-disconnect-" + name)
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.disconnect"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.45.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.46.0"}
         manifest["requires"] += ["desktop-map-v1", "desktop-navigation-v1"]
         if name != "feature":
             manifest["requires"].append("desktop-disconnect-v1")

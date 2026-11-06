@@ -864,3 +864,14 @@ mode guards and synthetic checks are authored here. [Evidence](evidence/bank-men
 separates native authentication from the one-account source-model boundary and
 records pending account overview/pages. Original HEAD/status and all 153 captured
 hashes are checked before and after the slice.
+
+### M11b3d3 account overview, 2026-11-05
+
+[Nine reference paths](source-revisions/2026-11-05-bank-account.json) identify
+finance/remote/Desktop/button and finance tests at clean source revision
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. The original inventory remains fixed.
+BankAccountPage adapts source layout/presentation with its notice; selected Lua,
+typed snapshots, transactional publication and synthetic fixtures are authored
+here. [Evidence](evidence/bank-account.md) separates fresh native owner/poll/APR/
+return findings from source uptime adaptation and the one-account grant.
+Original HEAD/status and all 153 captured hashes are checked before and after.

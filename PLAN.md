@@ -611,10 +611,17 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   publish the five-choice bank menu after validated completion. The one-account
   grant is transient; expanded/local/remote lifetimes and failure rollback are
   checked. All five destination pages remain explicit boundaries in this slice.
-- **Next: M11b3d3 account overview:** recover typed owner/number/balance/loan/APR
-  presentation, first/strict polling and OK/Escape return to the bank menu. Grant
-  and page changes must use the selected public host path. Generic bank quick
-  links, other bank pages and inspection panes remain separate work.
+- **M11b3d3 account overview, complete locally:** selected owner/number/balance/
+  loan/APR presentation, immediate first/strict later polls and OK/Escape return
+  through the granted bank-page host. Default/custom publication, cancellation,
+  failure rollback and local/remote lifetime are checked. Generic bank links and
+  other pages remain separate.
+- **Next: M11b4 Links filtering and scrolling:** finish the source's gateway Links
+  consumer at/above its recovered row threshold, including filter input/apply and
+  retained scroll selection. Inspect native trigger/pattern/order semantics before
+  extending the selected rule. Split scrollbar mechanism and live integration if
+  they have independently reviewable contracts. Other list types and M12 inspection
+  remain separate slices.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

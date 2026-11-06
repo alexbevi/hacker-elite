@@ -16,7 +16,7 @@
   "script_api": 1,
   "lua": "5.5",
   "dependencies": {
-    "org.hackerelite.base": "0.45.0"
+    "org.hackerelite.base": "0.46.0"
   },
   "behaviors": {
     "reminder": {

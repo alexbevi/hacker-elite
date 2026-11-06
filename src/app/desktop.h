@@ -3,6 +3,7 @@
 #include "app/catalog_login_options.h"
 #include "audio/sound_command.h"
 #include "game/game_session.h"
+#include "ui/bank_account.h"
 #include "ui/bank_menu.h"
 #include "ui/compact_map.h"
 #include "ui/desktop_dialler.h"
@@ -50,7 +51,7 @@ private:
     struct Disconnection;
     struct PublicPage;
     struct Connection;
-    enum class Effect { None, Message, Gateway, Links, Map, Disconnect, Dial, Connect, Public, Local, Bank };
+    enum class Effect { None, Message, Gateway, Links, Map, Disconnect, Dial, Connect, Public, Local, Bank, BankPage };
     enum class DialMode { Map, Link, Account };
     enum class MessageOwner { Desktop, Public, Bank };
     struct AccountIdentity {
@@ -59,6 +60,8 @@ private:
         bool operator==(const AccountIdentity &) const = default;
     };
     bool accountAvailable() const;
+    bool bankAvailable() const;
+    void installBankPage(std::uint32_t now);
     bool matchesAccount(const AccountIdentity &identity) const;
     void prepareAccountDial();
     void prepareAccountConnection();
@@ -103,6 +106,9 @@ private:
     std::unique_ptr<PublicPage> _public;
     std::unique_ptr<BankMenu> _bank;
     std::unique_ptr<BankMenuView> _bankView;
+    std::unique_ptr<BankAccountPage> _account;
+    std::unique_ptr<BankAccountView> _accountView;
+    std::string _nextBank;
     std::optional<AccountIdentity> _dialAccount, _nextDialAccount, _bankAccess;
     DialMode _dialMode = DialMode::Map, _nextDialMode = DialMode::Map;
     std::shared_ptr<const PublicServerMenuImages> _menuImages;

@@ -6492,3 +6492,22 @@ gameplay identity without new persisted fields/schema/wire versions. All five
 menu destinations currently report unavailable; account overview follows next.
 Arbitrary login/accounts, native world/security and full parity remain unimplemented
 or unverified. Synthetic and installed checks do not establish native execution.
+
+## Standalone M11b3d3 account overview, 2026-11-05
+
+Fresh Linux AccountScreenInterface Create 0x0808a4a0, Update 0x0808a0a0,
+CloseClick 0x0808ab00 and EscapeKeyPressed 0x0808ab70 prove page-12 layout,
+owner/number identity, strict >5-second polling and return to generated page 3.
+Update disassembly confirms signed inclusive loan thresholds 3000/7000/10000
+for 20/40/70 percent, otherwise 100. BankAccount SetOwner 0x08108180 writes
+the separate human owner at +4; authenticated Record Name remains numeric.
+[Evidence](docs/evidence/bank-account.md) records exact binary/revision and the
+source's immediate-first-poll/UI-uptime adaptation to native epoch seconds.
+
+Standalone BankAccountPage/View borrows shared services and reads one captured
+snapshot per selected call. desktop.bank-account owns polling/APR/text/return
+policy. Selected navigation changes account/menu only behind the accepted
+transient grant; preparation/error/retirement preserve local and remote ownership.
+Base 0.46.0/runtime v46 capture the bindings without persisted field/wire changes.
+Other bank pages, interest/transactions, arbitrary accounts/security/world effects
+and full native/other-platform parity remain unsupported or unverified.

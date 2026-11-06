@@ -3421,6 +3421,29 @@ host phases, row shape and authoring. [Evidence](docs/evidence/bank-menu.md) sep
 native callback/security/menu contracts from the one-account adapter and source
 mode lifetime. No generic remote-screen framework or ScummVM layer is introduced.
 
+## M11b3d3 account overview
+
+BankAccountPage/View composes the read-only account page behind Desktop's existing
+current-account grant. Selected navigation show_bank(account/menu) prepares the
+replacement, its scoped controls and first frame before publication. Accepted
+page changes preserve access and local finance; unrelated remote replacements
+retire both bank page kinds and revoke access. Saved connected state is insufficient.
+
+The transient desktop.bank-account rule owns first/strict whole-second polling,
+APR thresholds, presentation IDs and OK/Escape return intent. C++ owns one snapshot
+per call, typed formatting, source geometry and remote drawing. It has no account
+mutation or storage API. Failed initial polling rejects preparation; runtime
+failure retains accepted text, cancels once and never calls a default provider.
+Page-owned messages retire with it. Desktop alone services shared input/overlays,
+gates polling on positive speed and retains the existing Metal pre-clear flush.
+
+Base 0.46.0/runtime v46 add desktop-bank-pages-v1 and desktop-bank-account-v1.
+API 1, Lua/numeric patches, dependencies and persisted fields/wire formats stay
+fixed. [Pack guide](docs/CONTENT_PACKS.md#implemented-m11b3d3-account-overview)
+defines authoring, phases and typed arguments. [Native/source evidence](docs/evidence/bank-account.md)
+separates human owner from authenticated numeric identity and names the uptime
+adaptation to native wall-clock polling. No generic remote-screen framework is added.
+
 ## Localizable text
 
 Use qualified IDs such as `org.hackerelite.base:login.error.missing_name`.

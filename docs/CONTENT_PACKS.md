@@ -4196,3 +4196,61 @@ identities reject read-only. Catalog-only compatibility is unchanged. The transi
 grant models only the source's current account; native RecordBank/security/world
 simulation remains unsupported. See [evidence](evidence/bank-menu.md) and
 [custom fixtures](../tests/bank.py).
+
+## Implemented M11b3d3 account overview
+
+Current replacement examples pin base **0.46.0**. desktop-bank-pages-v1 requires
+desktop-account-v1. desktop-bank-account-v1 requires behaviors-v1 and
+messageformat-v1. Both default and custom providers activate through ContentSet.
+
+The navigation grant adds show_bank(page:string) -> nil in an active live call,
+with one effect, no pending completion and a valid current-account grant. Pages
+are account/menu. Default bank/account opens overview; bank/menu returns to its
+management menu. Preparation validates the same agent/bank/number and connected
+route. Errors cannot publish partial controls, revoke accepted access or alter
+route/local state. Ordinary bank entry, other destinations and mutation remain
+unsupported. A saved connected route cannot authorize this host.
+
+`org.hackerelite.base:desktop.bank-account` has null state_schema and exactly
+start() -> nil, advance(now:integer) -> nil and activate(action:string) -> nil.
+The host captures human owner/number at creation and snapshots balance/loan for
+each call. Desktop supplies unsigned UI milliseconds, gates later polling/input
+on positive speed and services shared controls/dialogs once.
+
+| Account host | Contract |
+| --- | --- |
+| present(title,subtitle,owner,number,close,close_tooltip,loading:string) -> nil | Start only, once. Qualified patterns have bank:string, owner:string and number:integer respectively. Company text comes from the bank's producer-owned SessionText. Remaining IDs are plain. Loading initially fills balance/loan; APR starts empty. |
+| field(field,label,tooltip:string) -> nil | Start only after present. Declare each unique field owner/number/balance/loan exactly once; plain IDs. Fields retain fixed source geometry, independent of translated captions. |
+| balance()/loan() -> integer | Advance only. Read signed 32-bit values from this call's snapshot. No account writes. |
+| update(balance,loan,apr:string,rate:integer) -> nil | Advance only, one effect. Format all three patterns with balance:integer, loan:integer and rate:integer and stage one replacement. Rate is a whole percent chosen by Lua, without implicit division. |
+| request(destination:string) -> nil | Activate only, one effect. Destination menu emits a navigation intent. OK and Escape both deliver action close. |
+| show_message(title,body:string) -> nil | Advance/Activate only, one effect, plain IDs. Messages belong to the page. During initial preparation a message rejects the page rather than publishing a dialog before acceptance. |
+
+Start must stage a complete presentation/four fields. The owner invokes the first
+advance immediately before registration. Failure in either call rejects the
+whole candidate. Silent later polls/actions suppress default policy. Runtime
+errors retain accepted text, cancel once, discard attempted intents and report
+scoped failure. Cancellation removes only owned controls/dialogs; foreign
+registrations survive rollback. Page change reactivates the selected provider.
+
+Default first poll is immediate, later unsigned whole-second differences must
+exceed five. Loan <=3000/<=7000/<=10000/greater yields 20/40/70/100 percent.
+No interest accrual is performed. The source uptime adaptation, UI tick wrap and
+native epoch distinction are documented in [evidence](evidence/bank-account.md).
+Custom rules may alter cadence, APR and patterns, or suppress menu return within
+these read-only operations. Tests use a deliberate 17% custom APR independently
+of native/default comparisons. Actions cannot assign account credentials/grants.
+
+Eighteen new contextualized keys under desktop.bank.account. are title/subtitle,
+owner/number/balance/loan/apr, loading, close/close.tooltip, and
+owner/number/balance/loan.label/.tooltip. Typed signatures above are mandatory.
+Base English uses ungrouped decimal values and ({rate}% apr) presentation, without
+currency suffixes for balance/loan. Protocol number, button IDs and page IDs stay
+independent of translations. English/en-xa and custom catalogs are checked;
+this does not establish whole-language or RTL coverage.
+
+Base 0.46.0/runtime org.hackerelite.lua-5.5.1.v46 record the new hosts/behavior.
+API 1, Lua/numeric patches, dependencies, persisted fields, schemas and wire
+formats remain fixed. Earlier gameplay identities reject unchanged; catalog-only
+compatibility remains. See [provenance](../packs/org.hackerelite.base/provenance/bank-account.json)
+and [custom fixtures](../tests/bank_account.py).

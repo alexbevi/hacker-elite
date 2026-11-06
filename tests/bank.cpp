@@ -186,7 +186,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                         !desktop.messages().visible(),
                     "Bank replacement retained its old message or removed the replacement page");
         }
-        for (unsigned i = 0; i < 5; ++i) {
+        for (unsigned i = 1; i < 5; ++i) {
             const auto b = desktop.buttons().get("bank_option" + std::to_string(i));
             require(b && b->bounds.x == 140 && b->bounds.y == 125 + static_cast<int>(i) * 30,
                     "Bank menu movement geometry differs");
@@ -198,6 +198,91 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                         "Account completion did not grant bank-scoped availability");
             desktop.messages().close();
         }
+        click(desktop, "bank_option0", ready + 20);
+        if (auto why = desktop.takeError())
+            throw std::runtime_error("Account page preparation [" + std::string(locale) + "]: " + *why);
+        require(!desktop.buttons().get("bank_maintitle") && desktop.buttons().get("accountscreen_close") &&
+                    desktop.buttons().get("finance_title") == local && model.connected,
+                "View Account did not replace only the bank remote");
+        require(desktop.buttons().get("accountscreen_accountname")->caption ==
+                        shared->content
+                            ->format("org.hackerelite.base:desktop.bank-account", locale,
+                                     "org.hackerelite.base:desktop.bank.account.owner",
+                                     {{"owner", model.profile.registration.name}})
+                            .message.text &&
+                    desktop.buttons().get("accountscreen_accountnumber")->bounds.x == 190 &&
+                    desktop.buttons().get("accountscreen_accountname")->bounds.w == 200,
+                "Account page confused human owner, number or native bounds");
+        const auto expected = [&](std::string key, std::string arg, std::int64_t value) {
+            return shared->content
+                ->format("org.hackerelite.base:desktop.bank-account", locale,
+                         "org.hackerelite.base:desktop.bank.account." + key, {{std::move(arg), value}})
+                .message.text;
+        };
+        require(desktop.buttons().get("accountscreen_balance")->caption ==
+                        expected("balance", "balance", model.account.balance) &&
+                    desktop.buttons().get("accountscreen_loanrate")->caption == expected("apr", "rate", 20),
+                "Account page did not poll at creation");
+        const auto balance = desktop.buttons().get("accountscreen_balance");
+        const auto baseline = balance->caption;
+        const auto firstSecond = (ready + 20) / 1000;
+        model.account.balance = -2147483647;
+        desktop.update(firstSecond * 1000 + 5999);
+        require(balance->caption == baseline, "Account polled at the inclusive five-second boundary");
+        model.speed = 0;
+        desktop.update(firstSecond * 1000 + 6000);
+        require(balance->caption == baseline, "Pause advanced the bank account poll");
+        model.speed = 1;
+        desktop.update(firstSecond * 1000 + 6000);
+        require(balance->caption == expected("balance", "balance", model.account.balance),
+                "Account missed strict poll");
+        ready = firstSecond * 1000 + 6000;
+        for (const auto [loan, rate] : std::array<std::pair<std::int32_t, int>, 8>{{{0, 20},
+                                                                                    {3000, 20},
+                                                                                    {3001, 40},
+                                                                                    {7000, 40},
+                                                                                    {7001, 70},
+                                                                                    {10000, 70},
+                                                                                    {10001, 100},
+                                                                                    {2147483647, 100}}}) {
+            model.account.loan = loan;
+            ready += 6000;
+            desktop.update(ready);
+            require(desktop.buttons().get("accountscreen_loan")->caption == expected("loan", "loan", loan) &&
+                        desktop.buttons().get("accountscreen_loanrate")->caption == expected("apr", "rate", rate),
+                    "Account loan/APR threshold differs");
+        }
+        SDL_Event blockedEscape{};
+        blockedEscape.type = SDL_EVENT_KEY_DOWN;
+        blockedEscape.key.key = SDLK_ESCAPE;
+        desktop.messages().show(
+            shared->content->catalogs().lookup(locale, "org.hackerelite.base:desktop.bank.unavailable.title"),
+            shared->content->catalogs().lookup(locale, "org.hackerelite.base:desktop.bank.unavailable.body"), ready);
+        desktop.event(blockedEscape, ready);
+        require(bool(desktop.buttons().get("accountscreen_close")), "Escape routed through an active dialog");
+        desktop.messages().close();
+        const auto overview = desktop.buttons().get("accountscreen_maintitle");
+        auto accountFrame = frame(desktop);
+        const auto accountBackground = color(accountFrame.get(), 20, 60);
+        bool accountInk = false;
+        for (int y = 60; y < 85; ++y)
+            for (int x = 80; x < 430; ++x)
+                accountInk = accountInk || color(accountFrame.get(), x, y) != accountBackground;
+        require(accountInk, "Desktop cleared the prepared account view");
+        if (locale == std::string_view("en"))
+            click(desktop, "accountscreen_close", ++ready);
+        else {
+            SDL_Event e{};
+            e.type = SDL_EVENT_KEY_DOWN;
+            e.key.key = SDLK_ESCAPE;
+            desktop.event(e, ++ready);
+        }
+        require(!desktop.buttons().contains(overview) && desktop.buttons().get("bank_maintitle") &&
+                    desktop.buttons().get("finance_title") == local && model.connected,
+                "OK/Escape lost the account grant or local pane");
+        desktop.update(ready + 1000);
+        ready += 1000;
+        title = desktop.buttons().get("bank_maintitle");
         auto painted = frame(desktop);
         const auto background = color(painted.get(), 20, 60);
         bool ink = false;
@@ -278,7 +363,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 else if (std::string_view(variant) == "silent")
                     require(!desktop.messages().visible() && !desktop.takeError(), "Silent menu action fell back");
                 else
-                    require(desktop.messages().visible(), "Selected bank action was not delivered");
+                    require(desktop.buttons().get("accountscreen_close") && !desktop.messages().visible(),
+                            "Selected bank action was not delivered");
                 frame(desktop);
             }
         }

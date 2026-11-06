@@ -344,9 +344,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
             {"bank_available", {}, ScriptKind::Boolean, [this](std::span<const ScriptValue>) -> ScriptValue {
                  if (!_invoking || _candidate || !live())
                      throw std::runtime_error("Bank lookup requires a live navigation call");
-                 const auto &model = *_session->state();
-                 return _bank && _bankAccess && matchesAccount(*_bankAccess) && model.connected &&
-                        !model.route.empty() && model.route.back() == _bankAccess->bank;
+                 return bankAvailable();
              }});
         hosts.push_back(
             {"dial_account", {}, ScriptKind::Nil, [this, guard](std::span<const ScriptValue>) -> ScriptValue {
@@ -370,6 +368,21 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                  _effect = Effect::Bank;
                  return {};
              }});
+    }
+    if (selected.requirements.contains("desktop-bank-pages-v1")) {
+        hosts.push_back({"show_bank",
+                         {ScriptKind::String},
+                         ScriptKind::Nil,
+                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
+                             guard();
+                             if (_candidate || !live() || _finishingDial || !bankAvailable())
+                                 throw std::runtime_error("Bank navigation requires the current account grant");
+                             _nextBank = std::get<std::string>(args[0]);
+                             if (_nextBank != "menu" && _nextBank != "account")
+                                 throw std::runtime_error("Unsupported bank page");
+                             _effect = Effect::BankPage;
+                             return {};
+                         }});
     }
     if (selected.requirements.contains("desktop-local-v1")) {
         hosts.push_back({"set_local",
@@ -418,6 +431,8 @@ Desktop::~Desktop() {
     _dialler.reset();
     _financeView.reset();
     _finance.reset();
+    _accountView.reset();
+    _account.reset();
     _bankView.reset();
     _bank.reset();
     _public.reset();
@@ -482,6 +497,7 @@ void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> ar
             owner._nextDialTarget.clear();
             owner._nextPublic.clear();
             owner._nextLocal.clear();
+            owner._nextBank.clear();
             owner._nextDialAccount.reset();
             owner._nextDialMode = DialMode::Map;
             owner._nextLinksView.reset();
@@ -602,6 +618,61 @@ bool Desktop::matchesAccount(const AccountIdentity &identity) const {
     const auto *model = _session->state();
     return model && model->profile.registration.name == identity.agent && model->account.bank == identity.bank &&
            model->account.number == identity.number && model->findHost(identity.bank);
+}
+bool Desktop::bankAvailable() const {
+    if (!live() || !_bankAccess || !matchesAccount(*_bankAccess) || (!_bank && !_account))
+        return false;
+    const auto &model = *_session->state();
+    return model.connected && !model.route.empty() && model.route.back() == _bankAccess->bank;
+}
+void Desktop::installBankPage(std::uint32_t now) {
+    if (!bankAvailable())
+        throw std::runtime_error("Bank grant changed before page publication");
+    auto access = *_bankAccess;
+    auto removed = remoteRegistrations();
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    if (_expandedActive) {
+        const auto map = _expanded->registrations();
+        removed.insert(removed.end(), map.begin(), map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons, removed);
+    if (_expandedActive) {
+        replacement.attach(_map->registrations());
+        _mapView->draw(*_map);
+    }
+    std::unique_ptr<BankMenu> menu;
+    std::unique_ptr<BankMenuView> menuView;
+    std::unique_ptr<BankAccountPage> account;
+    std::unique_ptr<BankAccountView> accountView;
+    const auto &shared = *_shared;
+    if (_nextBank == "account") {
+        account = std::make_unique<BankAccountPage>(shared.data, *shared.content, shared.locale, shared.assets->fonts,
+                                                    _buttons, _messages, *_session, now, shared.localized);
+        accountView = std::make_unique<BankAccountView>(*_renderer, shared.assets->fonts, shared.assets->theme);
+        accountView->draw(*account);
+    } else {
+        menu = std::make_unique<BankMenu>(shared.data, *shared.content, shared.locale, shared.assets->fonts, _buttons,
+                                          _messages, *shared.resources, _session->state()->findHost(access.bank)->owner,
+                                          now, shared.localized, _menuImages);
+        menuView = std::make_unique<BankMenuView>(*_renderer, shared.assets->fonts, shared.assets->theme, *menu);
+        menuView->draw(*menu);
+    }
+    clearRemote();
+    _bankAccess = std::move(access);
+    _account = std::move(account);
+    _accountView = std::move(accountView);
+    _bank = std::move(menu);
+    _bankView = std::move(menuView);
+    if (_bank)
+        _menuImages = _bank->images();
+    if (_expandedActive) {
+        _map->setAnimation(animation);
+        _expanded->clearStatus();
+    }
+    _expandedActive = false;
+    replacement.commit();
+    if (_dialler)
+        _dialler->raise();
 }
 bool Desktop::accountAvailable() const {
     if (!_invoking || _candidate || !live())
@@ -745,9 +816,13 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
         return _public->registrations();
     if (_bank)
         return _bank->registrations();
+    if (_account)
+        return _account->registrations();
     return _gateway ? _gateway->controls : std::vector<std::shared_ptr<Button>>{};
 }
 void Desktop::clearRemote() {
+    _accountView.reset();
+    _account.reset();
     _bankView.reset();
     _bank.reset();
     _bankAccess.reset();
@@ -949,6 +1024,10 @@ void Desktop::installLocal(std::string_view page) {
         _dialler->raise();
 }
 void Desktop::installEffect(std::uint32_t now) {
+    if (_effect == Effect::BankPage) {
+        installBankPage(now);
+        return;
+    }
     if (_effect == Effect::Bank) {
         installBank(now);
         return;
@@ -978,6 +1057,8 @@ void Desktop::installEffect(std::uint32_t now) {
             _public->message(_staged->first, _staged->second, now);
         else if (_messageOwner == MessageOwner::Bank && _bank)
             _bank->showMessage(_staged->first, _staged->second, now);
+        else if (_messageOwner == MessageOwner::Bank && _account)
+            _account->showMessage(_staged->first, _staged->second, now);
         else
             _messages.show(_staged->first, _staged->second, now);
         return;
@@ -1170,6 +1251,12 @@ void Desktop::consume(std::uint32_t now) {
         if (auto action = _bank->takeRequest())
             request("bank", *action, now);
     }
+    if (_account) {
+        if (auto error = _account->takeError())
+            record("desktop.bank-account", *error);
+        if (_account->takeMenuRequest())
+            request("bank", "menu", now);
+    }
     if (_finance) {
         if (auto error = _finance->takeError())
             record("desktop.finance", *error);
@@ -1204,6 +1291,16 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _public->setEventTime(now);
     if (_bank)
         _bank->setEventTime(now);
+    if (_account)
+        _account->setEventTime(now);
+    if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE && _account && !_messages.visible()) {
+        if (_session->state()->speed) {
+            _account->escape();
+            consume(now);
+            serviceErrors(now);
+        }
+        return;
+    }
     if (event.type == SDL_EVENT_KEY_DOWN && _public && !_messages.visible() &&
         (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
         if (_session->state()->speed) {
@@ -1241,6 +1338,8 @@ void Desktop::update(std::uint32_t now) {
         _public->update(now);
     if (_bank)
         _bank->update(now);
+    if (_account && _session->state()->speed)
+        _account->update(now);
     consume(now);
     serviceErrors(now);
     updateDialler(now);
@@ -1335,6 +1434,8 @@ void Desktop::draw() {
         _public->draw();
     else if (_bank)
         _bankView->draw(*_bank);
+    else if (_account)
+        _accountView->draw(*_account);
     if (_expandedActive)
         _expanded->draw();
     if (_finance)

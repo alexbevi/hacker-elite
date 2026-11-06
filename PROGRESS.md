@@ -6128,3 +6128,93 @@ loan/interest operations, main bank menu, arbitrary accounts/login, native world
 security/logging/trace/plot effects and allocation/GPU failure injection remain
 unsupported or unverified. M10/M11/M12/M13/M14 and the full migration goal remain
 active; this checkpoint does not complete those milestones.
+
+## M11b3d3 account overview, 2026-11-05
+
+View Account now opens the read-only current account page. OK or Escape returns
+to Manage Existing Account while preserving local finance and the accepted grant.
+
+- Fresh read-only Ghidra Create/Update/CloseClick/EscapeKeyPressed and SetOwner
+  reads establish human owner versus numeric identity, field/tooltip geometry,
+  first/strict polls and inclusive APR thresholds. Update disassembly confirms
+  3000/7000/10000 at 20/40/70%, otherwise 100%. The source's immediate-first-poll
+  and UI-uptime adaptation remain distinct from native epoch seconds. [Evidence](docs/evidence/bank-account.md)
+  records exact program/hash/revision and unsupported record/world branches.
+- Selected desktop.navigation show_bank(account/menu) requires the existing
+  one-account grant. It prepares text, controls and first drawing before remote
+  publication. Failure preserves the accepted page, route and local pane. Dial,
+  disconnection and other remote replacement revoke access; connected saved state
+  alone cannot authorize a page. Page-owned messages and weak callbacks retire
+  with their owner. Desktop services shared input/overlays once and retains its
+  existing Metal pre-clear flush.
+- The transient desktop.bank-account provider owns presentation IDs, immediate
+  first/strict later polling, APR and menu-return intent. C++ owns read-only
+  snapshots, typed formatting, source bounds, drawing and validated publication.
+  Initial-poll errors reject preparation; runtime errors retain accepted text,
+  cancel once and discard attempts without fallback. Pause gates later polls and
+  input. There is no transaction, interest, storage or credential API.
+- Base **0.46.0**/runtime **org.hackerelite.lua-5.5.1.v46** add two grants, one
+  behavior and 18 contextualized keys per locale. English preserves native field
+  wording/formatting; en-xa uses supported accented glyphs and abbreviates narrow
+  fields. Its initial check caught missing glyphs/overflow before those authored
+  strings were corrected. API 1, Lua/numeric patches, dependencies, persisted
+  fields/schemas and wire formats stay fixed. [Pack contract](docs/CONTENT_PACKS.md#implemented-m11b3d3-account-overview)
+  and [provenance](packs/org.hackerelite.base/provenance/bank-account.json) describe
+  default and custom ownership independently of native evidence.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug and Release builds pass with
+  `cmake --build --preset PRESET --parallel 2` for dev and --parallel 3 for release.
+  Final targeted rebuilds include the grant-rejection and modal-Escape checks.
+  Sanitizers build bank-account-contract, bank-contract and desktop-contract with
+  --parallel 2. The final grant check is rebuilt separately with --parallel 1.
+- Release passes **12/12** with
+  `ctest --preset release --parallel 1 --output-on-failure -R '^(bank-account-contract|bank-contract|finance-contract|desktop-contract|desktop-connection-contract|desktop-quick-link-contract|map-handoff-contract|desktop-disconnect-contract|behavior-selection|behavior-lifecycle|session-record-contract|base-catalog-contract)$'`.
+  The connected-bank-route fixture also rejects page access without a grant.
+  After the snapshot-pointer correction, the complete Release graph rebuilds and
+  the affected bank-account/bank/Desktop checks pass **3/3**, using the same preset
+  and --parallel 1, before reinstallation.
+- Debug passes **12/12** with the same contract expression, --preset dev and
+  --parallel 2. After the review correction, the complete Debug graph rebuilds and
+  `ctest --preset dev --parallel 2 --output-on-failure -R '^(bank-account-contract|bank-contract|desktop-contract)$'`
+  passes **3/3** on the final code. The validated session pointer is retained for
+  each call; cancellation cannot turn a second lookup into a null dereference.
+- Fatal AddressSanitizer/UBSan checks initially pass all three account/bank/
+  Desktop contracts. After the snapshot correction, the affected account/bank
+  drivers rebuild and pass **2/2** on final code with
+  `ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ctest --preset asan --parallel 1 --output-on-failure -R '^(bank-account-contract|bank-contract)$'`.
+  No sanitizer finding is reported. Existing bounded deadlines are unchanged.
+- `cmake --install build/release --prefix '/tmp/hacker élite M11b3d3 install'`
+  passes. All 18 installed executables match current Release outputs. Outside the
+  checkout, the installed asset-free app passes --smoke-test on dummy/software and
+  Cocoa/Metal with dummy audio. Built Release account, bank and Desktop drivers
+  pass with installed ICU/base on Cocoa/Metal. These are driver checks, not an
+  automated bank flow through the installed app executable. All 87 source pack
+  files, four explicit additional files and three NOTICE copies match. The final
+  connected-route grant case is included. These checks use the final reviewed
+  code after reinstallation.
+- An actual session created by the installed prior v45 storage probe rejects under
+  installed v46 --open with exactly Session storage: record (gameplay-mismatch).
+  All three profile bytes and nanosecond mtimes remain unchanged; the absent mask
+  remains unused. Editing only the new account subtitle catalog preserves resolved
+  gameplay digest ad8993e04d01aa0ab88b4af4270d567ccb4ceb817b533c489a294ac26b2786cf.
+  This is standalone compatibility, not original/legacy save conversion.
+- Python AST/JSON, Ruff, focused clang-format, CI YAML/embedded installed-driver
+  Python, catalog/manifest scope and Markdown checks pass. Prior declarations and
+  catalog entries are unchanged; other example/fixture edits are exact base pins.
+  Original source HEAD/status and all 153 captured hashes remain unchanged;
+  native disk SHA matches the imported program. Complete staged diff and
+  whitespace checks pass before the automatic local commit.
+
+**Next: M11b4 Links filtering and scrolling**, recovering the source gateway list's
+filter/apply/scroll contract at its row threshold before extending selected rules.
+Split the scrollbar mechanism and live consumer when independently reviewable.
+
+This does not prove native interactive, visual/font/OpenGL, audible/physical-device,
+clock-adjustment/epoch-overflow, numeric/RNG/save or other-platform parity. Hosted
+CI is configured but not run here. Other bank pages, transactions/interest,
+arbitrary accounts/login, native world/security effects and allocation/GPU failure
+injection remain unsupported or unverified. M10/M11/M12/M13/M14 and the full
+migration goal remain active.
