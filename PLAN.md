@@ -481,6 +481,10 @@ source/native evidence before choosing exact timing or input contracts.
   installed dummy/X11 software checks, source-free runtime and macOS save exchange.
   [Execution scope](docs/evidence/linux-build.md) keeps hosted CI, Windows/MSVC,
   physical audio/input and retail/native comparison open.
+- **M14b2, complete locally:** installed retail login/help/Exit with Linux/macOS
+  datasets in English/en-xa on X11/software and Cocoa/Metal, plus the native Linux
+  English frame/Exit comparison. [Scope](docs/evidence/retail-login.md) records the
+  source color-packing difference and preserves the remaining runtime gates.
 - **M14c:** when required gates have actual results, update the durable record,
   architectures and README, remove PLAN/PROGRESS, and adapt their instruction/skill
   references in one final retirement slice. Do not remove provenance/baselines.
@@ -717,6 +721,10 @@ and other-platform acceptance remain separate M14 gates.
 - **Next: remaining M14b acceptance:** reconcile the inventory, record remaining
   retail/localization/audible results and obtain actual Windows/MSVC and hosted
   CI results. Do not retire PLAN/PROGRESS from local synthetic checks alone.
+- **Next bounded runtime check, M14b3:** run the installed default-content retail
+  onboarding/boot/Desktop flow with isolated profiles, then restore it. Keep
+  Linux/DEFCON and macOS/ordinary resource results separate. This does not replace
+  the unavailable Windows/MSVC/hosted jobs or physical/audible acceptance.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

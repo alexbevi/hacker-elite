@@ -6826,3 +6826,21 @@ and [pack API](docs/CONTENT_PACKS.md#implemented-m10d6-notification-arrival-soun
 record the contract under base 0.58.0/runtime v58. No new catalog IDs or saved
 fields/schema/wire versions. This closes the M14a source arrival-cue gap; physical/
 audible output, native runtime/raster and target-platform acceptance remain open.
+
+## Standalone M14b2 retail login execution
+
+The exact Linux reference now runs against a private copy of its GOG resources
+and bundled 32-bit libraries. Fresh Init_Options 0x080fe410 and Run_MainMenu
+0x080fda70 reads establish the version/first-time overrides used to reach login.
+opengl_initialise 0x08051970 can replace requested dimensions with the closest
+screen mode; the comparison uses a 1024x768 Xvfb screen.
+
+The settled native OpenGL and standalone X11/software English frames match
+outside the two credential fills. Those 4380 pixels differ only by one green
+level. UserIDButtonDraw 0x080ead80, CodeButtonDraw 0x080eabc0 and SetColour
+0x0804fe00 confirm float theme colors reach OpenGL directly. Standalone retains
+the documented source RGBA8 packing adapter. Both Exit clicks terminate cleanly.
+[Evidence and limits](docs/evidence/retail-login.md) record identities, settings,
+input/capture hashes, readable pseudo-locale checks and installed Cocoa/Metal
+execution. Native macOS/Windows, the rest of the retail flow and audible parity
+are not established by this initial-screen comparison.

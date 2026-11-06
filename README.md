@@ -288,6 +288,11 @@ source-free dummy runs, plus save exchange with macOS. Hosted CI and Windows/MSV
 execution remain pending; these checks do not establish physical audio or retail
 playthrough parity.
 
+[Retail login checks](docs/evidence/retail-login.md) additionally cover both
+resource layouts in English/en-xa on X11/software and Cocoa/Metal. A native Linux
+1.55 frame/Exit comparison records the existing one-level field-color difference.
+Full retail onboarding/Desktop and physical audio/input remain unverified.
+
 ## Probe one archive
 
 After building, read a member without starting the application:

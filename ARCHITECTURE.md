@@ -4023,3 +4023,16 @@ the software renderer and dummy audio. This exercises a display server without
 claiming physical display, GPU, input-method or audio acceptance.
 The [Linux execution record](docs/evidence/linux-build.md) records toolchain,
 dependency acquisition, unprivileged tests, installed isolation and save exchange.
+
+## M14b2 retail login validation
+
+[Retail login checks](docs/evidence/retail-login.md) now exercise installed
+X11/software and Cocoa/Metal builds with both dataset layouts, reference English
+and en-xa using an explicit readable fallback font. Native Linux 1.55 also runs
+in isolation. Its settled English frame matches outside the two credential fills;
+their green level differs by one under the existing source-derived RGBA8 packing.
+The native passes float theme colors to OpenGL. Keep that packing decision
+separate from a particular driver's framebuffer result. No runtime/pack contract
+changes follow from this check. Full retail onboarding/Desktop, physical input/
+audio and Windows/MSVC/hosted jobs retain their own acceptance work. Native
+macOS/Windows parity is not claimed.

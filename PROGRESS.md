@@ -119,7 +119,7 @@ remain open.
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; M11b3d2 account dial/bank menu complete locally; M11b3d3 account overview and M11b4a/b live Links filtering/controls complete locally; full native navigation, mission/world execution and platform acceptance remain separate |
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
-| M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1 local Linux/GCC checks complete. Hosted CI, Windows/MSVC and native/audible acceptance remain open; PLAN/PROGRESS stay in use |
+| M14 acceptance and retirement | M14a inventory, M10d6 notification cues, M14b1 Linux/GCC and M14b2 retail login checks complete locally. Full retail flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
 
 ## M0, 2026-11-01
 
@@ -7527,3 +7527,54 @@ distributions/architectures, minimum-version combinations and actual hosted/
 Windows jobs remain open. **Next: remaining M14b runtime/platform acceptance**,
 starting with scoped retail/native checks and Windows/MSVC runner access.
 Keep PLAN/PROGRESS until required gates and the final retirement slice are complete.
+
+## M14b2 retail login/help/Exit comparison, 2026-11-06
+
+Complete for the initial-screen scope. [Evidence](docs/evidence/retail-login.md)
+and [metadata](docs/evidence/retail-login.json) identify native/program/library,
+archive/font/capture hashes, backends, observations and remaining gates. No game
+code, dependency pin, rule, catalog, host API or save schema changes. Base 0.58.0,
+runtime v58 and the gameplay digest stay fixed.
+
+- Fresh read-only Ghidra metadata, Program Information and PID 9614's Uplink.rep
+  handles verify /Users/alex/Uplink.gpr and /Linux/uplink.bin.x86. Imported/disk
+  SHA-256 agree; analysis is complete and revision 1792877132011:770c9b27:3 stays
+  unsaved=false. Doctor retains the known basename/path mismatch. Startup/mode,
+  login and field-color functions are re-read; no annotation/repair is performed.
+- The exact native 32-bit 1.55 binary runs with its bundled libraries in a fresh
+  Ubuntu container. A private game copy and isolated HOME preserve original data.
+  Its -v check reports 1.55. The documented native flags force windowed 1024x768,
+  version 155 and game_firsttime off; Xvfb advertises that same resolution.
+  Dummy audio and software GL avoid claims about physical playback/GPU behavior.
+- The settled native OpenGL and installed X11/software English frames compare
+  all 786432 RGB pixels. Exactly 4380 differ: green is 178 versus 179 in the two
+  146x15 empty field fills. Every other pixel matches. Fresh SetColour confirms
+  float-to-OpenGL input; the existing source-derived RGBA8 packing remains intact.
+  Each real X11 Exit click at (976,568) ends its process with status 0.
+- Four installed X11/software cases pass with Linux or macOS retail datasets,
+  each in English/en-xa. Pseudo uses the retail primary font
+  plus explicit DejaVu Sans fallback; retained logo/icon pixels match English.
+  Seven-second English and ten-second pseudo captures allow the default
+  50-ms-per-grapheme help to complete. Window lookup resolves the current mapped
+  caption/PID after startup instead of retaining an early transient X11 ID.
+- The installed macOS Release application still hashes identically to the built
+  artifact. All four --smoke-test --login cases also pass from /tmp on x86_64
+  macOS 26.7.1 with SDL cocoa/metal/dummy, explicit empty profiles/retired/settings,
+  --startup login, and --world-map original for macOS resources. en-xa additionally
+  selects --localized and the same fallback font bytes. All eight recorded
+  standalone cases leave state directories empty.
+
+All 41 captured original retail inputs retain bytes and nanosecond mtimes. Source
+HEAD/status and all 153 captured source hashes remain unchanged. No proprietary
+data or images are tracked; logs/captures/private copies remain under /tmp and
+the disposable container. JSON/metadata, Markdown/provenance and diff checks
+cover the documentation update; no dummy test suite or broad rebuild is needed.
+The he-m14b2-comparison container is stopped, retaining only this work's private
+inputs, installed binaries and capture helpers for the next retail flow check.
+
+These results cover initial login, help, localized presentation and Exit only.
+Native macOS/Windows execution, full installed retail onboarding/Desktop flow,
+physical/IME input, audible output and hosted/Windows builds remain open.
+**Next: M14b3 installed retail onboarding -> boot -> Desktop -> restore**, using
+default content and isolated profiles for each resource variant. Keep PLAN/
+PROGRESS until the required gates and final retirement slice are complete.

@@ -1,0 +1,234 @@
+{
+  "date": "2026-11-06",
+  "scope": "M14b2 initial login/help/Exit only; no native save import or onboarding/Desktop playthrough",
+  "runtime_commit": "2721812",
+  "base": "0.58.0",
+  "script_runtime": "org.hackerelite.lua-5.5.1.v58",
+  "gameplay_sha256": "32c69c6b7b91b3c8437a33a55f837450ed7b378c3f48a6017ebabb0551116905",
+  "native": {
+    "program": "/Linux/uplink.bin.x86",
+    "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+    "version": "1.55",
+    "ghidra_revision": "1792877132011:770c9b27:3",
+    "argv": [
+      "-graphics_fullscreen",
+      "!graphics_screenwidth",
+      "1024",
+      "!graphics_screenheight",
+      "768",
+      "!game_version",
+      "155",
+      "-game_firsttime"
+    ],
+    "exit_code": 0
+  },
+  "backends": {
+    "linux_display": "Xvfb 1024x768x24",
+    "native": "bundled SDL 1.2/OpenGL; i386 Mesa 25.2.8; LIBGL_ALWAYS_SOFTWARE=1",
+    "standalone_linux": "SDL 3.4.18 x11/software",
+    "standalone_macos": "SDL 3.4.18 cocoa/metal on x86_64 macOS 26.7.1",
+    "audio": "dummy; no listening check"
+  },
+  "datasets": {
+    "linux": {
+      "world.dat": {
+        "sha256": "0666e5dafd6fdcf9cb37b40c6f0a91a188a8c029420e40d3d963752bf997b257",
+        "size": 14400792
+      },
+      "graphics.dat": {
+        "sha256": "9def1f3f0df72979bb7395a8f73e1321f5d4c92457a4d384c97dd2b764b71197",
+        "size": 5645148
+      },
+      "music.dat": {
+        "sha256": "a46188ce35fa865ea44eeb259c237c1ed8524a2c39e945cbdd8d1ab72dccb038",
+        "size": 2271462
+      },
+      "data.dat": {
+        "sha256": "569e52f3b4c997f40e9d612cc748506172dcb3928635adbdf276ee3c639b83f8",
+        "size": 34911
+      },
+      "patch.dat": {
+        "sha256": "29adf880225ef1ad12699286ef5e0efc27005f93567b6c69708e27139780c752",
+        "size": 262020
+      },
+      "fonts.dat": {
+        "sha256": "7ea26d8d223aea48786f4c33ea916518988305400959924beb5ef093e79908ca",
+        "size": 79490
+      },
+      "loading.dat": {
+        "sha256": "51191eb7b009acf5a804a8f23a3a2b968833e25561b820db570aae6c1a2899b0",
+        "size": 1722352
+      },
+      "patch3.dat": {
+        "sha256": "f61ca3096b349ce102ba24d0edf5889eda6c4bfcb9763dfdf277b97b35005a09",
+        "size": 290014
+      },
+      "patch2.dat": {
+        "sha256": "c71ad56798eaa434508fc3a9e1eb4ef53a73a4b064699d1d8f038dab3ecf6a5b",
+        "size": 5104
+      },
+      "sounds.dat": {
+        "sha256": "99cc6b65ac4bda8f2215b9c2576a1f259714b3a1cab792791dbbbdde3ae6ae54",
+        "size": 2659854
+      }
+    },
+    "macos": {
+      "graphics.dat": {
+        "sha256": "8103c82c716489acae0dde87f171a1f9ed40f0713e25c788182f3d9a9f280fc9",
+        "size": 6551080
+      },
+      "music.dat": {
+        "sha256": "a46188ce35fa865ea44eeb259c237c1ed8524a2c39e945cbdd8d1ab72dccb038",
+        "size": 2271462
+      },
+      "data.dat": {
+        "sha256": "569e52f3b4c997f40e9d612cc748506172dcb3928635adbdf276ee3c639b83f8",
+        "size": 34911
+      },
+      "fonts.dat": {
+        "sha256": "a29cc186a26977a0f3dd657e96428a44c18792a6e50e97f4397cd755342b584e",
+        "size": 71130
+      },
+      "loading.dat": {
+        "sha256": "51191eb7b009acf5a804a8f23a3a2b968833e25561b820db570aae6c1a2899b0",
+        "size": 1722352
+      },
+      "sounds.dat": {
+        "sha256": "3ed57b5347c9a1a1a9990f0724e696a92ccdea990aabd27b9917d78fce947b0d",
+        "size": 2938356
+      }
+    }
+  },
+  "native_bundled_libraries": {
+    "libSDL-1.2.so.0.11.3": {
+      "sha256": "7294f37cf3336f1829317a00659d7c5da777895986486f3e1b60f321fe09954e",
+      "size": 1925753
+    },
+    "libSDL_mixer-1.2.so.0.10.1": {
+      "sha256": "2985c9636e24f50144e0eb180799ddce98f0f3343ad00347638af21dc60d03ff",
+      "size": 171986
+    },
+    "libfreetype.so.6.11.1": {
+      "sha256": "e6dbbf9fbb4adf747400c94dcf02e176736f3f6a5800da51f93b5165d28308d0",
+      "size": 648792
+    },
+    "libtiff.so.3.8.2": {
+      "sha256": "d14e25d3ffdc705eaaedf50f78368298dbbbe3429f616964d95d6479732dc141",
+      "size": 364364
+    },
+    "libjpeg.so.62.0.0": {
+      "sha256": "a8c5e758aefdec308096a996631e62be6afbd0d5385be055ed5be85f86ae97e2",
+      "size": 134268
+    },
+    "libz.so.1.2.8": {
+      "sha256": "0acfe3721387714b0a1e93a7fd46c49f0923d765c7580a173cb3e00f1ee7a225",
+      "size": 99888
+    },
+    "libmikmod.so.2.0.4": {
+      "sha256": "dab27f0b1d66e6311f0fe8fd38f3b07c5e8ea0f8409708f56db8343c6f57c280",
+      "size": 786187
+    },
+    "libpng12.so.0.50.0": {
+      "sha256": "03b2e7bdd3e21115ac843d5b28fc93ee14babaa58970020df49b70dd3e9d8831",
+      "size": 157244
+    },
+    "libGLU.so.1.3.1": {
+      "sha256": "701c05352dcd4c695c97865623415567ef92e86d90c2eeed8d12e5cf999ea956",
+      "size": 464612
+    }
+  },
+  "fallback": {
+    "name": "DejaVu Sans",
+    "package": "fonts-dejavu-core 2.37-8",
+    "sha256": "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280"
+  },
+  "captures": {
+    "native-linux-en": {
+      "sha256": "b26a394bd5633517a9292a0d08f93bff34dc0735ab0b775368aa1920e9ab68a9",
+      "width": 1024,
+      "height": 768,
+      "capture_after_seconds": 7,
+      "exit_code": 0
+    },
+    "standalone-linux-en": {
+      "sha256": "9a44a7377f2678163f3af4063934177ec020ff63bee18b1e1229e1aac30597f4",
+      "width": 1024,
+      "height": 768,
+      "capture_after_seconds": 7,
+      "exit_code": 0
+    },
+    "standalone-macos-en": {
+      "sha256": "9a44a7377f2678163f3af4063934177ec020ff63bee18b1e1229e1aac30597f4",
+      "width": 1024,
+      "height": 768,
+      "capture_after_seconds": 7,
+      "exit_code": 0
+    },
+    "standalone-linux-en-xa": {
+      "sha256": "76830dcc5be3dce2651cf155e3757a796f8fa6ab64faf1d04a007e5e806a814c",
+      "width": 1024,
+      "height": 768,
+      "capture_after_seconds": 10,
+      "exit_code": 0
+    },
+    "standalone-macos-en-xa": {
+      "sha256": "76830dcc5be3dce2651cf155e3757a796f8fa6ab64faf1d04a007e5e806a814c",
+      "width": 1024,
+      "height": 768,
+      "capture_after_seconds": 10,
+      "exit_code": 0
+    }
+  },
+  "english_comparison": {
+    "width": 1024,
+    "height": 768,
+    "different_pixels": 4380,
+    "outside_credential_fills": 0,
+    "rgb_delta_standalone_minus_native": [
+      0,
+      1,
+      0
+    ],
+    "changed_regions": [
+      [
+        461,
+        479,
+        146,
+        15
+      ],
+      [
+        461,
+        505,
+        146,
+        15
+      ]
+    ],
+    "pseudo_retained_art_matches": true
+  },
+  "cocoa_checks": [
+    {
+      "dataset": "linux",
+      "locale": "en",
+      "exit_code": 0,
+      "state_files": 0
+    },
+    {
+      "dataset": "linux",
+      "locale": "en-xa",
+      "exit_code": 0,
+      "state_files": 0
+    },
+    {
+      "dataset": "macos",
+      "locale": "en",
+      "exit_code": 0,
+      "state_files": 0
+    },
+    {
+      "dataset": "macos",
+      "locale": "en-xa",
+      "exit_code": 0,
+      "state_files": 0
+    }
+  ]
+}

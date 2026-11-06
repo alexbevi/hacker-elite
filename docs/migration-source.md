@@ -1075,3 +1075,11 @@ ScummVM implementation is copied. [Evidence](evidence/notification-sounds.md)
 records fresh native recovery, staged publication, source pause/initial timing
 and the shared executor's missing-key adapter. The original inventory and source
 checkout remain unchanged. No mission detail or sending behavior is adopted.
+
+### M14b2 retail login validation, 2026-11-06
+
+No ScummVM code is imported or newer source behavior adopted. Native Linux
+execution and [retail login evidence](evidence/retail-login.md) check the existing
+standalone owners against the exact reference and both dataset layouts. The
+one-level field-color difference is the existing source RGBA8 packing adapter;
+the initial inventory and original checkout retain their bytes and Git state.
