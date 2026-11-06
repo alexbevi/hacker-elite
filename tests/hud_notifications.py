@@ -52,13 +52,14 @@ def fixtures(root, base):
         manifest = gameplay_pack(target)
         manifest["id"] = "org.example.notifications"
         if name != "feature":
-            manifest["requires"].append("desktop-notifications-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.57.0"}
+            manifest["requires"] += ["desktop-notifications-v1", "desktop-notifications-sounds-v1"]
+        manifest["dependencies"] = {"org.hackerelite.base": "0.58.0"}
         manifest["behaviors"] = {
             "notifications": {
                 "script": "scripts/flow.lua",
                 "state_schema": None,
                 "exports": {
+                    "arrive": {"function": "arrive", "arguments": ["string", "integer", "integer"], "result": "nil"},
                     "duration": {
                         "function": "duration",
                         "arguments": ["string", "string"],
@@ -89,7 +90,7 @@ def fixtures(root, base):
         )
         prefix = "host.open();" if name == "module" else ""
         (target / "scripts/flow.lua").write_text(
-            prefix + "local n=0; return {" + source + "}", encoding="utf-8"
+            prefix + "local n=0; return {arrive=function() return nil end," + source + "}", encoding="utf-8"
         )
 
 

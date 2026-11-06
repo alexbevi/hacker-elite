@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "desktop_arrival_sounds.h"
 #include "app/desktop.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -123,6 +124,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     if (disconnection) {
         const auto enter = [&](Desktop &desktop) {
             desktop.start(0);
+            consumeDesktopArrivalSounds(desktop);
             if (desktop.buttons().get("okbutton 0 0 127.0.0.1"))
                 click(desktop, "okbutton 0 0 127.0.0.1", 0);
             require(bool(desktop.buttons().get("linksscreen_link 0")), "Disconnect fixture has no remote Links");
@@ -365,6 +367,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto rng = session.state()->randomSeed;
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         desktop.start(0);
+        consumeDesktopArrivalSounds(desktop);
         click(desktop, "okbutton 0 0 127.0.0.1", 0);
         auto remote = desktop.buttons().get("linksscreen_link 0");
         require(bool(remote), "Initial Links page is absent");
@@ -476,6 +479,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0);
         desktop.start(0);
+        consumeDesktopArrivalSounds(desktop);
         const auto files = snapshot(root / "active");
         const std::string name = variant;
         auto compact = desktop.buttons().get("worldmap_smallmap");
@@ -541,6 +545,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0);
         desktop.start(0);
+        consumeDesktopArrivalSounds(desktop);
         auto compact = desktop.buttons().get("worldmap_smallmap");
         const auto path = root / "graphics/worldmaplarge_defcon.tif";
         const auto bytes = Detail::readFile(path, 1024 * 1024);
@@ -566,6 +571,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0);
         desktop.start(0);
+        consumeDesktopArrivalSounds(desktop);
         click(desktop, "worldmap_smallmap", 1);
         session.reset();
         require(desktop.takeSoundCommands().empty(), "Retired publication retained a cue");

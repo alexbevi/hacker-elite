@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
+#include "audio/sound_command.h"
 #include "game/game_session.h"
 #include "resources/resources.h"
 #include "ui/message_box.h"
@@ -37,6 +38,7 @@ public:
     bool animating() const;
     std::optional<NotificationRequest> takeRequest();
     std::optional<std::string> takeError();
+    std::vector<SoundCommand> takeSoundCommands();
     void cancel();
 
 private:

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "desktop_arrival_sounds.h"
 #include "app/desktop.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -119,6 +120,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     };
     const auto open = [&](Desktop &desktop) {
         desktop.start(0);
+        consumeDesktopArrivalSounds(desktop);
         click(desktop, "okbutton 0 0 127.0.0.1", 1);
     };
     const auto expand = [&](Desktop &desktop, std::uint32_t now) {

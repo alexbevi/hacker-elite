@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "aec75c77c6a865b3994e53764f223a48d0486b471e653fae2b7b5edc8819989d",
+    "sha256": "5534810f03b7834d0616652d2301983fe127caa3b1e0b946222d0490b909557d",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -915,7 +915,8 @@
       "Added standalone M13b2 selected reader/navigation/composer reply handoff, native reveal timing and visible-prefix retention under base/runtime v55; docs/evidence/mail-reply.md.",
       "Added standalone M13c1 selected address picker, captured contact/label separation, linear row movement and To-only reveal under base/runtime v56; docs/evidence/mail-address-book.md.",
       "Added standalone M13c2 file picker and attachment metadata under base/runtime v57; corrected native file-index versus memory-placement claims and retained explicit source adapters; docs/evidence/mail-files.md.",
-      "Added standalone M14a migration acceptance inventory, complete selected-rule/string counts, missing notification-arrival cue and post-baseline mission exclusions; docs/migration-result.md."
+      "Added standalone M14a migration acceptance inventory, complete selected-rule/string counts, missing notification-arrival cue and post-baseline mission exclusions; docs/migration-result.md.",
+      "Added standalone M10d6 selected notification arrival cues, native missing-control/order/gain recovery and publication/cache adapters under base/runtime v58; docs/evidence/notification-sounds.md."
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

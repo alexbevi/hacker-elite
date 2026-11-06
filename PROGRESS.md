@@ -115,11 +115,11 @@ remain open.
 | M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
-| M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; other UI effects and physical/audible acceptance remain pending |
+| M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; M10d6 notification arrival effects complete locally; remaining audible/native and platform acceptance remain pending |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; M11b3d2 account dial/bank menu complete locally; M11b3d3 account overview and M11b4a/b live Links filtering/controls complete locally; full native navigation, mission/world execution and platform acceptance remain separate |
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
-| M14 acceptance and retirement | M14a source/behavior/string inventory complete locally. Notification-arrival audio, native/audible and actual other-platform acceptance remain open; PLAN/PROGRESS stay in use |
+| M14 acceptance and retirement | M14a inventory and M10d6 notification arrival cues complete locally. Native/audible and actual other-platform acceptance remain open; PLAN/PROGRESS stay in use |
 
 ## M0, 2026-11-01
 
@@ -7372,3 +7372,91 @@ open. A green synthetic suite and complete string counts do not close them.
 **Next: M10d6 notification arrival effects**, with fresh Ghidra recovery and
 selected Lua requests through the shared audio output. Keep PLAN/PROGRESS until
 required acceptance results and the final retirement slice are complete.
+
+## M10d6 notification arrival cues, 2026-11-06
+
+Complete locally. Newly registered mail/mission controls request the selected
+arrival cue. Default desktop.notifications Lua chooses newmail.wav at exact
+quarter sample gain. Retained/rebound controls, normal refresh and mission reflow
+remain silent; restoring a Desktop registers fresh controls and requests cues.
+
+- Fresh Ghidra recovery verifies missing-control branches in HUDInterface::Update
+  and SgPlaySound's cache, one-shot and volume behavior. [Evidence](docs/evidence/notification-sounds.md),
+  [seven source inputs](docs/source-revisions/2026-11-06-notification-sounds.json)
+  and [pack API](docs/CONTENT_PACKS.md#implemented-m10d6-notification-arrival-sounds)
+  distinguish native behavior, source timing and missing-key adapters. No native
+  execution or annotations. The known Doctor path mismatch remains; exact-path
+  MCP reads and imported/disk identity checks succeed.
+- Selected arrive(kind,index,id) stages at most one cue per new control. C++
+  preflights all rows/text/durations/calls and publishes controls/commands together.
+  Its bounded 512-command queue supports both 256-entry lists without changing
+  the shared scene queue's 16/64 limits. Invalid phases, paths, gain, results,
+  budgets or full pending queues publish no partial refresh and never fall back.
+- Prepared cues wait for successful GameSession publication/start. Frontend drains
+  initial/restored Desktop commands before the next draw through shared playback.
+  Failed boot-save completion keeps prepared cues for explicit retry; no arrival
+  rerun occurs. Failure, cancellation and owner retirement discard undrained work.
+  No world, clock, RNG or unsolicited save mutation is added.
+- Base 0.58.0/runtime v58 version arrive, play_sound and the sound capability.
+  Existing fixture/example compatibility pins advance. Notification replacements
+  now require three transient exports and both notification capabilities. No new
+  strings, dependencies, toolchains, Lua numeric patches or saved schema/wire.
+- Adding the base's 65th feature exposed the old independent 64-entry manifest
+  limit. That count restriction is removed; the finite known-feature whitelist,
+  uniqueness, 32-byte names and 1 MiB manifest bound remain. The actual 65-feature
+  base loads, and existing invalid-manifest checks retain their rejection paths.
+
+Checks on x86_64 macOS 26.7.1, AppleClang 21.0.0; CMake/CTest commands use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with
+  `cmake --build --preset PRESET --parallel N`, N=3/2. The final Debug build
+  includes updated legacy harnesses; focused sanitizer targets and the app build
+  with --parallel 2.
+- Debug passes **4/4** with
+  `ctest --preset dev --parallel 2 --output-on-failure -R '^(notification-sounds-contract|hud-notifications-contract|desktop-contract|gateway-sounds-contract)$'`.
+- Full Release `ctest --preset release --parallel 2 --output-on-failure` passes
+  **130/139** initially. Nine legacy component harnesses expected silent Desktop
+  entry. They now share a helper that checks/consumes the native startup cues
+  before inspecting pane/map/dialler commands; gateway checks expect two cues
+  after completion retry and restoration. After rebuilding the eight affected
+  executables, `ctest --preset release --parallel 2 --output-on-failure --rerun-failed`
+  passes **9/9**. All current contracts are covered and relevant failures resolved;
+  this is combined coverage, not a single 139/139 invocation. No production code
+  changes between that full run and the harness rerun.
+- Fatal ASan/UBSan passes **4/4** with the same four-name expression under
+  `ctest --preset asan --parallel 2 --output-on-failure`. Environments use
+  ASAN_OPTIONS=halt_on_error=1 and UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- Authored checks cover empty/initial/paused/later arrivals, captured identity/order,
+  silent retained/rebound/reflowed rows, missing-control recreation, 512-row bursts,
+  pending overflow, custom/silent providers, preflight/phase/type/gain/path/budget
+  failures, cancellation/reset and unchanged storage. Two quarter-gain commands
+  reach the shared executor and sum to the expected dummy-device PCM. Real
+  Frontend save failure/retry and restoration check service and voice counts.
+- Release installs with
+  `cmake --install build/release --prefix '/tmp/hacker élite M10d6 install'`.
+  Installed --smoke-test passes from /tmp on dummy/software and Cocoa/Metal with
+  dummy audio. Notification/HUD/gateway/Desktop drivers pass on Cocoa/Metal with
+  installed ICU/base, including installed application startup/close with selected
+  packs. All 18 executable hashes, 106 pack files, four additional files and three
+  NOTICE copies match.
+- Resolved gameplay digest is
+  32c69c6b7b91b3c8437a33a55f837450ed7b378c3f48a6017ebabb0551116905.
+  An actual record from the prior installed v57 writer rejects under v58 with
+  gameplay-mismatch; all three profile files retain bytes and nanosecond mtimes.
+  No converter. Catalog files are unchanged and translation-only identity checks
+  remain covered by the full Release run.
+
+Formatting/Ruff, Python/JSON, CI YAML/embedded Python, Markdown targets, provenance/
+compatibility-pin scope, immutable inventory/architecture hash and diff checks
+pass. Source HEAD/status and all 153 captured hashes remain unchanged. CI adds
+the installed notification-sound driver; Linux/GCC and Windows/MSVC are configured,
+not executed. The acceptance inventory now records the closed cue gap and current
+v58 contract, while preserving M14a's scoped v57 results. Physical/audible output,
+native runtime/raster parity, allocation fault injection and other-platform
+execution remain separate acceptance work.
+
+**Next: M14b installed/runtime/platform acceptance.** Reconcile remaining source
+consumers, record scoped retail/localization/audible results and obtain actual
+target-platform build/install/runtime evidence. Keep PLAN/PROGRESS until required
+gates and the final retirement slice are complete.

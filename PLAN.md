@@ -469,8 +469,9 @@ source/native evidence before choosing exact timing or input contracts.
 - **M14a, complete locally:** inventory current source/behavior/pack/string
   ownership and acceptance evidence in docs/migration-result.md. Record gaps
   without retiring the migration documents or treating counts as parity.
-- **M10d6, next:** close the notification-arrival cue gap found by M14a, then
-  reconcile other in-scope source consumers against the inventory.
+- **M10d6, complete locally:** selected notification cues close the source gap,
+  with staged publication, save retry and shared playback checks. Continue
+  reconciling in-scope source consumers during M14b.
 - **M14b:** record installed base/custom execution, dependency/notices and
   localization/retail acceptance with explicit backend/data scope. Run the actual
   Linux/GCC and Windows/MSVC build/install/runtime jobs; configured YAML is not
@@ -580,6 +581,12 @@ first-time state and add source 192/256 master volumes, global mute and music
 enable. Frontend reads before playback, preserves cursors under mute/zero volume
 and saves before applying live changes. Track/master gains remain independent;
 base/runtime v35 and session identity stay fixed. Options UI remains unsupported.
+
+**M10d6 notification cues are implemented locally:** selected arrive requests
+publish with new controls, wait for successful Desktop start and use shared
+playback. Refresh/reflow remain silent; fresh restored controls request cues.
+Base/runtime v58 version hosts/exports and the sound capability. Physical/audible
+and other-platform acceptance remain separate M14 gates.
 
 **M11b1 expanded map is split into prepared components and live integration:**
 
@@ -696,10 +703,14 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   rules and all 486 English catalog IDs. Full v57 Release checks pass locally;
   native/audible, platform and publication gates remain explicit. The audit found
   a missing source-supported notification arrival cue.
-- **Next: M10d6 notification arrival effects:** recover newmail.wav timing and
-  lifetime for newly registered mail/mission controls. Add selected Lua cue
-  requests through the shared output, checking no replay on refresh/reflow,
-  failed publication or retirement. Sending and mission execution stay excluded.
+- **M10d6 notification arrival effects, complete locally:** recovered missing-
+  control branches, selected Lua cue requests and shared playback cover initial/
+  restored Desktop entry, staged refresh and boot-save retry. Refresh/reflow and
+  canceled/retired owners do not replay queued requests. Base/runtime v58.
+- **Next: M14b installed/runtime/platform acceptance:** reconcile the inventory,
+  record remaining retail/localization/audible results and run actual Linux/GCC
+  and Windows/MSVC build/install/runtime jobs. Do not retire PLAN/PROGRESS from
+  configured YAML or synthetic tests alone.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

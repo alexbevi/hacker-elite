@@ -6803,3 +6803,26 @@ mission detail files are outside the captured baseline and are not adopted.
 Native file-array/copy differences remain documented source adapters, separate
 from the baseline's metadata-only mail contract. Cross-platform execution,
 native runtime/audio acceptance and migration-document retirement remain open.
+
+## Standalone M10d6 notification arrival cues
+
+Fresh HUDInterface::Update 0x0806a710 confirms that missing mail and mission
+controls request newmail.wav immediately after movement registration. Existing
+controls and mission reflow do not. SgPlaySound 0x08173680 applies chunk volume
+32, chooses an automatic channel once with zero loops and caches successful
+loads. Failed loads return without caching; the bool argument has no effect.
+
+Selected desktop.notifications arrive(kind,index,id) now chooses a cue or silence.
+C++ stages one request per new control and publishes commands with accepted rows.
+Prepared requests wait for successful GameSession publication/start. Frontend
+services initial and restored Desktop cues through the shared output; failed boot
+completion retains the queue for retry. Source pause gating, retained-slot silence
+and mail-before-mission order remain. A bounded 512-command outbox supports both
+256-entry lists. Native failed-load retry differs from the shared standalone
+executor's once-per-unavailable-key behavior; no fallback or voice stealing is added.
+
+[Evidence](docs/evidence/notification-sounds.md), [source comparison](docs/source-revisions/2026-11-06-notification-sounds.json)
+and [pack API](docs/CONTENT_PACKS.md#implemented-m10d6-notification-arrival-sounds)
+record the contract under base 0.58.0/runtime v58. No new catalog IDs or saved
+fields/schema/wire versions. This closes the M14a source arrival-cue gap; physical/
+audible output, native runtime/raster and target-platform acceptance remain open.

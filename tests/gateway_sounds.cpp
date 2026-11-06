@@ -347,7 +347,7 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         fs::remove(profiles / "Agent.state1");
         click(f, f.boot()->buttons, "msgbox_yes", 50001);
         require(f.desktop() && f.session()->bootComplete, "Completion retry did not enter desktop");
-        voices(f, 0);
+        voices(f, 2);
         f.desktop()->messages().close();
         click(f, f.desktop()->buttons(), "hud_mainmenu", 50002);
         require(f.login() && !f.session(), "Completed sound flow did not log off");
@@ -359,7 +359,7 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         enter.key.key = SDLK_RETURN;
         f.event(enter, 50003);
         require(f.desktop() && !f.boot() && f.session()->bootComplete, "Completed restoration replayed boot");
-        voices(f, 0);
+        voices(f, 2);
     }
     {
         auto [shared, profiles] = sharedData("boot", "custom");

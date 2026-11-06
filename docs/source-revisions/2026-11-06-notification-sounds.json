@@ -1,0 +1,44 @@
+{
+  "date": "2026-11-06",
+  "scope": "M10d6 HUD missing-control arrival cue, source preload/playback boundaries and notification fixture; no mission detail, sending or new world behavior",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/hud.cpp",
+      "baseline_sha256": "929d9a402623e0cafc841ebb4beaa4b1123d2f984ba0502cfb46fe196641b8d9",
+      "inspected_sha256": "c70213863d45b61322e860117139411832f7b5423b6127c1d30e8cf28887c8bb"
+    },
+    {
+      "path": "engines/uplink/interfaces/hud.h",
+      "baseline_sha256": "0c8ca95b4ece4f0a349094bd56a4cd7a4e9731a3beffab7ea80fe5b01c45f8e3",
+      "inspected_sha256": "2923bc8a355bcf1a61ddca0a558185ec08ff163c0dc212d7746444df59cc2748"
+    },
+    {
+      "path": "engines/uplink/audio.cpp",
+      "baseline_sha256": "06b998b0f21f4262b9f0ffc4057dfa0432d4dd0a7bb2ad171cdb95afc24e56a6",
+      "inspected_sha256": "06b998b0f21f4262b9f0ffc4057dfa0432d4dd0a7bb2ad171cdb95afc24e56a6"
+    },
+    {
+      "path": "engines/uplink/audio.h",
+      "baseline_sha256": "18d9a0dbe5ded3b4e63b5dce53a7f7408df4197ad25fe701df0f28da9eb348ba",
+      "inspected_sha256": "18d9a0dbe5ded3b4e63b5dce53a7f7408df4197ad25fe701df0f28da9eb348ba"
+    },
+    {
+      "path": "engines/uplink/desktop.cpp",
+      "baseline_sha256": "608d8da49351e52eb3bc49961e7621ce2025e2ab6297d18ef8cb053b1e752ae5",
+      "inspected_sha256": "f831df5facec294b325813dc127ae01be7d2610e056e32fab84b2756b7baf8fe"
+    },
+    {
+      "path": "test/engines/uplink/hud.h",
+      "baseline_sha256": "ec5c975490a482186f918b2428912455841884347e81321f9b36862fdb9db738",
+      "inspected_sha256": "ec5c975490a482186f918b2428912455841884347e81321f9b36862fdb9db738"
+    },
+    {
+      "path": "test/engines/uplink/hud_fixture.h",
+      "baseline_sha256": "380d806111555cacd6725f6ad68ebc54509f1f0c266ebb9c4ba7bacbd2bb5db0",
+      "inspected_sha256": "73f3ca8811b898e744f822d26b4cf8cd11a6e9288f0f331b95f40081c1c3b586"
+    }
+  ]
+}

@@ -2166,10 +2166,25 @@ Reply opens the retained composer with the sender and a quoted subject. The
 original message remains in the inbox. Sending remains unsupported.
 
 Run `ctest --preset dev --output-on-failure -R '^(mail-reader-contract|desktop-contract)$'`
-for authored checks. Base 0.57.0/runtime v57 change gameplay identity without new
-saved fields; v56 records require their previous runtime/content. Catalog-only
+for authored checks. Base 0.58.0/runtime v58 change gameplay identity without new
+saved fields; v57 records require their previous runtime/content. Catalog-only
 translations preserve gameplay identity. See [reader evidence](docs/evidence/mail-reader.md)
 and [pack API](docs/CONTENT_PACKS.md#implemented-m13a-mail-reader).
+
+## Notification arrival sounds
+
+New mail/mission icons request the selected arrival cue when their controls
+publish. Default Lua chooses newmail.wav at quarter sample gain. Retained icons,
+compaction and mission reflow stay silent. Prepared Desktop cues wait for a
+successful save/publication; retry delivers them once. Fresh restored Desktop
+controls request their cues again. Missing samples are skipped once per key;
+custom providers can change or suppress the cue through the same API.
+
+Run `ctest --preset dev --output-on-failure -R '^(notification-sounds-contract|hud-notifications-contract|gateway-sounds-contract)$'`
+for authored checks. Base 0.58.0/runtime v58 change gameplay identity without a
+saved-schema change or converter. v57 records require their prior content/runtime.
+See [evidence](docs/evidence/notification-sounds.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m10d6-notification-arrival-sounds).
 
 ## Retained mail draft
 
@@ -2200,7 +2215,7 @@ file indices and copied Data; that model, sending and attached-data transfer
 remain later work.
 
 Run `ctest --preset dev --output-on-failure -R '^(mail-files-contract|mail-address-book-contract|mail-composer-contract|desktop-contract)$'`
-for authored checks. Base 0.57.0/runtime v57 change gameplay identity without new
+for authored checks. Base 0.58.0/runtime v58 change gameplay identity without new
 saved fields or a converter; prior records need their prior content/runtime.
 See [composer evidence](docs/evidence/mail-composer.md),
 [reply evidence](docs/evidence/mail-reply.md),

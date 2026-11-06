@@ -584,6 +584,8 @@ void Frontend::consumeBoot(std::uint32_t now) {
     const bool retry = std::exchange(_retryDesktop, false);
     if (_boot->takeCompletionRequest() || retry)
         enterDesktop(now);
+    if (_desktop)
+        serviceSounds(_desktop->takeSoundCommands());
 }
 
 void Frontend::enterDesktop(std::uint32_t now) {
@@ -798,6 +800,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     if (!_close) {
         if (auto profile=_login->loading.takeRestoreRequest()) restoreProfile(std::move(*profile),now);
     }
+    if (_desktop) serviceSounds(_desktop->takeSoundCommands());
 }
 void Frontend::update(std::uint32_t now) {
     if (_close) return;

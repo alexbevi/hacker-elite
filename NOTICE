@@ -581,3 +581,10 @@ adapts the same interfaces/email.cpp/.h and game_session references; no native
 Data copying is added. Lua/catalog policy and synthetic checks are authored here.
 See docs/evidence/mail-files.md, docs/source-revisions/2026-11-06-mail-files.json
 and base provenance/mail-files.json.
+
+M10d6 extends the authored HudNotifications owner with selected arrival cue
+requests grounded in the same read-only ScummVM HUD/audio source and native
+recovery. No additional ScummVM implementation or retail audio is copied.
+See docs/evidence/notification-sounds.md,
+docs/source-revisions/2026-11-06-notification-sounds.json and base
+provenance/notification-sounds.json. New synthetic checks use authored PCM.

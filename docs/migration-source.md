@@ -1064,3 +1064,14 @@ provider has no arrival cue. M10d6 will recover and implement that contract.
 Source checkout HEAD/status, all 153 captured hashes and the three additionally
 inspected hashes remain unchanged. Current validation and platform/native limits
 are recorded separately from historical ScummVM results.
+
+### M10d6 notification arrival sounds, 2026-11-06
+
+[Seven source paths](source-revisions/2026-11-06-notification-sounds.json) record
+HUD/audio, Desktop and existing fixtures at the same clean revision. Source HUD
+requests newmail.wav only when registering mail/mission controls. The standalone
+host and Lua cue rule extend the existing authored notification owner; no new
+ScummVM implementation is copied. [Evidence](evidence/notification-sounds.md)
+records fresh native recovery, staged publication, source pause/initial timing
+and the shared executor's missing-key adapter. The original inventory and source
+checkout remain unchanged. No mission detail or sending behavior is adopted.

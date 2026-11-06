@@ -5020,3 +5020,46 @@ contributions retain gameplay identity; v56 records require prior content/runtim
 [Evidence](evidence/mail-files.md), [source comparison](source-revisions/2026-11-06-mail-files.json)
 and [provenance](../packs/org.hackerelite.base/provenance/mail-files.json) record
 native/source distinctions. Sending and attached-data transfer stay unsupported.
+
+## Implemented M10d6 notification arrival sounds
+
+Base 0.58.0/runtime org.hackerelite.lua-5.5.1.v58 extend desktop.notifications with
+desktop-notifications-sounds-v1 alongside desktop-notifications-v1. Replacements
+require both capabilities, exact base 0.58.0, API 1/Lua 5.5 and transient schemas.
+They must declare duration, activate and arrive; old two-export declarations are
+incompatible. Existing duration/activation hosts and budgets stay fixed.
+
+| Export or host | Contract |
+| --- | --- |
+| arrive(kind: string, index: integer, id: integer) -> nil | One exported invocation per newly registered control. Kind is message/mission; index is its zero-based list slot and id is the captured nonzero persisted ID. Mail entries precede missions. No call for retained/rebound controls or mission reflow. |
+| play_sound(resource: string, gain: number) -> nil | Arrive-only, once per invocation. Stage a canonical audio key and finite floating Number gain in 0..1. Module load, duration and activate cannot call it. Arrive cannot use open/close/show_message. No call means silence. |
+
+Default arrive requests sounds/newmail.wav at 0.25 sample gain. The resource name
+is a value, not a catalog ID. Custom providers can choose a different cue/gain or
+silence; the engine never calls the default after provider failure.
+
+A refresh prepares every new row, text, duration and arrival before publishing
+controls/commands. Wrong results, errors, budget exhaustion and rejected host
+arguments publish no partial refresh. Failure retains accepted rows, stops future
+provider calls and clears pending cues; already accepted UI movement may finish.
+Prepared cues stay queued until successful session publication/start. Boot-save
+retry retains that queue and does not rerun arrival. Fresh restoration creates
+new controls and requests cues again; ordinary refresh/compaction/reflow does not.
+Cancellation or retired owner discards undrained requests.
+
+The notification queue accepts at most 512 pending commands, one per control in
+the two bounded 256-entry lists. Owners drain between refreshes. A full undrained
+queue rejects a further arrival before its control publishes. Existing scene
+16/64 queue limits do not change. Frontend consumes accepted Desktop commands
+through EffectPlayback and the shared SDL output. Missing assets are attempted
+once per key; a full voice pool skips without retry or stealing. These mechanism
+limits do not expose audio-device or session pointers to scripts.
+
+The valid base now declares 65 required features. Requirements have no separate
+64-entry count cap; the finite known-feature whitelist, uniqueness, 32-byte names
+and 1 MiB manifest bound remain. Unknown/duplicate features still fail, and the
+new sound capability requires desktop-notifications-v1. No dependency, Lua patch,
+saved field/schema/wire or catalog changes. v57 records need prior content/runtime;
+translation-only contributions remain compatible. See
+[evidence](evidence/notification-sounds.md) and
+[provenance](../packs/org.hackerelite.base/provenance/notification-sounds.json).

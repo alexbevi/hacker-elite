@@ -206,6 +206,9 @@ jobs:
           mail_contract = contract_dir / ("mail-reader-contract.exe" if os.name == "nt" else "mail-reader-contract")
           mail_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "mail_reader.py"
           subprocess.run([sys.executable, str(mail_checks), str(mail_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+          notification_sound_contract = contract_dir / ("notification-sounds-contract.exe" if os.name == "nt" else "notification-sounds-contract")
+          notification_sound_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "notification_sounds.py"
+          subprocess.run([sys.executable, str(notification_sound_checks), str(notification_sound_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           files_contract = contract_dir / ("mail-files-contract.exe" if os.name == "nt" else "mail-files-contract")
           files_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "mail_files.py"
           subprocess.run([sys.executable, str(files_checks), str(files_contract), str(icu_data), str(base_pack)], check=True, timeout=300)

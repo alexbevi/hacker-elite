@@ -3975,3 +3975,32 @@ need prior content/runtime; translation-only changes retain gameplay identity.
 Sending and attached-data transfer remain unsupported. See
 [evidence](docs/evidence/mail-files.md) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m13c2-file-picker).
+
+## M10d6 notification arrival cues
+
+Selected desktop.notifications owns a new arrive(kind,index,id) export and may
+stage one play_sound request for each missing control. Default Lua chooses
+newmail.wav at exact quarter sample gain for both mail and missions. C++ owns
+canonical-key/gain validation, row preparation and cue lifetime; there is no
+second default cue in the host. Duration and activation remain separate phases.
+
+Notification refresh preflights all rows and exported calls before publishing
+controls and commands. A bounded 512-command outbox accommodates both 256-entry
+lists without changing the shared scene queue's 16/64 limits. Prepared commands
+wait for session publication/start. Frontend drains initial/restored Desktop
+cues before the next draw, using the existing shared executor/cache/voice pool.
+Boot-save failure retains prepared cues for retry; no arrival rerun occurs.
+Ordinary refresh, compaction/rebinding and mission reflow remain silent. Fresh
+Desktop restoration registers new controls and requests their cues again.
+Failure, cancellation and retirement discard undrained commands.
+
+The base now declares 65 required features. The manifest drops the independent
+64-entry count limit; its finite known-feature whitelist, uniqueness, 32-byte
+feature names and 1 MiB file limit still bound input. Base 0.58.0/runtime v58 and
+desktop-notifications-sounds-v1 version the new public contract. Dependencies,
+toolchains, Lua numeric patches and saved fields/schema/wire stay fixed. Catalogs
+are unchanged. v57 records need prior runtime/content; catalog-only changes retain
+gameplay identity. [Evidence](docs/evidence/notification-sounds.md) records native
+triggers, source/cache adapters and focused verification; the
+[pack guide](docs/CONTENT_PACKS.md#implemented-m10d6-notification-arrival-sounds)
+defines authoring contracts.

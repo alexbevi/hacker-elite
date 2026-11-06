@@ -1,9 +1,9 @@
 # Migration result and acceptance record
 
-M14a audit, 2026-11-06, against runtime commit `40f7a03`. This is an acceptance
-inventory, not migration completion. The supported source flows are implemented
-locally, with the notification-arrival audio gap below. Cross-platform execution
-and the remaining runtime acceptance work are still open. Keep PLAN/PROGRESS.
+M14a inventory, 2026-11-06, originally audited at runtime commit `40f7a03`,
+updated by M10d6. The source-supported notification arrival cue is now implemented.
+Cross-platform execution and remaining runtime acceptance work are open. Keep
+PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 The source baseline is the working-tree inventory captured at
 156591e135ce2a5c840f91b4398f46c16b8bbb80, including pending mail files. The
@@ -14,9 +14,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.57.0, runtime contract org.hackerelite.lua-5.5.1.v57.
+The current base is 0.58.0, runtime contract org.hackerelite.lua-5.5.1.v58.
 Its resolved gameplay SHA-256 is
-`e73c3efe97825ee78f140070c6b3bdd0902d36155db93844c1f70df721d2aca5`.
+`32c69c6b7b91b3c8437a33a55f837450ed7b378c3f48a6017ebabb0551116905`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -105,6 +105,10 @@ a successful synthetic run does not establish native executable parity.
 Desktop navigation additionally uses the [connection](../tests/desktop_connection.py),
 [quick-link](../tests/desktop_quick_link.py), [bank](../tests/bank.py),
 [map handoff](../tests/map_handoff.py) and [mail](../tests/mail_composer.py) drivers.
+Notification cues additionally use [notification-sounds-contract](../tests/notification_sounds.cpp)
+and [recovery](evidence/notification-sounds.md), including Frontend publication,
+retry, restoration and dummy-device PCM. Legacy component harnesses explicitly
+consume checked startup cues before inspecting other pane/map/dialler commands.
 Composer coverage includes [editing/reply](../tests/mail_composer.cpp) and
 [address selection](../tests/mail_address_book.cpp), alongside file selection.
 The [provider resolver](../src/content/content_set.cpp) and
@@ -194,11 +198,11 @@ non-ASCII/grapheme input, bidi/shaping and pseudo expansion/wrapping/reveal in
 focused fixtures. It does not prove full Arabic/Hebrew/CJK usability, OS-level
 IME behavior, every translated pane's fit or a complete non-English release.
 
-## Open work and explicit scope
+## Acceptance status and scope
 
 | Item | Evidence and required next action |
 | --- | --- |
-| Notification arrival cues | Source HUDInterface::refreshMail/refreshMissions request newmail.wav for each newly registered icon. The standalone hud_notifications.cpp and desktop_notifications.lua currently have no arrival cue host/policy. Existing [native evidence](evidence/hud-notifications.md) records the cue. M10d6 must recover its timing/ownership again and wire selected cue requests without replay on refresh, reflow or failed publication. |
+| Notification arrival cues, implemented locally | M10d6 recovers the missing-control branches and adds selected arrive requests, staged row/cue publication and shared playback. Boot-save failure retains prepared requests for retry; retained/rebound/reflowing controls stay silent. Fresh restored controls request cues again. [Evidence](evidence/notification-sounds.md) records cache/error adapters and checks. Physical/audible acceptance remains open. |
 | Native file identities and attachments | Native file-array order differs from source slot order. Source metadata clears a missing title, while native retains a copied attachment. [M13c2 evidence](evidence/mail-files.md) records both. File-index/holes/copy semantics are deferred native model work; sending and transfer remain excluded from the baseline migration. |
 | Post-baseline mission detail | Current reference files interfaces/mission.cpp/.h and test/engines/uplink/mission.h are tracked but absent from both baseline HEAD and its captured pending inventory. They have not been adopted. The newer Desktop::showMission does not expand this migration silently. Source revision records identify these separately. Initial mission data/notifications are supported; detail/execute/abandon/reward APIs are not. |
 | Full game and authoring APIs | Tutorial/software task execution, full world/next-event simulation, mission evaluation and mail dispatch are outside the supported source baseline. Custom packs can replace exposed flows and text; a playable custom mission system still needs actual mechanics, persistent state APIs and schemas. Directory packs are implemented; pack ZIPs, online distribution and hot reload are deferred. |
@@ -207,7 +211,7 @@ IME behavior, every translated pane's fit or a complete non-English release.
 | Distribution and notices | CMake installs scripts, catalogs, ICU data and project/dependency notices. Local file hashes match the built artifacts. Tracked binary assets are the eight authored test fonts; no retail executables, archives, saves, images or audio are tracked. Complete target-platform dependency/install checks and the existing content-publication/provenance review before distributing a build. Signing/notarization/release installers remain separate delivery work. |
 | Retirement | Finish remaining in-scope cues and actual platform/runtime acceptance. Update this record with the accepted limitations and results, then remove PLAN/PROGRESS and their instruction/skill dependencies in a separate final slice. Do not remove them while these gates remain open. |
 
-## Current verification
+## M14a verification at v57
 
 At runtime commit 40f7a03, this audit ran on x86_64 macOS 26.7.1 with AppleClang
 21.0.0. CMake/CTest commands use `uv run --no-project --with cmake==3.28.4`.
@@ -223,7 +227,7 @@ At runtime commit 40f7a03, this audit ran on x86_64 macOS 26.7.1 with AppleClang
   plural/number value or verify each template's native provenance.
 - The existing M13c2 install at `/tmp/hacker élite M13c2 install` matches all 18
   built executables and 105 source pack files. Its Cocoa/Metal --smoke-test passes
-  from /tmp with dummy audio. Installed pack-probe reports the digest above.
+  from /tmp with dummy audio. Installed pack-probe reports the v57 digest recorded with that slice.
   otool -L shows only system library/framework paths for the application.
 - M13c2 additionally recorded Debug 9/9 plus its final picker rerun, Release 11/11,
   fatal ASan/UBSan 5/5, installed base/custom contract drivers and unchanged rejection
@@ -233,6 +237,29 @@ At runtime commit 40f7a03, this audit ran on x86_64 macOS 26.7.1 with AppleClang
   source HEAD/status/consulted-file checks cover this documentation-only slice.
   No new gameplay behavior, dependency, runtime contract, saved schema or tests
   are introduced. The original checkout remains unchanged.
+
+## M10d6 verification at v58
+
+The new cue contract and seven source inputs are recorded in
+[evidence](evidence/notification-sounds.md) and [provenance](../packs/org.hackerelite.base/provenance/notification-sounds.json).
+English/pseudo catalogs and all 43 transient rule identities remain unchanged.
+The new arrive export, sound host/capability and base source change the gameplay
+digest above; v57 records need their prior runtime/content.
+
+Debug and fatal ASan/UBSan pass the four notification/HUD/Desktop/gateway-sound
+contracts. A full Release run passes 130 of 139 tests; nine earlier component
+harnesses then receive a shared startup-cue check/consume helper and pass 9/9 on
+rerun. All relevant failures are resolved. Production code is unchanged between
+that full run and the harness rerun. This is combined coverage, not a claim of
+139/139 from one invocation.
+
+The M10d6 installation passes outside-checkout dummy/software and Cocoa/Metal
+lifecycles, plus notification/HUD/gateway/Desktop contract drivers with installed
+ICU/base. All 18 executables, 106 source pack files and three NOTICE copies match.
+The actual installed v57 writer's record rejects unchanged under v58, preserving
+all three profile files and nanosecond mtimes. Native audible/visual acceptance,
+minimum-version/Apple-Silicon execution and actual Windows/Linux jobs stay open.
+Exact commands and limits are in [PROGRESS](../PROGRESS.md).
 
 ## Updating this record
 
