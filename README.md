@@ -2098,6 +2098,22 @@ content/runtime; this slice adds no conversion. See
 See also [layout evidence](docs/evidence/gateway-layout.md) and its
 [pack API](docs/CONTENT_PACKS.md#implemented-m12a2-gateway-layout).
 
+## Inspect memory
+
+The Memory toolbar button opens a read-only, scrollable slot view. Hover outlines
+the full software group; captions appear only at the actual first slot. Offset
+and group selection survive local-pane replacement. Title or repeated toolbar
+selection closes with the normal cue. Rows do not execute or target tasks.
+The selected desktop.memory Lua provider owns grouping and text choices; new
+captions/tooltips use catalogs and saved file names remain verbatim.
+
+Run `ctest --preset dev --output-on-failure -R '^(memory-contract|message-probe|desktop-contract)$'`
+for authored contracts. Required scrollbar images come from the selected retail
+dataset; public tests supply synthetic images. Base 0.50.0/runtime v50 change
+gameplay identity without changing saved fields; older v49 sessions require their
+previous content/runtime. See [memory evidence](docs/evidence/memory-pane.md) and
+the [pack API](docs/CONTENT_PACKS.md#implemented-m12a3-memory-inspection).
+
 ## Iterating
 
 Ask for one slice at a time, or explicitly name a larger scope. Each slice

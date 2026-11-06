@@ -133,6 +133,15 @@ class MessageProbe(unittest.TestCase):
             "L'agent Zoë: {ok}, 100%.",
         )
 
+    def test_memory_number_styles(self):
+        padded = "{n,number,::precision-integer group-off integer-width/*000}"
+        for value, expected in [("5", "005"), ("65535", "65535")]:
+            self.assertEqual(self.invoke("en", padded, "--integer", "n", value), expected)
+        version = "v{n,number,::.0 rounding-mode-half-even group-off}"
+        for value, expected in [("1.25", "v1.2"), ("1.75", "v1.8"), ("1000", "v1000.0")]:
+            self.assertEqual(self.invoke("en", version, "--number", "n", value), expected)
+        self.assertEqual(self.invoke("fr", version, "--number", "n", "1.25"), "v1,2")
+
     def test_calendar_number_styles(self):
         plain = "{n,number,::precision-integer group-off}"
         padded = "{n,number,::precision-integer group-off integer-width/*00}"

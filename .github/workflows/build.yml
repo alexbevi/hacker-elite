@@ -197,6 +197,9 @@ jobs:
           layout_contract = contract_dir / ("gateway-layout-contract.exe" if os.name == "nt" else "gateway-layout-contract")
           layout_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_layout.py"
           subprocess.run([sys.executable, str(layout_checks), str(layout_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+          memory_contract = contract_dir / ("memory-contract.exe" if os.name == "nt" else "memory-contract")
+          memory_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "memory.py"
+          subprocess.run([sys.executable, str(memory_checks), str(memory_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           finance_contract = contract_dir / ("finance-contract.exe" if os.name == "nt" else "finance-contract")
           finance_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "finance.py"
           subprocess.run([sys.executable, str(finance_checks), str(finance_contract), str(icu_data), str(base_pack)], check=True, timeout=300)

@@ -21,14 +21,14 @@ public:
     TextRenderer(const TextRenderer &) = delete;
     TextRenderer &operator=(const TextRenderer &) = delete;
 
-    void drawLegacy(std::string_view bytes, int baselineX, int baselineY, Rgb color);
+    void drawLegacy(std::string_view bytes, int baselineX, int baselineY, Rgb color, std::uint8_t opacity = 255);
     // Visual-order runs from the exact retained font/cascade. Origin is the line's left baseline.
     // Accumulate 26.6 positions, then floor each bitmap origin. Positive shaping Y is upward.
-    void drawShaped(std::span<const ShapedParagraphRun> runs, int baselineX, int baselineY, Rgb color);
+    void drawShaped(std::span<const ShapedParagraphRun> runs, int baselineX, int baselineY, Rgb color, std::uint8_t opacity = 255);
 
 private:
     void drawGlyph(std::size_t font, const Glyph &glyph, std::int64_t x, std::int64_t y,
-                   Rgb color, const SDL_Rect &clip);
+                   Rgb color, const SDL_Rect &clip, std::uint8_t opacity);
     SDL_Renderer *_renderer;
     std::vector<const Font *> _fonts;
     std::vector<std::unordered_map<std::uint32_t, ImageTexture>> _glyphs;

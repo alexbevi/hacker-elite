@@ -642,9 +642,12 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   and close intent now use host-owned intrinsic images, definition geometry and
   reversible map/local handoff. Hidden map providers suspend; close restores
   compact controls and preserves newer siblings. Base/runtime v49 version the hosts.
-- **Next: M12a3 memory inspection:** recover native memory rows, grouping and
-  local-pane lifetime before implementing the read-only pane. Hardware purchases
-  and task actions remain separate.
+- **M12a3 memory inspection, complete locally:** selected grouping, captions and
+  hover/close intents use a bounded snapshot, shared scrollbar and native row
+  geometry. Offset/group survive local replacement; refresh failures retain the
+  accepted page/thumb. Base/runtime v50 version the hosts/number formats.
+- **Next: M12b status inspection:** recover status fields, formatting and local
+  lifetime before implementing the read-only pane. Purchases/tasks remain separate.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

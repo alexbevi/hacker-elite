@@ -943,3 +943,15 @@ policy/catalogs are authored here from independent Ghidra recovery. The original
 notice stays in gateway_layout.cpp. [Evidence](evidence/gateway-layout.md) records
 lazy image loading and retained-map ownership decisions. The original source
 inventory stays fixed.
+
+### M12a3 memory inspection, 2026-11-06
+
+[The nine-path comparison](source-revisions/2026-11-06-memory-pane.json) records
+memory/local/Desktop, session lookup, fonts and scrollbar inputs at the same clean
+source revision. Memory code matches the initial inventory. Later consulted mail,
+mission and autosave changes are excluded. The new owner adapts geometry, gradients,
+transient view state and local lifetime, reusing existing SDL/font/input/scrollbar
+mechanisms. Lua/catalogs own grouping and presentation policy. Task targeting and
+native file-type/catalog reconstruction are deferred explicitly. The original
+notice remains in memory_pane.cpp; [evidence](evidence/memory-pane.md) records fresh
+native recovery and the source-model adapters. The original inventory stays fixed.

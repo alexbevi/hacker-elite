@@ -59,10 +59,11 @@
     "desktop-links-filter-v1",
     "desktop-hardware-v1",
     "desktop-layout-v1",
-    "desktop-gateway-layout-v1"
+    "desktop-gateway-layout-v1",
+    "desktop-memory-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.49.0",
+  "version": "0.50.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -776,6 +777,35 @@
         "heap_bytes": 8388608,
         "instructions": 100000,
         "host_calls": 4096
+      }
+    },
+    "desktop.memory": {
+      "script": "scripts/desktop_memory.lua",
+      "state_schema": null,
+      "exports": {
+        "start": {
+          "function": "start",
+          "arguments": [],
+          "result": "nil"
+        },
+        "refresh": {
+          "function": "refresh",
+          "arguments": [],
+          "result": "nil"
+        },
+        "activate": {
+          "function": "activate",
+          "arguments": [
+            "string",
+            "integer"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 2048
       }
     }
   }

@@ -45,6 +45,8 @@ RemoteText prepareRemoteText(const IcuData &data, const FontSet &fonts, const Ca
         if (local)
             value.shaped->baseline = bounds.y + std::max(10, value.shaped->above);
     }
+    if (value.shaped && (style == Style::MemoryIndex || style == Style::MemoryLabel))
+        value.shaped->baseline = bounds.y + std::max(style == Style::MemoryIndex ? 9 : 8, value.shaped->above);
     return value;
 }
 RemoteTextPainter::RemoteTextPainter(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
@@ -52,29 +54,34 @@ RemoteTextPainter::RemoteTextPainter(SDL_Renderer &renderer, const FontSet &font
       _menuText(theme.color("MenuText").rgb()), _titleText(theme.color("TitleText").rgb()),
       _small(renderer, fonts.cascade(FontRole::Small)), _medium(renderer, fonts.cascade(FontRole::Medium)),
       _large(renderer, fonts.cascade(FontRole::Large)) {}
-void RemoteTextPainter::draw(const RemoteText &part) {
+void RemoteTextPainter::draw(const RemoteText &part, std::uint8_t opacity) {
     auto &text = part.role == FontRole::Large ? _large : part.role == FontRole::Medium ? _medium : _small;
-    const auto color = part.style == Style::MiniTitle                                       ? _titleText
-                       : part.style == Style::Location || part.style == Style::OverlayTitle ? Rgb{255, 255, 255}
-                       : part.style == Style::Title || part.style == Style::MenuOption      ? _menuText
-                                                                                            : _foreground;
+    const auto color = part.style == Style::MiniTitle ? _titleText
+                       : (part.style == Style::Location || part.style == Style::OverlayTitle ||
+                          part.style == Style::MemoryIndex || part.style == Style::MemoryLabel)
+                           ? Rgb{255, 255, 255}
+                       : part.style == Style::Title || part.style == Style::MenuOption ? _menuText
+                                                                                       : _foreground;
     check(SDL_SetRenderClipRect(_renderer, part.style == Style::MenuOption || part.style == Style::MiniTitle ||
-                                                   part.style == Style::OverlayTitle
+                                                   part.style == Style::OverlayTitle ||
+                                                   part.style == Style::MemoryIndex || part.style == Style::MemoryLabel
                                                ? nullptr
                                                : &part.bounds));
     const bool inset = part.style == Style::Body || part.style == Style::LocalText || part.style == Style::MiniTitle;
     if (part.legacy) {
-        int baseline = part.style == Style::Location     ? part.bounds.y + 12
-                       : inset                           ? part.bounds.y + 10
-                       : part.style == Style::Button     ? part.bounds.y + part.bounds.h / 2 + 2
-                       : part.style == Style::MenuOption ? part.bounds.y + 20
-                                                         : part.bounds.y + 5 + part.bounds.h / 2;
+        int baseline = part.style == Style::MemoryIndex   ? part.bounds.y + 9
+                       : part.style == Style::MemoryLabel ? part.bounds.y + 8
+                       : part.style == Style::Location    ? part.bounds.y + 12
+                       : inset                            ? part.bounds.y + 10
+                       : part.style == Style::Button      ? part.bounds.y + part.bounds.h / 2 + 2
+                       : part.style == Style::MenuOption  ? part.bounds.y + 20
+                                                          : part.bounds.y + 5 + part.bounds.h / 2;
         for (const auto &line : part.lines) {
             const int x = inset ? part.bounds.x + 10
                           : part.style == Style::Button
                               ? part.bounds.x + (part.bounds.w - _fonts->get(part.role).layoutLegacy(line).width) / 2
                               : part.bounds.x;
-            text.drawLegacy(line, x, baseline, color);
+            text.drawLegacy(line, x, baseline, color, opacity);
             baseline += 15;
         }
     } else if (part.shaped) {
@@ -90,7 +97,7 @@ void RemoteTextPainter::draw(const RemoteText &part) {
                 x += (box.bounds.w - (line.right - line.left)) / 2;
             else if (line.rightToLeft)
                 x = box.bounds.x + box.bounds.w - line.right;
-            text.drawShaped(line.shaped.runs, x, baseline, color);
+            text.drawShaped(line.shaped.runs, x, baseline, color, opacity);
             baseline += box.lineHeight;
         }
     }

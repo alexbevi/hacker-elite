@@ -1,0 +1,54 @@
+{
+  "date": "2026-11-06",
+  "scope": "M12a3 read-only memory inspection; adapt source slot/view state, drawing and local-pane ownership, excluding tasks, mail and other later source changes",
+  "baseline_head": "156591e135ce2a5c840f91b4398f46c16b8bbb80",
+  "inspected_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "inspected_status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/memory.cpp",
+      "baseline_sha256": "35f96d2bbae84c546f40b50b299c0b99103d4fc70e092cb5f2b1ac111dbc7c92",
+      "inspected_sha256": "35f96d2bbae84c546f40b50b299c0b99103d4fc70e092cb5f2b1ac111dbc7c92"
+    },
+    {
+      "path": "engines/uplink/interfaces/memory.h",
+      "baseline_sha256": "44f0a7318c07650c6a429cd35a6052fb18c2a293dbd3d49888a106b66cd46e77",
+      "inspected_sha256": "44f0a7318c07650c6a429cd35a6052fb18c2a293dbd3d49888a106b66cd46e77"
+    },
+    {
+      "path": "engines/uplink/interfaces/local.cpp",
+      "baseline_sha256": "1cf3627c01d644e52449355cd67a3bc7c9948ed5197066987b4e5c8482d0e77e",
+      "inspected_sha256": "577eacce341112fc6a5685b634063c39aca0d52230f1d57c7603b80721ac87c4"
+    },
+    {
+      "path": "engines/uplink/interfaces/local.h",
+      "baseline_sha256": "1a21df026a2b512af53c45a87dfac03e17f65e64980d5237c3a9d23bd85cbeb2",
+      "inspected_sha256": "cdb893fbca4b1dd173caa606dd49eabd316d7e78ec86ede2b84ae9ad3072111f"
+    },
+    {
+      "path": "engines/uplink/desktop.cpp",
+      "baseline_sha256": "608d8da49351e52eb3bc49961e7621ce2025e2ab6297d18ef8cb053b1e752ae5",
+      "inspected_sha256": "f831df5facec294b325813dc127ae01be7d2610e056e32fab84b2756b7baf8fe"
+    },
+    {
+      "path": "engines/uplink/game_session.h",
+      "baseline_sha256": "3a4fcff380d3493e84e0b4df7f0428de23719ce7689af12b212a88f0fd380860",
+      "inspected_sha256": "382aab54e04a47498c9a8290ef7d22fe90d3b3aaf748e8a64895e2054ef4773f"
+    },
+    {
+      "path": "engines/uplink/scroll_bar.cpp",
+      "baseline_sha256": "0c40491f04d1738d4ed803c3a2332b08055f059f9154aa7d109bf910e00114eb",
+      "inspected_sha256": "0c40491f04d1738d4ed803c3a2332b08055f059f9154aa7d109bf910e00114eb"
+    },
+    {
+      "path": "engines/uplink/fonts.cpp",
+      "baseline_sha256": "4cdfdcf033435587c45a3302655b11c72614f5df3c78644f62d892886b43969e",
+      "inspected_sha256": "4cdfdcf033435587c45a3302655b11c72614f5df3c78644f62d892886b43969e"
+    },
+    {
+      "path": "engines/uplink/game_session.cpp",
+      "baseline_sha256": "4a4e1e244960a03dfdd1b6561c8cf280cb5da04159e4bbfa60949db2488f357c",
+      "inspected_sha256": "85aec2def449b3dabf4c57ebc78760989c122349ae5daa6edc4fde1f4a3de733"
+    }
+  ]
+}

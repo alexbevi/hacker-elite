@@ -45,17 +45,17 @@ TextRenderer::TextRenderer(SDL_Renderer &renderer, const FontCascade &fonts) : _
     for (std::size_t i = 0; i < fonts.size(); ++i) _fonts.push_back(&fonts.get(i));
 }
 
-void TextRenderer::drawLegacy(std::string_view bytes, int baselineX, int baselineY, Rgb color) {
+void TextRenderer::drawLegacy(std::string_view bytes, int baselineX, int baselineY, Rgb color, std::uint8_t opacity) {
     const auto clip = visible(*_renderer);
     if (!clip.w || !clip.h) return;
     const auto layout = _fonts[0]->layoutLegacy(bytes);
     for (const auto &position : layout.glyphs) {
         drawGlyph(0, _fonts[0]->glyph(position.codepoint), std::int64_t{baselineX} + position.x,
-                  std::int64_t{baselineY} + position.y, color, clip);
+                  std::int64_t{baselineY} + position.y, color, clip, opacity);
     }
 }
 
-void TextRenderer::drawShaped(std::span<const ShapedParagraphRun> runs, int baselineX, int baselineY, Rgb color) {
+void TextRenderer::drawShaped(std::span<const ShapedParagraphRun> runs, int baselineX, int baselineY, Rgb color, std::uint8_t opacity) {
     std::size_t count = 0;
     for (const auto &run : runs) {
         if (run.font >= _fonts.size()) throw std::invalid_argument("Shaped text font slot exceeds retained face count");
@@ -81,11 +81,11 @@ void TextRenderer::drawShaped(std::span<const ShapedParagraphRun> runs, int base
     const auto clip = visible(*_renderer);
     if (!clip.w || !clip.h) return;
     for (const auto &position : placed)
-        drawGlyph(position.font, *position.glyph, position.x, position.y, color, clip);
+        drawGlyph(position.font, *position.glyph, position.x, position.y, color, clip, opacity);
 }
 
 void TextRenderer::drawGlyph(std::size_t font, const Glyph &glyph, std::int64_t x, std::int64_t y,
-                           Rgb color, const SDL_Rect &clip) {
+                           Rgb color, const SDL_Rect &clip, std::uint8_t opacity) {
     // Cull in wide coordinates before SDL's float conversion, preserving partial clips.
     if (!glyph.width || !glyph.height || x + glyph.width <= clip.x || x >= std::int64_t{clip.x} + clip.w
         || y + glyph.height <= clip.y || y >= std::int64_t{clip.y} + clip.h)
@@ -98,8 +98,8 @@ void TextRenderer::drawGlyph(std::size_t font, const Glyph &glyph, std::int64_t 
         for (std::size_t i = 0; i < glyph.mask.size(); ++i) image.rgba[i * 4 + 3] = glyph.mask[i];
         entry = cache.try_emplace(glyph.index, *_renderer, image).first;
     }
-    // Alpha is binary coverage: ink writes RGB unchanged, holes leave the target alone.
-    entry->second.draw(static_cast<int>(x), static_cast<int>(y), ImageDrawMode::Blend, color);
+    // Per-draw opacity multiplies glyph coverage; every draw resets the cached texture modulation.
+    entry->second.draw(static_cast<int>(x), static_cast<int>(y), ImageDrawMode::Blend, color, opacity);
 }
 
 } // namespace HackerElite

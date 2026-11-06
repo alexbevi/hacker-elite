@@ -19,10 +19,10 @@ return {
         return nil
     end,
     request = function(source, action)
-        if source == "toolbar" and (action == "finance" or action == "hardware" or action == "none") then
+        if source == "toolbar" and (action == "finance" or action == "hardware" or action == "memory" or action == "none") then
             host.set_local(action)
             if action == "none" then host.play_sound("sounds/close.wav", 0.25) end
-        elseif (source == "finance" or source == "hardware") and action == "close" then
+        elseif (source == "finance" or source == "hardware" or source == "memory") and action == "close" then
             host.set_local("none")
             host.play_sound("sounds/close.wav", 0.25)
         elseif source == "hardware" and action == "layout" then

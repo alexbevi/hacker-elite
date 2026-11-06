@@ -203,7 +203,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Frontend did not consume the accepted layout-entry cue");
         desktopClick(frontend, "gateway_close", 1130);
         require(!frontend.desktop()->buttons().get("gateway_background") &&
-                    frontend.desktop()->buttons().get("worldmap_smallmap"), "Frontend did not close the gateway layout");
+                    frontend.desktop()->buttons().get("worldmap_smallmap"),
+                "Frontend did not close the gateway layout");
+        frontend.desktop()->buttons().activate("hud_memory");
+        frontend.update(1130);
+        require(frontend.desktop()->buttons().get("memory_title") && !frontend.desktop()->messages().visible(),
+                "Frontend did not enter memory inspection");
+        desktopClick(frontend, "memory_title", 1130);
+        require(!frontend.desktop()->buttons().get("memory_title") && frontend.desktop()->takeSoundCommands().empty(),
+                "Frontend did not retire memory or consume its close cue");
         desktopClick(frontend, "worldmap_smallmap", 1131);
         require(frontend.desktop()->buttons().get("worldmap_largemap") && !frontend.desktop()->messages().visible(),
                 "Map expansion did not publish the prepared overlay");

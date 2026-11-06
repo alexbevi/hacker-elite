@@ -1928,6 +1928,68 @@
         "bandwidth": "integer"
       },
       "context": "Installed modem capped by the selected definition; preserve native spacing and unit."
+    },
+    "desktop.memory.title": {
+      "format": "plain",
+      "text": "MEMORY BANKS",
+      "context": "Local memory inspection heading."
+    },
+    "desktop.memory.close.tooltip": {
+      "format": "plain",
+      "text": "Remove the memory screen",
+      "context": "Tooltip for closing memory inspection."
+    },
+    "desktop.memory.scroll.up": {
+      "format": "plain",
+      "text": "Scroll up",
+      "context": "Memory scrollbar up arrow."
+    },
+    "desktop.memory.scroll.track": {
+      "format": "plain",
+      "text": "Scroll bar",
+      "context": "Memory scrollbar track."
+    },
+    "desktop.memory.scroll.down": {
+      "format": "plain",
+      "text": "Scroll down",
+      "context": "Memory scrollbar down arrow."
+    },
+    "desktop.memory.ruined": {
+      "format": "plain",
+      "text": "Mouse-Button now ruined",
+      "context": "Native caption shown only on the out-of-capacity slot equal to five times capacity."
+    },
+    "desktop.memory.capacity": {
+      "format": "icu-mf1",
+      "text": "Memory Capacity : {memory,number,::precision-integer group-off} GigaQuads",
+      "arguments": {
+        "memory": "integer"
+      },
+      "context": "Installed memory capacity; preserve native unit."
+    },
+    "desktop.memory.slot": {
+      "format": "icu-mf1",
+      "text": "{slot,number,::precision-integer group-off integer-width/*000}",
+      "arguments": {
+        "slot": "integer"
+      },
+      "context": "Zero-based slot number, padded to at least three digits without truncation."
+    },
+    "desktop.memory.file": {
+      "format": "icu-mf1",
+      "text": "{title}",
+      "arguments": {
+        "title": "string"
+      },
+      "context": "Saved software title shown verbatim under the source-model adapter."
+    },
+    "desktop.memory.version": {
+      "format": "icu-mf1",
+      "text": "v{version,number,::.0 rounding-mode-half-even group-off}",
+      "arguments": {
+        "version": "number"
+      },
+      "context": "Saved float software version promoted exactly to a number, formatted with one fractional digit."
     }
   }
 }

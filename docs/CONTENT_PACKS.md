@@ -4479,3 +4479,77 @@ unavailable IDs remain unused. [Evidence](evidence/gateway-layout.md),
 [provenance](../packs/org.hackerelite.base/provenance/gateway-layout.json) separate
 native behavior, source adapters and extension contracts. Memory, purchases,
 dynamic definitions, slot actions and native pixel/audio parity remain separate.
+
+## Implemented M12a3 memory inspection
+
+Base 0.50.0/runtime org.hackerelite.lua-5.5.1.v50 add selected
+`org.hackerelite.base:desktop.memory`. Replacements declare desktop-memory-v1,
+behaviors-v1, catalogs-v1 and messageformat-v1, API 1, Lua 5.5 and exact base
+0.50.0. The memory feature requires behaviors-v1 and messageformat-v1. Use null
+state_schema and exactly `start() -> nil`, `refresh() -> nil` and
+`activate(action: string, row: integer) -> nil`. Actions are close with row 0,
+or hover with a checked 1-based visible row. There is no per-frame/clock export.
+
+C++ captures source-model capacity and software fields. Start prepares one
+presentation; refresh must replace capacity and every one of the 48 visible rows.
+Running updates refresh on inventory changes; scrolling refreshes from the live
+model even while paused. Hover uses the accepted snapshot and remains live during
+pause. Release/focus-loss observations end a scrollbar grab even beneath a modal
+dialog. All host calls require an active exported call and a live owner. Renderer,
+content, fonts, controls/dialogs and session outlive the pane; its ICU handle is
+retained by value. Start failures preserve the previous local pane.
+
+| Host | Contract |
+| --- | --- |
+| present(title, close_tooltip, scroll_up, scroll_track, scroll_down: string) -> nil | Start only, once. Five provider-authorized plain catalog IDs. |
+| value(field: string) -> integer | Any export. Snapshot capacity, software-count, rows or requested offset. Offset is zero-based in 0..max(capacity-48,0). |
+| software_slot(index: integer) / software_size(index: integer) -> integer | Any export. Raw source-model fields at checked 1-based software index. |
+| software_title(index: integer) -> string | Any export. Saved UTF-8 file title. |
+| software_version(index: integer) -> number | Any export. Saved float promoted exactly to double. |
+| capacity(id: string, memory: integer) -> nil | Start/refresh, once. Formats id with named integer memory. |
+| row(row: integer, style: string, group: integer, first, last: boolean, number_id: string, slot: integer) -> nil | Start/refresh, once per checked 1-based visible row. See styles and arguments below. |
+| label(row: integer, title_id, title, version_id: string, version: number) -> nil | Start/refresh, at most once after a visible row. Formats title_id with named string title; optional version_id with named number version. Empty version_id requires zero version. |
+| notice(row: integer, id: string) -> nil | Start/refresh. Supplies one row with plain text and no bar/slot number. Mutually exclusive with row. |
+| highlight(group: integer) -> nil | Activate only, one intent. Group 0..256. |
+| request_close() -> nil | Activate only, one intent, mutually exclusive with highlight. |
+
+Visible row styles empty/data/program/other select the recovered four palettes.
+They format number_id with named integer slot in 0..65535. Nonzero group IDs
+1..256 select presentation groups; 0 means no outline. First/last control the
+top/bottom edges when that group is highlighted. The hidden style requires group
+0, false edges, empty number_id and zero slot. Every row must be supplied through
+row or notice. Geometry remains host-owned. A custom provider can change palettes,
+grouping and captions or suppress hover/close; it cannot mutate files or target tasks.
+
+Default Lua maps each slot to the first nonoverlapping source software interval,
+uses 1-based software indices as group IDs, program/empty palettes and actual
+adjacent-slot boundaries. It emits a title/version only at the real first slot,
+including when scrolling. Out-of-capacity rows hide except the native capacity*5
+notice. C++ does not implement a second grouping rule. Saved titles remain
+verbatim; native file types/catalog identity and task highlighting are deferred.
+
+The base declaration uses 8 MiB, 1000000 instructions and 2048 host calls per
+invocation for the existing 256-file/65536-slot model bounds. Replacements use
+their own declared budgets. Ten IDs under org.hackerelite.base:desktop.memory.
+are title, close.tooltip, scroll.up/track/down, capacity, slot, file, version and
+ruined. The formatter now accepts exactly
+`::precision-integer group-off integer-width/*000` and
+`::.0 rounding-mode-half-even group-off` in addition to earlier styles. The
+three-digit minimum never truncates; versions retain one fractional digit.
+
+Refresh stages all rows, formatting and capacity before publication. Failure
+cancels once, retains the accepted page and offset/thumb, discards intents and
+reports an owned dialog. Further scrollbar input cannot move the frozen thumb.
+There is no retry or default fallback. Poll-failure dialogs use current UI update
+time. Cancellation retires only owned controls.
+Desktop retains offset/hover group between local views, independent of saved
+session state. Remote, map, layout and pending-dialler lifetimes remain separate;
+expansion/layout entry retires memory. Selected title/repeated-toolbar close
+requests local none and one quarter-gain close cue after success.
+
+No saved fields, state schema or wire versions change. New hosts, formatting
+contract and selected behavior change gameplay identity; v49 sessions need their
+previous content/runtime. Translation-only changes retain identity. See
+[evidence](evidence/memory-pane.md),
+[source comparison](source-revisions/2026-11-06-memory-pane.json) and
+[provenance](../packs/org.hackerelite.base/provenance/memory-pane.json).

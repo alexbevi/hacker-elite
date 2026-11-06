@@ -517,3 +517,10 @@ The original notice remains in gateway_layout.cpp. Lua occupancy/intent policy
 and catalog structure are authored here; recovered game strings remain
 Introversion Software text.
 See docs/evidence/gateway-layout.md and base provenance/gateway-layout.json.
+
+M12a3 MemoryPane adapts interfaces/memory.cpp/.h and local/Desktop ownership at
+the source revision in docs/source-revisions/2026-11-06-memory-pane.json. Its
+original notice remains in memory_pane.cpp. Lua grouping/presentation policy and
+catalog structure are authored here; recovered strings remain Introversion
+Software text. Shared texture/font mechanisms provide opacity and rendering.
+See docs/evidence/memory-pane.md and base provenance/memory-pane.json.

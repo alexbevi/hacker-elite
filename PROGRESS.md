@@ -6637,3 +6637,84 @@ Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest use
 lifetime. Memory, hardware purchases/tasks, native interactive/pixel/audio parity
 and other-platform runtime remain separate. M12/M13/M14 and the migration stay
 active.
+
+## M12a3 memory inspection, 2026-11-06
+
+Complete locally. Memory now opens a selected read-only slot view with native
+numbering, program groups, first-block captions and scrolling. Desktop retains
+offset/hover group between local views; no transient state enters saves.
+
+- Selected desktop.memory Lua owns slot-to-file lookup, palettes, group edges,
+  captions and hover/close intents. C++ supplies checked snapshot reads, atomic
+  rows/capacity publication, fixed geometry and shared scroll/input/rendering.
+  Ten catalog IDs have typed arguments and translator context. Saved file names
+  remain verbatim under the source-model adapter.
+- Local replacement prepares before retiring the old pane. Remote, expanded map,
+  layout overlay and pending dialler remain independent; expansion/layout entry
+  retires memory. Title/repeated toolbar selection closes through navigation and
+  one post-publication quarter-gain cue. Row releases do not dispatch tasks.
+- Running updates refresh only when capacity/software fields change; scrolling
+  also refreshes the live model. Pause suspends polling while hover/scroll input
+  remains active. Failed refresh freezes the page, offset and thumb without
+  fallback/retry. Failed hover/close discards intent. Poll-failure dialogs use
+  current UI time. Cancellation retires only owned registrations.
+- Shared image/text drawing adds per-draw opacity with modulation reset. Cached
+  source gradients and group strokes use byte alpha 217; caption baselines and
+  opacity reuse the existing glyph backend. The formatter adds exact minimum
+  three-digit and half-even one-decimal number styles without truncating slots.
+- [Evidence](docs/evidence/memory-pane.md), [nine-path source comparison](docs/source-revisions/2026-11-06-memory-pane.json),
+  [pack API](docs/CONTENT_PACKS.md#implemented-m12a3-memory-inspection) and
+  [provenance](packs/org.hackerelite.base/provenance/memory-pane.json) record fresh
+  native Create/Update/Draw/Highlight/Click/Remove, DataBank and task-target reads.
+  Native file types/catalog identities, five-byte version-buffer limits and
+  NumDataFiles-only dirty tracking are separated from the source-model adapters.
+- Base 0.50.0/runtime org.hackerelite.lua-5.5.1.v50 version the hosts and number
+  formats. Exact current fixtures/examples follow 0.50.0. API 1, dependencies,
+  toolchains, Lua numeric patches, saved fields/schema and wire versions stay fixed.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with
+  `cmake --build --preset PRESET --parallel 3`; final extended memory targets
+  build with `--target memory-contract`. Sanitizer memory, Desktop, layout,
+  hardware and map-handoff targets build with --parallel 2.
+- Debug and Release each pass **21/21** with
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(memory-contract|gateway-layout-contract|hardware-contract|finance-contract|desktop-contract|map-handoff-contract|desktop-connection-contract|desktop-quick-link-contract|bank-account-contract|public-server-about-contract|public-server-menu-contract|base-catalog-contract|behavior-lifecycle|session-storage-contract|window-lifecycle|image-rendering|text-rendering|unicode-rendering|message-contract|message-probe|scroll-bar-contract)$'`.
+  After the UI-time/modal-release corrections and final lifetime checks, both pass **2/2** with
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(memory-contract|desktop-contract)$'`.
+- Fatal ASan/UBSan passes **5/5** with
+  `ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ctest --preset asan --parallel 2 --output-on-failure -R '^(memory-contract|desktop-contract|gateway-layout-contract|hardware-contract|map-handoff-contract)$'`.
+  After the UI-time/modal-release corrections, the same flags pass final
+  Memory/Desktop **2/2** with the two-contract selection above.
+- Authored checks cover slot/group geometry and drawing, source caption alpha/
+  baselines, continuation labels, offset/group restoration, pause/clamping, modal drag release,
+  frozen-thumb rollback, required-image failure, custom palettes/suppression,
+  phase/type/budget errors, translation, maximum inventory/slot bounds,
+  cancellation/stale controls and unchanged records/files. Final lifetime checks
+  retain Memory, layout and a pending dialler together. A poll-error regression
+  checks dialog reveal against current UI time. Formatter tests check padding,
+  non-truncation, half-even rounding and decimal-comma output. No retail assets
+  or native execution are required.
+- Release installs with
+  `cmake --install build/release --prefix '/tmp/hacker élite M12a3 install'`.
+  Outside the checkout, installed --smoke-test passes on dummy/software and
+  Cocoa/Metal with dummy audio. Release Memory/layout/hardware/Desktop drivers
+  pass with installed ICU/base on Cocoa/Metal; final Memory/Desktop drivers rerun
+  after the clock/lifetime changes. All 18 executable hashes, 94 source pack files,
+  four extra files and three NOTICE copies match. These are driver/lifecycle
+  checks, not an installed retail playthrough.
+- Resolved gameplay digest is
+  c7098a6674337633b5aa68abddd39eb33dc76622016657c75cd42ccb34876002.
+  Translation-only memory text retains it. A record made by the actual prior
+  installed v49 writer rejects unchanged under v50 with gameplay-mismatch,
+  preserving all three files' bytes and nanosecond mtimes. No conversion is added.
+- Focused clang-format, Ruff for Memory/Desktop fixtures, Python/JSON and CI
+  YAML/embedded Python, Markdown links, provenance/pin scope, source inventory/
+  architecture hash and diff/whitespace checks pass. Source HEAD/status and all
+  153 captured hashes remain unchanged. CI adds the installed-content memory
+  driver. Linux/GCC and Windows/MSVC remain configured, not executed here.
+
+**Next: M12b status inspection**, recovering its fields, formatting and local
+lifetime before implementation. Tasks, purchases, native visual/audio parity and
+other-platform runtime remain separate. M12/M13/M14 and the migration stay active.

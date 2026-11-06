@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "game/game_session.h"
+#include "resources/resources.h"
+#include "ui/message_box.h"
+#include "ui/remote_text.h"
+#include "ui/scroll_bar.h"
+
+namespace HackerElite {
+struct MemoryViewState {
+    int offset = 0, hoveredGroup = 0;
+};
+class MemoryPane {
+public:
+    // Renderer, content, fonts, controls/dialogs and session outlive this owner.
+    MemoryPane(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
+               const FontSet &fonts, const Theme &theme, ButtonManager &buttons, MessageBox &messages,
+               GameSession &session, const Resources &resources, MemoryViewState initial, std::uint32_t now,
+               bool forceLocalized = false, ScriptCancellation cancellation = {});
+    ~MemoryPane();
+    MemoryPane(const MemoryPane &) = delete;
+    MemoryPane &operator=(const MemoryPane &) = delete;
+    void setEventTime(std::uint32_t now) noexcept;
+    void update(std::uint32_t now);
+    // Observe scrollbar motion before the shared ButtonManager dispatch, including while paused.
+    void event(const SDL_Event &event);
+    void draw();
+    bool takeCloseRequest();
+    std::optional<std::string> takeError();
+    void cancel();
+
+private:
+    friend class Desktop;
+    MemoryViewState viewState() const;
+    std::vector<std::shared_ptr<Button>> registrations() const;
+    struct State;
+    std::shared_ptr<State> _state;
+};
+} // namespace HackerElite

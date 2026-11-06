@@ -6599,3 +6599,21 @@ the prepared callback rather than allocating a copy during publication. Base
 formats stay fixed. Catalog-only changes preserve gameplay identity. Prior v46
 records require explicit migration. Native/other-platform parity, other list types,
 expired hosts and new-link storage remain unimplemented or unverified.
+
+## Standalone M12a3 memory inspection, 2026-11-06
+
+Selected desktop.memory now supplies source-model slot grouping, first/last
+boundaries, captions and highlight/close intents. Fresh MemoryInterface Create,
+Update, Draw, Highlight, Click and Remove reads establish zero-based numbering,
+48-row geometry, grouped outlines, first-block captions and retained view state.
+DataBank lookup and TaskManager targeting were checked separately; row release
+remains read-only until the task subsystem is migrated. C++ owns snapshots,
+shared scroll/input, formatting and byte-alpha drawing. Lua owns the rule.
+
+[Evidence](docs/evidence/memory-pane.md) records exact native anchors, source-model
+file/type and capacity-refresh adapters, and remaining acceptance limits.
+[Source comparison](docs/source-revisions/2026-11-06-memory-pane.json) preserves
+read-only source provenance. Base 0.50.0/runtime v50 version new hosts and exact
+number styles without saved fields/schema changes. See the
+[pack API](docs/CONTENT_PACKS.md#implemented-m12a3-memory-inspection).
+Synthetic driver checks are separate from native visual/audio or task parity.

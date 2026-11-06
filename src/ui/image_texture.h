@@ -21,8 +21,8 @@ public:
     ImageTexture(const ImageTexture &) = delete;
     ImageTexture &operator=(const ImageTexture &) = delete;
 
-    void draw(int x, int y, ImageDrawMode mode, Rgb tint = {255, 255, 255}) const;
-    void draw(int x, int y, int width, int height, ImageDrawMode mode, Rgb tint = {255, 255, 255}) const;
+    void draw(int x, int y, ImageDrawMode mode, Rgb tint = {255, 255, 255}, std::uint8_t opacity = 255) const;
+    void draw(int x, int y, int width, int height, ImageDrawMode mode, Rgb tint = {255, 255, 255}, std::uint8_t opacity = 255) const;
 
 private:
     SDL_Renderer *_renderer;

@@ -107,7 +107,9 @@ void validatePattern(const icu::UnicodeString &pattern, const MessageSignature &
             value.trim();
             if (value == icu::UnicodeString(u"integer") || value == icu::UnicodeString(u"percent")
                 || value == icu::UnicodeString(u"::precision-integer group-off")
-                || value == icu::UnicodeString(u"::precision-integer group-off integer-width/*00"))
+                || value == icu::UnicodeString(u"::precision-integer group-off integer-width/*00")
+                || value == icu::UnicodeString(u"::precision-integer group-off integer-width/*000")
+                || value == icu::UnicodeString(u"::.0 rounding-mode-half-even group-off"))
                 continue;
         }
         throw std::runtime_error("Message pattern: Unsupported format or incompatible type for " + name);

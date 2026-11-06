@@ -18,7 +18,9 @@ enum class RemoteTextStyle {
     Text,
     LocalText,
     MiniTitle,
-    OverlayTitle
+    OverlayTitle,
+    MemoryIndex,
+    MemoryLabel
 };
 struct RemoteText {
     std::string text;
@@ -36,7 +38,7 @@ class RemoteTextPainter {
 public:
     // Renderer and fonts outlive these glyph caches.
     RemoteTextPainter(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme);
-    void draw(const RemoteText &part);
+    void draw(const RemoteText &part, std::uint8_t opacity = 255);
 
 private:
     SDL_Renderer *_renderer;

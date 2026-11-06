@@ -3625,6 +3625,39 @@ catalog-only changes preserve gameplay identity. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m12a2-gateway-layout). Memory,
 purchases/tasks and native/other-platform parity remain later work.
 
+## M12a3 memory inspection
+
+Desktop owns MemoryPane through the same reversible local selection boundary as
+hardware/finance. It retains the pane's offset and hover group between views,
+clearing them with Desktop; they are not saved. Remote pages, an expanded map,
+gateway layout and pending diallers remain independent. Expansion/layout entry
+retires the pane, and input observation reaches its scrollbar before shared
+dispatch, including during pause. Selected close uses the existing sound boundary.
+
+The selected desktop.memory provider owns interval/group lookup, style selection,
+actual first/last boundaries, captions and highlight/close intents. C++ owns
+bounded snapshot reads, geometry, shared scrollbar/input, formatting and textures.
+Running polls compare capacity/all software fields before refreshing. Scroll also
+refreshes the live model. This retains the source adapter's capacity clamping;
+native dirty tracking used file count. Refresh stages a complete page and rolls
+back offset/thumb on failure, then cancels once without fallback. Hover uses the
+accepted snapshot. No frame timer or file/task action API is introduced.
+
+Cached gradients use source interpolation and byte alpha 217. Shared texture/text
+renderers add per-draw opacity and reset modulation on every draw. Memory text
+styles preserve white slot/caption baselines and source clipping; shaped text
+retains measured fit checks. Two exact numeric skeletons add non-truncating
+three-digit slot padding and half-even one-decimal versions to the existing
+formatter allowlist. New policy/text lives in the base pack.
+
+Base 0.50.0/runtime v50 version these hosts/formatter semantics. No dependency,
+toolchain, saved-field, schema or wire changes are made. v49 sessions require
+their previous execution/content; translations retain gameplay identity. See
+[native/source adapters](docs/evidence/memory-pane.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m12a3-memory-inspection). Native
+file types/catalog identities, task targeting and visual/audio/platform parity
+remain separate.
+
 ## Localizable text
 
 Use qualified IDs such as `org.hackerelite.base:login.error.missing_name`.
