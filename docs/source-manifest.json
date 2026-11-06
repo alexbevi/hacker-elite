@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "4352af8d107e002268eef1d0c5183f31a452847b86687716be2babbb579e977a",
+    "sha256": "f4b37646eba804b3b732efc2df7cc3b3deea43e8037719b0e25cf0803325b7b7",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -902,7 +902,8 @@
       "Added standalone M11b3d3 selected read-only account overview, strict polling/APR and grant-preserving page return under runtime v46",
       "Added standalone M11b4a scoped scrollbar mechanism, native-centered drag/release order and renderer; live Links integration remains M11b4b and runtime v46 is unchanged",
       "Recorded native Links filtering/deletion order and standalone M11b4b1 reversible editable controls; live consumer remains M11b4b2 and runtime v46 stays fixed",
-      "Added standalone M11b4b2 selected live Links filtering/scrolling, saved-row identity and native apply/delete ordering under runtime v47, with scoped editor retirement and prepared callback retention"
+      "Added standalone M11b4b2 selected live Links filtering/scrolling, saved-row identity and native apply/delete ordering under runtime v47, with scoped editor retirement and prepared callback retention",
+      "Added standalone M12a1a bounded retail gateway catalog/probe with exact legacy identities, ordered coordinates and failed-reload retention; hardware UI and signed/dynamic formats remain pending, runtime v47 stays fixed"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

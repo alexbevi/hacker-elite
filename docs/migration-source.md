@@ -909,3 +909,14 @@ scrollbar notifications retain one prepared callable through retirement, permitt
 row/list publication without a callback-copy allocation. [Evidence](evidence/links-filter.md)
 records the exact native revision, mapping and adapters. The original inventory
 and all 153 captured source hashes remain unchanged.
+
+### M12a1a gateway definition catalog, 2026-11-06
+
+[The source comparison](source-revisions/2026-11-06-gateway-definitions.json)
+records the catalog/parser/test inputs and resource/hardware references at the
+same clean source revision. All six inspected files match the original inventory.
+Standalone code adapts the bounded parser and synthetic fixtures using standard
+values and byte spans. ScummVM services, images and panes are excluded. Native
+World/definition/bandwidth reads were checked independently in Ghidra; their
+signed format is broader than the imported parser. The initial inventory stays
+fixed and [evidence](evidence/gateway-definitions.md) records the adapters.

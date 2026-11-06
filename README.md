@@ -323,6 +323,25 @@ cases skip explicitly when their required filenames or symlink privileges are
 unavailable. No test requires retail files. Sanitizers include miniz, libtiff and the
 reader but exclude SDL sources; use the `asan` preset for those checks.
 
+The gateway catalog needed for hardware inspection can be checked independently:
+
+```sh
+out/dev/bin/hacker-elite-probe --gateways --dataset windows-linux /path/to/Uplink
+out/dev/bin/hacker-elite-probe --gateways --dataset macos /path/to/Uplink/Resources
+out/dev/bin/hacker-elite-probe --gateways /path/to/data.dat data/gatewaydefs.txt
+```
+
+The dataset form uses the normal loose-file/archive precedence. Output is an
+ordered JSON array with `name_hex`, `image_index`, `bandwidth`, `width`, `height`,
+CPU/memory/security slot arrays and modem/power coordinates. Names use hex to
+preserve padding and legacy bytes without claiming UTF-8. Failed parsing produces
+an error and no partial report. The app does not load this catalog yet. Dynamic
+definitions, hardware purchases and layout rendering remain later work. Run the
+synthetic checks with
+`ctest --preset dev --output-on-failure -R '^gateway-definitions-(contract|probe)$'`.
+See [the catalog evidence](docs/evidence/gateway-definitions.md) for supported
+format and limits.
+
 ## Inspect profile names
 
 After installing, scan an explicitly selected active profile directory:

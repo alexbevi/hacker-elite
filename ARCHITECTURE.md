@@ -210,6 +210,31 @@ lookup results; a small C++ test checks reload/lifetime contracts that require
 one process. No external C++ test framework is needed for those checks. Tests
 and resource code receive the same warnings, C++20 and sanitizer settings.
 
+## M12a1a gateway definition catalog
+
+[GatewayDefinitions](src/resources/gateway_definitions.h) owns the bounded retail
+metadata needed by hardware inspection and later layout rendering. It loads
+`data/gatewaydefs.txt` through the selected Resources dataset or accepts borrowed
+bytes for the duration of parsing. A complete candidate replaces the old catalog
+only on success. Failed reads and parses retain previous entries and borrowed
+entry pointers. Successful reloads invalidate those pointers.
+
+Names retain exact legacy bytes and padding; lookup is case-sensitive. File order
+supplies the diagram index. Values own their slot vectors and retain bandwidth,
+width and height. Parsing preserves the source adapter's limits and same-line
+coordinate pairs, with continuation between pairs. Input also has the shared
+64 MiB resource limit and rejects embedded NUL bytes. LF, CRLF and CR lines work.
+Cost, upgrade capacity and the remaining description line are consumed without
+presentation. Dynamic gateway files and signed metadata remain unsupported.
+
+The existing asset probe adds `--gateways` JSON output with hexadecimal legacy
+names. Its JSON dependency stays in the executable; the resource library has no
+new dependency. [Evidence and adapters](docs/evidence/gateway-definitions.md)
+separate native behavior from validation choices. No application/desktop load,
+Lua host, localized catalog, persisted field or gameplay identity changes here.
+Hardware inspection must integrate this owner before using definition bandwidth;
+it must not substitute a hardcoded limit when a selected definition is absent.
+
 ## M3a CPU images
 
 [Image](src/resources/image.h) is an owned top-left RGBA8 value. `decodeTiff()`

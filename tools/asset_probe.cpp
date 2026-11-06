@@ -2,15 +2,45 @@
 
 #include "resources/archive.h"
 #include "resources/resources.h"
+#include "resources/gateway_definitions.h"
 #include "resources/image.h"
 #include "app/image_options.h"
 
 #include <miniz.h>
+#include <nlohmann/json.hpp>
 
 #include <exception>
 #include <iomanip>
 #include <iostream>
 #include <string>
+
+namespace {
+
+nlohmann::json gatewayReport(const HackerElite::GatewayDefinitions &definitions) {
+    auto report = nlohmann::json::array();
+    for (const auto &entry : definitions.entries()) {
+        std::string nameHex;
+        constexpr char hex[] = "0123456789abcdef";
+        for (const unsigned char c : entry.name) {
+            nameHex += hex[c >> 4];
+            nameHex += hex[c & 15];
+        }
+        const auto point = [](const HackerElite::GatewayPoint &p) { return nlohmann::json::array({p.x, p.y}); };
+        const auto slots = [&](const std::vector<HackerElite::GatewayPoint> &points) {
+            auto result = nlohmann::json::array();
+            for (const auto &p : points)
+                result.push_back(point(p));
+            return result;
+        };
+        report.push_back({{"name_hex", nameHex}, {"image_index", entry.imageIndex}, {"bandwidth", entry.bandwidth},
+                          {"width", entry.width}, {"height", entry.height}, {"cpu", slots(entry.cpus)},
+                          {"memory", slots(entry.memory)}, {"security", slots(entry.security)},
+                          {"modem", point(entry.modem)}, {"power", point(entry.power)}});
+    }
+    return report;
+}
+
+} // namespace
 
 #ifdef _WIN32
 int wmain(int argc, wchar_t *argv[]) {
@@ -23,23 +53,36 @@ int main(int argc, char *argv[]) {
             return std::string(utf8.begin(), utf8.end());
         };
         const bool imageMode = argc > 1 && argument(1) == "--image";
-        int first = imageMode ? 2 : 1;
+        const bool gatewaysMode = argc > 1 && argument(1) == "--gateways";
+        int first = imageMode || gatewaysMode ? 2 : 1;
         const auto options = imageMode ? HackerElite::ImageOptions::parse(argc, first, argument) : HackerElite::ImageOptions{};
         const int count = argc - first;
         std::vector<std::uint8_t> bytes;
+        HackerElite::GatewayDefinitions gateways;
         if (count == 2) {
             bytes = HackerElite::ResourceArchive(std::filesystem::path(argv[first])).read(argument(first + 1));
-        } else if (count == 4 && argument(first) == "--dataset"
+            if (gatewaysMode)
+                gateways.load(bytes);
+        } else if (count == (gatewaysMode ? 3 : 4) && argument(first) == "--dataset"
                    && (argument(first + 1) == "windows-linux" || argument(first + 1) == "macos")) {
             HackerElite::Resources resources;
             const auto variant = argument(first + 1) == "macos" ? HackerElite::ResourceVariant::MacOS
                                                                : HackerElite::ResourceVariant::WindowsLinux;
             resources.load(std::filesystem::path(argv[first + 2]), variant);
-            bytes = resources.read(argument(first + 3));
+            if (gatewaysMode) {
+                gateways.load(resources);
+            } else {
+                bytes = resources.read(argument(first + 3));
+            }
         } else {
             std::cerr << "Usage: hacker-elite-probe [--image [--scale WIDTH HEIGHT] [--alpha OPACITY]]\n"
-                         "       {ARCHIVE MEMBER | --dataset windows-linux|macos DIRECTORY MEMBER}\n";
+                         "       {ARCHIVE MEMBER | --dataset windows-linux|macos DIRECTORY MEMBER}\n"
+                         "       hacker-elite-probe --gateways {ARCHIVE MEMBER | --dataset VARIANT DIRECTORY}\n";
             return 2;
+        }
+        if (gatewaysMode) {
+            std::cout << gatewayReport(gateways).dump(2) << '\n';
+            return 0;
         }
         if (imageMode) {
             auto image = HackerElite::decodeTiff(bytes, argument(argc - 1));

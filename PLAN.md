@@ -629,10 +629,14 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   scrollbar. Saved row identity, separate row/thumb state, two-filter deletion
   refresh, retained controls and remote retirement are checked. Base/runtime v47
   changes gameplay identity without new saved fields.
-- **Next: M12a1 hardware inspection entry/summary:** recover the source local-pane
-  trigger, contents and close/navigation ownership before implementing its first
-  read-only view. Build on the local-pane boundary already used by finance;
-  layout/memory views and unsupported purchase/task actions remain separate.
+- **M12a1a gateway definition catalog, complete locally:** hardware inspection
+  depends on retail definition bandwidth. The bounded catalog/probe now preserves
+  padded legacy names, image order and slot coordinates through Resources, with
+  failed reloads retaining the previous catalog. No Desktop or pack API changes.
+- **Next: M12a1b hardware inspection entry/summary:** integrate the catalog owner
+  and selected definition, then use the recovered local-pane trigger, contents
+  and close/navigation ownership for the first read-only view. Build on finance's
+  local-pane boundary; layout/memory and purchase/task actions remain separate.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

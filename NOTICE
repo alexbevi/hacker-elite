@@ -498,3 +498,9 @@ See docs/source-revisions/2026-11-05-bank-account.json and docs/evidence/bank-ac
 M11b4a ScrollBar/ScrollBarView adapt engines/uplink/scroll_bar.cpp and scroll_bar.h
 from the ScummVM Uplink source at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.
 See docs/source-revisions/2026-11-05-scroll-bar.json and docs/evidence/scroll-bar.md.
+
+M12a1a GatewayDefinitions and its parser regression fixtures adapt gateway_defs.h,
+gateway_defs.cpp and test/engines/uplink/gateway_defs.h from the ScummVM Uplink
+source at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Original notices remain in the
+adapted files. See docs/source-revisions/2026-11-06-gateway-definitions.json and
+docs/evidence/gateway-definitions.md. No retail definition bytes are distributed.

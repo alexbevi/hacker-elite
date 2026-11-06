@@ -6421,3 +6421,64 @@ Layout/memory and unsupported purchase/task actions remain separate.
 Other list types, expired hosts, new-link storage, wheel/repeat, allocation/GPU
 failure injection, native interactive/pixel parity and other-platform runtime
 remain unsupported or unverified. M12/M13/M14 and the full migration remain active.
+
+## M12a1a gateway definition catalog, 2026-11-06
+
+Complete locally. Hardware inspection needs definition bandwidth, which had no
+standalone owner. This prerequisite supplies the catalog/probe before the pane.
+
+- GatewayDefinitions loads data/gatewaydefs.txt through Resources or borrowed
+  bytes. It retains exact padded legacy names, diagram order, bandwidth,
+  dimensions and ordered slot coordinates. A failed read/parse retains the old
+  catalog and borrowed entry pointers; a successful load replaces it completely.
+- Parsing adapts the source's bounded unsigned subset. Exact group labels,
+  complete coordinate pairs, duplicate rejection and allocation bounds are
+  checked. The shared 64 MiB input limit and explicit NUL rejection are standalone
+  validation. Cost/description presentation and signed/dynamic formats remain out
+  of scope. The existing probe adds --gateways with lossless name_hex JSON.
+- [Native evidence](docs/evidence/gateway-definitions.md) distinguishes ordered
+  World loading, definition fields/coordinates and the modem/definition cap from
+  source validation choices. [Source comparison](docs/source-revisions/2026-11-06-gateway-definitions.json)
+  finds all six consulted files unchanged from the initial inventory. Original
+  notices/provenance are retained; no retail bytes are tracked.
+- The resource library gains no dependency. The probe reuses pinned JSON.
+  C++20, toolchain minimums and other dependencies stay fixed. Base 0.47.0,
+  runtime org.hackerelite.lua-5.5.1.v47, saved fields/schema and resolved gameplay
+  identity stay fixed. No Desktop load, Lua host, rule or localized text is added.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with
+  `cmake --build --preset PRESET --parallel 3`.
+- Debug/Release each pass **8/8** with
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(gateway-definitions-contract|gateway-definitions-probe|archive-probe|resources-probe|resources-lifecycle|tiff-probe|window-lifecycle|base-catalog-contract)$'`.
+  New synthetic contracts cover exact/padded/legacy names, image and slot order,
+  empty groups, continuation, numeric/count boundaries, malformed/truncated input,
+  failed-reload pointer retention and both dataset manifests/precedence. A malformed
+  loose override fails without fallback; reports publish no partial catalog.
+- Sanitizer targets build with --parallel 2. Fatal ASan/UBSan passes the six
+  resource checks above, excluding window-lifecycle/base-catalog-contract. Final
+  new contracts rerun **2/2** with
+  `ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ctest --preset asan --parallel 2 --output-on-failure -R '^gateway-definitions-(contract|probe)$'`.
+- Release installs with
+  `cmake --install build/release --prefix '/tmp/hacker élite M12a1a install'`.
+  Outside the checkout, the installed probe passes all three synthetic scenarios
+  and matches built-probe metadata for ten definitions from each optional Linux
+  and macOS retail dataset. Both retain indices 0..9, padded first name and first
+  bandwidth 1. Retail checks ran on macOS, not on those game platforms.
+- The installed asset-free app passes --smoke-test on dummy/software and
+  Cocoa/Metal with dummy audio. All 18 executable hashes, 88 source pack files,
+  four additional files and three NOTICE copies match. Prior/current installed
+  v47 selections retain gameplay digest
+  1f0f673abe01510ee229008bb630c1b56903ec4575cc7a1203896768e548443c.
+- Focused clang-format/Ruff, Python/JSON, Markdown links, source inventory/hash,
+  provenance and staged diff/whitespace checks pass. Original source HEAD/status
+  and all 153 captured hashes remain unchanged. Existing hosted CI runs the added
+  CTest entries; Linux/GCC and Windows/MSVC were not executed here.
+
+**Next: M12a1b hardware inspection entry/summary.** Integrate the catalog owner
+and selected definition before publishing the read-only pane through the finance
+local-pane boundary. Missing metadata must fail explicitly. Layout/memory,
+purchase/task actions, native interactive/visual/audio parity and other-platform
+runtime remain separate. M12/M13/M14 and the migration stay active.

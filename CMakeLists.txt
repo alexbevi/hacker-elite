@@ -40,7 +40,7 @@ target_include_directories(hacker-elite-frontend PUBLIC src)
 target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session hacker-elite-preferences PUBLIC hacker-elite-audio-content)
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp)
 add_library(hacker-elite-resources STATIC
-    src/resources/archive.cpp src/resources/detail.cpp src/resources/resources.cpp
+    src/resources/archive.cpp src/resources/detail.cpp src/resources/resources.cpp src/resources/gateway_definitions.cpp
     src/resources/image.cpp src/resources/scale.cpp src/resources/tiff.cpp)
 if(MSVC)
     set_source_files_properties(src/resources/scale.cpp PROPERTIES COMPILE_OPTIONS /fp:strict)
@@ -65,7 +65,7 @@ target_include_directories(hacker-elite-ui PUBLIC src)
 target_link_libraries(hacker-elite-ui PUBLIC hacker-elite-resources hacker-elite-fonts SDL3::SDL3-static)
 target_link_libraries(hacker-elite-ui PRIVATE hacker-elite-i18n hacker-elite-layout)
 add_executable(hacker-elite-probe tools/asset_probe.cpp)
-target_link_libraries(hacker-elite-probe PRIVATE hacker-elite-resources miniz)
+target_link_libraries(hacker-elite-probe PRIVATE hacker-elite-resources miniz nlohmann_json::nlohmann_json)
 add_library(hacker-elite-profiles STATIC src/profiles/profile_directory.cpp src/profiles/profile_name.cpp
     src/profiles/profile_retirement.cpp src/profiles/onboarding_profile.cpp src/profiles/standalone_onboarding.cpp src/profiles/onboarding_identity.cpp)
 target_include_directories(hacker-elite-profiles PUBLIC src)
@@ -163,6 +163,9 @@ list(APPEND project_targets hacker-elite-session hacker-elite-session-probe)
 list(APPEND project_targets hacker-elite-session-storage-probe)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
 if(BUILD_TESTING)
+    add_executable(gateway-definitions-contract tests/gateway_definitions.cpp)
+    target_link_libraries(gateway-definitions-contract PRIVATE hacker-elite-resources)
+    list(APPEND project_targets gateway-definitions-contract)
     add_executable(audio-preferences-contract tests/audio_preferences.cpp)
     target_link_libraries(audio-preferences-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets audio-preferences-contract)
@@ -755,6 +758,12 @@ if(BUILD_TESTING)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/archive_probe.py"
             "$<TARGET_FILE:hacker-elite-probe>")
     set_tests_properties(archive-probe PROPERTIES TIMEOUT 30)
+    add_test(NAME gateway-definitions-contract COMMAND gateway-definitions-contract)
+    set_tests_properties(gateway-definitions-contract PROPERTIES TIMEOUT 10)
+    add_test(NAME gateway-definitions-probe
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/gateway_definitions_probe.py"
+            "$<TARGET_FILE:hacker-elite-probe>")
+    set_tests_properties(gateway-definitions-probe PROPERTIES TIMEOUT 30)
     add_test(NAME resources-probe
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/resources_probe.py"
             "$<TARGET_FILE:hacker-elite-probe>")

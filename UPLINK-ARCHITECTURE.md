@@ -2644,6 +2644,15 @@ this section continue to describe the source ScummVM engine.
 
 ### Gateway hardware, layout and memory
 
+Standalone M12a1a now adapts the bounded catalog through
+[GatewayDefinitions](src/resources/gateway_definitions.h), independent of SDL,
+Lua and Desktop. Fresh exact-path Ghidra reads confirm World::World's ordered
+base load, GatewayDef::LoadGatewayDefinition's fields/coordinates and
+Gateway::GetBandwidth's definition cap. [Evidence](docs/evidence/gateway-definitions.md)
+records the bounds, format differences and unsupported signed/dynamic metadata.
+The following hardware/layout/memory ownership and UI claims continue to describe
+the source ScummVM implementation until a standalone mapping replaces them.
+
 [GatewayDefinitions](../scummvm-uplink/engines/uplink/gateway_defs.cpp) reads data/gatewaydefs.txt
 through Resources' owned streams. World::World loads this catalogue before the
 initial gateway lookup. The parser preserves padded names and file order,

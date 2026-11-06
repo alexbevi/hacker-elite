@@ -747,6 +747,14 @@ M2 implements retail dataset mounts and loose-file overrides through the C++
 providers. CatalogSet resolves text separately; script behavior resolution
 remains M5 work.
 
+M12a1a adds the C++ retail gateway definition catalog for inspection metadata.
+`data/gatewaydefs.txt` follows Resources precedence, independently of selected
+packs. Padded legacy definition names remain resource identities, not catalog
+text. The probe exposes no script host or replacement provider. Base 0.47.0,
+runtime org.hackerelite.lua-5.5.1.v47 and resolved gameplay identity stay fixed.
+The hardware pane must introduce its own selected behavior/text mapping in a
+later slice; this parser does not install a C++ game rule.
+
 M4d2's static login preview resolves the selected catalog directly. M3d2's
 temporary nine-line developer input is removed; it was never a pack format.
 
