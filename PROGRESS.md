@@ -6925,3 +6925,80 @@ lifetime from current source/native evidence. M12 inspection is complete locally
 within the source adapters. Arbitrary catalog metadata, purchases, tasks, native
 visual/audio parity, retail playthrough and other-platform acceptance remain
 separate. M13/M14 and the migration stay active.
+
+## M13a mail reader, 2026-11-06
+
+Complete locally. A mail notification opens the selected reader in Desktop's
+local slot. The reader is prepared/drawn before replacing the old pane and
+acknowledging selection. Its captured index/ID protects actions after compaction.
+
+- Default desktop.mail Lua owns header/body framing, link order, raw-byte code
+  sorting, 100 ms reveals, strict integral-second polling and action intent.
+  C++ resolves saved SessionText under its producer authority, provides copied
+  snapshots, prepares controls/text and validates deletion again after typed
+  return. Code ordering is independent of host locale.
+- Close/title/selected-icon preserve mail. Valid Delete removes only the captured
+  current entry and requests close. Failed/custom actions cannot partially
+  publish deletion or fall back. A stale-reader close stays pending behind a
+  modal; release/focus-loss observation still ends scrollbar grabs.
+- Read-only ScrollText reuses shared ScrollBar/input/gradients and retained text
+  rendering. Reference English keeps native wrapping/range/baselines/clipping;
+  Unicode uses measured shaped lines and reachable ranges. Header reveal retains
+  graphemes and clipped overflow. Body preparation is bounded to 65536 bytes.
+- Twenty-three new catalog IDs extract controls/framing and temporary reply
+  notices; calendar.short is reused. Original message/host SessionText retains
+  its producer authority. View state is transient; no read/unread field or
+  unsolicited save is introduced. Existing records round-trip deleted mail.
+- Reply reports the pending composer without changing the draft. Composer,
+  pickers, sending and incoming attached-data transfer remain later slices.
+- [Evidence](docs/evidence/mail-reader.md), [eleven source inputs](docs/source-revisions/2026-11-06-mail-reader.json)
+  and [pack API](docs/CONTENT_PACKS.md#implemented-m13a-mail-reader) record native
+  anchors, old/new ownership and deliberate adapters. Base 0.53.0/runtime v53
+  version hosts/rule; dependencies, toolchains, Lua numeric patches and saved
+  fields/schemas/wire versions stay fixed. Forty-one existing fixture/example
+  files change only their base/runtime pins.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest commands use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with
+  `cmake --build --preset PRESET --parallel N`, N=3/2. Sanitizer
+  mail-reader/Desktop/memory/map-handoff/message-box targets build with --parallel 2.
+- Debug passes **11/11** with
+  `ctest --preset dev --parallel 2 --output-on-failure -R '^(mail-reader-contract|desktop-contract|hud-notifications-contract|memory-contract|status-contract|hardware-contract|gateway-layout-contract|map-handoff-contract|message-box-contract|base-catalog-contract|session-storage-contract)$'`.
+  The shared scrollbar passes **1/1** with `-R '^scroll-bar-contract$'`.
+- Release passes **11/11** with
+  `ctest --preset release --parallel 2 --output-on-failure -R '^(mail-reader-contract|desktop-contract|software-launcher-contract|memory-contract|map-handoff-contract|message-box-contract|base-catalog-contract|behavior-lifecycle|session-storage-contract|window-lifecycle|scroll-bar-contract)$'`.
+  Fatal ASan/UBSan passes **5/5** with the mail-reader/Desktop/memory/map-handoff/
+  message-box subset. Final reader refinements pass **1/1** in all three presets
+  with `ctest --preset PRESET --output-on-failure -R '^mail-reader-contract$'`.
+  Sanitizer commands set ASAN_OPTIONS=halt_on_error=1 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- Authored checks cover headers/date/body sections and sorting, visible scrolling,
+  strict polling/pause, shifted entries, close/delete/record round-trip, local/map
+  ownership, modal deferral, custom framing/suppression, combining text, failed
+  start/action/poll, cancellation and reused/foreign controls. Real Frontend
+  opens/closes the reader and consumes its close cue.
+- Release installs with
+  `cmake --install build/release --prefix '/tmp/hacker élite M13a install'`.
+  Installed --smoke-test passes outside the checkout on dummy/software and
+  Cocoa/Metal with dummy audio. Release reader/Desktop drivers pass with installed
+  ICU/base on Cocoa/Metal; the final reader driver also passes after the added
+  map/custom-host checks. All 18 executable hashes, 100 pack files, four additional
+  files and three NOTICE copies match.
+- Gameplay digest is
+  ea03803064ca5b545c1c4bafa277f904bb83c9a756c4abbd430a0f88739f757d.
+  Translation-only contributions retain it. The actual prior installed v52 writer
+  creates a record rejected under v53 with gameplay-mismatch; all three profile
+  files retain bytes and nanosecond mtimes. No converter is added.
+
+Focused formatting/Ruff, Python/JSON, CI YAML/embedded Python, Markdown targets,
+provenance, pin scope, original inventory/architecture hash and diff checks pass.
+Source HEAD/status and all 153 captured hashes remain unchanged. CI adds the
+installed reader driver. Linux/GCC and Windows/MSVC remain configured, not run.
+No retail assets or native execution are needed for these checks; they do not
+prove native visual/audio parity or a retail playthrough.
+
+**Next: M13b retained composer**, including reply prefill and visible-field storage
+before local replacement/logoff. Pickers follow separately. M13/M14 and the
+migration remain active; M10/M11/native and other-platform acceptance remain open.

@@ -62,10 +62,11 @@
     "desktop-gateway-layout-v1",
     "desktop-memory-v1",
     "desktop-status-v1",
-    "desktop-software-v1"
+    "desktop-software-v1",
+    "desktop-mail-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.52.0",
+  "version": "0.53.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -880,6 +881,38 @@
         "heap_bytes": 8388608,
         "instructions": 1000000,
         "host_calls": 4096
+      }
+    },
+    "desktop.mail": {
+      "script": "scripts/desktop_mail.lua",
+      "state_schema": null,
+      "exports": {
+        "start": {
+          "function": "start",
+          "arguments": [],
+          "result": "nil"
+        },
+        "activate": {
+          "function": "activate",
+          "arguments": [
+            "string",
+            "boolean"
+          ],
+          "result": "nil"
+        },
+        "poll": {
+          "function": "poll",
+          "arguments": [
+            "integer",
+            "boolean"
+          ],
+          "result": "nil"
+        }
+      },
+      "limits": {
+        "heap_bytes": 8388608,
+        "instructions": 1000000,
+        "host_calls": 16384
       }
     }
   }

@@ -3744,6 +3744,32 @@ need their previous runtime/content; translations retain gameplay identity. See
 [native/source evidence](docs/evidence/software-launcher.md) and
 [authoring API](docs/CONTENT_PACKS.md#implemented-m12c2-software-launcher).
 
+## M13a mail reader
+
+Desktop prepares MailReader and its first draw before replacing the current local
+pane and acknowledging notification selection. The reader owns copied message/
+host values, its selected desktop.mail instance, scoped controls, header reveals
+and a read-only ScrollText. Software, remote pages and dialler stay separate.
+Existing local/map/layout ownership transitions retire it.
+
+Lua owns body composition, code order, reveal durations, identity-poll interval
+and action intent. C++ resolves SessionText through its stamped producer, exposes
+bounded snapshots, preserves shared input/rendering and validates deletion against
+the live slot/ID after typed return. Failure retains accepted presentation and
+discards staged effects. Close preserves mail; Delete changes only the captured
+entry. The existing record schema persists that list without an unsolicited save.
+
+Native pointer equality becomes stable index/ID comparison; UI seconds replace
+host time() under the source pause gate. Header animation continues while paused.
+Reference English keeps native scroll range/wrapping/baselines. Unicode uses
+measured shaped lines and an actual wrapped range; headers clip overflow. No
+editable text widget or composer is introduced by the read-only body mechanism.
+
+Base 0.53.0/runtime v53 version the new hosts/rule without dependency, toolchain,
+Lua numeric patch or saved field/schema/wire changes. Reply remains an explicit
+pending-composer result until M13b. See [evidence](docs/evidence/mail-reader.md)
+and [pack API](docs/CONTENT_PACKS.md#implemented-m13a-mail-reader).
+
 ## Localizable text
 
 Use qualified IDs such as `org.hackerelite.base:login.error.missing_name`.

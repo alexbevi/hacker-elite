@@ -6671,3 +6671,21 @@ live matches report task execution unavailable, without a run cue, save or
 inventory mutation. Base 0.52.0/runtime v52 version the hosts/rule without saved
 field/schema/wire changes. Arbitrary catalog metadata, purchases, tasks and
 native visual/audio/other-platform acceptance remain separate.
+
+## Standalone M13a mail reader, 2026-11-06
+
+Selected desktop.mail now owns body composition, address-sorted codes, header
+reveal duration, identity polling and Close/Delete policy. Desktop prepares and
+draws the reader before replacing its local pane and acknowledging notification
+selection. C++ captures values, resolves their producer catalogs, supplies shared
+scroll/input/rendering and checks slot/ID before publishing deletion.
+
+[Evidence](docs/evidence/mail-reader.md), [source comparison](docs/source-revisions/2026-11-06-mail-reader.json)
+and [pack API](docs/CONTENT_PACKS.md#implemented-m13a-mail-reader) record fresh
+native anchors and source differences. UI seconds replace host time(), stable IDs
+replace pointer equality, and the source pause gate controls polling. Unicode
+uses measured scrolling; reference English retains fixed native range/baselines.
+Reply remains pending until the retained composer migrates. No read/unread state,
+unsolicited save, attached-data transfer or sending is invented. Base 0.53.0/
+runtime v53 add hosts/rule without saved field/schema/wire changes. Native visual/
+audio parity and other-platform acceptance remain separate.

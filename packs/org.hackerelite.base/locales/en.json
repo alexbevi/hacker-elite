@@ -2297,6 +2297,145 @@
         "program": "string"
       },
       "context": "Unmapped saved program title; no partial menu is published."
+    },
+    "desktop.mail.title": {
+      "format": "plain",
+      "text": "EMAIL",
+      "context": "Mail reader control or recovered body section."
+    },
+    "desktop.mail.title.tooltip": {
+      "format": "plain",
+      "text": "Remove the email screen",
+      "context": "Mail reader control or recovered body section."
+    },
+    "desktop.mail.close": {
+      "format": "plain",
+      "text": "Close",
+      "context": "Mail reader control or recovered body section."
+    },
+    "desktop.mail.close.tooltip": {
+      "format": "plain",
+      "text": "Close and store this email",
+      "context": "Mail reader control or recovered body section."
+    },
+    "desktop.mail.reply": {
+      "format": "plain",
+      "text": "Reply",
+      "context": "Mail reader control or recovered body section."
+    },
+    "desktop.mail.reply.tooltip": {
+      "format": "plain",
+      "text": "Reply to this email",
+      "context": "Mail reader control or recovered body section."
+    },
+    "desktop.mail.delete": {
+      "format": "plain",
+      "text": "Delete",
+      "context": "Mail reader control or recovered body section."
+    },
+    "desktop.mail.delete.tooltip": {
+      "format": "plain",
+      "text": "Close and delete this email",
+      "context": "Mail reader control or recovered body section."
+    },
+    "desktop.mail.scroll.up": {
+      "format": "plain",
+      "text": "Scroll up",
+      "context": "Mail reader control or recovered body section."
+    },
+    "desktop.mail.scroll.track": {
+      "format": "plain",
+      "text": "Scroll through this text",
+      "context": "Mail reader control or recovered body section."
+    },
+    "desktop.mail.scroll.down": {
+      "format": "plain",
+      "text": "Scroll down",
+      "context": "Mail reader control or recovered body section."
+    },
+    "desktop.mail.links.heading": {
+      "format": "plain",
+      "text": "\n\nLinks included : \n",
+      "context": "Mail reader control or recovered body section."
+    },
+    "desktop.mail.codes.heading": {
+      "format": "plain",
+      "text": "\n\nCodes included : \n",
+      "context": "Mail reader control or recovered body section."
+    },
+    "desktop.mail.reply.unavailable.title": {
+      "format": "plain",
+      "text": "Reply unavailable",
+      "context": "Temporary composer boundary until M13b."
+    },
+    "desktop.mail.reply.unavailable.body": {
+      "format": "plain",
+      "text": "The mail composer is not available yet.",
+      "context": "Temporary composer boundary until M13b."
+    },
+    "desktop.mail.sender": {
+      "format": "icu-mf1",
+      "text": "From : {value}",
+      "arguments": {
+        "value": "string"
+      },
+      "context": "Mail reader display text. Saved text and identities are separate from translated framing."
+    },
+    "desktop.mail.date": {
+      "format": "icu-mf1",
+      "text": "Date : {value}",
+      "arguments": {
+        "value": "string"
+      },
+      "context": "Mail reader display text. Saved text and identities are separate from translated framing."
+    },
+    "desktop.mail.subject": {
+      "format": "icu-mf1",
+      "text": "Subject : {value}",
+      "arguments": {
+        "value": "string"
+      },
+      "context": "Mail reader display text. Saved text and identities are separate from translated framing."
+    },
+    "desktop.mail.body": {
+      "format": "icu-mf1",
+      "text": "{value}",
+      "arguments": {
+        "value": "string"
+      },
+      "context": "Mail reader display text. Saved text and identities are separate from translated framing."
+    },
+    "desktop.mail.invalid": {
+      "format": "icu-mf1",
+      "text": "{value}(Invalid)",
+      "arguments": {
+        "value": "string"
+      },
+      "context": "Mail reader display text. Saved text and identities are separate from translated framing."
+    },
+    "desktop.mail.link": {
+      "format": "icu-mf1",
+      "text": "- {value}\n",
+      "arguments": {
+        "value": "string"
+      },
+      "context": "Mail reader display text. Saved text and identities are separate from translated framing."
+    },
+    "desktop.mail.code.host": {
+      "format": "icu-mf1",
+      "text": "[{value}]\n",
+      "arguments": {
+        "value": "string"
+      },
+      "context": "Mail reader display text. Saved text and identities are separate from translated framing."
+    },
+    "desktop.mail.code.value": {
+      "format": "icu-mf1",
+      "text": "- {value}\n",
+      "arguments": {
+        "value": "string"
+      },
+      "context": "Mail reader display text. Saved text and identities are separate from translated framing."
     }
   }
 }

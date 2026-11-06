@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "57d04dedf583af347be98031511735e4370f8298801cb3b0a1bc0cd18de7c404",
+    "sha256": "818b328a93f101d2b927de9b7ac7e752574121fb9484707890315cbaba0dd772",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -909,7 +909,8 @@
       "Added standalone M12a3 selected memory inspection, native slot/group/caption and task boundary evidence, source-model adapters and shared opacity under base/runtime v50; docs/evidence/memory-pane.md.",
       "Added standalone M12b selected status snapshot, native rating-table/string and float-caption evidence, local lifetime and explicit conviction/award/progression limits under base/runtime v51; docs/evidence/status-pane.md.",
       "Added standalone M12c1 retained native hover-name lookup and shared inclusive hit query, custom hover integration and explicit reset/source limits; docs/evidence/launcher-input.md. Base/runtime v51 stay fixed; launcher policy/UI remain M12c2.",
-      "Added standalone M12c2 selected software menus, slot/version grouping, hover/selection and explicit source-model/task adapters under base/runtime v52; docs/evidence/software-launcher.md."
+      "Added standalone M12c2 selected software menus, slot/version grouping, hover/selection and explicit source-model/task adapters under base/runtime v52; docs/evidence/software-launcher.md.",
+      "Added standalone M13a selected mail reader, captured slot/ID lifetime, shared read-only scrolling and staged deletion under base/runtime v53; docs/evidence/mail-reader.md."
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

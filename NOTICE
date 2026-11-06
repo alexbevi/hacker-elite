@@ -544,3 +544,10 @@ and catalog structure are authored here; recovered category/program strings
 remain Introversion Software text. See docs/evidence/software-launcher.md,
 docs/source-revisions/2026-11-06-software-launcher.json and base
 provenance/software-launcher.json.
+
+M13a MailReader and read-only ScrollText adapt interfaces/email.cpp/.h,
+scroll_text.cpp/.h and local panel/body contracts, retaining the original source
+notices. Lua/catalog framing is authored here from the recovered behavior;
+native control labels/body headings remain Introversion Software text. See
+docs/evidence/mail-reader.md, docs/source-revisions/2026-11-06-mail-reader.json
+and base provenance/mail-reader.json.

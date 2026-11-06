@@ -1,0 +1,85 @@
+{
+  "behavior": "org.hackerelite.base:desktop.mail",
+  "script": "scripts/desktop_mail.lua",
+  "features": [
+    "desktop-mail-v1",
+    "messageformat-v1"
+  ],
+  "base_version": "0.53.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v53",
+  "exports": {
+    "start": {
+      "function": "start",
+      "arguments": [],
+      "result": "nil"
+    },
+    "activate": {
+      "function": "activate",
+      "arguments": [
+        "string",
+        "boolean"
+      ],
+      "result": "nil"
+    },
+    "poll": {
+      "function": "poll",
+      "arguments": [
+        "integer",
+        "boolean"
+      ],
+      "result": "nil"
+    }
+  },
+  "state_schema": null,
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "evidence": "docs/evidence/mail-reader.md",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-06-mail-reader.json",
+  "catalog_ids": [
+    "org.hackerelite.base:desktop.mail.title",
+    "org.hackerelite.base:desktop.mail.title.tooltip",
+    "org.hackerelite.base:desktop.mail.close",
+    "org.hackerelite.base:desktop.mail.close.tooltip",
+    "org.hackerelite.base:desktop.mail.reply",
+    "org.hackerelite.base:desktop.mail.reply.tooltip",
+    "org.hackerelite.base:desktop.mail.delete",
+    "org.hackerelite.base:desktop.mail.delete.tooltip",
+    "org.hackerelite.base:desktop.mail.scroll.up",
+    "org.hackerelite.base:desktop.mail.scroll.track",
+    "org.hackerelite.base:desktop.mail.scroll.down",
+    "org.hackerelite.base:desktop.mail.links.heading",
+    "org.hackerelite.base:desktop.mail.codes.heading",
+    "org.hackerelite.base:desktop.mail.reply.unavailable.title",
+    "org.hackerelite.base:desktop.mail.reply.unavailable.body",
+    "org.hackerelite.base:desktop.mail.sender",
+    "org.hackerelite.base:desktop.mail.date",
+    "org.hackerelite.base:desktop.mail.subject",
+    "org.hackerelite.base:desktop.mail.body",
+    "org.hackerelite.base:desktop.mail.invalid",
+    "org.hackerelite.base:desktop.mail.link",
+    "org.hackerelite.base:desktop.mail.code.host",
+    "org.hackerelite.base:desktop.mail.code.value"
+  ],
+  "reused_catalog_ids": [
+    "org.hackerelite.base:calendar.short"
+  ],
+  "native": {
+    "selection": "HUDInterface::EmailClick 0x0806bf90",
+    "snapshot": "EmailInterface::SetMessage 0x08065a60",
+    "presentation": "EmailInterface::Create 0x08065af0",
+    "poll": "EmailInterface::Update 0x080658a0",
+    "close": "EmailClose 0x08065950 / TitleClick 0x08065990",
+    "delete": "EmailDelete 0x08066670",
+    "reply": "EmailReply 0x080667c0; implementation deferred to M13b",
+    "scroll": "create_stextbox 0x08054d30 / draw_stextbox 0x08054920 / stextbox_scroll 0x08052b70 / remove_stextbox 0x08052c00",
+    "headers": "textbox_draw 0x080551e0",
+    "date": "Date::GetShortString 0x08121b40",
+    "local_owner": "LocalInterface::RunScreen 0x08079ad0"
+  },
+  "adapters": [
+    "Stable index/ID plus copied values replace borrowed native pointers. Integral UI seconds replace host time(), under the source pause gate.",
+    "Code addresses sort as in the source adapter. Invalid-code fallback uses its own address; validated standalone messages require known link/code hosts.",
+    "English retains fixed native scroll range and clips. Unicode uses measured lines/range and retained shaping/fallback. Body text is bounded to 65536 bytes.",
+    "Reply reports a pending-composer notice without changing draft state. Incoming attached data is absent from the standalone schema. Sending is not implemented."
+  ]
+}

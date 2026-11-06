@@ -990,3 +990,14 @@ input, text, gradients and WAV cache mechanisms are reused. The source's bounded
 starting-title metadata and explicit task boundary remain visible. See
 [native evidence and adapters](evidence/software-launcher.md). The original
 inventory stays fixed.
+
+### M13a mail reader, 2026-11-06
+
+[The eleven-path comparison](source-revisions/2026-11-06-mail-reader.json)
+records current reader/text, local/HUD/Desktop, model and focused test references
+at the same clean source revision. This includes files that were pending in the
+initial inventory. Composer/pickers, mission detail, autosave and exit changes
+are excluded. MailReader/ScrollText retain original notices. Lua/catalogs own
+framing, ordering, timings and action intent; shared controls, scrolling, text,
+producer authority and checked session mutation remain mechanisms. The original
+inventory stays fixed. See [native evidence and adapters](evidence/mail-reader.md).

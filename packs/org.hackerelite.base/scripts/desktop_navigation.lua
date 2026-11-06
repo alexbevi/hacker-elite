@@ -19,7 +19,15 @@ return {
         return nil
     end,
     request = function(source, action)
-        if source == "toolbar" and action == "software" then
+        if source == "notification" and action == "mail" then
+            host.open_mail()
+        elseif source == "notification" and action == "close" then
+            host.set_local("none")
+            host.play_sound("sounds/close.wav", 0.25)
+        elseif source == "mail" and action == "close" then
+            host.set_local("none")
+            host.play_sound("sounds/close.wav", 0.25)
+        elseif source == "toolbar" and action == "software" then
             host.set_software(not host.software_open())
         elseif source == "toolbar" and (action == "finance" or action == "hardware" or action == "memory" or action == "status" or action == "none") then
             host.set_local(action)

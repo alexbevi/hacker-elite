@@ -2150,6 +2150,23 @@ saved fields; v51 sessions need their previous runtime/content. See
 [input evidence](docs/evidence/launcher-input.md) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m12c2-software-launcher).
 
+## Read mail
+
+Click a mail icon to open its reader; clicking the selected icon closes it.
+Headers reveal over 100 ms. Use the scrollbar to read the body, included links
+and codes. Close preserves the message. Delete removes only the captured current
+message and closes the reader; the next normal save persists that change.
+
+The reader is a local pane and replaces hardware, memory, status or finance.
+Reply currently reports that the composer is unavailable. Retained composition,
+pickers and sending remain later work.
+
+Run `ctest --preset dev --output-on-failure -R '^(mail-reader-contract|desktop-contract)$'`
+for authored checks. Base 0.53.0/runtime v53 change gameplay identity without new
+saved fields; v52 records require their previous runtime/content. Catalog-only
+translations preserve gameplay identity. See [reader evidence](docs/evidence/mail-reader.md)
+and [pack API](docs/CONTENT_PACKS.md#implemented-m13a-mail-reader).
+
 ## Iterating
 
 Ask for one slice at a time, or explicitly name a larger scope. Each slice

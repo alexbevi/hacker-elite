@@ -424,6 +424,15 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                              return {};
                          }});
     }
+    if (selected.requirements.contains("desktop-mail-v1")) {
+        hosts.push_back({"open_mail", {}, ScriptKind::Nil, [this, guard](std::span<const ScriptValue>) -> ScriptValue {
+            guard();
+            if (_candidate || !live() || !_mailRequest || _mailRequest->kind != NotificationKind::Message || !_notifications->current(*_mailRequest))
+                throw std::runtime_error("Mail selection requires a live message notification request");
+            _effect = Effect::Mail;
+            return {};
+        }});
+    }
     if (selected.requirements.contains("desktop-software-v1")) {
         hosts.push_back({"software_open", {}, ScriptKind::Boolean, [this](std::span<const ScriptValue>) -> ScriptValue {
             if (!_invoking || !live() || _candidate) throw std::runtime_error("Software visibility requires a live Desktop call");
@@ -469,6 +478,7 @@ Desktop::~Desktop() {
     _layout.reset();
     retireMemory();
     retireStatus();
+    _mail.reset();
     _hardwareView.reset();
     _hardware.reset();
     _financeView.reset();
@@ -539,6 +549,7 @@ void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> ar
             owner._nextDialTarget.clear();
             owner._nextPublic.clear();
             owner._nextLocal.clear();
+            owner._mailRequest.reset();
             owner._nextBank.clear();
             owner._nextDialAccount.reset();
             owner._nextDialMode = DialMode::Map;
@@ -643,6 +654,10 @@ void Desktop::installMap(bool expanded) {
         const auto local = _memory->registrations();
         removed.insert(removed.end(), local.begin(), local.end());
     }
+    if (expanded && _mail) {
+        const auto local = _mail->registrations();
+        removed.insert(removed.end(), local.begin(), local.end());
+    }
     if (expanded && _status) {
         const auto local = _status->registrations();
         removed.insert(removed.end(), local.begin(), local.end());
@@ -669,6 +684,7 @@ void Desktop::installMap(bool expanded) {
         _finance.reset();
         retireMemory();
         retireStatus();
+        _mail.reset();
         _hardwareView.reset();
         _hardware.reset();
         _expanded->clearStatus();
@@ -1084,6 +1100,7 @@ void Desktop::installLocal(std::string_view page) {
     if (page == "none") {
         retireMemory();
         retireStatus();
+        _mail.reset();
         _hardwareView.reset();
         _hardware.reset();
         _financeView.reset();
@@ -1100,6 +1117,7 @@ void Desktop::installLocal(std::string_view page) {
         const auto old = _finance    ? _finance->registrations()
                          : _hardware ? _hardware->registrations()
                          : _memory   ? _memory->registrations()
+                         : _mail     ? _mail->registrations()
                          : _status   ? _status->registrations()
                                      : std::vector<std::shared_ptr<Button>>{};
         ButtonManager::Replacement replacement(_buttons, old);
@@ -1111,6 +1129,7 @@ void Desktop::installLocal(std::string_view page) {
             view->draw(*pane);
             retireMemory();
             retireStatus();
+            _mail.reset();
             _hardwareView.reset();
             _hardware.reset();
             _financeView.reset();
@@ -1125,6 +1144,7 @@ void Desktop::installLocal(std::string_view page) {
             pane->draw();
             retireMemory();
             retireStatus();
+            _mail.reset();
             _hardwareView.reset();
             _hardware.reset();
             _financeView.reset();
@@ -1138,6 +1158,7 @@ void Desktop::installLocal(std::string_view page) {
             view->draw(*pane);
             retireMemory();
             retireStatus();
+            _mail.reset();
             _hardwareView.reset();
             _hardware.reset();
             _financeView.reset();
@@ -1152,6 +1173,7 @@ void Desktop::installLocal(std::string_view page) {
             view->draw(*pane);
             retireMemory();
             retireStatus();
+            _mail.reset();
             _hardwareView.reset();
             _hardware.reset();
             _financeView.reset();
@@ -1169,6 +1191,23 @@ void Desktop::installLocal(std::string_view page) {
     _notifications->setSelection({});
     if (_dialler)
         _dialler->raise();
+}
+void Desktop::installMail(NotificationIdentity entry) {
+    if (!_notifications->current(entry) || entry.kind != NotificationKind::Message)
+        throw std::runtime_error("Mail notification no longer matches its message");
+    const auto old = _finance ? _finance->registrations() : _hardware ? _hardware->registrations()
+        : _memory ? _memory->registrations() : _status ? _status->registrations()
+        : _mail ? _mail->registrations() : std::vector<std::shared_ptr<Button>>{};
+    ButtonManager::Replacement replacement(_buttons, old);
+    auto next = std::make_unique<MailReader>(*_renderer, _shared->data, *_shared->content, _shared->locale,
+        _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
+        entry, _now, _shared->localized);
+    next->draw();
+    _financeView.reset(); _finance.reset(); _hardwareView.reset(); _hardware.reset();
+    retireMemory(); retireStatus(); _mail = std::move(next);
+    _toolbar->setSelection(HudAction::None);
+    _notifications->setSelection(entry);
+    replacement.commit();
 }
 void Desktop::installLayout(bool open) {
     if (open == bool(_layout))
@@ -1191,6 +1230,7 @@ void Desktop::installLayout(bool open) {
     const auto local = _finance    ? _finance->registrations()
                        : _hardware ? _hardware->registrations()
                        : _memory   ? _memory->registrations()
+                       : _mail     ? _mail->registrations()
                        : _status   ? _status->registrations()
                                    : std::vector<std::shared_ptr<Button>>{};
     removed.insert(removed.end(), local.begin(), local.end());
@@ -1204,6 +1244,7 @@ void Desktop::installLayout(bool open) {
     _finance.reset();
     retireMemory();
     retireStatus();
+    _mail.reset();
     _hardwareView.reset();
     _hardware.reset();
     _map->setAnimation(animation);
@@ -1216,6 +1257,10 @@ void Desktop::installLayout(bool open) {
     replacement.commit();
 }
 void Desktop::installEffect(std::uint32_t now) {
+    if (_effect == Effect::Mail) {
+        installMail(*_mailRequest);
+        return;
+    }
     if (_effect == Effect::Software) {
         if (!_nextSoftwareOpen) _software.reset();
         else if (!_software || !_software->visible()) {
@@ -1442,12 +1487,11 @@ void Desktop::consume(std::uint32_t now) {
         constexpr std::array names{"none", "hardware", "memory", "status", "finance", "send-mail", "software"};
         request("toolbar", names[static_cast<unsigned>(*r)], now);
     }
-    if (auto r = _notifications->takeRequest())
-        request("notification",
-                r->close                                     ? "close"
-                : r->entry.kind == NotificationKind::Message ? "mail"
-                                                             : "mission",
-                now);
+    if (auto r = _notifications->takeRequest()) {
+        _mailRequest = r->entry;
+        request("notification", r->close ? "close" : r->entry.kind == NotificationKind::Message ? "mail" : "mission", now);
+        _mailRequest.reset();
+    }
     if (!_layout)
         if (auto r = _map->takeRequest())
             request("map", *r == CompactMapAction::Expand ? "expand" : "disconnect", now);
@@ -1479,6 +1523,10 @@ void Desktop::consume(std::uint32_t now) {
             record("desktop.gateway-layout", *error);
         if (_layout->takeCloseRequest())
             request("gateway-layout", "close", now);
+    }
+    if (_mail) {
+        if (auto error = _mail->takeError()) record("desktop.mail", *error);
+        if (!_messages.visible() && _mail->takeCloseRequest()) request("mail", "close", now);
     }
     if (_status) {
         if (auto error = _status->takeError())
@@ -1531,6 +1579,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _hardware->setEventTime(now);
     if (_status)
         _status->setEventTime(now);
+    if (_mail) { _mail->setEventTime(now); _mail->event(event); }
     if (_software) {
         _software->setEventTime(now);
         _software->event(event, now);
@@ -1595,6 +1644,8 @@ void Desktop::update(std::uint32_t now) {
         _hardware->update(now);
     if (_status)
         _status->update(now);
+    if (_mail)
+        _mail->update(now);
     if (_memory && _session->state()->speed)
         _memory->update(now);
     if (_links && _session->state()->speed)
@@ -1660,7 +1711,7 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
 }
 bool Desktop::animating() const {
     return live() && (_session->state()->speed || (_expandedActive && _expanded->animating()) ||
-                      (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() || (_public && _public->animating()) ||
+                      (_mail && _mail->animating()) || (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() || (_public && _public->animating()) ||
                       (_bank && _bank->animating()) || (_gateway && _gateway->reveal && _gateway->reveal->active()) ||
                       (_links && _links->animating()) || _messages.animating() || _buttons.tooltipAnimating());
 }
@@ -1716,6 +1767,8 @@ void Desktop::draw() {
         _statusView->draw(*_status);
     if (_memory)
         _memory->draw();
+    if (_mail)
+        _mail->draw();
     if (_layout)
         _layout->draw();
     if (_software)

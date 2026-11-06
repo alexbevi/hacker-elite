@@ -658,8 +658,13 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   menus preserve slot grouping, duplicate copies, hover timing and explicit
   unavailable-task results. Empty-menu selection/cues and translated identities
   are checked. Base/runtime v52 version the hosts and rule.
-- **Next: M13a mail reader:** inspect current source mail changes and recover
-  message selection, body scrolling and reader lifetime before implementation.
+- **M13a mail reader, complete locally:** selected notification handoff prepares
+  a captured reader with scrolling body, localized headers/sections, strict
+  identity polling and checked deletion. Custom replacement, failure rollback,
+  Unicode, record round-trip and local/map lifetimes are checked. Base/runtime v53.
+- **Next: M13b retained composer:** recover and migrate editable fields, Clear,
+  retained draft/attachment state, reply prefill and pane/logoff storage. Address
+  and file pickers follow as M13c; sending/transfer remain explicitly unsupported.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

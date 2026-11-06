@@ -4718,3 +4718,73 @@ previous runtime/content; translations retain gameplay identity. See
 [source comparison](source-revisions/2026-11-06-software-launcher.json). Arbitrary
 catalogue metadata, purchases, tasks, native visual/audio and other-platform
 acceptance remain separate.
+
+## Implemented M13a mail reader
+
+Base 0.53.0/runtime org.hackerelite.lua-5.5.1.v53 add the transient
+`org.hackerelite.base:desktop.mail` behavior. Replacements use API 1, Lua 5.5,
+exact base 0.53.0 and catalogs-v1, behaviors-v1, messageformat-v1, desktop-mail-v1.
+The mail feature requires behaviors and MessageFormat. All exports return nil:
+
+| Export | Trigger |
+| --- | --- |
+| start() | Prepare one captured message. Supply presentation, sender/date/subject captions and body. |
+| activate(action: string, current: boolean) | close, reply or delete release. current compares the captured slot/ID with the live message list. |
+| poll(seconds: integer, current: boolean) | Each unpaused update, with integral UI seconds. Default Lua polls immediately, then only when unsigned seconds-last exceeds one. |
+
+Hosts are valid only during an active export. Snapshot reads and presentation
+are start-only; text/format lookups may also run during other exports.
+
+| Host | Contract |
+| --- | --- |
+| value(field: string) -> string | Resolve captured sender, subject or body through its saved SessionText producer authority. |
+| text(id: string) -> string | Provider-authorized plain catalog lookup. |
+| format(id, value: string) -> string | Provider-authorized MessageFormat with one named string value. |
+| date(id: string) -> string | Format captured game date with integer hour, minute, day, month and year. Default reuses calendar.short. |
+| count(kind: string) -> integer | Captured links/codes length, at most 256. |
+| address(kind: string, index: integer) -> string | Captured links/codes address, zero-based. |
+| code(index: integer) -> string | Captured code value, zero-based. |
+| has_host(address: string) -> boolean | Whether the captured host list contains the address. |
+| host_name(address: string) -> string | Resolve a captured host's SessionText name, or return empty if absent. has_host distinguishes absence from an empty name. |
+| present(title_id, title_tip, close_id, close_tip, reply_id, reply_tip, delete_id, delete_tip, up_tip, track_tip, down_tip: string) -> nil | Once in start. Resolve four labels and seven tooltips before controls publish. |
+| caption(slot, id, value: string, duration: integer) -> nil | Once per sender/date/subject slot. Format id with named value and prepare the complete header before starting its reveal. Duration 1..2147483647 ms; reveal preserves graphemes. |
+| body(id, value: string) -> nil | Once in start. Format with named value; prepare a read-only scrolling body, at most 65536 bytes. |
+| close() -> nil | Once in activate/poll. Request local-pane retirement without deleting mail. |
+| erase() -> nil | Once in activate, only for the live captured slot/ID. Stage removal of that entry and a close request. |
+| unavailable(title_id, body_id: string) -> nil | Once in activate, instead of close/erase. Stage a plain-catalog notice. |
+
+Default Lua owns body headings/framing, link order, address-sorted codes, 100 ms
+header reveals, strict poll interval and Close/Delete intent. Address sorting
+compares raw bytes independently of host locale. An absent/shifted
+entry closes safely. Stable IDs replace native pointer equality. C++ captures
+values and validates ownership, prepares geometry/text/controls and applies
+removal only after a successful typed return and another identity check.
+Accepted failures cancel once, freeze headers/polling, retain the pane and discard
+staged mutation/close/notice. No fallback or automatic retry occurs.
+
+Desktop navigation gets open_mail() -> nil when its selected provider requires
+desktop-mail-v1. It is valid only during a live notification request carrying a
+current mail identity; it takes no script-supplied index. Selection is acknowledged
+after the reader and its first draw prepare. Mail is a local pane: opening another
+local pane, map expansion or gateway layout retires it. Remote pages, software
+menus and dialler remain independent. The navigation provider handles mail/close
+through the existing set_local(none) path. Shared input dispatch runs once.
+
+Reference English retains native body wrapping, fixed scrollbar range, 15-pixel
+baselines and clipping. Shaped text uses measured line spacing and its actual
+wrapped range; unbreakable horizontal overflow rejects preparation. Headers allow
+clipped overflow. View state is transient. Existing saved messages keep producer
+catalog references; no read/unread field, saved schema or wire version changes.
+Delete changes the in-memory list and existing serialization, with no unsolicited
+save. Translation-only changes preserve gameplay identity; v52 records need their
+previous content/runtime.
+
+Custom providers can replace framing, polling or action policy, including
+suppressing deletion or closing instead. They cannot delete another entry. Default
+budgets are 8 MiB, 1000000 instructions and 16384 host calls per invocation,
+covering bounded code sorting plus link/code formatting. Twenty-three new IDs
+under desktop.mail. hold controls, headers/body framing and the temporary reply
+notice; calendar.short is reused. [Provenance](../packs/org.hackerelite.base/provenance/mail-reader.json)
+and [evidence](evidence/mail-reader.md) separate native contracts from adapters.
+Reply reports the pending composer without changing the retained draft. Composer,
+pickers, incoming attached data and sending remain later work.
