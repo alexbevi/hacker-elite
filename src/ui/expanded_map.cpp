@@ -416,8 +416,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         if (!live() || failed || messages->visible() || !buttons->contains(control))
             return;
         if (action == PointerAction::Move) {
-            buttons->highlight(control);
-            buttons->requestTooltip(control->tooltip, now);
+            buttons->hover(control, now);
         } else if (index > 1 && action == PointerAction::Down)
             buttons->press(control);
         else if (index > 1 && action == PointerAction::Up)
@@ -433,8 +432,7 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         if (pointer && !SDL_PointInRect(&*pointer, &controls[0]->bounds))
             return;
         if (action == PointerAction::Move) {
-            buttons->highlight(control);
-            buttons->requestTooltip(control->tooltip, now);
+            buttons->hover(control, now);
         } else if (address != "127.0.0.1") {
             if (action == PointerAction::Down)
                 buttons->press(control);

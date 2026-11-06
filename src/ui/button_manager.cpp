@@ -43,8 +43,7 @@ std::shared_ptr<Button> ButtonManager::add(std::string id, SDL_Rect bounds) {
     auto button = std::shared_ptr<Button>(new Button(std::move(id), bounds));
     button->on(PointerAction::Down, [this](Button &b) { press(get(b.id())); });
     button->on(PointerAction::Move, [this](Button &b) {
-        _highlighted = get(b.id());
-        requestTooltip(b.tooltip, static_cast<std::uint32_t>(SDL_GetTicks()));
+        hover(get(b.id()), static_cast<std::uint32_t>(SDL_GetTicks()));
     });
     _buttons.push_back(button);
     return button;
@@ -99,6 +98,7 @@ void ButtonManager::Replacement::commit(Interaction interaction) noexcept {
 }
 void ButtonManager::resetInteraction() noexcept {
     _pointer.reset();
+    _currentButtonName.clear();
     _highlighted.reset();
     _pressed.reset();
     _tooltip.clear();
@@ -111,6 +111,7 @@ void ButtonManager::resetInteraction() noexcept {
 }
 void ButtonManager::clear() {
     _pointer.reset();
+    _currentButtonName.clear();
     _highlighted.reset(); _pressed.reset(); _tooltip.clear(); _editable.clear(); _buttons.clear();
     if (_tooltipBar) _tooltipBar->reset();
 }
@@ -123,6 +124,15 @@ void ButtonManager::sendToBack(std::string_view id) {
     if (found != _buttons.end()) std::rotate(_buttons.begin(), found, found + 1);
 }
 void ButtonManager::highlight(const std::shared_ptr<Button> &button) { if (contains(button)) _highlighted = button; }
+void ButtonManager::hover(const std::shared_ptr<Button> &button, std::uint32_t now) {
+    if (!contains(button)) return;
+    _currentButtonName = button->id();
+    highlight(button);
+    requestTooltip(button->tooltip, now);
+}
+std::shared_ptr<Button> ButtonManager::getCurrentButton() const {
+    return _currentButtonName.empty() ? nullptr : get(_currentButtonName);
+}
 void ButtonManager::setPressFeedback(std::function<void()> callback) { _pressFeedback = std::move(callback); }
 void ButtonManager::press(const std::shared_ptr<Button> &button) {
     if (!contains(button)) return;
@@ -178,16 +188,19 @@ void ButtonManager::activate(std::string_view id) {
 bool ButtonManager::pointer(PointerAction action, int x, int y) {
     _pointer = SDL_Point{x, y};
     if (action == PointerAction::Up) _pressed.reset();
-    std::shared_ptr<Button> selected;
-    for (auto i = _buttons.rbegin(); i != _buttons.rend(); ++i) {
-        const auto &b = (*i)->bounds;
-        if (x >= b.x && std::int64_t{x} <= std::int64_t{b.x} + b.w
-            && y >= b.y && std::int64_t{y} <= std::int64_t{b.y} + b.h) { selected = *i; break; }
-    }
+    const auto selected = findAt({x, y});
     if (!selected) return pointerOutside(action);
     const auto callback = selected->_callbacks.at(static_cast<std::size_t>(action));
     if (callback) (*callback)(*selected);
     return true;
+}
+std::shared_ptr<Button> ButtonManager::findAt(SDL_Point position) const {
+    for (auto i = _buttons.rbegin(); i != _buttons.rend(); ++i) {
+        const auto &b = (*i)->bounds;
+        if (position.x >= b.x && std::int64_t{position.x} <= std::int64_t{b.x} + b.w
+            && position.y >= b.y && std::int64_t{position.y} <= std::int64_t{b.y} + b.h) return *i;
+    }
+    return {};
 }
 
 bool ButtonManager::pointerOutside(PointerAction action) {

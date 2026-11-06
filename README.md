@@ -2129,6 +2129,14 @@ saved fields; v50 sessions require their previous content/runtime. See
 [status evidence](docs/evidence/status-pane.md) and its
 [pack API](docs/CONTENT_PACKS.md#implemented-m12b-status-inspection).
 
+## Software launcher migration
+
+M12c1 prepares the shared hover identity and inclusive hit query needed by the
+software launcher's delayed version menu. The software toolbar still reports
+unavailable; menus and task-launch handling remain M12c2. Run
+`ctest --preset dev --output-on-failure -R '^(login-pointer-contract|compact-map-contract|expanded-map-contract|hud-notifications-contract|links-contract)$'`
+for the affected input contracts. See [launcher input evidence](docs/evidence/launcher-input.md).
+
 ## Iterating
 
 Ask for one slice at a time, or explicitly name a larger scope. Each slice

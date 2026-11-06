@@ -72,6 +72,8 @@ public:
     ButtonManager &operator=(const ButtonManager &) = delete;
     std::shared_ptr<Button> add(std::string id, SDL_Rect bounds);
     std::shared_ptr<Button> get(std::string_view id) const;
+    // Frontmost inclusive hit, including passive and zero-size controls.
+    std::shared_ptr<Button> findAt(SDL_Point position) const;
     bool contains(const std::shared_ptr<Button> &button) const;
     void remove(std::string_view id);
     // Identity check prevents stale screen owners from removing a replacement registration.
@@ -83,6 +85,10 @@ public:
     void sendToBack(std::string_view id);
     // Scripted UI feedback changes highlight without requesting a tooltip.
     void highlight(const std::shared_ptr<Button> &button);
+    // Native hover also retains the control name and requests its tooltip.
+    void hover(const std::shared_ptr<Button> &button, std::uint32_t now);
+    // Resolve the last hover name now, even after blank/passive motion or removal.
+    std::shared_ptr<Button> getCurrentButton() const;
     void press(const std::shared_ptr<Button> &button);
     // Borrowed feedback owner outlives this manager. Runs after a valid press,
     // including repeats; clear() preserves configuration. Highlight/activate do not call it.
@@ -123,6 +129,7 @@ private:
     std::weak_ptr<Button> _highlighted, _pressed;
     std::optional<SDL_Point> _pointer;
     std::string _tooltip;
+    std::string _currentButtonName;
     std::unique_ptr<Tooltip> _tooltipBar;
     std::function<void()> _pressFeedback;
 };

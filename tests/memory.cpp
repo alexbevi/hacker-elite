@@ -188,7 +188,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto row0 = desktop.buttons().get("memory_block 0"), row1 = desktop.buttons().get("memory_block 1");
         require(row0->bounds.x == 733 && row0->bounds.y == 237 && row0->bounds.w == 264 && row1->bounds.y == 247,
                 "Memory row geometry changed");
+        const auto current = desktop.buttons().getCurrentButton();
         move(desktop, row1, PointerAction::Move, 1002);
+        require(desktop.buttons().getCurrentButton() == current, "Memory group highlight changed hover identity");
         auto hovered = frame(desktop);
         require(pixel(hovered.get(), 763, 240) != pixel(first.get(), 763, 240) &&
                     pixel(hovered.get(), 763, 260) != pixel(first.get(), 763, 260),

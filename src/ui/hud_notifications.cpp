@@ -141,8 +141,7 @@ struct HudNotifications::State {
         try {
             auto text = tooltip(*live(), entry);
             button->tooltip = text;
-            buttons->highlight(button);
-            buttons->requestTooltip(std::move(text), now);
+            buttons->hover(button, now);
         } catch (const std::exception &why) {
             failure(why);
         }

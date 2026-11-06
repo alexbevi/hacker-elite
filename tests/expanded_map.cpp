@@ -167,6 +167,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             const auto bounds = known->bounds;
             const auto localhost = buttons.get("worldmap 127.0.0.1");
             buttons.pointer(PointerAction::Move, bounds.x + 1, bounds.y + 1);
+            require(buttons.getCurrentButton() == known, "Location hover lost current identity");
             const auto tooltip = buttons.tooltip();
             known->caption = "Translated display text";
             buttons.pointer(PointerAction::Down, bounds.x + 1, bounds.y + 1);

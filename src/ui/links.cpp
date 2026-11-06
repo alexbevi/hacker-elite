@@ -459,13 +459,12 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         if (action == PointerAction::Down)
             buttons->press(controls[index][kind]);
         else if (action == PointerAction::Move) {
-            buttons->highlight(controls[index][kind]);
             const auto tip = kind == 0   ? connectTip
                              : kind == 1 ? removeTip
                              : valid     ? displayTips[live()->findHost(rows[index].address)->display]
                                          : "";
             controls[index][kind]->tooltip = tip;
-            buttons->requestTooltip(tip, now);
+            buttons->hover(controls[index][kind], now);
         } else
             activate(index, kind == 0 ? "connect" : kind == 1 ? "remove" : "display");
     }

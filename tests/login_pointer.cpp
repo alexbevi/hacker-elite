@@ -55,6 +55,64 @@ void dispatch() {
     require(buttons.pointer(PointerAction::Up, std::numeric_limits<int>::max(), 0), "Hit arithmetic overflowed");
 }
 
+void hoverIdentity() {
+    ButtonManager buttons;
+    auto first = buttons.add("first", {0, 0, 20, 20});
+    auto passive = buttons.add("passive", {10, 10, 10, 10});
+    first->tooltip = "First";
+    passive->on(PointerAction::Move, {});
+    require(!buttons.getCurrentButton(), "A registration created hover identity");
+    buttons.pointer(PointerAction::Move, 1, 1);
+    require(buttons.getCurrentButton() == first && buttons.tooltip() == "First", "Default hover lost name or tooltip");
+    require(buttons.findAt({20, 20}) == passive && !buttons.findAt({21, 20}) &&
+                buttons.getCurrentButton() == first && buttons.state(first) == ButtonState::Highlighted &&
+                buttons.pointerPosition() && buttons.pointerPosition()->x == 1 && buttons.pointerPosition()->y == 1,
+            "Hit query changed interaction or skipped a passive frontmost edge");
+    buttons.pointer(PointerAction::Move, 15, 15);
+    buttons.pointer(PointerAction::Down, 15, 15);
+    buttons.pointer(PointerAction::Up, 15, 15);
+    buttons.activate("passive");
+    require(buttons.getCurrentButton() == first && buttons.tooltip() == "First",
+            "Passive motion, press, release or activation changed the current name");
+    buttons.pointer(PointerAction::Move, 50, 50);
+    require(buttons.getCurrentButton() == first && !buttons.highlighted() && buttons.tooltip().empty(),
+            "Blank motion did not separate current identity from visible hover");
+    buttons.highlight(passive);
+    buttons.press(passive);
+    buttons.makeEditable("passive");
+    buttons.highlightNextEditable();
+    require(buttons.getCurrentButton() == first && buttons.highlighted() == passive,
+            "Programmatic/keyboard feedback changed current identity");
+    buttons.remove(first);
+    require(!buttons.getCurrentButton(), "Removal retained a stale current pointer");
+    auto replacement = buttons.add("first", {30, 30, 0, 0});
+    require(buttons.getCurrentButton() == replacement && buttons.findAt({30, 30}) == replacement,
+            "Current-name lookup did not resolve the new registration or zero-size hit");
+    buttons.hover(first, 0);
+    require(buttons.getCurrentButton() == replacement && buttons.highlighted() == passive,
+            "Stale hover changed replacement identity or highlight");
+    {
+        const std::array removed{replacement};
+        ButtonManager::Replacement transaction(buttons, removed);
+        require(!buttons.getCurrentButton(), "Detached name resolved a removed control");
+        buttons.add("first", {40, 40, 1, 1});
+    }
+    require(buttons.getCurrentButton() == replacement, "Rollback did not restore name resolution");
+    {
+        const std::array removed{replacement};
+        ButtonManager::Replacement transaction(buttons, removed);
+        auto accepted = buttons.add("first", {40, 40, 1, 1});
+        transaction.commit(ButtonManager::Replacement::Interaction::Retain);
+        require(buttons.getCurrentButton() == accepted, "Retained replacement discarded current name");
+    }
+    buttons.resetInteraction();
+    require(!buttons.getCurrentButton(), "Screen interaction reset retained current name");
+    buttons.hover(passive, 1);
+    buttons.clear();
+    buttons.add("passive", {0, 0, 1, 1});
+    require(!buttons.getCurrentButton(), "Clear leaked hover identity into a new screen");
+}
+
 using Surface = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
 Surface frame(SDL_Renderer &renderer) {
     Surface raw(SDL_RenderReadPixels(&renderer, nullptr), SDL_DestroySurface); check(bool(raw));
@@ -150,7 +208,7 @@ int main(int argc, char *argv[]) {
     try {
         if (argc != 5) return 2;
         const auto path = [](const char *v) { const std::string_view s(v); return std::filesystem::path(std::u8string(s.begin(), s.end())); };
-        dispatch(); const IcuData data(path(argv[2])); const auto catalogs = CatalogSet::load({path(argv[3])}, &data);
+        dispatch(); hoverIdentity(); const IcuData data(path(argv[2])); const auto catalogs = CatalogSet::load({path(argv[3])}, &data);
         run(path(argv[1]), data, catalogs, path(argv[4])); return 0;
     } catch (const std::exception &error) { std::cerr << "Login pointer: " << error.what() << '\n'; return 1; }
 }

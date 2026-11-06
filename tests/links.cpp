@@ -413,7 +413,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Alternating row gradients differ");
         require(buttons.get("linksscreen_link 0")->caption == model.links[0], "Started Links did not bind live list");
         input(links, buttons, "linksscreen_link 0", SDL_EVENT_MOUSE_MOTION, 1);
-        require(buttons.tooltip() == "Connect to this computer", "Row tooltip is not catalog-owned");
+        require(buttons.tooltip() == "Connect to this computer" &&
+                    buttons.getCurrentButton() == buttons.get("linksscreen_link 0"),
+                "Row hover lost catalog tooltip or current identity");
         auto image = draw(view, links);
         require(same(pixel(image, 30, 145), {255, 0, 255}), "Hovered row lost highlight border");
         input(links, buttons, "linksscreen_link 0", SDL_EVENT_MOUSE_BUTTON_DOWN, 2);

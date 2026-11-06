@@ -967,3 +967,14 @@ Lua/catalogs own label tables, grade, initial legal text and timing choices.
 [Evidence](evidence/status-pane.md) records native table reads and float timing,
 with convictions, awards and progression explicitly deferred. The original notice
 remains in status_pane.cpp and the initial inventory remains fixed.
+
+### M12c1 launcher input, 2026-11-06
+
+[The input comparison](source-revisions/2026-11-06-launcher-input.json) records
+the manager, custom hover callbacks and launcher reference at the same clean
+source revision. The shared manager adapts retained current-name lookup and
+exposes its existing inclusive hit query. Existing standalone map/link/notification
+callbacks reuse hover after their validation; memory and dialler feedback remain
+highlight-only. Later mail, task and save helpers are excluded. The original
+manager notice remains; the initial inventory stays fixed. See
+[native evidence and reset limits](evidence/launcher-input.md).

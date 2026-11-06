@@ -650,8 +650,12 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   initial legal text and reveal rates use entry snapshots and shared text/caption
   mechanisms. Local replacement, sibling lifetime and failures are checked.
   Base/runtime v51 version the hosts. Convictions/awards/progression stay deferred.
-- **Next: M12c software browsing:** recover software menu selection, grouping
-  and the explicit task-launch boundary before migrating the source UI.
+- **M12c1 launcher input contract, complete locally:** native current-control
+  name is separate from visible highlight; dispatch and observers share the
+  inclusive hit query. Default/custom hover, passive/blank motion, removal and
+  replacement are checked. Base/runtime v51 stay fixed.
+- **Next: M12c2 software browsing:** migrate selected category/program/version
+  menus, native grouping/hover timing and the explicit task-launch boundary.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

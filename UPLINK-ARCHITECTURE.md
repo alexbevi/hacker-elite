@@ -6636,3 +6636,18 @@ no awards remain explicit initial-state limits; convictions, awards and rating
 progression are not simulated. Base 0.51.0/runtime v51 version the hosts/rule
 without new saved fields or schema changes. Synthetic checks are separate from
 native visual/audio, retail playthrough and other-platform acceptance.
+
+## Standalone M12c1 launcher input prerequisite, 2026-11-06
+
+Fresh button_highlight/getcurrentbutton, passivemouse, hit-test and launcher
+hover/update reads confirm that the delayed version menu uses a retained name,
+not visible highlight. Shared ButtonManager now preserves that distinction and
+exposes its existing inclusive frontmost query. Map/link/notification hover
+delegates to the shared helper; memory and dialler feedback remain highlight-only.
+Explicit screen reset/clear still discard interaction as a source-adapter choice.
+
+[Evidence](docs/evidence/launcher-input.md) records native anchors and
+[source inputs](docs/source-revisions/2026-11-06-launcher-input.json). No launcher
+policy, task execution, script host, catalog or saved-state change lands here.
+Base/runtime v51 and gameplay identity stay fixed. M12c2 remains the software UI
+slice; native visual/audio and other-platform acceptance remain separate.

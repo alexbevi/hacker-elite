@@ -4617,3 +4617,17 @@ execution/content; no conversion is added. See
 [evidence](evidence/status-pane.md) and
 [source comparison](source-revisions/2026-11-06-status-pane.json). Native
 convictions, awards, progression and visual/audio parity remain separate.
+
+## M12c1 launcher input prerequisite
+
+Shared hover now retains the native current-control name independently of visible
+highlight. Map, link and notification callbacks use this mechanism after their
+existing validation. Memory groups and dialler animations retain highlight-only
+feedback. Blank/passive motion and live name lookup now support the launcher's
+future delayed version menu. The shared inclusive hit query also becomes public
+for its future blank-release observer.
+
+These are C++ input mechanisms, with no script hosts, behavior replacements,
+catalog IDs, persistent state or pack changes. Base 0.51.0/runtime v51 and gameplay
+identity remain fixed. M12c2 will define the selected category/program/version
+policy and task-launch boundary from [native evidence](evidence/launcher-input.md).

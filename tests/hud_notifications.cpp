@@ -161,11 +161,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Arrival order/deadline differs");
         const NotificationIdentity entry{NotificationKind::Message, 0, 1};
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_MOTION, 1201);
+        require(buttons.getCurrentButton() == buttons.get("hud_message 0"), "Mail hover lost current identity");
         const auto &m = model.messages.front();
         require(buttons.tooltip() == "'" + formatSessionText(*shared->content, "en", m.subject) + "', From '" +
                                          formatSessionText(*shared->content, "en", m.from) + "'",
                 "Native subject/sender tooltip differs");
         pointer(hud, buttons, "hud_mission 0", SDL_EVENT_MOUSE_MOTION, 1202);
+        require(buttons.getCurrentButton() == buttons.get("hud_mission 0"), "Mission hover lost current identity");
         require(buttons.tooltip() == formatSessionText(*shared->content, "en", model.missions.front().description),
                 "Mission tooltip is not catalog-owned description");
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 1203);

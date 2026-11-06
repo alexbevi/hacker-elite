@@ -3688,6 +3688,26 @@ need their previous content/runtime; translations retain gameplay identity. See
 awards, rating progression and native/other-platform parity remain outside the
 source adapter; its legal caption remains the initial None.
 
+## M12c1 launcher input prerequisite
+
+ButtonManager now separates visible highlight from the last native hover name.
+Default move and validated map/link/notification hover use hover(button, now),
+which records the name, highlights the control and requests its tooltip. Direct
+highlight, press and keyboard feedback do not change the name. Blank motion
+clears visible hover and tooltip; passive motion leaves them alone. Both retain
+the name. getCurrentButton resolves the current registration by that name, so
+removal returns null and a later registration with the same name resolves anew.
+
+findAt exposes the dispatcher's existing frontmost inclusive hit query without
+dispatching callbacks or changing interaction. This includes passive controls,
+zero-size bounds and the existing negative-origin hit behavior. A future launcher
+can use it for blank-release dismissal without a second hit-test implementation.
+Replacement rollback/Retain preserve the name. Explicit screen reset and clear
+discard it, following the source adapter's lifecycle contract. No platform input
+cache, Lua host, pack/catalog change or runtime version bump is needed. Native
+anchors and adapter limits are in [the evidence record](docs/evidence/launcher-input.md).
+Software menus, their policy/timing and task-launch handling remain M12c2.
+
 ## Localizable text
 
 Use qualified IDs such as `org.hackerelite.base:login.error.missing_name`.

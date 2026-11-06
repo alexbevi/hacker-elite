@@ -6788,3 +6788,60 @@ Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest use
 explicit task-launch boundary. Convictions, awards, rating progression, native
 visual/audio parity and other-platform runtime remain separate. M12/M13/M14 and
 the migration stay active.
+
+## M12c1 launcher input prerequisite, 2026-11-06
+
+Complete locally. Fresh launcher recovery exposed its dependency on the native
+current-control name, which survives blank/passive motion independently of
+visible highlight. ButtonManager now provides that contract and exposes the
+same frontmost inclusive hit query used by dispatch.
+
+- Default move and validated map/link/notification callbacks use shared hover.
+  Memory-group, dialler and keyboard feedback remain highlight-only. Current-name
+  lookup resolves live registrations, including removal and later name reuse.
+  Stale owners cannot overwrite a newer control. Replacement rollback/Retain
+  preserve the name; explicit screen reset/clear discard it as a source-adapter
+  lifecycle choice. No platform mouse polling or second hit-test path is added.
+- [Evidence](docs/evidence/launcher-input.md) records native input, caller and
+  launcher anchors, including x87 hover-time truncation for M12c2. The
+  [eleven-path comparison](docs/source-revisions/2026-11-06-launcher-input.json)
+  records manager/callback/launcher inputs without adopting later mail, task or
+  save helpers. Source HEAD/status and 153 captured hashes remain unchanged.
+- No Lua hosts, rules, catalogs, pack files, saved fields or dependencies change.
+  Base 0.51.0/runtime v51 and gameplay identity stay fixed. The software toolbar
+  still reports unavailable; menus and their task-launch boundary remain M12c2.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with
+  `cmake --build --preset PRESET --parallel N`, N=3/2 respectively. Sanitizer
+  input/map/notification/link/memory/Desktop targets build with --parallel 2.
+- Debug passes **11/11** with
+  `ctest --preset dev --parallel 2 --output-on-failure -R '^(login-pointer-contract|tooltip-contract|configured-input-contract|compact-map-contract|expanded-map-contract|hud-notifications-contract|links-contract|memory-contract|desktop-contract|desktop-dialler-contract|click-sound-contract)$'`.
+  A focused rebuild/recheck of the final pointer contract also passes **1/1**.
+  Changed C++ objects are current in all three build directories.
+- Release and fatal ASan/UBSan each pass **7/7** with
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(login-pointer-contract|compact-map-contract|expanded-map-contract|hud-notifications-contract|links-contract|memory-contract|desktop-contract)$'`.
+  Sanitizer execution uses ASAN_OPTIONS=halt_on_error=1 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- Authored checks cover passive/blank motion, direct/keyboard feedback, live
+  name reuse, stale owners, replacement rollback/Retain, lifecycle clearing and
+  non-dispatching inclusive queries. Affected map/link/notification drivers
+  verify custom hover; memory verifies that group highlight retains the name.
+- Release installs with
+  `cmake --install build/release --prefix '/tmp/hacker élite M12c1 install'`.
+  Outside the checkout, installed --smoke-test passes on dummy/software and
+  Cocoa/Metal with dummy audio. Release pointer/Desktop drivers pass with
+  installed ICU/base on Cocoa/Metal. All 18 executable hashes, 96 pack files,
+  four additional files and three NOTICE copies match.
+- The installed gameplay digest matches the prior v51 install:
+  a54918226ee621918068c121c547cb2b9b38971bc536b959f5e52f85591bb435.
+  Markdown targets, JSON/provenance, original inventory/architecture hash and
+  diff/whitespace checks pass. No retail assets or native execution are required.
+
+**Next: M12c2 software browsing**, migrating selected category/program/version
+menus, native grouping/hover timing and the explicit task-launch boundary.
+Native visual/audio and retail-playthrough acceptance remain separate. Linux/GCC
+and Windows/MSVC remain configured, not executed here. M12/M13/M14 and the
+migration stay active.

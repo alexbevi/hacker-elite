@@ -165,8 +165,7 @@ struct CompactMap::State {
         if (!model || messages->visible() || !buttons->contains(controls[index]) || (index == 1 && !model->connected))
             return;
         if (action == PointerAction::Move) {
-            buttons->highlight(controls[index]);
-            buttons->requestTooltip(index == 1 ? disconnectTip : mapTip, now);
+            buttons->hover(controls[index], now);
         } else if (action == PointerAction::Down)
             buttons->press(controls[index]);
         else

@@ -222,7 +222,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(same(pixel(image, 784, 52), {255, 255, 255}) && same(pixel(image, 783, 52), imageColor),
                 "Resume caught up or consumed paused boundary");
         input(map, buttons, "worldmap_smallmap", SDL_EVENT_MOUSE_MOTION, 5200);
-        require(buttons.tooltip() == "Global Communications", "Map tooltip is not catalog-owned");
+        require(buttons.tooltip() == "Global Communications" &&
+                    buttons.getCurrentButton() == buttons.get("worldmap_smallmap"),
+                "Map hover lost catalog tooltip or current identity");
         input(map, buttons, "worldmap_smallmap", SDL_EVENT_MOUSE_BUTTON_DOWN, 5201);
         image = draw(view, map);
         require(same(pixel(image, 725, 3), {102, 102, 204}), "Physical press did not change border");
@@ -236,6 +238,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(map.takeRequest() == CompactMapAction::Expand, "RNG advancement invalidated map lifetime");
         input(map, buttons, "worldmap_connect", SDL_EVENT_MOUSE_MOTION, 5204);
         require(buttons.tooltip() == "Break the connection to your current remote host" &&
+                    buttons.getCurrentButton() == buttons.get("worldmap_connect") &&
                     buttons.get("worldmap_connect")->caption == "Disconnect",
                 "Connected strip text differs");
         input(map, buttons, "worldmap_connect", SDL_EVENT_MOUSE_BUTTON_DOWN, 5205);
