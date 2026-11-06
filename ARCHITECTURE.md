@@ -3849,8 +3849,8 @@ Lua owns labels, action intent and the native Clear values of one space in each
 field. C++ validates UTF-8/byte bounds, prepares replacement text and applies it
 with attachment metadata only after typed return. User text stays raw UTF-8,
 separate from catalog authority. The file caption resolves an occupied gateway
-slot without transferring data. Send and file selection show explicit
-unavailable notices. Address selection and Reply use the extensions below.
+slot without transferring data. Send shows an explicit unavailable notice.
+Address/file selection and Reply use the extensions below.
 
 WrappedText shares reference-English wrapping and measured Unicode layout between
 reader and editor. ScrollText accepts committed or preview text; it retains the
@@ -3909,7 +3909,7 @@ at the action boundary. Published rows retain that snapshot; reopening refreshes
 it. Row keys are transient snapshot indices, independent of display position,
 translated labels and persistent mission IDs.
 
-MailAddressBook owns prepared labels, controls and linear motion, borrowing the
+MailPicker owns prepared labels, controls and linear motion, borrowing the
 owner thread's renderer/fonts/theme and manager. MailComposer prepares replacement
 rows and the first draw before retiring the old picker. Callbacks use weak owner
 references; teardown removes owned identities and preserves foreign registrations.
@@ -3934,3 +3934,40 @@ Lua numeric patches and saved schema/wire versions stay fixed. v55 records need
 prior runtime/content; catalog-only changes retain gameplay identity. See
 [evidence](docs/evidence/mail-address-book.md) and
 [pack API](docs/CONTENT_PACKS.md#implemented-m13c1-address-picker).
+
+## M13c2 composer file picker
+
+Selected desktop.compose Lua owns ascending-slot source-model rows, duplicate
+preservation, toggle/empty presentation, movement deadlines and lowest-current-slot
+title selection. MailComposer copies inventory at each action and retains the
+opening snapshot for row keys. Raw titles and current start slots are independent
+of display framing. Custom providers may choose different order or current files
+through the same API.
+
+MailPicker serves address and file lists through their layout geometry, sharing
+scoped registrations, prepared text and motion. Both lists may coexist; the
+latest opened list draws last, matching control order. File rows start at 598,683,
+120x15, with -17 spacing. Their durations follow position*floor(500/count) ms.
+Empty rows are passive and have no tooltip. Long lists retain native unclamped
+positions under the existing 256-item limit.
+
+Rows, closure and attachment changes stage until typed return. C++ rejects mixed
+menu effects, invalid/repeated indices and non-start attachment slots. Successful
+selection captures visible committed fields and changes retained slot/caption
+together, preserving pending reply deadlines. Clear leaves both lists open;
+retirement stores committed text and removes both. Failure preserves accepted
+state/controls and stops provider/edit/motion work. No data copy or save occurs.
+
+Fresh DataBank recovery distinguishes sparse file indices from memory placement.
+SessionSoftware has only placement metadata. Its slot ordering and missing-title
+reset preserve the source adapter; native orders by file index, copies Data and
+retains the old copy on a missing match. Native file identity/holes and copied
+attachments require later model work. This also limits earlier launcher order
+claims; no launcher code changes in this slice.
+
+Base 0.57.0/runtime v57 version the new hosts/export. Dependencies, toolchains,
+Lua numeric patches and saved fields/schema/wire versions stay fixed. v56 records
+need prior content/runtime; translation-only changes retain gameplay identity.
+Sending and attached-data transfer remain unsupported. See
+[evidence](docs/evidence/mail-files.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m13c2-file-picker).

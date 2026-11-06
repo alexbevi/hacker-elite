@@ -3777,9 +3777,10 @@ from the session rather than hardcoded to 1.0.
 
 Hovering an available category immediately opens its program rows at the
 category's right edge +2, same y. Rows are 140x15. Inventory is read in ascending
-memory-slot order, matching the native sparse DataBank scan. Each title keeps
-its first encountered position and highest installed version, retaining the first
-copy on ties. Rows initially stack at the anchor; row i moves upward by 17*i
+memory-slot order, following the source-model adapter. Native scans sparse
+file-array indices, distinct from placements; see the standalone M13c2 mapping.
+Each title keeps its first encountered position and highest installed version,
+retaining the first copy on ties. Rows initially stack at the anchor; row i moves upward by 17*i
 pixels over i*trunc(500/count) ms. The caption is title plus v%1.1f. Hovering
 another category replaces these rows; an empty category removes open submenus.
 No sorting by title or version is introduced.
@@ -3949,8 +3950,9 @@ retained. Choosing a contact animates To with the default byte delay and closes
 the list. File toggles 120x15 rows at (file.x-130,file.y), moving up 17 pixels
 per file over the same duration rule. Gateway inventory is sorted by slot for
 this view; duplicate titles/versions remain. Choosing a title selects the first
-matching current file in slot order, matching native DataBank lookup by title,
-then closes the list and refreshes File: <title>. Both pickers may coexist;
+matching current file in slot order, then closes the list and refreshes
+File: <title>. This is a source adapter; native uses separate file-array indices.
+Both pickers may coexist;
 view destruction removes their controls/animations. Empty lists show No contacts
 or No files. This stores attachment metadata only; no Data copy/transfer or
 software task runs. Send presents an explicit unavailable dialog and keeps the
@@ -6747,7 +6749,7 @@ capture and composer teardown.
 
 Selected desktop.compose Lua owns row order, timing and selection intent.
 MailComposer captures raw source-model contacts and stages publication;
-MailAddressBook owns scoped controls/text/motion. Display labels are separate
+MailPicker owns scoped controls/text/motion. Display labels are separate
 from captured recipient values. Selecting To replaces only its reveal, keeping
 Subject/Body deadlines and attachment metadata. Transient picker indices do not
 enter saved state. Clear keeps the picker open; retirement removes its owned
@@ -6758,3 +6760,29 @@ source-model limit.
 and [pack API](docs/CONTENT_PACKS.md#implemented-m13c1-address-picker) record the
 adapters under base 0.56.0/runtime v56. File selection, sending and data transfer
 remain separate; authored checks do not establish native visual parity.
+
+## Standalone M13c2 file picker
+
+Fresh SendMailInterface::FileClick 0x0807e960, ToggleFileList 0x0807e3e0,
+IsVisibleFileList 0x0807d860 and AttachFileClick 0x0807e990 establish file-array
+order, duplicate rows, passive empty/toggle behavior and first-title Data copying.
+Rows target y-17*i over i*floor(500/count) ms. GetDataFile 0x081128f0,
+GetDataSize 0x081119e0, PutData 0x081124a0/0x08112540 and GetMemoryIndex
+0x081126c0 establish separate sparse file and memory-placement arrays. Rechecked
+launcher scans at 0x08080000/0x0807f8a0 also use file-array order. Earlier
+source-model slot-order claims do not establish native order or duplicate choice.
+
+Selected desktop.compose Lua preserves source ascending memory-slot rows and
+lowest-current-slot title matching. C++ retains opening/current snapshots and
+validates staged rows, closure and start-slot metadata changes. Shared MailPicker
+owns prepared labels, scoped controls and motion. Selection captures committed
+visible fields without finishing pending reply reveals or saving. File/address
+lists coexist; Clear keeps both and retirement removes both.
+
+The source model has no native file indices/holes or copied Data. Missing-title
+selection clears metadata; native keeps the old copied attachment. These gaps
+remain explicit later model work rather than a native parity claim. Sending and
+transfer stay unsupported. [Evidence](docs/evidence/mail-files.md),
+[source comparison](docs/source-revisions/2026-11-06-mail-files.json) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m13c2-file-picker) record the mapping
+under base 0.57.0/runtime v57 without saved schema/wire changes.

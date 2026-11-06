@@ -4952,3 +4952,66 @@ prior runtime/content. [Evidence](evidence/mail-address-book.md),
 [provenance](../packs/org.hackerelite.base/provenance/mail-address-book.json)
 record native/source adapters. File selection, sending and transfer remain
 unsupported.
+
+## Implemented M13c2 file picker
+
+Base 0.57.0/runtime org.hackerelite.lua-5.5.1.v57 extend desktop.compose under
+existing desktop-compose-v1. Replacements require API 1, Lua 5.5, exact base
+0.57.0, behaviors-v1, catalogs-v1, messageformat-v1 and desktop-compose-v1.
+The provider requires choose_file(index: integer) -> nil alongside start,
+activate, prefill and choose_contact. The index identifies a captured inventory
+entry, not a display position, native file index or persistent content identity.
+Existing 8 MiB/1000000-instruction/4096-host-call budgets apply per export.
+
+| Host | Contract |
+| --- | --- |
+| files_open() -> boolean | Activate-only current file picker ownership. |
+| file_count() -> integer | Activate-only length of the current action's copied inventory, at most 256. The snapshot preserves model vector order. |
+| file_title(index: integer) -> string | Activate reads the current action snapshot; choose_file reads the accepted opening snapshot. Zero-based strict bounds; raw title. |
+| file_slot(index: integer) -> integer | Same phases/snapshots as file_title; memory start slot. |
+| live_file_count() -> integer | Choose_file-only current invocation snapshot length. |
+| live_file_title(index: integer) -> string | Choose_file-only raw title from the current invocation snapshot; strict bounds. |
+| live_file_slot(index: integer) -> integer | Choose_file-only start slot from that snapshot; strict bounds. |
+| file_row(index: integer, label_id, tooltip_id: string, duration: integer) -> nil | Activate-only. Stage unique captured entries in caller order, at most 256 rows. Format label_id with named string value from raw title; lookup a plain tooltip. Duration 0..2147483647 ms, zero becomes 1 ms. |
+| file_empty(label_id: string) -> nil | Activate-only alternative to file rows. One passive plain label without tooltip. Cannot mix with file_row. Custom policy may hide nonempty inventory. |
+| close_files() -> nil | Once in activate or choose_file. Stage closure; choose_file may combine it with attach_file. |
+| attach_file(slot: integer, attached_id, none_id: string) -> nil | Choose_file-only, once. Slot -1 clears metadata; otherwise require a current file start slot. Format attached_id with named string value from current title, or look up plain none_id. Stage slot/caption together. |
+
+Activate permits one menu/close/replace/unavailable effect family. File and address
+menu effects cannot mix in one invocation, though accepted lists may coexist.
+Rows and first draw prepare before replacing accepted controls. choose_file can
+attach without closing, close without attaching, or emit no effects. It cannot
+animate text fields. Typed-result errors, host failures and budget exhaustion
+discard staged work, retain accepted fields/rows and report failure. Provider
+calls, editing and motion stop; default policy is never retried.
+
+Default File toggles the list. Lua sorts source-model entries by memory start
+slot, preserving duplicate titles/versions, and uses position*floor(500/count) ms.
+File layout is C++ geometry: 598,683 anchor, 120x15 rows, -17 spacing. Empty lists
+show No files without a selection callback or tooltip. Positions are unclamped
+and unscrolled. The latest opened picker draws last, matching control order.
+Each toggle closes only its own list; Clear leaves both open and detaches.
+Retiring the composer removes both lists.
+
+Default choose_file reads the captured raw title, scans current titles and picks
+the lowest matching slot, or -1 when missing. Label translation cannot change
+selection. Custom policy may reorder/subset rows, suppress selection or select
+another current file. C++ rechecks the chosen title/slot/size/version before
+publication and rejects interior memory slots as new selections. Existing saved
+attachment metadata still resolves an occupied range when displaying a draft.
+Selection captures visible committed To/Subject/body; pending reveals keep their
+deadlines and IME preview is excluded. There is no automatic save.
+
+The source model has no native sparse file index. Slot order and a missing-title
+reset are explicit source adapters: native uses file-array order, copies Data
+and retains the previous attachment on a missing match. These hosts expose
+metadata selection, not Data copying, file mutation, mission authority or mail
+dispatch. Native identity/copy support remains later work.
+
+New desktop.compose.files.empty/.title/.tooltip IDs hold presentation. The two
+picker-unavailable IDs remain available for custom policy but default File no
+longer uses them. No saved fields/schema or wire version change. Translation-only
+contributions retain gameplay identity; v56 records require prior content/runtime.
+[Evidence](evidence/mail-files.md), [source comparison](source-revisions/2026-11-06-mail-files.json)
+and [provenance](../packs/org.hackerelite.base/provenance/mail-files.json) record
+native/source distinctions. Sending and attached-data transfer stay unsupported.

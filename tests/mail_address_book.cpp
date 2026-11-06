@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
-#include "ui/mail_address_book.h"
+#include "ui/mail_picker.h"
 #include "i18n/text_buffer.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -315,8 +315,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         std::shared_ptr<Button> reused;
         {
-            MailAddressBook picker(*renderer, shared->assets->fonts, shared->assets->theme, buttons,
-                                   {578, 210, 140, 15}, {{0, std::move(label), {}, 0}}, 0, [](std::size_t) {});
+            MailPicker picker(*renderer, shared->assets->fonts, shared->assets->theme, buttons,
+                              {"sendmail_addressbook", {578, 210, 140, 15}, 20}, {{0, std::move(label), {}, 0}}, 0,
+                              [](std::size_t) {});
             auto original = buttons.get("sendmail_addressbook 0");
             buttons.remove(original);
             reused = buttons.add("sendmail_addressbook 0", {0, 0, 1, 1});

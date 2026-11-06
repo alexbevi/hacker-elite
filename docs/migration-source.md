@@ -1036,3 +1036,15 @@ intent. Raw captured contact values remain separate from translated labels.
 [Evidence](evidence/mail-address-book.md) records native recovery and source-model
 limits. File selection, sending and mission execution are excluded. The original
 inventory remains fixed.
+
+### M13c2 file picker, 2026-11-06
+
+[The eleven-path comparison](source-revisions/2026-11-06-mail-files.json) includes
+the pending-at-baseline composer, Desktop/control/animation, saved model and
+focused tests at the same clean source revision. MailPicker generalizes the
+adapted address view to share file geometry, prepared rows and scoped ownership;
+the original notice remains. Lua/catalogs own order, timing and selection intent.
+Fresh DataBank recovery distinguishes file indices from memory placement. Slot
+order, lowest-slot title lookup and missing-title reset remain source adapters;
+no native Data copying or sending is added. See [evidence](evidence/mail-files.md).
+The initial source inventory remains fixed and the source checkout unchanged.

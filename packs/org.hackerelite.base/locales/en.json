@@ -2585,6 +2585,24 @@
         "value": "string"
       },
       "context": "Address picker contact label. The underlying contact value is independent of this display framing."
+    },
+    "desktop.compose.files.empty": {
+      "format": "plain",
+      "text": "No files",
+      "context": "Passive file-picker placeholder when the gateway inventory is empty."
+    },
+    "desktop.compose.files.title": {
+      "format": "icu-mf1",
+      "text": "{value}",
+      "arguments": {
+        "value": "string"
+      },
+      "context": "File-picker title. Selection uses the raw inventory title independently of display framing."
+    },
+    "desktop.compose.files.tooltip": {
+      "format": "plain",
+      "text": "Attach this file to the mail message",
+      "context": "Select attachment metadata; this does not send mail or copy file data."
     }
   }
 }

@@ -5,21 +5,26 @@
 #include <functional>
 
 namespace HackerElite {
-struct MailAddressRow {
-    std::optional<std::size_t> contact;
+struct MailPickerRow {
+    std::optional<std::size_t> key;
     RemoteText label;
     std::string tooltip;
     std::uint32_t duration;
 };
-class MailAddressBook {
+struct MailPickerLayout {
+    std::string prefix;
+    SDL_Rect anchor;
+    int spacing;
+};
+class MailPicker {
 public:
     // Shared renderer/fonts/controls outlive the picker. Labels are prepared at the anchor.
-    MailAddressBook(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, ButtonManager &buttons,
-                    SDL_Rect anchor, std::vector<MailAddressRow> rows, std::uint32_t now,
-                    std::function<void(std::size_t)> selected);
-    ~MailAddressBook();
-    MailAddressBook(const MailAddressBook &) = delete;
-    MailAddressBook &operator=(const MailAddressBook &) = delete;
+    MailPicker(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, ButtonManager &buttons,
+               MailPickerLayout layout, std::vector<MailPickerRow> rows, std::uint32_t now,
+               std::function<void(std::size_t)> selected);
+    ~MailPicker();
+    MailPicker(const MailPicker &) = delete;
+    MailPicker &operator=(const MailPicker &) = delete;
     void update(std::uint32_t now);
     void draw();
     bool animating() const;

@@ -56,7 +56,7 @@ def fixtures(root, base):
         directory = root / ("layout-" + name)
         model = gameplay_pack(directory)
         model["id"] = "org.example.layout"
-        model["dependencies"] = {"org.hackerelite.base": "0.56.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.57.0"}
         model["requires"] += features
         declaration = copy.deepcopy(declaration)
         declaration["script"] = "scripts/flow.lua"
@@ -96,7 +96,7 @@ def fixtures(root, base):
     translated = message("Réseau e\u0301", "Synthetic combining-text overview title")
     directory = root / "layout-translation"
     model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en", messages={key: translated}, replaces=[key])
-    model["dependencies"]["org.hackerelite.base"] = "0.56.0"
+    model["dependencies"]["org.hackerelite.base"] = "0.57.0"
     write_json(directory / "manifest.json", model)
 
 

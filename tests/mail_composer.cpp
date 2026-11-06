@@ -223,8 +223,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Send fabricated delivery or retired the draft");
         desktop.messages().close();
         click(desktop, "sendmail_file", 1019);
-        require(desktop.messages().visible(), "Pending picker did not report its boundary");
-        desktop.messages().close();
+        require(!desktop.messages().visible() && desktop.buttons().get("sendmail_file 0"), "File picker did not open");
         const auto body = text(desktop, "sendmail_body box");
         click(desktop, "hud_hardware", 1020);
         require(!desktop.buttons().get("sendmail_title") && desktop.buttons().get("hw_title") &&

@@ -53,7 +53,7 @@ def fixtures(root, base):
         manifest["id"] = "org.example.toolbar"
         if name != "feature":
             manifest["requires"].append("desktop-toolbar-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.56.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.57.0"}
         manifest["behaviors"] = {
             "toolbar": {
                 "script": "scripts/flow.lua",

@@ -1,0 +1,67 @@
+{
+  "behavior": "org.hackerelite.base:desktop.compose",
+  "script": "scripts/desktop_compose.lua",
+  "feature": "desktop-compose-v1",
+  "base_version": "0.57.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v57",
+  "exports": {
+    "start": {
+      "function": "start",
+      "arguments": [],
+      "result": "nil"
+    },
+    "activate": {
+      "function": "activate",
+      "arguments": [
+        "string"
+      ],
+      "result": "nil"
+    },
+    "prefill": {
+      "function": "prefill",
+      "arguments": [
+        "string",
+        "string",
+        "string"
+      ],
+      "result": "nil"
+    },
+    "choose_contact": {
+      "function": "choose_contact",
+      "arguments": [
+        "integer"
+      ],
+      "result": "nil"
+    },
+    "choose_file": {
+      "function": "choose_file",
+      "arguments": [
+        "integer"
+      ],
+      "result": "nil"
+    }
+  },
+  "state_schema": null,
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "evidence": "docs/evidence/mail-files.md",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-06-mail-files.json",
+  "catalog_ids": [
+    "org.hackerelite.base:desktop.compose.files.empty",
+    "org.hackerelite.base:desktop.compose.files.title",
+    "org.hackerelite.base:desktop.compose.files.tooltip"
+  ],
+  "native": {
+    "open": "SendMailInterface::FileClick 0x0807e960 / ToggleFileList 0x0807e3e0",
+    "visibility": "IsVisibleFileList 0x0807d860",
+    "select": "AttachFileClick 0x0807e990",
+    "file_array": "GetDataFile 0x081128f0 / GetDataSize 0x081119e0",
+    "placement": "PutData 0x081124a0 / 0x08112540; GetMemoryIndex 0x081126c0"
+  },
+  "adapters": [
+    "Source-model software stores placements but no sparse file indices. Ascending-slot rows/lowest-current-slot title match preserve the source; native uses file-array order.",
+    "Retain slot metadata, not copied Data. Missing current title clears metadata; native retains the previous copied attachment. Native identity/holes/copy semantics remain later work.",
+    "Captured raw titles are separate from translated labels. Custom policy can reorder/subset rows, suppress selection or choose another current file through the same API.",
+    "Selection stores visible committed fields, preserves pending reply deadlines and does not save. Shared MailPicker retains native geometry under the existing 256-item limit, without scrolling/clamping."
+  ]
+}

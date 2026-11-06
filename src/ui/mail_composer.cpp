@@ -22,7 +22,7 @@
 #include "ui/mail_composer.h"
 #include "ui/text_input_owner.h"
 #include "ui/caption_reveal.h"
-#include "ui/mail_address_book.h"
+#include "ui/mail_picker.h"
 #include "i18n/text_buffer.h"
 #include <algorithm>
 #include <cmath>
@@ -72,7 +72,16 @@ struct Replacement {
 };
 struct AddressMenu {
     std::vector<std::string> contacts;
-    std::vector<MailAddressRow> rows;
+    std::vector<MailPickerRow> rows;
+};
+struct FileMenu {
+    std::vector<SessionSoftware> files;
+    std::vector<MailPickerRow> rows;
+};
+struct AttachmentChange {
+    std::int32_t slot;
+    std::optional<SessionSoftware> file;
+    RemoteText label;
 };
 struct Composition {
     std::size_t field, first, cursor, last;
@@ -104,10 +113,15 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     std::array<std::shared_ptr<Button>, 3> fields;
     std::array<std::optional<WrappedText>, 2> text, cursors, previews;
     std::unique_ptr<ScrollText> body;
-    std::unique_ptr<MailAddressBook> addresses;
+    std::unique_ptr<MailPicker> addresses;
     std::vector<std::string> offeredContacts, contacts;
     std::optional<AddressMenu> addressMenu;
     bool closeAddresses = false;
+    std::unique_ptr<MailPicker> files;
+    std::vector<SessionSoftware> offeredFiles, fileSnapshot;
+    std::optional<FileMenu> fileMenu;
+    std::optional<AttachmentChange> attachmentChange;
+    bool closeFiles = false, filesInFront = false;
     ButtonBackgrounds backgrounds;
     RemoteTextPainter painter;
     TextRenderer glyphs;
@@ -138,7 +152,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                session->revision() == revision && model->profile.registration.name == agent;
     }
     bool registered() const {
-        return (!addresses || addresses->registered()) &&
+        return (!files || files->registered()) && (!addresses || addresses->registered()) &&
                std::ranges::all_of(controls, [&](const auto &c) { return buttons->contains(c); }) &&
                (!body ||
                 std::ranges::all_of(body->registrations(), [&](const auto &c) { return buttons->contains(c); }));
@@ -152,7 +166,9 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         if (instance)
             instance->cancel();
         addresses.reset();
+        files.reset();
         contacts.clear();
+        fileSnapshot.clear();
         body.reset();
         for (const auto &control : controls)
             buttons->remove(control);
@@ -195,7 +211,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     }
     void stageAddresses() {
         guard("activate");
-        if (replacement || notice || stagedClose || closeAddresses)
+        if (replacement || notice || stagedClose || closeAddresses || fileMenu || closeFiles)
             throw std::runtime_error("Composer accepts one action effect");
         if (!addressMenu)
             addressMenu = AddressMenu{offeredContacts, {}};
@@ -217,15 +233,77 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     void publishAddresses(AddressMenu menu, std::weak_ptr<State> weak) {
         const auto old = addresses ? addresses->registrations() : std::vector<std::shared_ptr<Button>>{};
         ButtonManager::Replacement transaction(*buttons, old);
-        auto next = std::make_unique<MailAddressBook>(*renderer, *fonts, *theme, *buttons, SDL_Rect{578, 210, 140, 15},
-                                                      std::move(menu.rows), now, [weak](std::size_t index) {
-                                                          if (auto s = weak.lock())
-                                                              s->choose(index);
-                                                      });
+        auto next = std::make_unique<MailPicker>(*renderer, *fonts, *theme, *buttons,
+                                                 MailPickerLayout{"sendmail_addressbook", {578, 210, 140, 15}, 20},
+                                                 std::move(menu.rows), now, [weak](std::size_t index) {
+                                                     if (auto s = weak.lock())
+                                                         s->choose(index);
+                                                 });
         next->draw();
         addresses = std::move(next);
+        filesInFront = false;
         contacts = std::move(menu.contacts);
         transaction.commit(ButtonManager::Replacement::Interaction::Retain);
+    }
+    void stageFiles() {
+        guard("activate");
+        if (replacement || notice || stagedClose || addressMenu || closeAddresses || closeFiles)
+            throw std::runtime_error("Composer accepts one action effect");
+        if (!fileMenu)
+            fileMenu = FileMenu{offeredFiles, {}};
+    }
+    const SessionSoftware &file(std::int64_t index, bool current = false) const {
+        if (call != "activate" && call != "choose_file")
+            throw std::runtime_error("Files require an active composer action");
+        const auto &values = current || call == "activate" ? offeredFiles : fileSnapshot;
+        if (index < 0 || std::uint64_t(index) >= values.size())
+            throw std::runtime_error("File index is out of range");
+        return values[std::size_t(index)];
+    }
+    void chooseFile(std::size_t index) {
+        if (!live() || failed || messages->visible() || !files)
+            return;
+        const std::array<ScriptValue, 1> values{std::int64_t(index)};
+        invoke("choose_file", values);
+    }
+    void publishFiles(FileMenu menu) {
+        const auto old = files ? files->registrations() : std::vector<std::shared_ptr<Button>>{};
+        ButtonManager::Replacement transaction(*buttons, old);
+        const auto weak = weak_from_this();
+        auto next = std::make_unique<MailPicker>(*renderer, *fonts, *theme, *buttons,
+                                                 MailPickerLayout{"sendmail_file", {598, 683, 120, 15}, -17},
+                                                 std::move(menu.rows), now, [weak](std::size_t index) {
+                                                     if (auto s = weak.lock())
+                                                         s->chooseFile(index);
+                                                 });
+        next->draw();
+        files = std::move(next);
+        fileSnapshot = std::move(menu.files);
+        filesInFront = true;
+        transaction.commit(ButtonManager::Replacement::Interaction::Retain);
+    }
+    SessionDraft draft() const {
+        SessionDraft value{fields[0]->caption, fields[1]->caption, fields[2]->caption,
+                           session->state()->draft.attachment};
+        for (unsigned i = 0; i < 3; ++i)
+            validate(*data, fields[i]->caption, byteLimits[i]);
+        return value;
+    }
+    void applyAttachment(AttachmentChange next) {
+        if (next.file) {
+            const auto &values = session->state()->gateway.software;
+            if (std::ranges::none_of(values, [&](const auto &f) {
+                    return f.slot == next.file->slot && f.title == next.file->title && f.size == next.file->size &&
+                           f.version == next.file->version;
+                }))
+                throw std::runtime_error("Selected attachment changed before publication");
+        }
+        auto stored = draft();
+        stored.attachment = next.slot;
+        auto caption = next.label.text;
+        labels[6]->text = std::move(next.label);
+        controls[7]->caption.swap(caption);
+        session->state()->draft = std::move(stored);
     }
     void stopCaptions() {
         for (auto &caption : captions)
@@ -307,6 +385,10 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         addressMenu.reset();
         closeAddresses = false;
         offeredContacts.clear();
+        offeredFiles.clear();
+        fileMenu.reset();
+        attachmentChange.reset();
+        closeFiles = false;
         for (auto &caption : stagedCaptions)
             caption.reset();
         notice.reset();
@@ -321,6 +403,10 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                 s.addressMenu.reset();
                 s.closeAddresses = false;
                 s.offeredContacts.clear();
+                s.offeredFiles.clear();
+                s.fileMenu.reset();
+                s.attachmentChange.reset();
+                s.closeFiles = false;
                 for (auto &caption : s.stagedCaptions)
                     caption.reset();
                 s.notice.reset();
@@ -335,6 +421,11 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                     throw std::runtime_error("Contact snapshot exceeds its limit");
                 for (const auto &mission : session->state()->missions)
                     offeredContacts.push_back(mission.contact);
+            }
+            if (call == "activate" || call == "choose_file") {
+                if (session->state()->gateway.software.size() > 256)
+                    throw std::runtime_error("File snapshot exceeds its limit");
+                offeredFiles = session->state()->gateway.software;
             }
             instance->invoke(call, arguments, cancellation);
             if (!live()) {
@@ -359,6 +450,18 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                     addresses.reset();
                     contacts.clear();
                 }
+            } else if (call == "choose_file") {
+                if (attachmentChange)
+                    applyAttachment(std::move(*attachmentChange));
+                if (closeFiles) {
+                    files.reset();
+                    fileSnapshot.clear();
+                }
+            } else if (fileMenu) {
+                publishFiles(std::move(*fileMenu));
+            } else if (closeFiles) {
+                files.reset();
+                fileSnapshot.clear();
             } else if (addressMenu) {
                 publishAddresses(std::move(*addressMenu), weak_from_this());
             } else if (closeAddresses) {
@@ -468,13 +571,14 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
         throw std::runtime_error("Draft attachment exceeds gateway memory");
     const auto selected = content.behavior(behavior);
     if (!selected.requirements.contains("desktop-compose-v1") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != 4)
+        selected.declaration.exports.size() != 5)
         throw std::runtime_error("Composer requires desktop-compose-v1 and transient exports");
     for (const auto &[name, args] :
          std::map<std::string, std::vector<Kind>>{{"start", {}},
                                                   {"activate", {Kind::String}},
                                                   {"prefill", {Kind::String, Kind::String, Kind::String}},
-                                                  {"choose_contact", {Kind::Integer}}}) {
+                                                  {"choose_contact", {Kind::Integer}},
+                                                  {"choose_file", {Kind::Integer}}}) {
         const auto found = selected.declaration.exports.find(name);
         if (found == selected.declaration.exports.end() || found->second.arguments != args ||
             found->second.result != Kind::Nil)
@@ -580,6 +684,128 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
              s->scrollTips = ScrollBarText{tips[0], tips[1], tips[2]};
              return {};
          }},
+        {"files_open",
+         {},
+         Kind::Boolean,
+         [owner](std::span<const ScriptValue>) -> ScriptValue {
+             auto s = owner();
+             s->guard("activate");
+             return bool(s->files);
+         }},
+        {"file_count",
+         {},
+         Kind::Integer,
+         [owner](std::span<const ScriptValue>) -> ScriptValue {
+             auto s = owner();
+             s->guard("activate");
+             return std::int64_t(s->offeredFiles.size());
+         }},
+        {"file_title",
+         {Kind::Integer},
+         Kind::String,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             return owner()->file(std::get<std::int64_t>(a[0])).title;
+         }},
+        {"file_slot",
+         {Kind::Integer},
+         Kind::Integer,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             return std::int64_t(owner()->file(std::get<std::int64_t>(a[0])).slot);
+         }},
+        {"live_file_count",
+         {},
+         Kind::Integer,
+         [owner](std::span<const ScriptValue>) -> ScriptValue {
+             auto s = owner();
+             s->guard("choose_file");
+             return std::int64_t(s->offeredFiles.size());
+         }},
+        {"live_file_title",
+         {Kind::Integer},
+         Kind::String,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->guard("choose_file");
+             return s->file(std::get<std::int64_t>(a[0]), true).title;
+         }},
+        {"live_file_slot",
+         {Kind::Integer},
+         Kind::Integer,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->guard("choose_file");
+             return std::int64_t(s->file(std::get<std::int64_t>(a[0]), true).slot);
+         }},
+        {"file_row",
+         {Kind::Integer, Kind::String, Kind::String, Kind::Integer},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->stageFiles();
+             const auto index = std::get<std::int64_t>(a[0]), duration = std::get<std::int64_t>(a[3]);
+             const auto &value = s->file(index);
+             auto &rows = s->fileMenu->rows;
+             if (duration < 0 || duration > 2147483647 || rows.size() >= 256 ||
+                 std::ranges::any_of(rows, [&](const auto &r) { return !r.key || *r.key == std::size_t(index); }))
+                 throw std::runtime_error("Invalid or duplicate file row");
+             auto selected =
+                 s->content->format(behavior, s->locale, std::get<std::string>(a[1]), {{"value", value.title}});
+             auto text = prepareRemoteText(*s->data, *s->fonts, selected, RemoteTextStyle::Button, {598, 683, 120, 15},
+                                           s->reference);
+             auto tooltip = s->lookup(std::get<std::string>(a[2])).message.text;
+             s->buttons->validateTooltip(tooltip);
+             rows.push_back({std::size_t(index), std::move(text), std::move(tooltip), std::uint32_t(duration)});
+             return {};
+         }},
+        {"file_empty",
+         {Kind::String},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->stageFiles();
+             if (!s->fileMenu->rows.empty())
+                 throw std::runtime_error("Empty file row must stand alone");
+             auto text = prepareRemoteText(*s->data, *s->fonts, s->lookup(std::get<std::string>(a[0])),
+                                           RemoteTextStyle::Button, {598, 683, 120, 15}, s->reference);
+             s->fileMenu->rows.push_back({{}, std::move(text), {}, 0});
+             return {};
+         }},
+        {"close_files",
+         {},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue>) -> ScriptValue {
+             auto s = owner();
+             if ((s->call != "activate" && s->call != "choose_file") || s->replacement || s->notice || s->stagedClose ||
+                 s->addressMenu || s->closeAddresses || s->fileMenu || s->closeFiles)
+                 throw std::runtime_error("Invalid file picker close");
+             s->closeFiles = true;
+             return {};
+         }},
+        {"attach_file",
+         {Kind::Integer, Kind::String, Kind::String},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->guard("choose_file");
+             const auto slot = std::get<std::int64_t>(a[0]);
+             if (s->attachmentChange || slot < -1 || slot >= s->session->state()->gateway.memory)
+                 throw std::runtime_error("Invalid attachment slot or duplicate change");
+             std::optional<SessionSoftware> item;
+             if (slot >= 0) {
+                 const auto found = std::ranges::find_if(s->offeredFiles,
+                                                         [&](const auto &f) { return f.slot == std::uint64_t(slot); });
+                 if (found == s->offeredFiles.end())
+                     throw std::runtime_error("Attachment requires a current file start slot");
+                 item = *found;
+             }
+             auto selected =
+                 item ? s->content->format(behavior, s->locale, std::get<std::string>(a[1]), {{"value", item->title}})
+                      : s->lookup(std::get<std::string>(a[2]));
+             auto text = prepareRemoteText(*s->data, *s->fonts, selected, RemoteTextStyle::Button, labelBounds[6],
+                                           s->reference);
+             s->attachmentChange = AttachmentChange{std::int32_t(slot), std::move(item), std::move(text)};
+             return {};
+         }},
         {"addresses_open",
          {},
          Kind::Boolean,
@@ -612,8 +838,7 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
              const auto &value = s->contact(index);
              auto &rows = s->addressMenu->rows;
              if (duration < 0 || duration > 2147483647 || rows.size() >= 256 ||
-                 std::ranges::any_of(rows,
-                                     [&](const auto &r) { return !r.contact || *r.contact == std::size_t(index); }))
+                 std::ranges::any_of(rows, [&](const auto &r) { return !r.key || *r.key == std::size_t(index); }))
                  throw std::runtime_error("Invalid or duplicate address row");
              auto selected = s->content->format(behavior, s->locale, std::get<std::string>(a[1]), {{"value", value}});
              auto text = prepareRemoteText(*s->data, *s->fonts, selected, RemoteTextStyle::Button, {578, 210, 140, 15},
@@ -642,7 +867,7 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
          [owner](std::span<const ScriptValue>) -> ScriptValue {
              auto s = owner();
              if ((s->call != "activate" && s->call != "choose_contact") || s->replacement || s->notice ||
-                 s->stagedClose || s->addressMenu || s->closeAddresses)
+                 s->stagedClose || s->addressMenu || s->closeAddresses || s->fileMenu || s->closeFiles)
                  throw std::runtime_error("Invalid address picker close");
              s->closeAddresses = true;
              return {};
@@ -689,7 +914,8 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
          [owner](std::span<const ScriptValue> a) -> ScriptValue {
              auto s = owner();
              s->guard("activate");
-             if (s->replacement || s->notice || s->stagedClose || s->addressMenu || s->closeAddresses)
+             if (s->replacement || s->notice || s->stagedClose || s->addressMenu || s->closeAddresses || s->fileMenu ||
+                 s->closeFiles)
                  throw std::runtime_error("Composer accepts one action effect");
              Replacement next{{std::get<std::string>(a[0]), std::get<std::string>(a[1]), std::get<std::string>(a[2])},
                               std::get<bool>(a[3]),
@@ -717,7 +943,8 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
          [owner](std::span<const ScriptValue>) -> ScriptValue {
              auto s = owner();
              s->guard("activate");
-             if (s->replacement || s->notice || s->stagedClose || s->addressMenu || s->closeAddresses)
+             if (s->replacement || s->notice || s->stagedClose || s->addressMenu || s->closeAddresses || s->fileMenu ||
+                 s->closeFiles)
                  throw std::runtime_error("Composer accepts one action effect");
              s->stagedClose = true;
              return {};
@@ -728,7 +955,8 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
          [owner](std::span<const ScriptValue> a) -> ScriptValue {
              auto s = owner();
              s->guard("activate");
-             if (s->replacement || s->notice || s->stagedClose || s->addressMenu || s->closeAddresses)
+             if (s->replacement || s->notice || s->stagedClose || s->addressMenu || s->closeAddresses || s->fileMenu ||
+                 s->closeFiles)
                  throw std::runtime_error("Composer accepts one action effect");
              s->notice = std::pair{s->lookup(std::get<std::string>(a[0])), s->lookup(std::get<std::string>(a[1]))};
              return {};
@@ -889,6 +1117,8 @@ void MailComposer::update(std::uint32_t now) {
         s.present(std::move(values));
         if (s.addresses)
             s.addresses->update(now);
+        if (s.files)
+            s.files->update(now);
         s.synchronize();
     } catch (const std::exception &why) {
         s.failure(why);
@@ -910,13 +1140,7 @@ SessionDraft MailComposer::draft() const {
     const auto &s = *_state;
     if (!s.live())
         throw std::runtime_error("Composer draft owner is inactive");
-    SessionDraft value = s.session->state()->draft;
-    value.to = s.fields[0]->caption;
-    value.subject = s.fields[1]->caption;
-    value.body = s.fields[2]->caption;
-    for (unsigned i = 0; i < 3; ++i)
-        validate(*s.data, s.fields[i]->caption, byteLimits[i]);
-    return value;
+    return s.draft();
 }
 void MailComposer::storeState() {
     auto &s = *_state;
@@ -971,14 +1195,18 @@ void MailComposer::draw() {
     s.body->draw();
     if (s.composition && s.composition->field == 2)
         s.body->decorate(s.composition->first, s.composition->cursor, s.composition->last);
+    if (s.files && !s.filesInFront)
+        s.files->draw();
     if (s.addresses)
         s.addresses->draw();
+    if (s.files && s.filesInFront)
+        s.files->draw();
 }
 bool MailComposer::animating() const {
     const auto &s = *_state;
     const auto focus = s.focused();
     return s.live() && !s.failed &&
-           ((s.addresses && s.addresses->animating()) ||
+           ((s.files && s.files->animating()) || (s.addresses && s.addresses->animating()) ||
             std::ranges::any_of(s.captions, [](const auto &c) { return c && c->active(); }) ||
             (focus && *focus < 2 && !s.composition && s.buttons->state(s.fields[*focus]) != ButtonState::Pressed));
 }
@@ -986,6 +1214,10 @@ bool MailComposer::takeCloseRequest() { return _state->live() && std::exchange(_
 std::optional<std::string> MailComposer::takeError() { return std::exchange(_state->error, {}); }
 std::vector<std::shared_ptr<Button>> MailComposer::registrations() const {
     auto result = _state->controls;
+    if (_state->files) {
+        auto extra = _state->files->registrations();
+        result.insert(result.end(), extra.begin(), extra.end());
+    }
     if (_state->addresses) {
         auto extra = _state->addresses->registrations();
         result.insert(result.end(), extra.begin(), extra.end());

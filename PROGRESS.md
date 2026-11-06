@@ -97,8 +97,11 @@ M11 now includes selected expanded-map handoff, snapshots, route editing and
 disconnection/notice acknowledgement. Live map Connect uses the selected gameplay
 dialler and current route to open gateway Links or shared public-server pages.
 Quick-link routing and the independent financial local pane are implemented.
-The pane now supplies account dial into the bank management menu. Account overview,
-native world effects, other inspection panes and platform acceptance remain open.
+The pane supplies account dial and account overview. Hardware/layout, memory,
+status and software browsing are implemented locally. Adopted mail now includes
+reader, retained editable draft, reply and address/file metadata pickers. Native
+file indices/copied attachments, sending, world effects and platform acceptance
+remain open.
 
 | Stage | Status |
 | --- | --- |
@@ -113,10 +116,10 @@ native world effects, other inspection panes and platform acceptance remain open
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
 | M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; other UI effects and physical/audible acceptance remain pending |
-| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; M11b3d2 account dial/bank menu complete locally; M11b3d3 account overview and M11b4a/b live Links filtering/controls complete locally; remaining navigation/inspection and platform/native acceptance remain pending |
-| M12 inspection panes | In progress: financial/account inspection delivered early through M11b3d1/d2/d3; M12a1a gateway metadata and M12a1b hardware summary complete locally. Layout, memory, status, software and mutating bank/hardware operations remain pending |
-| M13 pending mail work | Not started |
-| M14 acceptance and retirement | Not started |
+| M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; M11b3d2 account dial/bank menu complete locally; M11b3d3 account overview and M11b4a/b live Links filtering/controls complete locally; full native navigation, mission/world execution and platform acceptance remain separate |
+| M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
+| M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
+| M14 acceptance and retirement | Next: behavior, policy/string and acceptance inventory; native/audible and other-platform gates remain open |
 
 ## M0, 2026-11-01
 
@@ -7228,3 +7231,82 @@ and native animation-speed options remain separate acceptance work.
 selection and retained attachment metadata. Sending/data transfer remain deferred.
 M13/M14 and the migration remain active; remaining M10/M11/native and other-platform
 acceptance stay separate.
+
+## M13c2 composer file picker, 2026-11-06
+
+Complete locally for the source-model attachment adapter. File toggles installed
+rows in ascending memory-slot order, retaining duplicate titles/versions. Default
+selection resolves the captured raw title against current inventory, retains the
+lowest matching slot and stores visible committed fields. Empty lists show a
+passive No files row. Sending and attached-data transfer remain unsupported.
+
+- Selected desktop.compose Lua owns order, empty/toggle behavior, durations and
+  attachment intent. MailComposer validates snapshots, phases, start slots and
+  staged effects. MailPicker generalizes the adapted address view to share
+  prepared text, scoped controls and linear motion. Both pickers coexist; Clear
+  keeps them open and detaches. Retirement removes both. Pending reply reveals
+  retain their deadlines; there is no unsolicited save.
+- Custom providers can reorder/subset rows, change labels, suppress selection or
+  choose another current file. Translated labels remain separate from raw titles.
+  Failures after staging retain accepted controls/state without default fallback.
+- Fresh DataBank recovery distinguishes sparse file indices from memory placement.
+  Native scans file-array order and copies Data; the source model has only slots
+  and metadata. Missing-title selection clears source metadata but native retains
+  the previous copy. These are explicit acceptance gaps. Earlier native slot-order
+  claims are corrected, including rechecked launcher callers, without changing
+  launcher code. Native file identities/holes and copied attachments need later
+  model work.
+- [Evidence](docs/evidence/mail-files.md), [eleven source inputs](docs/source-revisions/2026-11-06-mail-files.json)
+  and [pack API](docs/CONTENT_PACKS.md#implemented-m13c2-file-picker) record the
+  mapping. Three new catalog IDs and choose_file extend desktop.compose. Base
+  0.57.0/runtime v57 version the hosts/export and policy. Dependencies, toolchains,
+  Lua numeric patches and saved fields/schema/wire versions stay fixed. Forty-four
+  existing fixture/example files change only compatibility pins. The composer
+  regression now expects a file picker rather than an unavailable notice.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest commands use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with
+  `cmake --build --preset PRESET --parallel N`, N=3/2. Focused sanitizer mail-files,
+  address-book, composer, reader and Desktop targets build with --parallel 2.
+  The final Debug file-picker target rebuild includes the boundary-case checks.
+- Debug passes **9/9** with
+  `ctest --preset dev --parallel 2 --output-on-failure -R '^(mail-files-contract|mail-address-book-contract|mail-composer-contract|mail-reader-contract|desktop-contract|base-catalog-contract|session-storage-contract|map-handoff-contract|field-captions-contract)$'`.
+  The final `ctest --preset dev --output-on-failure -R '^mail-files-contract$'`
+  rerun passes **1/1**, including 256-file and wrong-phase rejection checks.
+- Release passes **11/11** with
+  `ctest --preset release --parallel 2 --output-on-failure -R '^(mail-files-contract|mail-address-book-contract|mail-composer-contract|mail-reader-contract|desktop-contract|base-catalog-contract|session-storage-contract|map-handoff-contract|field-captions-contract|window-lifecycle|behavior-lifecycle)$'`.
+- Fatal ASan/UBSan passes **5/5** with
+  `ctest --preset asan --parallel 2 --output-on-failure -R '^(mail-files-contract|mail-address-book-contract|mail-composer-contract|mail-reader-contract|desktop-contract)$'`.
+  Test environments set ASAN_OPTIONS=halt_on_error=1 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- Authored checks cover slot/duplicate order, current/captured title lookup,
+  intermediate/final movement, paused timing, empty/toggle behavior, both pickers,
+  Clear/local/map teardown, metadata round-trip, visible reply prefixes and sibling
+  deadlines. Custom order/selection/labels/suppression, translation-only identity,
+  staged errors, typed-result/budget/phase failures and interior-slot rejection pass.
+- Release installs with
+  `cmake --install build/release --prefix '/tmp/hacker élite M13c2 install'`.
+  Installed --smoke-test passes outside the checkout on dummy/software and
+  Cocoa/Metal with dummy audio. Release file-picker/address-book/composer/reader/
+  Desktop drivers pass with installed ICU/base on Cocoa/Metal. All 18 executable
+  hashes, 105 pack files, four additional files and three NOTICE copies match.
+- Gameplay digest is
+  e73c3efe97825ee78f140070c6b3bdd0902d36155db93844c1f70df721d2aca5.
+  Translation-only contributions retain it. A record from the actual prior
+  installed v56 writer rejects under v57 with gameplay-mismatch; all three profile
+  files retain bytes and nanosecond mtimes. No converter is added.
+
+Focused formatting/Ruff, Python/JSON, CI YAML/embedded Python, Markdown targets,
+provenance/pin scope, original inventory/architecture hash and diff checks pass.
+Source HEAD/status and all 153 captured hashes remain unchanged. CI adds the
+installed file-picker driver. Linux/GCC and Windows/MSVC remain configured,
+not run. Ghidra reads are static; runtime checks use authored fixtures. Native
+visual/audio parity, OS-level IME usability, allocation fault injection, retail
+playthrough and native animation-speed options remain separate acceptance work.
+
+**Next: M14a migration inventory and acceptance audit.** Map supported source
+behaviors to owners/checks, review policy/string extraction and record remaining
+native, audible and platform gates. Keep PLAN/PROGRESS until those gates and the
+retirement requirements are satisfied. The migration remains active.

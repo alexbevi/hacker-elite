@@ -50,7 +50,7 @@ publish. A selected row keeps its captured value if missions later reorder/chang
 reopening refreshes the snapshot. No live mission pointer is retained. Indices
 are transient snapshot keys, not persistent content identities.
 
-[MailAddressBook](../../src/ui/mail_address_book.cpp) owns prepared row text,
+[MailPicker](../../src/ui/mail_picker.cpp) owns prepared row text,
 controls and linear movement. At 1024x768 the anchor is 578,210; row width/height
 are 140/15 and spacing is 20. New rows and their first draw prepare before old
 rows retire. Cancellation/destruction removes only owned identities, preserving

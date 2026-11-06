@@ -26,6 +26,19 @@ return {
         host.close_addresses()
         return nil
     end,
+    choose_file = function(index)
+        local title = host.file_title(index)
+        local slot = -1
+        for current = 0, host.live_file_count() - 1 do
+            if host.live_file_title(current) == title then
+                local candidate = host.live_file_slot(current)
+                if slot < 0 or candidate < slot then slot = candidate end
+            end
+        end
+        host.attach_file(slot, prefix .. "file.attached", prefix .. "file.none")
+        host.close_files()
+        return nil
+    end,
     activate = function(action)
         if action == "close" then host.close()
         elseif action == "clear" then
@@ -43,7 +56,21 @@ return {
                     end
                 end
             end
-        elseif action == "file" then host.unavailable(prefix .. "picker.unavailable.title", prefix .. "picker.unavailable.body") end
+        elseif action == "file" then
+            if host.files_open() then host.close_files()
+            else
+                local count = host.file_count()
+                if count == 0 then host.file_empty(prefix .. "files.empty")
+                else
+                    local files = {}
+                    for index = 0, count - 1 do files[#files + 1] = {index = index, slot = host.file_slot(index)} end
+                    table.sort(files, function(a, b) return a.slot < b.slot end)
+                    for position, file in ipairs(files) do
+                        host.file_row(file.index, prefix .. "files.title", prefix .. "files.tooltip", (position - 1) * (500 // count))
+                    end
+                end
+            end
+        end
         return nil
     end
 }

@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "25e3581392853b0331c16dd28f2a97d54d6b0d69fd62d547d95906042be56e6d",
+    "sha256": "a8dd62e94f5b5975f39861ae7e2bb534a851fee959d0c6d3ae01edb4ffd42a08",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -913,7 +913,8 @@
       "Added standalone M13a selected mail reader, captured slot/ID lifetime, shared read-only scrolling and staged deletion under base/runtime v53; docs/evidence/mail-reader.md.",
       "Added standalone M13b1 retained composer, native single-space reset/teardown capture and scoped Unicode input ownership under base/runtime v54; docs/evidence/mail-composer.md.",
       "Added standalone M13b2 selected reader/navigation/composer reply handoff, native reveal timing and visible-prefix retention under base/runtime v55; docs/evidence/mail-reply.md.",
-      "Added standalone M13c1 selected address picker, captured contact/label separation, linear row movement and To-only reveal under base/runtime v56; docs/evidence/mail-address-book.md."
+      "Added standalone M13c1 selected address picker, captured contact/label separation, linear row movement and To-only reveal under base/runtime v56; docs/evidence/mail-address-book.md.",
+      "Added standalone M13c2 file picker and attachment metadata under base/runtime v57; corrected native file-index versus memory-placement claims and retained explicit source adapters; docs/evidence/mail-files.md."
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

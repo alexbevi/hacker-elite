@@ -20,8 +20,8 @@ or native execution were performed.
 | HUDInterface::SoftwareClick 0x0806c780 / Update 0x0806a710 | Toggle a separate launcher; update it after the map. |
 | SWInterface::ToggleSoftwareMenu 0x08080760 | Seven categories 1/2/3/4/5/6/10. Start at 3,H-90,100,15 and fan to H-192+17*row over 498/415/332/249/166/83/0 ms. All category up callbacks are null. Available File Utilities and empty categories also have null down callbacks. |
 | HasSoftwareType 0x0807f810 / HasVersionMenu 0x0807f770 | Native application type is 2. Categories use Data +0x58; versions require more than one matching installed copy. |
-| ToggleSubMenu 0x08080000 | Scan ascending sparse memory slots. Keep first title order and highest version, retaining the first copy on ties. Program rows are 140x15, anchored at category right+2. Row i moves up 17*i over i*trunc(500/count) ms. |
-| ToggleVersionMenu 0x0807f8a0 | Keep every matching copy in slot order, including duplicate versions. Rows are 120x15, anchored at program right+2, with the same fan motion. |
+| ToggleSubMenu 0x08080000 | Scan ascending sparse file-array indices. Keep first title order and highest version, retaining the first copy on ties. Program rows are 140x15, anchored at category right+2. Row i moves up 17*i over i*trunc(500/count) ms. |
+| ToggleVersionMenu 0x0807f8a0 | Keep every matching copy in file-array order, including duplicate versions. Rows are 120x15, anchored at program right+2, with the same fan motion. |
 | IsVisibleSubMenu 0x0807f6d0 / IsVisibleVersionMenu 0x0807f700 | Submenu visibility requires hud_software 0 and the selected category ID. Version visibility requires hud_version 0, optionally matching the retained title. |
 | StartMenuItemHighlight 0x08080690 / StartMenuItemHighlightUnavailable 0x08080610 | Different available category replaces submenus; empty category clears them. Same-category hover preserves an existing version menu but clears the retained program anchor. |
 | SoftwareHighlight 0x0807fef0 / Update 0x0807fda0 | Different program clears versions and starts a UI-clock deadline. Strictly after 1000 ms, check the retained live control name once. Revisiting the same program does not restart the check. |
@@ -59,6 +59,11 @@ title reports the source adapter's catalogue-unavailable notice before publishin
 controls. Existing menus retain their entry availability; program/version scans
 read a new bounded inventory snapshot in slot order. Custom providers may map
 additional saved identities without modifying C++.
+
+M13c2 rechecked these callers and DataBank storage. File indices and memory
+placements live in separate arrays. The source-model slot ordering above is an
+adapter, not native file-order parity. No launcher behavior changes in that slice.
+See [the file picker evidence](mail-files.md) for the storage anchors and gap.
 
 Lua owns category availability, grouping/order, maximum-version selection,
 one-shot hover policy, row motion durations, menu sounds and the requested launch

@@ -574,3 +574,10 @@ notice. Lua/catalog policy, selected host contracts and new authored fixtures us
 standalone services. See docs/evidence/mail-address-book.md,
 docs/source-revisions/2026-11-06-mail-address-book.json and base
 provenance/mail-address-book.json.
+
+M13c2 MailPicker generalizes the adapted MailAddressBook for file rows, retaining
+the original implementation notice. MailComposer's file metadata selection
+adapts the same interfaces/email.cpp/.h and game_session references; no native
+Data copying is added. Lua/catalog policy and synthetic checks are authored here.
+See docs/evidence/mail-files.md, docs/source-revisions/2026-11-06-mail-files.json
+and base provenance/mail-files.json.

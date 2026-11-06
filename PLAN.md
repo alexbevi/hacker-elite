@@ -670,8 +670,14 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
 - **M13c1 address picker, complete locally:** captured contact ordering and
   duplicates, empty/toggle behavior, scoped row movement and To-only selection.
   Selected/custom policy and label/value separation are checked. Base/runtime v56.
-- **Next: M13c2 file/attachment picker:** recover file order, empty/toggle behavior,
-  selection and retained attachment metadata. Sending/transfer remain unsupported.
+- **M13c2 file/attachment picker, complete locally:** selected slot-order source
+  rows, empty/toggle behavior, current-title selection and retained metadata use
+  shared picker ownership. Base/runtime v57 version hosts/export. Native file-array
+  indices and copied attachments differ from the source model and remain explicit
+  acceptance gaps. Sending/transfer remain unsupported.
+- **Next: M14a migration inventory and acceptance audit:** map supported source
+  behaviors to standalone owners/checks, review policy/string extraction and list
+  native, audible and platform gates before any migration-document retirement.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.
