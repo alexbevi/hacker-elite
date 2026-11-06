@@ -4036,3 +4036,16 @@ separate from a particular driver's framebuffer result. No runtime/pack contract
 changes follow from this check. Full retail onboarding/Desktop, physical input/
 audio and Windows/MSVC/hosted jobs retain their own acceptance work. Native
 macOS/Windows parity is not claimed.
+
+## M14b3 installed onboarding validation
+
+[Retail onboarding checks](docs/evidence/retail-onboarding.md) exercise the real
+installed Linux event loop with default providers and separate Linux/DEFCON and
+macOS/ordinary datasets. New User reaches boot-complete Desktop and Links; a new
+process restores each session without rewriting records before an explicit save.
+F12 saves and exits with status 0, advancing the generation once. The inspected
+world fields remain equal apart from generation, clock and storage metadata.
+This validates existing ownership and persistence boundaries without changing
+them. The macOS dataset result is on Linux, not Cocoa. Full Desktop navigation,
+localized journeys, native full-flow comparison and audible/platform acceptance
+remain separate checks.

@@ -119,7 +119,7 @@ remain open.
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; M11b3d2 account dial/bank menu complete locally; M11b3d3 account overview and M11b4a/b live Links filtering/controls complete locally; full native navigation, mission/world execution and platform acceptance remain separate |
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
-| M14 acceptance and retirement | M14a inventory, M10d6 notification cues, M14b1 Linux/GCC and M14b2 retail login checks complete locally. Full retail flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
+| M14 acceptance and retirement | M14a inventory, M10d6 notification cues, M14b1 Linux/GCC, M14b2 retail login and M14b3 default retail onboarding/Links/restore checks complete locally. Other retail Desktop consumers, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
 
 ## M0, 2026-11-01
 
@@ -7578,3 +7578,48 @@ physical/IME input, audible output and hosted/Windows builds remain open.
 **Next: M14b3 installed retail onboarding -> boot -> Desktop -> restore**, using
 default content and isolated profiles for each resource variant. Keep PLAN/
 PROGRESS until the required gates and final retirement slice are complete.
+
+## M14b3 installed retail onboarding and restore, 2026-11-06
+
+Complete for the supported flow on Linux. [Evidence](docs/evidence/retail-onboarding.md)
+and [metadata](docs/evidence/retail-onboarding.json) record the installed binary,
+archive references, commands, record/capture hashes and comparison scope. No
+production code, dependency, script, catalog, host API or save schema changes.
+Base 0.58.0, runtime v58 and the gameplay digest remain unchanged.
+
+- The installed Ubuntu/GCC build runs from /tmp on Xvfb 1024x768x24 with
+  SDL x11/software/dummy. Xdotool sends actual X11 events through the application
+  loop. Linux/DEFCON and macOS/ordinary resources use separate disposable
+  active/retired/settings directories and reference English. The complete
+  installed base pack's 110 files match checkout inputs, including notices and
+  provenance. No custom/fast providers, direct frontend calls or probe-generated
+  profiles replace the default UI path.
+- New User completes default connection/About/menu/membership, registration,
+  London selection, gateway explanation/connection and boot. Captures show the
+  correct map, started page and five Links rows after declining the unsupported
+  tutorial. Read-only session-storage-probe --load reports boot_complete=true,
+  gateway index 0, six hosts, five links, one message and one mission for each.
+  The ordinary-layout run also verifies that registration alone writes no record.
+- F12 saves and quits both initial runs with status 0. Each fresh process uses
+  the same installed/default-content arguments and credentials to reach the
+  welcome-back page and Links without replaying boot. All active record hashes,
+  sizes and nanosecond mtimes remain unchanged until the explicit exit save.
+  The second F12 exits with status 0, advancing generation 3 to 4. Every inspected
+  world field matches except generation, clock and storage metadata; random
+  states remain 2460980477 and 543289326. Each date advances four seconds and
+  age stays 21. Logs are empty and retired directories remain empty.
+- Source HEAD/status and all 153 captured source hashes remain unchanged. All
+  41 original retail input hashes/sizes/nanosecond mtimes remain unchanged.
+  JSON consistency, local Markdown links, complete/staged diff and whitespace
+  checks cover the evidence update. No broad rebuild or dummy test is added to
+  this verification-only slice. Private data/captures/helpers remain under /tmp
+  and in the stopped owned he-m14b2-comparison container.
+
+The macOS resource journey ran on Linux, not Cocoa. These checks establish no
+native full-flow comparison, localized full journey, physical/IME input, audible
+output, Windows/MSVC or hosted-CI result. Unsupported native saves, tutorial,
+tasks, missions, full simulation and mail sending stay unsupported.
+**Next: M14b4 installed retail Desktop navigation/inspection**, covering map,
+connections, bank, hardware/status/software and mail with isolated profiles.
+The remaining runtime/platform gates keep M14 and the migration goal active;
+PLAN/PROGRESS remain in use.

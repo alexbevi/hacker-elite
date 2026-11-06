@@ -291,7 +291,10 @@ playthrough parity.
 [Retail login checks](docs/evidence/retail-login.md) additionally cover both
 resource layouts in English/en-xa on X11/software and Cocoa/Metal. A native Linux
 1.55 frame/Exit comparison records the existing one-level field-color difference.
-Full retail onboarding/Desktop and physical audio/input remain unverified.
+[Retail onboarding checks](docs/evidence/retail-onboarding.md) cover default
+New User, boot, Desktop Links and fresh-process restoration for both resource
+layouts on the installed Linux application. Cocoa full-flow, other Desktop
+navigation, native full-flow parity and physical audio/input remain unverified.
 
 ## Probe one archive
 

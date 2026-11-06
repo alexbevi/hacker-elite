@@ -485,6 +485,10 @@ source/native evidence before choosing exact timing or input contracts.
   datasets in English/en-xa on X11/software and Cocoa/Metal, plus the native Linux
   English frame/Exit comparison. [Scope](docs/evidence/retail-login.md) records the
   source color-packing difference and preserves the remaining runtime gates.
+- **M14b3, complete locally:** installed default-content retail onboarding,
+  boot-complete Desktop Links and fresh-process restore pass for Linux/DEFCON
+  and macOS/ordinary resources on Linux/X11. [Scope](docs/evidence/retail-onboarding.md)
+  preserves the Cocoa full-flow, localization, native and audible/platform gates.
 - **M14c:** when required gates have actual results, update the durable record,
   architectures and README, remove PLAN/PROGRESS, and adapt their instruction/skill
   references in one final retirement slice. Do not remove provenance/baselines.
@@ -721,10 +725,13 @@ and other-platform acceptance remain separate M14 gates.
 - **Next: remaining M14b acceptance:** reconcile the inventory, record remaining
   retail/localization/audible results and obtain actual Windows/MSVC and hosted
   CI results. Do not retire PLAN/PROGRESS from local synthetic checks alone.
-- **Next bounded runtime check, M14b3:** run the installed default-content retail
-  onboarding/boot/Desktop flow with isolated profiles, then restore it. Keep
-  Linux/DEFCON and macOS/ordinary resource results separate. This does not replace
-  the unavailable Windows/MSVC/hosted jobs or physical/audible acceptance.
+- **M14b3 complete locally:** installed default-content retail onboarding,
+  boot, Desktop Links and fresh-process restoration pass for both resource
+  variants on Linux/X11. No production/content contract changes.
+- **Next bounded runtime check, M14b4:** exercise installed retail Desktop
+  navigation and inspection with isolated profiles: expanded map, connections,
+  bank, hardware/status/software and mail. Keep resource/backend results separate;
+  this does not replace Windows/MSVC/hosted jobs or physical/audible acceptance.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

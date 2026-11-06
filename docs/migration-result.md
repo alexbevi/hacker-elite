@@ -206,7 +206,7 @@ IME behavior, every translated pane's fit or a complete non-English release.
 | Native file identities and attachments | Native file-array order differs from source slot order. Source metadata clears a missing title, while native retains a copied attachment. [M13c2 evidence](evidence/mail-files.md) records both. File-index/holes/copy semantics are deferred native model work; sending and transfer remain excluded from the baseline migration. |
 | Post-baseline mission detail | Current reference files interfaces/mission.cpp/.h and test/engines/uplink/mission.h are tracked but absent from both baseline HEAD and its captured pending inventory. They have not been adopted. The newer Desktop::showMission does not expand this migration silently. Source revision records identify these separately. Initial mission data/notifications are supported; detail/execute/abandon/reward APIs are not. |
 | Full game and authoring APIs | Tutorial/software task execution, full world/next-event simulation, mission evaluation and mail dispatch are outside the supported source baseline. Custom packs can replace exposed flows and text; a playable custom mission system still needs actual mechanics, persistent state APIs and schemas. Directory packs are implemented; pack ZIPs, online distribution and hot reload are deferred. |
-| Native visual/audio comparison | [M14b2](evidence/retail-login.md) runs native Linux 1.55 and installed retail login/help/Exit. Settled English RGB matches outside the two fields, whose green level differs by one under the existing packing adapter. Both datasets also run in English/en-xa on X11/software and Cocoa/Metal. Full retail onboarding/Desktop, native macOS/Windows and physical/audible output remain open. |
+| Native visual/audio comparison | [M14b2](evidence/retail-login.md) runs native Linux 1.55 and installed retail login/help/Exit. Settled English RGB matches outside the two fields, whose green level differs by one under the existing packing adapter. Both datasets also run in English/en-xa on X11/software and Cocoa/Metal. [M14b3](evidence/retail-onboarding.md) covers installed default onboarding/Links/restore for both datasets on Linux only. Native full-flow, native macOS/Windows and physical/audible output remain open. |
 | Platform matrix | x86_64 macOS 26.7.1/AppleClang 21 and local x86_64 Ubuntu 24.04.5/GCC 12.4 are tested. [Linux scope](evidence/linux-build.md) includes the full Debug suite, installed X11/software/dummy runs and macOS save exchange. Hosted jobs and Windows/MSVC remain unexecuted. Apple Silicon and minimum-version combinations remain unverified. No Git remote is configured. |
 | Distribution and notices | CMake installs scripts, catalogs, ICU data and project/dependency notices. Local file hashes match the built artifacts. Tracked binary assets are the eight authored test fonts; no retail executables, archives, saves, images or audio are tracked. Complete target-platform dependency/install checks and the existing content-publication/provenance review before distributing a build. Signing/notarization/release installers remain separate delivery work. |
 | Retirement | Finish remaining in-scope cues and actual platform/runtime acceptance. Update this record with the accepted limitations and results, then remove PLAN/PROGRESS and their instruction/skill dependencies in a separate final slice. Do not remove them while these gates remain open. |
@@ -290,6 +290,22 @@ state directories remain empty. All original input bytes/mtimes are preserved.
 The settled English frame differs only at the documented packed-color fills.
 This closes an initial-screen comparison, while full-flow and audible/platform
 acceptance remain open. Runtime v58 and content identity stay fixed.
+
+## M14b3 installed retail onboarding
+
+[The onboarding record](evidence/retail-onboarding.md) checks default New User,
+registration, London selection, connection, boot-complete Desktop, tutorial
+decline and Links for both resource layouts on Linux/X11/software. Each new
+application process restores without rewriting saved records. F12 exits all four
+runs with status 0 and advances each restored generation once; the inspected
+world fields match except for expected clock/generation/storage metadata.
+The complete installed pack matches its checkout inputs. Original source and
+retail bytes/mtimes remain unchanged. There is no new runtime or pack contract.
+
+This closes the installed supported onboarding/Links/restoration path on Linux.
+It does not close Cocoa full-flow, localized journeys, other Desktop consumers,
+native full-flow, physical/audible, Windows/MSVC or hosted-CI acceptance. Keep
+PLAN/PROGRESS until the remaining gates and retirement slice are complete.
 
 ## Updating this record
 

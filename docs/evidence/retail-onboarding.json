@@ -1,0 +1,253 @@
+{
+  "date": "2026-11-06",
+  "scope": "M14b3 installed default-content New User -> boot -> Desktop Links -> fresh-process restore, with Linux/DEFCON and macOS/ordinary resource layouts on Linux only",
+  "runtime_build_commit": "2721812",
+  "base": "0.58.0",
+  "script_runtime": "org.hackerelite.lua-5.5.1.v58",
+  "gameplay_sha256": "32c69c6b7b91b3c8437a33a55f837450ed7b378c3f48a6017ebabb0551116905",
+  "environment": {
+    "image": "ubuntu@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852",
+    "os": "Ubuntu 24.04.5 x86_64",
+    "display": "Xvfb :103, 1024x768x24, no window manager",
+    "video": "SDL 3.4.18 x11/software",
+    "audio": "SDL dummy",
+    "input": "xdotool-generated X11 pointer and key events",
+    "cwd": "/tmp",
+    "default_providers": true,
+    "custom_or_fast_providers": false
+  },
+  "dataset_hashes": "retail-login.json#/datasets",
+  "source_guard": {
+    "head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+    "status_before_and_after": "clean",
+    "hashes_unchanged": 153
+  },
+  "retail_guard": {
+    "original_files_unchanged": 41,
+    "checks": [
+      "sha256",
+      "size",
+      "mtime_ns"
+    ]
+  },
+  "installed_inputs": {
+    "/opt/hacker-elite/bin/hacker-elite": "1b671da3be59231fe735851fd05aa24e3a996dd07ce316fe66247097bca89f6a",
+    "/opt/hacker-elite/bin/hacker-elite-session-storage-probe": "331f5913916ffd3f945d9ddb5da7e4f7173133212f9fdc1d9ac4139e57673065",
+    "/opt/hacker-elite/share/hacker-elite/icu/icudt79l.dat": "208a8392975e81a351fd9e3759f7a2c7a5659c97ef258c7a7435e2d9c31a61ce"
+  },
+  "installed_pack_files_match_checkout": 110,
+  "private_helper_sha256": "153f0ebfe22d750fa75d5ad66291e8f7c68d32ee4315f4b7fc58cbd46b5c0400",
+  "cases": [
+    {
+      "case": "linux",
+      "variant": "windows-linux",
+      "world_map": "defcon",
+      "argv": [
+        "/opt/hacker-elite/bin/hacker-elite",
+        "--login",
+        "windows-linux",
+        "/home/ubuntu/game",
+        "/opt/hacker-elite/share/hacker-elite/icu/icudt79l.dat",
+        "/opt/hacker-elite/share/hacker-elite/packs/org.hackerelite.base",
+        "--startup",
+        "login",
+        "--world-map",
+        "defcon",
+        "--profiles",
+        "/home/ubuntu/m14b3-linux/active",
+        "--retired-profiles",
+        "/home/ubuntu/m14b3-linux/retired",
+        "--preferences",
+        "/home/ubuntu/m14b3-linux/settings"
+      ],
+      "first_exit": 0,
+      "restore_exit": 0,
+      "generation_before": 3,
+      "generation_after": 4,
+      "restoration_preserves_saved_bytes_and_mtimes": true,
+      "world_fields_equal_except_generation_clock_storage": true,
+      "date_before": 1251374007,
+      "date_after": 1251374011,
+      "age_before": 21,
+      "age_after": 21,
+      "random_state": 2460980477,
+      "boot_complete": true,
+      "gateway_index": 0,
+      "defcon": true,
+      "counts": {
+        "hosts": 6,
+        "links": 5,
+        "messages": 1,
+        "missions": 1
+      },
+      "records_before_restore": {
+        "M14b3Linux.state0": {
+          "sha256": "b6dad7953c04935dfddbdeea6cd93f822a4f32cc36b12a92e183ec01cb29e071",
+          "size": 8378,
+          "mtime_ns": 1793986275695093173
+        },
+        "M14b3Linux.usr": {
+          "sha256": "33f6c8387beac7dce4c21ce0de51a7535ac52dc5b437a3f8cbacf071400c985d",
+          "size": 4178,
+          "mtime_ns": 1793986222787993319
+        },
+        "M14b3Linux.tmp": {
+          "sha256": "098551e987bafc0018f668f0f4a65a0aa223e887302e2c645d222771efb0d132",
+          "size": 4178,
+          "mtime_ns": 1793986238555408025
+        },
+        "M14b3Linux.state1": {
+          "sha256": "104f29c6efd1ce5bb510f2fcfcf1a5a4bc27f9f62de90bd8c719562917ca4417",
+          "size": 8378,
+          "mtime_ns": 1793986248432408229
+        }
+      },
+      "records_after_exit": {
+        "M14b3Linux.state0": {
+          "sha256": "b6dad7953c04935dfddbdeea6cd93f822a4f32cc36b12a92e183ec01cb29e071",
+          "size": 8378,
+          "mtime_ns": 1793986275695093173
+        },
+        "M14b3Linux.usr": {
+          "sha256": "33f6c8387beac7dce4c21ce0de51a7535ac52dc5b437a3f8cbacf071400c985d",
+          "size": 4178,
+          "mtime_ns": 1793986222787993319
+        },
+        "M14b3Linux.tmp": {
+          "sha256": "098551e987bafc0018f668f0f4a65a0aa223e887302e2c645d222771efb0d132",
+          "size": 4178,
+          "mtime_ns": 1793986238555408025
+        },
+        "M14b3Linux.state1": {
+          "sha256": "dee72d16f1b4fa696a0cc705bd4f2b52275919a83f73e823535b8d1827f7e3f8",
+          "size": 8378,
+          "mtime_ns": 1793986394536077148
+        }
+      },
+      "capture_sha256": {
+        "desktop-entry.png": "db8589ffa2c368c17e298bc2ca5fa86d6ac1c760a6ea2d8343240ee3eb253bd9",
+        "desktop-links.png": "1eccf54c59129a050f040c8df28999e3353ee1ce30bc1499083a7e0a32755584",
+        "gateway-map.png": "971476816ba437bd8be23029c61226734702fbb3e7871fa84f478e5269cf29c8",
+        "membership.png": "dc51f345dd404f2376f054abcb901cf0ed429f935c0c8deb8a44f217477c559d",
+        "registration.png": "7b39136ecb2c52c6b48f04182f69d4b606681a26c65f11c1d8f922ee21661801",
+        "gateway-explanation.png": "b825760619e9d453cc51a60047ca4454b90271b128b2583b0f36d76130e35a4c",
+        "restored-links.png": "c2b3966fde53d580b93187def274175ba36578a58bedd7fe4fd793adc7f78bca",
+        "about.png": "c753a9d3584e60a49538e7d983b1460e32ed31c1e25bf68dd44bebc5e30ab2d1",
+        "restored-login.png": "973e12ab66f37ee187e84dd2f313edcb0dc417f16bec557681f00d8d9061042e"
+      }
+    },
+    {
+      "case": "macos",
+      "variant": "macos",
+      "world_map": "original",
+      "argv": [
+        "/opt/hacker-elite/bin/hacker-elite",
+        "--login",
+        "macos",
+        "/home/ubuntu/macos-retail",
+        "/opt/hacker-elite/share/hacker-elite/icu/icudt79l.dat",
+        "/opt/hacker-elite/share/hacker-elite/packs/org.hackerelite.base",
+        "--startup",
+        "login",
+        "--world-map",
+        "original",
+        "--profiles",
+        "/home/ubuntu/m14b3-macos/active",
+        "--retired-profiles",
+        "/home/ubuntu/m14b3-macos/retired",
+        "--preferences",
+        "/home/ubuntu/m14b3-macos/settings"
+      ],
+      "first_exit": 0,
+      "restore_exit": 0,
+      "generation_before": 3,
+      "generation_after": 4,
+      "restoration_preserves_saved_bytes_and_mtimes": true,
+      "world_fields_equal_except_generation_clock_storage": true,
+      "date_before": 1251369487,
+      "date_after": 1251369491,
+      "age_before": 21,
+      "age_after": 21,
+      "random_state": 543289326,
+      "boot_complete": true,
+      "gateway_index": 0,
+      "defcon": false,
+      "counts": {
+        "hosts": 6,
+        "links": 5,
+        "messages": 1,
+        "missions": 1
+      },
+      "records_before_restore": {
+        "M14b3Mac.tmp": {
+          "sha256": "af8b5bbd4354a8aef4bbca807fc76f1cbf302451d7ae7a2f075c3b39ed12e7a7",
+          "size": 4177,
+          "mtime_ns": 1793986429350535248
+        },
+        "M14b3Mac.usr": {
+          "sha256": "267fb4cf025c3d90e8aae0da59b124d05163e03f98d22d7ee1cc2403c9f0cfbb",
+          "size": 4177,
+          "mtime_ns": 1793986420344535062
+        },
+        "M14b3Mac.state1": {
+          "sha256": "7a70c5de3131803e20d51ba1a54d5872b326d464b6f05847fe580754d8c030bf",
+          "size": 8379,
+          "mtime_ns": 1793986439153535450
+        },
+        "M14b3Mac.state0": {
+          "sha256": "4aebc0983140f3d2eb23b790dc2640919a55ce5121c6a6b58f34ad7d7b6ee348",
+          "size": 8379,
+          "mtime_ns": 1793986445923535590
+        }
+      },
+      "records_after_exit": {
+        "M14b3Mac.tmp": {
+          "sha256": "af8b5bbd4354a8aef4bbca807fc76f1cbf302451d7ae7a2f075c3b39ed12e7a7",
+          "size": 4177,
+          "mtime_ns": 1793986429350535248
+        },
+        "M14b3Mac.usr": {
+          "sha256": "267fb4cf025c3d90e8aae0da59b124d05163e03f98d22d7ee1cc2403c9f0cfbb",
+          "size": 4177,
+          "mtime_ns": 1793986420344535062
+        },
+        "M14b3Mac.state1": {
+          "sha256": "a4818d1b6ae3a7acc6c534a3496a60f3df198752fea61f6e80796d35f32364bd",
+          "size": 8379,
+          "mtime_ns": 1793986453736743132
+        },
+        "M14b3Mac.state0": {
+          "sha256": "4aebc0983140f3d2eb23b790dc2640919a55ce5121c6a6b58f34ad7d7b6ee348",
+          "size": 8379,
+          "mtime_ns": 1793986445923535590
+        }
+      },
+      "capture_sha256": {
+        "desktop-entry.png": "9f9c30f6c16decde0c28ef1ffef621d3ecaf8116ca107ca40727e284bb959b55",
+        "desktop-links.png": "996b5ed109105a1d390e2849ec37956cc8eb0063531d08f0f3deecfd7d731943",
+        "gateway-map.png": "ce893df68a1e73006ea6667176a0c3ec0025df1a7c2f8795c2e50097739a1973",
+        "membership.png": "dc51f345dd404f2376f054abcb901cf0ed429f935c0c8deb8a44f217477c559d",
+        "gateway-explanation.png": "b825760619e9d453cc51a60047ca4454b90271b128b2583b0f36d76130e35a4c",
+        "restored-links.png": "9b73b90bec52573d1c2ba03736a78220d6107a7a092567a513e42a6bfd635343",
+        "about.png": "c753a9d3584e60a49538e7d983b1460e32ed31c1e25bf68dd44bebc5e30ab2d1",
+        "restored-login.png": "f126d1ed1026693601149af5c7147ce7ba6cedece21b31142c12cc5fe487c5ff"
+      }
+    }
+  ],
+  "record_magic": {
+    "/home/ubuntu/m14b3-linux/active/M14b3Linux.state0": "HESESS01",
+    "/home/ubuntu/m14b3-linux/active/M14b3Linux.usr": "HEONBD01",
+    "/home/ubuntu/m14b3-linux/active/M14b3Linux.tmp": "HEONBD01",
+    "/home/ubuntu/m14b3-linux/active/M14b3Linux.state1": "HESESS01",
+    "/home/ubuntu/m14b3-macos/active/M14b3Mac.tmp": "HEONBD01",
+    "/home/ubuntu/m14b3-macos/active/M14b3Mac.usr": "HEONBD01",
+    "/home/ubuntu/m14b3-macos/active/M14b3Mac.state1": "HESESS01",
+    "/home/ubuntu/m14b3-macos/active/M14b3Mac.state0": "HESESS01"
+  },
+  "limitations": [
+    "Both full journeys use the Linux installed application; macOS is a resource variant here.",
+    "Reference English only; pseudo/full localized journeys remain open.",
+    "No native full-flow comparison, native save import or unsupported gameplay acceptance.",
+    "No physical input, IME, audible output, Windows/MSVC or hosted-CI result."
+  ]
+}
