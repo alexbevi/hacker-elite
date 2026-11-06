@@ -6529,3 +6529,21 @@ No Lua/gameplay/save contract changes; current base/runtime remain 0.46.0/v46.
 Live Links filtering/scrolling is still pending in M11b4b, and its existing
 threshold rejection remains. Native interactive/GL and other-platform parity are
 unverified.
+
+## Standalone M11b4b filter recovery and editable replacement, 2026-11-05
+
+Fresh Linux LinksScreenInterface ApplyFilter 0x0809f080, ReturnKeyPressed
+0x0809f610, FilterClick 0x080a01f0 and DeleteLinkClick 0x080a0c10 establish
+full-name literal substring matching, apply triggers and deletion refresh order.
+LowerCaseString 0x0804fee0 folds ASCII A-Z only. SetFullList first applies null;
+delete then applies the typed caption and restores the old row offset when the
+field exists. Row offset and scrollbar index remain separate. [Evidence](docs/evidence/links-filter.md)
+records exact identity/revision, control geometry/strings and source differences.
+
+M11b4b1 adds the standalone prerequisite for an editable remote page: reversible
+control replacement also snapshots and restores editable order. Failed editor
+preparation leaves the old owner usable; committed retirement preserves reused
+IDs and hands SDL input to the new editor only on focus. This is C++ ownership,
+without a new native/gameplay rule. Base 0.46.0/runtime v46 remain fixed. Live
+filtering and its selected Lua/catalog contract remain M11b4b2. Native parity is
+unverified.

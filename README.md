@@ -2024,6 +2024,17 @@ filter/scroll threshold. Pack APIs and base/runtime 0.46.0/v46 stay unchanged.
 See [evidence](docs/evidence/scroll-bar.md) and [progress](PROGRESS.md) for tested
 backends and limits.
 
+M11b4b1 extends prepared control replacement to editable fields. The input drivers
+check rollback, Tab order, Unicode editing and SDL input retirement before live
+Links consumes the editor in M11b4b2:
+
+```sh
+ctest --preset dev -R '^(login-input-contract|configured-input-contract)$' --output-on-failure
+```
+
+This changes C++ ownership only; the live Links threshold and pack/save contracts
+remain unchanged. See [architecture](ARCHITECTURE.md#m11b4b1-editable-control-replacement).
+
 ## Iterating
 
 Ask for one slice at a time, or explicitly name a larger scope. Each slice

@@ -6288,3 +6288,61 @@ Native interactive/GL pixel parity, boundary rounding on other toolchains,
 keyboard/wheel/repeat policies, allocation/GPU failure injection and other-platform
 runtime remain unverified or outside this slice. Live long lists are still pending;
 this component does not complete M11/M12 or the full migration goal.
+
+## M11b4b1 editable control replacement, 2026-11-05
+
+Prepared remote-page replacement now supports editable controls. This prerequisite
+was split from live Links because the existing transaction rejected its new field.
+
+- ButtonManager::Replacement snapshots registration and Tab order before detaching
+  outgoing controls and their editable roles. Failed preparation restores both;
+  committed candidates keep their own roles. Stale teardown preserves reused IDs.
+  Default/Retain interaction and shared press feedback keep their existing meaning.
+- Existing input drivers check rollback, resumed editing, ordered Tab traversal,
+  successful editor publication, Unicode input, one submit dispatch and SDL input
+  retirement. The transaction owns registrations only; the old editor survives
+  preparation and retires before the replacement acquires focus. attach requires
+  explicit editable-role registration for reattached fields.
+- Fresh read-only Linux recovery establishes full-name literal matching, ASCII
+  lowercase, apply triggers, separate row offset/thumb index and the two-filter
+  deletion refresh. [Evidence](docs/evidence/links-filter.md) records exact binary/
+  revision, native strings/geometry, error paths and source event-order differences.
+  [Eight reference paths](docs/source-revisions/2026-11-05-links-filter.json) retain
+  provenance. No additional source implementation was copied.
+- Live Links still rejects threshold-sized lists. Lua/catalogs, VM surface,
+  dependencies, persisted fields and wire formats stay fixed at base **0.46.0**,
+  runtime **org.hackerelite.lua-5.5.1.v46**, API 1. The next consumer must extend
+  selected desktop.links and document its actual pack API when implemented.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with `cmake --build --preset PRESET --parallel 3`.
+  Final input drivers rebuild with --parallel 2; sanitizers build the two targets
+  with --parallel 2. No other-platform compilation is claimed.
+- Debug/Release each pass **9/9** with
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(login-input-contract|configured-input-contract|login-pointer-contract|scroll-bar-contract|map-handoff-contract|desktop-contract|links-contract|registration-contract|window-lifecycle)$'`.
+  Fatal ASan/UBSan passes **2/2** using
+  `ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ctest --preset asan --output-on-failure -R '^(login-input-contract|configured-input-contract)$'`.
+- Release installation passes with
+  `cmake --install build/release --prefix '/tmp/hacker élite M11b4b1 install'`.
+  Outside the checkout, the installed asset-free app passes --smoke-test on
+  dummy/software and Cocoa/Metal with dummy audio. Both final built Release input
+  drivers pass on Cocoa/Metal using installed ICU/base and authored resources via
+  tests/login_pointer.py. These are driver checks, not live Links interaction.
+- All 18 installed executables match the Release build. All 87 pack files, four
+  additional files and three NOTICE copies match. Complete resolved selection
+  equals the prior install, including gameplay digest
+  ad8993e04d01aa0ab88b4af4270d567ccb4ceb817b533c489a294ac26b2786cf.
+  Save/legacy conversion checks were not repeated for this registration change.
+- Focused formatting, JSON, Markdown links/anchors, source inventory/architecture
+  hash and complete staged whitespace/diff checks pass. Original source HEAD/status
+  and all 153 captured hashes remain unchanged; native disk SHA matches the import.
+
+**Next: M11b4b2 live Links filtering and scrolling**, consuming the shared scrollbar
+and configured editor through selected filter/apply policy. Preserve native apply/
+delete ordering and saved-index/address identity after visible-row filtering.
+
+Hosted CI remains configured and was not run here. Native interactive/pixel parity,
+allocation/GPU failure injection, live/custom filtering and other-platform runtime
+remain unverified or pending. M11/M12 and the full migration remain active.

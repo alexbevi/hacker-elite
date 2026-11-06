@@ -4,6 +4,7 @@
 #include "ui/login_input.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <array>
 #include <iostream>
 #include <cstring>
 
@@ -78,10 +79,66 @@ void run(const std::filesystem::path &root,const IcuData &data,const CatalogSet 
     try{LoginInput candidate(*window,*renderer,data,assets.fonts,buttons,messages,catalogs,assets.theme,"en",true,invalid);}catch(const std::invalid_argument &){rejected=true;}
     require(rejected && SDL_TextInputActive(window.get()) && buttons.highlighted()==name,"Rejected configuration disturbed another input owner");
     buttons.remove(confirm);buttons.highlightNextEditable();buttons.highlightNextEditable();require(buttons.highlighted()==name,"Removed configured field retained Tab registration");
-    submit->on(PointerAction::Up,[&](Button &){input.reset();});key(SDLK_RETURN);
+    const std::array outgoing{name, password, submit};
+    bool rolledBack = false;
+    try {
+        ButtonManager::Replacement replacement(buttons, outgoing);
+        auto field = buttons.add(name->id(), name->bounds);
+        buttons.makeEditable(field->id());
+        buttons.add(submit->id(), submit->bounds);
+        InputConfiguration bad{{{field->id(), InputFieldStyle::Text}, {field->id(), InputFieldStyle::Text}},
+                               submit->id()};
+        LoginInput candidate(*window, *renderer, data, assets.fonts, buttons, messages, catalogs, assets.theme, "en",
+                             true, bad);
+        replacement.commit();
+    } catch (const std::invalid_argument &) {
+        rolledBack = true;
+    }
+    require(rolledBack && buttons.get(name->id()) == name && buttons.editable(name->id()) &&
+                buttons.highlighted() == name && SDL_TextInputActive(window.get()),
+            "Failed editor preflight lost the old field, focus or SDL text input");
+    key(SDLK_BACKSPACE);
+    text("t");
+    require(name->caption == "Agent", "Rolled-back editor could not resume editing its retained value");
+
+    std::unique_ptr<LoginInput> nextInput;
+    std::shared_ptr<Button> nextName, nextSubmit;
+    {
+        ButtonManager::Replacement replacement(buttons, outgoing);
+        nextName = buttons.add(name->id(), name->bounds);
+        nextName->caption = "Next";
+        buttons.makeEditable(nextName->id());
+        nextSubmit = buttons.add(submit->id(), submit->bounds);
+        nextSubmit->on(PointerAction::Up, [&](Button &) { ++submissions; });
+        nextInput = std::make_unique<LoginInput>(
+            *window, *renderer, data, assets.fonts, buttons, messages, catalogs, assets.theme, "en", true,
+            InputConfiguration{{{nextName->id(), InputFieldStyle::Text}}, nextSubmit->id()});
+        nextInput->draw(100);
+        require(buttons.highlighted() == name && SDL_TextInputActive(window.get()) && nextName->caption == "Next",
+                "Candidate preflight acquired focus or changed the old input session");
+        replacement.commit();
+    }
+    input.reset();
+    for (const auto &control : outgoing)
+        buttons.remove(control);
+    require(!SDL_TextInputActive(window.get()) && !buttons.highlighted() && buttons.get(name->id()) == nextName &&
+                buttons.editable(nextName->id()) && !buttons.editable(password->id()),
+            "Old editor teardown damaged the replacement or retained platform input");
+    input = std::move(nextInput);
+    key(SDLK_TAB);
+    text("A\u0301");
+    require(SDL_TextInputActive(window.get()) && buttons.highlighted() == nextName &&
+                nextName->caption == "NextA\u0301" && name->caption == "Agent",
+            "Replacement did not acquire text input independently of its retired owner");
+    key(SDLK_RETURN);
+    require(submissions == 3, "Replacement submit routed to a retired control or dispatched twice");
+    key(SDLK_TAB);
+    require(buttons.highlighted() == nextName, "Replacement Tab traversal retained an old editable slot");
+    nextSubmit->on(PointerAction::Up, [&](Button &) { input.reset(); });
+    key(SDLK_RETURN);
     require(!input && !SDL_TextInputActive(window.get()),"Configured callback could not destroy its input owner");
     std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n';
-    std::cout<<"Three-field Unicode/IME ownership, native password rendering, configured submission and teardown passed\n";
+    std::cout<<"Configured Unicode/IME, field rendering, submission, editor replacement and teardown passed\n";
 }
 }
 int main(int argc,char *argv[]) {

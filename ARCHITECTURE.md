@@ -3084,10 +3084,11 @@ rules. Expanded camera/layout/textures remain owned across switches. Reentry
 refreshes current inputs/localhost geometry and clears status. UI event time seeds
 layout independently of gameplay RNG. All this state ends with the Desktop.
 
-ButtonManager::Replacement detaches non-editable controls during preparation,
-retains the previous ordered registrations and restores them on failure. Candidate
-assets/text/layout/drawing complete before commit. Commit clears pointer/hover/
-press/tooltip interaction while retaining manager identity and press feedback.
+ButtonManager::Replacement detaches outgoing controls during preparation. Since
+M11b4b1 it also detaches their editable roles and restores both registration and
+Tab order on failure. Candidate assets/text/layout/drawing complete before commit.
+Commit clears pointer/hover/press/tooltip interaction while retaining manager
+identity and press feedback.
 Expanded registration order is captured before suspension and restored on reentry.
 Maps are destroyed before their borrowed manager/dialogs. No general ScummVM
 interface layer is introduced.
@@ -3465,6 +3466,29 @@ This component precedes live Links filtering/scrolling in M11b4b. The current li
 still rejects threshold-sized input. Pack APIs, base 0.46.0/runtime v46, gameplay
 identity and save formats stay fixed. Keep list/filter policy and catalog IDs in
 the selected provider when that consumer is implemented.
+
+## M11b4b1 editable control replacement
+
+The next Links consumer adds a configured text editor to a replaceable remote
+page. ButtonManager::Replacement now permits editable outgoing controls. It
+snapshots both ordered registries before detaching anything and validates every
+outgoing identity first. Candidate fields register their own editable roles.
+Rollback restores both registries; successful commit keeps the candidate roles.
+Retiring an old owner cannot remove a newer field with the same ID.
+
+Default commit clears interaction. Retain preserves surviving controls' state;
+neither mode changes the prepared Tab order. attach restores control identities
+only, so a caller reattaching an editable field must call makeEditable explicitly.
+The transaction owns no text buffers, IME composition or SDL input session. Keep
+the old editor alive through candidate preflight, dispatch no input to candidates,
+then commit and retire the old editor before the replacement acquires focus.
+
+Existing input contracts check failed editor preflight, resumed editing, successful
+publication, Unicode input, one submit dispatch and platform-input retirement.
+This is a C++ ownership boundary, with no rule, catalog or VM API change. Base
+0.46.0/runtime v46 and save identity stay fixed. Live filtering and its selected
+predicate remain M11b4b2; [native findings](docs/evidence/links-filter.md) record
+its filter and deletion ordering before implementation.
 
 ## Localizable text
 

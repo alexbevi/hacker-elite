@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "a5ef4c041785c4a3df21696400ba75edf6a8f94a0dbbb8df1b286c57bd786ff2",
+    "sha256": "283f7325d51a66f21d9e4c64e64ebb493e1524d69124d34ab2fec717449a3181",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -900,7 +900,8 @@
       "Added standalone M11b3d1 selected financial local pane and strict polling/native signed delta under runtime v44; bank dial and other inspection panes remain pending",
       "Added standalone M11b3d2 selected current-account dial and bank management menu under runtime v45, with retained identity, explicit modes and transient source-model grant; overview remains pending",
       "Added standalone M11b3d3 selected read-only account overview, strict polling/APR and grant-preserving page return under runtime v46",
-      "Added standalone M11b4a scoped scrollbar mechanism, native-centered drag/release order and renderer; live Links integration remains M11b4b and runtime v46 is unchanged"
+      "Added standalone M11b4a scoped scrollbar mechanism, native-centered drag/release order and renderer; live Links integration remains M11b4b and runtime v46 is unchanged",
+      "Recorded native Links filtering/deletion order and standalone M11b4b1 reversible editable controls; live consumer remains M11b4b2 and runtime v46 stays fixed"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

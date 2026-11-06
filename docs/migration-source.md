@@ -886,3 +886,14 @@ SDL ownership and authored checks use standalone services. [Evidence](evidence/s
 records native/source differences and the pending live Links consumer. The
 original inventory stays fixed; source HEAD/status and all 153 captured hashes
 are checked before and after.
+
+### M11b4b filter recovery and editable replacement, 2026-11-05
+
+[Eight reference paths](source-revisions/2026-11-05-links-filter.json) identify
+Links, Desktop, ButtonManager and ScrollBar at the same clean revision. Fresh
+[Linux recovery](evidence/links-filter.md) records ASCII name matching, apply/
+delete ordering, separate row offset/thumb index and source event ordering.
+M11b4b1 extends the standalone registration transaction to editable fields; it
+copies no additional implementation and does not yet consume the live filter.
+The original inventory remains fixed. Source HEAD/status and all 153 captured
+hashes are checked before and after.

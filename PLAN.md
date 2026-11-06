@@ -620,11 +620,15 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   page/centered drag, callback retirement and SDL drawing are checked with authored
   images. This is the prerequisite mechanism; live Links still rejects the
   filter/scroll threshold. Pack and save contracts remain unchanged.
-- **Next: M11b4b live Links filtering and scrolling:** consume the widget at the
-  recovered threshold, with selected filter/apply policy, editable text and
-  retained row offset/scroll index. Recover native pattern/order and deletion
-  refresh semantics before extending the provider. Other list types and M12
-  inspection remain separate slices.
+- **M11b4b1 editable control replacement, complete locally:** reversible control
+  preparation now includes Tab membership/order. Failed editor construction keeps
+  the old editor usable; successful publication permits independent input and
+  stale-owner retirement. No live Links or pack/save contract changes.
+- **Next: M11b4b2 live Links filtering and scrolling:** consume the widget and
+  configured editor at the recovered threshold, with selected filter/apply policy
+  and retained row offset/scroll index. Fresh native name-matching, apply/deletion
+  order and source differences are recorded in docs/evidence/links-filter.md.
+  Other list types and M12 inspection remain separate slices.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

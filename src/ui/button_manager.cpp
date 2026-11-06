@@ -67,14 +67,20 @@ void ButtonManager::remove(const std::shared_ptr<Button> &button) {
     if (_tooltipBar && _tooltipBar->_button == button) _tooltipBar->reset();
 }
 ButtonManager::Replacement::Replacement(ButtonManager &manager, std::span<const std::shared_ptr<Button>> removed)
-    : _manager(&manager), _previous(manager._buttons) {
+    : _manager(&manager), _previous(manager._buttons), _previousEditable(manager._editable) {
     for (const auto &control : removed)
-        if (!manager.contains(control) || manager.editable(control->id()))
-            throw std::runtime_error("Replacement requires registered non-editable controls");
-    for (const auto &control : removed) std::erase(manager._buttons, control);
+        if (!manager.contains(control))
+            throw std::runtime_error("Replacement requires registered controls");
+    for (const auto &control : removed) {
+        std::erase(manager._buttons, control);
+        std::erase(manager._editable, control->id());
+    }
 }
 ButtonManager::Replacement::~Replacement() {
-    if (!_committed) _manager->_buttons.swap(_previous);
+    if (!_committed) {
+        _manager->_buttons.swap(_previous);
+        _manager->_editable.swap(_previousEditable);
+    }
 }
 void ButtonManager::Replacement::attach(std::span<const std::shared_ptr<Button>> controls) {
     if (_committed) throw std::logic_error("Control replacement has already committed");

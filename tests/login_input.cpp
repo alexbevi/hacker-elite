@@ -5,6 +5,7 @@
 #include "resources/detail.h"
 
 #include <SDL3/SDL_main.h>
+#include <array>
 #include <cstring>
 #include <iostream>
 
@@ -68,6 +69,97 @@ void registration() {
     require(clock.cursorVisible(101) && clock.cursorVisible(101), "Cursor did not show at deadline minus one");
     require(clock.cursorVisible(102) && !clock.cursorVisible(102), "Cursor deadline did not advance");
     clock.clear(); require(!clock.cursorVisible(102), "Control teardown reset the shared cursor deadline");
+}
+
+void replaceEditableControls() {
+    ButtonManager buttons;
+    auto first = buttons.add("first", {0, 0, 10, 10});
+    auto field = buttons.add("filter", {20, 0, 10, 10});
+    auto submit = buttons.add("apply", {40, 0, 10, 10});
+    auto last = buttons.add("last", {60, 0, 10, 10});
+    // Tab order is independent of drawing order.
+    for (const auto &control : {last, field, first})
+        buttons.makeEditable(control->id());
+    field->tooltip = "Filter";
+    buttons.pointer(PointerAction::Move, 21, 1);
+    buttons.pointer(PointerAction::Down, 21, 1);
+    const auto original = buttons.drawing();
+    const std::array removed{field, submit};
+    std::shared_ptr<Button> abandoned;
+    {
+        ButtonManager::Replacement replacement(buttons, removed);
+        require(!buttons.get("filter") && !buttons.editable("filter") && buttons.editable("first"),
+                "Detached field retained an editable role or removed a surviving role");
+        abandoned = buttons.add("filter", {20, 0, 10, 10});
+        buttons.makeEditable("filter");
+        buttons.add("candidate", {80, 0, 10, 10});
+        buttons.makeEditable("candidate");
+        // Uncommitted candidate teardown can remove its own editable registration.
+        buttons.remove(abandoned);
+    }
+    const auto restored = buttons.drawing();
+    require(restored.size() == original.size(), "Rollback retained candidate controls");
+    for (std::size_t i = 0; i < original.size(); ++i)
+        require(restored[i].button == original[i].button && restored[i].state == original[i].state,
+                "Rollback changed old control order or interaction");
+    require(buttons.editable("filter") && !buttons.editable("candidate") && buttons.tooltip() == "Filter" &&
+                buttons.highlighted() == field,
+            "Rollback lost old editability/focus or retained a candidate Tab entry");
+    buttons.remove(abandoned);
+    buttons.highlightNextEditable();
+    require(buttons.highlighted() == first, "Rollback changed the old field's Tab successor");
+    buttons.highlightNextEditable();
+    require(buttons.highlighted() == last, "Rollback changed Tab wrap order");
+    buttons.highlightNextEditable();
+    require(buttons.highlighted() == field, "Rollback failed to restore the old editable slot");
+
+    // Validate every outgoing identity before detaching any of them.
+    ButtonManager foreign;
+    auto unregistered = foreign.add("foreign", {0, 0, 1, 1});
+    const std::array invalid{field, unregistered};
+    bool rejected = false;
+    try {
+        ButtonManager::Replacement replacement(buttons, invalid);
+    } catch (const std::runtime_error &) {
+        rejected = true;
+    }
+    require(rejected && buttons.get("filter") == field && buttons.editable("filter") && buttons.highlighted() == field,
+            "Rejected replacement partially detached an editable screen");
+
+    buttons.highlight(first);
+    buttons.press(first);
+    const auto tooltip = buttons.tooltip();
+    unsigned presses = 0;
+    buttons.setPressFeedback([&] { ++presses; });
+    std::shared_ptr<Button> next;
+    {
+        ButtonManager::Replacement replacement(buttons, removed);
+        next = buttons.add("filter", {20, 0, 10, 10});
+        buttons.makeEditable("filter");
+        replacement.commit(ButtonManager::Replacement::Interaction::Retain);
+    }
+    buttons.remove(field);
+    buttons.remove(submit);
+    require(buttons.get("filter") == next && buttons.editable("filter") &&
+                buttons.state(first) == ButtonState::Pressed && buttons.highlighted() == first &&
+                buttons.tooltip() == tooltip,
+            "Committed replacement or stale teardown lost new roles/surviving interaction");
+    for (const auto &expected : {next, last, first, next}) {
+        buttons.highlightNextEditable();
+        require(buttons.highlighted() == expected, "Committed editable order contains a stale or duplicate slot");
+    }
+    buttons.press(next);
+    require(presses == 1, "Control replacement discarded shared press feedback");
+    const std::array retire{next};
+    {
+        ButtonManager::Replacement replacement(buttons, retire);
+        replacement.commit();
+    }
+    require(!buttons.get("filter") && !buttons.editable("filter") && !buttons.highlighted() &&
+                buttons.state(next) == ButtonState::Normal && buttons.tooltip().empty(),
+            "Default commit retained a retired field's role or interaction");
+    buttons.highlightNextEditable();
+    require(buttons.highlighted() == last, "Field retirement changed surviving Tab order");
 }
 
 void run(const std::filesystem::path &root, const IcuData &data, const CatalogSet &catalogs, const std::filesystem::path &fallback) {
@@ -229,7 +321,9 @@ int main(int argc, char *argv[]) {
     try {
         if (argc != 5) return 2;
         const auto path = [](const char *v) { const std::string_view s(v); return std::filesystem::path(std::u8string(s.begin(), s.end())); };
-        registration(); const IcuData data(path(argv[2])); const auto catalogs = CatalogSet::load({path(argv[3])}, &data);
+        registration();
+        replaceEditableControls();
+        const IcuData data(path(argv[2])); const auto catalogs = CatalogSet::load({path(argv[3])}, &data);
         run(path(argv[1]), data, catalogs, path(argv[4])); return 0;
     } catch (const std::exception &error) { std::cerr << "Login input: " << error.what() << '\n'; return 1; }
 }
