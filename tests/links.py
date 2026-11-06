@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,8 +13,24 @@ from hud_header import fixtures as header_fixtures
 from tiff_probe import tiff
 
 
+def scroll_images(root):
+    for direction in ("up", "down"):
+        for mode, suffix in enumerate(("", "_h", "_c")):
+            (root / f"graphics/{direction}{suffix}.tif").write_bytes(
+                tiff(15, 15, 3, bytes((50, 70 + 60 * mode, 90)) * 15 * 15)
+            )
+
+
 def fixtures(root, base):
     header_fixtures(root, base)
+    native_names = root / "native-names"
+    shutil.copytree(base, native_names)
+    native_catalog = json.loads(
+        (native_names / "locales/en.json").read_text(encoding="utf-8")
+    )
+    native_catalog["messages"]["session.host.test"]["text"] = "X" * 70 + "Needle"
+    write_json(native_names / "locales/en.json", native_catalog)
+    scroll_images(root)
     for kind, stem in enumerate(["close", "link", "add"]):
         for mode, suffix in enumerate(["", "_h", "_c"]):
             color = (30 + kind * 70, 40 + mode * 70, 50)
@@ -36,13 +54,27 @@ def fixtures(root, base):
         "signature": "activate=function() return nil end",
         "schema": "activate=function() return nil end",
     }
+    sources.update(
+        {
+            "filter-silent": "activate=function() return nil end, filter=function() return nil end",
+            "filter-custom": 'activate=function() host.request_connect(); return nil end, matches=function(name,p) return p=="" or name:sub(-4)=="Bank" end',
+            "filter-after": 'activate=function() return nil end, filter=function() host.apply_filter(); error("discard filter") end',
+            "filter-duplicate": "activate=function() return nil end, filter=function() host.apply_filter(); host.apply_filter() end",
+            "filter-wrong": "activate=function() return nil end, filter=function() host.apply_filter(); return true end",
+            "filter-budget": "activate=function() return nil end, filter=function() host.apply_filter(); while true do end end",
+            "match-wrong": 'activate=function() return nil end, matches=function(_,p) if p=="" then return true end; return nil end',
+            "match-host": 'activate=function() return nil end, matches=function(_,p) if p=="" then return true end; host.apply_filter(); return true end',
+            "match-budget": 'activate=function() return nil end, matches=function(_,p) if p=="" then return true end; while true do end end',
+            "filter-row-host": "activate=function() return nil end, filter=function() host.remove(); return nil end",
+        }
+    )
     for name, source in sources.items():
         target = root / ("links-" + name)
         manifest = gameplay_pack(target)
         manifest["id"] = "org.example.links"
         if name != "feature":
-            manifest["requires"].append("desktop-links-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.46.0"}
+            manifest["requires"] += ["desktop-links-v1", "desktop-links-filter-v1"]
+        manifest["dependencies"] = {"org.hackerelite.base": "0.47.0"}
         manifest["behaviors"] = {
             "links": {
                 "script": "scripts/flow.lua",
@@ -56,6 +88,20 @@ def fixtures(root, base):
                 },
             }
         }
+        manifest["behaviors"]["links"]["exports"].update(
+            {
+                "filter": {
+                    "function": "filter",
+                    "arguments": ["string"],
+                    "result": "nil",
+                },
+                "matches": {
+                    "function": "matches",
+                    "arguments": ["string", "string"],
+                    "result": "boolean",
+                },
+            }
+        )
         manifest["replacements"] = {"org.hackerelite.base:desktop.links": "links"}
         write_json(target / "manifest.json", manifest)
         write_json(
@@ -71,7 +117,11 @@ def fixtures(root, base):
         )
         prefix = "host.remove();" if name == "module" else ""
         (target / "scripts/flow.lua").write_text(
-            prefix + "local n=0; return {" + source + "}", encoding="utf-8"
+            prefix
+            + "local n=0; return { filter=function() host.apply_filter(); return nil end, matches=function() return true end,"
+            + source
+            + "}",
+            encoding="utf-8",
         )
     target = root / "names"
     key = "session.host.test"
@@ -82,7 +132,18 @@ def fixtures(root, base):
         messages={key: message("A\u0301" * 100)},
         replaces=[key],
     )
-    manifest["dependencies"]["org.hackerelite.base"] = "0.46.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.47.0"
+    write_json(target / "manifest.json", manifest)
+
+    target = root / "links-full-names"
+    manifest, _ = translation_fixture(
+        target,
+        namespace="org.hackerelite.base",
+        locale="en",
+        messages={key: message("X" * 70 + "Needle")},
+        replaces=[key],
+    )
+    manifest["dependencies"]["org.hackerelite.base"] = "0.47.0"
     write_json(target / "manifest.json", manifest)
 
 
@@ -97,6 +158,7 @@ if __name__ == "__main__":
                 data,
                 base,
                 str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"),
+                *sys.argv[4:],
             ],
             cwd=temp,
             capture_output=True,

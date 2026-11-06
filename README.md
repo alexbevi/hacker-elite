@@ -2019,21 +2019,41 @@ ctest --preset dev -R '^scroll-bar-contract$' --output-on-failure
 
 The driver opens an SDL window and checks real input, rendering and teardown with
 authored images. It can also run directly as build/dev/scroll-bar-contract with a
-native SDL backend. This prepares M11b4b; live Links still rejects lists at the
-filter/scroll threshold. Pack APIs and base/runtime 0.46.0/v46 stay unchanged.
+native SDL backend. These mechanisms feed the live Links consumer below.
+M11b4a kept pack APIs and base/runtime 0.46.0/v46 unchanged.
 See [evidence](docs/evidence/scroll-bar.md) and [progress](PROGRESS.md) for tested
 backends and limits.
 
 M11b4b1 extends prepared control replacement to editable fields. The input drivers
-check rollback, Tab order, Unicode editing and SDL input retirement before live
-Links consumes the editor in M11b4b2:
+check rollback, Tab order, Unicode editing and SDL input retirement. Live Links
+uses this boundary in M11b4b2:
 
 ```sh
 ctest --preset dev -R '^(login-input-contract|configured-input-contract)$' --output-on-failure
 ```
 
-This changes C++ ownership only; the live Links threshold and pack/save contracts
-remain unchanged. See [architecture](ARCHITECTURE.md#m11b4b1-editable-control-replacement).
+M11b4b1 changed C++ ownership only and kept pack/save contracts fixed.
+See [architecture](ARCHITECTURE.md#m11b4b1-editable-control-replacement).
+
+## Live Links filtering
+
+M11b4b2 connects the scrollbar and configured editor to gateway Links. Long lists
+show the native headers and Filter controls; Filter or Return applies the typed
+name substring. Matching is literal and folds ASCII letters only. Editing alone
+does not apply it. Visible rows still connect, delete and change the display flag
+of their saved address after filtering or scrolling. Controls remain after a list
+shrinks below the threshold and retire when another remote page opens.
+
+```sh
+ctest --preset dev -R '^(links-contract|links-filter-contract|desktop-contract)$' --output-on-failure
+```
+
+The checks use authored resources and separately cover default behavior, custom
+Lua filtering, failure handling, shared input and persistence. Base 0.47.0/runtime
+v47 change gameplay identity; previous records require explicit migration. This
+does not establish native gameplay/pixel or other-platform parity. See the
+[pack API](docs/CONTENT_PACKS.md#implemented-m11b4b2-links-filtering-and-scrolling),
+[evidence](docs/evidence/links-filter.md) and [progress](PROGRESS.md).
 
 ## Iterating
 

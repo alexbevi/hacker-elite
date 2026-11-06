@@ -897,3 +897,15 @@ M11b4b1 extends the standalone registration transaction to editable fields; it
 copies no additional implementation and does not yet consume the live filter.
 The original inventory remains fixed. Source HEAD/status and all 153 captured
 hashes are checked before and after.
+
+### M11b4b2 live Links filtering and scrolling, 2026-11-06
+
+[The live eight-path comparison](source-revisions/2026-11-05-links-filter-live.json)
+retains the same clean source revision and working-tree bytes. Standalone Links
+now consumes the shared scrollbar and configured editor, with selected filter
+policy/text, saved-row identity and native apply/deletion refresh order. It reuses
+standalone services and copies no additional source implementation. Shared
+scrollbar notifications retain one prepared callable through retirement, permitting
+row/list publication without a callback-copy allocation. [Evidence](evidence/links-filter.md)
+records the exact native revision, mapping and adapters. The original inventory
+and all 153 captured source hashes remain unchanged.

@@ -33,7 +33,7 @@ def custom_exit(root, source, feature=True):
         "title": "Original Exit fixture",
         "default_locale": "en",
         "catalogs": {"en": "locales/en.json"},
-        "dependencies": {"org.hackerelite.base": "0.46.0"},
+        "dependencies": {"org.hackerelite.base": "0.47.0"},
         "script_api": 1,
         "lua": "5.5",
         "behaviors": {

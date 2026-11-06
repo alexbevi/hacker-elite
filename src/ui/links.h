@@ -2,6 +2,7 @@
 #pragma once
 #include "game/game_session.h"
 #include "resources/resources.h"
+#include "ui/button_background.h"
 #include "ui/message_box.h"
 #include "ui/remote_text.h"
 
@@ -12,11 +13,11 @@ struct LinkRequest {
 };
 class Links {
 public:
-    // Initial gateway page: lists below the native filter/scroll threshold.
+    // Gateway saved Links, with transient filtering and viewport state.
     // Shared services and GameSession outlive this component and its view.
-    Links(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
-          ButtonManager &buttons, MessageBox &messages, GameSession &session, const SessionState &initial,
-          const Resources &resources, int screenHeight, bool forceLocalized = false,
+    Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, const ContentSet &content,
+          std::string locale, const FontSet &fonts, ButtonManager &buttons, MessageBox &messages, GameSession &session,
+          const SessionState &initial, const Resources &resources, int screenHeight, bool forceLocalized = false,
           ScriptCancellation cancellation = {});
     ~Links();
     Links(const Links &) = delete;
@@ -25,8 +26,9 @@ public:
     void start() noexcept;
     // The desktop routes shared input once and draws/services shared overlays.
     void setEventTime(std::uint32_t now) noexcept;
-    void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
+    void event(const SDL_Event &event, std::uint32_t now);
     void update(std::uint32_t now);
+    bool animating() const;
     // Quick-connect remains an intent; the consumer prepares the real dialler.
     std::optional<LinkRequest> takeRequest();
     std::optional<std::string> takeError();
@@ -48,6 +50,7 @@ private:
     SDL_Renderer *_renderer;
     const FontSet *_fonts;
     RemoteTextPainter _headings;
+    ButtonBackgrounds _backgrounds;
     TextRenderer _legacy, _shaped;
     std::array<std::array<std::unique_ptr<ImageTexture>, 3>, 3> _icons;
     std::array<std::unique_ptr<ImageTexture>, 2> _rows;

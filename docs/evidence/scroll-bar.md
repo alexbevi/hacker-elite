@@ -97,3 +97,11 @@ No retail assets, fonts, native execution or personal profiles are required.
 Live long Links/filtering, other list types, keyboard/wheel/repeat policies, native
 interactive/GL parity, other platforms and allocation/GPU fault injection remain
 outside this slice. CI configuration does not establish a remote platform pass.
+
+
+M11b4b2 retains callbacks in a prepared shared cell. Notifications preserve the
+callable's mutable state and can keep it alive through self-retirement without a
+copy allocation. Numeric/count/grab behavior and callback-error propagation after
+index publication are unchanged. The live Links consumer suppresses its own
+notification body while committing prepared row/list state. The authored widget
+checks cover retained callable state alongside the existing retirement/error cases.

@@ -1754,6 +1754,41 @@
       "format": "plain",
       "text": "Shows your the size of your loan",
       "context": "Native account overview loan tooltip; original wording preserved."
+    },
+    "links.header.address.label": {
+      "format": "plain",
+      "text": "IP Address",
+      "context": "Gateway Links address column heading."
+    },
+    "links.header.address.tooltip": {
+      "format": "plain",
+      "text": "Shows the IP address of the location",
+      "context": "Gateway Links address heading tooltip."
+    },
+    "links.header.name.label": {
+      "format": "plain",
+      "text": "Location name",
+      "context": "Gateway Links full computer-name column heading."
+    },
+    "links.header.name.tooltip": {
+      "format": "plain",
+      "text": "Shows the computer name at that location",
+      "context": "Gateway Links name heading tooltip."
+    },
+    "links.filter.label": {
+      "format": "plain",
+      "text": "Filter",
+      "context": "Apply the currently typed gateway Links filter."
+    },
+    "links.filter.tooltip": {
+      "format": "plain",
+      "text": "Click here to apply the filter",
+      "context": "Gateway Links filter button tooltip."
+    },
+    "links.filter.input.tooltip": {
+      "format": "plain",
+      "text": "Enter filter pattern here",
+      "context": "Gateway Links editable filter; applies on Filter or Return, not while typing."
     }
   }
 }

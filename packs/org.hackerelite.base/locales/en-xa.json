@@ -1571,6 +1571,41 @@
       "format": "plain",
       "text": "[á Shows your the size of your loan á]",
       "context": "Native account overview loan tooltip; original wording preserved."
+    },
+    "links.header.address.label": {
+      "format": "plain",
+      "text": "IP ádress",
+      "context": "Gateway Links address column heading. Authored pseudo-locale."
+    },
+    "links.header.address.tooltip": {
+      "format": "plain",
+      "text": "Locátion",
+      "context": "Gateway Links address heading tooltip. Authored pseudo-locale."
+    },
+    "links.header.name.label": {
+      "format": "plain",
+      "text": "Náme",
+      "context": "Gateway Links full computer-name column heading. Authored pseudo-locale."
+    },
+    "links.header.name.tooltip": {
+      "format": "plain",
+      "text": "Computer náme",
+      "context": "Gateway Links name heading tooltip. Authored pseudo-locale."
+    },
+    "links.filter.label": {
+      "format": "plain",
+      "text": "Filter é",
+      "context": "Apply the currently typed gateway Links filter. Authored pseudo-locale."
+    },
+    "links.filter.tooltip": {
+      "format": "plain",
+      "text": "Apply filter é",
+      "context": "Gateway Links filter button tooltip. Authored pseudo-locale."
+    },
+    "links.filter.input.tooltip": {
+      "format": "plain",
+      "text": "Filter pattern é",
+      "context": "Gateway Links editable filter; applies on Filter or Return, not while typing. Authored pseudo-locale."
     }
   }
 }

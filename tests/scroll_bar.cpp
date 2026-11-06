@@ -223,6 +223,15 @@ void run() {
     }
     {
         ButtonManager buttons;
+        int delivered = 0;
+        ScrollBar bar(buttons, "retained", {20, 10, 15, 200}, 10, art,
+                      [calls = 0, &delivered](int) mutable { delivered = ++calls; });
+        bar.setIndex(0);
+        bar.setIndex(0);
+        require(delivered == 2, "Notifications copied and reset mutable callback state");
+    }
+    {
+        ButtonManager buttons;
         bool fail = true;
         ScrollBar bar(buttons, "exception", {20, 10, 15, 200}, 10, art, [&](int) {
             if (fail)

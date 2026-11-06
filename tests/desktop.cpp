@@ -490,6 +490,82 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(!completion.state() && session.state()->bootComplete && session.revision() == revision + 1,
                 "Completion ownership transfer differs");
         auto &model = *session.state();
+        const auto seed = *model.findHost("128.185.0.4");
+        while (model.links.size() < 42) {
+            auto host = seed;
+            host.address = "desktop-filter-" + std::to_string(model.links.size());
+            model.links.push_back(host.address);
+            model.hosts.push_back(std::move(host));
+        }
+        model.validate(*shared->content);
+        {
+            Desktop desktop(*renderer, *shared, session, model, 12000, Desktop::Entry::Restored);
+            desktop.start(12000);
+            const auto release = [&](std::string_view id, std::uint32_t now) {
+                const auto b = desktop.buttons().get(id);
+                if (!b)
+                    throw std::runtime_error("Missing long-Links control: " + std::string(id));
+                SDL_Event event{};
+                event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+                event.button.windowID = SDL_GetWindowID(window.get());
+                event.button.button = SDL_BUTTON_LEFT;
+                check(SDL_RenderCoordinatesToWindow(renderer.get(), b->bounds.x + 1.f, b->bounds.y + 1.f,
+                                                    &event.button.x, &event.button.y));
+                desktop.event(event, now);
+            };
+            const auto key = [&](SDL_Keycode value) {
+                SDL_Event event{};
+                event.type = SDL_EVENT_KEY_DOWN;
+                event.key.windowID = SDL_GetWindowID(window.get());
+                event.key.key = value;
+                desktop.event(event, 12020);
+            };
+            const auto text = [&](const char *value) {
+                SDL_Event event{};
+                event.type = SDL_EVENT_TEXT_INPUT;
+                event.text.windowID = SDL_GetWindowID(window.get());
+                event.text.text = value;
+                desktop.event(event, 12020);
+            };
+            release("okbutton 0 0 127.0.0.1", 12001);
+            auto field = desktop.buttons().get("linksscreen_filtertext");
+            require(field && desktop.buttons().editable(field->id()), "Desktop rejected a long gateway list");
+            key(SDLK_TAB);
+            text("InterNIC");
+            desktop.draw();
+            require(SDL_TextInputActive(window.get()) && desktop.buttons().highlighted() == field,
+                    "Desktop did not delegate text focus to the live Links editor");
+            model.speed = 0;
+            key(SDLK_RETURN);
+            require(desktop.buttons().get("linksscreen_link 0")->caption == model.links[0],
+                    "Paused Desktop delivered Return to the filter");
+            model.speed = 1;
+            key(SDLK_RETURN);
+            require(desktop.buttons().get("linksscreen_link 0")->caption == "458.615.48.651",
+                    "Desktop did not apply the field through its shared event route");
+            release("worldmap_smallmap", 12030);
+            text("ignored");
+            desktop.draw();
+            require(desktop.buttons().get("worldmap_largemap") && field->caption == "InterNIC" &&
+                        !SDL_TextInputActive(window.get()),
+                    "Expanded map retained active Links text input");
+            release("worldmap_close", 12031);
+            require(desktop.buttons().get(field->id()) == field && field->caption == "InterNIC",
+                    "Map handoff replaced the remote editor");
+            key(SDLK_TAB);
+            key(SDLK_ESCAPE);
+            text("Public");
+            key(SDLK_RETURN);
+            const auto files = snapshot(profiles);
+            release("linksscreen_link 0", 12040);
+            for (unsigned i = 0; i < 30 && desktop.buttons().get("dialler.number"); ++i)
+                desktop.update(12200 + i * 110);
+            desktop.draw();
+            require(!desktop.buttons().get("linksscreen_filtertext") &&
+                        !desktop.buttons().editable("linksscreen_filtertext") && !SDL_TextInputActive(window.get()) &&
+                        desktop.buttons().get("publicserver_ok") && !desktop.takeError() && snapshot(profiles) == files,
+                    "Remote replacement retained the filter editor, failed connection or saved implicitly");
+        }
         model.route = {"127.0.0.1", model.links[0]};
         model.connected = true;
         model.savedRoute = model.route;

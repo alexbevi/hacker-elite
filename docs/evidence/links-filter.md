@@ -1,8 +1,9 @@
 # Links filter and deletion ordering
 
-Fresh read-only recovery for M11b4b establishes the next live consumer's contract.
-M11b4b1 implements its editable-control replacement prerequisite only. Live Links
-still rejects lists at the filter/scroll threshold; no filter API is active yet.
+Read-only recovery for M11b4b established the live consumer's contract.
+M11b4b1 supplied editable-control replacement; M11b4b2 now implements the gateway
+filter/editor/scrollbar consumer. Fresh exact-path reads rechecked the filter,
+delete, lowercase and control-creation functions at the same saved revision.
 [Source comparison](../source-revisions/2026-11-05-links-filter.json) identifies
 Links, Desktop, ButtonManager and ScrollBar at the unchanged reference revision.
 
@@ -73,16 +74,49 @@ roles. Shared input owns text/IME/SDL lifetime; retire the old editor after prep
 succeeds and before the replacement acquires focus. attach restores controls only;
 reattached editable roles require explicit makeEditable registration.
 
-For M11b4b2, extend the selected `org.hackerelite.base:desktop.links` behavior
-through ContentSet::activate. Default Lua should own the recovered filter predicate
-and apply policy, with catalogs owning display text. C++ should retain address
-identity, viewport state, validated host access, text preparation and atomic row/
-control publication. Specify the actual exports, host phases, catalog IDs and
-custom replacement checks in CONTENT_PACKS when implemented. Preserve the saved
-index/address mapping after filtering; a visible row number is not a saved index.
-Do not change save fields merely to store transient filter text or scroll state.
+## Standalone M11b4b2 mapping
+
+The selected org.hackerelite.base:desktop.links instance owns activate, filter and
+matches. filter stages apply_filter; matches receives full producer-localized
+names and has no host authority. Default Lua uses bounded byte/sub loops for
+ASCII-only lowercasing and literal substring comparison. It handles empty text
+without a predicate scan. Lua find/gsub/pattern functions remain unavailable.
+C++ owns identity, ordered iteration, viewport state, text preparation and shared
+input/view lifetime. [The actual pack API](../CONTENT_PACKS.md#implemented-m11b4b2-links-filtering-and-scrolling)
+defines phases, custom outcomes, catalog IDs and compatibility under base
+0.47.0/runtime v47. [Provenance](../../packs/org.hackerelite.base/provenance/links-filter.json)
+maps the new strings. The [live source comparison](../source-revisions/2026-11-05-links-filter-live.json)
+retains the same read-only reference.
+
+Links retains separate applied/typed text, full/filtered address lists, row offset
+and thumb index. Each prepared row carries its saved index/address, rechecked at
+action/request consumption. Filtering and two-stage deletion refresh preserve the
+native order and the bounded scrollbar adapter's notification differences. Slots
+alternate gradients using filtered position, including offset. Controls persist
+below the threshold; another remote page retires the editor and all owned controls.
+
+Desktop sends shared input once through Links. Scroll observation precedes shared
+pointer dispatch; release outside the viewport still ends a grab. Window events
+reach the editor even while input is blocked. Return applies without focus after
+IME confirmation and is blocked while paused; pointer callbacks retain their
+separate source path. Expanded-map handoff preserves the remote view and caption
+but removes field focus; normal remote replacement retires its SDL input session.
+
+Authored checks cover literal/ASCII matching before the 63-byte reference cap,
+empty apply, delayed editing, retained valid thumb index, deletion clamping/offset
+restoration, saved row identity, InterNIC protection, shrinking below threshold,
+full-list storage and selected custom suppression/predicate/error paths. Desktop
+checks exercise modal/pause/map/remote ownership through real SDL events. Shared
+widget checks retain their independent drag/lifetime coverage.
+
+These are standalone adapters: initial empty matching still validates known hosts,
+localized names retain UTF-8, the generalized editor supports grapheme/IME input,
+provider execution is bounded, and failures preserve the prior C++ row/list result.
+Standalone adds no empty-list placeholder, host-creation or other-list-type API.
+No filter, offset or VM-local state is added to persisted session fields.
 
 The recovery establishes native branches and source differences. It does not
 prove native interactive, pixel, Unicode, gameplay or other-platform parity. The
-M11b4b1 input checks exercise the standalone ownership mechanism with authored
-fixtures; they do not test a live filter or a custom filter provider.
+M11b4b1 input checks and M11b4b2 live checks exercise authored standalone fixtures;
+they do not execute native Uplink. Allocation/GPU failure injection and other
+platform runtimes remain unverified.

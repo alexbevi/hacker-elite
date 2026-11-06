@@ -6346,3 +6346,78 @@ delete ordering and saved-index/address identity after visible-row filtering.
 Hosted CI remains configured and was not run here. Native interactive/pixel parity,
 allocation/GPU failure injection, live/custom filtering and other-platform runtime
 remain unverified or pending. M11/M12 and the full migration remain active.
+
+## M11b4b2 live Links filtering and scrolling, 2026-11-06
+
+Long gateway lists now use the shared scrollbar, configured editor and selected
+filter behavior. The prior threshold rejection is removed.
+
+- desktop.links adds filter/matches and the phase-checked apply_filter host.
+  Default Lua folds ASCII A-Z and matches literal full-name substrings before the
+  reference display cap. It uses bounded byte/sub loops; Lua pattern routines
+  remain unavailable. Seven native header/filter strings live in catalogs.
+- C++ keeps full/filtered addresses, applied/typed text and separate row offset/
+  thumb index. Visible rows retain saved index/address identity for connection,
+  removal and display. Explicit application, valid-thumb retention, two-filter
+  deletion refresh and restored offset follow the recovered native/source order.
+  Controls persist below the threshold. Filter/offset/VM state is transient.
+- Shared SDL dispatch runs once through Links. Drag observation precedes pointer
+  dispatch; outside release ends a grab. Window lifecycle still reaches the editor
+  while input is blocked. Paused Return, IME/grapheme editing, expanded-map retention
+  and real quick-connect retirement use the existing owners. Another remote page
+  removes the field's SDL input and editable/scroll registrations.
+- Selected calls/text/captions and deletion data prepare before publication. The
+  final owner/cancellation check precedes swaps and bounded widget updates.
+  Scrollbar callbacks retain one prepared callable through retirement, avoiding
+  copy allocation at commit and preserving mutable callback state. Bad providers
+  preserve attempted rows/session state, cancel once and never run a default rule.
+- [Native/source evidence](docs/evidence/links-filter.md),
+  [source comparison](docs/source-revisions/2026-11-05-links-filter-live.json),
+  [pack API](docs/CONTENT_PACKS.md#implemented-m11b4b2-links-filtering-and-scrolling)
+  and [provenance](packs/org.hackerelite.base/provenance/links-filter.json) map the
+  implementation. Fresh exact-path Ghidra reads retain the prior saved revision.
+  Original source HEAD/status and all 153 captured hashes remain unchanged.
+- Base **0.47.0**/runtime **org.hackerelite.lua-5.5.1.v47** version the new binding
+  contract. Current fixture/example exact base pins follow it. API 1, Lua/numeric
+  patches, dependencies and persisted fields/schema/wire formats stay fixed.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with `cmake --build --preset PRESET --parallel 3`.
+  Sanitizers build Links, Desktop, scrollbar and configured-input targets with
+  --parallel 2.
+- Debug/Release each pass **14/14** with
+  `ctest --preset PRESET --parallel 2 --output-on-failure -R '^(links-contract|links-filter-contract|desktop-contract|scroll-bar-contract|configured-input-contract|map-handoff-contract|desktop-quick-link-contract|bank-account-contract|login-input-contract|login-pointer-contract|window-lifecycle|base-catalog-contract|behavior-lifecycle|session-storage-contract)$'`.
+  Checks include long/empty lists, real pointer drag/release, delayed application,
+  name/address distinction, row identity, deletion clamp/order, shrinking controls,
+  source-cap/full-name fixtures, pseudo-locale rendering, modal focus, custom
+  suppression/predicate/type/phase/budget errors, full-list storage and retirement.
+- Fatal ASan/UBSan passes **5/5** with
+  `ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ctest --preset asan --parallel 2 --output-on-failure -R '^(links-contract|links-filter-contract|desktop-contract|scroll-bar-contract|configured-input-contract)$'`.
+- Release install passes with
+  `cmake --install build/release --prefix '/tmp/hacker élite M11b4b2 install'`.
+  Outside the checkout the installed asset-free app passes --smoke-test on
+  dummy/software and Cocoa/Metal with dummy audio. Final built Release Links,
+  live-filter and Desktop drivers pass on Cocoa/Metal with installed ICU/base and
+  authored resources. These are driver checks, not an automated long-list flow
+  through the installed app executable. All 18 executable hashes, 88 source pack
+  files, four additional files and three NOTICE copies match.
+- Resolved gameplay digest is
+  1f0f673abe01510ee229008bb630c1b56903ec4575cc7a1203896768e548443c.
+  An actual record created by the installed prior v46 writer rejects with exactly
+  Session storage: record (gameplay-mismatch). All three profile files retain their
+  bytes and nanosecond mtimes; the absent mask is not used. Base-catalog
+  and translation-only full-name changes retain gameplay identity. This does not
+  implement original or legacy save conversion.
+- Focused formatting/Ruff, Python/JSON, CI YAML/embedded Python, Markdown links,
+  provenance/scope, architecture hash and complete staged diff/whitespace checks
+  pass. Hosted CI adds the installed filter driver but was not run here.
+
+**Next: M12a1 hardware inspection entry/summary**, recovering the source local-pane
+trigger, contents and close/navigation ownership before its first read-only view.
+Layout/memory and unsupported purchase/task actions remain separate.
+
+Other list types, expired hosts, new-link storage, wheel/repeat, allocation/GPU
+failure injection, native interactive/pixel parity and other-platform runtime
+remain unsupported or unverified. M12/M13/M14 and the full migration remain active.

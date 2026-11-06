@@ -6547,3 +6547,21 @@ IDs and hands SDL input to the new editor only on focus. This is C++ ownership,
 without a new native/gameplay rule. Base 0.46.0/runtime v46 remain fixed. Live
 filtering and its selected Lua/catalog contract remain M11b4b2. Native parity is
 unverified.
+
+## Standalone M11b4b2 live Links filtering and scrolling, 2026-11-06
+
+Fresh exact-path Linux reads rechecked ApplyFilter 0x0809f080, DeleteLinkClick
+0x080a0c10, LowerCaseString 0x0804fee0 and CreateScrollBarAndFilter 0x0809eb90
+at the same saved revision. [Evidence](docs/evidence/links-filter.md) now maps the
+live consumer. Selected desktop.links Lua owns explicit apply and full-name
+ASCII/literal matching; seven new catalog entries own header/filter text.
+
+C++ publishes prepared rows with saved index/address identity, separate row offset
+and thumb index, native two-filter deletion refresh and retained threshold controls.
+The shared editor/scroll observer dispatch once through Desktop, handle window
+lifecycle while blocked, and retire on remote replacement. Notifications retain
+the prepared callback rather than allocating a copy during publication. Base
+0.47.0/runtime v47 version the new exports/host; API 1 and persisted fields/wire
+formats stay fixed. Catalog-only changes preserve gameplay identity. Prior v46
+records require explicit migration. Native/other-platform parity, other list types,
+expired hosts and new-link storage remain unimplemented or unverified.

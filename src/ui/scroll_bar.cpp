@@ -43,11 +43,12 @@ struct ScrollBar::State {
     SDL_Rect bounds;
     int window, count = 0, index = 0;
     std::shared_ptr<const ScrollBarImages> images;
-    Callback callback;
+    std::shared_ptr<const Callback> callback;
     std::vector<std::shared_ptr<Button>> controls;
     bool cancelled = false, dragging = false;
     State(ButtonManager &b, SDL_Rect area, int visible, std::shared_ptr<const ScrollBarImages> art, Callback changed)
-        : buttons(&b), bounds(area), window(visible), images(std::move(art)), callback(std::move(changed)) {}
+        : buttons(&b), bounds(area), window(visible), images(std::move(art)),
+          callback(changed ? std::make_shared<const Callback>(std::move(changed)) : nullptr) {}
     ~State() { cancel(); }
     bool active() const {
         return !cancelled && controls.size() == 3 &&
@@ -73,9 +74,10 @@ struct ScrollBar::State {
     }
     void change(int value) {
         index = std::clamp(value, 0, limit());
+        // Retain the callable through retirement without allocating during notification.
         const auto notify = callback;
         if (notify)
-            notify(index);
+            (*notify)(index);
     }
     void page() {
         const auto pointer = buttons->pointerPosition();

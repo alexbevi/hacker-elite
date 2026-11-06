@@ -2465,10 +2465,9 @@ instance and drop pending requests without fallback. The desktop must consume
 quick-connect requests through a prepared real dialler or explicit unavailable
 feedback; this component never disconnects or navigates on its own.
 
-Lists with count >= trunc((height-265)/15) reject before control registration,
-instead of hiding entries or implying filter/scroll support. Filtering/scrollbar,
-all-host/store-link pages and expired hosts remain later navigation work. Base
-0.28.0/runtime v28 add desktop-links-v1; preceding v27 gameplay records reject
+At M11a3b, counts >= trunc((height-265)/15) rejected before registration.
+M11b4b2 below supplies filtering/scrolling; all-host/store-link pages and expired
+hosts remain separate work. Base 0.28.0/runtime v28 added desktop-links-v1; preceding v27 gameplay records reject
 unchanged. API 1, wire versions and pins remain fixed. M11a3c/M9c2c below supply
 composition and completion persistence; M7c3b adds booted restoration. See
 [evidence](docs/evidence/links.md) and
@@ -3462,10 +3461,10 @@ and focus-loss cancellation are explicit adapters in [evidence](docs/evidence/sc
 Long-double geometry disables contraction per file, following existing UI numeric
 conventions; non-x86/native boundary parity remains unverified.
 
-This component precedes live Links filtering/scrolling in M11b4b. The current list
-still rejects threshold-sized input. Pack APIs, base 0.46.0/runtime v46, gameplay
-identity and save formats stay fixed. Keep list/filter policy and catalog IDs in
-the selected provider when that consumer is implemented.
+This component prepared the live Links consumer implemented in M11b4b2 below.
+M11b4a kept pack APIs, base 0.46.0/runtime v46, gameplay identity and save formats
+fixed. The live consumer keeps list/filter policy and catalog IDs in its selected
+provider.
 
 ## M11b4b1 editable control replacement
 
@@ -3485,10 +3484,59 @@ then commit and retire the old editor before the replacement acquires focus.
 
 Existing input contracts check failed editor preflight, resumed editing, successful
 publication, Unicode input, one submit dispatch and platform-input retirement.
-This is a C++ ownership boundary, with no rule, catalog or VM API change. Base
-0.46.0/runtime v46 and save identity stay fixed. Live filtering and its selected
-predicate remain M11b4b2; [native findings](docs/evidence/links-filter.md) record
-its filter and deletion ordering before implementation.
+That C++ ownership slice changed no rule, catalog or VM API. It kept base
+0.46.0/runtime v46 and save identity fixed. Live filtering and its selected
+predicate are implemented in M11b4b2 below; [native findings](docs/evidence/links-filter.md)
+record its filter and deletion ordering.
+
+## M11b4b2 live Links filtering and scrolling
+
+Gateway Links now accepts lists at and above its native row capacity. It borrows
+the window renderer, theme, resources and shared services for its lifetime. At the
+threshold it prepares headers, a filter button, the configured LoginInput editor
+and ScrollBar/View. Registrations join the existing Desktop replacement
+transaction, including editable roles. Controls persist after deletion reduces
+the count; leaving the remote page retires them and the SDL text-input owner.
+
+The selected desktop.links instance adds filter(pattern) and matches(name,pattern).
+Default Lua folds only ASCII A-Z and searches literal substrings in the full,
+producer-localized name before its reference display cap. Byte/sub operations
+keep the matcher within the existing instruction budget; Lua pattern routines
+remain unavailable. Empty matches preserve full-list order. Catalogs own the
+seven new header/filter captions and tooltips. No rule is duplicated in C++.
+
+C++ retains full and filtered addresses, applied versus typed patterns, a row
+offset and a separate thumb index. Prepared visible rows retain their saved
+index/address pair. Requests and deletion recheck that pair against the live
+session, and display changes target its host. Selected calls, text and captions
+prepare before row publication. Scroll notifications retain a prepared shared
+callable, avoiding copy allocation at commit and preserving mutable callback state.
+The final owner/cancellation check precedes row/list swaps. User filter requests
+can be suppressed; failed providers disable once with shared feedback and no
+default fallback.
+
+Applying a filter resets the row offset while retaining a valid thumb index;
+count clamping can replace the offset. Deletion first matches the new full list
+with empty text, then the current typed caption, and restores the old offset if
+the field exists. This intentionally permits an offset distinct from the thumb,
+including a partially empty last page. Ordinary updates retain the filter/offset;
+external saved-list changes rebuild through the applied pattern. No implicit save
+or persistent filter state is introduced.
+
+Desktop delegates shared input once through Links. Scroll observation precedes
+button dispatch and ends grabs on release/focus loss, including outside the
+viewport. The editor receives window lifecycle events while modal/expanded input
+is blocked. Return applies without field focus, after IME confirmation, and is
+blocked while paused. Pointer filtering/scrolling retains the source's independent
+path. Cursor animation keeps a focused editor redrawable while game time pauses.
+
+Base 0.47.0/runtime v47 version the new exports and apply_filter host. Older
+selections require explicit migration; wire fields/schemas, API 1, Lua/numeric
+patches and dependencies stay fixed. Catalog-only changes preserve gameplay
+identity. [Pack API](docs/CONTENT_PACKS.md#implemented-m11b4b2-links-filtering-and-scrolling)
+and [evidence](docs/evidence/links-filter.md) describe phases, native/source
+adapters and checks. Other list types, expired hosts, wheel/repeat policy and
+native/other-platform parity remain outside this implementation.
 
 ## Localizable text
 

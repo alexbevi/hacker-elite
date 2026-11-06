@@ -158,10 +158,10 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
              if (!title.empty())
                  _staged = std::pair{_shared->content->lookup(behavior, _shared->locale, title),
                                      _shared->content->lookup(behavior, _shared->locale, body)};
-             _nextLinks =
-                 std::make_unique<Links>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
-                                         _buttons, _messages, *_session, _candidate ? *_candidate : *_session->state(),
-                                         *_shared->resources, 768, _shared->localized);
+             _nextLinks = std::make_unique<Links>(*_renderer, _shared->assets->theme, _shared->data, *_shared->content,
+                                                  _shared->locale, _shared->assets->fonts, _buttons, _messages,
+                                                  *_session, _candidate ? *_candidate : *_session->state(),
+                                                  *_shared->resources, 768, _shared->localized);
              _nextLinksView =
                  std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *_nextLinks);
              _nextLinksView->draw(*_nextLinks);
@@ -875,9 +875,9 @@ void Desktop::installPublic(std::string_view page, std::uint32_t now, Connection
     if (page == "links") {
         if (!connection || connection->candidate.connected)
             throw std::runtime_error("Gateway connection requires a disconnected candidate");
-        nextLinks = std::make_unique<Links>(_shared->data, *_shared->content, _shared->locale, _shared->assets->fonts,
-                                            _buttons, _messages, *_session, connection->candidate, *_shared->resources,
-                                            768, _shared->localized);
+        nextLinks = std::make_unique<Links>(*_renderer, _shared->assets->theme, _shared->data, *_shared->content,
+                                            _shared->locale, _shared->assets->fonts, _buttons, _messages, *_session,
+                                            connection->candidate, *_shared->resources, 768, _shared->localized);
         nextLinksView =
             std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *nextLinks);
         nextLinksView->draw(*nextLinks);
@@ -1315,7 +1315,10 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
             request("gateway", "continue", now);
         return;
     }
-    _buttons.event(*_renderer, event);
+    if (_links)
+        _links->event(event, now);
+    else
+        _buttons.event(*_renderer, event);
     consume(now);
     serviceErrors(now);
 }
@@ -1393,7 +1396,7 @@ bool Desktop::animating() const {
     return live() && (_session->state()->speed || (_expandedActive && _expanded->animating()) ||
                       _toolbar->animating() || _notifications->animating() || (_public && _public->animating()) ||
                       (_bank && _bank->animating()) || (_gateway && _gateway->reveal && _gateway->reveal->active()) ||
-                      _messages.animating() || _buttons.tooltipAnimating());
+                      (_links && _links->animating()) || _messages.animating() || _buttons.tooltipAnimating());
 }
 void Desktop::draw() {
     if (_started && !live())

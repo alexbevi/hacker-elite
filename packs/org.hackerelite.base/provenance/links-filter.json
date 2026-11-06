@@ -1,0 +1,53 @@
+{
+  "behavior": "org.hackerelite.base:desktop.links",
+  "script": "scripts/desktop_links.lua",
+  "features": [
+    "desktop-links-v1",
+    "desktop-links-filter-v1"
+  ],
+  "base_version": "0.47.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v47",
+  "state_schema": null,
+  "exports": [
+    "activate(string,string,integer) -> nil",
+    "filter(string) -> nil",
+    "matches(string,string) -> boolean"
+  ],
+  "hosts": {
+    "apply_filter": "Filter only, once; row hosts remain activate-only; matches has no host authority."
+  },
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "revision": "1792877132011:770c9b27:3",
+  "native": {
+    "filter": "LinksScreenInterface::ApplyFilter 0x0809f080; gateway type 2 literal name substring",
+    "fold": "LowerCaseString 0x0804fee0; ASCII A-Z plus 32 only",
+    "apply": "ReturnKeyPressed 0x0809f610 / FilterClick 0x080a01f0",
+    "delete": "DeleteLinkClick 0x080a0c10 / SetFullList 0x0809f780",
+    "controls": "CreateScrollBarAndFilter 0x0809eb90 / FilterDraw 0x080a02d0"
+  },
+  "catalog_ids": [
+    "links.header.address.label",
+    "links.header.address.tooltip",
+    "links.header.name.label",
+    "links.header.name.tooltip",
+    "links.filter.label",
+    "links.filter.tooltip",
+    "links.filter.input.tooltip"
+  ],
+  "text_origin": "English captions/tooltips from native control use sites, Introversion Software; en-xa is authored.",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-05-links-filter-live.json",
+  "evidence": "docs/evidence/links-filter.md",
+  "default": "Apply explicitly; empty matches all; ASCII-only literal matching uses the full producer-localized name before the display cap. Preserve saved order and native apply/delete refresh.",
+  "adapters": [
+    "Bounded byte/sub Lua loops retain existing pattern-library restrictions and budgets.",
+    "C++ owns full/filtered addresses, saved index/address validation, separate row/thumb state, UTF-8 editor and preflight publication.",
+    "Prepared shared callback retention avoids allocation during scrollbar notifications and preserves callable state.",
+    "Window focus and shared SDL dispatch replace native global services; default matches empty still validates known hosts."
+  ],
+  "limits": [
+    "Gateway type 2 only; no expired hosts, new saved-link storage, other list types or wheel/repeat policy.",
+    "Filters, offsets and VM locals are transient. API 1/wire fields stay fixed; v46 records require explicit migration.",
+    "Authored checks are standalone evidence, not native/other-platform parity or allocation/GPU failure injection."
+  ]
+}

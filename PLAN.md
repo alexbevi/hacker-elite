@@ -624,11 +624,15 @@ base/runtime v35 and session identity stay fixed. Options UI remains unsupported
   preparation now includes Tab membership/order. Failed editor construction keeps
   the old editor usable; successful publication permits independent input and
   stale-owner retirement. No live Links or pack/save contract changes.
-- **Next: M11b4b2 live Links filtering and scrolling:** consume the widget and
-  configured editor at the recovered threshold, with selected filter/apply policy
-  and retained row offset/scroll index. Fresh native name-matching, apply/deletion
-  order and source differences are recorded in docs/evidence/links-filter.md.
-  Other list types and M12 inspection remain separate slices.
+- **M11b4b2 live Links filtering and scrolling, complete locally:** long gateway
+  lists use selected literal/ASCII matching, shared editable input and the scoped
+  scrollbar. Saved row identity, separate row/thumb state, two-filter deletion
+  refresh, retained controls and remote retirement are checked. Base/runtime v47
+  changes gameplay identity without new saved fields.
+- **Next: M12a1 hardware inspection entry/summary:** recover the source local-pane
+  trigger, contents and close/navigation ownership before implementing its first
+  read-only view. Build on the local-pane boundary already used by finance;
+  layout/memory views and unsupported purchase/task actions remain separate.
 
 Native/audible and other-platform acceptance remain separate; synthetic checks
 do not complete M10/M11 or the migration.

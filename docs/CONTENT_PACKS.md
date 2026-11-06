@@ -3001,7 +3001,8 @@ Reference English names retain the native 63-byte cap; localized names retain
 complete UTF-8 and clip horizontally at the native baseline, without storing
 resolved text in the session.
 
-This implements gateway type 2 with lists below the native filter/scroll threshold.
+M11b4b2 below supersedes this section's threshold and export boundary.
+M11a3b implemented gateway type 2 below the native filter/scroll threshold.
 At 768px height, all 33 slots exist and the initial five rows need no headers,
 filter, scrollbar or Close target. Counts >= capacity reject explicitly before
 registration. Filtering/scrolling, other list types, expired hosts and storing new
@@ -4267,3 +4268,65 @@ the current live Links threshold rejection is unchanged.
 Base 0.46.0/runtime org.hackerelite.lua-5.5.1.v46, API 1, scripts/catalogs and save
 contracts remain unchanged. [Evidence](evidence/scroll-bar.md) separates native
 scroll mechanics from source setter/empty-list and SDL ownership adaptations.
+
+## Implemented M11b4b2 Links filtering and scrolling
+
+Base **0.47.0**, runtime **org.hackerelite.lua-5.5.1.v47** extend
+org.hackerelite.base:desktop.links. Require desktop-links-filter-v1 in addition to
+desktop-links-v1 and behaviors-v1; the loader rejects the filter feature without
+the Links feature. API 1 and Lua 5.5 remain unchanged. Declare exactly these
+exports with state_schema null:
+
+| Export | Contract |
+| --- | --- |
+| activate(action:string,address:string,display:integer) -> nil | Existing connect/remove/display requests for the clicked saved address. The visible row number is not passed as a saved index. Existing hosts and one-effect rules remain. |
+| filter(pattern:string) -> nil | Explicit Filter button or Return request. Stage apply_filter to apply; return explicit nil without an effect to suppress. The caption is UTF-8 input data, not a catalog ID. |
+| matches(name:string,pattern:string) -> boolean | Test each full producer-localized computer name in saved order. No host operation is permitted. Return an actual boolean without coercion. VM locals remain transient; custom stateful matching is an intentional difference. |
+
+The new host apply_filter() -> nil is legal only during filter and stages at most
+one effect. Row hosts are legal only during activate, and every host is forbidden
+during matches or module activation. A successful explicit nil authorizes the
+staged request; duplicate effects, wrong phases/results, errors, exhausted budgets
+and cancellation publish no attempted filter or saved-list mutation. No fallback
+or automatic retry runs after provider failure. Recreate the page to obtain a new
+instance. The typed caption remains separate from the last accepted filter.
+
+Initial preparation calls matches with an empty pattern. Explicit application
+matches the current caption; deletion after an accepted remove matches first
+with empty text and then the current typed caption, including unapplied edits.
+Those refreshes do not call filter. An external saved-list change matches the
+last accepted pattern. Ordinary frame updates and scrolling reuse the filtered
+addresses and do not rerun matching. Each invocation has the provider's ordinary
+instruction/heap/cancellation limits. A failing candidate list preserves the prior
+rows and session; the failed instance is canceled. Empty/large input is still
+subject to those limits and the existing 65536-byte text bound.
+
+Default filter requests apply unconditionally. Default matches returns true for
+empty text, folds bytes A-Z only, and checks a literal substring of the full name.
+It does not match addresses, expand wildcards or use Unicode case folding. The
+implementation uses byte/sub/table operations so the existing Lua pattern-library
+restrictions and instruction accounting remain intact. Custom providers can
+suppress, replace the predicate or change row action policy through this same API.
+The authored tests separately check those extension outcomes against default
+native behavior. Address identity/range/known-host checks remain C++ invariants.
+
+C++ owns viewport geometry, ordered address storage, shaping, the shared editor
+and scrollbar. At full count >= row capacity, it creates controls and keeps them
+until the page retires, even after shrinking below the threshold. Row offset and
+thumb index are intentionally separate. Applying resets the row offset; a thumb
+clamp can change it. Deletion restores the prior offset after both refreshes while
+retaining the clamped thumb. These are transient view semantics, not save fields.
+
+New base catalog IDs are links.header.address.label/tooltip,
+links.header.name.label/tooltip, links.filter.label/tooltip and
+links.filter.input.tooltip. Translation contributions use the normal namespace,
+locale/fallback and explicit replacement contracts. Host names keep their original
+SessionText producer authority. New catalogs do not rename controls or addresses,
+and catalog-only contributions leave gameplay identity unchanged.
+
+Base/runtime v47 change gameplay identity; old v46 records require explicit
+migration and must not be stamped with the new selection. Persisted fields,
+schema/wire versions and API 1 are unchanged. Filters/offsets/VM locals are not
+serialized. Other list types, expired hosts and adding saved links remain separate.
+See [evidence](evidence/links-filter.md) and
+[provenance](../packs/org.hackerelite.base/provenance/links-filter.json).
