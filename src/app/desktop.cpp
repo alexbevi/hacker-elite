@@ -424,6 +424,16 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
                              return {};
                          }});
     }
+    if (selected.requirements.contains("desktop-compose-v1")) {
+        hosts.push_back({"composer_open", {}, ScriptKind::Boolean, [this](std::span<const ScriptValue>) -> ScriptValue {
+            if (!_invoking || _candidate || !live()) throw std::runtime_error("Composer visibility requires a live Desktop call");
+            return bool(_composer);
+        }});
+        hosts.push_back({"open_composer", {}, ScriptKind::Nil, [this, guard](std::span<const ScriptValue>) -> ScriptValue {
+            guard(); if (_candidate || !live()) throw std::runtime_error("Composer requires a live Desktop request");
+            _effect = Effect::Composer; return {};
+        }});
+    }
     if (selected.requirements.contains("desktop-mail-v1")) {
         hosts.push_back({"open_mail", {}, ScriptKind::Nil, [this, guard](std::span<const ScriptValue>) -> ScriptValue {
             guard();
@@ -478,6 +488,7 @@ Desktop::~Desktop() {
     _layout.reset();
     retireMemory();
     retireStatus();
+    _composer.reset();
     _mail.reset();
     _hardwareView.reset();
     _hardware.reset();
@@ -654,6 +665,10 @@ void Desktop::installMap(bool expanded) {
         const auto local = _memory->registrations();
         removed.insert(removed.end(), local.begin(), local.end());
     }
+    if (expanded && _composer) {
+        const auto local = _composer->registrations();
+        removed.insert(removed.end(), local.begin(), local.end());
+    }
     if (expanded && _mail) {
         const auto local = _mail->registrations();
         removed.insert(removed.end(), local.begin(), local.end());
@@ -684,6 +699,7 @@ void Desktop::installMap(bool expanded) {
         _finance.reset();
         retireMemory();
         retireStatus();
+        retireComposer();
         _mail.reset();
         _hardwareView.reset();
         _hardware.reset();
@@ -1100,6 +1116,7 @@ void Desktop::installLocal(std::string_view page) {
     if (page == "none") {
         retireMemory();
         retireStatus();
+        retireComposer();
         _mail.reset();
         _hardwareView.reset();
         _hardware.reset();
@@ -1117,6 +1134,7 @@ void Desktop::installLocal(std::string_view page) {
         const auto old = _finance    ? _finance->registrations()
                          : _hardware ? _hardware->registrations()
                          : _memory   ? _memory->registrations()
+                         : _composer ? _composer->registrations()
                          : _mail     ? _mail->registrations()
                          : _status   ? _status->registrations()
                                      : std::vector<std::shared_ptr<Button>>{};
@@ -1129,6 +1147,7 @@ void Desktop::installLocal(std::string_view page) {
             view->draw(*pane);
             retireMemory();
             retireStatus();
+            retireComposer();
             _mail.reset();
             _hardwareView.reset();
             _hardware.reset();
@@ -1144,6 +1163,7 @@ void Desktop::installLocal(std::string_view page) {
             pane->draw();
             retireMemory();
             retireStatus();
+            retireComposer();
             _mail.reset();
             _hardwareView.reset();
             _hardware.reset();
@@ -1158,6 +1178,7 @@ void Desktop::installLocal(std::string_view page) {
             view->draw(*pane);
             retireMemory();
             retireStatus();
+            retireComposer();
             _mail.reset();
             _hardwareView.reset();
             _hardware.reset();
@@ -1173,6 +1194,7 @@ void Desktop::installLocal(std::string_view page) {
             view->draw(*pane);
             retireMemory();
             retireStatus();
+            retireComposer();
             _mail.reset();
             _hardwareView.reset();
             _hardware.reset();
@@ -1197,16 +1219,35 @@ void Desktop::installMail(NotificationIdentity entry) {
         throw std::runtime_error("Mail notification no longer matches its message");
     const auto old = _finance ? _finance->registrations() : _hardware ? _hardware->registrations()
         : _memory ? _memory->registrations() : _status ? _status->registrations()
-        : _mail ? _mail->registrations() : std::vector<std::shared_ptr<Button>>{};
+        : _composer ? _composer->registrations() : _mail ? _mail->registrations() : std::vector<std::shared_ptr<Button>>{};
     ButtonManager::Replacement replacement(_buttons, old);
     auto next = std::make_unique<MailReader>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
         entry, _now, _shared->localized);
     next->draw();
     _financeView.reset(); _finance.reset(); _hardwareView.reset(); _hardware.reset();
-    retireMemory(); retireStatus(); _mail = std::move(next);
+    retireComposer(); retireMemory(); retireStatus(); _mail = std::move(next);
     _toolbar->setSelection(HudAction::None);
     _notifications->setSelection(entry);
+    replacement.commit();
+}
+void Desktop::storeState() { if (live() && _composer) _composer->storeState(); }
+void Desktop::retireComposer() {
+    if (_composer) _composer->storeState();
+    _composer.reset();
+}
+void Desktop::installComposer() {
+    const auto old = _finance ? _finance->registrations() : _hardware ? _hardware->registrations()
+        : _memory ? _memory->registrations() : _status ? _status->registrations()
+        : _composer ? _composer->registrations() : _mail ? _mail->registrations() : std::vector<std::shared_ptr<Button>>{};
+    ButtonManager::Replacement replacement(_buttons, old);
+    auto next = std::make_unique<MailComposer>(*_renderer, _shared->data, *_shared->content, _shared->locale,
+        _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
+        _composer ? _composer->draft() : _session->state()->draft, _now, _shared->localized);
+    next->draw();
+    retireComposer(); retireMemory(); retireStatus(); _mail.reset();
+    _hardwareView.reset(); _hardware.reset(); _financeView.reset(); _finance.reset();
+    _composer = std::move(next); _toolbar->setSelection(HudAction::SendMail); _notifications->setSelection({});
     replacement.commit();
 }
 void Desktop::installLayout(bool open) {
@@ -1230,6 +1271,7 @@ void Desktop::installLayout(bool open) {
     const auto local = _finance    ? _finance->registrations()
                        : _hardware ? _hardware->registrations()
                        : _memory   ? _memory->registrations()
+                       : _composer ? _composer->registrations()
                        : _mail     ? _mail->registrations()
                        : _status   ? _status->registrations()
                                    : std::vector<std::shared_ptr<Button>>{};
@@ -1244,6 +1286,7 @@ void Desktop::installLayout(bool open) {
     _finance.reset();
     retireMemory();
     retireStatus();
+    retireComposer();
     _mail.reset();
     _hardwareView.reset();
     _hardware.reset();
@@ -1257,6 +1300,7 @@ void Desktop::installLayout(bool open) {
     replacement.commit();
 }
 void Desktop::installEffect(std::uint32_t now) {
+    if (_effect == Effect::Composer) { installComposer(); return; }
     if (_effect == Effect::Mail) {
         installMail(*_mailRequest);
         return;
@@ -1524,6 +1568,10 @@ void Desktop::consume(std::uint32_t now) {
         if (_layout->takeCloseRequest())
             request("gateway-layout", "close", now);
     }
+    if (_composer) {
+        if (auto error = _composer->takeError()) record("desktop.compose", *error);
+        if (!_messages.visible() && _composer->takeCloseRequest()) request("composer", "close", now);
+    }
     if (_mail) {
         if (auto error = _mail->takeError()) record("desktop.mail", *error);
         if (!_messages.visible() && _mail->takeCloseRequest()) request("mail", "close", now);
@@ -1596,6 +1644,11 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _bank->setEventTime(now);
     if (_account)
         _account->setEventTime(now);
+    const bool enter = event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER);
+    if (_composer) {
+        _composer->setEventTime(now);
+        if (!enter && _composer->event(event)) { consume(now); serviceErrors(now); return; }
+    }
     if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_ESCAPE && _account && !_messages.visible()) {
         if (_session->state()->speed) {
             _account->escape();
@@ -1604,7 +1657,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         }
         return;
     }
-    if (event.type == SDL_EVENT_KEY_DOWN && _public && !_messages.visible() &&
+    if (event.type == SDL_EVENT_KEY_DOWN && _public && (_public->about || _public->membership) && !_messages.visible() &&
         (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER)) {
         if (_session->state()->speed) {
             _public->enter(*_renderer, event, now);
@@ -1618,10 +1671,12 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
             request("gateway", "continue", now);
         return;
     }
+    if (_composer && enter && _composer->event(event)) { consume(now); serviceErrors(now); return; }
     if (_links)
         _links->event(event, now);
     else
         _buttons.event(*_renderer, event);
+    if (_composer) _composer->synchronizeInput();
     consume(now);
     serviceErrors(now);
 }
@@ -1646,6 +1701,8 @@ void Desktop::update(std::uint32_t now) {
         _status->update(now);
     if (_mail)
         _mail->update(now);
+    if (_composer)
+        _composer->synchronizeInput();
     if (_memory && _session->state()->speed)
         _memory->update(now);
     if (_links && _session->state()->speed)
@@ -1711,7 +1768,7 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
 }
 bool Desktop::animating() const {
     return live() && (_session->state()->speed || (_expandedActive && _expanded->animating()) ||
-                      (_mail && _mail->animating()) || (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() || (_public && _public->animating()) ||
+                      (_composer && _composer->animating()) || (_mail && _mail->animating()) || (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() || (_public && _public->animating()) ||
                       (_bank && _bank->animating()) || (_gateway && _gateway->reveal && _gateway->reveal->active()) ||
                       (_links && _links->animating()) || _messages.animating() || _buttons.tooltipAnimating());
 }
@@ -1769,6 +1826,8 @@ void Desktop::draw() {
         _memory->draw();
     if (_mail)
         _mail->draw();
+    if (_composer)
+        _composer->draw();
     if (_layout)
         _layout->draw();
     if (_software)

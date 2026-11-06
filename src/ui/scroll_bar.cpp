@@ -153,6 +153,11 @@ void ScrollBar::setIndex(int value) {
     if (s->active())
         s->change(value);
 }
+void ScrollBar::setWindowSize(int count) {
+    if (count <= 0) throw std::invalid_argument("Scrollbar window must be positive");
+    const auto owner = _state;
+    if (owner->active()) { owner->window = count; owner->change(owner->index); }
+}
 void ScrollBar::setNumItems(int count) {
     if (count < 0)
         throw std::invalid_argument("Scrollbar item count must be nonnegative");

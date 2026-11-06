@@ -2436,6 +2436,124 @@
         "value": "string"
       },
       "context": "Mail reader display text. Saved text and identities are separate from translated framing."
+    },
+    "desktop.compose.title": {
+      "format": "plain",
+      "text": "SEND MAIL",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.title.tooltip": {
+      "format": "plain",
+      "text": "Remove the send mail screen",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.to": {
+      "format": "plain",
+      "text": "To",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.to.tooltip": {
+      "format": "plain",
+      "text": "Show a list of known recipients",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.subject": {
+      "format": "plain",
+      "text": "Subject",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.field.to.tooltip": {
+      "format": "plain",
+      "text": "Enter recipient name here",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.field.subject.tooltip": {
+      "format": "plain",
+      "text": "Enter subject here",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.close": {
+      "format": "plain",
+      "text": "Close",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.close.tooltip": {
+      "format": "plain",
+      "text": "Close the sendmail screen",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.clear": {
+      "format": "plain",
+      "text": "Clear",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.clear.tooltip": {
+      "format": "plain",
+      "text": "Clear this screen",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.send": {
+      "format": "plain",
+      "text": "Send",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.send.tooltip": {
+      "format": "plain",
+      "text": "Send this email",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.file.none": {
+      "format": "plain",
+      "text": "File: None attached",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.file.tooltip": {
+      "format": "plain",
+      "text": "Attach a file to this email",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.scroll.up": {
+      "format": "plain",
+      "text": "Scroll up",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.scroll.track": {
+      "format": "plain",
+      "text": "Scroll through this text",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.scroll.down": {
+      "format": "plain",
+      "text": "Scroll down",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.send.unavailable.title": {
+      "format": "plain",
+      "text": "Mail sending unavailable",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.send.unavailable.body": {
+      "format": "plain",
+      "text": "Sending mail is not available yet. Your draft has been kept.",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.picker.unavailable.title": {
+      "format": "plain",
+      "text": "Mail picker unavailable",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.picker.unavailable.body": {
+      "format": "plain",
+      "text": "Address and file pickers are not available yet.",
+      "context": "Mail composer control or explicit migration boundary."
+    },
+    "desktop.compose.file.attached": {
+      "format": "icu-mf1",
+      "text": "File: {value}",
+      "arguments": {
+        "value": "string"
+      },
+      "context": "Attachment display label. Saved title/slot identity is independent of translations."
     }
   }
 }

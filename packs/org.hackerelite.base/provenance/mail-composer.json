@@ -1,0 +1,68 @@
+{
+  "behavior": "org.hackerelite.base:desktop.compose",
+  "script": "scripts/desktop_compose.lua",
+  "features": [
+    "desktop-compose-v1",
+    "messageformat-v1"
+  ],
+  "base_version": "0.54.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v54",
+  "exports": {
+    "start": {
+      "function": "start",
+      "arguments": [],
+      "result": "nil"
+    },
+    "activate": {
+      "function": "activate",
+      "arguments": [
+        "string"
+      ],
+      "result": "nil"
+    }
+  },
+  "state_schema": null,
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "evidence": "docs/evidence/mail-composer.md",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-06-mail-composer.json",
+  "catalog_ids": [
+    "org.hackerelite.base:desktop.compose.title",
+    "org.hackerelite.base:desktop.compose.title.tooltip",
+    "org.hackerelite.base:desktop.compose.to",
+    "org.hackerelite.base:desktop.compose.to.tooltip",
+    "org.hackerelite.base:desktop.compose.subject",
+    "org.hackerelite.base:desktop.compose.field.to.tooltip",
+    "org.hackerelite.base:desktop.compose.field.subject.tooltip",
+    "org.hackerelite.base:desktop.compose.close",
+    "org.hackerelite.base:desktop.compose.close.tooltip",
+    "org.hackerelite.base:desktop.compose.clear",
+    "org.hackerelite.base:desktop.compose.clear.tooltip",
+    "org.hackerelite.base:desktop.compose.send",
+    "org.hackerelite.base:desktop.compose.send.tooltip",
+    "org.hackerelite.base:desktop.compose.file.none",
+    "org.hackerelite.base:desktop.compose.file.tooltip",
+    "org.hackerelite.base:desktop.compose.scroll.up",
+    "org.hackerelite.base:desktop.compose.scroll.track",
+    "org.hackerelite.base:desktop.compose.scroll.down",
+    "org.hackerelite.base:desktop.compose.send.unavailable.title",
+    "org.hackerelite.base:desktop.compose.send.unavailable.body",
+    "org.hackerelite.base:desktop.compose.picker.unavailable.title",
+    "org.hackerelite.base:desktop.compose.picker.unavailable.body",
+    "org.hackerelite.base:desktop.compose.file.attached"
+  ],
+  "native": {
+    "create": "SendMailInterface::Create 0x0807da30",
+    "refresh": "SendMailInterface::Update 0x0807d880",
+    "capture": "SendMailInterface::Remove 0x0807e7d0",
+    "clear": "ClearClick 0x0807d7b0 / Message::Message 0x08163530",
+    "close": "TitleClick 0x0807e050",
+    "input": "keyboard 0x08050e80 / textbutton_keypress 0x08054280",
+    "send": "SendClick 0x0807dee0; dispatch deferred"
+  },
+  "adapters": [
+    "SessionDraft replaces the native global Message; immediate validated replacement replaces its changed refresh. Clear publishes native single-space fields and cleared metadata together. Fresh engine drafts retain existing empty initialization.",
+    "Unicode/grapheme-safe append-only input and IME previews extend native byte editing. Committed captions are captured before local replacement and saves; previews never persist.",
+    "Attachment metadata resolves an occupied gateway slot. Send, reply prefill, address/file selection and data transfer remain separate work."
+  ]
+}

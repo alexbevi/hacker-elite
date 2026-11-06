@@ -637,6 +637,7 @@ void Frontend::consumeDesktop(std::uint32_t now) {
             throw std::runtime_error("Logoff requires session storage");
         auto next = std::make_unique<LoginScreen>(*_window, *_renderer, *_shared, now);
         next->draw(0);
+        _desktop->storeState();
         const auto result = _session.logoff(*_shared->sessions, *_shared->content);
         _desktop.reset();
         _autosaveNotice.reset();
@@ -670,6 +671,7 @@ void Frontend::serviceAutosave(std::uint32_t now) {
         try {
             if (!_shared->sessions)
                 throw std::runtime_error("Autosave requires session storage");
+            if (_desktop) _desktop->storeState();
             const auto result = _session.save(*_shared->sessions, *_shared->content);
             _autosaveNotice.reset();
             if (result.cleanup)
@@ -705,6 +707,7 @@ void Frontend::requestClose(std::uint32_t now) {
         if (_session.state()) {
             if (!_shared->sessions)
                 throw std::runtime_error("Exit requires session storage");
+            if (_desktop) _desktop->storeState();
             const auto result = _session.save(*_shared->sessions, *_shared->content);
             if (result.cleanup)
                 std::fputs("Hacker Elite: Session saved before exit; staging cleanup needs attention\n", stderr);

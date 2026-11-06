@@ -17,6 +17,13 @@ struct TextBoxLine {
     int left, right; // Logical pen/ink extent in pixels, including overhanging bearings.
     bool rightToLeft;
 };
+struct TextCluster {
+    std::size_t first, last;
+    int left, right;
+    bool rtl;
+};
+// Visual pen intervals with original UTF-8 ranges; shared by caret/IME views.
+std::vector<TextCluster> textClusters(const TextBoxLine &line);
 
 struct TextBox {
     std::string id, text, locale;

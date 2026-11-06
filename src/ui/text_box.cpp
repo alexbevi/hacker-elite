@@ -118,4 +118,25 @@ bool textFits(const TextBox &box) {
     });
 }
 
+std::vector<TextCluster> textClusters(const TextBoxLine &line) {
+    std::vector<TextCluster> result;
+    std::int64_t pen = 0;
+    for (const auto &run : line.shaped.runs) {
+        std::vector<std::size_t> boundaries{run.source.last};
+        for (const auto &glyph : run.shaped.glyphs) boundaries.push_back(glyph.cluster);
+        std::sort(boundaries.begin(), boundaries.end());
+        boundaries.erase(std::unique(boundaries.begin(), boundaries.end()), boundaries.end());
+        for (std::size_t i = 0; i < run.shaped.glyphs.size();) {
+            const auto first = run.shaped.glyphs[i].cluster;
+            const auto start = pen;
+            do { pen += run.shaped.glyphs[i++].xAdvance; }
+            while (i < run.shaped.glyphs.size() && run.shaped.glyphs[i].cluster == first);
+            const auto end = *std::upper_bound(boundaries.begin(), boundaries.end(), first);
+            result.push_back({first, end, static_cast<int>(std::floor(double(std::min(start, pen)) / 64)),
+                static_cast<int>(std::ceil(double(std::max(start, pen)) / 64)), (run.source.level & 1) != 0});
+        }
+    }
+    return result;
+}
+
 } // namespace HackerElite

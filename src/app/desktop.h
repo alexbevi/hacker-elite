@@ -20,6 +20,7 @@
 #include "ui/status_pane.h"
 #include "ui/software_launcher.h"
 #include "ui/mail_reader.h"
+#include "ui/mail_composer.h"
 #include "ui/public_server_about.h"
 #include "ui/public_server_membership.h"
 #include "ui/public_server_menu.h"
@@ -44,6 +45,7 @@ public:
     void draw();
     bool animating() const;
     bool takeLogoffRequest();
+    void storeState();
     std::optional<std::string> takeError();
     std::vector<SoundCommand> takeSoundCommands();
     void reportSaveFailure(std::uint32_t now);
@@ -72,7 +74,8 @@ private:
         BankPage,
         Layout,
         Software,
-        Mail
+        Mail,
+        Composer
     };
     enum class DialMode { Map, Link, Account };
     enum class MessageOwner { Desktop, Public, Bank };
@@ -110,6 +113,8 @@ private:
     void installMap(bool expanded);
     void installLocal(std::string_view page);
     void installMail(NotificationIdentity entry);
+    void installComposer();
+    void retireComposer();
     void retireMemory();
     void retireStatus();
     void installLayout(bool open);
@@ -166,6 +171,7 @@ private:
     bool _nextSoftwareOpen = false;
     std::unique_ptr<SoftwareLauncher> _software;
     std::unique_ptr<MailReader> _mail;
+    std::unique_ptr<MailComposer> _composer;
     std::optional<NotificationIdentity> _mailRequest;
     std::unique_ptr<StatusPane> _status;
     std::unique_ptr<StatusPaneView> _statusView;

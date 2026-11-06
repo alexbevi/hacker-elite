@@ -13,32 +13,6 @@ namespace HackerElite {
 namespace {
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 bool masked(InputFieldStyle style) { return style == InputFieldStyle::LoginCode || style == InputFieldStyle::Password; }
-
-struct Cluster {
-    std::size_t first, last;
-    int left, right;
-    bool rtl;
-};
-std::vector<Cluster> clusters(const TextBox &box) {
-    std::vector<Cluster> result;
-    std::int64_t pen = 0;
-    for (const auto &run : box.lines.front().shaped.runs) {
-        std::vector<std::size_t> boundaries{run.source.last};
-        for (const auto &glyph : run.shaped.glyphs) boundaries.push_back(glyph.cluster);
-        std::sort(boundaries.begin(), boundaries.end());
-        boundaries.erase(std::unique(boundaries.begin(), boundaries.end()), boundaries.end());
-        for (std::size_t i = 0; i < run.shaped.glyphs.size();) {
-            const auto first = run.shaped.glyphs[i].cluster;
-            const auto start = pen;
-            do { pen += run.shaped.glyphs[i++].xAdvance; }
-            while (i < run.shaped.glyphs.size() && run.shaped.glyphs[i].cluster == first);
-            const auto end = *std::upper_bound(boundaries.begin(), boundaries.end(), first);
-            result.push_back({first, end, static_cast<int>(std::floor(double(std::min(start, pen)) / 64)),
-                static_cast<int>(std::ceil(double(std::max(start, pen)) / 64)), (run.source.level & 1) != 0});
-        }
-    }
-    return result;
-}
 }
 
 struct FieldCaptions::State {
@@ -63,7 +37,7 @@ LoginInput::LoginInput(SDL_Window &window, SDL_Renderer &renderer, const IcuData
 LoginInput::LoginInput(SDL_Window &window, SDL_Renderer &renderer, const IcuData &data, const FontSet &fonts,
                        ButtonManager &buttons, MessageBox &messages, const CatalogSet &catalogs,
                        const Theme &theme, std::string locale, bool referenceEnglish, InputConfiguration configuration)
-    : _window(&window), _renderer(&renderer), _data(data), _fonts(&fonts), _buttons(&buttons),
+    : _window(&window), _textInput(window), _renderer(&renderer), _data(data), _fonts(&fonts), _buttons(&buttons),
       _messages(&messages),
       _rejectionTitle(catalogs.lookup(locale, "org.hackerelite.base:ui.input.rejected.title")),
       _rejectionBody(catalogs.lookup(locale, "org.hackerelite.base:ui.input.rejected.body")),
@@ -82,7 +56,7 @@ LoginInput::LoginInput(SDL_Window &window, SDL_Renderer &renderer, const IcuData
 LoginInput::~LoginInput() {
     *_alive = false;
     if (const auto captions = _captions.lock()) captions->cancelled = true;
-    if (_active) SDL_StopTextInput(_window);
+    _textInput.stop();
 }
 
 std::unique_ptr<LoginInput::Field> LoginInput::prepare(const std::shared_ptr<Button> &button, InputFieldStyle style, std::string text, bool composition) const {
@@ -204,7 +178,7 @@ void LoginInput::updateCaptions(std::uint32_t now, bool enabled) {
 }
 
 void LoginInput::cancelComposition() {
-    if (_composition) { check(SDL_ClearComposition(_window)); _composition.reset(); }
+    if (_composition) { _textInput.clearComposition(); _composition.reset(); }
 }
 
 void LoginInput::composition(const SDL_TextEditingEvent &event, const Field &field) {
@@ -252,7 +226,7 @@ int LoginInput::caretX(const Field &field, std::size_t offset) const {
         const auto &line = field.lines.front();
         return b.x + 10 + static_cast<int>(std::ceil(_fonts->get(FontRole::Small).layoutLegacy(line).advance));
     }
-    const auto spans = clusters(*field.shaped);
+    const auto spans = textClusters(field.shaped->lines.front());
     const int origin = originX(field);
     // Prefer the following cluster's leading edge at a bidi boundary. Interior
     // positions snap to a shaped cluster edge, including unsplittable ligatures.
@@ -262,7 +236,7 @@ int LoginInput::caretX(const Field &field, std::size_t offset) const {
         return origin + (span.rtl ? span.left : span.right);
     // An invisible bidi-control run may have no glyphs. Keep the preceding
     // logical cluster's trailing edge rather than jumping to the line origin.
-    const Cluster *previous = nullptr;
+    const TextCluster *previous = nullptr;
     for (const auto &span : spans)
         if (span.last <= offset && (!previous || span.last > previous->last)) previous = &span;
     if (previous) return origin + (previous->rtl ? previous->left : previous->right);
@@ -275,7 +249,7 @@ void LoginInput::decorate(const Field &field, const Composition &composition) {
     const int origin = originX(field), y = std::min(b.y + b.h - 2, baseline(field) + box.below);
     const auto color = colors(field.style).text;
     check(SDL_SetRenderDrawColor(_renderer, color.r, color.g, color.b, 255));
-    for (const auto &span : clusters(box)) {
+    for (const auto &span : textClusters(box.lines.front())) {
         if (span.last <= composition.first) continue;
         const float left = static_cast<float>(origin + span.left), right = static_cast<float>(origin + span.right);
         check(SDL_RenderLine(_renderer, left, static_cast<float>(y), right, static_cast<float>(y)));
@@ -298,8 +272,8 @@ void LoginInput::synchronize() {
     const auto field = _windowFocused ? focused() : nullptr;
     const std::optional<std::string> desired = field ? std::optional<std::string>(field->button->id()) : std::nullopt;
     if (_composition && (!field || field->button != _composition->button)) cancelComposition();
-    if (_active != desired) {
-        if (_active) { check(SDL_StopTextInput(_window)); _active.reset(); }
+    if (_active != desired || (desired && !_textInput.owns())) {
+        if (_active) { _textInput.stop(); _active.reset(); }
         if (desired) {
             struct Properties {
                 Properties() = default;
@@ -314,7 +288,7 @@ void LoginInput::synchronize() {
             check(SDL_SetNumberProperty(properties.id, SDL_PROP_TEXTINPUT_CAPITALIZATION_NUMBER, SDL_CAPITALIZE_NONE));
             check(SDL_SetBooleanProperty(properties.id, SDL_PROP_TEXTINPUT_AUTOCORRECT_BOOLEAN, false));
             check(SDL_SetBooleanProperty(properties.id, SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, false));
-            check(SDL_StartTextInputWithProperties(_window, properties.id));
+            _textInput.start(properties.id);
             _active = desired;
         }
     }

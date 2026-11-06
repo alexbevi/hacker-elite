@@ -1,0 +1,754 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "ui/mail_composer.h"
+#include "ui/text_input_owner.h"
+#include "i18n/text_buffer.h"
+#include <algorithm>
+#include <cmath>
+#include <ctime>
+#include <map>
+#include <utility>
+
+namespace HackerElite {
+namespace {
+constexpr auto behavior = "org.hackerelite.base:desktop.compose";
+constexpr SDL_Rect panel{725, 187, 296, 534};
+constexpr std::array<std::string_view, 7> slots{"title", "to", "subject", "close", "clear", "send", "file"};
+constexpr std::array labelBounds{SDL_Rect{728, 190, 289, 15}, SDL_Rect{728, 210, 50, 15}, SDL_Rect{728, 230, 50, 40},
+                                 SDL_Rect{728, 703, 95, 15},  SDL_Rect{825, 703, 95, 15}, SDL_Rect{922, 703, 95, 15},
+                                 SDL_Rect{728, 683, 289, 15}};
+constexpr std::array<std::string_view, 3> fieldIds{"sendmail_to", "sendmail_subject", "sendmail_body box"};
+constexpr std::array fieldBounds{SDL_Rect{780, 210, 237, 15}, SDL_Rect{780, 230, 237, 40},
+                                 SDL_Rect{728, 275, 273, 403}};
+constexpr std::array<std::size_t, 3> byteLimits{127, 127, 32768};
+using Kind = ScriptKind;
+void check(bool ok) {
+    if (!ok)
+        throw std::runtime_error(SDL_GetError());
+}
+void validate(const IcuData &data, std::string_view value, std::size_t maximum) {
+    if (value.size() > maximum)
+        throw std::runtime_error("Draft field exceeds its byte limit");
+    TextBuffer text(data, std::string(value));
+}
+std::size_t field(std::string_view value) {
+    if (value == "to")
+        return 0;
+    if (value == "subject")
+        return 1;
+    if (value == "body")
+        return 2;
+    throw std::runtime_error("Unknown draft field");
+}
+struct Label {
+    RemoteText text;
+    std::string tooltip;
+};
+struct Replacement {
+    std::array<std::string, 3> values;
+    bool clearAttachment;
+    std::optional<RemoteText> file;
+};
+struct Composition {
+    std::size_t field, first, cursor, last;
+};
+} // namespace
+struct MailComposer::State {
+    SDL_Renderer *renderer;
+    SDL_Window *window;
+    const IcuData *data;
+    const ContentSet *content;
+    const FontSet *fonts;
+    ButtonManager *buttons;
+    MessageBox *messages;
+    GameSession *session;
+    std::string locale, agent, call;
+    std::uint64_t revision;
+    SessionDraft initial;
+    bool reference, failed = false, cancelled = false, requested = false, windowFocused = true;
+    std::uint32_t now;
+    ScriptCancellation cancellation;
+    std::unique_ptr<BehaviorInstance> instance;
+    std::array<std::optional<Label>, 7> labels;
+    std::array<std::optional<std::string>, 3> initialFields;
+    std::array<std::string, 3> inputTips;
+    std::optional<ScrollBarText> scrollTips;
+    std::vector<std::shared_ptr<Button>> controls;
+    std::array<std::shared_ptr<Button>, 3> fields;
+    std::array<std::optional<WrappedText>, 2> text, cursors, previews;
+    std::unique_ptr<ScrollText> body;
+    ButtonBackgrounds backgrounds;
+    RemoteTextPainter painter;
+    TextRenderer glyphs;
+    TextInputOwner input;
+    std::optional<std::size_t> active;
+    std::optional<Composition> composition;
+    std::optional<Replacement> replacement;
+    std::optional<std::pair<CatalogSelection, CatalogSelection>> notice;
+    std::weak_ptr<Button> dialog;
+    std::optional<std::string> error;
+    Rgb border, foreground, hover, pressed;
+    bool stagedClose = false;
+    State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, const FontSet &f, const Theme &t, ButtonManager &b,
+          MessageBox &m, GameSession &s, const SessionDraft &draft, std::string language, std::uint32_t time,
+          bool force, ScriptCancellation token)
+        : renderer(&r), window(SDL_GetRenderWindow(&r)), data(&d), content(&c), fonts(&f), buttons(&b), messages(&m),
+          session(&s), locale(std::move(language)), agent(s.state()->profile.registration.name), revision(s.revision()),
+          initial(draft), reference(!force && locale == "en"), now(time), cancellation(std::move(token)),
+          backgrounds(r, t), painter(r, f, t), glyphs(r, f.cascade(FontRole::Small)), input(*window),
+          border(t.color("PanelBorder").rgb()), foreground(t.color("DefaultText").rgb()),
+          hover(t.color("ButtonHighlightedB").rgb()), pressed(t.color("ButtonClickedB").rgb()) {}
+    ~State() { cancel(); }
+    bool live() const {
+        const auto *model = session->state();
+        return !cancelled && !(cancellation && cancellation->load()) && model && model->bootComplete &&
+               session->revision() == revision && model->profile.registration.name == agent;
+    }
+    bool registered() const {
+        return std::ranges::all_of(controls, [&](const auto &c) { return buttons->contains(c); }) &&
+               (!body ||
+                std::ranges::all_of(body->registrations(), [&](const auto &c) { return buttons->contains(c); }));
+    }
+    void cancel() {
+        cancelled = true;
+        requested = false;
+        input.stop();
+        composition.reset();
+        if (instance)
+            instance->cancel();
+        body.reset();
+        for (const auto &control : controls)
+            buttons->remove(control);
+        if (auto owned = dialog.lock(); owned && buttons->contains(owned))
+            messages->close();
+        dialog.reset();
+    }
+    void guard(std::string_view phase = {}) const {
+        if (!live() || failed || call.empty() || (!phase.empty() && call != phase))
+            throw std::runtime_error("Composer host requires its active export");
+    }
+    CatalogSelection lookup(std::string_view id) const { return content->lookup(behavior, locale, id); }
+    WrappedTextInput raw(std::string value) const { return {std::move(value), locale, reference}; }
+    std::optional<std::size_t> focused() const {
+        if (!live() || failed || messages->visible() || !windowFocused)
+            return {};
+        const auto current = buttons->highlighted();
+        for (std::size_t i = 0; i < fields.size(); ++i)
+            if (current == fields[i] && buttons->contains(current))
+                return i;
+        return {};
+    }
+    void cancelComposition() {
+        if (!composition)
+            return;
+        const auto index = composition->field;
+        input.clearComposition();
+        composition.reset();
+        if (index == 2)
+            body->restorePreview();
+        else
+            previews[index].reset();
+    }
+    void show(std::size_t index, std::string value, bool preview) {
+        auto selected = raw(std::move(value));
+        if (index == 2) {
+            body->setText(std::move(selected), preview ? TextPublication::Preview : TextPublication::Committed);
+            return;
+        }
+        selected.referenceEnglish = reference && !preview;
+        auto layout = prepareWrappedText(*data, *fonts, selected, fieldBounds[index]);
+        std::optional<WrappedText> cursor;
+        if (!preview) {
+            auto marked = selected;
+            marked.text += "_";
+            cursor = prepareWrappedText(*data, *fonts, marked, fieldBounds[index]);
+        }
+        if (preview) {
+            previews[index] = std::move(layout);
+            return;
+        }
+        previews[index].reset();
+        auto caption = selected.text;
+        text[index] = std::move(layout);
+        cursors[index] = std::move(cursor);
+        if (!preview)
+            fields[index]->caption.swap(caption);
+    }
+    void apply(Replacement next) {
+        SessionDraft stored{next.values[0], next.values[1], next.values[2],
+                            next.clearAttachment ? -1 : session->state()->draft.attachment};
+        auto fileCaption = next.file ? next.file->text : std::string{};
+        std::array<WrappedText, 2> prepared{prepareWrappedText(*data, *fonts, raw(next.values[0]), fieldBounds[0]),
+                                            prepareWrappedText(*data, *fonts, raw(next.values[1]), fieldBounds[1])};
+        std::array<WrappedText, 2> marked{prepareWrappedText(*data, *fonts, raw(next.values[0] + "_"), fieldBounds[0]),
+                                          prepareWrappedText(*data, *fonts, raw(next.values[1] + "_"), fieldBounds[1])};
+        input.clearComposition();
+        // Body preparation may fail; no header or retained metadata is published yet.
+        body->setText(raw(next.values[2]));
+        for (unsigned i = 0; i < 2; ++i) {
+            text[i] = std::move(prepared[i]);
+            cursors[i] = std::move(marked[i]);
+            fields[i]->caption.swap(next.values[i]);
+        }
+        if (next.file) {
+            labels[6]->text = std::move(*next.file);
+            controls[7]->caption.swap(fileCaption);
+        }
+        session->state()->draft = std::move(stored);
+        composition.reset();
+        for (auto &preview : previews)
+            preview.reset();
+    }
+    void failure(const std::exception &why) {
+        for (auto &preview : previews)
+            preview.reset();
+        if (body)
+            body->restorePreview();
+        failed = true;
+        requested = false;
+        input.stop();
+        composition.reset();
+        instance->cancel();
+        error = why.what();
+        if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
+                           content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
+            dialog = buttons->get("msgbox_title");
+    }
+    void reject() {
+        if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.input.rejected.title"),
+                           content->catalogs().lookup(locale, "org.hackerelite.base:ui.input.rejected.body"), now))
+            dialog = buttons->get("msgbox_title");
+    }
+    void invoke(std::string operation, std::span<const ScriptValue> arguments = {}) {
+        if (!live() || failed)
+            return;
+        if (!call.empty())
+            throw std::logic_error("Composer invocation is already active");
+        call = std::move(operation);
+        replacement.reset();
+        notice.reset();
+        stagedClose = false;
+        struct Call {
+            State &s;
+            explicit Call(State &owner) : s(owner) {}
+            Call(const Call &) = delete;
+            ~Call() {
+                s.call.clear();
+                s.replacement.reset();
+                s.notice.reset();
+                s.stagedClose = false;
+            }
+        } scope(*this);
+        try {
+            if (call != "start" && !registered())
+                throw std::runtime_error("Composer registrations changed");
+            instance->invoke(call, arguments, cancellation);
+            if (!live()) {
+                cancel();
+                return;
+            }
+            if (call == "start") {
+                if (!scrollTips || std::ranges::any_of(labels, [](const auto &v) { return !v; }) ||
+                    std::ranges::any_of(initialFields, [](const auto &v) { return !v; }))
+                    throw std::runtime_error("Composer start requires labels, fields and scroll text");
+            } else if (replacement) {
+                if (replacement->clearAttachment != bool(replacement->file))
+                    throw std::runtime_error("Attachment reset requires its staged label");
+                apply(std::move(*replacement));
+            } else if (notice) {
+                if (!messages->show(notice->first, notice->second, now))
+                    throw std::runtime_error("Composer notice could not publish");
+                dialog = buttons->get("msgbox_title");
+            } else if (stagedClose)
+                requested = true;
+        } catch (const std::exception &why) {
+            if (call == "start")
+                throw;
+            failure(why);
+        }
+    }
+    void activate(std::string action) {
+        if (messages->visible())
+            return;
+        const std::array<ScriptValue, 1> args{std::move(action)};
+        invoke("activate", args);
+    }
+    void synchronize() {
+        const auto desired = focused();
+        if (composition && (!desired || *desired != composition->field))
+            cancelComposition();
+        if (active != desired || (desired && !input.owns())) {
+            input.stop();
+            active.reset();
+            if (desired) {
+                const auto properties = SDL_CreateProperties();
+                check(properties != 0);
+                struct Properties {
+                    SDL_PropertiesID id;
+                    ~Properties() { SDL_DestroyProperties(id); }
+                } cleanup{properties};
+                check(SDL_SetNumberProperty(properties, SDL_PROP_TEXTINPUT_TYPE_NUMBER, SDL_TEXTINPUT_TYPE_TEXT));
+                check(SDL_SetBooleanProperty(properties, SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, true));
+                check(SDL_SetNumberProperty(properties, SDL_PROP_TEXTINPUT_CAPITALIZATION_NUMBER, SDL_CAPITALIZE_NONE));
+                check(SDL_SetBooleanProperty(properties, SDL_PROP_TEXTINPUT_AUTOCORRECT_BOOLEAN, false));
+                input.start(properties);
+                active = desired;
+            }
+        }
+        if (!desired)
+            return;
+        const auto index = *desired;
+        const auto area = fields[index]->bounds;
+        const auto offset = composition ? composition->cursor : fields[index]->caption.size();
+        auto caret =
+            index == 2 ? body->caret(offset) : (previews[index] ? *previews[index] : *text[index]).caret(offset, 0);
+        caret.x = std::clamp(caret.x, area.x, area.x + area.w - 1);
+        caret.y = std::clamp(caret.y, area.y, area.y + area.h - 1);
+        float x, y, right, bottom, cx, cy;
+        check(SDL_RenderCoordinatesToWindow(renderer, float(area.x), float(area.y), &x, &y));
+        check(SDL_RenderCoordinatesToWindow(renderer, float(area.x + area.w), float(area.y + area.h), &right, &bottom));
+        check(SDL_RenderCoordinatesToWindow(renderer, float(caret.x), float(caret.y), &cx, &cy));
+        const SDL_Rect rect{int(std::floor(x)), int(std::floor(y)), int(std::ceil(right) - std::floor(x)),
+                            int(std::ceil(bottom) - std::floor(y))};
+        check(SDL_SetTextInputArea(window, &rect, int(std::floor(cx)) - rect.x));
+    }
+    void preedit(const SDL_TextEditingEvent &event, std::size_t index) {
+        if (!event.text || !*event.text) {
+            cancelComposition();
+            return;
+        }
+        const TextBuffer value(*data, event.text);
+        std::vector<std::size_t> scalars;
+        for (std::size_t i = 0; i < value.text().size(); ++i)
+            if ((static_cast<unsigned char>(value.text()[i]) & 0xc0) != 0x80)
+                scalars.push_back(i);
+        scalars.push_back(value.text().size());
+        const auto start = event.start == -1 ? scalars.size() - 1 : std::size_t(event.start),
+                   length = event.length == -1 ? 0 : std::size_t(event.length);
+        if (start >= scalars.size() || length > scalars.size() - 1 - start)
+            throw std::runtime_error("Composer IME range exceeds preedit");
+        const auto prefix = fields[index]->caption.size();
+        TextBuffer preview(*data, fields[index]->caption + value.text());
+        const auto &offsets = preview.byteOffsets();
+        const auto snap = [&](std::size_t offset, bool end) {
+            return end ? *std::lower_bound(offsets.begin(), offsets.end(), offset)
+                       : *std::prev(std::upper_bound(offsets.begin(), offsets.end(), offset));
+        };
+        show(index, preview.text(), true);
+        composition = Composition{index, snap(prefix, false), snap(prefix + scalars[start], false),
+                                  snap(prefix + scalars[start + length], length != 0)};
+    }
+};
+MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
+                           const FontSet &fonts, const Theme &theme, ButtonManager &buttons, MessageBox &messages,
+                           GameSession &session, const Resources &resources, const SessionDraft &initial,
+                           std::uint32_t now, bool localized, ScriptCancellation cancellation) {
+    if (!session.state() || !session.state()->bootComplete || !SDL_GetRenderWindow(&renderer))
+        throw std::runtime_error("Composer requires a booted session and window renderer");
+    session.state()->validate(content);
+    validate(data, initial.to, 127);
+    validate(data, initial.subject, 127);
+    validate(data, initial.body, 32768);
+    if (initial.attachment < -1 ||
+        (initial.attachment >= 0 && std::uint32_t(initial.attachment) >= session.state()->gateway.memory))
+        throw std::runtime_error("Draft attachment exceeds gateway memory");
+    const auto selected = content.behavior(behavior);
+    if (!selected.requirements.contains("desktop-compose-v1") || selected.declaration.stateSchema ||
+        selected.declaration.exports.size() != 2)
+        throw std::runtime_error("Composer requires desktop-compose-v1 and transient exports");
+    for (const auto &[name, args] :
+         std::map<std::string, std::vector<Kind>>{{"start", {}}, {"activate", {Kind::String}}}) {
+        const auto found = selected.declaration.exports.find(name);
+        if (found == selected.declaration.exports.end() || found->second.arguments != args ||
+            found->second.result != Kind::Nil)
+            throw std::runtime_error("Invalid composer export signature");
+    }
+    _state = std::make_shared<State>(renderer, data, content, fonts, theme, buttons, messages, session, initial,
+                                     std::move(locale), now, localized, std::move(cancellation));
+    const auto owner = [weak = std::weak_ptr<State>(_state)] {
+        auto s = weak.lock();
+        if (!s)
+            throw std::runtime_error("Composer owner is inactive");
+        s->guard();
+        return s;
+    };
+    std::vector<ScriptHostFunction> api{
+        {"value",
+         {Kind::String},
+         Kind::String,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->guard("start");
+             const auto i = field(std::get<std::string>(a[0]));
+             return i == 0 ? s->initial.to : i == 1 ? s->initial.subject : s->initial.body;
+         }},
+        {"attachment",
+         {},
+         Kind::String,
+         [owner](std::span<const ScriptValue>) -> ScriptValue {
+             auto s = owner();
+             s->guard("start");
+             for (const auto &item : s->session->state()->gateway.software)
+                 if (s->initial.attachment >= 0 && std::uint32_t(s->initial.attachment) >= item.slot &&
+                     std::uint32_t(s->initial.attachment) - item.slot < item.size)
+                     return item.title;
+             return std::string{};
+         }},
+        {"label",
+         {Kind::String, Kind::String, Kind::String},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->guard("start");
+             const auto found = std::ranges::find(slots, std::get<std::string>(a[0]));
+             if (found == slots.end())
+                 throw std::runtime_error("Unknown composer label");
+             const auto i = std::size_t(found - slots.begin());
+             if (s->labels[i])
+                 throw std::runtime_error("Composer label is already supplied");
+             auto text = prepareRemoteText(*s->data, *s->fonts, s->lookup(std::get<std::string>(a[1])),
+                                           RemoteTextStyle::Button, labelBounds[i], s->reference);
+             const auto &tipId = std::get<std::string>(a[2]);
+             auto tip = tipId.empty() ? std::string{} : s->lookup(tipId).message.text;
+             s->buttons->validateTooltip(tip);
+             s->labels[i] = Label{std::move(text), std::move(tip)};
+             return {};
+         }},
+        {"file",
+         {Kind::String, Kind::String, Kind::String},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->guard("start");
+             if (s->labels[6])
+                 throw std::runtime_error("Composer file label is already supplied");
+             auto selected = s->content->format(behavior, s->locale, std::get<std::string>(a[0]),
+                                                {{"value", std::get<std::string>(a[1])}});
+             auto text = prepareRemoteText(*s->data, *s->fonts, selected, RemoteTextStyle::Button, labelBounds[6],
+                                           s->reference);
+             const auto &tipId = std::get<std::string>(a[2]);
+             auto tip = tipId.empty() ? std::string{} : s->lookup(tipId).message.text;
+             s->buttons->validateTooltip(tip);
+             s->labels[6] = Label{std::move(text), std::move(tip)};
+             return {};
+         }},
+        {"field",
+         {Kind::String, Kind::String, Kind::String},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->guard("start");
+             const auto i = field(std::get<std::string>(a[0]));
+             if (s->initialFields[i])
+                 throw std::runtime_error("Composer field is already supplied");
+             const auto &value = std::get<std::string>(a[1]);
+             validate(*s->data, value, byteLimits[i]);
+             s->initialFields[i] = value;
+             const auto &tipId = std::get<std::string>(a[2]);
+             s->inputTips[i] = tipId.empty() ? std::string{} : s->lookup(tipId).message.text;
+             s->buttons->validateTooltip(s->inputTips[i]);
+             return {};
+         }},
+        {"scroll", std::vector<Kind>(3, Kind::String), Kind::Nil,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->guard("start");
+             if (s->scrollTips)
+                 throw std::runtime_error("Composer scroll text is already supplied");
+             std::array<std::string, 3> tips;
+             for (unsigned i = 0; i < 3; ++i) {
+                 tips[i] = s->lookup(std::get<std::string>(a[i])).message.text;
+                 s->buttons->validateTooltip(tips[i]);
+             }
+             s->scrollTips = ScrollBarText{tips[0], tips[1], tips[2]};
+             return {};
+         }},
+        {"replace",
+         {Kind::String, Kind::String, Kind::String, Kind::Boolean},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->guard("activate");
+             if (s->replacement || s->notice || s->stagedClose)
+                 throw std::runtime_error("Composer accepts one action effect");
+             Replacement next{{std::get<std::string>(a[0]), std::get<std::string>(a[1]), std::get<std::string>(a[2])},
+                              std::get<bool>(a[3]),
+                              {}};
+             for (unsigned i = 0; i < 3; ++i)
+                 validate(*s->data, next.values[i], byteLimits[i]);
+             s->replacement = std::move(next);
+             return {};
+         }},
+        {"attachment_label",
+         {Kind::String},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->guard("activate");
+             if (!s->replacement || !s->replacement->clearAttachment || s->replacement->file)
+                 throw std::runtime_error("Attachment label requires one staged reset");
+             s->replacement->file = prepareRemoteText(*s->data, *s->fonts, s->lookup(std::get<std::string>(a[0])),
+                                                      RemoteTextStyle::Button, labelBounds[6], s->reference);
+             return {};
+         }},
+        {"close",
+         {},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue>) -> ScriptValue {
+             auto s = owner();
+             s->guard("activate");
+             if (s->replacement || s->notice || s->stagedClose)
+                 throw std::runtime_error("Composer accepts one action effect");
+             s->stagedClose = true;
+             return {};
+         }},
+        {"unavailable",
+         {Kind::String, Kind::String},
+         Kind::Nil,
+         [owner](std::span<const ScriptValue> a) -> ScriptValue {
+             auto s = owner();
+             s->guard("activate");
+             if (s->replacement || s->notice || s->stagedClose)
+                 throw std::runtime_error("Composer accepts one action effect");
+             s->notice = std::pair{s->lookup(std::get<std::string>(a[0])), s->lookup(std::get<std::string>(a[1]))};
+             return {};
+         }}};
+    _state->instance = content.activate(behavior, std::move(api), _state->cancellation);
+    _state->invoke("start");
+    auto &s = *_state;
+    ButtonManager::Replacement transaction(buttons, {});
+    const auto add = [&](std::string id, SDL_Rect bounds) {
+        if (buttons.get(id))
+            throw std::runtime_error("Composer control is already owned");
+        auto control = buttons.add(std::move(id), bounds);
+        s.controls.push_back(control);
+        return control;
+    };
+    const auto background = add("localint_background", panel);
+    for (auto a : {PointerAction::Down, PointerAction::Up, PointerAction::Move})
+        background->on(a, {});
+    constexpr std::array ids{"sendmail_title", "sendmail_tto",  "sendmail_tsubject", "sendmail_close",
+                             "sendmail_clear", "sendmail_send", "sendmail_file"};
+    const auto weak = std::weak_ptr<State>(_state);
+    for (unsigned i = 0; i < ids.size(); ++i) {
+        auto control = add(ids[i], labelBounds[i]);
+        control->caption = s.labels[i]->text.text;
+        control->tooltip = s.labels[i]->tooltip;
+        if (i == 2) {
+            for (auto action : {PointerAction::Down, PointerAction::Up, PointerAction::Move})
+                control->on(action, {});
+        } else
+            control->on(PointerAction::Up,
+                        [weak, action = i == 0 ? std::string("close") : std::string(slots[i])](Button &) {
+                            if (auto s = weak.lock())
+                                s->activate(action);
+                        });
+    }
+    for (unsigned i = 0; i < 2; ++i) {
+        s.fields[i] = add(std::string(fieldIds[i]), fieldBounds[i]);
+        s.fields[i]->caption = *s.initialFields[i];
+        s.fields[i]->tooltip = s.inputTips[i];
+        s.fields[i]->on(PointerAction::Down, {});
+        s.fields[i]->on(PointerAction::Up, {});
+        buttons.makeEditable(fieldIds[i]);
+        s.show(i, *s.initialFields[i], false);
+    }
+    s.body = std::make_unique<ScrollText>(renderer, data, fonts, theme, buttons, resources, "sendmail_body",
+                                          SDL_Rect{728, 275, 289, 403}, s.raw(*s.initialFields[2]), *s.scrollTips,
+                                          ScrollTextOptions{true});
+    s.fields[2] = buttons.get(fieldIds[2]);
+    s.fields[2]->tooltip = s.inputTips[2];
+    transaction.commit(ButtonManager::Replacement::Interaction::Retain);
+}
+MailComposer::~MailComposer() = default;
+void MailComposer::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
+bool MailComposer::event(const SDL_Event &event) {
+    auto &s = *_state;
+    if (!s.live()) {
+        s.cancel();
+        return false;
+    }
+    if ((!s.failed && !s.messages->visible()) || event.type == SDL_EVENT_MOUSE_BUTTON_UP ||
+        event.type == SDL_EVENT_WINDOW_FOCUS_LOST)
+        s.body->event(event);
+    const auto window = SDL_GetWindowID(s.window);
+    if (event.type == SDL_EVENT_WINDOW_FOCUS_LOST && event.window.windowID == window)
+        s.windowFocused = false;
+    if (event.type == SDL_EVENT_WINDOW_FOCUS_GAINED && event.window.windowID == window)
+        s.windowFocused = true;
+    try {
+        s.synchronize();
+        const auto focused = s.focused();
+        if (!focused)
+            return false;
+        if (event.type == SDL_EVENT_TEXT_EDITING && event.edit.windowID == window) {
+            s.preedit(event.edit, *focused);
+            s.synchronize();
+            return true;
+        }
+        if (event.type == SDL_EVENT_TEXT_INPUT && event.text.windowID == window) {
+            if (event.text.text) {
+                const std::string_view committed(event.text.text);
+                if (std::ranges::any_of(committed,
+                                        [](unsigned char c) { return (c < 32 && c != '\n') || c == 127 || c == '`'; }))
+                    throw std::runtime_error("Draft input contains a reserved control character");
+                TextBuffer value(*s.data, s.fields[*focused]->caption);
+                value.insert(event.text.text);
+                validate(*s.data, value.text(), byteLimits[*focused]);
+                s.show(*focused, value.text(), false);
+                s.composition.reset();
+            }
+            s.synchronize();
+            return true;
+        }
+        if (event.type == SDL_EVENT_KEY_DOWN && event.key.windowID == window) {
+            if (s.composition) {
+                if (event.key.key == SDLK_ESCAPE) {
+                    s.cancelComposition();
+                    s.synchronize();
+                    return true;
+                }
+                if (event.key.key != SDLK_TAB)
+                    return true;
+                s.cancelComposition();
+            }
+            if (event.key.key == SDLK_TAB) {
+                s.buttons->highlightNextEditable();
+                s.synchronize();
+                return true;
+            }
+            if (event.key.key == SDLK_BACKSPACE || event.key.key == SDLK_ESCAPE || event.key.key == SDLK_RETURN ||
+                event.key.key == SDLK_KP_ENTER) {
+                TextBuffer value(*s.data, s.fields[*focused]->caption);
+                if (event.key.key == SDLK_BACKSPACE)
+                    value.erasePrevious();
+                else if (event.key.key == SDLK_ESCAPE)
+                    value.replace(0, value.graphemes(), {});
+                else
+                    value.insert("\n");
+                validate(*s.data, value.text(), byteLimits[*focused]);
+                s.show(*focused, value.text(), false);
+                s.synchronize();
+                return true;
+            }
+        }
+    } catch (const std::exception &) {
+        s.reject();
+        return true;
+    }
+    return false;
+}
+void MailComposer::synchronizeInput() {
+    auto &s = *_state;
+    if (!s.live()) {
+        s.cancel();
+        return;
+    }
+    try {
+        s.synchronize();
+    } catch (const std::exception &why) {
+        s.failure(why);
+    }
+}
+SessionDraft MailComposer::draft() const {
+    const auto &s = *_state;
+    if (!s.live())
+        throw std::runtime_error("Composer draft owner is inactive");
+    SessionDraft value = s.session->state()->draft;
+    value.to = s.fields[0]->caption;
+    value.subject = s.fields[1]->caption;
+    value.body = s.fields[2]->caption;
+    for (unsigned i = 0; i < 3; ++i)
+        validate(*s.data, s.fields[i]->caption, byteLimits[i]);
+    return value;
+}
+void MailComposer::storeState() {
+    auto &s = *_state;
+    if (s.live())
+        s.session->state()->draft = draft();
+}
+void MailComposer::draw() {
+    auto &s = *_state;
+    if (!s.live() || !s.registered())
+        return;
+    s.synchronize();
+    const bool clipped = SDL_RenderClipEnabled(s.renderer);
+    SDL_Rect previous{};
+    check(SDL_GetRenderClipRect(s.renderer, &previous));
+    struct Clip {
+        SDL_Renderer *r;
+        bool enabled;
+        SDL_Rect rect;
+        ~Clip() { SDL_SetRenderClipRect(r, enabled ? &rect : nullptr); }
+    } restore{s.renderer, clipped, previous};
+    check(SDL_SetRenderClipRect(s.renderer, nullptr));
+    s.backgrounds.panel(panel);
+    check(SDL_SetRenderDrawBlendMode(s.renderer, SDL_BLENDMODE_NONE));
+    check(SDL_SetRenderDrawColor(s.renderer, s.border.r, s.border.g, s.border.b, 255));
+    const SDL_FRect frame{float(panel.x), float(panel.y), float(panel.w), float(panel.h)};
+    check(SDL_RenderRect(s.renderer, &frame));
+    for (unsigned i = 0; i < 7; ++i) {
+        s.backgrounds.button(labelBounds[i], s.buttons->state(s.controls[i + 1]));
+        s.painter.draw(s.labels[i]->text);
+    }
+    const auto focused = s.focused();
+    for (unsigned i = 0; i < 2; ++i) {
+        check(SDL_SetRenderClipRect(s.renderer, &fieldBounds[i]));
+        const auto state = s.buttons->state(s.fields[i]);
+        s.backgrounds.button(fieldBounds[i], state);
+        if (state != ButtonState::Normal) {
+            const auto color = state == ButtonState::Pressed ? s.pressed : s.hover;
+            check(SDL_SetRenderDrawColor(s.renderer, color.r, color.g, color.b, 255));
+            const auto b = fieldBounds[i];
+            const SDL_FRect border{float(b.x), float(b.y), float(b.w), float(b.h)};
+            check(SDL_RenderRect(s.renderer, &border));
+        }
+        const bool marker = !s.composition && focused == i && state != ButtonState::Pressed &&
+                            s.buttons->cursorVisible(std::time(nullptr));
+        const auto &shown = s.previews[i] ? *s.previews[i] : *s.text[i];
+        (marker ? *s.cursors[i] : shown).draw(s.glyphs, 0, s.foreground);
+        if (s.composition && s.composition->field == i)
+            s.previews[i]->decorate(*s.renderer, s.composition->first, s.composition->cursor, s.composition->last, 0,
+                                    s.foreground);
+    }
+    check(SDL_SetRenderClipRect(s.renderer, nullptr));
+    s.body->draw();
+    if (s.composition && s.composition->field == 2)
+        s.body->decorate(s.composition->first, s.composition->cursor, s.composition->last);
+}
+bool MailComposer::animating() const {
+    const auto &s = *_state;
+    const auto focus = s.focused();
+    return focus && *focus < 2 && !s.composition && s.buttons->state(s.fields[*focus]) != ButtonState::Pressed;
+}
+bool MailComposer::takeCloseRequest() { return _state->live() && std::exchange(_state->requested, false); }
+std::optional<std::string> MailComposer::takeError() { return std::exchange(_state->error, {}); }
+std::vector<std::shared_ptr<Button>> MailComposer::registrations() const {
+    auto result = _state->controls;
+    if (_state->body) {
+        auto extra = _state->body->registrations();
+        result.insert(result.end(), extra.begin(), extra.end());
+    }
+    return result;
+}
+void MailComposer::cancel() { _state->cancel(); }
+} // namespace HackerElite

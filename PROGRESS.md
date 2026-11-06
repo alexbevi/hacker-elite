@@ -7002,3 +7002,77 @@ prove native visual/audio parity or a retail playthrough.
 **Next: M13b retained composer**, including reply prefill and visible-field storage
 before local replacement/logoff. Pickers follow separately. M13/M14 and the
 migration remain active; M10/M11/native and other-platform acceptance remain open.
+
+## M13b1 retained composer, 2026-11-06
+
+Complete locally. New Mail toggles an editable composer. Committed fields survive
+local/mail/map/layout replacement and are captured before autosave, logoff and
+exit. Failed logoff retains editing and saves the later correction on retry.
+Reply prefill is split into M13b2 because it has a separate reader trigger;
+pickers remain M13c.
+
+- Selected desktop.compose Lua owns labels, Clear/close intent and unavailable
+  Send/picker notices. Clear publishes the native single-space fields and cleared
+  attachment together after validated typed return. C++ owns bounded raw UTF-8,
+  prepared rendering, scoped input/control lifetime and retained SessionDraft.
+- Append-only editing supports grapheme Backspace, Escape, shared Tab order and
+  Return LF after bound remote actions. IME preview/cancel/commit keeps preview
+  text separate from committed captions and storage. Body reflow clamps its
+  scrollbar. Occupied attachment slots resolve titles without data transfer.
+- WrappedText shares reader/editor layout and caret/IME drawing. TextInputOwner
+  prevents old editor teardown from stopping a replacement editor or Links
+  filter. Failed custom actions discard effects, retain committed text and stop
+  editing/provider calls without default fallback.
+- [Native evidence](docs/evidence/mail-composer.md), [fourteen source inputs](docs/source-revisions/2026-11-06-mail-composer.json)
+  and [pack API](docs/CONTENT_PACKS.md#implemented-m13b1-retained-composer) record
+  native anchors, immediate-update/Unicode adapters and publication boundaries.
+  Twenty-three new catalog IDs hold labels/notices. Base 0.54.0/runtime v54
+  version the rule/hosts; dependencies, toolchains, Lua numeric patches and saved
+  fields/schemas/wire versions stay fixed. Forty-two existing fixture/example
+  files change only base/runtime pins.
+
+Verification on Intel macOS 26.7.1, AppleClang 21.0.0; CMake/CTest commands use
+`uv run --no-project --with cmake==3.28.4`:
+
+- Full Debug/Release builds pass with
+  `cmake --build --preset PRESET --parallel N`, N=3/2. Sanitizer composer/reader/
+  Desktop/login-input/map-handoff targets build with --parallel 2. Final
+  incremental builds include the preserved upstream WrappedText notice.
+- Debug passes **14/14** with
+  `ctest --preset dev --parallel 2 --output-on-failure -R '^(mail-composer-contract|mail-reader-contract|desktop-contract|login-input-contract|configured-input-contract|field-captions-contract|links-contract|links-filter-contract|scroll-bar-contract|map-handoff-contract|bank-contract|bank-account-contract|base-catalog-contract|session-storage-contract)$'`.
+- Release passes **11/11** with
+  `ctest --preset release --parallel 2 --output-on-failure -R '^(mail-composer-contract|mail-reader-contract|desktop-contract|login-input-contract|map-handoff-contract|links-filter-contract|scroll-bar-contract|session-storage-contract|base-catalog-contract|behavior-lifecycle|window-lifecycle)$'`.
+- Fatal ASan/UBSan passes **5/5** with
+  `ctest --preset asan --parallel 2 --output-on-failure -R '^(mail-composer-contract|mail-reader-contract|desktop-contract|login-input-contract|map-handoff-contract)$'`.
+  Commands set ASAN_OPTIONS=halt_on_error=1 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1.
+- Authored checks cover restored/raw fields, byte/grapheme limits, multiline
+  input/scrolling, IME preview exclusion/cancel/commit, foreign-window events,
+  input takeover, Clear/record round-trip and no unsolicited save. Selected
+  custom suppression/reset/translation, failed start/action/budgets and
+  cancellation/reused controls pass. Real Frontend checks capture the draft
+  before autosave, exit and failed-logoff retry. The initial Links handoff fixture
+  needed 42 links to expose its filter; the corrected final contract passes.
+- Release installs with
+  `cmake --install build/release --prefix '/tmp/hacker élite M13b1 install'`.
+  Installed --smoke-test passes outside the checkout on dummy/software and
+  Cocoa/Metal with dummy audio. Release composer/Desktop drivers pass with
+  installed ICU/base on Cocoa/Metal. All 18 executable hashes, 102 pack files,
+  four additional files and three NOTICE copies match.
+- Gameplay digest is
+  f8ed1c5e0024f91b47328646c7e85383fa15c016f30bc295ea744e15c518bce8.
+  Translation-only contributions retain it. An actual record from the prior
+  installed v53 writer rejects under v54 with gameplay-mismatch; all three
+  profile files retain bytes and nanosecond mtimes. No converter is added.
+
+Focused formatting/Ruff, Python/JSON, CI YAML/embedded Python, Markdown targets,
+provenance/pin scope, original inventory/architecture hash and diff checks pass.
+Source HEAD/status and all 153 captured hashes remain unchanged. CI adds the
+installed composer driver. Linux/GCC and Windows/MSVC remain configured, not run.
+No retail assets or native execution were used. These checks do not prove native
+visual/audio parity, OS-level IME usability or a retail playthrough.
+
+**Next: M13b2 reply prefill**, recovering the reader-to-composer handoff, framing
+and reveal/cancellation rules. M13c pickers, sending/data transfer and remaining
+M10/M11/native/other-platform acceptance stay separate. M13/M14 and the migration
+remain active.

@@ -6689,3 +6689,27 @@ Reply remains pending until the retained composer migrates. No read/unread state
 unsolicited save, attached-data transfer or sending is invented. Base 0.53.0/
 runtime v53 add hosts/rule without saved field/schema/wire changes. Native visual/
 audio parity and other-platform acceptance remain separate.
+
+## Standalone M13b1 retained composer
+
+Fresh Linux recovery establishes SendMailInterface::Create 0x0807da30, Update
+0x0807d880, Remove 0x0807e7d0, ClearClick 0x0807d7b0 and TitleClick 0x0807e050.
+Message::Message 0x08163530 initializes To/From/Subject/Body to one space; Clear
+recreates that message. Remove captures visible captions before teardown.
+Native keyboard 0x08050e80 and textbutton_keypress 0x08054280 establish editable
+Escape/Tab/Return order, with no Return-to-Send binding.
+
+[MailComposer](src/ui/mail_composer.cpp) replaces the source SendMailInterface
+owner. Selected desktop.compose Lua/catalogs own framing and action intent;
+ScrollText/WrappedText and TextInputOwner provide shared Unicode editing and
+window input ownership. Desktop captures committed draft text on local retirement;
+Frontend captures it before autosave/logoff/exit. SessionDraft stays the persisted
+owner. SendClick 0x0807dee0 is inspected only to bound deferred sending; no dispatch
+is implemented. Reply prefill and pickers remain separate slices.
+
+[Evidence and deliberate adapters](docs/evidence/mail-composer.md) describe native
+changed-refresh versus immediate source/standalone updates, single-space reset,
+occupied-slot metadata and Unicode behavior. Base 0.54.0/runtime v54 version the
+new rule/hosts. The [source comparison](docs/source-revisions/2026-11-06-mail-composer.json)
+and [pack API](docs/CONTENT_PACKS.md#implemented-m13b1-retained-composer) retain the
+implementation boundary; synthetic checks do not establish native visual parity.

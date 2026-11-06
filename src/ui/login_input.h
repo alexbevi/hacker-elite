@@ -9,6 +9,7 @@
 #include "ui/theme.h"
 #include "ui/message_box.h"
 #include "ui/caption_reveal.h"
+#include "ui/text_input_owner.h"
 
 namespace HackerElite {
 
@@ -92,6 +93,7 @@ private:
     void decorate(const Field &field, const Composition &composition);
     bool edit(std::string_view id, TextBuffer value);
     SDL_Window *_window;
+    TextInputOwner _textInput;
     SDL_Renderer *_renderer;
     IcuData _data;
     const FontSet *_fonts;

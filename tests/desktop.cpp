@@ -389,7 +389,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(bool(pending), "Logoff fixture did not retain a pending keypad");
         const auto profile = frontend.session()->profile;
         const auto before = snapshot(profiles);
-        const auto state = encodeSessionRecord(*frontend.session(), *shared->content);
+        frontend.desktop()->buttons().activate("hud_sendmail"); frontend.update(1133);
+        frontend.desktop()->buttons().highlight(frontend.desktop()->buttons().get("sendmail_body box"));
+        SDL_Event typed{}; typed.type=SDL_EVENT_TEXT_INPUT; typed.text.windowID=SDL_GetWindowID(window.get()); typed.text.text="Logoff draft";
+        frontend.event(typed,1134);
+        auto expected=*frontend.session(); expected.draft.body="Logoff draft";
+        const auto state = encodeSessionRecord(expected, *shared->content);
         const auto parked = profiles / "parked-state";
         fs::rename(profiles / "Agent.state0", parked);
         fs::create_directory(profiles / "Agent.state0");
@@ -403,10 +408,30 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::rename(parked, profiles / "Agent.state0");
         require(snapshot(profiles) == before, "Failed logoff damaged session bytes/timestamps");
         frontend.desktop()->messages().close();
-        desktopClick(frontend, "hud_mainmenu", 1141);
+        frontend.desktop()->buttons().highlight(frontend.desktop()->buttons().get("sendmail_body box"));
+        typed.text.text=" retry"; frontend.event(typed,1141);
+        desktopClick(frontend, "hud_mainmenu", 1142);
         require(frontend.login() && !frontend.session() &&
-                    shared->sessions->load(profile, *shared->content)->state.generation == 3,
+                    shared->sessions->load(profile, *shared->content)->state.generation == 3 &&
+                    shared->sessions->load(profile, *shared->content)->state.draft.body == "Logoff draft retry",
                 "Explicit logoff retry failed");
+    }
+    {
+        auto [shared, profiles] = sharedData();
+        Frontend frontend(*window, *renderer, *shared, 0); enter(frontend); links(frontend);
+        frontend.desktop()->buttons().activate("hud_sendmail"); frontend.update(1133);
+        frontend.desktop()->buttons().highlight(frontend.desktop()->buttons().get("sendmail_body box"));
+        SDL_Event typed{}; typed.type=SDL_EVENT_TEXT_INPUT; typed.text.windowID=SDL_GetWindowID(window.get()); typed.text.text="Autosave draft";
+        frontend.event(typed,1134); const auto profile=frontend.session()->profile;
+        frontend.update(65000);
+        auto saved=shared->sessions->load(profile,*shared->content);
+        require(saved && saved->state.generation==3 && saved->state.draft.body=="Autosave draft",
+                "Autosave omitted visible composer fields");
+        typed.text.text=" and exit"; frontend.event(typed,65001);
+        SDL_Event quit{}; quit.type=SDL_EVENT_QUIT; frontend.event(quit,65002);
+        saved=shared->sessions->load(profile,*shared->content);
+        require(saved && saved->state.generation==4 && saved->state.draft.body=="Autosave draft and exit",
+                "Exit save omitted visible composer fields");
     }
     for (const auto variant : {"silent", "defer", "duplicate", "after-page", "after-links", "wrong", "foreign",
                                "budget", "custom", "direct-links"}) {

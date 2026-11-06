@@ -1001,3 +1001,15 @@ are excluded. MailReader/ScrollText retain original notices. Lua/catalogs own
 framing, ordering, timings and action intent; shared controls, scrolling, text,
 producer authority and checked session mutation remain mechanisms. The original
 inventory stays fixed. See [native evidence and adapters](evidence/mail-reader.md).
+
+### M13b1 retained composer, 2026-11-06
+
+[The scoped comparison](source-revisions/2026-11-06-mail-composer.json) records
+composer, shared text/input, local/Desktop, model, menu save hooks and focused
+tests at the same clean source revision. MailComposer retains the original
+notice. It adapts geometry and draft capture, while shared standalone services
+own UTF-8 editing/input lifetime and selected Lua/catalogs own presentation and
+actions. Reply, pickers, missions and sending are excluded. Fresh native recovery
+independently establishes single-space Clear and teardown capture; the source
+occupied-slot lookup bounds attachment metadata. See
+[evidence](evidence/mail-composer.md). The initial inventory remains fixed.

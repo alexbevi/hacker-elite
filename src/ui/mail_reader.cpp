@@ -458,7 +458,7 @@ MailReader::MailReader(SDL_Renderer &renderer, const IcuData &data, const Conten
             control->on(a, {});
     }
     s.scroll = std::make_unique<ScrollText>(renderer, data, fonts, theme, buttons, resources, "email_body", body,
-                                            *s.bodyText, s.reference, s.scrollTips);
+                                            wrappedTextInput(*s.bodyText, s.reference), s.scrollTips);
     constexpr std::array actions{"close", "reply", "delete"};
     for (unsigned i = 0; i < 3; ++i) {
         auto control = add(std::string("email_") + actions[i], footerBounds[i]);

@@ -3834,3 +3834,40 @@ affected slice and validation. Add a short dated note only when the old choice
 explains a current tradeoff. Keep source/native contracts in the Uplink file
 and migration status in `PROGRESS.md`. After migration, the two architecture
 files and durable evidence records must be enough to continue development.
+
+## M13b1 retained mail draft
+
+MailComposer owns a transient selected desktop.compose provider, scoped controls,
+editable ScrollText and prepared header layouts. Desktop prepares the next pane
+and its first draw before retiring the old local owner. Retirement captures
+committed captions in SessionDraft. Frontend captures them before autosave,
+logoff and exit; a failed save leaves the composer available for correction and
+retry. Destruction alone never saves. Existing draft fields and record schemas
+remain unchanged.
+
+Lua owns labels, action intent and the native Clear values of one space in each
+field. C++ validates UTF-8/byte bounds, prepares replacement text and applies it
+with attachment metadata only after typed return. User text stays raw UTF-8,
+separate from catalog authority. The file caption resolves an occupied gateway
+slot without transferring data. Send and address/file selection show explicit
+unavailable notices. Reader Reply still reports its pending handoff.
+
+WrappedText shares reference-English wrapping and measured Unicode layout between
+reader and editor. ScrollText accepts committed or preview text; it retains the
+committed layout/range while an IME preview is visible. Cancel restores that value
+without relayout. Ordinary input appends, Backspace removes one grapheme, Escape
+clears and Return inserts LF after any bound remote Return action. Header fields
+are clipped, body lines scroll, and Tab follows the shared editable order.
+
+TextInputOwner records the active editor in an SDL window property. Start takes
+over the window's input session; stop/destruction/composition clearing act only
+for the current owner. This prevents an old local editor from stopping a newly
+prepared editor or the Links filter. Editors and this guard borrow a window that
+outlives them, on the main thread.
+
+Base 0.54.0/runtime v54 version the hosts and default rule. Dependencies,
+toolchains, Lua numeric patches and saved schema/wire versions stay fixed.
+Catalog-only contributions preserve gameplay identity; v53 records need their
+previous content/runtime. [Evidence](docs/evidence/mail-composer.md) and the
+[pack API](docs/CONTENT_PACKS.md#implemented-m13b1-retained-composer) describe the
+native/source adapters and unsupported work.

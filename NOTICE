@@ -551,3 +551,11 @@ notices. Lua/catalog framing is authored here from the recovered behavior;
 native control labels/body headings remain Introversion Software text. See
 docs/evidence/mail-reader.md, docs/source-revisions/2026-11-06-mail-reader.json
 and base provenance/mail-reader.json.
+
+M13b1 MailComposer adapts SendMailInterface in interfaces/email.cpp/.h,
+with shared ScrollText, Desktop and save-before-exit references from the same
+read-only ScummVM Uplink source revision. Original notices remain in adapted
+implementation files, including WrappedText extracted from adapted ScrollText.
+TextInputOwner, Lua policy, catalogs and new contract fixtures are authored here. See
+docs/evidence/mail-composer.md, docs/source-revisions/2026-11-06-mail-composer.json
+and base provenance/mail-composer.json.

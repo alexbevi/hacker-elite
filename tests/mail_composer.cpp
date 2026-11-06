@@ -1,0 +1,370 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/desktop.h"
+#include "ui/text_input_owner.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include <SDL3/SDL_main.h>
+#include <iostream>
+#include <cstring>
+#include <map>
+using namespace HackerElite;
+namespace fs = std::filesystem;
+namespace {
+void require(bool ok, const char *why) {
+    if (!ok)
+        throw std::runtime_error(why);
+}
+void check(bool ok) {
+    if (!ok)
+        throw std::runtime_error(SDL_GetError());
+}
+std::string utf8(const fs::path &path) {
+    const auto bytes = path.u8string();
+    return {bytes.begin(), bytes.end()};
+}
+using Files = std::map<fs::path, std::pair<std::vector<std::uint8_t>, fs::file_time_type>>;
+Files snapshot(const fs::path &root) {
+    Files files;
+    for (const auto &entry : fs::recursive_directory_iterator(root))
+        if (entry.is_regular_file())
+            files[entry.path().lexically_relative(root)] = {Detail::readFile(entry.path(), 4 * 1024 * 1024),
+                                                            entry.last_write_time()};
+    return files;
+}
+void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font) {
+    check(SDL_Init(SDL_INIT_VIDEO));
+    struct Quit {
+        ~Quit() { SDL_Quit(); }
+    } quit;
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Mail", 1024, 768, 0),
+                                                                     SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr),
+                                                                           SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    const auto load = [&](std::string_view variant = {}) {
+        std::vector<std::string> args{"test",       "--login",  "macos",      utf8(root),
+                                      utf8(icu),    utf8(base), "--profiles", utf8(root / "active"),
+                                      "--fallback", utf8(font)};
+        std::vector<char *> argv;
+        for (auto &arg : args)
+            argv.push_back(arg.data());
+        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        if (!variant.empty())
+            shared->content = std::make_unique<const ContentSet>(
+                ContentSet::load({base, root / ("composer-" + std::string(variant))}, &shared->data));
+        return shared;
+    };
+    unsigned serial = 0;
+    const auto prepare = [&](const CatalogLoginData &shared, GameSession &session) {
+        OnboardingProfile profile{{"Composer" + std::to_string(++serial), "composer-private-key"},
+                                  {3, true},
+                                  OnboardingProfile::Stage::GatewaySelected,
+                                  captureOnboardingIdentity(*shared.content)};
+        require(shared.onboarding->create(profile).succeeded() && shared.onboarding->complete(profile).succeeded(),
+                "Cannot create mail checkpoint");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto opening = prepareSession(*shared.sessions, *shared.content, profile, [&](ScriptCancellation token) {
+            return createSession(*shared.content, profile,
+                                 Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
+                                 std::move(token));
+        });
+        session.publish(opening, *shared.content);
+        session.state()->bootComplete = true;
+        session.state()->speed = 1;
+        session.state()->route = {"127.0.0.1"};
+        session.state()->connected = false;
+        session.state()->validate(*shared.content);
+    };
+    const auto click = [&](Desktop &desktop, std::string_view name, std::uint32_t now,
+                           Uint32 type = SDL_EVENT_MOUSE_BUTTON_UP) {
+        auto control = desktop.buttons().get(name);
+        if (!control)
+            throw std::runtime_error("Missing composer control: " + std::string(name));
+        SDL_Event event{};
+        event.type = type;
+        event.button.windowID = SDL_GetWindowID(window.get());
+        event.button.button = SDL_BUTTON_LEFT;
+        check(SDL_RenderCoordinatesToWindow(renderer.get(), control->bounds.x + 1.f, control->bounds.y + 1.f,
+                                            &event.button.x, &event.button.y));
+        if (type == SDL_EVENT_MOUSE_MOTION) {
+            const auto x = event.button.x, y = event.button.y;
+            event.motion.windowID = SDL_GetWindowID(window.get());
+            event.motion.x = x;
+            event.motion.y = y;
+        }
+        desktop.event(event, now);
+    };
+    const auto open = [&](Desktop &desktop) {
+        desktop.start(0);
+        click(desktop, "okbutton 0 0 127.0.0.1", 1);
+        desktop.update(1000);
+        click(desktop, "hud_sendmail", 1001);
+    };
+    const auto draw = [&](Desktop &desktop) {
+        desktop.draw();
+        check(SDL_RenderPresent(renderer.get()));
+    };
+
+    const auto key = [&](Desktop &desktop, SDL_Keycode key, std::uint32_t now) {
+        SDL_Event event{};
+        event.type = SDL_EVENT_KEY_DOWN;
+        event.key.windowID = SDL_GetWindowID(window.get());
+        event.key.key = key;
+        desktop.event(event, now);
+    };
+    const auto type = [&](Desktop &desktop, std::string value, std::uint32_t now) {
+        SDL_Event event{};
+        event.type = SDL_EVENT_TEXT_INPUT;
+        event.text.windowID = SDL_GetWindowID(window.get());
+        event.text.text = value.c_str();
+        desktop.event(event, now);
+    };
+    const auto focus = [&](Desktop &desktop, std::string_view id, std::uint32_t now) {
+        click(desktop, id, now, SDL_EVENT_MOUSE_MOTION);
+    };
+    const auto text = [&](Desktop &desktop, std::string_view id) {
+        const auto value = desktop.buttons().get(id);
+        require(bool(value), "Missing composer field");
+        return value->caption;
+    };
+    {
+        const auto props = SDL_CreateProperties();
+        check(props != 0);
+        {
+            TextInputOwner second(*window);
+            {
+                TextInputOwner first(*window);
+                first.start(props);
+                require(first.owns(), "First editor did not own SDL input");
+                second.start(props);
+                first.stop();
+                require(second.owns(), "Old editor stopped replacement input");
+            }
+            require(second.owns() && SDL_TextInputActive(window.get()), "Editor destruction stopped its replacement");
+        }
+        require(!SDL_TextInputActive(window.get()), "Last editor retained SDL input");
+        SDL_DestroyProperties(props);
+    }
+    {
+        auto shared = load();
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.gateway.memory = 128;
+        model.gateway.software[0].slot = 40;
+        model.gateway.software[0].size = 3;
+        model.draft = {"Recipient", "Subject", "Body", 41};
+        const auto seed = model.hosts.front();
+        while (model.links.size() < 42) {
+            auto host = seed;
+            host.address = "composer-host-" + std::to_string(model.links.size());
+            model.links.push_back(host.address);
+            model.hosts.push_back(std::move(host));
+        }
+        model.validate(*shared->content);
+        const auto files = snapshot(root / "active");
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        require(desktop.buttons().get("sendmail_title") && !desktop.messages().visible(),
+                "New Mail did not open a composer");
+        require(desktop.buttons().get("sendmail_body box")->bounds.y == 275 &&
+                    desktop.buttons().get("sendmail_body box")->bounds.w == 273,
+                "Composer body geometry changed");
+        require(text(desktop, "sendmail_to") == "Recipient" && text(desktop, "sendmail_subject") == "Subject" &&
+                    text(desktop, "sendmail_body box") == "Body",
+                "Composer did not restore the retained draft");
+        require(text(desktop, "sendmail_file") == "File: File_Copier", "Composer did not retain attachment metadata");
+        require(desktop.buttons().editable("sendmail_to") && desktop.buttons().editable("sendmail_subject") &&
+                    desktop.buttons().editable("sendmail_body box"),
+                "Draft fields are not editable");
+        click(desktop, "linksscreen_filter", 1001);
+        focus(desktop, "sendmail_to", 1002);
+        type(desktop, " e\u0301", 1003);
+        key(desktop, SDLK_BACKSPACE, 1004);
+        require(text(desktop, "sendmail_to") == "Recipient ", "Backspace split a grapheme");
+        require(model.draft.to == "Recipient", "Typing prematurely stored the draft");
+        key(desktop, SDLK_TAB, 1005);
+        require(desktop.buttons().highlighted()->id() == "sendmail_subject", "Tab did not visit Subject after To");
+        key(desktop, SDLK_RETURN, 1006);
+        require(text(desktop, "sendmail_subject") == "Subject\n", "Return submitted instead of appending a newline");
+        key(desktop, SDLK_TAB, 1007);
+        require(desktop.buttons().highlighted()->id() == "sendmail_body box", "Tab did not visit body after Subject");
+        key(desktop, SDLK_ESCAPE, 1008);
+        type(desktop, "a", 1009);
+        SDL_Event preedit{};
+        preedit.type = SDL_EVENT_TEXT_EDITING;
+        preedit.edit.windowID = SDL_GetWindowID(window.get());
+        preedit.edit.text = "e\u0301";
+        preedit.edit.start = 1;
+        preedit.edit.length = 1;
+        desktop.event(preedit, 1010);
+        draw(desktop);
+        require(text(desktop, "sendmail_body box") == "a", "IME preview changed the committed body");
+        desktop.storeState();
+        require(model.draft.body == "a", "Draft storage captured IME preedit");
+        key(desktop, SDLK_ESCAPE, 1011);
+        require(text(desktop, "sendmail_body box") == "a", "IME cancel cleared the committed body");
+        desktop.event(preedit, 1012);
+        type(desktop, "e\u0301", 1013);
+        require(text(desktop, "sendmail_body box") == "ae\u0301", "IME commit lost text");
+        desktop.event(preedit, 1014);
+        focus(desktop, "linksscreen_filtertext", 1015);
+        draw(desktop);
+        require(SDL_TextInputActive(window.get()), "Composer focus loss stopped the Links editor");
+        focus(desktop, "sendmail_body box", 1016);
+        type(desktop, " retained", 1017);
+        draw(desktop);
+        click(desktop, "sendmail_send", 1018);
+        require(desktop.messages().visible() && desktop.buttons().get("sendmail_title") && model.messages.size() == 1,
+                "Send fabricated delivery or retired the draft");
+        desktop.messages().close();
+        click(desktop, "sendmail_file", 1019);
+        require(desktop.messages().visible(), "Pending picker did not report its boundary");
+        desktop.messages().close();
+        const auto body = text(desktop, "sendmail_body box");
+        click(desktop, "hud_hardware", 1020);
+        require(!desktop.buttons().get("sendmail_title") && desktop.buttons().get("hw_title") &&
+                    model.draft.body == body && model.draft.to == "Recipient ",
+                "Local replacement lost visible fields");
+        click(desktop, "hud_sendmail", 1021);
+        require(text(desktop, "sendmail_body box") == body, "Reopening lost the retained body");
+        click(desktop, "worldmap_smallmap", 1022);
+        require(!desktop.buttons().get("sendmail_title") && model.draft.body == body, "Map expansion lost the draft");
+        click(desktop, "hud_sendmail", 1023);
+        click(desktop, "sendmail_clear", 1024);
+        require(text(desktop, "sendmail_to") == " " && text(desktop, "sendmail_subject") == " " &&
+                    text(desktop, "sendmail_body box") == " " &&
+                    text(desktop, "sendmail_file") == "File: None attached" && model.draft.attachment == -1,
+                "Clear did not reset all visible fields and attachment");
+        click(desktop, "sendmail_close", 1025);
+        auto restored =
+            decodeSessionRecord(encodeSessionRecord(model, *shared->content), model.profile, *shared->content);
+        require(restored.draft.to == " " && restored.draft.body == " " && restored.draft.attachment == -1,
+                "Retained draft failed the existing record schema");
+        require(snapshot(root / "active") == files, "Composer performed an unsolicited save");
+    }
+    {
+        auto shared = load();
+        GameSession session;
+        prepare(*shared, session);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        focus(desktop, "sendmail_to", 1002);
+        type(desktop, std::string(127, 'a'), 1003);
+        type(desktop, "e\u0301", 1004);
+        require(desktop.messages().visible() && text(desktop, "sendmail_to") == std::string(127, 'a'),
+                "Rejected byte-limit edit changed To");
+        desktop.messages().close();
+        focus(desktop, "sendmail_body box", 1005);
+        std::string lines;
+        for (unsigned i = 0; i < 100; ++i)
+            lines += std::to_string(i) + "\n";
+        type(desktop, lines, 1006);
+        draw(desktop);
+        click(desktop, "scrolldown sendmail_body", 1007);
+        focus(desktop, "sendmail_body box", 1008);
+        key(desktop, SDLK_ESCAPE, 1009);
+        draw(desktop);
+        require(text(desktop, "sendmail_body box").empty() && !desktop.messages().visible(),
+                "Body shrink failed to clamp the scrollbar");
+        SDL_Event foreign{};
+        foreign.type = SDL_EVENT_TEXT_INPUT;
+        foreign.text.windowID = SDL_GetWindowID(window.get()) + 100;
+        foreign.text.text = "foreign";
+        desktop.event(foreign, 1010);
+        require(text(desktop, "sendmail_body box").empty(), "Foreign window inserted text");
+    }
+    for (const auto variant : {"start-after", "start-wrong", "start-budget", "scope", "feature", "bad-field"}) {
+        auto shared = load(variant);
+        GameSession session;
+        prepare(*shared, session);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        require(!desktop.buttons().get("sendmail_title") && desktop.messages().visible() && desktop.takeError(),
+                "Invalid composer start published controls or hid its error");
+    }
+    for (const auto variant :
+         {"clear-after", "clear-wrong", "clear-budget", "missing-label", "suppress", "custom", "translation"}) {
+        auto shared = load(variant);
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.draft = {"Kept", "Fields", "Body", std::int32_t(model.gateway.software[0].slot)};
+        const auto record = encodeSessionRecord(model, *shared->content);
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        draw(desktop);
+        if (variant == std::string_view("translation"))
+            require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
+                    "Translation changed gameplay identity");
+        if (variant == std::string_view("custom"))
+            require(text(desktop, "sendmail_title") == "POST", "Custom composer label fell back");
+        click(desktop, "sendmail_clear", 1002);
+        if (variant == std::string_view("custom"))
+            require(text(desktop, "sendmail_to") == "custom" && model.draft.attachment >= 0 &&
+                        !desktop.messages().visible(),
+                    "Custom reset called the default or lost its attachment");
+        else if (variant == std::string_view("translation"))
+            require(model.draft.attachment == -1 && text(desktop, "sendmail_to") == " ",
+                    "Translated composer could not clear");
+        else {
+            require(text(desktop, "sendmail_to") == "Kept" && encodeSessionRecord(model, *shared->content) == record,
+                    "Failed/suppressed reset published partial state");
+            if (variant != std::string_view("suppress"))
+                require(desktop.messages().visible() && desktop.takeError(), "Failed reset lost its notice");
+        }
+    }
+    {
+        auto shared = load();
+        GameSession session;
+        prepare(*shared, session);
+        ButtonManager buttons;
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        auto token = std::make_shared<std::atomic_bool>(false);
+        const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
+        {
+            MailComposer composer(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
+                                  shared->assets->theme, buttons, messages, session, *shared->resources,
+                                  session.state()->draft, 0, false, token);
+            buttons.highlight(buttons.get("sendmail_to"));
+            composer.synchronizeInput();
+            require(SDL_TextInputActive(window.get()), "Composer did not acquire text input");
+            buttons.remove("sendmail_title");
+            const auto replacement = buttons.add("sendmail_title", {0, 0, 1, 1});
+            token->store(true);
+            composer.synchronizeInput();
+            composer.cancel();
+            require(!SDL_TextInputActive(window.get()) && buttons.contains(replacement) && buttons.contains(foreign),
+                    "Canceled composer retained input or removed reused/foreign controls");
+            buttons.remove(replacement);
+        }
+        require(buttons.drawing().size() == 1, "Composer teardown retained controls");
+    }
+    try {
+        auto shared = load("requires");
+        throw std::logic_error("Composer accepted without formatter");
+    } catch (const std::runtime_error &why) {
+        require(std::string_view(why.what()).find("desktop-compose-v1 requires") != std::string_view::npos,
+                "Unexpected composer requirement error");
+    }
+    std::cout << "Renderer: " << SDL_GetRendererName(renderer.get()) << "\nMail composer contracts passed\n";
+}
+} // namespace
+int main(int argc, char **argv) {
+    try {
+        if (argc != 5)
+            throw std::runtime_error("mail-composer-contract ROOT ICU BASE FONT");
+        const auto path = [&](int i) {
+            const std::string value = argv[i];
+            return fs::path(std::u8string(value.begin(), value.end()));
+        };
+        run(path(1), path(2), path(3), path(4));
+        return 0;
+    } catch (const std::exception &why) {
+        std::cerr << "Composer: " << why.what() << '\n';
+        return 1;
+    }
+}

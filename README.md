@@ -2158,14 +2158,33 @@ and codes. Close preserves the message. Delete removes only the captured current
 message and closes the reader; the next normal save persists that change.
 
 The reader is a local pane and replaces hardware, memory, status or finance.
-Reply currently reports that the composer is unavailable. Retained composition,
-pickers and sending remain later work.
+Reply currently reports its pending prefill handoff. New Mail opens the retained
+composer described below; pickers and sending remain later work.
 
 Run `ctest --preset dev --output-on-failure -R '^(mail-reader-contract|desktop-contract)$'`
 for authored checks. Base 0.53.0/runtime v53 change gameplay identity without new
 saved fields; v52 records require their previous runtime/content. Catalog-only
 translations preserve gameplay identity. See [reader evidence](docs/evidence/mail-reader.md)
 and [pack API](docs/CONTENT_PACKS.md#implemented-m13a-mail-reader).
+
+## Retained mail draft
+
+The desktop New Mail button opens or closes the composer. Hover To, Subject or
+the body to edit; Tab follows editable controls, Return inserts a newline,
+Backspace removes a grapheme and Escape clears the focused field. IME previews
+are visible but are never stored as draft text. Clear resets fields to the native
+single-space values and removes attachment metadata.
+
+Closing/replacing the pane retains committed text. Autosave, logoff and exit
+capture visible committed fields before saving; failed saves retain the session
+for retry. Existing attachment metadata displays a file title. Reply prefill,
+address/file pickers, sending and attached-data transfer remain pending.
+
+Run `ctest --preset dev --output-on-failure -R '^(mail-composer-contract|desktop-contract|login-input-contract)$'`
+for authored checks. Base 0.54.0/runtime v54 change gameplay identity without new
+saved fields or a converter; prior records need their prior content/runtime.
+See [composer evidence](docs/evidence/mail-composer.md) and
+[pack API](docs/CONTENT_PACKS.md#implemented-m13b1-retained-composer).
 
 ## Iterating
 

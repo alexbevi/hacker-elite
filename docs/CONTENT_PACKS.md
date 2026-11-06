@@ -4788,3 +4788,59 @@ notice; calendar.short is reused. [Provenance](../packs/org.hackerelite.base/pro
 and [evidence](evidence/mail-reader.md) separate native contracts from adapters.
 Reply reports the pending composer without changing the retained draft. Composer,
 pickers, incoming attached data and sending remain later work.
+
+## Implemented M13b1 retained composer
+
+Base 0.54.0/runtime org.hackerelite.lua-5.5.1.v54 add the transient
+org.hackerelite.base:desktop.compose behavior. Replacements use API 1, Lua 5.5,
+exact base 0.54.0 and catalogs-v1, behaviors-v1, messageformat-v1,
+desktop-compose-v1. The composer feature requires behaviors and MessageFormat.
+start() and activate(action: string) return nil. Actions are close, to, file,
+clear and send; the title control dispatches close. No poll or saved provider state is
+introduced. Budgets are 8 MiB, 1000000 instructions and 4096 host calls per export.
+
+Hosts require their live export and current session owner:
+
+| Host | Contract |
+| --- | --- |
+| value(field: string) -> string | Start-only captured initial to, subject or body. Raw user text, not a catalog lookup. |
+| attachment() -> string | Start-only title covering the retained gateway slot, or empty if absent. No data access/transfer. |
+| label(slot, id, tooltip_id: string) -> nil | Start-only, once per title/to/subject/close/clear/send/file slot. Provider-authorized plain catalog IDs. Empty tooltip_id means no tooltip. |
+| file(id, value, tooltip_id: string) -> nil | Start-only alternative for the file slot. Format id with named string value. Empty tooltip_id is allowed. |
+| field(slot, value, tooltip_id: string) -> nil | Start-only, once per to/subject/body. Raw valid UTF-8 bounded to 127/127/32768 bytes. Empty tooltip_id is allowed. |
+| scroll(up_id, track_id, down_id: string) -> nil | Start-only, once. Supply the three scrollbar tooltips. |
+| replace(to, subject, body: string, clear_attachment: boolean) -> nil | Activate-only, one action effect. Stage validated raw values for all three fields. False retains attachment metadata; true requires attachment_label. |
+| attachment_label(id: string) -> nil | Once after replace with clear_attachment=true. Stage the plain catalog file caption for the reset. |
+| close() -> nil | Activate-only action effect. Request local-none through navigation. |
+| unavailable(title_id, body_id: string) -> nil | Activate-only action effect, instead of replace/close. Stage an authorized plain-catalog notice. |
+
+Start requires every label, field and scrollbar tooltip. Controls publish only
+after preparation. Action replacement prepares text before publishing fields and
+retained metadata after a successful typed return. Wrong results, script errors,
+budget exhaustion or missing reset labels discard staged effects, retain accepted
+committed text and stop editing/provider calls. The engine scrollbar remains a
+read-only mechanism. No default fallback or automatic provider retry occurs.
+Custom providers may change initial presentation, suppress Clear, or replace raw
+fields while retaining the attachment; they cannot set arbitrary attachment slots
+or send messages through this API.
+
+Default Lua restores the captured draft, supplies 23 new desktop.compose. IDs,
+clears all fields to a single space and clears the attachment. Send and To/File
+pickers report unavailable without changing draft text. Desktop navigation gets
+composer_open() -> boolean and open_composer() -> nil when its selected provider
+requires desktop-compose-v1. The former reports current local ownership; the
+latter stages one composer-opening effect. New Mail toggles it, and composer/close
+uses set_local(none) with the existing close cue.
+
+C++ owns append-only editing, UTF-8/grapheme bounds, IME previews, focus/window
+routing, prepared wrapping and scoped input lifetime. Preview text never changes
+committed captions or the retained draft. Ordinary committed edits enter
+SessionDraft before local/mail/map/layout replacement and before frontend
+saving. Explicit scripted replacements update fields and draft together. No
+unsolicited save, new saved field/schema or wire version is added. Translation-only
+packs retain gameplay identity; v53 records require their previous runtime/content.
+
+[Evidence](evidence/mail-composer.md), [source comparison](source-revisions/2026-11-06-mail-composer.json)
+and [provenance](../packs/org.hackerelite.base/provenance/mail-composer.json)
+record native triggers and adapters. Reply prefill remains M13b2; pickers remain
+M13c. Sending and attached-data transfer are unsupported.

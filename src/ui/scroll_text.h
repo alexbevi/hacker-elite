@@ -3,19 +3,29 @@
 #include "ui/remote_text.h"
 #include "ui/scroll_bar.h"
 #include "resources/resources.h"
+#include "ui/wrapped_text.h"
 
 namespace HackerElite {
+struct ScrollTextOptions {
+    bool editable = false;
+};
+enum class TextPublication { Committed, Preview };
 class ScrollText {
 public:
-    // Renderer, ICU, fonts and controls outlive this read-only text view.
+    // Renderer, ICU, fonts and controls outlive this text view.
     ScrollText(SDL_Renderer &renderer, const IcuData &data, const FontSet &fonts, const Theme &theme,
                ButtonManager &buttons, const Resources &resources, std::string name, SDL_Rect bounds,
-               CatalogSelection text, bool referenceEnglish, ScrollBarText tips);
+               WrappedTextInput text, ScrollBarText tips, ScrollTextOptions options = {});
     ~ScrollText();
     ScrollText(const ScrollText &) = delete;
     ScrollText &operator=(const ScrollText &) = delete;
     void event(const SDL_Event &event);
     void draw();
+    // Prepare before publication. Preview never changes the committed caption.
+    void setText(WrappedTextInput text, TextPublication publication = TextPublication::Committed);
+    void restorePreview();
+    SDL_Point caret(std::size_t byteOffset) const;
+    void decorate(std::size_t first, std::size_t cursor, std::size_t last);
     void cancel();
     std::vector<std::shared_ptr<Button>> registrations() const;
 
@@ -24,8 +34,16 @@ private:
     ButtonManager *_buttons;
     std::shared_ptr<Button> _control;
     SDL_Rect _bounds;
-    std::vector<std::string> _lines;
-    std::optional<TextBox> _shaped;
+    const IcuData *_data;
+    const FontSet *_fonts;
+    bool _reference, _editable;
+    WrappedText _layout;
+    struct Preview {
+        WrappedText layout;
+        int count, window, index;
+    };
+    std::optional<Preview> _committed;
+    int _count = 0, _window = 1;
     TextRenderer _text;
     ButtonBackgrounds _backgrounds;
     Rgb _color, _highlight, _pressed;
