@@ -1,5 +1,8 @@
 # Prepared HUD toolbar
 
+Historical M11a2a record. [L1d2](cpp-hud-toolbar.md) retires this Lua API and
+records the current C++ owner and checks.
+
 M11a2a supplies six rendered/input controls with owned navigation intents. Actual
 pane/menu consumers and desktop entry remain separate work.
 
@@ -60,7 +63,7 @@ startup publication, rebases UI start before first update without Lua/allocation
 routes shared input once, and services overlays once. Toolbar movement does not
 advance the game clock and is independent of pause or modal state.
 
-[Default Lua](../../packs/org.hackerelite.base/scripts/desktop_toolbar.lua) owns
+The retired default Lua owns
 `org.hackerelite.base:desktop.toolbar` durations and same-button close policy.
 C++ passes clicked and acknowledged selected actions, stages one validated
 navigation or provider-scoped message, and publishes only after successful nil.

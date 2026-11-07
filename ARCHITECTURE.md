@@ -14,10 +14,10 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d1 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d2 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
-explanation, connection, initial loading, boot and the Desktop header under
-base 0.75.0/runtime v75; 24 behaviors remain.
+explanation, connection, initial loading, boot and the Desktop header/toolbar
+under base 0.76.0/runtime v76; 23 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -48,6 +48,12 @@ keep their separate owners. Catalog-only translations retain the fixed behavior.
 Pause text prepares before speed zero commits, and weak callbacks keep shared
 modal/control ownership scoped. [Evidence](docs/evidence/cpp-hud-header.md)
 records native input/state contracts and the retained rendering boundary.
+
+L1d2 removes the toolbar VM and hosts. HudToolbar owns fixed staggered movement
+and same-button closing, with independent software intent. Catalog preparation,
+modal blockers, pending requests and destination acknowledgement keep ownership
+scoped. Desktop/pane rules retain their separate consumers. [Evidence](docs/evidence/cpp-hud-toolbar.md)
+records native callbacks and movement, including the retained integer-clock limit.
 
 ## Implementation history
 

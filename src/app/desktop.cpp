@@ -1518,8 +1518,6 @@ void Desktop::consume(std::uint32_t now) {
         if (auto error = _software->takeError()) record("desktop.software", *error);
     if (auto e = _header->takeError())
         record("desktop.header", *e);
-    if (auto e = _toolbar->takeError())
-        record("desktop.toolbar", *e);
     if (auto e = _notifications->takeError())
         record("desktop.notifications", *e);
     if (auto e = _map->takeError())
@@ -1625,7 +1623,6 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         return;
     _now = now;
     _header->setEventTime(now);
-    _toolbar->setEventTime(now);
     _notifications->setEventTime(now);
     _map->setEventTime(now);
     if (_expandedActive)

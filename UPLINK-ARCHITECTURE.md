@@ -7161,3 +7161,20 @@ owners. The behavior/module, feature flag and VM/hosts retire under base
 0.75.0/runtime v75. [Evidence](docs/evidence/cpp-hud-header.md) records exact anchors,
 source comparison, standalone failure handling and verification limits. No source
 implementation or save schema is imported.
+
+## Standalone L1d2: Desktop toolbar in C++
+
+Fresh exact-program HUD Create, highlight/unhighlight, five local clicks and
+SoftwareClick/ToggleSoftwareMenu reads confirm fixed 200..600-ms movements,
+same-button closing, native selected-image swaps and independent software toggle.
+Fresh Ecl registration/update reads and movement disassembly confirm stored float
+rates, truncated displacement and deadline snap. HudToolbar retains the integer
+UI-clock adapter and its documented fractional-time limit.
+
+HudToolbar now owns that dispatch/movement without a VM. Fixed hud.toolbar.*
+catalogs remain translatable. Shared-modal guards, one pending intent, destination
+acknowledgement and cancellation retain their existing ownership. Desktop/pane
+consumers remain separate. The behavior/module/flag and duration/activate hosts
+retire under base 0.76.0/runtime v76. [Evidence](docs/evidence/cpp-hud-toolbar.md)
+records the mapping and verification boundaries. No source code or save schema
+is imported.

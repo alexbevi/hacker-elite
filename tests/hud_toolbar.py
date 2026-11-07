@@ -4,7 +4,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from catalog_fixture import message, write_json
+from catalog_fixture import catalog_fixture, message, write_json
 from gameplay_pack_fixture import gameplay_pack
 from hud_header import fixtures as header_fixtures
 from tiff_probe import tiff
@@ -22,73 +22,67 @@ def fixtures(root, base):
             (root / f"graphics/hud/{name}{suffix}.tif").write_bytes(
                 tiff(size, size, 3, bytes(color) * size * size)
             )
-    durations = "duration=function(i) return 200+i*100 end,"
-    variants = {
-        "silent": durations + "activate=function() return nil end",
-        "redirect": durations
-        + 'activate=function() host.navigate("memory"); return nil end',
-        "custom": durations
-        + 'activate=function() n=n+1; if n==1 then host.show_message("org.example.toolbar:title","org.example.toolbar:body") else host.navigate("status") end; return nil end',
-        "duplicate": durations
-        + 'activate=function() host.navigate("hardware"); host.navigate("none"); return nil end',
-        "wrong": durations
-        + 'activate=function() host.navigate("hardware"); return true end',
-        "after": durations
-        + 'activate=function() host.navigate("hardware"); error("discard") end',
-        "unknown": durations
-        + 'activate=function() host.navigate("other"); return nil end',
-        "budget": durations + "activate=function() while true do end end",
-        "zero": 'duration=function() return 0 end, activate=function() host.navigate("hardware"); return nil end',
-        "negative": "duration=function() return -1 end, activate=function() return nil end",
-        "large": "duration=function() return 2147483648 end, activate=function() return nil end",
-        "fraction": "duration=function() return 1.5 end, activate=function() return nil end",
-        "scope": 'duration=function() host.navigate("hardware"); return 10 end, activate=function() return nil end',
-        "module": durations + "activate=function() return nil end",
-        "feature": durations + "activate=function() return nil end",
-        "signature": durations + "activate=function() return nil end",
-    }
-    for name, source in variants.items():
+    for name, entries, locale in [
+        ("french", {"hud.toolbar.hardware.label": "Matériel",
+                    "hud.toolbar.hardware.tooltip": "Voir le matériel"}, "fr"),
+        ("bad-tip", {"hud.toolbar.send-mail.tooltip": "\U0010ffff"}, "en"),
+    ]:
         target = root / ("toolbar-" + name)
-        manifest = gameplay_pack(target)
-        manifest["id"] = "org.example.toolbar"
-        if name != "feature":
-            manifest["requires"].append("desktop-toolbar-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.75.0"}
-        manifest["behaviors"] = {
-            "toolbar": {
-                "script": "scripts/flow.lua",
-                "state_schema": None,
-                "exports": {
-                    "duration": {
-                        "function": "duration",
-                        "arguments": ["integer"],
-                        "result": "integer",
-                    },
-                    "activate": {
-                        "function": "activate",
-                        "arguments": ["string", "string"],
-                        "result": "boolean" if name == "signature" else "nil",
-                    },
-                },
-            }
-        }
-        manifest["replacements"] = {"org.hackerelite.base:desktop.toolbar": "toolbar"}
+        target.mkdir()
+        manifest, _, _ = catalog_fixture(target)
+        manifest.update({
+            "id": "org.example.toolbar-text",
+            "requires": ["catalogs-v1", "translations-v1"],
+            "default_locale": None,
+            "catalogs": {},
+            "dependencies": {"org.hackerelite.base": "0.76.0"},
+            "translations": [{"namespace": "org.hackerelite.base", "locale": locale,
+                              "path": f"locales/{locale}.json",
+                              "replaces": list(entries) if locale == "en" else []}],
+        })
         write_json(target / "manifest.json", manifest)
-        write_json(
-            target / "locales/en.json",
-            {
-                "format_version": 1,
-                "locale": "en",
-                "messages": {
-                    "title": message("Encore"),
-                    "body": message("Cliquez encore"),
-                },
+        write_json(target / f"locales/{locale}.json", {
+            "format_version": 1, "locale": locale,
+            "messages": {key: message(value) for key, value in entries.items()},
+        })
+    for name, feature in [("feature", True), ("target", False)]:
+        target = root / ("toolbar-retired-" + name)
+        manifest = gameplay_pack(target)
+        manifest["dependencies"] = {"org.hackerelite.base": "0.76.0"}
+        if feature:
+            manifest["requires"].append("desktop-toolbar-v1")
+        manifest["behaviors"] = {"old.toolbar": {
+            "script": "scripts/flow.lua", "state_schema": None,
+            "exports": {
+                "duration": {"function": "duration", "arguments": ["integer"], "result": "integer"},
+                "activate": {"function": "activate", "arguments": ["string", "string"], "result": "nil"},
             },
-        )
-        prefix = 'host.navigate("none");' if name == "module" else ""
+        }}
+        manifest["replacements"] = {"org.hackerelite.base:desktop.toolbar": "old.toolbar"}
+        write_json(target / "manifest.json", manifest)
         (target / "scripts/flow.lua").write_text(
-            prefix + "local n=0; return {" + source + "}", encoding="utf-8"
+            "return {duration=function(i) return 200+i*100 end, activate=function() return nil end}",
+            encoding="utf-8",
         )
+
+
+def app_checks(app, root, data, base):
+    profiles = root / "active"
+    preferences = root / "toolbar-app-preferences"
+    preferences.mkdir()
+    before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}
+    args = [app, "--smoke-test", "--login", "macos", str(root), data, base,
+            "--startup", "login", "--profiles", str(profiles), "--preferences", str(preferences),
+            "--fallback", str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")]
+    result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=40)
+    assert result.returncode == 0 and not result.stderr, result.stderr
+    for name, expected in [("feature", "desktop-toolbar-v1"), ("target", "desktop.toolbar")]:
+        result = subprocess.run(args + ["--pack", str(root / ("toolbar-retired-" + name))],
+                                cwd=root, capture_output=True, text=True, timeout=40)
+        assert result.returncode == 1 and expected in result.stderr, result.stderr
+    assert before == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}
+    assert not list(preferences.iterdir())
+    print("App login startup/close and retired toolbar API rejection passed")
 
 
 if __name__ == "__main__":
@@ -112,3 +106,5 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        if "--app" in sys.argv:
+            app_checks(str(Path(sys.argv[sys.argv.index("--app") + 1]).resolve()), Path(temp), data, base)

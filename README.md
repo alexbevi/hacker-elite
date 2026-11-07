@@ -8,9 +8,9 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.75.0/v75 runtime runs login help, navigation, profile UI,
+The current base 0.76.0/v76 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
-connection, initial loading, boot and the Desktop header in C++.
+connection, initial loading, boot and the Desktop header/toolbar in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -1575,18 +1575,18 @@ reject unchanged; catalog-only changes retain current identity. See the
 
 ## Desktop toolbar component
 
-The prepared toolbar adds native staggered movement and selected-image behavior.
-Default Lua owns durations and same-button closing; custom packs can redirect or
-suppress actions and show their own text. Requests are consumed once. The composed
-desktop reports unavailable destinations explicitly. Software
-requests an independent menu toggle.
+The C++ toolbar owns native staggered movement and same-button closing. Local
+buttons request pane selection or close; Software requests its independent menu
+toggle. Shared modals block input while movement continues. Requests are consumed
+once and selection changes only after destination preparation succeeds.
 
-Run `ctest --preset dev -R '^hud-toolbar-contract$'` for synthetic pointer,
-rendering, animation, custom-provider and lifetime checks. No retail assets are
-required. The toolbar now shares Desktop; destination panes and launcher contents
-remain pending. See the
-[toolbar contract](docs/CONTENT_PACKS.md#implemented-m11a2a-hud-toolbar),
-[evidence](docs/evidence/hud-toolbar.md) and [PROGRESS.md](PROGRESS.md).
+Run `ctest --preset dev -R '^hud-toolbar-contract$'` for synthetic input/rendering,
+movement, selected images, French/pseudo catalogs and ownership checks without
+retail assets. The former Lua API is retired under base 0.76.0/runtime v76;
+v75 sessions reject unchanged. Catalog-only contributions retain current identity.
+See the [current toolbar contract](docs/CONTENT_PACKS.md#l1d2-c-desktop-toolbar),
+[evidence](docs/evidence/cpp-hud-toolbar.md) and executed checks in
+[PROGRESS](PROGRESS.md).
 
 ## Desktop notification component
 

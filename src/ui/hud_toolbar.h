@@ -16,16 +16,13 @@ public:
     HudToolbar(const HudToolbar &) = delete;
     HudToolbar &operator=(const HudToolbar &) = delete;
     // The desktop routes shared pointer input once and services shared overlays.
-    void setEventTime(std::uint32_t now) noexcept;
-    void event(SDL_Renderer &renderer, const SDL_Event &event, std::uint32_t now);
+    void event(SDL_Renderer &renderer, const SDL_Event &event);
     void update(std::uint32_t now, bool animations = true);
-    // Before first update, after destination preparation/publication. No Lua or allocation.
+    // Before first update, after destination preparation/publication. No allocation.
     void rebaseClock(std::uint32_t now) noexcept;
     void setSelection(HudAction action);
     bool animating() const;
     std::optional<HudAction> takeRequest();
-    std::optional<std::string> takeError();
-    const std::string &provider() const;
     void cancel();
 
 private:

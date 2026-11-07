@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.75.0/runtime v75 still implements the remaining UX replacements below.
+Base 0.76.0/runtime v76 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,29 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1d2 C++ Desktop toolbar
+
+HudToolbar owns fixed 200/300/400/500/600-ms button movement and click routing.
+Clicking the acknowledged local pane requests close; other pane buttons request
+that destination. Software emits an independent toggle intent. A shared modal
+blocks activation without stopping movement. One pending request remains until
+consumed; a failed destination preparation does not change selection.
+
+Catalog contributions still translate hud.toolbar.* captions/tooltips. Captions
+are metadata on image-only controls. Image state swaps, opaque drawing, clipping,
+clock rebasing and identity-scoped cancellation retain their C++ mechanisms.
+Toolbar input does not mutate sessions, consume RNG, save or open destinations.
+Desktop and the selected pane/launcher consumers retain those responsibilities.
+The remaining navigation/pane APIs are scheduled for separate retirement.
+
+desktop.toolbar, desktop-toolbar-v1, duration/activate and navigate/show_message
+hosts retire under base 0.76.0/runtime v76. Twenty-three behaviors/modules remain:
+four game rules/data, seventeen pending C++ controllers/services and two mixed.
+v75 sessions reject unchanged; no conversion or save wire/schema change is added.
+Catalog-only contributions preserve current gameplay identity. No rule or saved
+provider state is added. [Evidence](evidence/cpp-hud-toolbar.md) records the native
+contract, standalone ownership and check boundaries. M11a2a below is historical.
 
 ## L1d1 C++ Desktop header
 

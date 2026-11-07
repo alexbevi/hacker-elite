@@ -9053,3 +9053,82 @@ acceptance remain open. The broader plan stays active.
 Next: **L1d2 Desktop toolbar**, moving desktop.toolbar into HudToolbar C++ ownership
 while preserving expansion/movement, selection intents, catalogs and cancellation.
 Pane game rules keep their separate owners.
+
+### L1d2 C++ Desktop toolbar, complete locally, 2026-11-07
+
+HudToolbar owns fixed 200/300/400/500/600-ms movement, same-button local close
+and independent software-toggle intent in C++. Shared modal/pending guards,
+destination acknowledgement, catalog preparation, selected images, opaque RGB,
+clock rebasing/wrap and identity-scoped cancellation retain their existing owners.
+The toolbar never opens destinations or mutates sessions, RNG, clocks or saves.
+Desktop navigation and pane/launcher consumers remain separate pending migrations.
+
+Retired desktop.toolbar, desktop-toolbar-v1, its VM/hosts and obsolete event-time,
+provider/error methods. Base 0.76.0/runtime org.hackerelite.lua-5.5.1.v76 leave 23
+behaviors/modules: four game rules/data, seventeen pending C++ services/controllers
+and two mixed cases. v75 sessions reject unchanged; no conversion, game rule,
+provider state or save wire/schema change is added. Catalog-only contributions
+preserve current gameplay identity.
+
+[Evidence](docs/evidence/cpp-hud-toolbar.md) records fresh exact-program HUD
+create/highlight/unhighlight, five pane clicks, software toggle, Ecl registration/
+update and movement assembly. Native stored-float multiplication/truncation and
+fixed durations are confirmed. Integer UI-clock/fractional-time limits remain.
+The source checkout stays clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e;
+all 153 captured hashes and four slice inputs match. No source code is imported.
+
+The toolbar contract keeps native geometry/movement and image-state checks,
+same-button closing, independent software intent, pending retention, modal guards,
+preparation failures and cancellation. Frozen French/pseudo text and failed-tooltip
+preparation replace custom UI-routing/duration/budget cases. Old feature and
+replacement-target packs reject. Desktop integration retains the real consumers.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- The 50-target Debug build passes without compiler warnings: the 49-target set
+  recorded in L1d1 plus hud-toolbar-contract. The invocation is
+  `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target`
+  with that target set and `--parallel 2`. All installed binaries are built.
+- All 45 focused CTest checks pass in 303.57 seconds, including header/toolbar,
+  Desktop, session publication/storage/compatibility, catalogs and onboarding flows.
+  This is not the full 139-test suite. Exact batch command:
+
+```sh
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(gateway-(selection|explanation|connection|boot)-contract|registration-contract|public-server-(about|menu|membership)-(contract|window)|onboarding-profile-(contract|probe)|session-(creation|record|storage|opening)-(contract|probe)|behavior-(selection|lifecycle)|gameplay-pack-probe|catalog-(selection|format)|base-catalog-(contract|probe)|configured-input-contract|field-captions-contract|login-(loading|restore)-contract|session-exit-contract|startup-routing-contract|initial-loading-(contract|window)|login-loading-window|gateway-sounds-contract|loading-sounds-contract|session-startup-contract|session-autosave-contract|desktop-contract|notification-sounds-contract|hud-header-contract|hud-toolbar-contract)$'
+```
+
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/hud_toolbar.py build/dev/hud-toolbar-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes the contract and three app launches: login startup/close, retired feature
+  rejection and retired target rejection. Disposable profile bytes/mtimes and
+  the empty preferences directory remain unchanged.
+- `env -u SDL_VIDEO_DRIVER -u SDL_RENDER_DRIVER SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/hud_toolbar.py build/dev/hud-toolbar-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes with Cocoa/Metal at the existing 130-second contract deadline. Injected
+  SDL events, pixels, catalogs and shared ownership are checked.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1d2 install'`.
+  All 90 source pack/example files and five added license/provenance inputs match
+  installed bytes. desktop_toolbar.lua is absent. Source/installed probes agree
+  on runtime v76, 23 providers and gameplay SHA-256:
+  `924759365ff2900f9100cfa5084b04e81304339c75a02b244ea015113333b06d`.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/hud_toolbar.py build/dev/hud-toolbar-contract '/tmp/hacker élite L1d2 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1d2 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker élite L1d2 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes the installed-content contract and app checks. Contract binaries are not
+  installed; this uses the built contract with installed content/data and app.
+- The retained v75 installation creates and reloads an independent generation-1
+  session. v76 rejects it with `Session storage: record (gameplay-mismatch)` and
+  preserves all 95 fixture file hashes and nanosecond mtimes.
+- Python/JSON and embedded CI Python syntax, local Markdown links, the 23-entry
+  behavior registry, immutable source inventory/current architecture hash and
+  diff checks pass. Forty-nine files change only exact dependency/runtime versions.
+  CI adds retired-module absence and installed-app rejection checks. No test
+  deadline changes.
+
+These checks use synthetic inputs. Linux/GCC, Windows/MSVC and hosted full CI
+remain configured, not executed for v76 here. Native Uplink interactive/full-retail,
+physical input/IME/audio, fractional-time and whole-language parity remain open.
+Recurring custom gameplay/save/reload acceptance is still required; the broader
+plan stays active.
+
+Next: **L1d3 Desktop notifications**, moving desktop.notifications into C++ while
+preserving icon identity/order, arrival/reflow movement, localized hover,
+selection/open/close intents and cancellation. Message delivery/game rules keep
+their separate owners.

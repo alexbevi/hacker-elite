@@ -304,6 +304,7 @@ jobs:
           assert not (base_pack / "scripts" / "gateway_connection.lua").exists()
           assert not (base_pack / "scripts" / "gateway_boot.lua").exists()
           assert not (base_pack / "scripts" / "desktop_header.lua").exists()
+          assert not (base_pack / "scripts" / "desktop_toolbar.lua").exists()
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")
@@ -342,7 +343,7 @@ jobs:
           subprocess.run([sys.executable, str(notification_checks), str(notification_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
           toolbar_contract = contract_dir / ("hud-toolbar-contract.exe" if os.name == "nt" else "hud-toolbar-contract")
           toolbar_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "hud_toolbar.py"
-          subprocess.run([sys.executable, str(toolbar_checks), str(toolbar_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
+          subprocess.run([sys.executable, str(toolbar_checks), str(toolbar_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=150)
           clock_contract = contract_dir / ("session-clock-contract.exe" if os.name == "nt" else "session-clock-contract")
           clock_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_clock.py"
           subprocess.run([sys.executable, str(clock_checks), str(clock_contract), str(icu_data), str(base_pack)], check=True, timeout=120)
