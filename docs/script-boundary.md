@@ -23,14 +23,14 @@ range, reference, lifetime and supported-operation checks remain in C++.
 
 ## Current inventory at 411a0b7
 
-L1a through L1c8 retire help, Exit, navigation, profile UI, startup, public-server
-pages, registration, gateway selection, explanation, connection and initial loading under base 0.73.0/runtime v73.
-The manifest has 26 behaviors: four game rules/data providers, 20 pending C++ controllers/services
+L1a through L1c9 retire help, Exit, navigation, profile UI, startup, public-server
+pages, registration, gateway selection, explanation, connection, initial loading and boot under base 0.74.0/runtime v74.
+The manifest has 25 behaviors: four game rules/data providers, 19 pending C++ controllers/services
 and two mixed cases. The table
 below remains the L0 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,
 PublicServerMembership, RegistrationScreen, NearestGateway, GatewayExplanation and
-both kinds of LoadingSequence are C++ owners. [Help](evidence/cpp-login-help.md), [Exit](evidence/cpp-login-exit.md),
+both kinds of LoadingSequence and GatewayBoot are C++ owners. [Help](evidence/cpp-login-help.md), [Exit](evidence/cpp-login-exit.md),
 [navigation](evidence/cpp-login-navigation.md), [roster](evidence/cpp-login-roster.md),
 [retirement](evidence/cpp-login-retirement.md), [loading](evidence/cpp-login-loading.md),
 [startup](evidence/cpp-startup-routing.md), [About](evidence/cpp-public-server-about.md),
@@ -38,7 +38,8 @@ both kinds of LoadingSequence are C++ owners. [Help](evidence/cpp-login-help.md)
 [registration](evidence/cpp-registration.md), [gateway selection](evidence/cpp-gateway-selection.md),
 [gateway explanation](evidence/cpp-gateway-explanation.md),
 [gateway connection](evidence/cpp-gateway-connection.md) and
-[initial loading](evidence/cpp-initial-loading.md) record their current checks.
+[initial loading](evidence/cpp-initial-loading.md) and
+[boot](evidence/cpp-gateway-boot.md) record their current checks.
 
 At L0 the base manifest declared 43 behaviors with null state schemas. Reading
 those 43 Lua modules and their C++ binding owners identified four game rules/data

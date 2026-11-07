@@ -170,61 +170,34 @@ void run(const fs::path &root, const fs::path &dataPath, const fs::path &base, c
     }
     const auto load = [&](const char *name) { return ContentSet::load({base, root / name}, &data); };
     {
-        const auto content = load("custom");
-        auto boot = page(content, "fr");
-        require(boot->provider() == "org.example.boot:boot" &&
-                    boot->buttons.get("downloadingUOS_title")->caption == "Écran",
-                "Custom provider or owned French text was bypassed");
-        draw(*boot);
-        boot->update(1002);
-        require(boot->buttons.get("downloadingUOS_prog")->caption == "37 %" &&
-                    boot->buttons.get("downloadingUOS_current")->caption == "Paquet",
-                "Custom typed percent/text was bypassed");
-        draw(*boot);
-        boot->update(1004);
-        require(boot->buttons.get("syscheckUOS_0")->caption == "Vérification", "Custom checks were bypassed");
-        draw(*boot);
-        boot->update(1006);
-        require(boot->takeCompletionRequest(), "Custom completion was bypassed");
+        const auto content=load("custom");
+        require(content.sha256()==defaults.sha256(),"Translation changed gameplay identity");
+        auto boot=page(content,"fr");fs::remove_all(root/"custom");
+        boot->update(1101);require(boot->buttons.get("downloadingUOS_title")->caption=="Écran","French first frame or retained catalog failed");draw(*boot);
+        boot->update(6101);boot->update(6202);
+        require(boot->buttons.get("downloadingUOS_prog")->caption=="100%","Translated typed percentage was bypassed");
+        boot->update(6703);
+        require(boot->buttons.get("syscheckUOS_0")->caption=="Vérification" && !boot->takeError(),"French check row changed fixed flow");draw(*boot);
     }
-    {
-        const auto content = load("silent");
-        auto boot = page(content);
-        boot->update(100000);
-        require(!boot->animating() && !boot->buttons.get("downloadingUOS") && !boot->takeCompletionRequest(),
-                "Silent provider fell back to the default");
-    }
-    for (const auto name : {"bad-start", "wrong-result", "no-result", "duplicate", "foreign", "layout", "glyph",
-                            "duration", "duration-overflow", "type", "percent-signature", "wait-zero", "duplicate-wait",
-                            "wait-complete", "complete-wait", "complete-check", "no-bar", "loop"}) {
-        const auto content = load(name);
-        auto boot = page(content);
-        require(boot->takeError().has_value() && !boot->takeError() && boot->messages.visible() &&
-                    !boot->buttons.get("downloadingUOS") && !boot->buttons.get("syscheckUOS_0") &&
-                    !boot->takeCompletionRequest(),
-                "Bad start published a partial presentation or completion");
-        boot->update(100000);
-        require(!boot->buttons.get("downloadingUOS") && !boot->takeCompletionRequest(),
-                "Failed script retried automatically");
-    }
-    {
-        const auto content = load("bad-advance");
-        auto boot = page(content);
-        const auto bar = boot->buttons.get("downloadingUOS");
-        boot->update(1002);
-        require(boot->takeError().has_value() && boot->buttons.get("downloadingUOS") == bar && bar->bounds.w == 0 &&
-                    !boot->buttons.get("syscheckUOS_0"),
-                "Bad advance discarded the preceding frame or published staged checks");
-    }
-    for (const auto name : {"module", "missing-feature", "wrong-export", "state-schema"}) {
-        bool rejected = false;
-        try {
-            const auto content = load(name);
-            auto boot = page(content);
-        } catch (const std::exception &) {
-            rejected = true;
+    for (const auto name : {"bad-package","bad-check"}) {
+        const auto content=load(name);auto boot=page(content);boot->takeSoundCommands();
+        boot->update(1101);
+        if (std::string_view(name)=="bad-check") {
+            boot->update(6101);boot->update(6202);boot->update(6703);boot->takeSoundCommands();
+            boot->update(6954);
+            require(boot->buttons.get("syscheckUOS_0") && !boot->buttons.get("syscheckUOS_OK_0") && !boot->buttons.get("syscheckUOS_1"),"Failed check published partial rows");
+        } else {
+            boot->update(1202);
+            require(boot->buttons.get("downloadingUOS")->bounds.w==0 && boot->buttons.get("downloadingUOS_current")->caption==" ","Failed package discarded accepted frame");
         }
-        require(rejected, "Invalid boot activation accepted or fell back");
+        require(boot->takeError().has_value() && boot->messages.visible() && boot->takeSoundCommands().empty(),"Late error published cues or lacked feedback");
+        boot->update(100000);require(!boot->takeCompletionRequest() && boot->takeSoundCommands().empty(),"Failed boot retried or replayed cues");
+        boot->messages.close();boot->buttons.activate("onboarding_return");require(boot->takeReturnRequest(),"Late failure disabled Return");draw(*boot);
+    }
+    for (const auto name : {"bad-start","retired-feature","retired-sounds","retired-target"}) {
+        bool rejected=false;try { const auto content=load(name);auto boot=page(content); }
+        catch (const std::exception &) { rejected=true; }
+        require(rejected,"Unusable first frame or retired API was accepted");
     }
     {
         auto boot = page(defaults);
@@ -252,7 +225,7 @@ void run(const fs::path &root, const fs::path &dataPath, const fs::path &base, c
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
-    std::cout << "Gateway boot timing, drawing, replacement, failure and cancellation passed\n";
+    std::cout << "C++ gateway boot timing, drawing, translations, failure and cancellation passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

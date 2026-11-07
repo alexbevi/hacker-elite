@@ -8884,3 +8884,88 @@ gameplay/save/reload remain open. The broader plan stays active.
 
 Next: **L1c9 boot choreography**, moving the remaining boot UX Lua into GatewayBoot
 while preserving reveal/animation/cue timing and checked Desktop publication.
+
+### L1c9 C++ gateway boot, complete locally, 2026-11-07
+
+GatewayBoot now owns the fixed download/package/check/cue sequence and completion
+intent. The boot behavior/module, two feature flags and VM/hosts retire under
+base 0.74.0/runtime v74, leaving 25 behaviors/modules. Fixed boot.* catalogs and
+shared Return text remain localizable. Game rules/world state do not move here.
+Frontend retains checked session publication, completion saves, Desktop preparation
+and explicit retry without replaying animation or audio.
+
+The first download title/typed percent/tooltips preflight before candidate
+publication; the blank wait and resize still begin at their actual dispatch.
+Later package/check failures discard staged rows/audio, freeze the accepted frame
+and retain feedback/Return. [Evidence](docs/evidence/cpp-gateway-boot.md) records
+fresh Script36/40/41/42, timer/resize/sound reads and Script40 x87 disassembly,
+including previous-frame sampling, all eighteen bands, fourteen rows and two
+terminal waits. The read-only source remains clean at
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; all 153 captured hashes match. Five
+slice inputs are recorded; no source implementation is imported.
+
+Fast-boot replacement packs are removed. Dependent fixtures drive real boot with
+earlier whole-prelude times so Desktop/session clocks keep their existing epoch.
+Publication adds measured preparation/save time; the first blank-phase sample is
+therefore deliberately late and asserts that download starts. Further assertions
+require row 13 before completion. Direct controller tests retain exact deadlines.
+Audio fixtures clear earlier voices immediately before completion to keep failed
+publication/retry cues observable. Return cancellation stages a real first-row cue
+and proves it never reaches the executor after the owner is discarded.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- The same 48-target Debug set recorded in L1c7/L1c8 builds with CMake 3.28.4,
+  preset dev and `--parallel 2`, without compiler warnings. The final fixture
+  rebuild also passes:
+  `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target desktop-contract notification-sounds-contract startup-routing-contract gateway-sounds-contract session-startup-contract --parallel 2`.
+  All installed binaries and the selected contract executables are built.
+- All 43 selected contracts have current passing results. The first batch passed
+  39 in 243.39 seconds and exposed four fixture failures: the initial 101-ms
+  sample assumed publication had no elapsed preparation/save time. That left boot
+  unfinished in Desktop, startup and sound tests. The corrected late first sample
+  and phase assertions preserve the real timer contract. Five rebuilt serial
+  reruns pass in 119.00 seconds. Thirty-eight unaffected first passes plus these
+  five cover the selected set; this is not a fresh single green batch or the full
+  139-test suite. Exact commands:
+
+```sh
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(gateway-(selection|explanation|connection|boot)-contract|registration-contract|public-server-(about|menu|membership)-(contract|window)|onboarding-profile-(contract|probe)|session-(creation|record|storage|opening)-(contract|probe)|behavior-(selection|lifecycle)|gameplay-pack-probe|catalog-(selection|format)|base-catalog-(contract|probe)|configured-input-contract|field-captions-contract|login-(loading|restore)-contract|session-exit-contract|startup-routing-contract|initial-loading-(contract|window)|login-loading-window|gateway-sounds-contract|loading-sounds-contract|session-startup-contract|session-autosave-contract|desktop-contract|notification-sounds-contract)$'
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 1 --output-on-failure -R '^(desktop-contract|notification-sounds-contract|startup-routing-contract|gateway-sounds-contract|session-startup-contract)$'
+```
+
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/gateway_boot.py build/dev/gateway-boot-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes the contract and four source app launches: login startup/close, both
+  retired feature flags and the retired target. Disposable profile bytes/mtimes
+  and the empty preference directory stay unchanged.
+- `env -u SDL_VIDEO_DRIVER -u SDL_RENDER_DRIVER SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/gateway_boot.py build/dev/gateway-boot-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes with Cocoa/Metal at the existing 120-second deadline. Timing/resize,
+  package/check/OK order, pixels, French typed percent, retained catalogs,
+  preparation/late failure and cancellation are covered.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1c9 install'`.
+  All 92 source pack/example files and five added license/provenance inputs match
+  installed bytes. gateway_boot.lua is absent. Source and installed probes agree
+  on runtime v74, 25 providers and gameplay SHA-256:
+  `e7b7f376e5e93d3e7bc438e79ac9f6b15f7fcb4f1840c287bd10d3e022cc2d2a`.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/gateway_boot.py build/dev/gateway-boot-contract '/tmp/hacker élite L1c9 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1c9 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker élite L1c9 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes the installed-content contract and app startup/rejection checks at normal
+  deadlines. Native contract binaries are not installed; this uses the built
+  contract with installed data/content and the installed application.
+- The retained v73 installation creates and reloads an independent generation-1
+  session. v74 rejects it with `Session storage: record (gameplay-mismatch)` and
+  preserves all 97 fixture file hashes and nanosecond mtimes. No conversion,
+  initialization or rewrite occurs.
+- Python/JSON and embedded CI Python syntax, local Markdown links, the 25-rule
+  registry, immutable source inventory/current architecture hash and diff checks
+  pass. Forty-eight files change only exact dependency/runtime versions. CI adds
+  retired-module absence and installed-app rejection checks. No deadline changed.
+
+These are synthetic checks. Linux/GCC, Windows/MSVC and hosted full CI remain
+configured, not executed for v74 here. Native Uplink interactive/full-retail,
+physical input/IME/audio, whole-language and recurring custom gameplay/save/reload
+acceptance remain open. The broader plan stays active.
+
+Next: **L1d1 Desktop header**, moving desktop.header into HudHeader C++ ownership
+while preserving native geometry, displayed date/time/status, catalogs and drawing.
+Game clock and simulation rules keep their separate owners.

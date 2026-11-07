@@ -7128,3 +7128,19 @@ stays outside this ownership change; standalone still publishes a session later.
 [Evidence](docs/evidence/cpp-initial-loading.md) records exact anchors, source
 comparison, adaptations and verification limits. No source code or save schema
 is imported.
+
+## Standalone L1c9: gateway boot in C++
+
+GatewayBoot now owns download/package/check/cue timing and completion intent.
+Fresh Script36/40/41/42 reads preserve previous-frame width sampling, eighteen
+package bands, fourteen check rows with prior-row OK and two final delays.
+Script40 disassembly confirms truncation; native timer-before-idle and quarter
+gain/zero-loop sound reads agree with the retained mechanisms.
+
+First download text/tooltips preflight before candidate publication; later text
+errors retain accepted controls/feedback and discard staged effects. Frontend
+keeps checked session saves, Desktop preparation and retry without replay.
+Fixed boot.* catalogs remain localizable. The UI behavior/module, two feature
+flags and VM/hosts retire under base 0.74.0/runtime v74. No world mutation or
+save schema is imported. [Evidence](docs/evidence/cpp-gateway-boot.md) records
+anchors, source comparison, standalone adaptations and limits.

@@ -10,7 +10,7 @@
 namespace HackerElite {
 class GatewayBoot {
   public:
-    // Main thread. Selected content and fonts outlive this transient screen.
+    // Main thread. Content and fonts outlive this transient screen.
     GatewayBoot(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
                 bool forceLocalized, std::uint32_t now, ScriptCancellation cancellation = {});
     ~GatewayBoot();
@@ -19,7 +19,7 @@ class GatewayBoot {
     void event(SDL_Renderer &renderer, const SDL_Event &event);
     void update(std::uint32_t now);
     // Rebase a prepared screen at publication, before its first update.
-    // This does not run Lua or allocate after the session save commits.
+    // This does not advance phases or allocate after the session save commits.
     void rebaseClock(std::uint32_t now) noexcept;
     void cancel();
     bool animating() const;
@@ -29,7 +29,6 @@ class GatewayBoot {
     // Intent only. The session owner must persist completion before handoff.
     bool takeCompletionRequest();
     std::optional<std::string> takeError();
-    const std::string &provider() const;
     ButtonManager buttons;
     MessageBox messages;
 

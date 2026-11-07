@@ -1,15 +1,11 @@
 {
-  "scope": "M10d4b selected gateway connection and boot sound commands",
-  "base_version": "0.35.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v35",
-  "behaviors": {
-    "org.hackerelite.base:onboarding.gateway-connection": "gateway-connection-sounds-v1",
-    "org.hackerelite.base:session.boot": "gateway-boot-sounds-v1"
-  },
-  "hosts": ["cache_sound(string) -> nil", "play_sound(string, number) -> nil"],
-  "exports": ["start() -> nil", "advance() -> nil"],
-  "program": "/Linux/uplink.bin.x86",
-  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "owner": "C++ LoadingSequence Gateway and GatewayBoot",
+  "sources": [
+    "src/ui/loading_sequence.cpp",
+    "src/ui/gateway_boot.cpp"
+  ],
+  "base_version": "0.74.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v74",
   "native": {
     "ScriptLibrary::Script34": "0x0805f940",
     "ScriptLibrary::Script35": "0x08060610",
@@ -21,14 +17,46 @@
     "ScriptLibrary::Script42": "0x0805fd80",
     "SgPlaySound": "0x08173680"
   },
-  "policy": "Lua selects reverse on each departure, newmail on arrival, accepted digits 1/2/7/1 and done once per fourteen boot rows, all at quarter gain. Gateway acknowledgement, download and terminal completion remain silent.",
-  "mechanism": "Bounded successful-invocation queues; shared resource/cache/voice execution after Return checks and before completion. Prepared boot requests wait for session publication; save retry does not replay Lua.",
-  "catalog_ids": [],
-  "state_schema": null,
-  "compatibility": "v35 rejects prior gameplay identities read-only; API 1 and save wire formats stay fixed",
-  "limits": [
-    "Context-entry preloads replace all-effects startup preload",
-    "Native failed-load retry differs from standalone unavailable-key suppression",
-    "Other UI cues, saved audio settings and physical/listening acceptance remain later work"
-  ]
+  "evidence": "docs/evidence/cpp-gateway-boot.md",
+  "current_contract": "Fixed native-order connection and fourteen boot cues at quarter gain; Frontend executes accepted commands and owns checked publication/retry. No connection/boot sound Lua grants remain.",
+  "retired_through_base_0_73_0": {
+    "scope": "M10d4b selected gateway connection and boot sound commands",
+    "base_version": "0.35.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v35",
+    "behaviors": {
+      "org.hackerelite.base:onboarding.gateway-connection": "gateway-connection-sounds-v1",
+      "org.hackerelite.base:session.boot": "gateway-boot-sounds-v1"
+    },
+    "hosts": [
+      "cache_sound(string) -> nil",
+      "play_sound(string, number) -> nil"
+    ],
+    "exports": [
+      "start() -> nil",
+      "advance() -> nil"
+    ],
+    "program": "/Linux/uplink.bin.x86",
+    "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+    "native": {
+      "ScriptLibrary::Script34": "0x0805f940",
+      "ScriptLibrary::Script35": "0x08060610",
+      "PhoneDialler::UpdateDisplay": "0x0807cc60",
+      "ScriptLibrary::Script93": "0x0805cac0",
+      "ScriptLibrary::Script36": "0x08060500",
+      "ScriptLibrary::Script40": "0x0805ff50",
+      "ScriptLibrary::Script41": "0x0805f470",
+      "ScriptLibrary::Script42": "0x0805fd80",
+      "SgPlaySound": "0x08173680"
+    },
+    "policy": "Lua selects reverse on each departure, newmail on arrival, accepted digits 1/2/7/1 and done once per fourteen boot rows, all at quarter gain. Gateway acknowledgement, download and terminal completion remain silent.",
+    "mechanism": "Bounded successful-invocation queues; shared resource/cache/voice execution after Return checks and before completion. Prepared boot requests wait for session publication; save retry does not replay Lua.",
+    "catalog_ids": [],
+    "state_schema": null,
+    "compatibility": "v35 rejects prior gameplay identities read-only; API 1 and save wire formats stay fixed",
+    "limits": [
+      "Context-entry preloads replace all-effects startup preload",
+      "Native failed-load retry differs from standalone unavailable-key suppression",
+      "Other UI cues, saved audio settings and physical/listening acceptance remain later work"
+    ]
+  }
 }

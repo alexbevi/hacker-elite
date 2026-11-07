@@ -8,9 +8,9 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.73.0/v73 runtime runs login help, navigation, profile UI,
+The current base 0.74.0/v74 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
-connection and initial loading in C++.
+connection, initial loading and boot in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -1380,19 +1380,19 @@ workspace; the standalone build will not. The
 
 ## Check the gateway boot screen
 
-Run `ctest --preset dev -R '^gateway-boot-contract$'` for the selected native-derived
-OS download/check sequence and an original custom French provider. The test uses
-synthetic fonts and no retail assets, checks strict timer/resize order, draws through
-SDL and exercises failed scripts and cancellation. It also checks the installed
-base/data in CI. Linux/Windows jobs are configured; recorded local execution remains
-in [PROGRESS.md](PROGRESS.md).
+Run `ctest --preset dev -R '^gateway-boot-contract$'` for the fixed C++ OS
+sequence and French catalog contributions. Synthetic fonts/assets exercise timer/
+resize order, all package bands, check rows, drawing, failure rollback and
+cancellation. The first download text/tooltips prepare before publication;
+later caption errors freeze the accepted frame and leave Return usable.
 
-The screen emits a completion intent and retains its rows. Frontend session
-publication, checked completion save/retry and desktop handoff are now wired below.
-The screen itself writes no session files and does not play done.wav yet. Base 0.21.0/runtime v21 change
-gameplay identity; v20 checkpoints require an explicit migration or fail validation.
-Wire versions are unchanged. See [boot API](docs/CONTENT_PACKS.md#implemented-m9c2a-gateway-boot)
-and [evidence](docs/evidence/gateway-boot.md).
+The screen stages fourteen done.wav cues and emits one completion intent while
+retaining its rows. Frontend owns audio execution, checked completion save/retry
+and Desktop handoff. The former boot Lua API is retired under base 0.74.0/runtime
+v74; v73 sessions reject unchanged without conversion. Catalog-only changes keep
+current compatibility. See [the pack contract](docs/CONTENT_PACKS.md#l1c9-c-gateway-boot)
+and [current evidence](docs/evidence/cpp-gateway-boot.md). CI is configured;
+[PROGRESS](PROGRESS.md) records the platforms and checks actually run.
 
 ## Start a saved session through onboarding
 
@@ -1412,7 +1412,7 @@ already booted records restore directly into Desktop with Log on complete, then
 Links. Restore changes no saved bytes or generation and never repeats boot/delivery.
 
 Run `ctest --preset dev -R '^session-startup-contract$'` for synthetic frontend
-journeys, including a real partial-write failure on POSIX and a custom French boot.
+journeys, including a real partial-write failure on POSIX and French boot catalogs.
 No retail assets are needed for these checks. Installed-content/CI results and
 platform limits are recorded in [PROGRESS.md](PROGRESS.md). Current base 0.31.0/runtime
 v31 includes selected startup, autosave and checked in-session saves; save wire
@@ -1816,19 +1816,17 @@ acceptance remain open. Gateway/boot use the same transport below.
 ## Gateway and boot sounds
 
 C++ gateway connection plays departure/arrival and accepted dialler digits at
-native quarter gain. Gateway acknowledgement stays silent. Boot requests done
+native quarter gain. Gateway acknowledgement stays silent. C++ boot requests done
 once per fourteen check rows, with silent download and completion phases. Both
 use the shared cache and fifteen effect voices. Failed preparation/save attempts
 produce no candidate audio; explicit retries do not replay accepted commands.
 
 Run `ctest --preset dev -R '^gateway-sounds-contract$' --output-on-failure` for
-synthetic fixed connection/current boot rules, queue rollback and frontend
-publication/retry checks. Boot retains its legacy
-[sound hosts](docs/CONTENT_PACKS.md#implemented-m10d4b-gateway-and-boot-sounds)
-until L1c9; gateway connection no longer accepts replacement scripts. Base 0.35.0/runtime v35
-rejects older gameplay records read-only. No new flags, display text or saved
-audio settings are added. [Evidence](docs/evidence/gateway-sounds.md) records native
-branches and tested limits. Dummy audio does not establish listening or physical
+synthetic fixed connection/boot sequences, queue rollback and frontend
+publication/retry checks. Both connection and boot use C++ cue policy; their
+former sound hosts and replacement scripts are retired under base 0.74.0/runtime
+v74. [Current evidence](docs/evidence/cpp-gateway-boot.md) records native order
+and tested limits. Dummy audio does not establish listening or physical
 playback. Other UI sounds remain later M10 work; saved controls are described below.
 
 ## Saved audio settings

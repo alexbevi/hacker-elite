@@ -20,15 +20,23 @@
  */
 
 #include "ui/gateway_boot.h"
-#include "audio/resource_key.h"
 
 #include <algorithm>
-#include <cmath>
+#include <array>
 #include <utility>
 
 namespace HackerElite {
 namespace {
-constexpr std::string_view behavior = "org.hackerelite.base:session.boot";
+struct Package { int limit; const char *name; };
+constexpr std::array packages{
+    Package{5,"core"}, Package{10,"kernel"}, Package{15,"loader"}, Package{20,"gateway"},
+    Package{25,"memory"}, Package{30,"status"}, Package{35,"finance"}, Package{40,"mail"},
+    Package{45,"mission"}, Package{50,"clock"}, Package{55,"multitasking"}, Package{60,"map"},
+    Package{75,"communications"}, Package{80,"security"}, Package{85,"utilities"},
+    Package{90,"tutorial"}, Package{95,"renderer"}, Package{100,"connect"}
+};
+constexpr std::array checks{"cpu", "modem", "memory", "integrity", "security", "files", "tsr",
+    "run-kernel", "kernel-init", "network", "copier", "deleter", "tasks", "gui"};
 constexpr SDL_Rect returnBounds{864, 10, 150, 20};
 struct Part {
     std::string id;
@@ -49,15 +57,6 @@ void check(bool value) {
     if (!value)
         throw std::runtime_error(SDL_GetError());
 }
-std::uint32_t duration(const ScriptValue &value) {
-    const auto number = std::get<std::int64_t>(value);
-    if (number < 1 || number > 600000)
-        throw std::runtime_error("Boot duration must be 1..600000 ms");
-    return static_cast<std::uint32_t>(number);
-}
-const std::string &string(const ScriptValue &value) {
-    return std::get<std::string>(value);
-}
 } // namespace
 struct GatewayBoot::State {
     struct Timer {
@@ -71,7 +70,9 @@ struct GatewayBoot::State {
     ButtonManager *buttons;
     MessageBox *messages;
     ScriptCancellation cancellation;
-    std::unique_ptr<BehaviorInstance> instance;
+    enum class Phase { Waiting, Downloading, Checking, Finishing, Complete };
+    Phase phase = Phase::Waiting;
+    Presentation preparedDownload;
     RemoteText back;
     Presentation shown;
     std::optional<Presentation> staged;
@@ -80,7 +81,7 @@ struct GatewayBoot::State {
     std::optional<std::string> error;
     SoundCommandQueue sounds;
     std::uint32_t now = 0;
-    bool invoking = false, effect = false, stagedCompletion = false;
+    bool transitioning = false, effect = false, stagedCompletion = false;
     bool failed = false, cancelled = false, returning = false, completed = false, completion = false;
 
     State(const IcuData &runtime, const ContentSet &packs, const FontSet &faces, std::string language, bool force,
@@ -89,25 +90,84 @@ struct GatewayBoot::State {
           reference(!force && locale == "en"), buttons(&controls), messages(&dialogs), cancellation(std::move(token)),
           back{} {}
     bool stopped() const { return cancelled || (cancellation && cancellation->load()); }
-    CatalogSelection lookup(std::string_view id) const { return content->lookup(behavior, locale, id); }
+    CatalogSelection lookup(std::string_view id) const { return content->catalogs().lookup(locale, "org.hackerelite.base:boot."+std::string(id)); }
     RemoteText prepare(const CatalogSelection &selected, SDL_Rect bounds) const {
         return prepareRemoteText(data, *fonts, selected, RemoteTextStyle::Text, bounds, reference);
     }
     RemoteText prepare(std::string_view id, SDL_Rect bounds) const { return prepare(lookup(id), bounds); }
-    CatalogSelection percent(std::string_view id, std::int64_t value) const {
-        return content->format(behavior, locale, id, {{"percent", value}});
+    CatalogSelection percent(std::int64_t value) const {
+        return content->catalogs().format(locale, "org.hackerelite.base:boot.percent", {{"percent", value}});
     }
     void active() const {
-        if (!invoking || stopped())
-            throw std::runtime_error("Boot hosts require an exported invocation");
+        if (!transitioning || stopped())
+            throw std::runtime_error("Boot requires an active transition");
     }
     Presentation &candidate() {
         active();
         if (effect)
-            throw std::runtime_error("Boot accepts one presentation or completion effect per invocation");
+            throw std::runtime_error("Boot accepts one presentation per transition");
         effect = true;
         staged = shown;
         return *staged;
+    }
+    void prepareDownload() {
+        auto tooltip = lookup("download-tooltip").message.text;
+        auto progress = percent(0).message.text;
+        buttons->validateTooltip(tooltip);
+        buttons->validateTooltip(progress);
+        preparedDownload.download = Download{0,5000,0,true,std::move(tooltip),std::move(progress)};
+        preparedDownload.parts.push_back({"downloadingUOS_title",prepare("download",{180,180,300,20})});
+        preparedDownload.parts.push_back({"downloadingUOS_prog",{"",RemoteTextStyle::Text,FontRole::Small,{150,210,40,15},true,{""},{}}});
+        preparedDownload.parts.push_back({"downloadingUOS_current",{" ",RemoteTextStyle::Text,FontRole::Small,{190,230,300,15},true,{" "},{}}});
+    }
+    void advance() {
+        switch (phase) {
+        case Phase::Waiting: {
+            auto &next = candidate();
+            next = std::move(preparedDownload);
+            next.download->start = now;
+            stagedDelay = 100;
+            phase = Phase::Downloading;
+            break;
+        }
+        case Phase::Downloading: {
+            const auto value = shown.download->width/2;
+            auto &next = candidate();
+            const auto replace = [&](std::string id, RemoteText text) {
+                std::erase_if(next.parts,[&](const Part &part) { return part.id==id; });
+                next.parts.push_back({std::move(id),std::move(text)});
+            };
+            replace("downloadingUOS_prog",prepare(percent(value),{150,210,40,15}));
+            for (const auto &package : packages) {
+                if (value < package.limit) {
+                    replace("downloadingUOS_current",prepare("package."+std::string(package.name),{190,230,300,15}));
+                    break;
+                }
+            }
+            if (value >= 100) { phase = Phase::Checking; stagedDelay = 500; }
+            else stagedDelay = 100;
+            break;
+        }
+        case Phase::Checking:
+            if (shown.checks < checks.size()) {
+                auto &next = candidate();
+                if (next.checks==0) { next.parts.clear(); next.download.reset(); }
+                else next.parts.push_back({"syscheckUOS_OK_"+std::to_string(next.checks-1),
+                    prepare("ok",{450,110+static_cast<int>(next.checks)*20,30,15})});
+                next.parts.push_back({"syscheckUOS_"+std::to_string(next.checks),
+                    prepare("check."+std::string(checks[next.checks]),{20,130+static_cast<int>(next.checks)*20,400,15})});
+                ++next.checks;
+                sounds.stage(PlaySound{"sounds/done.wav",0.25f});
+            } else phase = Phase::Finishing;
+            stagedDelay = 250;
+            break;
+        case Phase::Finishing:
+            stagedCompletion = true;
+            phase = Phase::Complete;
+            break;
+        case Phase::Complete:
+            break;
+        }
     }
     void publish() {
         for (const auto &part : shown.parts)
@@ -132,30 +192,33 @@ struct GatewayBoot::State {
             }
         }
     }
-    void invoke(std::string_view operation, std::uint32_t time) {
+    void transition(bool starting, std::uint32_t time) {
         if (stopped() || failed || completed)
             return;
         now = time;
-        invoking = true;
+        transitioning = true;
         effect = false;
         stagedCompletion = false;
         staged.reset();
         stagedDelay.reset();
         sounds.discardStaged();
-        struct Invocation {
+        struct Transition {
             State &state;
-            explicit Invocation(State &value) : state(value) {}
-            Invocation(const Invocation &) = delete;
-            Invocation &operator=(const Invocation &) = delete;
-            ~Invocation() {
-                state.invoking = false;
+            explicit Transition(State &value) : state(value) {}
+            Transition(const Transition &) = delete;
+            Transition &operator=(const Transition &) = delete;
+            ~Transition() {
+                state.transitioning = false;
                 state.staged.reset();
                 state.stagedDelay.reset();
                 state.sounds.discardStaged();
             }
-        } invocation(*this);
+        } transition(*this);
         try {
-            instance->invoke(operation, {}, cancellation);
+            if (starting) {
+                sounds.stage(CacheSound{"sounds/done.wav"});
+                stagedDelay = 100;
+            } else advance();
             if (stopped())
                 return;
             sounds.preparePublication();
@@ -173,7 +236,6 @@ struct GatewayBoot::State {
             sounds.publish();
         } catch (const std::exception &failure) {
             sounds.clear();
-            instance->cancel();
             timer.reset();
             if (shown.download)
                 shown.download->resizing = false;
@@ -189,17 +251,6 @@ struct GatewayBoot::State {
 GatewayBoot::GatewayBoot(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
                          bool force, std::uint32_t now, ScriptCancellation cancellation)
     : messages(data, buttons, fonts, content.catalogs(), locale, 1024, 768, force) {
-    const auto selected = content.behavior(behavior);
-    if (!selected.requirements.contains("gateway-boot-v1") || selected.declaration.exports.size() != 2)
-        throw std::runtime_error("Gateway boot requires gateway-boot-v1 and exactly start/advance exports");
-    if (selected.declaration.stateSchema)
-        throw std::runtime_error("Gateway boot persistent provider state is unsupported");
-    for (const auto name : {"start", "advance"}) {
-        const auto found = selected.declaration.exports.find(name);
-        if (found == selected.declaration.exports.end() || !found->second.arguments.empty() ||
-            found->second.result != ScriptKind::Nil)
-            throw std::runtime_error("Gateway boot requires start() -> nil and advance() -> nil");
-    }
     _state = std::make_shared<State>(data, content, fonts, locale, force, buttons, messages, std::move(cancellation));
     _state->back = prepareRemoteText(data, fonts,
                                      content.catalogs().lookup(locale, "org.hackerelite.base:onboarding.return.label"),
@@ -214,123 +265,8 @@ GatewayBoot::GatewayBoot(const IcuData &data, const ContentSet &content, std::st
         if (auto state = weak.lock(); state && !state->stopped())
             state->returning = true;
     });
-    const auto owner = [weak] {
-        auto state = weak.lock();
-        if (!state)
-            throw std::runtime_error("Gateway boot owner was destroyed");
-        state->active();
-        return state;
-    };
-    std::vector<ScriptHostFunction> host{
-        {"wait",
-         {ScriptKind::Integer},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto state = owner();
-             if (state->stagedDelay || state->stagedCompletion)
-                 throw std::runtime_error("Boot accepts one wait without completion");
-             state->stagedDelay = duration(args[0]);
-             return {};
-         }},
-        {"download_width",
-         {},
-         ScriptKind::Integer,
-         [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto state = owner();
-             if (!state->shown.download)
-                 throw std::runtime_error("Boot has no download bar");
-             return std::int64_t(state->shown.download->width);
-         }},
-        {"begin_download",
-         {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::Integer},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto state = owner();
-             auto &next = state->candidate();
-             if (next.download || next.checks)
-                 throw std::runtime_error("Boot download may start only on a blank page");
-             auto tooltip = state->lookup(string(args[1])).message.text;
-             auto progress = state->percent(string(args[2]), 0).message.text;
-             state->buttons->validateTooltip(tooltip);
-             state->buttons->validateTooltip(progress);
-             next.download = Download{state->now, duration(args[3]), 0, true, std::move(tooltip), std::move(progress)};
-             next.parts.push_back({"downloadingUOS_title", state->prepare(string(args[0]), {180, 180, 300, 20})});
-             next.parts.push_back({"downloadingUOS_prog",
-                                   {"", RemoteTextStyle::Text, FontRole::Small, {150, 210, 40, 15}, true, {""}, {}}});
-             next.parts.push_back(
-                 {"downloadingUOS_current",
-                  {" ", RemoteTextStyle::Text, FontRole::Small, {190, 230, 300, 15}, true, {" "}, {}}});
-             return {};
-         }},
-        {"progress",
-         {ScriptKind::Integer, ScriptKind::String, ScriptKind::String},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto state = owner();
-             auto &next = state->candidate();
-             const auto value = std::get<std::int64_t>(args[0]);
-             if (!next.download || value < 0 || value > 100)
-                 throw std::runtime_error("Boot progress requires a download and percent 0..100");
-             const auto replace = [&](std::string id, RemoteText text) {
-                 std::erase_if(next.parts, [&](const Part &part) { return part.id == id; });
-                 next.parts.push_back({std::move(id), std::move(text)});
-             };
-             replace("downloadingUOS_prog", state->prepare(state->percent(string(args[1]), value), {150, 210, 40, 15}));
-             if (!string(args[2]).empty())
-                 replace("downloadingUOS_current", state->prepare(string(args[2]), {190, 230, 300, 15}));
-             return {};
-         }},
-        {"check",
-         {ScriptKind::String, ScriptKind::String},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto state = owner();
-             auto &next = state->candidate();
-             if (next.checks >= 28)
-                 throw std::runtime_error("Boot check rows exceed the canvas");
-             if (next.checks == 0) {
-                 next.parts.clear();
-                 next.download.reset();
-             } else
-                 next.parts.push_back(
-                     {"syscheckUOS_OK_" + std::to_string(next.checks - 1),
-                      state->prepare(string(args[1]), {450, 110 + static_cast<int>(next.checks) * 20, 30, 15})});
-             next.parts.push_back(
-                 {"syscheckUOS_" + std::to_string(next.checks),
-                  state->prepare(string(args[0]), {20, 130 + static_cast<int>(next.checks) * 20, 400, 15})});
-             ++next.checks;
-             return {};
-         }},
-        {"request_completion", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto state = owner();
-             if (state->effect || state->stagedDelay)
-                 throw std::runtime_error("Boot completion must be the only effect");
-             state->effect = true;
-             state->stagedCompletion = true;
-             return {};
-         }}};
-    if (selected.requirements.contains("gateway-boot-sounds-v1")) {
-        host.push_back({"cache_sound",
-                        {ScriptKind::String},
-                        ScriptKind::Nil,
-                        [owner](std::span<const ScriptValue> args) -> ScriptValue {
-                            owner()->sounds.stage(CacheSound{Detail::audioResourceKey(string(args[0]))});
-                            return {};
-                        }});
-        host.push_back({"play_sound",
-                        {ScriptKind::String, ScriptKind::Number},
-                        ScriptKind::Nil,
-                        [owner](std::span<const ScriptValue> args) -> ScriptValue {
-                            const auto gain = std::get<double>(args[1]);
-                            if (!std::isfinite(gain) || gain < 0 || gain > 1)
-                                throw std::invalid_argument("Boot sound gain must be finite within 0..1");
-                            owner()->sounds.stage(
-                                PlaySound{Detail::audioResourceKey(string(args[0])), static_cast<float>(gain)});
-                            return {};
-                        }});
-    }
-    _state->instance = content.activate(behavior, std::move(host), _state->cancellation);
-    _state->invoke("start", now);
+    _state->prepareDownload();
+    _state->transition(true,now);
 }
 GatewayBoot::~GatewayBoot() {
     cancel();
@@ -355,7 +291,7 @@ void GatewayBoot::update(std::uint32_t now) {
     // Timers sample the previous frame's integer width before this frame resizes it.
     if (state.timer && now - state.timer->start > state.timer->delay) {
         state.timer.reset();
-        state.invoke("advance", now);
+        state.transition(false, now);
     }
     if (state.shown.download && state.shown.download->resizing) {
         auto &bar = *state.shown.download;
@@ -373,8 +309,6 @@ void GatewayBoot::update(std::uint32_t now) {
 void GatewayBoot::cancel() {
     _state->cancelled = true;
     _state->sounds.clear();
-    if (_state->instance)
-        _state->instance->cancel();
     _state->timer.reset();
     _state->completion = false;
     _state->returning = false;
@@ -401,9 +335,6 @@ bool GatewayBoot::takeCompletionRequest() {
 }
 std::optional<std::string> GatewayBoot::takeError() {
     return std::exchange(_state->error, {});
-}
-const std::string &GatewayBoot::provider() const {
-    return _state->instance->provider();
 }
 GatewayBootView::GatewayBootView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)
     : _renderer(&renderer), _fonts(&fonts), _background(theme.color("Background").rgb()), _text(renderer, fonts, theme),

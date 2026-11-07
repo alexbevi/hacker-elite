@@ -20,7 +20,7 @@ def behavior_pack(root, target, feature, exports, source):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.desktop"
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.73.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.74.0"}
     manifest["behaviors"] = {
         "flow": {
             "script": "scripts/flow.lua",
@@ -66,17 +66,6 @@ def fixtures(root, base):
         (root / f"graphics/{name}.tif").write_bytes(
             tiff(8, 8, 3, bytes([20, 40, 60]) * 64)
         )
-    behavior_pack(
-        root / "fast-boot",
-        "org.hackerelite.base:session.boot",
-        "gateway-boot-v1",
-        {"start": [], "advance": []},
-        'return {start=function() host.request_completion(); return nil end,advance=function() error("completed boot replayed") end}',
-    )
-    fast = root / "fast-boot/manifest.json"
-    manifest = json.loads(fast.read_text())
-    manifest["id"] = "org.example.fastboot"
-    write_json(fast, manifest)
     original = (base / "scripts/desktop_navigation.lua").read_text()
     prefix = original[: original.index("return {")]
     requests = {

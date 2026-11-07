@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v73 runtime still has the remaining legacy UI providers inventoried below.
+v74 runtime still has the remaining legacy UI providers inventoried below.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.73.0, runtime contract org.hackerelite.lua-5.5.1.v73.
+The current base is 0.74.0, runtime contract org.hackerelite.lua-5.5.1.v74.
 Its resolved gameplay SHA-256 is
-`059900a12429f3e492332f3010f4b5cdf2c4ca79eeb2ed7838b24db6226f15c3`.
+`e7b7f376e5e93d3e7bc438e79ac9f6b15f7fcb4f1840c287bd10d3e022cc2d2a`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -55,12 +55,12 @@ not imported as a ScummVM compatibility layer.
 
 The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
 marked four game rules/data providers, 37 C++ controllers/services and two mixed
-controllers at L0. L1a through L1c8 retire seventeen UI providers, leaving four game
-rules/data providers, 20 pending C++ controllers/services and two mixed cases.
+controllers at L0. L1a through L1c9 retire eighteen UI providers, leaving four game
+rules/data providers, 19 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are 26 declared rules and
-26 Lua files. Each listed host calls ContentSet::activate for the target; that
+All IDs here have prefix org.hackerelite.base:. There are 25 declared rules and
+25 Lua files. Each listed host calls ContentSet::activate for the target; that
 method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -75,7 +75,6 @@ a successful synthetic run does not establish native executable parity.
 | [session.start-date](../packs/org.hackerelite.base/scripts/session_start_date.lua) | [session_start_date.cpp](../src/game/session_start_date.cpp) | [session-start-date-probe](../tests/session_start_date.py), [evidence](evidence/session-start-date.md) |
 | [world.gateway-locations](../packs/org.hackerelite.base/scripts/gateway_locations.lua) | [gateway_locations.cpp](../src/game/gateway_locations.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
 | [session.initialize](../packs/org.hackerelite.base/scripts/session_initialize.lua) | [session_creation.cpp](../src/game/session_creation.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
-| [session.boot](../packs/org.hackerelite.base/scripts/gateway_boot.lua) | [gateway_boot.cpp](../src/ui/gateway_boot.cpp) | [gateway-boot-contract](../tests/gateway_boot.py), [evidence](evidence/gateway-boot.md) |
 | [session.clock](../packs/org.hackerelite.base/scripts/session_clock.lua) | [session_clock.cpp](../src/game/session_clock.cpp) | [session-clock-contract](../tests/session_clock.py), [evidence](evidence/session-clock.md) |
 | [desktop.header](../packs/org.hackerelite.base/scripts/desktop_header.lua) | [hud_header.cpp](../src/ui/hud_header.cpp) | [hud-header-contract](../tests/hud_header.py), [evidence](evidence/hud-header.md) |
 | [desktop.toolbar](../packs/org.hackerelite.base/scripts/desktop_toolbar.lua) | [hud_toolbar.cpp](../src/ui/hud_toolbar.cpp) | [hud-toolbar-contract](../tests/hud_toolbar.py), [evidence](evidence/hud-toolbar.md) |
@@ -474,6 +473,15 @@ under base 0.73.0/runtime v73, leaving 26 modules. No LoadingSequence VM or
 provider lookup remains. Translations preserve current identity; v72 sessions
 reject unchanged. Frontend retains checked handoff and later world/session
 owners. PROGRESS distinguishes executed checks from configured CI.
+
+## L1c9 C++ gateway boot
+
+[The boot record](evidence/cpp-gateway-boot.md) maps download/package/check/cue
+phases to GatewayBoot, with first-frame text preflight and late-phase rollback.
+Frontend retains saves and checked Desktop publication. The behavior/module and
+two flags retire under base 0.74.0/runtime v74, leaving 25 modules. v73 sessions
+reject unchanged; catalog-only contributions remain compatible. PROGRESS records
+executed checks and open acceptance gates.
 
 ## Updating this record
 

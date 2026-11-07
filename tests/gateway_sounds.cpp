@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
+#include "gateway_boot_fixture.h"
 #include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
 #include <SDL3/SDL_main.h>
@@ -62,7 +63,7 @@ void cue(std::vector<SoundCommand> commands, std::string_view name = {}) {
                 "Native gateway/boot cue or gain changed");
     }
 }
-void rules(CatalogLoginData &shared, const fs::path &root, const fs::path &base) {
+void sequences(CatalogLoginData &shared) {
     const auto connection = [&](const ContentSet &content, ScriptCancellation token = {}) {
         return std::make_unique<LoadingSequence>(shared.data, content, "en", shared.assets->fonts, false, 0, token,
                                                  shared.resources.get(), shared.resourceVariant,
@@ -122,7 +123,7 @@ void rules(CatalogLoginData &shared, const fs::path &root, const fs::path &base)
         const auto caches = screen->takeSoundCommands();
         require(caches.size() == 1 && std::get<CacheSound>(caches.front()).resource == "sounds/done.wav",
                 "Boot preload changed");
-        // Publication shifts timers without running Lua or consuming audio.
+        // Publication shifts timers without advancing phases or consuming audio.
         screen->rebaseClock(1000);
         for (auto now : {1100U, 1101U, 6101U, 6202U, 6702U}) {
             screen->update(now);
@@ -146,65 +147,12 @@ void rules(CatalogLoginData &shared, const fs::path &root, const fs::path &base)
         screen->update(now + 100000);
         cue(screen->takeSoundCommands());
     }
-    const auto replacements = [&](auto make, std::string_view context) {
-        const auto selected = [&](std::string_view name) {
-            return ContentSet::load({base, root / (std::string(context) + "-sound-" + std::string(name))},
-                                    &shared.data);
-        };
-        for (const auto *name : {"error", "traversal", "integer", "nan", "overflow", "result", "missing-feature"}) {
-            auto content = selected(name);
-            auto screen = make(content, ScriptCancellation{});
-            require(screen->takeError().has_value() && screen->takeSoundCommands().empty(),
-                    "Rejected replacement leaked sound or fell back to default");
-        }
-        for (const auto *name : {"custom", "silent"}) {
-            auto content = selected(name);
-            auto screen = make(content, ScriptCancellation{});
-            const auto commands = screen->takeSoundCommands();
-            require(!screen->takeError() && commands.size() == (std::string_view(name) == "custom" ? 2U : 0U),
-                    "Custom or silent replacement called default sounds");
-            if (!commands.empty())
-                require(std::get<PlaySound>(commands[1]).gain == 0.5f, "Custom gain was replaced");
-        }
-        {
-            auto content = selected("module");
-            bool rejected = false;
-            try {
-                make(content, ScriptCancellation{});
-            } catch (const std::exception &) {
-                rejected = true;
-            }
-            require(rejected, "Module evaluation called a sound host");
-        }
-        {
-            auto content = selected("later-error");
-            auto screen = make(content, ScriptCancellation{});
-            screen->update(2);
-            require(screen->takeError().has_value() && screen->takeSoundCommands().empty(),
-                    "Later failure retained undrained sounds");
-        }
-        {
-            auto content = selected("pending");
-            auto screen = make(content, ScriptCancellation{});
-            for (unsigned time = 2; time <= 8; time += 2) {
-                screen->update(time);
-                require(!screen->takeError(), "Pending sound queue rejected before capacity");
-            }
-            screen->update(10);
-            require(screen->takeError().has_value() && screen->takeSoundCommands().empty(), "Unbounded pending queue");
-        }
-        for (const bool external : {false, true}) {
-            auto content = selected("custom");
-            auto token = std::make_shared<std::atomic_bool>(false);
-            auto screen = make(content, token);
-            if (external)
-                token->store(true);
-            else
-                screen->cancel();
-            require(screen->takeSoundCommands().empty(), "Cancelled owner retained sound commands");
-        }
-    };
-    replacements(boot, "boot");
+    for (const bool external : {false,true}) {
+        auto token=std::make_shared<std::atomic_bool>(false);
+        auto screen=boot(*shared.content,token);
+        if (external)token->store(true);else screen->cancel();
+        require(screen->takeSoundCommands().empty(),"Cancelled boot retained commands");
+    }
     for (const bool commit : {false, true}) {
         auto screen = connection(*shared.content);
         if (commit)
@@ -214,8 +162,8 @@ void rules(CatalogLoginData &shared, const fs::path &root, const fs::path &base)
         screen->update(100000);
         require(screen->takeSoundCommands().empty(), "Connection completion/retry retained an undrained cue");
     }
-    std::cout << "Default gateway/digit/silent acknowledgement and fourteen boot cues, boot custom grants, rollback, "
-                 "queue bounds and cancellation passed\n";
+    std::cout << "Default gateway/digit/silent acknowledgement and fourteen boot cues, "
+                 "publication and cancellation passed\n";
 }
 void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
               const fs::path &base) {
@@ -314,7 +262,7 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         voices(f, 0);
     }
     {
-        auto [shared, profiles] = sharedData("boot", "complete");
+        auto [shared, profiles] = sharedData("boot", {});
         Frontend f(window, renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         navigate(f, *shared);
         // POSIX rejects the actual first write after boot preparation. Windows
@@ -339,11 +287,11 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         click(f, f.connection()->buttons, "gateway_retry", 2000);
         require(f.boot() && f.session() && !f.session()->bootComplete, "Publication retry lost prepared state");
         voices(f, 0);
-        // Block the completion slot. Accepted start audio drains once, despite save retry.
+        // Block the completion slot. Boot cues drain before the completion-save attempt.
         fs::create_directory(profiles / "Agent.state1");
-        f.update(2100);
+        Test::finishGatewayBoot(f,2000,[&] { f.audioOutput().stopEffects(); });
         require(f.boot() && !f.desktop() && f.boot()->messages.visible(), "Blocked completion discarded boot");
-        voices(f, 1);
+        voices(f, 0);
         f.update(50000);
         voices(f, 0);
         fs::remove(profiles / "Agent.state1");
@@ -364,14 +312,16 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         voices(f, 2);
     }
     {
-        auto [shared, profiles] = sharedData("boot", "custom");
+        auto [shared, profiles] = sharedData("boot", {});
         Frontend f(window, renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         navigate(f, *shared);
         click(f, f.explanation()->buttons, "gateway_done", Test::onboardingTime(1107));
         Test::finishGatewayConnection(f,Test::onboardingTime(1107),[&] { f.audioOutput().stopEffects(); });
-        require(f.boot(), "Custom boot did not publish");
-        // Return is dispatched before the prepared cue's first service pass.
-        click(f, f.boot()->buttons, "onboarding_return", 1108);
+        require(f.boot(), "Boot did not publish");
+        // Stage a real first-row cue, then Return before Frontend services it.
+        for (const auto elapsed : {1000U,6000U,6101U,6602U}) f.boot()->update(1107+elapsed);
+        require(f.boot()->buttons.get("syscheckUOS_0")!=nullptr,"Return fixture did not stage a real boot cue");
+        click(f, f.boot()->buttons, "onboarding_return", 7710);
         require(f.login(), "Boot Return failed");
         voices(f, 0);
     }
@@ -394,7 +344,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     for (auto &arg : args)
         argv.push_back(arg.data());
     auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
-    rules(*shared, root, base);
+    sequences(*shared);
     shared.reset();
     frontend(*window, *renderer, root, data, base);
 }

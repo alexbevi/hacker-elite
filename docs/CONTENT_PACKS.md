@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.73.0/runtime v73 still implements the remaining UX replacements below.
+Base 0.74.0/runtime v74 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,28 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1c9 C++ gateway boot
+
+session.boot, gateway-boot-v1 and gateway-boot-sounds-v1 are retired. GatewayBoot
+owns the blank wait, 5000-ms resize, previous-frame progress/package sampling,
+fourteen check rows, quarter-gain done cues and completion intent in C++.
+Completion retains accepted rows until Frontend prepares Desktop and saves the
+completed session. Save retry repeats publication without replaying boot.
+
+The first download title, percent format and tooltips preflight before candidate
+publication. Later package/check text prepares transactionally at its phase;
+failure keeps accepted controls, feedback and Return, discards staged audio and
+stops future work. Fixed boot.* catalogs and shared Return text remain
+localizable; translation contributions cannot change timing, packages, rows,
+cues or navigation. Native literal hardware claims remain text, not game rules.
+
+Base 0.74.0/runtime v74 leave 25 behaviors/modules. v73 session identities reject
+unchanged without conversion or a wire/schema change. Catalog-only contributions
+retain current gameplay identity. No persistent provider state or world rule is
+added. [Evidence](evidence/cpp-gateway-boot.md) records fresh native/source reads,
+the first-frame preparation decision and verification limits. M9c2/M10d4b below
+record historical UI APIs; they no longer authorize boot replacements.
 
 ## L1c8 C++ initial loading
 

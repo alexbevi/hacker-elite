@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "gateway_boot_fixture.h"
 #include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
@@ -321,22 +322,20 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "Élodie");
         start(frontend);
-        require(frontend.boot() && frontend.session() && frontend.boot()->provider() == "org.example.boot:boot" &&
-                    frontend.boot()->buttons.get("downloadingUOS_title")->caption == "Écran",
-                "Frontend bypassed selected boot provider or French text");
+        require(frontend.boot() && frontend.session(),"French boot did not publish");
+        frontend.update(2107);
+        require(frontend.boot()->buttons.get("downloadingUOS_title")->caption=="Écran","Frontend bypassed translated boot text");
         const auto saved = snapshot(root / "active");
         const auto mapImage = root / "graphics/worldmapsmall_defcon.tif", parkedMap = root / "parked-small-map.tif";
         fs::rename(mapImage, parkedMap);
-        frontend.update(3000);
-        frontend.update(4000);
-        frontend.update(5000);
+        Test::finishGatewayBoot(frontend,1107);
         require(frontend.boot()->messages.visible() && !frontend.session()->bootComplete &&
                     snapshot(root / "active") == saved,
-                "Custom boot bypassed checked completion boundary");
+                "Translated boot bypassed checked completion boundary");
         frontend.draw(0);
         check(SDL_RenderPresent(renderer.get()));
         fs::rename(parkedMap, mapImage);
-        leave(frontend, 5001);
+        leave(frontend, 12000);
         removeAgent("Élodie");
     }
     require(snapshot(root / "active") == original, "Startup changed unrelated profile storage");

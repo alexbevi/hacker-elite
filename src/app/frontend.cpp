@@ -471,7 +471,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
             boot = std::make_unique<GatewayBoot>(_shared->data, *_shared->content, _shared->locale,
                                                 _shared->assets->fonts, _shared->localized, now);
             if (boot->takeError())
-                throw std::runtime_error("Selected boot provider could not initialize");
+                throw std::runtime_error("Boot could not initialize");
             view = std::make_unique<GatewayBootView>(*_renderer, _shared->assets->fonts, _shared->assets->theme);
             view->draw(*boot);
         }
@@ -553,7 +553,7 @@ void Frontend::restoreProfile(OnboardingProfile profile, std::uint32_t now) {
 void Frontend::consumeBoot(std::uint32_t now) {
     if (_boot->takeError()) {
         _failed = true;
-        std::fprintf(stderr, "Hacker Elite: Boot provider '%s' failed\n", _boot->provider().c_str());
+        std::fprintf(stderr, "Hacker Elite: Boot failed\n");
     }
     if (_boot->takeReturnRequest()) {
         enterLogin(now);

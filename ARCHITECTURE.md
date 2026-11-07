@@ -14,10 +14,10 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1c8 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1c9 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
-explanation, connection and initial loading under base 0.73.0/runtime v73;
-26 behaviors remain.
+explanation, connection, initial loading and boot under base 0.74.0/runtime v74;
+25 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -34,6 +34,13 @@ differences explicit. Catalog text, staged failure handling, native timer order
 and Frontend handoff retain their owners. Downstream tests drive the real
 prelude without altering runtime clocks. [Evidence](docs/evidence/cpp-initial-loading.md)
 records the recovery and compatibility boundary.
+
+L1c9 removes the boot VM and its presentation/audio hosts. GatewayBoot owns the
+fixed download/package/check sequence; Frontend keeps session publication,
+completion saves and Desktop preparation. First download text/tooltips preflight
+before candidate publication, while later captions remain transactional at their
+phase. This preserves failure isolation without an unused script activation path.
+[Evidence](docs/evidence/cpp-gateway-boot.md) records the native order and checks.
 
 ## Implementation history
 

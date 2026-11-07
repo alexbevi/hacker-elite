@@ -1,5 +1,8 @@
 # M10d4b gateway and boot sounds
 
+Historical implementation record: L1c7 and L1c9 move connection/boot cues into C++.
+[The current boot record](cpp-gateway-boot.md) supersedes these Lua sound grants.
+
 L1c7 retires the historical gateway provider API. [C++ gateway connection](cpp-gateway-connection.md)
 records current ownership and checks; boot remains separately selected.
 

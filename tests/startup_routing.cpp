@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
+#include "gateway_boot_fixture.h"
 #include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
@@ -61,8 +62,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::unique_ptr<CatalogLoginData> shared;
         fs::path active, config;
     };
-    const auto load = [&](const fs::path &active, const fs::path &config, bool direct, std::string_view variant,
-                          bool fast) {
+    const auto load = [&](const fs::path &active, const fs::path &config, bool direct, std::string_view variant) {
         std::vector<std::string> args{"test",          "--login",    "macos",      utf8(root),
                                       utf8(data),      utf8(base),   "--profiles", utf8(active),
                                       "--preferences", utf8(config), "--fallback", utf8(font)};
@@ -75,20 +75,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             argv.push_back(s.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
         std::vector<fs::path> packs{variant=="loading-failed" ? root/"startup-loading-failed" : base};
-        if (fast) {
-            packs.push_back(root / "fast-boot");
-        }
         if (!variant.empty() && variant!="loading-failed")
             packs.push_back(root / ("startup-" + std::string(variant)));
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         return shared;
     };
-    const auto fixture = [&](bool direct = false, std::string_view variant = {}, bool fast = false) {
+    const auto fixture = [&](bool direct = false, std::string_view variant = {}) {
         const auto suffix = std::to_string(++serial);
         auto active = root / ("startup-active-" + suffix), config = root / ("startup-config-" + suffix);
         fs::create_directory(active);
         fs::create_directory(config);
-        return Fixture{load(active, config, direct, variant, fast), active, config};
+        return Fixture{load(active, config, direct, variant), active, config};
     };
     const auto click = [&](Frontend &frontend, const ButtonManager &buttons, const char *name, std::uint32_t now) {
         const auto b = buttons.get(name);
@@ -115,7 +112,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto config = root / (std::string(stem) + "config");
             const auto before = snapshot(active);
             const auto settings = snapshot(config);
-            auto shared = load(active, config, false, {}, true);
+            auto shared = load(active, config, false, {});
             Frontend frontend(*window, *renderer, *shared, 0);
             if (!booted) {
                 require(frontend.loading(), "Restart ignored the selected-stage first-time flag");
@@ -290,28 +287,28 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Failed loading preparation persisted first-time or replaced login");
     }
     {
-        auto f = fixture(true, {}, true);
-        Frontend frontend(*window, *renderer, *f.shared, Test::initialTime(Test::onboardingTime(0)));
-        click(frontend, frontend.login()->controls.buttons, "newgame",Test::initialTime(Test::onboardingTime(100)));
-        Test::finishInitialLoading(frontend,Test::initialTime(Test::onboardingTime(100)));
-        click(frontend, frontend.about()->buttons, "publicserver_ok", Test::onboardingTime(102));
-        frontend.update(Test::onboardingTime(1102));
-        click(frontend, frontend.publicMenu()->buttons, "publicserver_option1", Test::onboardingTime(1103));
-        click(frontend, frontend.membership()->buttons, "publicserver_continue", Test::onboardingTime(1104));
+        auto f = fixture(true);
+        Frontend frontend(*window, *renderer, *f.shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
+        click(frontend, frontend.login()->controls.buttons, "newgame",Test::initialTime(Test::onboardingTime(Test::bootTime(100))));
+        Test::finishInitialLoading(frontend,Test::initialTime(Test::onboardingTime(Test::bootTime(100))));
+        click(frontend, frontend.about()->buttons, "publicserver_ok", Test::onboardingTime(Test::bootTime(102)));
+        frontend.update(Test::onboardingTime(Test::bootTime(1102)));
+        click(frontend, frontend.publicMenu()->buttons, "publicserver_option1", Test::onboardingTime(Test::bootTime(1103)));
+        click(frontend, frontend.membership()->buttons, "publicserver_continue", Test::onboardingTime(Test::bootTime(1104)));
         auto input = frontend.registration()->input();
         require(input->replace("registration_name", "Agent") &&
                     input->replace("registration_password", "startup-private-key") &&
                     input->replace("registration_password2", "startup-private-key"),
                 "Registration fixture failed");
-        click(frontend, frontend.registration()->buttons, "registration_done", Test::onboardingTime(1105));
-        click(frontend, frontend.gateway()->buttons, "nearestgateway_location 0", Test::onboardingTime(1106));
+        click(frontend, frontend.registration()->buttons, "registration_done", Test::onboardingTime(Test::bootTime(1105)));
+        click(frontend, frontend.gateway()->buttons, "nearestgateway_location 0", Test::onboardingTime(Test::bootTime(1106)));
         fs::copy(f.active, root / "restart-selected-active", fs::copy_options::recursive);
         fs::copy(f.config, root / "restart-selected-config", fs::copy_options::recursive);
-        click(frontend, frontend.explanation()->buttons, "gateway_done", Test::onboardingTime(1107));
-        Test::finishGatewayConnection(frontend,Test::onboardingTime(1107));
+        click(frontend, frontend.explanation()->buttons, "gateway_done", Test::onboardingTime(Test::bootTime(1107)));
+        Test::finishGatewayConnection(frontend,Test::onboardingTime(Test::bootTime(1107)));
         require(frontend.boot() && frontend.session() && f.shared->preferences->firstTime() == false,
                 "Gateway publication did not clear first-time");
-        frontend.update(1108);
+        Test::finishGatewayBoot(frontend,Test::bootTime(1107));
         require(frontend.desktop() && frontend.session()->bootComplete && f.shared->preferences->firstTime() == false,
                 "Boot completion flag/handoff failed");
         click(frontend, frontend.desktop()->buttons(), "hud_mainmenu", 1110);

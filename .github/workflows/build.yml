@@ -302,6 +302,7 @@ jobs:
           subprocess.run([sys.executable, str(gateway_checks), str(gateway_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           connection_contract = contract_dir / ("gateway-connection-contract.exe" if os.name == "nt" else "gateway-connection-contract")
           assert not (base_pack / "scripts" / "gateway_connection.lua").exists()
+          assert not (base_pack / "scripts" / "gateway_boot.lua").exists()
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")
@@ -349,7 +350,7 @@ jobs:
           subprocess.run([sys.executable, str(restore_checks), str(restore_contract), str(icu_data), str(base_pack)], check=True, timeout=210)
           boot_contract = contract_dir / ("gateway-boot-contract.exe" if os.name == "nt" else "gateway-boot-contract")
           boot_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_boot.py"
-          subprocess.run([sys.executable, str(boot_checks), str(boot_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
+          subprocess.run([sys.executable, str(boot_checks), str(boot_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=150)
           gateway_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_selection.py"
           subprocess.run([sys.executable, str(gateway_checks), str(gateway_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
           PY

@@ -1,151 +1,65 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-
+"""Fixed C++ boot presentation, translations and retired API checks."""
 import json
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
-
-from catalog_fixture import message, write_json
-
-BEGIN = (
-    'host.begin_download("org.example.boot:title","org.example.boot:tip",'
-    '"org.example.boot:percent",200)'
-)
-CHECK = 'host.check("org.example.boot:check","org.example.boot:ok")'
+from catalog_fixture import catalog_fixture, message, write_json
+from gameplay_pack_fixture import gameplay_pack
 
 
-def program(start="", advance="", locals=""):
-    return (
-        locals
-        + "return {start=function() "
-        + start
-        + "; return nil end,advance=function() "
-        + advance
-        + "; return nil end}"
-    )
+def translation(root, entries, locale="en"):
+    root.mkdir(parents=True)
+    manifest, _, _ = catalog_fixture(root)
+    manifest.update({"id":"org.example.boot-text", "requires":["catalogs-v1","translations-v1"],
+        "default_locale":None,"catalogs":{},"dependencies":{"org.hackerelite.base":"0.74.0"},
+        "translations":[{"namespace":"org.hackerelite.base","locale":locale,"path":f"locales/{locale}.json",
+                         "replaces":list(entries) if locale=="en" else []}]})
+    write_json(root / "manifest.json",manifest)
+    write_json(root / f"locales/{locale}.json",{"format_version":1,"locale":locale,"messages":{key:message(value) for key,value in entries.items()}})
 
 
 def fixtures(root):
-    variants = {
-        "custom": program(
-            BEGIN + "; host.wait(1)",
-            "n=n+1; if n==1 then "
-            'host.progress(37,"org.example.boot:percent","org.example.boot:package"); host.wait(1) '
-            "elseif n==2 then "
-            + CHECK
-            + "; host.wait(1) else host.request_completion() end",
-            "local n=0; ",
-        ),
-        "silent": program(),
-        "bad-start": program(BEGIN + '; error("discard")'),
-        "bad-advance": program(
-            BEGIN + "; host.wait(1)", CHECK + '; host.wait(1); error("discard")'
-        ),
-        "wrong-result": "return {start=function() "
-        + BEGIN
-        + "; return true end,advance=function() return nil end}",
-        "no-result": "return {start=function() "
-        + BEGIN
-        + " end,advance=function() return nil end}",
-        "duplicate": program(CHECK + "; " + CHECK),
-        "module": BEGIN + "; " + program(),
-        "missing-feature": program(),
-        "wrong-export": program(),
-        "state-schema": program(),
-    }
-    invalid = {
-        "foreign": BEGIN.replace("org.example.boot:title", "org.unowned:title"),
-        "layout": BEGIN.replace("org.example.boot:title", "org.example.boot:long"),
-        "glyph": BEGIN.replace("org.example.boot:title", "org.example.boot:glyph"),
-        "duration": BEGIN.replace(",200)", ",0)"),
-        "duration-overflow": BEGIN.replace(",200)", ",600001)"),
-        "type": BEGIN.replace(",200)", ',"200")'),
-        "percent-signature": BEGIN.replace(
-            "org.example.boot:percent", "org.example.boot:bad-percent"
-        ),
-        "wait-zero": "host.wait(0)",
-        "duplicate-wait": "host.wait(1); host.wait(2)",
-        "wait-complete": "host.wait(1); host.request_completion()",
-        "complete-wait": "host.request_completion(); host.wait(1)",
-        "complete-check": "host.request_completion(); " + CHECK,
-        "no-bar": "host.download_width()",
-        "loop": "while true do end",
-    }
-    for name, source in invalid.items():
-        variants[name] = program(source)
-    for name, source in variants.items():
-        target = root / name
-        (target / "scripts").mkdir(parents=True)
-        (target / "locales").mkdir()
-        (target / "scripts/boot.lua").write_text(source, encoding="utf-8")
-        write_json(
-            target / "manifest.json",
-            {
-                "format_version": 1,
-                "requires": ["catalogs-v1", "messageformat-v1", "behaviors-v1"]
-                + ([] if name == "missing-feature" else ["gateway-boot-v1"]),
-                "id": "org.example.boot",
-                "version": "1.0.0",
-                "title": "Original boot fixture",
-                "default_locale": "en",
-                "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-                "dependencies": {"org.hackerelite.base": "0.73.0"},
-                "script_api": 1,
-                "lua": "5.5",
-                "behaviors": {
-                    "boot": {
-                        "script": "scripts/boot.lua",
-                        "exports": {
-                            n: {
-                                "function": n,
-                                "arguments": ["integer"]
-                                if name == "wrong-export" and n == "advance"
-                                else [],
-                                "result": "nil",
-                            }
-                            for n in ["start", "advance"]
-                        },
-                        "state_schema": 1 if name == "state-schema" else None,
-                    }
-                },
-                "replacements": {"org.hackerelite.base:session.boot": "boot"},
-                "provenance": {
-                    "author": "Hacker Elite contributors",
-                    "source": "Original synthetic contract fixture",
-                    "license": "GPL-3.0-or-later",
-                },
-            },
-        )
-        for locale in ["en", "fr"]:
-            write_json(
-                target / f"locales/{locale}.json",
-                {
-                    "format_version": 1,
-                    "locale": locale,
-                    "messages": {
-                        "title": message("Écran" if locale == "fr" else "Custom boot"),
-                        "tip": message("Chargement"),
-                        "package": message("Paquet"),
-                        "check": message("Vérification"),
-                        "ok": message("Oui"),
-                        "long": message("X" * 5000),
-                        "glyph": message("\U0001f680"),
-                        "percent": {
-                            "format": "icu-mf1",
-                            "text": "{percent,number,::precision-integer group-off} %",
-                            "arguments": {"percent": "integer"},
-                            "context": "Boot percent fixture",
-                        },
-                        "bad-percent": {
-                            "format": "icu-mf1",
-                            "text": "{other}",
-                            "arguments": {"other": "string"},
-                            "context": "Intentionally incompatible formatter argument",
-                        },
-                    },
-                },
-            )
+    root.mkdir(parents=True,exist_ok=True)
+    translation(root/"bad-start",{"boot.download":"\U0010ffff"})
+    translation(root/"bad-package",{"boot.package.core":"\U0010ffff"})
+    translation(root/"bad-check",{"boot.check.modem":"\U0010ffff"})
+    translation(root/"custom",{"boot.download":"Écran","boot.check.cpu":"Vérification"},"fr")
+    french=root/"custom"
+    catalog=json.loads((french/"locales/fr.json").read_text())
+    catalog["messages"]["boot.percent"]={"format":"icu-mf1","text":"{percent}%","arguments":{"percent":"integer"},"context":"Translated percentage spacing."}
+    write_json(french/"locales/fr.json",catalog)
+    manifest=json.loads((french/"manifest.json").read_text());manifest["requires"].append("messageformat-v1")
+    write_json(french/"manifest.json",manifest)
+    for name,feature in [("feature","gateway-boot-v1"),("sounds","gateway-boot-sounds-v1"),("target",None)]:
+        target=root/("retired-"+name);manifest=gameplay_pack(target)
+        manifest["dependencies"]={"org.hackerelite.base":"0.74.0"}
+        if feature:manifest["requires"].append(feature)
+        manifest["behaviors"]={"old.boot":{"script":"scripts/flow.lua","state_schema":None,
+            "exports":{name:{"function":name,"arguments":[],"result":"nil"} for name in ("start","advance")}}}
+        manifest["replacements"]={"org.hackerelite.base:session.boot":"old.boot"}
+        write_json(target/"manifest.json",manifest)
+        (target/"scripts/flow.lua").write_text("return {start=function() return nil end,advance=function() return nil end}",encoding="utf-8")
+
+
+def app_checks(app, root, data, base):
+    from login_fixture import login_dataset
+    login_dataset(root,(Path(__file__).parent/"fixtures/pseudo-primary.ttf").read_bytes())
+    profiles=root/"active";preferences=root/"preferences";profiles.mkdir();preferences.mkdir()
+    (profiles/"Agent.usr").write_bytes(b"opaque\x00\xff")
+    before={p:(p.read_bytes(),p.stat().st_mtime_ns) for p in profiles.iterdir()}
+    args=[app,"--smoke-test","--login","macos",str(root),data,base,"--startup","login",
+          "--profiles",str(profiles),"--preferences",str(preferences),"--fallback",
+          str(Path(__file__).parent.resolve()/"fixtures/pseudo-fallback.ttf")]
+    result=subprocess.run(args,cwd=root,capture_output=True,text=True,timeout=40)
+    assert result.returncode==0 and not result.stderr,result.stderr
+    for name,expected in [("feature","gateway-boot-v1"),("sounds","gateway-boot-sounds-v1"),("target","session.boot")]:
+        result=subprocess.run(args+["--pack",str(root/("retired-"+name))],cwd=root,capture_output=True,text=True,timeout=40)
+        assert result.returncode==1 and expected in result.stderr,result.stderr
+    assert before=={p:(p.read_bytes(),p.stat().st_mtime_ns) for p in profiles.iterdir()}
+    assert not list(preferences.iterdir())
+    print("App login startup/close and retired boot API rejection passed")
 
 
 if __name__ == "__main__":
@@ -170,3 +84,5 @@ if __name__ == "__main__":
             timeout=120,
             check=True,
         )
+        if "--app" in sys.argv:
+            app_checks(str(Path(sys.argv[sys.argv.index("--app")+1]).resolve()),root,data,base)

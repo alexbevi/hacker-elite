@@ -1,5 +1,8 @@
 # Selected gateway boot
 
+Historical implementation record: L1c9 [moves boot into C++](cpp-gateway-boot.md)
+and retires its Lua API. Earlier versioned contracts remain below.
+
 M9c2a implements one scoped OS download/check screen and its completion intent.
 Frontend startup/session publication and bootComplete persistence/retry follow in
 M9c2b. This split checks recovered presentation independently of storage handoff.
@@ -47,7 +50,7 @@ are excluded from this slice.
 
 [GatewayBoot](../../src/ui/gateway_boot.h) owns a transient selected behavior, timer,
 presentation, controls and messages. Fonts/content outlive it; view caches borrow
-renderer/fonts. [session.boot](../../packs/org.hackerelite.base/scripts/gateway_boot.lua)
+renderer/fonts. the former session.boot module
 is selected through ContentSet exactly like replacements. It owns recovered delay,
 threshold and row policy; `boot.*` catalogs own the wording. C++ owns bounded hosts,
 geometry, formatting/layout, resize mechanism and scoped callback lifetime. New Text
