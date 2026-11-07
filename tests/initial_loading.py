@@ -9,7 +9,7 @@ from pathlib import Path
 from catalog_fixture import message, write_json
 from login_actions import custom as navigation
 from login_fixture import login_dataset
-from login_help_fixture import custom_help
+from login_text_fixture import quiet_help
 from public_server_menu_fixture import menu_images
 from tiff_probe import tiff
 
@@ -74,7 +74,7 @@ def custom(root, source, feature=True, scene=False, dialler=False, sounds=False)
             "title": "Original initial-loading fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-            "dependencies": {"org.hackerelite.base": "0.58.0"},
+            "dependencies": {"org.hackerelite.base": "0.59.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {
@@ -260,7 +260,7 @@ class IntroWindow(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         login_dataset(self.root, (FIXTURES / "pseudo-primary.ttf").read_bytes())
-        custom_help(self.root / "quiet", "return {start=function() return nil end}")
+        quiet_help(self.root / "quiet")
 
     def test_loading_module_is_lazy_before_new_user_entry(self):
         custom(self.root / "custom", VARIANTS["module"])

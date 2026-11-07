@@ -120,7 +120,7 @@ remain open.
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0 inventory and decision complete. L1 C++ UI/controller migration, L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1a login.help is next |
+| Lua/gameplay ownership correction | L0 and L1a C++ login help complete locally. Remaining L1 controllers, L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1b starts with login.exit |
 
 ## M0, 2026-11-01
 
@@ -7717,3 +7717,76 @@ manifest/schema and default/custom behavior remain unchanged.
 cancellation while retiring its UX provider/host and updating compatibility and
 affected fixtures/examples/install checks. The full correction and migration
 remain active; original M14 results retain their revision-specific scope.
+
+## L1a C++ login help, 2026-11-06
+
+LoginHelp now takes catalogs/fonts and owns CatalogLogin/CaptionReveal as values.
+C++ selects `org.hackerelite.base:login.help.body` and applies the existing
+50-ms-per-grapheme adapter to native byte timing. Empty translations create no
+animation. Failed preparation retains the previous screen; cancellation keeps
+the current prefix. No other controller or game rule moves in this slice.
+
+The login.help behavior, login-help-v1 host and base/example Lua modules are
+removed. The help example is catalog-only version 2.0.0 with English/French
+contributions. Quiet fixtures use an explicit empty translation. Existing
+fixture/example dependencies now select base 0.59.0. Runtime v59 versions the
+removed VM capability; 42 behaviors/modules remain. Catalog IDs, translation
+resolution, save wire formats and schemas are unchanged.
+
+[Evidence](docs/evidence/cpp-login-help.md) records fresh read-only Ghidra checks
+of the exact Linux program, Create/default strlen*50 caption/Remove anchors,
+source mappings and limits. The original source inventory stays fixed. Source
+HEAD/status and all 153 captured hashes are unchanged; no source code is imported.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- Disconnected Debug configure and full build pass with pinned CMake 3.28.4:
+  `uv run --no-project --with cmake==3.28.4 cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON`
+  and `uv run --no-project --with cmake==3.28.4 cmake --build --preset dev`.
+  The final `login-help-contract` target rebuild also passes after retaining its
+  invalid-prefix check; production code is unchanged during the CTest run.
+- `SDL_AUDIO_DRIVER=dummy uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure`
+  completes with 135/139 passing and four timeouts. `pmset -g log` confirms
+  clamshell/maintenance sleep from about 20:17 to 22:24 across those deadlines.
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 ctest --preset dev --rerun-failed --parallel 1 --output-on-failure`
+  passes all four in 55.61 seconds: hud-header-contract, world-map-viewport-contract,
+  session-opening-probe and game-date-probe. Existing limits and code are unchanged
+  between runs. This is combined coverage, not a single 139/139 invocation.
+- `SDL_AUDIO_DRIVER=dummy python3 tests/login_help.py build/dev/hacker-elite.app/Contents/MacOS/hacker-elite build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --contract build/dev/login-help-contract --native`
+  passes with Cocoa/Metal. It checks 50/51-ms onset, 6100-ms completion and
+  reference pixels; whole-grapheme/baseline/invalid-prefix handling; failed
+  preparation, empty text, cancellation and translation-only gameplay identity.
+- Fresh install passes with
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1a install'`.
+  All 114 installed base/help-example files match the CMake inputs, including
+  added notices/provenance. Retired Lua modules are absent. CMake does not prune
+  obsolete files from older prefixes; this check uses a fresh prefix.
+- `SDL_AUDIO_DRIVER=dummy SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software python3 tests/login_help.py '/tmp/hacker élite L1a install/hacker-elite.app/Contents/MacOS/hacker-elite' '/tmp/hacker élite L1a install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1a install/share/hacker-elite/packs/org.hackerelite.base' --example '/tmp/hacker élite L1a install/share/hacker-elite/examples/packs/org.example.help'`
+  passes all four driver tests: default/translated/pseudo startup/close, example
+  English/French, required live assets and retired feature/target rejection.
+  These checks use isolated state paths and synthetic assets.
+- Read-only v58 compatibility checks use copied generation-4 records from the
+  actual earlier installed Linux/macOS UI runs. The retained v58 installed probe
+  loads both. The new v59 session-storage probe rejects both with
+  `Session storage: record (gameplay-mismatch)`; all copied file bytes and
+  nanosecond mtimes remain unchanged. No converter or state discard is added.
+- Python fixtures and content/provenance JSON parse. Immutable source-manifest
+  fields and the current Uplink architecture hash match. All 2456 checked local
+  Markdown targets exist. The complete diff, including new files, and staged
+  whitespace/content checks pass before the commit.
+
+The selected base gameplay SHA-256 is
+`e3379887319199d12a8f0df171bc3c2833995efb492446cbd439dbb0d79fc89c`.
+`build/dev/hacker-elite-pack-probe --selection packs/org.hackerelite.base --icu build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat`
+confirms 42 providers and no login.help target. Translation-only additions keep
+that identity; v58 checkpoints/sessions require their earlier runtime/content.
+
+Linux/GCC and Windows/MSVC CI include the updated installed-example checks but
+are not executed for v59 here. Earlier Linux v58 results remain historical.
+No native executable playthrough, full localized journey, physical input/audio,
+Apple Silicon or hosted-CI result is claimed. Remaining UX providers and the
+recurring custom-gameplay/save/reload proof stay open.
+
+Next: **L1b login.exit**, preserving native close/cancellation/error behavior
+while retiring that UX provider and updating affected examples, fixtures and
+compatibility. Keep the broader ownership correction and migration active.

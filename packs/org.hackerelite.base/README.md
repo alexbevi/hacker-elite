@@ -1,11 +1,15 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.6.0` includes recovered login Lua providers
-and login/dialog catalogs. Defaults and custom packs use the same
-provider, scoped catalog and host APIs. `scripts/login_help.lua` owns the help
-string ID and 50-ms pace; C++ owns validation, Unicode reveal and rendering.
-`provenance/login-help.json` records the native mapping. Message rendering stays
-in C++; profile loading and destination screens remain later migration slices.
+`org.hackerelite.base` version `0.59.0` contains recovered game rules, catalogs
+and the remaining legacy UX providers. C++ now owns login help's trigger,
+qualified catalog lookup and fixed 50-ms-per-grapheme cadence. Its Lua behavior
+and `login-help-v1` host are retired. [Provenance](provenance/login-help.json)
+retains the native mapping and identifies the C++ owner. Catalog-only help
+translations remain supported without changing gameplay identity.
+
+Runtime contract v59 changes the resolved gameplay identity; preceding v58
+profiles/sessions reject unchanged. Remaining UX providers below retain their
+versioned implementation history and will move to C++ under the ownership plan.
 
 `scripts/login_exit.lua` owns immediate login Exit through `activate() -> nil`.
 It uses `login-exit-v1` and stages `request_close` until a successful return.

@@ -8,8 +8,8 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.58.0/v58 runtime also exposes Lua UI replacements; these
-legacy APIs and examples are being retired. Required gameplay acceptance is a
+The current base 0.59.0/v59 runtime has moved login help to C++; remaining Lua UI
+replacements are being retired. Required gameplay acceptance is a
 custom recurring rule whose consequences survive save/reload deterministically
 and appear through the existing C++ UI without modification.
 
@@ -1058,8 +1058,8 @@ owner; every probe process starts fresh.
 Run `ctest --preset dev -R '^script-'`. Lua MIT and patch notices install under
 `share/licenses/hacker-elite` and the macOS bundle's licenses directory. The
 [pinned source](cmake/Lua.cmake) and [patch notices](LICENSES/Lua-NOTICES.txt)
-record upstream provenance. M5b/M5c still need provider resolution, fingerprints
-and real default/custom help through the UI.
+record upstream provenance. Provider resolution and fingerprints are implemented;
+login help now uses the C++ controller described below.
 
 ## Inspect a gameplay candidate
 
@@ -1131,7 +1131,7 @@ records source/Ghidra identities and deliberate clock/Unicode adaptations.
 `--login-preview` stays fully revealed. The `--login` mode below uses this timing
 mechanism; message boxes remain M5c3.
 
-## Run scripted login help
+## Run catalog-driven login help
 
 After building/installing, select your retail dataset and the installed base pack:
 
@@ -1141,29 +1141,30 @@ out/dev/hacker-elite.app/Contents/MacOS/hacker-elite --login windows-linux /path
 
 Use `out/dev/bin/hacker-elite` on Linux or the `.exe` under `out/windows/bin` on
 Windows. Dataset variant `macos` selects the macOS archive layout independently
-of the host OS. The base Lua rule reveals the recovered English help at its native
-pace. Live login also supports shared controls, editing, tooltips and selected
-Exit/navigation requests. Profiles, retirement and destination screens remain
-later migration work.
+of the host OS. C++ reveals the recovered English help with the existing native
+timing adapter. Live login also supports shared controls, editing, tooltips and
+selected Exit/navigation requests. The acceptance record lists supported
+profile/onboarding/Desktop paths.
 
 Append `--pack out/dev/share/hacker-elite/examples/packs/org.example.help` for the
-installed original example. It replaces the rule, text and pace through the same
-API. Add `--locale fr` for its French briefing. Supply `--fallback FONT_FILE` if
-the chosen fonts lack a required glyph. The example has no retail assets.
+installed original example. It contributes translated text; C++ keeps the reveal
+timing and flow. Add `--locale fr` for its French briefing. Supply
+`--fallback FONT_FILE` if the chosen fonts lack a required glyph. The example
+has no retail assets.
 
 `--smoke-test` in live mode waits for startup help to complete, presents it and
 exercises the selected Exit action. A replacement that keeps the app open gets
 ordinary window close after message presentation. The preview and asset-free
-shell keep their first-frame smoke close. Startup failures report the selected
-provider and stop. Runtime Exit failures disable that context, show catalog-owned
-feedback and leave login open; smoke mode returns an error status after closing.
+shell keep their first-frame smoke close. Startup catalog/layout failures stop
+before publishing the screen. Runtime Exit failures disable that context, show
+catalog-owned feedback and leave login open; smoke mode returns an error status
+after closing.
 There is no default-provider fallback or live file reload.
 
-[The pack guide](docs/CONTENT_PACKS.md#implemented-m5c2-live-help) defines
-`login-help-v1`, namespace permissions and the narrow host operation.
-[Evidence](docs/evidence/scripted-login-help.md) records native/default/custom
-checks, ownership, clock/rendering choices and current limits. Run
-`ctest --preset dev -R '^login-help-'` for the frame and real-clock window checks.
+[The pack guide](docs/CONTENT_PACKS.md#l1a-cpp-login-help) describes UI catalog
+selection and retirement of `login-help-v1`. [Current evidence](docs/evidence/cpp-login-help.md)
+records native timing, translated frames, cancellation and compatibility limits.
+Run `ctest --preset dev -R '^login-help-'` for the frame/window checks.
 
 ## Inspect game dates without retail assets
 

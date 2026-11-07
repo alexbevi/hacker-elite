@@ -5,7 +5,7 @@
 namespace HackerElite {
 
 LoginScreen::LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now)
-    : help(shared.data, *shared.content, shared.locale, shared.assets->fonts, now, shared.localized),
+    : help(shared.data, shared.content->catalogs(), shared.locale, shared.assets->fonts, now, shared.localized),
       controls(shared.data, shared.assets->fonts, shared.content->catalogs(), shared.locale, help.scene()),
       input(window, renderer, shared.data, shared.assets->fonts, controls.buttons, controls.messages,
             shared.content->catalogs(), shared.assets->theme, shared.locale, help.scene().referenceEnglish()),

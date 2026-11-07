@@ -10,7 +10,7 @@ from pathlib import Path
 
 from catalog_fixture import message, write_json
 from login_fixture import login_dataset
-from login_help_fixture import custom_help
+from login_text_fixture import quiet_help
 
 FIXTURES = Path(__file__).parent / "fixtures"
 ACTIVATE = """function(name) host.show_confirmation("org.hackerelite.base:login.retire.title",
@@ -56,7 +56,7 @@ def custom(root, source, feature=True):
             "title": "Original retirement fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json"},
-            "dependencies": {"org.hackerelite.base": "0.58.0"},
+            "dependencies": {"org.hackerelite.base": "0.59.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {
@@ -110,7 +110,7 @@ class RetirementWindow(unittest.TestCase):
         self.active.mkdir()
         self.retired.mkdir()
         (self.active / "Agent.usr").write_bytes(b"opaque\x00\xff")
-        custom_help(self.root / "quiet", "return {start=function() return nil end}")
+        quiet_help(self.root / "quiet")
 
     def invoke(self, extra=(), profiles=True, mode="--login"):
         return subprocess.run(

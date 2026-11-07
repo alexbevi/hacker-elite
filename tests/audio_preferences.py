@@ -14,7 +14,7 @@ from effect_voices import wav
 from gameplay_pack_fixture import gameplay_pack
 from initial_loading import dialler_images, scene_images
 from login_fixture import login_dataset
-from login_help_fixture import custom_help
+from login_text_fixture import quiet_help
 from un05 import un05
 
 DEFAULTS = {
@@ -151,14 +151,11 @@ def fixtures(root):
     )
     (root / "music").mkdir()
     (root / "music/bluevalley.uni").write_bytes(un05(True))
-    custom_help(
-        root / "quiet-help",
-        "return {start=function() return nil end,advance=function() return nil end}",
-    )
+    quiet_help(root / "quiet-help")
     pack = root / "custom-music"
     manifest = gameplay_pack(pack)
     manifest["id"] = "org.example.audio"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.58.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.59.0"}
     manifest["requires"].append("menu-music-v1")
     manifest["behaviors"] = {
         "music": {

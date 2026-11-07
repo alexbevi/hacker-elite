@@ -160,7 +160,10 @@ jobs:
           behaviors = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "behavior_selection.py"
           subprocess.run([sys.executable, str(behaviors), str(pack_probe)], check=True, timeout=120)
           help_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "login_help.py"
-          subprocess.run([sys.executable, str(help_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
+          help_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.help"
+          assert not (base_pack / "scripts" / "login_help.lua").exists()
+          assert not tuple(help_example.rglob("*.lua"))
+          subprocess.run([sys.executable, str(help_checks), str(executable), str(icu_data), str(base_pack), "--example", str(help_example)], check=True, timeout=180)
           roster_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "login_roster.py"
           subprocess.run([sys.executable, str(roster_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
           retirement_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "login_retirement.py"
@@ -330,7 +333,7 @@ jobs:
           gateway_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_selection.py"
           subprocess.run([sys.executable, str(gateway_checks), str(gateway_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
           PY
-      - name: Run installed Linux window and help flow on X11
+      - name: Run installed Linux window and catalog help on X11
         if: runner.os == 'Linux'
         timeout-minutes: 5
         working-directory: ${{ runner.temp }}

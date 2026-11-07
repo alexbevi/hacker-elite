@@ -11,7 +11,7 @@ from pathlib import Path
 from effect_voices import wav
 from initial_loading import custom, dialler_images, scene_images
 from login_fixture import login_dataset
-from login_help_fixture import custom_help
+from login_text_fixture import quiet_help
 
 
 def fixtures(root):
@@ -61,10 +61,7 @@ def fixtures(root):
         if name == "module":
             source = 'host.cache_sound("sounds/custom.wav");' + source
         custom(root / name, source, sounds=name != "missing-feature")
-    custom_help(
-        root / "quiet-help",
-        "return {start=function() return nil end,advance=function() return nil end}",
-    )
+    quiet_help(root / "quiet-help")
 
 
 if __name__ == "__main__":

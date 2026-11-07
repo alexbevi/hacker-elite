@@ -1,8 +1,11 @@
 # Scripted login help
 
+L1a retires this historical API. [C++ login help](cpp-login-help.md) records the
+current controller, catalog-only translations and compatibility boundary.
+
 M5c2 connects the recovered initial-help policy to the real SDL window through
 [LoginHelp](../../src/ui/login_help.h), [ContentSet](../../src/content/content_set.h)
-and [the base Lua module](../../packs/org.hackerelite.base/scripts/login_help.lua).
+and the former `scripts/login_help.lua` module.
 The existing fully revealed preview remains a separate presentation check.
 Message boxes and their response path remain M5c3; controls/profile actions,
 editing, audio and save compatibility retain their planned migration boundaries.

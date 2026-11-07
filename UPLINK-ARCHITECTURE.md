@@ -939,8 +939,8 @@ custom help and message boxes before M5 can pass its UI acceptance boundary.
 
 ### Standalone M5c2 base/custom help
 
-The initial-help action is now owned by the base pack's
-[login_help.lua](packs/org.hackerelite.base/scripts/login_help.lua), triggered at
+The initial-help action was owned by the base pack's former
+[login_help.lua module](docs/evidence/scripted-login-help.md), triggered at
 live screen creation through ContentSet. [LoginHelp](src/ui/login_help.h) binds
 scoped catalog/reveal operations and stages the resulting scene; CaptionReveal
 and the existing renderer preserve timing, whole Unicode prefixes and reference
@@ -6844,3 +6844,17 @@ the documented source RGBA8 packing adapter. Both Exit clicks terminate cleanly.
 input/capture hashes, readable pseudo-locale checks and installed Cocoa/Metal
 execution. Native macOS/Windows, the rest of the retail flow and audible parity
 are not established by this initial-screen comparison.
+
+### Standalone L1a: C++ login help
+
+Base 0.59.0/runtime v59 retires login.help and login-help-v1. The standalone
+[LoginHelp](src/ui/login_help.cpp) owns the trigger, qualified catalog lookup and
+fixed 50-ms-per-grapheme adapter through unchanged CatalogLogin/CaptionReveal.
+Fresh exact-program reads confirm LoginInterface::Create 0x080eb6f0, the default
+strlen*50 caption overload 0x08178780 and texthelp removal at 0x080eb1d0.
+[Evidence](docs/evidence/cpp-login-help.md) separates these native findings from
+Unicode/integer-clock adaptations and the C++ controller/replacement contracts.
+Catalog-only help translations preserve gameplay identity. The reduced behavior
+selection/runtime identity rejects v58 records unchanged; no converter or wire
+change is introduced. Other UX providers and platform/native acceptance remain
+separate work. The ScummVM reference checkout stays read-only.

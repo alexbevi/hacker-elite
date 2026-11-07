@@ -1,42 +1,36 @@
 {
   "format_version": 1,
-  "requires": [
-    "catalogs-v1",
-    "behaviors-v1",
-    "login-help-v1"
-  ],
   "id": "org.example.help",
-  "version": "1.0.0",
-  "title": "Custom login briefing",
-  "default_locale": "en",
-  "catalogs": {
-    "en": "locales/en.json",
-    "fr": "locales/fr.json"
-  },
-  "script_api": 1,
-  "lua": "5.5",
-  "dependencies": {
-    "org.hackerelite.base": "0.58.0"
-  },
-  "behaviors": {
-    "custom.help": {
-      "script": "scripts/help.lua",
-      "exports": {
-        "start": {
-          "function": "start",
-          "arguments": [],
-          "result": "nil"
-        }
-      },
-      "state_schema": null
-    }
-  },
-  "replacements": {
-    "org.hackerelite.base:login.help": "custom.help"
-  },
+  "version": "2.0.0",
+  "title": "Login help translations",
   "provenance": {
     "author": "Hacker Elite contributors",
     "license": "GPL-3.0-or-later",
     "source": "Original example; contains no retail assets or recovered game wording."
-  }
+  },
+  "requires": [
+    "catalogs-v1",
+    "translations-v1"
+  ],
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {
+    "org.hackerelite.base": "0.59.0"
+  },
+  "translations": [
+    {
+      "namespace": "org.hackerelite.base",
+      "locale": "en",
+      "path": "locales/en.json",
+      "replaces": [
+        "login.help.body"
+      ]
+    },
+    {
+      "namespace": "org.hackerelite.base",
+      "locale": "fr",
+      "path": "locales/fr.json",
+      "replaces": []
+    }
+  ]
 }

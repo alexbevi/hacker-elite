@@ -13,7 +13,7 @@ from effect_voices import wav
 from gameplay_pack_fixture import gameplay_pack
 from initial_loading import dialler_images, scene_images
 from login_fixture import login_dataset
-from login_help_fixture import custom_help
+from login_text_fixture import quiet_help
 
 
 def fixtures(root):
@@ -53,7 +53,7 @@ def fixtures(root):
         pack = root / name
         m = gameplay_pack(pack)
         m["id"] = "org.example.click"
-        m["dependencies"] = {"org.hackerelite.base": "0.58.0"}
+        m["dependencies"] = {"org.hackerelite.base": "0.59.0"}
         m["requires"].append("ui-click-v1")
         m["behaviors"] = {
             "click": {
@@ -80,10 +80,7 @@ def fixtures(root):
         if name == "module":
             source = 'host.click_sound("sounds/custom.wav",0.5);' + source
         (pack / "scripts/flow.lua").write_text(source, encoding="utf-8")
-    custom_help(
-        root / "quiet-help",
-        "return {start=function() return nil end,advance=function() return nil end}",
-    )
+    quiet_help(root / "quiet-help")
 
 
 if __name__ == "__main__":

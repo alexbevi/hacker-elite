@@ -12,10 +12,10 @@ menus, focus, presentation timing, animation, UI audio and storage. Rules publis
 semantic game consequences; C++ decides how to present them through catalogs.
 This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
-[The ownership audit](docs/script-boundary.md) classifies the current 43 behavior
-IDs and host surfaces, assigns C++ destinations and identifies two mixed rules
-that must be split. The runtime remains base 0.58.0/v58 until implementation
-slices retire those APIs. Historical sections below describe their landed
+[The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
+behavior IDs and host surfaces, assigns C++ destinations and identifies two
+mixed rules that must be split. L1a retires login help's Lua API in base 0.59.0/runtime v59;
+42 legacy/game behaviors remain. Historical sections below describe their landed
 contracts, not permission to extend the legacy UI scripting surface.
 
 Acceptance now also requires a native-backed recurring game rule whose custom
@@ -1022,7 +1022,7 @@ No host API, base Lua, string schema or persisted-state contract changed here.
 
 [LoginHelp](src/ui/login_help.h) adapts the resolved `login.help` behavior to the
 caption/rendering mechanism. Base `0.2.0` supplies `start() -> nil`, its qualified
-string ID and reading pace in [Lua](packs/org.hackerelite.base/scripts/login_help.lua).
+string ID and reading pace in [Lua, retired in L1a](docs/evidence/scripted-login-help.md).
 `login-help-v1` requires behavior declarations and binds one scoped plain-text
 `reveal_caption` request. C++ validates provider feature/signature, namespace,
 pace/duration, complete typography and primitive results before publishing an
@@ -1039,9 +1039,9 @@ CatalogLogin reshapes only changed visible prefixes using complete-target font
 selection and a fixed baseline. English retains reference rendering. The event
 loop wakes for pending captions and otherwise blocks; smoke mode presents the
 completed live caption before close. Preview remains fully revealed. The original
-English/French [example pack](examples/packs/org.example.help/manifest.json) installs
-separately and is explicitly enabled. [Evidence](docs/evidence/scripted-login-help.md)
-records host contracts, frame/clock checks and limitations. M5c3 below supplies
+English/French Lua example installed separately and was explicitly enabled.
+L1a replaces it with the [catalog-only example](examples/packs/org.example.help/manifest.json).
+[Evidence](docs/evidence/scripted-login-help.md) records host contracts, frame/clock checks and limitations. M5c3 below supplies
 message boxes; M6 below supplies controls/action requests. Save compatibility
 remains M9.
 
@@ -4085,3 +4085,19 @@ comparisons preserve the remaining world state except clock/storage and the
 intentional saved-route/mail changes. Existing default ownership, script and save
 contracts remain unchanged. This is reference-English acceptance for the named
 paths, with localized/Cocoa full-flow and physical/audible/platform gates open.
+
+## L1a C++ login help
+
+LoginHelp now takes CatalogSet and fonts without a script selection. It builds
+CatalogLogin and CaptionReveal as values, looks up the fixed qualified UI string ID and applies
+the existing 50-ms-per-grapheme adapter to native byte timing. Cancellation stops
+pending reveal; a failed catalog/layout preparation cannot replace a live owner.
+An explicitly empty translation has no pending animation.
+
+The login.help behavior, Lua module and login-help-v1 host capability are removed.
+UI text contributions use normal catalog selection, so they preserve gameplay
+identity and cannot change the controller's pace or flow. The help example is
+now translation-only. Base 0.59.0/runtime v59 version the reduced VM surface and
+canonical selection; v58 records reject unchanged without a converter. Other UX
+providers remain pending. [Evidence](docs/evidence/cpp-login-help.md) records the
+native checks, meaningful contracts, installation and remaining platform limits.

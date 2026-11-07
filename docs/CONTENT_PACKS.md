@@ -9,11 +9,11 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.58.0/runtime v58 still implements the UX replacements described below.
+Base 0.59.0/runtime v59 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
-UX Lua behavior or presentation host. The implementation sections remain exact
-records of the current API until each removal slice updates them. This decision
-changes no manifest, runtime contract, provider selection or save bytes yet.
+UX Lua behavior or presentation host. Historical sections describe their landed
+versions; current L1 sections identify retired APIs. This decision
+was documentation-only in L0; L1a below implements the first API removal.
 
 For new Ghidra work, map game decisions to selected default/custom providers,
 validated game operations and owned narrative/catalog IDs. Map UI flow to the
@@ -24,8 +24,33 @@ retire its public hosts/examples and version affected gameplay/save identity.
 Persistent provider state and recurring world dispatch remain unimplemented.
 The [required gameplay acceptance](script-boundary.md#required-gameplay-acceptance)
 needs a real recurring rule, deterministic saved consequences and unchanged C++
-UI, using the same public API for base and custom content. Current help/navigation
-replacements and one-time initialization do not establish that result.
+UI, using the same public API for base and custom content. Earlier help checks,
+remaining navigation replacements and one-time initialization do not establish
+that result.
+
+## L1a C++ login help
+
+`login.help` and `login-help-v1` are retired. LoginHelp resolves the fixed UI ID
+`org.hackerelite.base:login.help.body` through CatalogSet, with the existing
+locale/provider/fallback rules. C++ owns startup, the 50-ms-per-grapheme reveal
+adapter, cancellation and rendering. An empty translation suppresses the caption
+without creating an animation. No Lua entry, pace argument or presentation host
+is available for this view.
+
+The [help example](../examples/packs/org.example.help/manifest.json), version
+2.0.0, now contributes catalog-only English/French translations. It declares
+translations-v1, an explicit base 0.59.0 dependency and replacement of the existing
+English help key. It has no scripts or behavior declarations. Its text changes
+preserve the resolved gameplay identity. Old packs requesting login-help-v1 or
+replacing the absent login.help target reject explicitly; no hidden controller
+or script fallback remains.
+
+Base 0.59.0/runtime v59 change canonical gameplay identity because the prior
+selection included help source/hosts. v58 checkpoints/sessions remain intact and
+incompatible. No wire/schema change or converter is introduced. Other UX APIs
+retain their current implementations until their own removal slices. The M5c1/
+M5c2 sections below are historical API records, superseded by this section for
+help. [Evidence](evidence/cpp-login-help.md) records the current checks and limits.
 
 ## Implemented history
 
@@ -1018,12 +1043,10 @@ run the default rule. Close/teardown cancels pending reveal without callback.
 There is no completion export or Lua timer for native initial help. Sources/text
 stay frozen until a new selection. M9 still owns save compatibility.
 
-The installed original [example](../examples/packs/org.example.help/manifest.json)
-provides its own `custom.help` declaration, `help.body` catalogs in English/French
-and 30-ms pace. Its manifest explicitly replaces the base behavior and depends on
-base `0.21.0`. Copy/edit its directory, enable it with `--pack` and choose a locale;
-C++ need not be rebuilt. Keep every declared file and provenance/license notice.
-ZIP/online packaging and mission mechanics remain later work.
+The original Lua example declared `custom.help`, owned English/French `help.body`
+catalogs and requested a 30-ms pace. That API is retired in L1a. The
+[current example](../examples/packs/org.example.help/manifest.json) contributes
+translations through the C++ controller; it has no Lua behavior or pace setting.
 
 [Evidence](evidence/scripted-login-help.md) records exact ownership, rendering,
 frame/clock checks and limits. `--login-preview` stays fully revealed and executes

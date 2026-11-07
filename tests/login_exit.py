@@ -9,7 +9,7 @@ from pathlib import Path
 
 from catalog_fixture import message, write_json
 from login_fixture import login_dataset
-from login_help_fixture import custom_help
+from login_text_fixture import quiet_help
 
 FIXTURES = Path(__file__).parent / "fixtures"
 REMINDER = """local shown = false
@@ -33,7 +33,7 @@ def custom_exit(root, source, feature=True):
         "title": "Original Exit fixture",
         "default_locale": "en",
         "catalogs": {"en": "locales/en.json"},
-        "dependencies": {"org.hackerelite.base": "0.58.0"},
+        "dependencies": {"org.hackerelite.base": "0.59.0"},
         "script_api": 1,
         "lua": "5.5",
         "behaviors": {
@@ -91,7 +91,7 @@ class ExitWindow(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         login_dataset(self.root, (FIXTURES / "pseudo-primary.ttf").read_bytes())
-        custom_help(self.root / "quiet", "return {start=function() return nil end}")
+        quiet_help(self.root / "quiet")
 
     def invoke(self, source=None, feature=True, locale="en"):
         enabled = []

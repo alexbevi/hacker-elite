@@ -1,16 +1,16 @@
-# Custom login briefing
+# Login help translations
 
-An original GPL-3.0-or-later example with no retail assets or native game wording.
-It replaces `org.hackerelite.base:login.help`, uses its own `help.body` catalog,
-and requests 30 ms per grapheme. English and French are included.
+An original GPL-3.0-or-later example with no retail assets or recovered wording.
+Version 2.0.0 contributes English and French text for the base pack's
+`login.help.body`. C++ owns its reveal timing and presentation; this pack has
+no Lua behavior. The preceding custom-help API is retired in base 0.59.0.
 
-Enable this directory with `--pack DIRECTORY` in `--login` mode. Select French
-with `--locale fr`; base labels fall back to English. Supply explicit fallback
-fonts if the chosen game font lacks a required glyph. The engine does not discover
-host fonts. The example installs under `share/hacker-elite/examples/packs/`,
-including the project GPL text in `licenses/COPYING`.
+Enable it with `--pack DIRECTORY` in `--login` mode. Select French with
+`--locale fr`; other UI labels fall back to the base catalogs. Supply explicit
+`--fallback FONT_FILE` inputs when the retail font lacks a required glyph.
+The example installs under `share/hacker-elite/examples/packs/`, with the GPL
+text in `licenses/COPYING`.
 
-Edit the Lua rule or catalogs without rebuilding C++. Start a new window to load
-the changes; an active selection keeps its original source/text snapshot.
-Directory packs can be copied with all declared files. ZIP/package discovery,
-online distribution, mission mechanics and save migration remain later work.
+Edit the catalogs and start a new window to load them. These translation-only
+changes preserve gameplay identity. Use the same base/custom game-rule API for
+actual gameplay replacements; UI flow and pacing are not script extension points.

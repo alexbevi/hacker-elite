@@ -10,7 +10,7 @@ from pathlib import Path
 
 from initial_loading import dialler_images, scene_images
 from login_fixture import login_dataset
-from login_help_fixture import custom_help
+from login_text_fixture import quiet_help
 from menu_music import fixtures as music_fixtures
 
 if __name__ == "__main__":
@@ -25,10 +25,7 @@ if __name__ == "__main__":
         (root / "active").mkdir()
         (root / "preferences").mkdir()
         (root / "retired").mkdir()
-        custom_help(
-            root / "quiet-help",
-            "return {start=function() return nil end,advance=function() return nil end}",
-        )
+        quiet_help(root / "quiet-help")
         music = root / "music-packs"
         music.mkdir()
         game = music_fixtures(music)

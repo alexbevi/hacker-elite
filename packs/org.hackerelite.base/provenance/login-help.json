@@ -1,10 +1,4 @@
 {
-  "behavior": "org.hackerelite.base:login.help",
-  "script": "scripts/login_help.lua",
-  "public_entry": "start() -> nil",
-  "host_feature": "login-help-v1",
-  "host_request": "reveal_caption(org.hackerelite.base:login.help.body, 50)",
-  "state_schema": null,
   "program": {
     "project": "/Users/alex/Uplink.gpr",
     "path": "/Linux/uplink.bin.x86",
@@ -23,8 +17,20 @@
     "completion_callback": null,
     "teardown": "LoginInterface::Remove at 0x080eb1d0 removes texthelp; EclRemoveButton at 0x081790e0 cancels its animation"
   },
-  "adaptation": "The default Lua rule supplies the catalog ID and pace. C++ computes a duration from whole grapheme clusters and uses the recovered float/truncation timing. Integer-clock and Unicode adaptations are documented in docs/evidence/login-help.md. No original game script is copied.",
+  "adaptation": "C++ owns the login-help trigger, qualified UI catalog lookup and fixed 50-ms-per-grapheme cadence. CaptionReveal retains the recovered float/truncation arithmetic and Unicode/integer-clock adaptations. Empty translations create no pending reveal. No Lua UI host or behavior remains.",
   "source_revision": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
-  "verified_date": "2026-11-03",
-  "limits": "Evidence covers Linux retail. Harness/frame checks are distinct from native interactive parity. Initial help is a caption, not a message box."
+  "verified_date": "2026-11-06",
+  "limits": "Evidence covers Linux retail. Harness/frame checks are distinct from native interactive parity. Initial help is a caption, not a message box.",
+  "owner": "C++ LoginHelp",
+  "source": "src/ui/login_help.cpp",
+  "catalog_id": "org.hackerelite.base:login.help.body",
+  "milliseconds_per_grapheme": 50,
+  "retired_through_base_0_58_0": {
+    "behavior": "org.hackerelite.base:login.help",
+    "script": "scripts/login_help.lua",
+    "public_entry": "start() -> nil",
+    "host_feature": "login-help-v1",
+    "host_request": "reveal_caption(org.hackerelite.base:login.help.body, 50)",
+    "state_schema": null
+  }
 }

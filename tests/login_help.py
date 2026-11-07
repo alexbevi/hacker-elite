@@ -10,7 +10,7 @@ import unittest
 
 from catalog_fixture import write_json
 from login_fixture import login_dataset
-from login_help_fixture import custom_help
+from login_text_fixture import help_translation, quiet_help
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -22,9 +22,11 @@ class LoginHelp(unittest.TestCase):
         self.root = Path(temporary.name)
         self.base = self.root / "base"
         shutil.copytree(PACK, self.base)
+        for name in ["active", "retired", "preferences"]:
+            (self.root / name).mkdir()
         login_dataset(self.root, (FIXTURES / "pseudo-primary.ttf").read_bytes())
         self.custom = self.root / "custom"
-        self.manifest = custom_help(self.custom)
+        self.manifest = help_translation(self.custom)
 
     def invoke(self, custom=False, *options):
         return subprocess.run(
@@ -36,6 +38,10 @@ class LoginHelp(unittest.TestCase):
                 str(self.root),
                 DATA,
                 str(self.base),
+                "--startup", "login",
+                "--profiles", str(self.root / "active"),
+                "--retired-profiles", str(self.root / "retired"),
+                "--preferences", str(self.root / "preferences"),
                 "--fallback",
                 str(FIXTURES / "pseudo-fallback.ttf"),
                 *(["--pack", str(self.custom)] if custom else []),
@@ -73,7 +79,7 @@ class LoginHelp(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_default_custom_and_pseudo_present_complete_and_close(self):
+    def test_default_translation_and_pseudo_present_complete_and_close(self):
         for custom, options in [
             (False, []),
             (True, []),
@@ -85,46 +91,39 @@ class LoginHelp(unittest.TestCase):
             result = self.invoke(custom, *options)
             self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_bad_custom_policy_never_uses_default(self):
-        for source, expected in [
-            ("return {start=function() error('custom failure') end}", "custom failure"),
-            (
-                "return {start=function() host.reveal_caption('org.example.help:help.body',1); error('after request') end}",
-                "after request",
-            ),
-            (
-                "return {start=function() host.reveal_caption('org.example.help:absent',1) end}",
-                "missing",
-            ),
-            (
-                "return {start=function() host.reveal_caption('org.example.help:help.body',-1) end}",
-                "pace",
-            ),
-            (
-                "return {start=function() host.reveal_caption('org.example.help:help.body',1); host.reveal_caption('org.example.help:help.body',1) end}",
-                "at most one",
-            ),
-            (
-                "return {start=function() host.reveal_caption('org.example.help:help.body',2147483647) end}",
-                "duration",
-            ),
-            ("while true do end", "instruction limit"),
-            ("return {start=function() return 1 end}", "result kind"),
-        ]:
-            (self.custom / "scripts/help.lua").write_bytes(source.encode())
-            result = self.invoke(True)
-            self.assertEqual(result.returncode, 1, result.stdout)
-            self.assertIn(expected, result.stderr)
-            self.assertIn("org.example.help:custom.help", result.stderr)
-        self.manifest["requires"].remove("login-help-v1")
+    def test_retired_feature_and_behavior_reject(self):
+        self.manifest["requires"].append("login-help-v1")
         write_json(self.custom / "manifest.json", self.manifest)
         result = self.invoke(True)
         self.assertEqual(result.returncode, 1)
         self.assertIn("login-help-v1", result.stderr)
+        self.manifest["requires"].remove("login-help-v1")
+        self.manifest["requires"].append("behaviors-v1")
+        self.manifest.update(script_api=1, lua="5.5")
+        self.manifest["behaviors"] = {"old.help": {
+            "script": "scripts/help.lua", "state_schema": None,
+            "exports": {"start": {"function": "start", "arguments": [], "result": "nil"}},
+        }}
+        self.manifest["replacements"] = {"org.hackerelite.base:login.help": "old.help"}
+        (self.custom / "scripts").mkdir()
+        (self.custom / "scripts/help.lua").write_text("return {start=function() return nil end}")
+        write_json(self.custom / "manifest.json", self.manifest)
+        result = self.invoke(True)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("login.help", result.stderr)
+
+    def test_example_translations_complete_and_close(self):
+        for locale in ["en", "fr"]:
+            result = self.invoke(False, "--pack", EXAMPLE, "--locale", locale)
+            self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":
     APP, DATA, PACK = (str(Path(sys.argv.pop(1)).resolve()) for _ in range(3))
+    EXAMPLE = Path(__file__).resolve().parent.parent / "examples/packs/org.example.help"
+    if sys.argv[1:2] == ["--example"]:
+        sys.argv.pop(1)
+        EXAMPLE = Path(sys.argv.pop(1)).resolve()
     if sys.argv[1:2] == ["--contract"]:
         executable = str(Path(sys.argv[2]).resolve())
         native = sys.argv[3:4] == ["--native"]
@@ -133,16 +132,9 @@ if __name__ == "__main__":
         ) as temporary:
             root = Path(temporary)
             login_dataset(root, (FIXTURES / "pseudo-primary.ttf").read_bytes())
-            custom_help(root / "custom")
-            custom_help(root / "silent", "return {start=function() return nil end}")
-            foreign = custom_help(root / "foreign")
-            foreign["id"] = "org.example.foreign"
-            foreign["replacements"] = {}
-            write_json(root / "foreign/manifest.json", foreign)
-            custom_help(
-                root / "failure",
-                "return {start=function() host.reveal_caption('org.example.help:help.body',1); error('after request') end}",
-            )
+            help_translation(root / "custom")
+            quiet_help(root / "silent")
+            help_translation(root / "failure", "\n" * 128, "org.example.failure")
             env = os.environ.copy()
             if native:
                 env.pop("SDL_VIDEO_DRIVER", None)

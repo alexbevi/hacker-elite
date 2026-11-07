@@ -2,7 +2,6 @@
 
 #pragma once
 
-#include "content/content_set.h"
 #include "ui/catalog_login.h"
 #include "ui/caption_reveal.h"
 
@@ -12,20 +11,18 @@ class LoginHelp {
 public:
     LoginHelp(const LoginHelp &) = delete;
     LoginHelp &operator=(const LoginHelp &) = delete;
-    // Owner thread. Selection/fonts outlive this screen adapter; construction stages start atomically.
-    LoginHelp(const IcuData &data, const ContentSet &content, std::string_view locale,
-              const FontSet &fonts, std::uint32_t now, bool forceLocalized = false, ScriptCancellation cancellation = {});
+    // Owner thread. Fonts outlive this screen adapter.
+    LoginHelp(const IcuData &data, const CatalogSet &catalogs, std::string_view locale,
+              const FontSet &fonts, std::uint32_t now, bool forceLocalized = false);
     void update(std::uint32_t now);
     void cancel();
-    bool active() const { return _caption->active(); }
-    const std::string &text() const { return _caption->text(); }
-    const std::string &provider() const { return _instance->provider(); }
-    const CatalogLogin &scene() const { return *_scene; }
+    bool active() const { return _caption.active(); }
+    const std::string &text() const { return _caption.text(); }
+    const CatalogLogin &scene() const { return _scene; }
 
 private:
-    std::unique_ptr<CatalogLogin> _scene;
-    std::unique_ptr<CaptionReveal> _caption;
-    std::unique_ptr<BehaviorInstance> _instance;
+    CatalogLogin _scene;
+    CaptionReveal _caption;
 };
 
 } // namespace HackerElite

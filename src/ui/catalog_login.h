@@ -10,7 +10,7 @@ namespace HackerElite {
 
 class CatalogLogin {
 public:
-    // Prepares full text; an optional behavior-owned help message replaces only that slot.
+    // Prepares full text; an explicit catalog selection can replace the help slot.
     // Fonts must outlive the scene. Prefix updates stay on the owner thread.
     CatalogLogin(const IcuData &data, const CatalogSet &catalogs, std::string_view locale,
                  const FontSet &fonts, bool forceLocalized = false, std::optional<CatalogSelection> help = {});

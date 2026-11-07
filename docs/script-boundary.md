@@ -23,8 +23,13 @@ range, reference, lifetime and supported-operation checks remain in C++.
 
 ## Current inventory at 411a0b7
 
-The base manifest declares 43 behaviors with null state schemas. Reading all 43
-Lua modules and their C++ binding owners yields four retained game rules/data
+L1a removes login.help from this baseline inventory in base 0.59.0/runtime v59.
+The current manifest has 42 behaviors: four game rules/data providers, 36 pending
+C++ controllers/services and two mixed cases. The table below remains the L0
+snapshot; LoginHelp is now its completed C++ destination. [Current evidence](evidence/cpp-login-help.md).
+
+At L0 the base manifest declared 43 behaviors with null state schemas. Reading
+those 43 Lua modules and their C++ binding owners identified four game rules/data
 providers, 37 C++ controllers/services and two mixed responsibilities. The
 [current registry](migration-result.md#selected-behavior-registry) links existing
 focused checks and native evidence. This audit makes no new Ghidra or native
@@ -173,11 +178,9 @@ or a successful C++ UI migration.
 
 ## Next slice
 
-L0 is this ownership inventory/decision. L1a moves only `login.help` into the
-existing LoginHelp/CatalogLogin/CaptionReveal owners, preserves the current
-50-ms-per-grapheme adapter to native byte-reveal timing and translations,
-removes its UX behavior/host and retires or replaces its custom-help
-fixtures/examples. Version the changed API and save identity explicitly.
-No general UI framework or other controller moves
-in that slice. The remaining groups and gameplay acceptance are ordered in
+L0 and L1a are complete: LoginHelp owns the existing catalog/caption mechanisms,
+with the help UX API retired under base 0.59.0/runtime v59. L1b starts with
+`login.exit`, preserving close/cancellation behavior while removing that UX
+provider and updating its fixtures/examples/compatibility. Other controllers
+remain separate slices. The remaining groups and gameplay acceptance are in
 [the plan](../PLAN.md#lua-ownership-correction).

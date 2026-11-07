@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "ui/login_help.h"
+#include "content/content_set.h"
 #include "resources/detail.h"
 
 #include <SDL3/SDL_main.h>
@@ -40,8 +41,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &icu, co
     Resources resources; resources.load(root, ResourceVariant::MacOS);
     LoginAssets assets(resources, {Detail::readFile(fallback, Detail::maxResourceBytes)});
     const auto content = ContentSet::load({base}, &data);
-    LoginHelp help(data, content, "en", assets.fonts, 0);
-    require(help.provider() == "org.hackerelite.base:login.help" && help.text().empty() && help.active(), "Default Lua help was not selected/started");
+    LoginHelp help(data, content.catalogs(), "en", assets.fonts, 0);
+    require(help.text().empty() && help.active(), "Default help did not start empty");
     const SdlLifetime sdl;
     check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite help contract", 1024, 768, 0), SDL_DestroyWindow); check(bool(window));
@@ -59,44 +60,38 @@ void run(const std::filesystem::path &root, const std::filesystem::path &icu, co
     const CatalogLogin reference(data, content.catalogs(), "en", assets.fonts);
     CatalogLoginPreview staticPreview(*renderer, assets, reference);
     staticPreview.draw(); auto expected = frame(*renderer);
-    require(same(*complete, *expected), "Completed Lua help differs from reference English pixels");
+    require(same(*complete, *expected), "Completed C++ help differs from reference English pixels");
 
-    const auto custom = ContentSet::load({base, root / "custom", root / "foreign"}, &data);
-    require(custom.lookup("org.hackerelite.base:login.help", "en", "org.hackerelite.base:login.help.body").owner == "org.hackerelite.base", "Declared dependency text was blocked");
-    rejects([&] { custom.lookup("org.hackerelite.base:login.help", "en", "org.example.foreign:help.body"); }, "undeclared catalog namespace");
-    std::filesystem::remove_all(root / "custom/scripts");
-    auto replaced = std::make_unique<LoginHelp>(data, custom, "en", assets.fonts, 0);
-    require(replaced->provider() == "org.example.help:custom.help", "Default provider bypassed custom behavior");
-    CatalogLoginPreview customPreview(*renderer, assets, replaced->scene());
-    replaced->update(1); customPreview.draw(); auto partial = frame(*renderer);
-    require(replaced->text() == "A\u0301", "Custom pace split a grapheme or used default text");
-    auto bounded = replaced->scene();
+    const auto translated = ContentSet::load({base, root / "custom"}, &data);
+    require(translated.sha256() == content.sha256(), "Help translation changed gameplay identity");
+    auto replacement = std::make_unique<LoginHelp>(data, translated.catalogs(), "en", assets.fonts, 0);
+    CatalogLoginPreview translatedPreview(*renderer, assets, replacement->scene());
+    replacement->update(51); translatedPreview.draw(); auto partial = frame(*renderer);
+    require(replacement->text() == "A\u0301", "Translated help split a grapheme");
+    auto bounded = replacement->scene();
     rejects([&] { bounded.setHelpPrefix("A"); }, "grapheme boundary");
     require(bounded.boxes()[5].text == "A\u0301", "Rejected prefix changed the prepared scene");
-    const CatalogSelection longMessage{{std::string(40, 'A'), "Aliased prefix fixture", "en", false}, "org.example.help", "org.example.help"};
-    CatalogLogin aliased(data, custom.catalogs(), "en", assets.fonts, false, longMessage);
+    const CatalogSelection longMessage{{std::string(40, 'A'), "Aliased prefix fixture", "en", false}, "org.hackerelite.base", "org.example.help"};
+    CatalogLogin aliased(data, translated.catalogs(), "en", assets.fonts, false, longMessage);
     aliased.setHelpPrefix(std::string_view(aliased.boxes()[5].text).substr(0, 24));
     require(aliased.boxes()[5].text == std::string(24, 'A'), "Prefix update invalidated borrowed input text");
-    const auto baseline = replaced->scene().boxes()[5].baseline;
-    const auto failure = ContentSet::load({base, root / "failure"}, &data);
-    rejects([&] { replaced = std::make_unique<LoginHelp>(data, failure, "en", assets.fonts, 0); }, "after request");
-    require(replaced->text() == "A\u0301" && replaced->active(), "Failed staged start replaced a live owner");
-    customPreview.draw(); auto retained = frame(*renderer);
-    require(same(*partial, *retained), "Failed staged start changed rendered content");
-    replaced->update(2); customPreview.draw(); auto customComplete = frame(*renderer);
-    require(replaced->text() == "A\u0301V" && !replaced->active() && !same(*complete, *customComplete), "Custom rule/text did not replace default help");
-    require(replaced->scene().boxes()[5].baseline == baseline, "Prefix reflow moved the help baseline");
-    const auto silent = ContentSet::load({base, root / "silent"}, &data);
+    const auto baseline = replacement->scene().boxes()[5].baseline;
+    const auto failure = CatalogSet::load({base, root / "failure"}, &data);
+    rejects([&] { replacement = std::make_unique<LoginHelp>(data, failure, "en", assets.fonts, 0); }, "login.help.body");
+    require(replacement->text() == "A\u0301" && replacement->active(), "Failed text preparation replaced a live owner");
+    translatedPreview.draw(); auto retained = frame(*renderer);
+    require(same(*partial, *retained), "Failed preparation changed rendered content");
+    replacement->update(100); translatedPreview.draw(); auto translatedComplete = frame(*renderer);
+    require(replacement->text() == "A\u0301V" && !replacement->active() && !same(*complete, *translatedComplete), "Translated help did not complete at the C++ cadence");
+    require(replacement->scene().boxes()[5].baseline == baseline, "Prefix reflow moved the help baseline");
+    const auto silent = CatalogSet::load({base, root / "silent"}, &data);
     LoginHelp hidden(data, silent, "en", assets.fonts, 0);
-    hidden.update(6100);
-    require(hidden.text().empty() && !hidden.active() && hidden.scene().boxes()[5].text.empty(), "A silent custom rule fell back to default help");
-    auto cancelled = std::make_shared<std::atomic_bool>(true);
-    rejects([&] { LoginHelp stop(data, content, "en", assets.fonts, 0, false, cancelled); }, "cancelled");
-    LoginHelp pending(data, content, "en", assets.fonts, 0);
+    require(hidden.text().empty() && !hidden.active() && hidden.scene().boxes()[5].text.empty(), "Empty translation started unnecessary animation");
+    LoginHelp pending(data, content.catalogs(), "en", assets.fonts, 0);
     pending.update(51); pending.cancel(); pending.update(6100);
     require(pending.text() == "I" && !pending.active(), "Owner cancellation advanced pending reveal");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
-    std::cout << "Default/custom Lua help, scoped strings, Unicode frames, staged failure and cancellation passed\n";
+    std::cout << "C++ help timing, translated Unicode frames, identity, failed preparation and cancellation passed\n";
 }
 }
 int main(int argc, char *argv[]) {
