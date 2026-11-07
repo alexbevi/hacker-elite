@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v66 runtime still has the remaining legacy UI providers inventoried below.
+v67 runtime still has the remaining legacy UI providers inventoried below.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.66.0, runtime contract org.hackerelite.lua-5.5.1.v66.
+The current base is 0.67.0, runtime contract org.hackerelite.lua-5.5.1.v67.
 Its resolved gameplay SHA-256 is
-`08416402c3d7ba510a8644c859989da46ac1db268bc7cd8645b13e6201b16eea`.
+`a5655f325a9a97761af2f8b8e6f118bd13aa79dfd62e877099d55bd122c51634`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -55,12 +55,12 @@ not imported as a ScummVM compatibility layer.
 
 The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
 marked four game rules/data providers, 37 C++ controllers/services and two mixed
-controllers at L0. L1a through L1c1 retire ten UI providers, leaving four game
-rules/data providers, 27 pending C++ controllers/services and two mixed cases.
+controllers at L0. L1a through L1c2 retire eleven UI providers, leaving four game
+rules/data providers, 26 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are 33 declared rules and
-33 Lua files. Each listed host calls ContentSet::activate for the target; that
+All IDs here have prefix org.hackerelite.base:. There are 32 declared rules and
+32 Lua files. Each listed host calls ContentSet::activate for the target; that
 method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -73,7 +73,6 @@ a successful synthetic run does not establish native executable parity.
 | Behavior and Lua source | C++ host owner | Focused contract and recovery |
 | --- | --- | --- |
 | [onboarding.initial-loading](../packs/org.hackerelite.base/scripts/initial_loading.lua) | [loading_sequence.cpp](../src/ui/loading_sequence.cpp) | [initial-loading-contract](../tests/initial_loading.py), [evidence](evidence/initial-loading.md) |
-| [onboarding.public-server-menu](../packs/org.hackerelite.base/scripts/public_server_menu.lua) | [public_server_menu.cpp](../src/ui/public_server_menu.cpp) | [public-server-menu-contract](../tests/public_server_menu.py), [evidence](evidence/public-server-menu.md) |
 | [onboarding.public-server-membership](../packs/org.hackerelite.base/scripts/public_server_membership.lua) | [public_server_membership.cpp](../src/ui/public_server_membership.cpp) | [public-server-membership-contract](../tests/public_server_membership.py), [evidence](evidence/public-server-membership.md) |
 | [onboarding.registration](../packs/org.hackerelite.base/scripts/registration.lua) | [registration_screen.cpp](../src/app/registration_screen.cpp) | [registration-contract](../tests/registration.py), [evidence](evidence/registration.md) |
 | [onboarding.gateway-selection](../packs/org.hackerelite.base/scripts/gateway_selection.lua) | [nearest_gateway.cpp](../src/ui/nearest_gateway.cpp) | [gateway-selection-contract](../tests/gateway_selection.py), [evidence](evidence/gateway-map.md) |
@@ -413,6 +412,16 @@ retain checked preparation and owned-control teardown. The behavior/hosts retire
 under base 0.66.0/runtime v66, leaving 33 behaviors/modules. v65 identities reject
 unchanged without conversion. Catalog-only changes remain gameplay-compatible.
 PROGRESS records checks and remaining acceptance gates.
+
+## L1c2 C++ public-server menu
+
+[The menu record](evidence/cpp-public-server-menu.md) maps fixed catalogs,
+concurrent 500/1000-ms movement and About/Membership intents to C++. Onboarding
+and Desktop retain shared images, view preparation, failed-destination rollback
+and owned-control teardown. The behavior/hosts retire under base 0.67.0/runtime
+v67, leaving 32 behaviors/modules. v66 identities reject unchanged without
+conversion. Catalog-only changes remain gameplay-compatible. PROGRESS records
+checks; platform/native and recurring-gameplay acceptance remain open.
 
 ## Updating this record
 

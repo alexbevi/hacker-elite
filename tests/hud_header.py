@@ -58,7 +58,7 @@ def fixtures(root, base):
         manifest["id"] = "org.example.hud"
         if name != "feature":
             manifest["requires"].append("desktop-header-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.66.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.67.0"}
         manifest["behaviors"] = {
             "header": {
                 "script": "scripts/flow.lua",

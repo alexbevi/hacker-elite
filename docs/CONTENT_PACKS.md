@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.66.0/runtime v66 still implements the remaining UX replacements below.
+Base 0.67.0/runtime v67 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,28 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1c2 C++ public-server menu
+
+`onboarding.public-server-menu` and `public-server-menu-v1` are retired.
+PublicServerMenu uses CatalogSet without a provider/VM. C++ selects the fixed
+public-server.title, public-server.menu.subtitle/about/about-tooltip/register/
+register-tooltip IDs in the base namespace, the two 500/1000-ms concurrent
+movements and About/Membership destinations. Catalog contributions retain
+localization and gameplay identity. The retired API no longer lets packs suppress
+the menu, redirect its options, change timing or intercept actions with a message.
+
+The present/request_about/request_membership/show_message hosts and transient
+provider requirement for embedded menus are removed. Desktop's general
+public-page routing and membership provider keep their current contracts. Shared CPU
+images, checked text/tooltip/image preparation, destination rollback and owned
+cancellation remain C++. Embedded failure throws before publication; standalone
+failure keeps Return/common feedback. No distribution example existed.
+
+Base 0.67.0/runtime v67 leave 32 behaviors/modules. v66 identities reject unchanged
+without conversion or saved schema/wire changes. [Evidence](evidence/cpp-public-server-menu.md)
+records the native/source mapping and checks. M8b2 below describes the historical
+provider API.
 
 ## L1c1 C++ public-server About
 

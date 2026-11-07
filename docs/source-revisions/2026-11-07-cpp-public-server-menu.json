@@ -1,0 +1,40 @@
+{
+  "date": "2026-11-07",
+  "scope": "L1c2 C++ public-server menu; no source implementation imported",
+  "source_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/public_server.cpp",
+      "sha256": "5bfd10266e87b48720687bda448547ad32cc42299382011d44cc17d7b6e9fba1",
+      "unchanged_since_menu_recovery": true
+    },
+    {
+      "path": "engines/uplink/interfaces/remote.cpp",
+      "sha256": "135b3c2d4df74e15608c3b2f5d11ea19013e92a9b5e045234098225905cd4932",
+      "unchanged_since_menu_recovery": true
+    },
+    {
+      "path": "engines/uplink/interfaces/remote.h",
+      "sha256": "61b741c6f22670f9471b464550c1ad90763b9d72ba5decae9fd00a1c956c330a",
+      "unchanged_since_menu_recovery": true
+    },
+    {
+      "path": "engines/uplink/button.cpp",
+      "sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "unchanged_since_menu_recovery": true
+    },
+    {
+      "path": "engines/uplink/button_manager.cpp",
+      "sha256": "018bbc29f0becd533648aabbaae01937f8baccb6980105b2620dbd97eff2fb6e",
+      "unchanged_since_menu_recovery": true
+    },
+    {
+      "path": "engines/uplink/main_menu.cpp",
+      "sha256": "e3789bd5711c153534e0245dd720ea809639810589bd0a8e78aa191a1007c2d5",
+      "unchanged_since_menu_recovery": true
+    }
+  ],
+  "native": "Exact /Linux/uplink.bin.x86 generator/Create/DrawMenuOption/Click and ECL movement read; six menu strings compared byte for byte; Create/movement truncation disassembly rechecked. No annotation or mutation.",
+  "adopted": "C++ fixed catalogs, concurrent 500/1000-ms movement and About/Membership intents. Preserve shared images, prepared destination publication, scoped controls and cancellation."
+}

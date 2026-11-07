@@ -23,15 +23,15 @@ range, reference, lifetime and supported-operation checks remain in C++.
 
 ## Current inventory at 411a0b7
 
-L1a through L1c1 retire help, Exit, navigation, profile UI, startup and About
-under base 0.66.0/runtime v66. The current manifest has 33 behaviors: four game
-rules/data providers, 27 pending C++ controllers/services and two mixed cases. The table
+L1a through L1c2 retire help, Exit, navigation, profile UI, startup and About/menu
+under base 0.67.0/runtime v67. The current manifest has 32 behaviors: four game
+rules/data providers, 26 pending C++ controllers/services and two mixed cases. The table
 below remains the L0 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
-LoginRetirement, LoginLoading, startup_policy and PublicServerAbout are C++ owners. [Help](evidence/cpp-login-help.md), [Exit](evidence/cpp-login-exit.md),
+LoginRetirement, LoginLoading, startup_policy, PublicServerAbout and PublicServerMenu are C++ owners. [Help](evidence/cpp-login-help.md), [Exit](evidence/cpp-login-exit.md),
 [navigation](evidence/cpp-login-navigation.md), [roster](evidence/cpp-login-roster.md),
-[retirement](evidence/cpp-login-retirement.md), [loading](evidence/cpp-login-loading.md)
-[startup](evidence/cpp-startup-routing.md) and [About](evidence/cpp-public-server-about.md)
-record their current checks.
+[retirement](evidence/cpp-login-retirement.md), [loading](evidence/cpp-login-loading.md),
+[startup](evidence/cpp-startup-routing.md), [About](evidence/cpp-public-server-about.md)
+and [menu](evidence/cpp-public-server-menu.md) record their current checks.
 
 At L0 the base manifest declared 43 behaviors with null state schemas. Reading
 those 43 Lua modules and their C++ binding owners identified four game rules/data
@@ -183,7 +183,7 @@ or a successful C++ UI migration.
 
 ## Next slice
 
-L1c1 About is complete locally. L1c2 moves the public-server menu into C++,
-preserving catalog text, images, option navigation, embedded ownership and
-cancellation. Game initialization and storage retain their owners. See
+L1c2 menu is complete locally. L1c3 moves public-server membership into C++,
+preserving immediate text, Cancel/Continue, registration handoff, embedded
+ownership and cancellation. Game initialization and storage retain their owners. See
 [the plan](../PLAN.md#lua-ownership-correction).

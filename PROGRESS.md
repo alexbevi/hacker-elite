@@ -8318,3 +8318,82 @@ gameplay/save/reload acceptance remain open. The broader plan stays active.
 Next: **L1c2 onboarding.public-server-menu**, moving the menu into C++ while
 preserving images, option layout/navigation, catalogs, embedded ownership and
 cancellation.
+
+## L1c2 C++ public-server menu, 2026-11-07
+
+PublicServerMenu now takes CatalogSet without ContentSet or a VM. C++ selects
+six fixed catalog IDs, concurrent 500/1000-ms movement and About/Membership
+intents for onboarding/Desktop. Existing geometry, float-rate truncation,
+wrap-safe timing, negative-origin suppression, bitmap states and localized text
+retain their mechanisms. Icons/labels navigate during movement. Enter/keypad
+Enter/Escape remain inactive; the standalone Return button remains available.
+
+Text/tooltips/images prepare before controls publish; Frontend/Desktop prepare
+the view before replacing the old page. Failure keeps standalone feedback/Return
+or throws from embedded construction for checked rollback. Shared CPU images
+survive page replacement and can serve reentry without resources. Cancellation
+stops movement, clears intents and removes only owned controls. Menu diagnostics
+now name the C++ page. General Desktop routing and membership retain their owners.
+
+Retired onboarding.public-server-menu, public-server-menu-v1 and its four hosts;
+removed the module and obsolete custom-UI fixtures. Catalog translation/failure,
+retired API, shared image/control/dialog and rollback checks replace them. No
+distribution example existed. Base 0.67.0/runtime v67 leave 32 behaviors/modules.
+Saved schema/wire formats stay fixed without conversion. [Evidence](docs/evidence/cpp-public-server-menu.md)
+records fresh exact-program Ghidra generator/Create/DrawMenuOption/Click/ECL reads,
+truncation disassembly and byte equality for all six native menu strings. Source
+HEAD/status and all 153 captured hashes remain unchanged. No source code imported.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- Disconnected configure passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON`.
+  Full Debug build passes:
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 cmake --build --preset dev`.
+  The menu target rebuild also passes after improving its failure diagnostic and
+  changing the French fixture wording to fit the synthetic font's coverage.
+- Focused CTest passes 46/46 in 294.19 seconds. Exact command:
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(public-server-(about|menu|membership)-(contract|window)|registration-contract|gateway-(selection|explanation|connection)-contract|desktop-(connection|quick-link)-contract|bank(-account)?-contract|login-(actions|screen|help|exit|loading|retirement|roster|restore)-(contract|window)|preferences-contract|audio-preferences-contract|initial-loading-(contract|window)|field-captions-contract|configured-input-contract|session-(exit|opening|record|storage)-(contract|probe)|startup-routing-contract|behavior-selection|catalog-selection|gameplay-pack-probe|message-contract|base-catalog-probe)$'`.
+  This checks focused onboarding/Desktop/bank, input, catalog/provider and session
+  contracts, not the full 139-test suite.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/public_server_menu.py build/dev/hacker-elite.app/Contents/MacOS/hacker-elite build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --contract build/dev/public-server-menu-contract --native`
+  passes on Cocoa/Metal. Geometry, movement, state pixels, translated/pseudo
+  catalogs, early navigation, cancellation, cached images, shared lifetimes,
+  failed destination/text/art and unchanged profile checks pass. Two menu
+  initialization logs are expected negative destination cases. The first run
+  exposed a missing accented glyph in the synthetic French tooltip; supported
+  French wording fixes the fixture. Missing-glyph rejection remains separately
+  tested; no rendering coverage requirement is relaxed.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1c2 install'`.
+  All 104 installed pack/example files match source inputs and added license/
+  provenance files. Menu's module is absent. A fresh prefix avoids obsolete files
+  that CMake does not prune from older installations.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/public_server_menu.py '/tmp/hacker élite L1c2 install/hacker-elite.app/Contents/MacOS/hacker-elite' '/tmp/hacker élite L1c2 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1c2 install/share/hacker-elite/packs/org.hackerelite.base' --contract build/dev/public-server-menu-contract`
+  passes the menu contract with installed inputs. Without
+  `--contract build/dev/public-server-menu-contract`, it passes two app tests for
+  login without menu art and retired feature/target rejection. Only disposable
+  fixtures/settings/profiles are used.
+- The retained v66 installed writer/reader creates and reloads an independent
+  generation-1 synthetic session. v67 with current content rejects it with
+  `Session storage: record (gameplay-mismatch)` while all 104 fixture file hashes
+  and nanosecond mtimes remain unchanged. Using the old pack itself rejects its
+  retired capability earlier. No fallback initialization or rewrite.
+- Python/content/provenance and CI Python syntax, local Markdown links, immutable
+  source inventory/current architecture hash and complete/staged diff checks
+  pass. The other 44 test files change only exact base dependencies.
+
+`build/dev/hacker-elite-pack-probe --selection packs/org.hackerelite.base --icu build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat`
+reports 32 providers without the eleven retired UI targets. Current gameplay SHA-256:
+`a5655f325a9a97761af2f8b8e6f118bd13aa79dfd62e877099d55bd122c51634`.
+v66 records require their earlier runtime/content. Catalog-only changes remain
+compatible with the new selection.
+
+Checks use synthetic assets. Linux/GCC, Windows/MSVC and hosted CI include the
+installed-module assertion but are not executed for v67 here. Native interactive/
+full-retail/localized journeys, physical input/audio and recurring custom
+gameplay/save/reload acceptance remain open. The broader plan stays active.
+
+Next: **L1c3 onboarding.public-server-membership**, moving immediate text,
+Cancel/Continue and registration handoff into C++ while preserving embedded
+ownership and cancellation.

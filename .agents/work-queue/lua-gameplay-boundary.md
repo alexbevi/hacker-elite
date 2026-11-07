@@ -1,9 +1,9 @@
 # Keep Lua focused on game logic
 
-Status: L0, L1a help, L1b1 Exit, L1b2 navigation, L1b3 roster selection, L1b4 retirement, L1b5 load feedback, L1b6 startup and L1c1 About are complete locally.
+Status: L0, L1a help, L1b1 Exit, L1b2 navigation, L1b3 roster selection, L1b4 retirement, L1b5 load feedback, L1b6 startup, L1c1 About and L1c2 menu are complete locally.
 The remaining implementation stays open. [The audit](../../docs/script-boundary.md) and
 [plan](../../PLAN.md#lua-ownership-correction) are the maintained contract;
-L1c2 starts with the public-server menu. This note records the queued user
+L1c3 starts with public-server membership. This note records the queued user
 decision and does not authorize overlapping edits in the shared checkout.
 
 ## User decision
@@ -63,6 +63,7 @@ the accepted gameplay condition above.
    L1b5 retires load feedback/restore hosts under base 0.64.0/runtime v64.
    L1b6 retires startup routing under base 0.65.0/runtime v65.
    L1c1 retires About under base 0.66.0/runtime v66.
+   L1c2 retires menu under base 0.67.0/runtime v67.
    Remaining L1/L2: move UX controllers into C++ in reviewable slices. Separate
    mixed game rules from presentation. Preserve native behavior, localization,
    ownership, cancellation and error handling; remove obsolete Lua UX APIs as

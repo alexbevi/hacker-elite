@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "680bcba5238a4fe78dc9c8688bf2ce2318fc56afa520a75fb7b67179cdf0fcb6",
+    "sha256": "25b0a9446d7d0d282a199516a0dfb1d76a701ade6c27c11c8afa244015c8577c",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -925,7 +925,8 @@
       "Added standalone L1b4 C++ agent retirement, native confirmation/storage ordering and API/example retirement mapping",
       "Added standalone L1b5 C++ load feedback/restore intent, checked identity/publication and UX API retirement mapping",
       "Added standalone L1b6 C++ startup choice/transition flags, computed-value settings retry and UX API retirement mapping",
-      "Added standalone L1c1 C++ About catalogs/reveal/navigation, embedded ownership and UX API retirement mapping"
+      "Added standalone L1c1 C++ About catalogs/reveal/navigation, embedded ownership and UX API retirement mapping",
+      "Added standalone L1c2 C++ menu catalogs/movement/navigation, shared images and UX API retirement mapping"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

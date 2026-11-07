@@ -1,5 +1,8 @@
 # Public-server menu
 
+L1c2 retires this historical provider API. [C++ menu ownership](cpp-public-server-menu.md)
+records the current controller, catalogs, movement and compatibility.
+
 M8b2 replaces the About page's pending destination with two moving public-server
 options. About navigation works. Membership remains M8b3 and reports its pending
 destination explicitly. No profile, world/session, preference or audio work is added.

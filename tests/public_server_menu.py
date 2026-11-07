@@ -1,112 +1,113 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from catalog_fixture import write_json
+from catalog_fixture import catalog_fixture, message, write_json
+from gameplay_pack_fixture import gameplay_pack
+from login_fixture import login_dataset
 from public_server_about import fixtures as about_fixtures
-from public_server_about import pack
 from public_server_menu_fixture import menu_images
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRESENT = 'host.present("org.example.about:title","org.example.about:subtitle","org.example.about:body","org.example.about:tip","org.example.about:ok","org.example.about:tip",500,1000)'
 
 
-def menu_pack(root, source, feature=True):
-    pack(root, source)
-    path = root / "manifest.json"
-    manifest = json.loads(path.read_text())
-    manifest["requires"] = ["catalogs-v1", "behaviors-v1"] + (
-        ["public-server-menu-v1"] if feature else []
-    )
-    manifest["behaviors"]["page"]["exports"]["activate"]["arguments"] = ["string"]
-    manifest["replacements"] = {
-        "org.hackerelite.base:onboarding.public-server-menu": "page"
+def translation(root, label="Retour", tooltip="Informations"):
+    root.mkdir()
+    manifest, _, _ = catalog_fixture(root)
+    entries = {
+        "public-server.title": message("Serveur"),
+        "public-server.menu.subtitle": message("Menu"),
+        "public-server.menu.about": message(label),
+        "public-server.menu.about-tooltip": message(tooltip),
+        "public-server.menu.register": message("Inscription"),
+        "public-server.menu.register-tooltip": message("Nouvel agent"),
     }
-    write_json(path, manifest)
+    manifest.update({
+        "id": "org.example.menu-text",
+        "requires": ["catalogs-v1", "translations-v1"],
+        "default_locale": None,
+        "catalogs": {},
+        "dependencies": {"org.hackerelite.base": "0.67.0"},
+        "translations": [{"namespace": "org.hackerelite.base", "locale": "fr",
+                          "path": "locales/fr.json", "replaces": []}],
+    })
+    write_json(root / "manifest.json", manifest)
+    write_json(root / "locales/fr.json", {"format_version": 1, "locale": "fr", "messages": entries})
 
 
-def fixtures(root):
+def retired_menu(root, feature=False):
+    manifest = gameplay_pack(root)
+    manifest["id"] = "org.example.menu"
+    manifest["dependencies"] = {"org.hackerelite.base": "0.67.0"}
+    if feature:
+        manifest["requires"].append("public-server-menu-v1")
+    manifest["behaviors"] = {"old.menu": {
+        "script": "scripts/flow.lua", "state_schema": None,
+        "exports": {
+            "start": {"function": "start", "arguments": [], "result": "nil"},
+            "activate": {"function": "activate", "arguments": ["string"], "result": "nil"},
+        },
+    }}
+    manifest["replacements"] = {"org.hackerelite.base:onboarding.public-server-menu": "old.menu"}
+    (root / "scripts/flow.lua").write_text("return {start=function() return nil end,activate=function(action) return nil end}", encoding="utf-8")
+    write_json(root / "manifest.json", manifest)
+
+
+def fixtures(root, base=None):
     about_fixtures(root)
     menu_images(root)
-    variants = {
-        "custom": "local count=0; return {start=function() "
-        + PRESENT
-        + '; return nil end,activate=function(action) count=count+1; if count==1 then host.show_message("org.example.about:title","org.example.about:reply") elseif action=="about" then host.request_membership() else host.request_about() end; return nil end}',
-        "silent": "return {start=function() return nil end,activate=function(action) return nil end}",
-        "module": "host.request_about(); return {start=function() return nil end,activate=function(action) return nil end}",
-        "missing-feature": "return {start=function() return nil end,activate=function(action) return nil end}",
-        "failed-start": "return {start=function() "
-        + PRESENT
-        + '; error("discard") end,activate=function(action) return nil end}',
-        "failed-action": "return {start=function() "
-        + PRESENT
-        + '; return nil end,activate=function(action) host.request_about(); error("discard") end}',
-    }
-    # A suppressed page has no menu controls. A start request is still a valid intent.
-    variants["start-request"] = (
-        "return {start=function() host.request_membership(); return nil end,activate=function(action) return nil end}"
-    )
-    for name, body in {
-        "foreign": PRESENT.replace("org.example.about:body", "org.other:body"),
-        "layout": PRESENT.replace("org.example.about:body", "org.example.about:long"),
-        "glyph": PRESENT.replace("org.example.about:body", "org.example.about:glyph"),
-        "tooltip-glyph": PRESENT.replace(
-            "org.example.about:tip", "org.example.about:glyph"
-        ),
-        "duration": PRESENT.replace(",500,1000)", ",-1,1000)"),
-        "large-duration": PRESENT.replace(",500,1000)", ",2147483648,1000)"),
-        "duplicate": PRESENT + "; host.request_about()",
-        "wrong-result": PRESENT + "; return true",
-        "loop": PRESENT + "; while true do end",
-        "forbidden": PRESENT + "; host.open_file()",
-    }.items():
-        variants[name] = (
-            "return {start=function() "
-            + body
-            + (
-                " end,activate=function(action) return nil end}"
-                if name == "wrong-result"
-                else "; return nil end,activate=function(action) return nil end}"
-            )
-        )
-    for name, source in variants.items():
-        menu_pack(root / ("menu-" + name), source, feature=name != "missing-feature")
+    translation(root / "menu-translation")
+    translation(root / "menu-layout", label="X" * 5000)
+    translation(root / "menu-glyph", label="\U0010ffff")
+    translation(root / "menu-tooltip-glyph", tooltip="\U0010ffff")
+    retired_menu(root / "menu-retired-feature", True)
+    retired_menu(root / "menu-retired-target")
+    if base is not None:
+        shutil.copytree(base, root / "missing-menu-base")
+        for path in (root / "missing-menu-base/locales").glob("*.json"):
+            catalog = json.loads(path.read_text())
+            catalog["messages"].pop("public-server.menu.register", None)
+            write_json(path, catalog)
 
 
 class MenuWindow(unittest.TestCase):
-    def test_unused_menu_module_does_not_load_art_or_execute(self):
+    def test_login_does_not_load_menu_art(self):
         with tempfile.TemporaryDirectory(prefix="hacker élite menu app ") as temporary:
             root = Path(temporary)
             fixtures(root)
             for path in (root / "graphics").glob("menuscreenoption*.tif"):
                 path.unlink()
             result = subprocess.run(
-                [
-                    APP,
-                    "--smoke-test",
-                    "--login",
-                    "macos",
-                    str(root),
-                    DATA,
-                    BASE,
-                    "--pack",
-                    str(root / "menu-module"),
-                    "--fallback",
-                    str(FIXTURES / "pseudo-fallback.ttf"),
-                ],
-                cwd=root,
-                capture_output=True,
-                encoding="utf-8",
-                timeout=40,
-                check=False,
+                [APP, "--smoke-test", "--login", "macos", str(root), DATA, BASE,
+                 "--startup", "login", "--fallback", str(FIXTURES / "pseudo-fallback.ttf")],
+                cwd=root, capture_output=True, encoding="utf-8", timeout=40, check=False,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stderr, "")
+
+    def test_retired_feature_and_target_reject(self):
+        with tempfile.TemporaryDirectory(prefix="hacker élite retired menu ") as temporary:
+            root = Path(temporary)
+            login_dataset(root, (FIXTURES / "pseudo-primary.ttf").read_bytes())
+            for name, feature, expected in [("feature", True, "public-server-menu-v1"),
+                                            ("target", False, "onboarding.public-server-menu")]:
+                path = root / name
+                retired_menu(path, feature)
+                result = subprocess.run(
+                    [APP, "--smoke-test", "--login", "macos", str(root), DATA, BASE,
+                     "--startup", "login", "--pack", str(path), "--fallback", str(FIXTURES / "pseudo-fallback.ttf")],
+                    cwd=root, capture_output=True, encoding="utf-8", timeout=40, check=False,
+                )
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(expected, result.stderr)
+            self.assertFalse((root / "active").exists())
 
 
 if __name__ == "__main__":
@@ -115,18 +116,12 @@ if __name__ == "__main__":
         contract = str(Path(sys.argv[sys.argv.index("--contract") + 1]).resolve())
         with tempfile.TemporaryDirectory(prefix="hacker élite menu ") as temporary:
             root = Path(temporary)
-            fixtures(root)
-            subprocess.run(
-                [
-                    contract,
-                    str(root),
-                    DATA,
-                    BASE,
-                    str(FIXTURES / "pseudo-fallback.ttf"),
-                ],
-                cwd=root,
-                timeout=90,
-                check=True,
-            )
+            fixtures(root, BASE)
+            env = os.environ.copy()
+            if "--native" in sys.argv:
+                env.pop("SDL_VIDEO_DRIVER", None)
+                env.pop("SDL_RENDER_DRIVER", None)
+            subprocess.run([contract, str(root), DATA, BASE, str(FIXTURES / "pseudo-fallback.ttf")],
+                           cwd=root, env=env, timeout=90, check=True)
     else:
         unittest.main(argv=[sys.argv[0]])

@@ -241,23 +241,21 @@ void Frontend::consumeAbout(std::uint32_t now){
     if(_about->takeMenuRequest())enterMenu(now);
 }
 void Frontend::enterMenu(std::uint32_t now) {
-    std::string provider="org.hackerelite.base:onboarding.public-server-menu";
     try {
-        provider=_shared->content->behavior(provider).provider;
-        auto next=std::make_unique<PublicServerMenu>(_shared->data,*_shared->content,_shared->locale,_shared->assets->fonts,
-            _shared->localized,now,_shared->resources.get(),ScriptCancellation{},_menuImages);
-        if(next->takeError())throw std::runtime_error("Selected menu start failed");
+        auto next=std::make_unique<PublicServerMenu>(_shared->data,_shared->content->catalogs(),_shared->locale,_shared->assets->fonts,
+            _shared->localized,now,_shared->resources.get(),_menuImages);
+        if(next->takeError())throw std::runtime_error("Menu preparation failed");
         auto view=std::make_unique<PublicServerMenuView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
         _menuImages=next->images();
         _aboutView.reset();_about.reset();_membershipView.reset();_membership.reset();_menu=std::move(next);_menuView=std::move(view);
     } catch(const std::exception &) {
-        _failed=true;std::fprintf(stderr,"Hacker Elite: Menu provider '%s' could not initialize\n",provider.c_str());
+        _failed=true;std::fputs("Hacker Elite: Menu page could not initialize\n",stderr);
         activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
     }
 }
 void Frontend::consumeMenu(std::uint32_t now) {
-    if(_menu->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: Menu provider '%s' failed\n",_menu->provider().c_str());}
+    if(_menu->takeError()){_failed=true;std::fputs("Hacker Elite: Menu page failed\n",stderr);}
     if(_menu->takeReturnRequest()){enterLogin(now);return;}
     if(const auto request=_menu->takeRequest()) {
         if(*request==PublicServerDestination::About)enterAbout(now);

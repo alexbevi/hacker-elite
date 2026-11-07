@@ -2,7 +2,7 @@
 
 #pragma once
 #include "ui/public_server_controls.h"
-#include "content/content_set.h"
+#include "content/catalog_set.h"
 
 #include "ui/message_box.h"
 #include "ui/tooltip.h"
@@ -18,13 +18,13 @@ private:
     friend class Desktop;
     std::unique_ptr<PublicServerControls> _controls;
 public:
-    // Shared content/fonts/resources outlive this page and its selected VM.
-    PublicServerMenu(const IcuData &data, const ContentSet &content, std::string locale,
+    // Shared catalogs/fonts/resources outlive this page.
+    PublicServerMenu(const IcuData &data, const CatalogSet &catalogs, std::string locale,
         const FontSet &fonts, bool forceLocalized, std::uint32_t now, const Resources *resources,
-        ScriptCancellation cancellation = {}, std::shared_ptr<const PublicServerMenuImages> images = {});
-    PublicServerMenu(const IcuData &data, const ContentSet &content, std::string locale,
+        std::shared_ptr<const PublicServerMenuImages> images = {});
+    PublicServerMenu(const IcuData &data, const CatalogSet &catalogs, std::string locale,
         const FontSet &fonts, bool forceLocalized, std::uint32_t now, const Resources *resources,
-        ButtonManager &buttons, MessageBox &messages, ScriptCancellation cancellation = {},
+        ButtonManager &buttons, MessageBox &messages,
         std::shared_ptr<const PublicServerMenuImages> images = {});
     ~PublicServerMenu();
     PublicServerMenu(const PublicServerMenu &) = delete;
@@ -36,17 +36,15 @@ public:
     bool takeReturnRequest();
     std::optional<PublicServerDestination> takeRequest();
     std::optional<std::string> takeError();
-    const std::string &provider() const;
     // Share accepted CPU images across page replacement; no renderer ownership.
     std::shared_ptr<const PublicServerMenuImages> images() const;
-    void setEventTime(std::uint32_t now) noexcept;
     const std::vector<std::shared_ptr<Button>> &registrations() const;
     ButtonManager &buttons;
     MessageBox &messages;
 private:
-    PublicServerMenu(const IcuData &data, const ContentSet &content, std::string locale,
+    PublicServerMenu(const IcuData &data, const CatalogSet &catalogs, std::string locale,
         const FontSet &fonts, bool forceLocalized, std::uint32_t now, const Resources *resources,
-        ScriptCancellation cancellation, std::shared_ptr<const PublicServerMenuImages> images, PublicServerPageHost host);
+        std::shared_ptr<const PublicServerMenuImages> images, PublicServerPageHost host);
     friend class PublicServerMenuView;
     struct State;
     std::shared_ptr<State> _state;

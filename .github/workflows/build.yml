@@ -187,6 +187,7 @@ jobs:
           assert not (base_pack / "scripts" / "public_server_about.lua").exists()
           about_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "public_server_about.py"
           subprocess.run([sys.executable, str(about_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
+          assert not (base_pack / "scripts" / "public_server_menu.lua").exists()
           menu_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "public_server_menu.py"
           subprocess.run([sys.executable, str(menu_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
           member_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "public_server_membership.py"

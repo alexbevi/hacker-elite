@@ -14,8 +14,8 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1c1 retire help, Exit, navigation,
-profile UI, startup and About under base 0.66.0/runtime v66; 33 behaviors remain.
+mixed rules that must be split. L1a through L1c2 retire help, Exit, navigation,
+profile UI, startup, About and menu under base 0.67.0/runtime v67; 32 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -4250,3 +4250,27 @@ or navigation. Base 0.66.0/runtime v66 leave 33 behaviors/modules; v65 identitie
 reject unchanged without conversion or saved schema/wire changes.
 [Evidence](docs/evidence/cpp-public-server-about.md) records native/source mapping,
 shared-modal ownership, retained contracts and acceptance limits.
+
+## L1c2 C++ public-server menu
+
+PublicServerMenu takes CatalogSet, fonts and retail resources or accepted shared
+CPU images, without ContentSet or a VM. C++ selects six fixed base-qualified
+catalog IDs and the two About/Membership destinations. Both icon/label pairs
+start together, arriving at 500/1000 ms with the existing float-rate truncation
+and wrap-safe clock. Geometry, negative-origin draw suppression, state bitmaps
+and reference/Unicode rendering retain their owners. Keyboard Enter/keypad Enter/
+Escape have no menu action. The standalone Return button remains an extension.
+
+Candidate text, tooltips and all three images prepare before controls publish;
+Frontend/Desktop also prepare textures/draw before replacing the old page.
+Standalone failure retains Return and common feedback; embedded failure throws
+for destination rollback. Cached CPU images survive page replacement and can
+serve reentry without a resource mount. Cancel clears requests, stops movement
+and removes owned registrations while preserving shared Desktop overlays.
+
+The menu behavior, public-server-menu-v1 and present/request_about/
+request_membership/show_message hosts are retired. Catalog contributions retain
+translation without changing timing/navigation. Base 0.67.0/runtime v67 leave
+32 behaviors/modules; v66 identities reject unchanged without conversion or saved
+schema/wire changes. [Evidence](docs/evidence/cpp-public-server-menu.md) records
+fresh native/source checks, retained contracts and acceptance limits.

@@ -6990,3 +6990,23 @@ membership and bank callers adapt only that mechanism argument; their providers
 remain unchanged. [Evidence](docs/evidence/cpp-public-server-about.md) records
 native/source identity, API retirement, retained contracts and checks. No source
 implementation or save schema is imported; the ScummVM checkout stays read-only.
+
+### Standalone L1c2: C++ public-server menu
+
+Base 0.67.0/runtime v67 retire onboarding.public-server-menu and its
+public-server-menu-v1 hosts. PublicServerMenu selects the six fixed catalogs,
+concurrent 500/1000-ms movement and About/Membership intents in C++, in onboarding
+and Desktop. Fresh reads confirm generator 0x08161640, Create 0x080a4830,
+DrawMenuOption 0x080a5170, ClickMenuScreenOption 0x080a5060 and movement wrappers/
+update 0x081788e0/0x08178870/0x08178a20. Six native strings match English catalog
+bytes. Create and displacement disassembly confirm truncation before duration
+accumulation/origin addition. Other computer menus/security filtering and native
+world generation are outside this slice.
+
+Shared CPU images, bitmap-state rendering, negative-origin suppression, localized
+layout, source keyboard suppression/standalone Return and owned cancellation
+retain their mechanisms. Text/tooltip/image or embedded preparation failure
+keeps checked destination rollback; no custom UI provider is consulted. Catalog
+contributions retain translation and gameplay identity. [Evidence](docs/evidence/cpp-public-server-menu.md)
+records fresh native/source identity, tests and limits. No source implementation
+or save schema is imported; the ScummVM checkout stays read-only.
