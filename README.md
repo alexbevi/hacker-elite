@@ -8,8 +8,8 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.67.0/v67 runtime runs login help, navigation, profile UI,
-startup routing and public-server About/menu in C++. Other Lua UI providers
+The current base 0.68.0/v68 runtime runs login help, navigation, profile UI,
+startup routing and the public-server pages in C++. Other Lua UI providers
 are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -499,6 +499,12 @@ entry movements. Captions/tooltips remain translatable. Shared images, bitmap
 states and failed-destination rollback retain their existing contracts; the Lua
 menu API is retired. [Menu evidence](docs/evidence/cpp-public-server-menu.md)
 records the native mapping and checks.
+
+Membership also displays its complete catalog text and handles Cancel/Continue
+in C++. Keyboard Continue, cached menu return, registration handoff and Desktop
+feedback retain their existing behavior. The old membership Lua API is retired.
+[Membership evidence](docs/evidence/cpp-public-server-membership.md) records the
+mapping, checks and limits.
 
 Load feedback and compatible restore intent also run in C++. Catalogs can
 translate feedback; packs cannot suppress or redirect restoration. Checked reads,

@@ -7010,3 +7010,25 @@ keeps checked destination rollback; no custom UI provider is consulted. Catalog
 contributions retain translation and gameplay identity. [Evidence](docs/evidence/cpp-public-server-menu.md)
 records fresh native/source identity, tests and limits. No source implementation
 or save schema is imported; the ScummVM checkout stays read-only.
+
+### Standalone L1c3: C++ public-server membership
+
+Base 0.68.0/runtime v68 retire onboarding.public-server-membership and its
+public-server-membership-v1 hosts. C++ PublicServerMembership selects seven fixed
+catalogs, immediate body text and Cancel/Menu or Continue/Registration intents.
+Fresh reads confirm generator 0x08161640, DialogScreen 0x0810e0b0,
+SetReturnKeyButton 0x0810d830, Create 0x08097a80, ReturnKeyPressed 0x080985d0,
+EscapeKeyPressed 0x08098380 and NextPageClick 0x08098940. Seven strings match
+English catalog bytes, including the reconstructed 579-byte body around integer
+3000. Return calls the retained Continue mouse-up callback; no pointer-down or
+Escape action is added. The description has no financial effect in this slice.
+
+Onboarding and Desktop share the C++ controller. Text/tooltip failures keep
+standalone Return/feedback or throw from embedded preparation for checked
+rollback. Cancel reuses accepted menu images with fresh movement; Continue hands
+off after dispatch. Desktop retains unavailable-registration feedback and shared
+control/dialog ownership. Catalog translation, scoped cancellation and source
+Return-to-login extension remain. No public page needs a script-event timestamp.
+[Evidence](docs/evidence/cpp-public-server-membership.md) records fresh native/
+source identity, API retirement and checks. No source implementation or save
+schema is imported; the ScummVM checkout stays read-only.

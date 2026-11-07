@@ -1,13 +1,13 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.67.0` contains recovered game rules, catalogs
+`org.hackerelite.base` version `0.68.0` contains recovered game rules, catalogs
 and the remaining legacy UX providers. C++ now owns login help's trigger,
 qualified catalog lookup and fixed 50-ms-per-grapheme cadence. Its Lua behavior
 and `login-help-v1` host are retired. [Provenance](provenance/login-help.json)
 retains the native mapping and identifies the C++ owner. Catalog-only help
 translations remain supported without changing gameplay identity.
 
-Runtime contract v67 changes the resolved gameplay identity; preceding v66
+Runtime contract v68 changes the resolved gameplay identity; preceding v67
 profiles/sessions reject unchanged. Remaining UX providers below retain their
 versioned implementation history and will move to C++ under the ownership plan.
 
@@ -58,6 +58,11 @@ C++ PublicServerMenu owns its two destinations, fixed catalog IDs and 500/1000-m
 movements. Its behavior and public-server-menu-v1 hosts are retired; catalog
 contributions still translate the page. [Menu provenance](provenance/public-server-menu.json)
 records the current mapping and image/ownership boundaries.
+
+C++ PublicServerMembership selects the complete catalog description and handles
+Cancel/Continue. Its behavior and public-server-membership-v1 hosts are retired.
+The catalog IDs remain translatable. [Membership provenance](provenance/public-server-membership.json)
+records native text, keyboard activation and the current owner.
 
 The English catalog has 23 messages recovered from the Linux retail login,
 retirement dialogs and shared message-box responses. Those also appear in the

@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-07",
+  "scope": "L1c3 C++ public-server membership; no source implementation imported",
+  "source_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/public_server.cpp",
+      "sha256": "5bfd10266e87b48720687bda448547ad32cc42299382011d44cc17d7b6e9fba1",
+      "unchanged_since_membership_recovery": true
+    },
+    {
+      "path": "engines/uplink/interfaces/public_server.h",
+      "sha256": "4b51fde8098b82b63ed8a71f291498e9f84792677591a9e8a9da19a214f4ebf1",
+      "unchanged_since_membership_recovery": true
+    },
+    {
+      "path": "engines/uplink/interfaces/remote.cpp",
+      "sha256": "135b3c2d4df74e15608c3b2f5d11ea19013e92a9b5e045234098225905cd4932",
+      "unchanged_since_membership_recovery": true
+    },
+    {
+      "path": "engines/uplink/interfaces/remote.h",
+      "sha256": "61b741c6f22670f9471b464550c1ad90763b9d72ba5decae9fd00a1c956c330a",
+      "unchanged_since_membership_recovery": true
+    },
+    {
+      "path": "engines/uplink/main_menu.cpp",
+      "sha256": "e3789bd5711c153534e0245dd720ea809639810589bd0a8e78aa191a1007c2d5",
+      "unchanged_since_membership_recovery": true
+    },
+    {
+      "path": "engines/uplink/menu_controller.cpp",
+      "sha256": "f0d4fd7002366e8601bff6b929f40792d8b6dc6ddad6fffcf1510aff25b28108",
+      "unchanged_since_membership_recovery": true
+    },
+    {
+      "path": "engines/uplink/button_manager.cpp",
+      "sha256": "018bbc29f0becd533648aabbaae01937f8baccb6980105b2620dbd97eff2fb6e",
+      "unchanged_since_membership_recovery": true
+    }
+  ],
+  "native": "Exact /Linux/uplink.bin.x86 generator/DialogScreen/SetReturnKeyButton/Create/Return/Escape/NextPageClick re-read; seven strings including the 579-byte description compared byte for byte. No annotation or mutation.",
+  "adopted": "C++ fixed catalogs, immediate description and Cancel/Continue intents. Preserve retained keyboard callback, cached menu return, checked destination publication, shared controls and cancellation."
+}

@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.67.0/runtime v67 still implements the remaining UX replacements below.
+Base 0.68.0/runtime v68 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,29 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1c3 C++ public-server membership
+
+`onboarding.public-server-membership` and `public-server-membership-v1` are
+retired. PublicServerMembership uses CatalogSet without a provider/VM. C++ owns
+immediate presentation and Menu/Registration intents. The seven base-qualified
+IDs are public-server.title and public-server.membership.subtitle/body/cancel/
+cancel-tooltip/continue/continue-tooltip. Catalog contributions retain translation
+and gameplay identity. Return/keypad Enter activate the retained Continue control;
+Escape has no action. The description's 3000-credit value remains display text.
+
+The present/request_menu/request_registration/show_message hosts and transient
+provider requirement for embedded membership are removed. Packs can no longer
+suppress/re-present membership or intercept/redirect its actions through this API.
+Desktop's general public-page routing keeps its owner. Frontend/Desktop retain
+checked destination preparation, shared controls/dialogs, cached menu return and
+cancellation. Standalone text failure keeps Return/common feedback; embedded
+failure throws. No distribution example existed.
+
+Base 0.68.0/runtime v68 leave 31 behaviors/modules. v67 identities reject unchanged
+without conversion or saved schema/wire changes. [Evidence](evidence/cpp-public-server-membership.md)
+records the native/source mapping and checks. M8b3 below describes the historical
+provider API.
 
 ## L1c2 C++ public-server menu
 

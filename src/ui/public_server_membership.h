@@ -2,7 +2,7 @@
 
 #pragma once
 #include "ui/public_server_controls.h"
-#include "content/content_set.h"
+#include "content/catalog_set.h"
 
 #include "ui/message_box.h"
 #include "ui/remote_text.h"
@@ -16,12 +16,12 @@ private:
     friend class Desktop;
     std::unique_ptr<PublicServerControls> _controls;
 public:
-    // Content/fonts outlive the page and its scoped VM. Use on the owner thread.
-    PublicServerMembership(const IcuData &data, const ContentSet &content, std::string locale,
-        const FontSet &fonts, bool forceLocalized, std::uint32_t now, ScriptCancellation cancellation = {});
-    PublicServerMembership(const IcuData &data, const ContentSet &content, std::string locale,
+    // Catalogs/fonts outlive the page. Use on the owner thread.
+    PublicServerMembership(const IcuData &data, const CatalogSet &catalogs, std::string locale,
+        const FontSet &fonts, bool forceLocalized, std::uint32_t now);
+    PublicServerMembership(const IcuData &data, const CatalogSet &catalogs, std::string locale,
         const FontSet &fonts, bool forceLocalized, std::uint32_t now, ButtonManager &buttons,
-        MessageBox &messages, ScriptCancellation cancellation = {});
+        MessageBox &messages);
     ~PublicServerMembership();
     PublicServerMembership(const PublicServerMembership &) = delete;
     PublicServerMembership &operator=(const PublicServerMembership &) = delete;
@@ -32,15 +32,13 @@ public:
     bool takeReturnRequest();
     std::optional<MembershipDestination> takeRequest();
     std::optional<std::string> takeError();
-    const std::string &provider() const;
     const std::string &text() const;
-    void setEventTime(std::uint32_t now) noexcept;
     const std::vector<std::shared_ptr<Button>> &registrations() const;
     ButtonManager &buttons;
     MessageBox &messages;
 private:
-    PublicServerMembership(const IcuData &data, const ContentSet &content, std::string locale,
-        const FontSet &fonts, bool forceLocalized, std::uint32_t now, ScriptCancellation cancellation, PublicServerPageHost host);
+    PublicServerMembership(const IcuData &data, const CatalogSet &catalogs, std::string locale,
+        const FontSet &fonts, bool forceLocalized, std::uint32_t now, PublicServerPageHost host);
     friend class PublicServerMembershipView;
     struct State;
     std::shared_ptr<State> _state;

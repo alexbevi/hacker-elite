@@ -1,13 +1,4 @@
 {
-  "behavior": "org.hackerelite.base:onboarding.public-server-membership",
-  "script": "scripts/public_server_membership.lua",
-  "feature": "public-server-membership-v1",
-  "exports": [
-    "start() -> nil",
-    "activate(action: string) -> nil"
-  ],
-  "base_version": "0.13.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v13",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -31,11 +22,33 @@
     "public-server.membership.continue": "Native generated membership text; wording is not re-licensed.",
     "public-server.membership.continue-tooltip": "Native generated membership text; wording is not re-licensed."
   },
+  "owner": "C++ PublicServerMembership",
+  "source": "src/ui/public_server_membership.cpp",
+  "verified_date": "2026-11-07",
+  "retired_through_base_0_67_0": {
+    "behavior": "org.hackerelite.base:onboarding.public-server-membership",
+    "script": "scripts/public_server_membership.lua",
+    "feature": "public-server-membership-v1",
+    "exports": [
+      "start() -> nil",
+      "activate(action: string) -> nil"
+    ],
+    "base_version": "0.13.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v13",
+    "differences": [
+      "Source-owned UI navigation without native world generation.",
+      "First menu image loading stays at its actual consumer; the bundle survives page changes and releases on Return to login.",
+      "Engine-owned Return is a source extension.",
+      "Localized/custom text uses measured Unicode layout.",
+      "Registration reports authored unavailable feedback until M8b4; no financial, profile/session, preference or audio state is changed."
+    ]
+  },
+  "current_contract": "Fixed base-qualified catalogs and immediate membership text. C++ Cancel requests Menu; Continue and retained Return/keypad callback request Registration. Shared controls, checked destination preparation and owned cancellation. No VM or custom presentation/navigation.",
   "differences": [
-    "Source-owned UI navigation without native world generation.",
-    "First menu image loading stays at its actual consumer; the bundle survives page changes and releases on Return to login.",
-    "Engine-owned Return is a source extension.",
-    "Localized/custom text uses measured Unicode layout.",
-    "Registration reports authored unavailable feedback until M8b4; no financial, profile/session, preference or audio state is changed."
+    "Source-owned UI navigation without native world generation or financial effects.",
+    "Accepted menu images survive page changes and release on Return to login.",
+    "Standalone Return button is a source extension; embedded pages preserve Desktop controls/overlays.",
+    "Localized text retains measured Unicode layout.",
+    "Synthetic checks do not prove native interactive, other-platform or full-retail parity."
   ]
 }

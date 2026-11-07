@@ -8397,3 +8397,81 @@ gameplay/save/reload acceptance remain open. The broader plan stays active.
 Next: **L1c3 onboarding.public-server-membership**, moving immediate text,
 Cancel/Continue and registration handoff into C++ while preserving embedded
 ownership and cancellation.
+
+## L1c3 C++ public-server membership, 2026-11-07
+
+PublicServerMembership now takes CatalogSet without ContentSet or a VM. C++
+selects seven fixed catalog IDs and immediate text, Cancel/Menu and Continue/
+Registration intents. Return/keypad Enter retain Continue's mouse-up callback
+without synthetic pointer-down. Escape/foreign-window keys remain inactive.
+Geometry, passive body, reference/Unicode layout and standalone Return stay fixed.
+The 3000-credit description adds no economic rule or financial effect.
+
+Text/tooltips prepare before controls publish. Frontend retains its menu/image
+bundle on failure; embedded failure throws for checked Desktop rollback. Cancel
+reuses accepted CPU images with fresh movement; Continue hands off after dispatch.
+Desktop retains unavailable-registration feedback. Cancellation clears intents
+and owned controls while preserving foreign overlays. Removed the last
+public-page script-event timestamp path from Desktop. Diagnostics name the C++ page.
+
+Retired onboarding.public-server-membership, public-server-membership-v1 and
+present/request_menu/request_registration/show_message; removed the module and
+obsolete custom-UI fixtures. Catalog/failure, retired API, shared lifetime and
+actual registration-handoff checks replace them. No distribution example existed.
+Base 0.68.0/runtime v68 leave 31 behaviors/modules. Saved schema/wire formats stay
+fixed without conversion. [Evidence](docs/evidence/cpp-public-server-membership.md)
+records fresh exact-program generator/DialogScreen/SetReturnKeyButton/Create/
+Return/Escape/NextPageClick reads and byte equality for seven native strings,
+including the complete 579-byte body. Source HEAD/status and all 153 captured
+hashes remain unchanged. No source implementation is imported.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- Disconnected configure passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON`.
+  Full Debug build passes:
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 cmake --build --preset dev`.
+- Focused CTest passes 46/46 in 298.35 seconds. Exact command:
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(public-server-(about|menu|membership)-(contract|window)|registration-contract|gateway-(selection|explanation|connection)-contract|desktop-(connection|quick-link)-contract|bank(-account)?-contract|login-(actions|screen|help|exit|loading|retirement|roster|restore)-(contract|window)|preferences-contract|audio-preferences-contract|initial-loading-(contract|window)|field-captions-contract|configured-input-contract|session-(exit|opening|record|storage)-(contract|probe)|startup-routing-contract|behavior-selection|catalog-selection|gameplay-pack-probe|message-contract|base-catalog-probe)$'`.
+  This checks focused onboarding/Desktop/bank, input, catalog/provider and session
+  contracts, not the full 139-test suite. Desktop's removed membership-message
+  provider fixture becomes default embedded navigation/foreign-modal checks and
+  a direct owned-feedback lifetime check. Default Desktop registration feedback
+  remains covered separately.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/public_server_membership.py build/dev/hacker-elite.app/Contents/MacOS/hacker-elite build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --contract build/dev/public-server-membership-contract --native`
+  passes on Cocoa/Metal. Immediate geometry/text, passive body, retained keyboard
+  callback/press state, translated/pseudo catalogs, cancellation, embedded success/
+  failure ownership, bad text/layout/tooltip, rollback, cached menu return,
+  registration handoff and unchanged profile checks pass. Two initialization
+  logs are expected negative destination cases.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1c3 install'`.
+  All 103 installed pack/example files match source inputs and added license/
+  provenance files. Membership's module is absent. A fresh prefix avoids obsolete
+  files that CMake does not prune from older installations.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/public_server_membership.py '/tmp/hacker élite L1c3 install/hacker-elite.app/Contents/MacOS/hacker-elite' '/tmp/hacker élite L1c3 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1c3 install/share/hacker-elite/packs/org.hackerelite.base' --contract build/dev/public-server-membership-contract`
+  passes the membership contract with installed inputs. Without
+  `--contract build/dev/public-server-membership-contract`, one app test passes
+  retired feature/target rejection without creating an active directory. Only
+  disposable fixtures/settings/profiles are used.
+- The retained v67 installed writer/reader creates and reloads an independent
+  generation-1 synthetic session. v68 with current content rejects it with
+  `Session storage: record (gameplay-mismatch)` while all 103 fixture file hashes
+  and nanosecond mtimes remain unchanged. No fallback initialization or rewrite.
+- Python/content/provenance and CI Python syntax, local Markdown links, immutable
+  source inventory/current architecture hash and complete/staged diff checks
+  pass. The other 44 test files change only exact base dependencies.
+
+`build/dev/hacker-elite-pack-probe --selection packs/org.hackerelite.base --icu build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat`
+reports 31 providers without the twelve retired UI targets. Current gameplay SHA-256:
+`621a76a8ac62db863321edf1a3e7817bbbaa525b02bb34d5857850e8bc7e89c9`.
+v67 records require their earlier runtime/content. Catalog-only changes remain
+compatible with the new selection.
+
+Checks use synthetic assets. Linux/GCC, Windows/MSVC and hosted CI include the
+installed-module assertion but are not executed for v68 here. Native interactive/
+full-retail/localized journeys, physical input/audio and recurring custom
+gameplay/save/reload acceptance remain open. The broader plan stays active.
+
+Next: **L1c4 onboarding.registration**, moving fields, validation feedback,
+draft/cancellation and checked onboarding handoff into C++.

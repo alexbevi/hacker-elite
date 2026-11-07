@@ -14,8 +14,9 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1c2 retire help, Exit, navigation,
-profile UI, startup, About and menu under base 0.67.0/runtime v67; 32 behaviors remain.
+mixed rules that must be split. L1a through L1c3 retire help, Exit, navigation,
+profile UI, startup and public-server pages under base 0.68.0/runtime v68;
+31 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -4274,3 +4275,28 @@ translation without changing timing/navigation. Base 0.67.0/runtime v67 leave
 32 behaviors/modules; v66 identities reject unchanged without conversion or saved
 schema/wire changes. [Evidence](docs/evidence/cpp-public-server-menu.md) records
 fresh native/source checks, retained contracts and acceptance limits.
+
+## L1c3 C++ public-server membership
+
+PublicServerMembership uses CatalogSet without ContentSet, a provider or VM.
+C++ selects seven base-qualified catalog IDs, displays the full body immediately
+and maps Cancel to Menu and Continue to Registration. Return/keypad Enter still
+activate Continue's retained callback without pointer-down; Escape and
+foreign-window keys do nothing. The standalone Return button remains a source
+extension.
+The same controller serves onboarding and Desktop; no financial rule is added.
+
+Text/tooltips prepare before controls publish. Standalone preparation failure
+keeps Return/common feedback; embedded failure throws for checked destination
+rollback. Frontend keeps its menu/image bundle until membership prepares, Cancel
+reuses cached images with fresh movement, and Continue hands off after dispatch.
+Desktop retains its explicit unavailable-registration feedback. Cancel/destruction
+clears intents and removes owned controls while preserving foreign overlays.
+The obsolete public-page script timestamp path is gone from Desktop.
+
+The membership behavior, public-server-membership-v1 and present/request_menu/
+request_registration/show_message hosts are retired. Catalog contributions retain
+translation without replacing UI actions or presentation. Base 0.68.0/runtime v68
+leave 31 behaviors/modules; v67 identities reject unchanged without conversion
+or saved schema/wire changes. [Evidence](docs/evidence/cpp-public-server-membership.md)
+records fresh native/source checks, retained keyboard/lifetime contracts and limits.

@@ -44,10 +44,6 @@ struct Desktop::PublicPage {
     const std::vector<std::shared_ptr<Button>> &registrations() const {
         return about ? about->registrations() : menu ? menu->registrations() : membership->registrations();
     }
-    void setEventTime(std::uint32_t now) {
-        if (membership)
-            membership->setEventTime(now);
-    }
     void update(std::uint32_t now) {
         if (about)
             about->update(now);
@@ -951,7 +947,7 @@ std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(std::string_view pag
                                                         _messages, _menuImages);
         next->menuView = std::make_unique<PublicServerMenuView>(*_renderer, fonts, theme, *next->menu);
     } else if (page == "membership") {
-        next->membership = std::make_unique<PublicServerMembership>(shared.data, *shared.content, shared.locale, fonts,
+        next->membership = std::make_unique<PublicServerMembership>(shared.data, shared.content->catalogs(), shared.locale, fonts,
                                                                     shared.localized, now, _buttons, _messages);
         next->membershipView = std::make_unique<PublicServerMembershipView>(*_renderer, fonts, theme);
     } else
@@ -1653,8 +1649,6 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     }
     if (_layout)
         _layout->setEventTime(now);
-    if (_public)
-        _public->setEventTime(now);
     if (_bank)
         _bank->setEventTime(now);
     if (_account)

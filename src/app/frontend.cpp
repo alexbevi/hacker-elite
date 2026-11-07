@@ -291,22 +291,20 @@ MessageBox &Frontend::activeMessages() {
     throw std::logic_error("Frontend has no active screen");
 }
 void Frontend::enterMembership(std::uint32_t now) {
-    std::string provider="org.hackerelite.base:onboarding.public-server-membership";
     try {
-        provider=_shared->content->behavior(provider).provider;
-        auto next=std::make_unique<PublicServerMembership>(_shared->data,*_shared->content,_shared->locale,
+        auto next=std::make_unique<PublicServerMembership>(_shared->data,_shared->content->catalogs(),_shared->locale,
             _shared->assets->fonts,_shared->localized,now);
-        if(next->takeError())throw std::runtime_error("Selected membership start failed");
+        if(next->takeError())throw std::runtime_error("Membership preparation failed");
         auto view=std::make_unique<PublicServerMembershipView>(*_renderer,_shared->assets->fonts,_shared->assets->theme);
         _menuView.reset();_menu.reset();_membership=std::move(next);_membershipView=std::move(view);
     }catch(const std::exception &){
-        _failed=true;std::fprintf(stderr,"Hacker Elite: Membership provider '%s' could not initialize\n",provider.c_str());
+        _failed=true;std::fputs("Hacker Elite: Membership page could not initialize\n",stderr);
         activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
     }
 }
 void Frontend::consumeMembership(std::uint32_t now) {
-    if(_membership->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: Membership provider '%s' failed\n",_membership->provider().c_str());}
+    if(_membership->takeError()){_failed=true;std::fputs("Hacker Elite: Membership page failed\n",stderr);}
     if(_membership->takeReturnRequest()){enterLogin(now);return;}
     if(const auto request=_membership->takeRequest()) {
         if(*request==MembershipDestination::Menu)enterMenu(now);

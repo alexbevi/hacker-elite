@@ -673,7 +673,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(rejected, "Invalid connection declaration/start scope was accepted");
     }
     {
-        auto shared = sharedData("page-message");
+        auto shared = sharedData({});
         ButtonManager controls;
         MessageBox messages(shared->data, controls, shared->assets->fonts, shared->content->catalogs(), "en", 1024,
                             768);
@@ -691,15 +691,24 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         }
         require(controls.contains(sibling) && controls.get("msgbox_title") == modal,
                 "Embedded retirement closed a Desktop-owned dialog");
-        messages.close();
         {
-            PublicServerMembership page(shared->data, *shared->content, "en", shared->assets->fonts, false, 0, controls,
+            PublicServerMembership page(shared->data, shared->content->catalogs(), "en", shared->assets->fonts, false, 0, controls,
                                         messages);
             controls.activate("publicserver_continue");
-            require(messages.visible(), "Selected page dialog did not use shared overlays");
+            require(page.takeRequest() == MembershipDestination::Registration && controls.get("msgbox_title") == modal,
+                    "Embedded membership lost navigation or replaced a foreign modal");
+        }
+        require(controls.get("msgbox_title") == modal && controls.contains(sibling) && !controls.get("publicserver_continue"),
+                "Membership teardown changed foreign state or retained controls");
+        messages.close();
+        {
+            PublicServerControls page(shared->data, shared->content->catalogs(), shared->assets->fonts, "en", false,
+                                      {&controls, &messages});
+            page.show(title, body, 1);
+            require(messages.visible(), "Page-owned feedback did not use shared overlays");
         }
         require(!messages.visible() && controls.contains(sibling) && controls.drawing().size() == 1,
-                "Page-owned dialog/controls survived retirement or removed siblings");
+                "Page-owned feedback survived retirement or removed siblings");
     }
     std::cout << "Renderer: " << SDL_GetRendererName(renderer.get()) << "\nDesktop map connection contracts passed\n";
 }

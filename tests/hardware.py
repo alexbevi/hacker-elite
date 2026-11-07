@@ -52,7 +52,7 @@ def fixtures(root, base):
         directory = root / ("hardware-" + name)
         pack = gameplay_pack(directory)
         pack["id"] = "org.example.hardware"
-        pack["dependencies"] = {"org.hackerelite.base": "0.67.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.68.0"}
         pack["requires"].append("messageformat-v1")
         if name != "feature":
             pack["requires"].append("desktop-hardware-v1")
@@ -77,7 +77,7 @@ def fixtures(root, base):
     pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                    messages={key: translated}, replaces=[key])
     pack["requires"].append("messageformat-v1")
-    pack["dependencies"]["org.hackerelite.base"] = "0.67.0"
+    pack["dependencies"]["org.hackerelite.base"] = "0.68.0"
     write_json(directory / "manifest.json", pack)
 
 

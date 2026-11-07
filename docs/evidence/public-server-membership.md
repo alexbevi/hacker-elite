@@ -1,5 +1,8 @@
 # Public-server membership
 
+L1c3 retires this historical provider API. [C++ membership ownership](cpp-public-server-membership.md)
+records the current controller, catalogs, handoff and compatibility.
+
 M8b3 opens the native membership description from the public-server menu. Cancel
 returns to a fresh animated menu without rereading its images. Continue/Enter
 requests the pending registration form; no signup or financial state is created.

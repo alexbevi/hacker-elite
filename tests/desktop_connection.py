@@ -52,13 +52,12 @@ def fixtures(root, base):
         "public-glyph",
         "dialler-error",
         "dialler-instant",
-        "page-message",
     ]
     for name in names:
         directory = root / ("connect-" + name)
         manifest = gameplay_pack(directory)
         manifest["id"] = "org.example.connect"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.67.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.68.0"}
         manifest["requires"] += [
             "desktop-map-v1",
             "desktop-navigation-v1",
@@ -119,16 +118,6 @@ def fixtures(root, base):
                 "path": "locales/about.json", "replaces": ["public-server.about.body"]}]
             write_json(directory / "locales/about.json", {"format_version": 1, "locale": "en",
                 "messages": {"public-server.about.body": message("\U0010ffff")}})
-        if name == "page-message":
-            kind = "public-server-membership"
-            behavior = copy.deepcopy(base_manifest["behaviors"]["onboarding." + kind])
-            behavior["script"] = "scripts/public.lua"
-            manifest["requires"].append(kind + "-v1")
-            manifest["behaviors"]["public"] = behavior
-            manifest["replacements"]["org.hackerelite.base:onboarding." + kind] = "public"
-            public = (base / "scripts/public_server_membership.lua").read_text().replace(
-                "host.request_registration()", 'host.show_message("org.example.connect:title","org.example.connect:body")')
-            (directory / "scripts/public.lua").write_text(public, encoding="utf-8")
         write_json(directory / "manifest.json", manifest)
         write_json(
             directory / "locales/en.json",
