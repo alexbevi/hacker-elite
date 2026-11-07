@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Check selected route mutation, prepared presentation and cue publication."""
+"""Check fixed route mutation, prepared presentation and cue publication."""
 
 import subprocess
 import sys
@@ -12,7 +12,7 @@ if __name__ == "__main__":
     contract, data, base = (str(Path(value).resolve()) for value in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="hacker élite route edits ") as directory:
         root = Path(directory)
-        fixtures(root, Path(base), route_edits=True)
+        fixtures(root, Path(base))
         font = Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"
         result = subprocess.run(
             [contract, str(root), data, base, str(font), "--route-edits"],

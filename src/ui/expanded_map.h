@@ -53,7 +53,7 @@ public:
     void draw();
     bool animating() const;
     // Capture/recheck route, saved route, visible input and session publication before delivery.
-    // Requests do not mutate state. Selected save_route publishes a checked in-memory snapshot.
+    // Requests do not mutate state. Save publishes a checked in-memory snapshot.
     std::optional<ExpandedMapRequest> takeRequest();
     std::vector<SoundCommand> takeSoundCommands();
     std::optional<std::string> takeError();

@@ -244,7 +244,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         }
         for (const auto name : {"silent", "redirect", "custom", "after", "wrong", "duplicate", "second-effect",
                                 "budget", "duration", "missing", "layout", "feature", "inactive", "sound", "old-host",
-                                "present-failure", "ack-after", "conflict"}) {
+                                "ack-after", "conflict"}) {
             auto shared =
                 sharedData(name == std::string_view("conflict") ? std::string{} : "disconnect-" + std::string(name));
             GameSession session;
@@ -259,7 +259,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             const auto files = snapshot(root / "active");
             Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
             enter(desktop);
-            const bool expanded = name == std::string_view("present-failure") || name == std::string_view("ack-after");
+            const bool expanded = name == std::string_view("ack-after");
             if (expanded) {
                 click(desktop, "worldmap_smallmap", 203);
                 (void)desktop.takeSoundCommands();
@@ -473,7 +473,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     }
     for (const auto variant :
          {"silent", "after", "duplicate", "wrong", "sound-scope", "gain", "budget", "expanded-invalid", "custom",
-          "remote", "remote-error", "expanded-lifetime"}) {
+          "remote", "remote-error"}) {
         auto shared = sharedData(variant);
         GameSession session;
         prepare(*shared, session);
@@ -504,23 +504,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                             desktop.takeError(),
                         "Failed remote preflight collapsed map");
             require(desktop.takeSoundCommands().empty(), "Remote replacement invented a close cue");
-        } else if (name == "expanded-lifetime") {
-            cue(desktop);
-            desktop.update(10000);
-            require(!desktop.takeError(), "Expanded mode failed while compact controls were hidden");
-            click(desktop, "worldmap_close", 10001);
-            cue(desktop);
-            desktop.update(20000);
-            require(!desktop.takeError(), "Hidden expanded VM advanced");
-            click(desktop, "worldmap_smallmap", 20001);
-            cue(desktop);
-            click(desktop, "worldmap_close", 20002);
-            desktop.update(20020);
-            require(desktop.buttons().get("worldmap_largemap") &&
-                        desktop.buttons().get("worldmap_texthelp")->caption == "Retained" &&
-                        desktop.takeSoundCommands().empty(),
-                    "Expanded provider locals were lost");
-
         } else {
             require(desktop.buttons().contains(compact) && !desktop.buttons().get("worldmap_largemap") &&
                         desktop.messages().visible() && desktop.takeError() && desktop.takeSoundCommands().empty(),

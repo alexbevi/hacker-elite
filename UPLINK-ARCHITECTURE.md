@@ -7214,3 +7214,23 @@ mutating route/time/RNG/saves. Its behavior/module/flag and VM hosts retire unde
 base 0.78.0/runtime v78. [Evidence](docs/evidence/cpp-compact-map.md) records native
 anchors, source mapping, checks and retained integer-clock/raster limits. No source
 implementation or save schema is imported.
+
+## Standalone L1d5: Desktop expanded map in C++
+
+Fresh exact-program reads confirm route-first/saved-node layout, referenced green
+before orange/white markers, strict >200-ms large-mode pacing, float zoom steps,
+location toggle/addlink, connected rejection, saved-route copy/load, Cancel and
+Close. SaveCurrentConnection 0x08082500 copies all hops, including localhost;
+SaveConnectionClick 0x08082630 reveals Connection saved without a connected guard
+or sound. LoadConnectionClick 0x08082490 rejects while connected; LoadConnection
+0x08082390 resets then appends saved hops. LocationClick 0x08087060 toggles one hop
+and plays addlink. Native caption duration uses strlen * 50 at 0x08178780.
+
+ExpandedMap now owns these UI decisions without a VM. Frozen map.* catalogs,
+whole-grapheme reveal, validated candidate state and control/cue preflight precede
+publication. Desktop retains connection/mode consumers and phase/camera handoff.
+The existing source-derived SessionState snapshot persistence remains an adapter;
+native map-owner lifetime and save-file equivalence are not claimed. Behavior,
+module and three flags retire under base 0.79.0/runtime v79 without a new rule or
+save schema. [Evidence](docs/evidence/cpp-expanded-map.md) records full anchors,
+source mapping, retained numerical/rendering adapters and verification limits.

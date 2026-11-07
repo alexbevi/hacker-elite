@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Check the selected disconnect transaction and gateway acknowledgement."""
 
-import copy
 import subprocess
 import sys
 import tempfile
@@ -43,14 +42,13 @@ def fixtures(root, base):
         "inactive": default + " return nil",
         "sound": default + ' host.play_sound("sounds/custom.wav",0.25); return nil',
         "old-host": 'host.show_gateway("disconnected","org.hackerelite.base:desktop.gateway.blank","org.hackerelite.base:desktop.gateway.blank","org.hackerelite.base:desktop.gateway.disconnected.body","org.hackerelite.base:desktop.gateway.ok","org.hackerelite.base:desktop.gateway.disconnected.tooltip","",""); return nil',
-        "present-failure": default + " return nil",
         "ack-after": default + " return nil",
     }
     for name, body in variants.items():
         pack = root / ("map-handoff-disconnect-" + name)
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.disconnect"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.78.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.79.0"}
         manifest["requires"] += ["desktop-map-v1", "desktop-navigation-v1"]
         if name != "feature":
             manifest["requires"].append("desktop-disconnect-v1")
@@ -78,18 +76,6 @@ def fixtures(root, base):
         manifest["replacements"] = {
             "org.hackerelite.base:desktop.navigation": "navigation"
         }
-        if name == "present-failure":
-            manifest["requires"].append("desktop-expanded-map-v1")
-            declaration = json_map_exports(base)
-            declaration["script"] = "scripts/map.lua"
-            manifest["behaviors"]["map"] = declaration
-            manifest["replacements"]["org.hackerelite.base:desktop.expanded-map"] = (
-                "map"
-            )
-            (pack / "scripts/map.lua").write_text(
-                'return {present=function(display,saved,routed,localhost,referenced) if not localhost and saved and not routed then return "invalid" end if localhost or routed or (saved and display>0) then return "white" end return "hidden" end,advance=function() return false end,activate=function() host.request("disconnect",""); return nil end}',
-                encoding="utf-8",
-            )
         write_json(pack / "manifest.json", manifest)
         write_json(
             pack / "locales/en.json",
@@ -123,16 +109,6 @@ def fixtures(root, base):
             + " end end}"
         )
         (pack / "scripts/flow.lua").write_text(source, encoding="utf-8")
-
-
-def json_map_exports(base):
-    import json
-
-    return copy.deepcopy(
-        json.loads((base / "manifest.json").read_text())["behaviors"][
-            "desktop.expanded-map"
-        ]
-    )
 
 
 if __name__ == "__main__":

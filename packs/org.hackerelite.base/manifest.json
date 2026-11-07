@@ -13,9 +13,6 @@
     "session-autosave-v1",
     "menu-music-v1",
     "ui-click-v1",
-    "desktop-expanded-map-v1",
-    "desktop-route-snapshot-v1",
-    "desktop-route-edit-v1",
     "desktop-disconnect-v1",
     "desktop-map-v1",
     "desktop-dialler-v1",
@@ -39,7 +36,7 @@
     "desktop-compose-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.78.0",
+  "version": "0.79.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -217,41 +214,6 @@
         }
       },
       "state_schema": null
-    },
-    "desktop.expanded-map": {
-      "script": "scripts/desktop_expanded_map.lua",
-      "state_schema": null,
-      "exports": {
-        "present": {
-          "function": "present",
-          "arguments": [
-            "integer",
-            "boolean",
-            "boolean",
-            "boolean",
-            "boolean"
-          ],
-          "result": "string"
-        },
-        "advance": {
-          "function": "advance",
-          "arguments": [
-            "integer"
-          ],
-          "result": "boolean"
-        },
-        "activate": {
-          "function": "activate",
-          "arguments": [
-            "string",
-            "string",
-            "boolean",
-            "integer",
-            "number"
-          ],
-          "result": "nil"
-        }
-      }
     },
     "desktop.dialler": {
       "script": "scripts/desktop_dialler.lua",

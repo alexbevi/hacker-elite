@@ -253,7 +253,7 @@ jobs:
           disconnect_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "desktop_disconnect.py"
           subprocess.run([sys.executable, str(disconnect_checks), str(handoff_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           expanded_map_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "expanded_map.py"
-          subprocess.run([sys.executable, str(expanded_map_checks), str(expanded_map_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+          subprocess.run([sys.executable, str(expanded_map_checks), str(expanded_map_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
           route_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "route_edits.py"
           subprocess.run([sys.executable, str(route_checks), str(expanded_map_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           music_probe = Path(os.environ["INSTALL_PREFIX"]) / "bin" / ("hacker-elite-music-probe.exe" if os.name == "nt" else "hacker-elite-music-probe")
@@ -307,6 +307,7 @@ jobs:
           assert not (base_pack / "scripts" / "desktop_toolbar.lua").exists()
           assert not (base_pack / "scripts" / "desktop_notifications.lua").exists()
           assert not (base_pack / "scripts" / "desktop_compact_map.lua").exists()
+          assert not (base_pack / "scripts" / "desktop_expanded_map.lua").exists()
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")

@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.78.0/runtime v78 still implements the remaining UX replacements below.
+Base 0.79.0/runtime v79 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,40 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1d5 C++ Desktop expanded map
+
+ExpandedMap owns visibility/color, strict elapsed >200-ms stipple pacing, zoom,
+location toggles, Save/Load/Cancel and connection intents in C++. Referenced nodes
+are green, display-2 nodes orange, others white; localhost, routed nodes and saved
+nodes with display >0 are visible. Pause retains the animation boundary and each
+eligible update advances one phase. Existing geometry, projection, label layout,
+hover, clipping and ordinary/DEFCON drawing keep their mechanisms.
+
+Save copies the complete ordered route, including localhost, while connected or
+disconnected. It reveals map.expanded.connection-saved at 50 ms per grapheme.
+Disconnected location input toggles that hop and stages sounds/addlink.wav at
+quarter gain. Load restores the independent snapshot, or localhost when empty;
+Cancel resets a planned route or requests Close at localhost/while connected.
+Load/reset are silent. Connected location/Load reveals map.expanded.cannot-modify.
+Zoom retains native float steps and slider mapping, clamped to 1..4. Connect and
+Close remain typed intents consumed by Desktop's separate controllers.
+
+Frozen base-qualified catalogs retain labels, tooltips, hover and status text.
+They can be translated without replacing actions or changing gameplay identity.
+Text, candidate state, controls and cues prepare before publication; failure
+retains the old route/snapshot/view, discards cues and reports once. Publication,
+route/connection freshness, shared modals and cancellation retain their guards.
+Save itself writes no files; existing session persistence remains the adapter for
+the snapshot. Native map-owned snapshot lifetime is not a save-format claim.
+
+The desktop.expanded-map behavior/module, desktop-expanded-map-v1,
+desktop-route-snapshot-v1, desktop-route-edit-v1 and their hosts retire under
+base 0.79.0/runtime v79. Twenty modules remain: four game rules/data, fourteen
+pending C++ controllers/services and two mixed cases. v78 sessions reject unchanged;
+no converter, save schema, rule or provider state is added. M11b1b2/M11b2a/M11b2b
+below describe historical APIs. [Evidence](evidence/cpp-expanded-map.md) records
+fresh native recovery, retained adapters and the verification boundary.
 
 ## L1d4 C++ Desktop compact map
 
@@ -4099,6 +4133,8 @@ text. Base 0.35.0/runtime v35, API 1 and save compatibility stay fixed. See
 
 ## Implemented M11b1b2 expanded map
 
+Historical API, retired by [L1d5](#l1d5-c-desktop-expanded-map).
+
 The prepared [ExpandedMap](../src/ui/expanded_map.h) activates exactly one selected
 `org.hackerelite.base:desktop.expanded-map`. A replacement declares behaviors-v1,
 desktop-expanded-map-v1, API 1/Lua 5.5 and exact base dependency 0.36.0. Declare
@@ -4242,6 +4278,8 @@ replacement examples/fixtures pinned 0.37.0. See [evidence](evidence/map-handoff
 
 ## Implemented M11b2a route snapshot
 
+Historical API, retired by [L1d5](#l1d5-c-desktop-expanded-map).
+
 The selected desktop.expanded-map provider can opt into
 `desktop-route-snapshot-v1`, which requires desktop-expanded-map-v1. Current
 replacements depend on base **0.45.0**, API 1/Lua 5.5. Its three existing exports
@@ -4290,6 +4328,8 @@ At this checkpoint examples/fixtures pinned 0.38.0. See [evidence](evidence/rout
 and [provenance](../packs/org.hackerelite.base/provenance/route-snapshot.json).
 
 ## Implemented M11b2b route edits and loading
+
+Historical API, retired by [L1d5](#l1d5-c-desktop-expanded-map).
 
 A selected desktop.expanded-map provider may declare `desktop-route-edit-v1`,
 which requires desktop-expanded-map-v1. Current replacements pin base 0.45.0,

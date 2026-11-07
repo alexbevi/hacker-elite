@@ -1,15 +1,18 @@
 {
-  "behavior": "org.hackerelite.base:desktop.expanded-map",
-  "script": "scripts/desktop_expanded_map.lua",
-  "feature": "desktop-expanded-map-v1",
-  "base_version": "0.36.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v36",
-  "state_schema": null,
-  "exports": [
-    "present(integer, boolean, boolean, boolean, boolean) -> string",
-    "advance(integer) -> boolean",
-    "activate(string, string, boolean, integer, number) -> nil"
-  ],
+  "component": "ExpandedMap",
+  "implementation": "src/ui/expanded_map.cpp",
+  "base_version": "0.79.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v79",
+  "retired": {
+    "behavior": "org.hackerelite.base:desktop.expanded-map",
+    "script": "scripts/desktop_expanded_map.lua",
+    "feature": "desktop-expanded-map-v1",
+    "exports": [
+      "present(integer, boolean, boolean, boolean, boolean) -> string",
+      "advance(integer) -> boolean",
+      "activate(string, string, boolean, integer, number) -> nil"
+    ]
+  },
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -46,14 +49,13 @@
     "map.location.tooltip"
   ],
   "text_origin": "Native map captions/tooltips and templates belong to Introversion Software and are not re-licensed. en-xa is authored.",
-  "default": "Visible localhost/route/saved displayed hosts; referenced green, display 2 orange, otherwise white. Strict >200ms phase. Staged native zoom and checked action intents; connected edit/load reveal disconnect-first text at 50ms per grapheme.",
-  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; six-path record in docs/source-revisions/2026-11-04-expanded-map.json.",
-  "evidence": "docs/evidence/expanded-map.md",
+  "current": "C++ owns fixed presentation, zoom, 200-ms pacing, route edits/snapshots and typed connection intents. Catalogs, validation, preparation and publication retain their owners.",
+  "source": "Reference-only at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-07-cpp-expanded-map.json. No source implementation imported.",
+  "evidence": "docs/evidence/cpp-expanded-map.md",
   "limits": [
-    "Prepared component only; no Desktop expansion/return, route mutation, snapshot success or dialling.",
-    "Native close/addlink audio and access/task/trace/revelation overlays deferred.",
-    "Independent UI RNG, CPU raster and localized measured geometry differ from native; full parity unverified.",
-    "Future mode handoff must retain camera/phase and define suspended VM/control registration ownership.",
-    "API 1 and wire formats unchanged; v35 records reject read-only."
+    "Existing source-derived savedRoute persistence differs from native map-owned snapshot lifetime; save-file parity unproven.",
+    "Existing projection, UI RNG, CPU raster, uint32 UI clock and whole-grapheme caption adapters remain; no full native rendering/fractional-time parity claim.",
+    "Remote-specific Cancel and unsupported access/task/trace/revelation state remain outside this controller. Connection consumers retain separate ownership.",
+    "No rule/provider state or save wire/schema change. v78 sessions reject unchanged; catalog-only changes retain current identity."
   ]
 }

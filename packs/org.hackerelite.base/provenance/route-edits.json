@@ -1,15 +1,18 @@
 {
-  "behavior": "org.hackerelite.base:desktop.expanded-map",
-  "script": "scripts/desktop_expanded_map.lua",
-  "feature": "desktop-route-edit-v1",
-  "base_version": "0.39.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v39",
-  "state_schema": null,
-  "added_hosts": [
-    "route_contains(string) -> boolean",
-    "change_route(string,string) -> nil",
-    "play_sound(string,number) -> nil after a staged live-route change"
-  ],
+  "component": "ExpandedMap",
+  "implementation": "src/ui/expanded_map.cpp",
+  "base_version": "0.79.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v79",
+  "retired": {
+    "behavior": "org.hackerelite.base:desktop.expanded-map",
+    "script": "scripts/desktop_expanded_map.lua",
+    "feature": "desktop-route-edit-v1",
+    "added_hosts": [
+      "route_contains(string) -> boolean",
+      "change_route(string,string) -> nil",
+      "play_sound(string,number) -> nil after a staged live-route change"
+    ]
+  },
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -26,13 +29,13 @@
   "retail_resources_referenced": [
     "sounds/addlink.wav"
   ],
-  "default": "Disconnected location toggles a single hop while preserving other order and localhost, followed by quarter-gain addlink. Load/reset are silent. Connected location/load use existing rejection text.",
-  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-04-route-edits.json",
-  "evidence": "docs/evidence/route-edits.md",
+  "current": "C++ owns fixed presentation, zoom, 200-ms pacing, route edits/snapshots and typed connection intents. Catalogs, validation, preparation and publication retain their owners.",
+  "source": "Reference-only at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-07-cpp-expanded-map.json. No source implementation imported.",
+  "evidence": "docs/evidence/cpp-expanded-map.md",
   "limits": [
-    "Native remote-specific Cancel, additional Reset fields, connection and dialling are outside the supported source state.",
-    "Invalid route records reject instead of being repaired. Candidate/UI/command preparation precedes publication; allocation failure is not fault-injected.",
-    "API 1, Lua/numeric patches and wire formats stay fixed; v38 gameplay identities reject read-only.",
-    "Synthetic checks do not establish native runtime, physical input/audio or other-platform acceptance."
+    "Existing source-derived savedRoute persistence differs from native map-owned snapshot lifetime; save-file parity unproven.",
+    "Existing projection, UI RNG, CPU raster, uint32 UI clock and whole-grapheme caption adapters remain; no full native rendering/fractional-time parity claim.",
+    "Remote-specific Cancel and unsupported access/task/trace/revelation state remain outside this controller. Connection consumers retain separate ownership.",
+    "No rule/provider state or save wire/schema change. v78 sessions reject unchanged; catalog-only changes retain current identity."
   ]
 }

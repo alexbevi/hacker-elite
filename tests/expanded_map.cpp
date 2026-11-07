@@ -61,7 +61,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                                                                            SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    std::cout << "Renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
+    std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
     const auto sharedData = [&](std::string_view variant = {}, std::string locale = "en") {
         std::vector<std::string> values{"test",       "--login",      "macos",      utf8(root),
                                         utf8(icu),    utf8(base),     "--profiles", utf8(root / "active"),
@@ -241,76 +241,57 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Route actions changed connection/RNG/storage or failed");
             frame(*map);
         }
-        for (const auto variant :
-             {"route-reset", "route-load", "route-after", "route-wrong", "route-duplicate", "route-budget",
-              "route-query-scope", "route-address", "route-connected", "route-feature", "route-sound-scope",
-              "route-gain", "route-resource", "route-overflow", "route-pending", "route-present-error",
-              "route-present-host", "route-operation"}) {
-            const auto name = std::string_view(variant);
-            auto shared = sharedData(variant, "en-xa");
+        {
+            auto shared = sharedData("bad-route-text");
             GameSession session;
             prepare(*shared, session);
             auto &model = *session.state();
             model.speed = 0;
             model.savedRoute = {"127.0.0.1", model.hosts[3].address};
-            if (name == "route-connected")
-                model.connected = true;
-            const auto route = model.route, saved = model.savedRoute;
-            const auto seed = model.randomSeed;
+            const auto record = encodeSessionRecord(model, *shared->content);
             const auto files = snapshot(root / "active");
             ButtonManager buttons;
-            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en-xa",
-                                1024, 768);
+            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
             auto map = make(*shared, session, buttons, messages);
-            const auto known = buttons.get("worldmap " + model.hosts[1].address);
-            const auto temporary = buttons.get("worldmaptempcon 0");
-            const auto beforeBounds = known->bounds;
-            Frame before(nullptr, SDL_DestroySurface);
-            if (name.starts_with("route-present"))
-                before = frame(*map);
             map->start();
-            buttons.activate("worldmap_saveconnection");
-            if (name == "route-reset") {
-                require(model.route == std::vector<std::string>{"127.0.0.1"} && !map->takeError() &&
-                            !map->takeRequest() && map->takeSoundCommands().empty(),
-                        "Custom reset did not replace Save policy");
-            } else if (name == "route-load") {
-                require(model.route == saved && !map->takeError() && !map->takeRequest(), "Custom Load failed");
-                cue(*map, "sounds/custom.wav", .5f);
-                map->update(201);
-                require(buttons.get("worldmap_texthelp")->caption == "Café",
-                        "Custom route feedback fell back or split Unicode");
-            } else {
-                if (name == "route-pending") {
-                    for (unsigned i = 0; i < 3; ++i)
-                        buttons.activate("worldmap_saveconnection");
-                    require(!map->takeError() && model.route.size() == 1,
-                            "Pending queue rejected commands below its bound");
-                    model.route = route;
-                    buttons.activate("worldmap_saveconnection");
-                }
-                require(model.route == route && !map->takeRequest() && map->takeError() && !map->takeError() &&
-                            map->takeSoundCommands().empty() && messages.visible(),
-                        "Rejected route invocation published state/cues or lost feedback");
-                messages.close();
-                if (name != "route-pending")
-                    require(buttons.get(known->id()) == known && same(known->bounds, beforeBounds) &&
-                                buttons.get("worldmaptempcon 0") == temporary,
-                            "Failed route preparation replaced live controls");
-                if (before) {
-                    const auto after = frame(*map);
-                    for (int y = 50; y < 569; y += 13)
-                        for (int x = 23; x < 1001; x += 13)
-                            require(same(pixel(before, x, y), pixel(after, x, y)),
-                                    "Failed route preflight changed map pixels");
-                }
-                buttons.activate("worldmap_saveconnection");
-                map->update(500);
-                require(model.route == route && !map->takeError() && !messages.visible(),
-                        "Failed route provider retried or fell back");
-            }
-            require(model.savedRoute == saved && model.randomSeed == seed && snapshot(root / "active") == files,
-                    "Route operation changed snapshot/RNG/storage");
+            const auto known = buttons.get("worldmap " + model.hosts[1].address);
+            const auto before = frame(*map);
+            buttons.activate("worldmap_loadconnection");
+            require(map->takeError() && !map->takeError() && messages.visible() && !map->takeRequest() &&
+                        map->takeSoundCommands().empty() && encodeSessionRecord(model, *shared->content) == record &&
+                        buttons.get(known->id()) == known && !buttons.get("worldmaptempcon 1"),
+                    "Failed route text preparation published state, cues or controls");
+            const auto after = frame(*map);
+            for (int y = 50; y < 569; y += 13)
+                for (int x = 23; x < 1001; x += 13)
+                    require(same(pixel(before, x, y), pixel(after, x, y)), "Failed route preflight changed map pixels");
+            messages.close();
+            buttons.activate("worldmap_loadconnection");
+            map->update(500);
+            require(!map->takeError() && !messages.visible() && encodeSessionRecord(model, *shared->content) == record &&
+                        snapshot(root / "active") == files,
+                    "Failed route owner retried or wrote storage");
+        }
+        {
+            auto shared = sharedData();
+            GameSession session;
+            prepare(*shared, session);
+            auto &model = *session.state();
+            model.speed = 0;
+            ButtonManager buttons;
+            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+            auto map = make(*shared, session, buttons, messages);
+            map->start();
+            const auto id = "worldmap " + model.hosts[1].address;
+            for (std::size_t i = 0; i < maxPendingSoundCommands; ++i)
+                buttons.activate(id);
+            require(!map->takeError(), "Fixed route cues exceeded their pending bound early");
+            const auto record = encodeSessionRecord(model, *shared->content);
+            const auto files = snapshot(root / "active");
+            buttons.activate(id);
+            require(map->takeError() && messages.visible() && map->takeSoundCommands().empty() &&
+                        encodeSessionRecord(model, *shared->content) == record && snapshot(root / "active") == files,
+                    "Pending cue overflow published a partial route edit");
         }
         {
             auto shared = sharedData();
@@ -331,7 +312,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                         map->takeError() && map->takeSoundCommands().empty(),
                     "Conflicting prepared control changed route or sibling");
         }
-        rejects([&] { auto shared = sharedData("route-requires"); });
         check(SDL_RenderPresent(renderer.get()));
         return;
     }
@@ -517,128 +497,91 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Cancellation removed sibling or leaked controls");
         map->draw();
     }
-    for (const auto variant : {"module", "feature", "signature", "schema", "present-scope", "style",
-                               "snapshot-present-scope", "snapshot-requires"}) {
+    for (const auto variant : {"retired-feature", "retired-snapshot", "retired-edit", "retired-target"})
+        rejects([&] { auto ignored = sharedData(variant); });
+    for (const auto variant : {"bad-label", "bad-tip"}) {
         ButtonManager buttons;
-        auto sibling = buttons.add("sibling", {1, 700, 5, 5});
+        const auto sibling = buttons.add("sibling", {1, 700, 5, 5});
         rejects([&] {
             auto shared = sharedData(variant);
             GameSession session;
             prepare(*shared, session);
-            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024,
-                                768);
-            auto invalid = make(*shared, session, buttons, messages);
+            buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, false);
+            MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+            auto map = make(*shared, session, buttons, messages);
         });
-        require(buttons.drawing().size() == 1 && buttons.contains(sibling), "Rejected map preparation leaked controls");
+        require(buttons.drawing().size() == 1 && buttons.contains(sibling), "Bad map text leaked controls");
     }
-    for (const auto variant :
-         {"snapshot", "snapshot-only", "snapshot-invalid", "snapshot-after", "snapshot-wrong", "snapshot-budget",
-          "snapshot-duplicate", "snapshot-effect", "snapshot-order", "snapshot-status-twice", "snapshot-missing",
-          "snapshot-rate", "snapshot-layout", "snapshot-feature"}) {
-        auto shared = sharedData(variant, "en-xa");
+    for (const auto locale : {"fr", "en-xa"}) {
+        const bool french = std::string_view(locale) == "fr";
+        auto shared = sharedData(french ? "french" : "", locale);
+        require(shared->content->sha256() == ContentSet::load({base}, &shared->data).sha256(),
+                "Expanded map catalogs changed gameplay identity");
+        if (french)
+            fs::remove_all(root / "expanded-french");
         GameSession session;
         prepare(*shared, session);
-        session.state()->savedRoute = {"127.0.0.1", session.state()->hosts[3].address};
-        const auto saved = session.state()->savedRoute, route = session.state()->route;
-        const auto seed = session.state()->randomSeed;
+        auto &model = *session.state();
+        model.speed = 0;
+        const auto route = model.route;
         const auto files = snapshot(root / "active");
         ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en-xa", 1024,
-                            768);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, locale, 768, false);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), locale, 1024, 768);
         auto map = make(*shared, session, buttons, messages);
-        buttons.activate("worldmap_saveconnection");
-        require(session.state()->savedRoute == saved, "Prepared Save acted before publication");
-        if (std::string_view(variant) == "snapshot-invalid")
-            session.state()->speed = 5;
         map->start();
+        require(buttons.get("worldmap_saveconnection")->caption == (french ? "Garder" : "[Sávë]"),
+                "Expanded map ignored its frozen label catalog");
+        map->setEventTime(100);
         buttons.activate("worldmap_saveconnection");
-        const auto name = std::string_view(variant);
-        const bool accepted = name == "snapshot" || name == "snapshot-only";
-        require(session.state()->savedRoute == (accepted ? route : saved) && session.state()->route == route &&
-                    session.state()->randomSeed == seed && snapshot(root / "active") == files && !map->takeRequest(),
-                "Snapshot provider published an invalid or partial mutation");
-        if (accepted) {
-            require(!map->takeError() && !messages.visible(), "Valid snapshot provider failed");
-            map->update(51);
-            require(buttons.get("worldmap_texthelp")->caption == (name == "snapshot" ? "C" : ""),
-                    "Custom snapshot caption was replaced by default feedback");
-            map->update(201);
-            require(buttons.get("worldmap_texthelp")->caption == (name == "snapshot" ? "Café" : ""),
-                    "Custom snapshot split or lost Unicode text");
-            frame(*map);
-            map->cancel();
-            session.state()->savedRoute = saved;
-            buttons.activate("worldmap_saveconnection");
-            require(session.state()->savedRoute == saved, "Cancelled Save acted");
+        require(model.savedRoute == route && model.route == route && !map->takeRequest(),
+                "Translated Save changed snapshot semantics");
+        if (french) {
+            map->update(150);
+            require(buttons.get("worldmap_texthelp")->caption.empty(), "French reveal started at equality");
+            map->update(151);
+            require(buttons.get("worldmap_texthelp")->caption == "C", "French status did not start");
+            map->update(299);
+            require(buttons.get("worldmap_texthelp")->caption == "Caf", "French status split UTF-8");
+            map->update(301);
+            require(buttons.get("worldmap_texthelp")->caption == "Café", "French status was not completed");
         } else {
-            require(map->takeError() && !map->takeError() && messages.visible() &&
-                        buttons.get("worldmap_texthelp")->caption.empty(),
-                    "Rejected snapshot lost feedback or published its caption");
-            messages.close();
-            buttons.activate("worldmap_saveconnection");
-            map->update(1000);
-            require(session.state()->savedRoute == saved && !map->takeError() && !messages.visible(),
-                    "Failed snapshot provider retried or fell back");
+            map->update(20000);
+            require(buttons.get("worldmap_texthelp")->caption ==
+                        shared->content->catalogs().lookup(locale, "org.hackerelite.base:map.expanded.connection-saved").message.text,
+                    "Pseudo status ignored its catalog");
         }
+        frame(*map);
+        request(*map, buttons, "worldmap_close", ExpandedMapAction::Close);
+        require(snapshot(root / "active") == files && !map->takeError(), "Translated map failed or wrote storage");
     }
-    for (const auto variant : {"silent", "redirect", "status", "visible", "hidden", "after", "duplicate", "budget",
-                               "wrong", "foreign", "connected", "advance-scope"}) {
-        auto shared = sharedData(variant, "en-xa");
+    for (const auto variant : {"bad-status", "bad-status-layout", "invalid-state"}) {
+        auto shared = sharedData(std::string_view(variant) == "invalid-state" ? "" : variant);
         GameSession session;
         prepare(*shared, session);
-        ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en-xa", 1024,
-                            768);
-        auto map = make(*shared, session, buttons, messages);
-        map->start();
+        auto &model = *session.state();
+        const auto route = model.route, saved = model.savedRoute;
+        const auto seed = model.randomSeed;
         const auto files = snapshot(root / "active");
-        const auto location = buttons.get("worldmap " + session.state()->hosts[1].address);
-        const auto before = location ? location->bounds : SDL_Rect{};
-        const auto name = std::string_view(variant);
-        if (name == "visible") {
-            auto image = frame(*map);
-            require(same(pixel(image, 349, 211), {0, 255, 0}) && buttons.get("worldmaptempcon 1"),
-                    "Custom presentation did not expose unlisted locations");
-        } else if (name == "hidden") {
-            require(!location && !buttons.get("worldmap 127.0.0.1"), "Hidden provider used default locations");
-            frame(*map);
-        } else if (name == "silent") {
-            const auto saved = session.state()->savedRoute;
-            buttons.activate("worldmap_saveconnection");
-            buttons.activate("worldmap_close");
-            map->update(10000);
-            require(!map->takeRequest() && !map->takeError() && session.state()->savedRoute == saved,
-                    "Silent map fell back");
-        } else if (name == "redirect") {
-            request(*map, buttons, "worldmap_saveconnection", ExpandedMapAction::Close);
-        } else if (name == "status") {
-            buttons.activate("worldmap_close");
-            map->update(51);
-            require(buttons.get("worldmap_texthelp")->caption == "C" && !map->takeRequest(),
-                    "Custom status did not suppress close");
-            map->update(199);
-            require(buttons.get("worldmap_texthelp")->caption == "Caf", "Status revealed a partial UTF-8 character");
-            map->update(201);
-            require(buttons.get("worldmap_texthelp")->caption == "Café", "UTF-8 status was truncated");
-            frame(*map);
-            request(*map, buttons, "worldmap_close", ExpandedMapAction::Close);
-        } else {
-            if (name == "connected")
-                session.state()->connected = true;
-            if (name == "advance-scope")
-                map->update(201);
-            else
-                buttons.activate("worldmap_zoomin");
-            require(!map->takeRequest() && map->takeError() && !map->takeError() && messages.visible(),
-                    "Invalid provider published an effect or lost feedback");
-            require(!location || same(before, location->bounds), "Failed script published its staged zoom");
-            messages.close();
-            buttons.activate("worldmap_close");
-            map->update(500);
-            require(!map->takeRequest() && !map->takeError() && !messages.visible(),
-                    "Failed provider retried or fell back");
-        }
-        require(snapshot(root / "active") == files, "Custom map wrote a profile/session");
+        ButtonManager buttons;
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        auto map = make(*shared, session, buttons, messages);
+        buttons.activate("worldmap_saveconnection");
+        require(model.savedRoute == saved, "Prepared Save acted before publication");
+        map->start();
+        if (std::string_view(variant) == "invalid-state")
+            model.speed = 5;
+        buttons.activate("worldmap_saveconnection");
+        require(model.savedRoute == saved && model.route == route && model.randomSeed == seed &&
+                    !map->takeRequest() && map->takeSoundCommands().empty() && map->takeError() &&
+                    !map->takeError() && messages.visible() && buttons.get("worldmap_texthelp")->caption.empty(),
+                "Rejected Save published snapshot, caption or cues");
+        messages.close();
+        buttons.activate("worldmap_saveconnection");
+        map->update(1000);
+        require(model.savedRoute == saved && !map->takeError() && !messages.visible() &&
+                    snapshot(root / "active") == files,
+                "Failed Save owner retried or wrote storage");
     }
     {
         auto shared = sharedData();

@@ -47,7 +47,8 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L1d2, complete locally | C++ HudToolbar owns fixed movement and pane/software intents. Retire its VM/flag under base 0.76.0/runtime v76; preserve catalogs, selection acknowledgement, modal/pending guards, drawing and cancellation. |
 | L1d3, complete locally | C++ HudNotifications owns fixed arrival/reflow, selected-icon toggle and quarter-gain arrival cues. Retire its VM/two flags under base 0.77.0/runtime v77; retain catalogs, identity/publication guards, preflight, drawing and cancellation. |
 | L1d4, complete locally | C++ CompactMap owns fixed stipple pacing and expand/disconnect intents. Retire its VM/flag under base 0.78.0/runtime v78; retain catalogs, drawing, route/publication guards, shared mode timing and cancellation. |
-| L1d5, next | Move desktop.expanded-map into C++ ownership, preserving navigation/hover/status, route editing/snapshots, projection/drawing, shared timing and cancellation. Keep connection consumers and game rules separate. |
+| L1d5, complete locally | C++ ExpandedMap owns presentation, timing, zoom, route editing/snapshots and typed connection intents. Retire its VM and three flags under base 0.79.0/runtime v79; retain catalogs, validation/publication, drawing and cancellation. |
+| L1d6, next | Move desktop.dialler into C++ ownership, preserving digit timing, queued UI/audio, acknowledgement, cancellation and checked connection handoff. Keep connection mutation and game permissions separate. |
 | L1c | Move public pages, loading/gateway connection and boot choreography into their C++ owners, one independently reviewable controller at a time. Preserve checked session publication and native timing/audio/cancellation. |
 | L1d | Retire Desktop navigation/controls/panes/mail and UI audio Lua providers in bounded slices. C++ dispatches player intent, presents game state and captures drafts. UI-only changes must not become new game-rule APIs. |
 | L2a | Split desktop.bank-account: keep displayed loan-rate thresholds in a selected bank.loan-terms game rule; move the pane/polling to C++. Share game-owned rule evaluation with future consumers, without implementing unproven charges. |
@@ -65,7 +66,8 @@ converter exists. Preserve UI catalog IDs and translation resolution independent
 of retired behavior authority. Do not keep a second active controller.
 
 L1c8 and L1c9 complete loading/boot ownership. L1d1 completes the Desktop header;
-L1d2 through L1d4 complete toolbar/notifications/compact map; L1d5 continues with the expanded map.
+L1d2 through L1d5 complete toolbar/notifications/both maps; L1d6 continues with
+the Desktop dialler.
 The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,

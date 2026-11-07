@@ -8,10 +8,10 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.78.0/v78 runtime runs login help, navigation, profile UI,
+The current base 0.79.0/v79 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot and the Desktop header/toolbar/notifications
-and compact map in C++.
+and both maps in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -1888,36 +1888,29 @@ bookkeeping and input rejection. ExpandedMap below consumes its measured-label
 API; Desktop now consumes expansion/return. Exact native random choices and
 other-platform execution remain unverified. See [evidence](docs/evidence/map-label-layout.md).
 
-## Prepared expanded-map locations and controls
+## Expanded-map locations and controls
 
-[ExpandedMap](src/ui/expanded_map.h) now draws the selected large map, measured
-labels, colored markers, planned/connected routes, hover IP/owner panels and
-shared zoom/action controls. Selected Lua owns visibility/color, cadence and
-checked requests; catalogs own display text. It preserves source English geometry
-and uses measured UTF-8 text for localized content.
+[ExpandedMap](src/ui/expanded_map.h) draws ordinary/DEFCON large maps, measured
+labels, colored markers, routes and hover panels. C++ owns fixed visibility,
+color, strict 200-ms animation pacing, zoom and map actions. Catalogs retain
+labels, tooltips and whole-grapheme status reveal. Text/control/state preparation
+finishes before publication; errors retain the previous view and state.
 
-Build with the existing dev preset and run:
-
-```sh
-ctest --preset dev -R '^(expanded-map-contract|world-map-layout-contract|world-map-viewport-contract|compact-map-contract)$' --output-on-failure
-```
-
-The fixtures are authored and require no retail data. The new driver also accepts
-a built expanded-map-contract executable, installed ICU data and installed base
-pack, as configured in CI. Base 0.37.0/runtime v37 rejects older gameplay records
-read-only; API 1 and wire versions remain unchanged.
-
-Desktop now consumes expansion/return as described below. Route editing/loading,
-actual connection changes and native GL/font parity remain pending. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b1b2-expanded-map),
-[evidence](docs/evidence/expanded-map.md) and [progress](PROGRESS.md).
+Run `ctest --preset dev -R '^(expanded-map-contract|route-edit-contract|map-handoff-contract)$' --output-on-failure`.
+Fixtures use authored resources. The expanded-map driver also accepts `--app`
+with a built or installed executable to check startup/close and rejected retired
+APIs. Base 0.79.0/runtime v79 retires the expanded-map, route-snapshot and route-edit
+Lua APIs; v78 sessions reject unchanged. Catalog-only changes retain current
+identity. See the [current contract](docs/CONTENT_PACKS.md#l1d5-c-desktop-expanded-map),
+[evidence](docs/evidence/cpp-expanded-map.md) and [PROGRESS](PROGRESS.md).
 
 ## Desktop map expansion and return
 
 Click the compact map to expand it, then use Close or connected Cancel to return.
 The remote page remains underneath; camera and stipple phase survive switches.
-Selected Lua owns mode choice and the quarter-gain close cue. The two map VMs
-retain their locals, and only the visible one updates. Shared modal controls,
-logoff and checked shutdown keep their existing ownership.
+Selected Lua owns mode choice and the quarter-gain close cue. Both map controllers
+live in C++; only the visible one updates. Shared modal controls, logoff and
+checked shutdown keep their existing ownership.
 
 Run `ctest --preset dev -R '^(map-handoff-contract|desktop-contract)$' --output-on-failure`.
 These checks use authored images and samples, without retail assets. CI also runs
@@ -1936,12 +1929,12 @@ Expanded-map Save copies the complete ordered route, including localhost, and
 reveals "Connection saved". It also works while connected. The saved snapshot
 is independent of later route changes; Save itself writes no profile file.
 Existing autosave/logoff/shutdown triggers persist it with other session state.
-Selected replacement packs can suppress or customize this action and its text.
+C++ owns Save; catalog packs can translate its text.
 
 Run `ctest --preset dev -R '^(expanded-map-contract|map-handoff-contract|session-record-contract)$' --output-on-failure`.
-Authored fixtures check default behavior, custom providers and rollback; no retail
-assets are required. Current base 0.46.0/runtime v46 rejects older gameplay
-identities read-only. API 1 and save wire formats are unchanged. Map and quick-link
+Authored fixtures check fixed behavior, translations and rollback; no retail
+assets are required. Base 0.79.0/runtime v79 rejects v78 gameplay identities
+unchanged. API 1 and save wire formats remain unchanged. Map and quick-link
 connections are implemented below. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b2a-route-snapshot) and
 [evidence](docs/evidence/route-snapshot.md).
@@ -1952,18 +1945,17 @@ While disconnected, click a map location to append it or remove only that hop.
 Other hops keep their order and localhost stays first. Save copies the route;
 Load restores that independent snapshot. Cancel clears a planned route and keeps
 the map open; Cancel again at localhost closes it. Connected edit/load requests
-show the disconnect-first caption. Actual connect/disconnect and dialling remain
-unavailable.
+show the disconnect-first caption. Connection/dialling consumers remain separate.
 
-Default/custom Lua uses the same checked operations. Text, label/control changes
-and cues prepare before mutation; failed providers retain the old route/view and
-report once without fallback. Addlink plays through shared frontend audio after
+C++ uses the existing checked operations. Text, label/control changes and cues
+prepare before mutation; failed preparation retains the old route/view and
+reports once. Addlink plays through shared frontend audio after
 accepted edits. Load/reset add no success caption or sound.
 
 Run `ctest --preset dev -R '^(route-edit-contract|expanded-map-contract|map-handoff-contract|desktop-contract)$' --output-on-failure`.
 Fixtures are authored; no retail assets are required. Existing CI also runs the
-route driver with installed content. Current base 0.46.0/runtime v46 rejects old
-gameplay identities read-only, with save wire versions unchanged. See
+route driver with installed content. Base 0.79.0/runtime v79 rejects v78 gameplay
+identities unchanged, with save wire versions unchanged. See
 [pack API](docs/CONTENT_PACKS.md#implemented-m11b2b-route-edits-and-loading) and
 [evidence](docs/evidence/route-edits.md).
 

@@ -9298,3 +9298,85 @@ Next: **L1d5 Desktop expanded map**, moving desktop.expanded-map into C++ while
 preserving navigation/hover/status, route editing/snapshots, projection/drawing,
 shared timing and cancellation. Connection consumers and game rules keep their
 separate owners.
+
+### L1d5 C++ Desktop expanded map, complete locally, 2026-11-07
+
+ExpandedMap owns visibility/color, strict elapsed >200-ms pacing, zoom, route
+editing/snapshots, status and connection intents in C++. Pause retains the phase
+boundary; eligible updates advance once. Text/control/cue/state preparation,
+validation and publication retain their existing ordering and failure isolation.
+Desktop retains connection/mode consumers and camera/phase handoff. Frozen map.*
+catalogs remain translatable; no UI behavior replacement remains in this owner.
+
+Retired desktop.expanded-map, its module and desktop-expanded-map-v1,
+desktop-route-snapshot-v1 and desktop-route-edit-v1 with all VM hosts under base
+0.79.0/runtime org.hackerelite.lua-5.5.1.v79. Twenty modules remain: four game
+rules/data, fourteen pending C++ controllers/services and two mixed cases.
+v78 sessions reject unchanged; there is no converter, new save schema, game rule
+or persisted provider state. Catalog-only changes preserve current gameplay
+identity. Existing source-derived snapshot persistence remains; native snapshot
+ownership/save-file equivalence is not claimed.
+
+[Evidence](docs/evidence/cpp-expanded-map.md) records fresh exact-program layout,
+marker, pacing, zoom, location/route, Save/Load/Cancel/Close and caption
+reads. Earlier numerical/raster/geometry adapters remain explicitly qualified.
+The source remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; all 153 captured
+hashes and seven slice inputs match. No source implementation is imported.
+
+Tests retain default rendering, input, timing/pause/wrap, zoom, snapshot/route
+order, connected guards, cue gain, temporary controls, publication and ownership.
+French/pseudo catalogs, real text-preparation failures and pending cue overflow
+replace obsolete custom expanded-provider cases. Map handoff retains direct
+camera/phase/control identity and failed destination preparation; separate selected
+disconnect cases remain. The first run found an incorrect pseudo-label test
+expectation; it now matches the existing catalog and passes.
+
+Checks on x86_64 macOS 26.7.1, AppleClang 21.0.0, CMake 3.28.4:
+
+- The 55-target Debug build passes without compiler warnings. All installed
+  binaries are built; a final incremental build includes the corrected test and
+  backend reporting. Exact target command:
+
+```sh
+caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target base-catalog-contract behavior-lifecycle catalog-format-lifecycle catalog-selection-lifecycle configured-input-contract desktop-contract field-captions-contract gateway-boot-contract gateway-connection-contract gateway-explanation-contract gateway-selection-contract gateway-sounds-contract hacker-elite hacker-elite-audio-probe hacker-elite-catalog-probe hacker-elite-date-probe hacker-elite-font-probe hacker-elite-menu-music-probe hacker-elite-message-probe hacker-elite-music-probe hacker-elite-pack-probe hacker-elite-preferences-probe hacker-elite-probe hacker-elite-profile-probe hacker-elite-script-probe hacker-elite-session-probe hacker-elite-session-storage-probe hacker-elite-shape-probe hacker-elite-sound-probe hacker-elite-text-probe initial-loading-contract loading-sounds-contract login-loading-contract login-restore-contract notification-sounds-contract onboarding-profile-contract public-server-about-contract public-server-membership-contract public-server-menu-contract registration-contract session-autosave-contract session-creation-contract session-exit-contract session-opening-contract session-record-contract session-startup-contract session-storage-contract startup-routing-contract hud-header-contract hud-toolbar-contract hud-notifications-contract compact-map-contract map-handoff-contract gateway-layout-contract expanded-map-contract --parallel 2
+```
+
+- All 52 focused CTest checks pass in 401.41 seconds, including expanded-map,
+  route edits, mode handoff, disconnect, layout, HUD/Desktop, onboarding, catalogs,
+  session/storage and compatibility. This is not the full 139-test suite.
+
+```sh
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(gateway-(selection|explanation|connection|boot)-contract|registration-contract|public-server-(about|menu|membership)-(contract|window)|onboarding-profile-(contract|probe)|session-(creation|record|storage|opening)-(contract|probe)|behavior-(selection|lifecycle)|gameplay-pack-probe|catalog-(selection|format)|base-catalog-(contract|probe)|configured-input-contract|field-captions-contract|login-(loading|restore)-contract|session-exit-contract|startup-routing-contract|initial-loading-(contract|window)|login-loading-window|gateway-sounds-contract|loading-sounds-contract|session-startup-contract|session-autosave-contract|desktop-contract|notification-sounds-contract|hud-header-contract|hud-toolbar-contract|hud-notifications-contract|compact-map-contract|map-handoff-contract|gateway-layout-contract|expanded-map-contract|route-edit-contract|desktop-disconnect-contract)$'
+```
+
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/expanded_map.py build/dev/expanded-map-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes the component and five app launches: login startup/close, three retired
+  feature rejections and retired replacement-target rejection. Disposable profile
+  bytes/mtimes and empty preferences remain unchanged.
+- `env -u SDL_VIDEO_DRIVER -u SDL_RENDER_DRIVER SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/expanded_map.py build/dev/expanded-map-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes with Cocoa/Metal. No test deadline changes; the driver retains 280 seconds.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1d5 install'`
+  passes. All 87 pack/example inputs and five added license/provenance files match
+  source bytes. desktop_expanded_map.lua is absent. Source/installed selections
+  agree on v79, 20 providers and SHA-256 `27e9004f5aa457f1579a2bd48205afb7ab4d7926690c4f68981519bfef1b39cf`.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/expanded_map.py build/dev/expanded-map-contract '/tmp/hacker élite L1d5 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1d5 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker élite L1d5 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes installed-content/app checks. This uses the built contract executable;
+  test executables are not installed.
+- A retained v78 installation creates and reloads an independent generation-1
+  session. v79 rejects it with `Session storage: record (gameplay-mismatch)` and
+  preserves all 92 fixture file hashes and nanosecond mtimes.
+- Python/JSON and embedded CI Python syntax, CI YAML, local Markdown links,
+  20-entry behavior registry, source inventory/current architecture hash and diff
+  checks pass. Forty-seven files change only exact dependency/runtime versions.
+  CI adds retired-module absence and installed-app rejection checks; hosted jobs
+  were not executed here.
+
+Synthetic events/pixels and authored resources do not prove native interactive/
+full-retail, OpenGL/all-resolution, physical input/IME, audible, fractional-time
+or whole-language parity. Linux/GCC and Windows/MSVC were not tested for v79.
+Recurring custom gameplay/save/reload acceptance remains open; the broader plan
+stays active.
+
+Next: **L1d6 Desktop dialler**, moving desktop.dialler into C++ while preserving
+digit timing, UI/audio queues, acknowledgement, cancellation and checked connection
+handoff. Connection mutation and game permissions keep separate owners.

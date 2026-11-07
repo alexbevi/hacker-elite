@@ -23,14 +23,17 @@ range, reference, lifetime and supported-operation checks remain in C++.
 
 ## Current inventory at 411a0b7
 
-L1a through L1d4 retire help, Exit, navigation, profile UI, startup, public-server
-pages, registration, gateway selection, explanation, connection, initial loading, boot and Desktop header/toolbar/notifications/compact map under base 0.78.0/runtime v78.
-The manifest has 21 behaviors: four game rules/data providers, 15 pending C++ controllers/services
-and two mixed cases. The table
-below remains the L0 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
+L1a through L1d5 retire help, Exit, navigation, profile UI, startup, public-server
+pages, registration, gateway selection, explanation, connection, initial loading,
+boot and Desktop header/toolbar/notifications/both maps under base 0.79.0/runtime
+v79. The manifest has 20 behaviors: four game rules/data providers, 14 pending
+C++ controllers/services and two mixed cases. The table below remains the L0
+snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,
 PublicServerMembership, RegistrationScreen, NearestGateway, GatewayExplanation and
-both kinds of LoadingSequence, GatewayBoot, HudHeader, HudToolbar, HudNotifications and CompactMap are C++ owners. [Help](evidence/cpp-login-help.md), [Exit](evidence/cpp-login-exit.md),
+both kinds of LoadingSequence, GatewayBoot, HudHeader, HudToolbar, HudNotifications,
+CompactMap and ExpandedMap are C++ owners. [Help](evidence/cpp-login-help.md),
+[Exit](evidence/cpp-login-exit.md),
 [navigation](evidence/cpp-login-navigation.md), [roster](evidence/cpp-login-roster.md),
 [retirement](evidence/cpp-login-retirement.md), [loading](evidence/cpp-login-loading.md),
 [startup](evidence/cpp-startup-routing.md), [About](evidence/cpp-public-server-about.md),
@@ -43,7 +46,8 @@ both kinds of LoadingSequence, GatewayBoot, HudHeader, HudToolbar, HudNotificati
 [header](evidence/cpp-hud-header.md) and
 [toolbar](evidence/cpp-hud-toolbar.md) and
 [notifications](evidence/cpp-hud-notifications.md) and
-[compact map](evidence/cpp-compact-map.md) record their current checks.
+[compact map](evidence/cpp-compact-map.md) and
+[expanded map](evidence/cpp-expanded-map.md) record their current checks.
 
 At L0 the base manifest declared 43 behaviors with null state schemas. Reading
 those 43 Lua modules and their C++ binding owners identified four game rules/data

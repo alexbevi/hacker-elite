@@ -1,5 +1,8 @@
 # Expanded-map route snapshot
 
+Historical API. [L1d5](cpp-expanded-map.md) records current C++ ownership,
+retirement and checks.
+
 M11b2a implements Save independently of route editing/loading. The acceptance
 condition is a copied, ordered route and selected feedback, with no partial
 mutation after a rejected provider call. Connect/disconnect and dialling remain

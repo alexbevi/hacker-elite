@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from catalog_fixture import message, write_json
+from catalog_fixture import catalog_fixture, message, write_json
 from expanded_map import fixtures as map_fixtures
 from gameplay_pack_fixture import gameplay_pack
 
@@ -40,7 +40,7 @@ def fixtures(root, base):
         directory = root / ("map-handoff-" + name)
         manifest = gameplay_pack(directory)
         manifest["id"] = "org.example.handoff"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.78.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.79.0"}
         manifest["requires"] += [feature]
         if feature == "desktop-map-v1":
             manifest["requires"].append("desktop-navigation-v1")
@@ -74,52 +74,17 @@ def fixtures(root, base):
             + request
             + " end}",
         )
-    pack(
-        "expanded-lifetime",
-        "org.hackerelite.base:desktop.expanded-map",
-        "desktop-expanded-map-v1",
-        {
-            "present": {
-                "function": "present",
-                "arguments": ["integer", "boolean", "boolean", "boolean", "boolean"],
-                "result": "string",
-            },
-            "advance": {
-                "function": "advance",
-                "arguments": ["integer"],
-                "result": "boolean",
-            },
-            "activate": {
-                "function": "activate",
-                "arguments": ["string", "string", "boolean", "integer", "number"],
-                "result": "nil",
-            },
-        },
-        'local n=0; return {present=function() return "white" end,advance=function() if n==1 then error("hidden expanded advanced") end return false end,activate=function() n=n+1; if n==1 then host.request("close","") else host.status("org.example.handoff:status",1) end return nil end}',
-    )
-    pack(
-        "expanded-invalid",
-        "org.hackerelite.base:desktop.expanded-map",
-        "desktop-expanded-map-v1",
-        {
-            "present": {
-                "function": "present",
-                "arguments": ["integer", "boolean", "boolean", "boolean", "boolean"],
-                "result": "string",
-            },
-            "advance": {
-                "function": "advance",
-                "arguments": ["integer"],
-                "result": "boolean",
-            },
-            "activate": {
-                "function": "activate",
-                "arguments": ["string", "string", "boolean", "integer", "number"],
-                "result": "nil",
-            },
-        },
-        'return {present=function() return "blue" end,advance=function() return false end,activate=function() return nil end}',
-    )
+    target = root / "map-handoff-expanded-invalid"
+    target.mkdir()
+    manifest, _, _ = catalog_fixture(target)
+    key = "map.expanded.save.label"
+    manifest.update({
+        "id": "org.example.handoff-text", "requires": ["catalogs-v1", "translations-v1"],
+        "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.79.0"},
+        "translations": [{"namespace": "org.hackerelite.base", "locale": "en", "path": "locales/en.json", "replaces": [key]}],
+    })
+    write_json(target / "manifest.json", manifest)
+    write_json(target / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {key: message("\U0010ffff")}})
 
 
 if __name__ == "__main__":

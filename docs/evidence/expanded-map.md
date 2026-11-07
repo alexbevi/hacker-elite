@@ -1,5 +1,8 @@
 # Prepared expanded map
 
+Historical API. [L1d5](cpp-expanded-map.md) records current C++ ownership,
+retirement and checks.
+
 M11b1b2 composes the existing viewport and label solver with location markers,
 hover panels, shared controls and selected intent policy. It can be exercised
 without retail assets. Desktop expansion/return and request consumers remain

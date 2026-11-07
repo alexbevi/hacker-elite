@@ -14,10 +14,10 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d4 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d5 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
-notifications and compact map under base 0.78.0/runtime v78; 21 behaviors remain.
+notifications and both maps under base 0.79.0/runtime v79; 20 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -68,6 +68,14 @@ route/publication guards and Desktop's shared phase/boundary handoff retain thei
 owners. Route/connection mechanisms and world rules remain separate.
 [Evidence](docs/evidence/cpp-compact-map.md) records native callbacks/timing and
 the retained renderer/clock limits.
+
+L1d5 removes the expanded-map VM and its presentation, snapshot and route-edit
+hosts. ExpandedMap owns fixed visibility/color, strict 200-ms pacing, zoom and
+map actions in C++. Candidate validation, text/control/audio preflight and atomic
+publication remain; Desktop retains connection/mode consumers and shared camera/
+phase handoff. Catalog translations preserve action identities and timing.
+[Evidence](docs/evidence/cpp-expanded-map.md) records native recovery, snapshot
+lifetime differences and retained projection/raster limits.
 
 ## Implementation history
 
