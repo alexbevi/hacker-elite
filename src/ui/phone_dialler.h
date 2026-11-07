@@ -8,7 +8,7 @@
 
 namespace HackerElite {
 
-// Copyable candidate presentation. Lua owns digit selection, pacing and completion.
+// Copyable candidate presentation. Its controller owns digits, pacing and completion.
 // Resources/fonts outlive the screen; publish is the only control mutation.
 class PhoneDialler {
 public:

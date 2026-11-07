@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/hud_notifications.h"
 #include "app/frontend.h"
+#include "gateway_connection_fixture.h"
 #include "audio/effect_playback.h"
 #include <atomic>
 #include <cmath>
@@ -291,8 +292,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         auto shared = sharedData();
         shared->content = std::make_unique<const ContentSet>(
-            ContentSet::load({base, root / "handoff", root / "connection-skip", root / "fast-boot"}, &shared->data));
-        Frontend f(*window, *renderer, *shared, 0);
+            ContentSet::load({base, root / "handoff", root / "fast-boot"}, &shared->data));
+        Frontend f(*window, *renderer, *shared, Test::onboardingTime(0));
         f.audioOutput().pause();
         f.audioOutput().loadEffect("spare", shared->resources->read("sounds/custom.wav"));
         const auto click = [&](const ButtonManager &buttons, std::string_view id, unsigned now) {
@@ -313,27 +314,28 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(free == effectVoiceCount - count, "Frontend lost or replayed notification cues");
             f.audioOutput().stopEffects();
         };
-        click(f.login()->controls.buttons, "newgame", 100);
-        f.update(101);
-        click(f.about()->buttons, "publicserver_ok", 102);
-        f.update(1102);
-        click(f.publicMenu()->buttons, "publicserver_option1", 1103);
-        click(f.membership()->buttons, "publicserver_continue", 1104);
+        click(f.login()->controls.buttons, "newgame",Test::onboardingTime(100));
+        f.update(Test::onboardingTime(101));
+        click(f.about()->buttons, "publicserver_ok",Test::onboardingTime(102));
+        f.update(Test::onboardingTime(1102));
+        click(f.publicMenu()->buttons, "publicserver_option1",Test::onboardingTime(1103));
+        click(f.membership()->buttons, "publicserver_continue",Test::onboardingTime(1104));
         auto input = f.registration()->input();
         require(input->replace("registration_name", "ArrivalAgent") &&
                     input->replace("registration_password", "arrival-private-key") &&
                     input->replace("registration_password2", "arrival-private-key"),
                 "Cannot register arrival fixture");
-        click(f.registration()->buttons, "registration_done", 1105);
-        click(f.gateway()->buttons, "nearestgateway_location 0", 1106);
-        click(f.explanation()->buttons, "gateway_done", 1107);
+        click(f.registration()->buttons, "registration_done",Test::onboardingTime(1105));
+        click(f.gateway()->buttons, "nearestgateway_location 0",Test::onboardingTime(1106));
+        click(f.explanation()->buttons, "gateway_done",Test::onboardingTime(1107));
+        Test::finishGatewayConnection(f,Test::onboardingTime(1107),[&] { f.audioOutput().stopEffects(); });
         require(f.boot(), "Arrival fixture did not enter boot");
         const auto blocker = root / "active/ArrivalAgent.state1";
         fs::create_directory(blocker);
         f.update(1110);
         require(f.boot() && !f.desktop(), "Failed publication replaced boot");
         voices(0);
-        require(!f.audioOutput().hasEffect("sounds/newmail.wav"), "Unpublished desktop loaded notification sound");
+        // Gateway arrival already cached this sample; voice counts check publication silence.
         fs::remove(blocker);
         click(f.boot()->buttons, "msgbox_yes", 1111);
         require(f.desktop(), "Desktop publication retry failed");

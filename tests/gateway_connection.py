@@ -1,15 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import argparse
 import json
+import os
 import shutil
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
-from catalog_fixture import message, write_json
+from catalog_fixture import write_json
 from gateway_explanation import fixtures as explanation_fixtures
-from public_server_about import pack
+from gameplay_pack_fixture import gameplay_pack
+from registration import translation
 
 
 def fixtures(root, base):
@@ -22,89 +24,67 @@ def fixtures(root, base):
     for locale in ("en", "en-xa"):
         path = previous / f"locales/{locale}.json"
         catalog = json.loads(path.read_text())
-        catalog["messages"] = {
-            key: value
-            for key, value in catalog["messages"].items()
-            if not key.startswith("gateway.completion.")
-        }
+        catalog["messages"] = {key: value for key, value in catalog["messages"].items()
+                               if not key.startswith("gateway.completion.")}
         write_json(path, catalog)
-    variants = {
-        "complete-start": 'return {start=function() host.request_completion(); host.wait(0); return nil end,advance=function() error("completion was not consumed") end}',
-        "custom": 'local n=0; return {start=function() host.reveal_status("org.example.connection:first",2); host.wait(0); return nil end,advance=function() n=n+1; if n==1 then host.reveal_status("org.example.connection:second",2); host.wait(0) else host.request_completion() end; return nil end}',
-        "dialler": 'return {start=function() host.cache_dialler(); host.show_dialler(420,190); host.set_dialler("9.0",9); host.wait(0); return nil end,advance=function() host.hide_dialler(); host.reveal_status("org.example.connection:second",0); host.request_completion(); return nil end}',
-        "missing-dialler-feature": "return {start=function() host.show_dialler(400,170); return nil end,advance=function() return nil end}",
-        "dialler-rollback": 'return {start=function() host.show_dialler(420,190); host.set_dialler("1",1); host.wait(0); return nil end,advance=function() host.hide_dialler(); host.request_completion(); error("discard") end}',
-        "silent": "return {start=function() return nil end,advance=function() return nil end}",
-        "rollback": 'return {start=function() host.show_image("accepted","key",20,20,32,32); host.wait(0); return nil end,advance=function() host.remove("accepted"); host.show_link("discard",50,50,10); host.request_completion(); error("discard") end}',
-        "ordering": 'return {start=function() host.show_link("line",20,20,32); host.show_image("art","key",20,20,32,32); host.send_to_back("art"); return nil end,advance=function() return nil end}',
-        "replace": 'return {start=function() host.show_image("accepted","key",20,20,32,32); host.wait(0); return nil end,advance=function() host.remove("accepted"); host.show_link("accepted",30,30,10); return nil end}',
-        "module": 'host.remove("private"); return {start=function() return nil end,advance=function() return nil end}',
-        "missing-feature": "return {start=function() return nil end,advance=function() return nil end}",
-    }
-    for name, call in {
-        "missing": 'host.remove("absent")',
-        "foreign": 'host.remove("onboarding_return")',
-        "bounds": 'host.bounds("a","x")',
-        "field": 'host.show_link("a",20,20,10); host.bounds("a","private")',
-        "path": 'host.cache_image("../private")',
-        "surface": "host.request_public_server()",
-        "retired-host": "host.request_dialler()",
-        "digit": 'host.show_dialler(400,170); host.set_dialler("0",0)',
-        "prefix": 'host.show_dialler(400,170); host.set_dialler(string.rep("1",64),1)',
-        "cache-type": "host.cache_dialler(1)",
-        "wrong-type": "host.cache_image(1)",
-        "limit": 'for i=1,65 do host.show_link("a"..i,10,10,10); host.remove("a"..i) end',
-        "duplicate": "host.request_completion(); host.request_completion()",
-        "loop": "while true do end",
-        "wrong-result": "host.request_completion(); do return true end",
+    translation(root / "connection-translation", {
+        "gateway.connection.establishing": "Connexion en cours",
+        "gateway.connection.acknowledging": "Reprise",
+    })
+    for phase in ("establishing", "acknowledging"):
+        translation(root / ("connection-failed-" + phase), {"gateway.connection." + phase: "\U0010ffff"}, "en")
+    for variant, feature in {
+        "feature": "gateway-connection-v1", "dialler": "gateway-connection-dialler-v1",
+        "sounds": "gateway-connection-sounds-v1", "target": None,
     }.items():
-        variants[name] = (
-            "return {start=function() "
-            + call
-            + "; return nil end,advance=function() return nil end}"
-        )
-    for name, source in variants.items():
-        target = root / ("connection-" + name)
-        pack(target, source, loading=True)
-        path = target / "manifest.json"
-        manifest = json.loads(path.read_text())
+        target = root / ("connection-retired-" + variant)
+        manifest = gameplay_pack(target)
         manifest["id"] = "org.example.connection"
-        manifest["requires"] = ["catalogs-v1", "behaviors-v1"] + (
-            []
-            if name == "missing-feature"
-            else ["gateway-connection-v1", "gateway-connection-dialler-v1"]
-        )
-        if name == "missing-dialler-feature":
-            manifest["requires"].remove("gateway-connection-dialler-v1")
-        manifest["replacements"] = {
-            "org.hackerelite.base:onboarding.gateway-connection": "page"
-        }
-        if name == "complete-start":
-            manifest["behaviors"]["page"]["state_schema"] = 7
-        write_json(path, manifest)
-        for locale, second in (("en", "Again"), ("fr", "Reprise")):
-            path = target / f"locales/{locale}.json"
-            catalog = json.loads(path.read_text())
-            catalog["messages"].update(
-                {"first": message("A\u0301V"), "second": message(second)}
-            )
-            write_json(path, catalog)
+        manifest["dependencies"] = {"org.hackerelite.base": "0.72.0"}
+        if feature:
+            manifest["requires"].append(feature)
+        manifest["behaviors"] = {"old.sequence": {"script": "scripts/flow.lua", "state_schema": None,
+            "exports": {name: {"function": name, "arguments": [], "result": "nil"} for name in ("start", "advance")}}}
+        manifest["replacements"] = {"org.hackerelite.base:onboarding.gateway-connection": "old.sequence"}
+        write_json(target / "manifest.json", manifest)
+        (target / "scripts/flow.lua").write_text('return {start=function() return nil end,advance=function() return nil end}', encoding="utf-8")
+
+
+def app_checks(app, root, data, base, env):
+    preferences = root / "connection-app-preferences"
+    preferences.mkdir()
+    args = [str(Path(app).resolve()), "--smoke-test", "--login", "macos", str(root), data, base,
+            "--startup", "login", "--profiles", str(root / "active"), "--preferences", str(preferences),
+            "--fallback", str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf")]
+    before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / "active").iterdir()}
+    result = subprocess.run(args, cwd=root, env=env, capture_output=True, text=True, timeout=40, check=False)
+    assert result.returncode == 0 and result.stderr == "", result.stderr
+    for variant, expected in [("feature", "gateway-connection-v1"), ("target", "onboarding.gateway-connection")]:
+        result = subprocess.run(args + ["--pack", str(root / f"connection-retired-{variant}")],
+                                cwd=root, env=env, capture_output=True, text=True, timeout=40, check=False)
+        assert result.returncode == 1 and expected in result.stderr, result.stderr
+    assert before == {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / "active").iterdir()}
+    print("Connection app startup and retired API checks passed")
 
 
 if __name__ == "__main__":
-    contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
+    parser = argparse.ArgumentParser(description="Check C++ gateway connection and optional app startup.")
+    parser.add_argument("contract", type=Path)
+    parser.add_argument("data", type=Path)
+    parser.add_argument("base", type=Path)
+    parser.add_argument("--native", action="store_true")
+    parser.add_argument("--app", type=Path)
+    args = parser.parse_args()
+    contract, data, base = [str(path.resolve()) for path in (args.contract, args.data, args.base)]
     with tempfile.TemporaryDirectory(prefix="hacker élite gateway connection ") as temp:
         root = Path(temp)
         fixtures(root, Path(base))
-        subprocess.run(
-            [
-                contract,
-                str(root),
-                data,
-                base,
-                str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf"),
-            ],
-            cwd=root,
-            timeout=150,
-            check=True,
-        )
+        env = os.environ.copy()
+        if args.native:
+            env.pop("SDL_VIDEO_DRIVER", None)
+            env.pop("SDL_RENDER_DRIVER", None)
+        subprocess.run([contract, str(root), data, base,
+                        str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf")],
+                       cwd=root, env=env, timeout=120, check=True)
+        if args.app:
+            app_checks(str(args.app), root, data, base, env)

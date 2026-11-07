@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
+#include "gateway_connection_fixture.h"
 #include <SDL3/SDL_main.h>
 #include <atomic>
 #include <iostream>
@@ -202,11 +203,9 @@ void rules(CatalogLoginData &shared, const fs::path &root, const fs::path &base)
             require(screen->takeSoundCommands().empty(), "Cancelled owner retained sound commands");
         }
     };
-    replacements(connection, "connection");
     replacements(boot, "boot");
     for (const bool commit : {false, true}) {
-        const auto content = ContentSet::load({base, root / "connection-sound-complete"}, &shared.data);
-        auto screen = connection(content);
+        auto screen = connection(*shared.content);
         if (commit)
             screen->commitCompletion();
         else
@@ -214,7 +213,7 @@ void rules(CatalogLoginData &shared, const fs::path &root, const fs::path &base)
         screen->update(100000);
         require(screen->takeSoundCommands().empty(), "Connection completion/retry retained an undrained cue");
     }
-    std::cout << "Default gateway/digit/silent acknowledgement and fourteen boot cues, custom grants, rollback, "
+    std::cout << "Default gateway/digit/silent acknowledgement and fourteen boot cues, boot custom grants, rollback, "
                  "queue bounds and cancellation passed\n";
 }
 void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, const fs::path &data,
@@ -230,8 +229,6 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
         std::vector<fs::path> packs{base, root / "handoff"};
-        if (context == "boot")
-            packs.push_back(root / "connection-skip");
         if (!variant.empty())
             packs.push_back(root / (std::string(context) + "-sound-" + std::string(variant)));
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
@@ -251,18 +248,18 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
     const auto navigate = [&](Frontend &f, CatalogLoginData &shared) {
         f.audioOutput().pause();
         f.audioOutput().loadEffect("spare", shared.resources->read("sounds/custom.wav"));
-        click(f, f.login()->controls.buttons, "newgame", 100);
-        f.update(101);
-        click(f, f.about()->buttons, "publicserver_ok", 102);
-        f.update(1102);
-        click(f, f.publicMenu()->buttons, "publicserver_option1", 1103);
-        click(f, f.membership()->buttons, "publicserver_continue", 1104);
+        click(f, f.login()->controls.buttons, "newgame", Test::onboardingTime(100));
+        f.update(Test::onboardingTime(101));
+        click(f, f.about()->buttons, "publicserver_ok", Test::onboardingTime(102));
+        f.update(Test::onboardingTime(1102));
+        click(f, f.publicMenu()->buttons, "publicserver_option1", Test::onboardingTime(1103));
+        click(f, f.membership()->buttons, "publicserver_continue", Test::onboardingTime(1104));
         auto input = f.registration()->input();
         require(input->replace("registration_name", "Agent") && input->replace("registration_password", "sound-key") &&
                     input->replace("registration_password2", "sound-key"),
                 "Cannot register sound fixture");
-        click(f, f.registration()->buttons, "registration_done", 1105);
-        click(f, f.gateway()->buttons, "nearestgateway_location 0", 1106);
+        click(f, f.registration()->buttons, "registration_done", Test::onboardingTime(1105));
+        click(f, f.gateway()->buttons, "nearestgateway_location 0", Test::onboardingTime(1106));
     };
     const auto voices = [&](Frontend &f, unsigned count) {
         unsigned free = 0;
@@ -273,7 +270,7 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
     };
     {
         auto [shared, profiles] = sharedData("connection", {});
-        Frontend f(window, renderer, *shared, 0);
+        Frontend f(window, renderer, *shared, Test::onboardingTime(0));
         navigate(f, *shared);
         click(f, f.explanation()->buttons, "gateway_done", 1107);
         require(f.connection() && f.audioOutput().hasEffect("sounds/newmailreverse.wav"), "Gateway preloads undrained");
@@ -303,19 +300,20 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         require(f.audioOutput().hasEffect("sounds/done.wav"), "Published boot preload was not serviced");
     }
     {
-        auto [shared, profiles] = sharedData("connection", "advance-cue");
-        Frontend f(window, renderer, *shared, 0);
+        auto [shared, profiles] = sharedData("connection", {});
+        Frontend f(window, renderer, *shared, Test::onboardingTime(0));
         navigate(f, *shared);
         click(f, f.explanation()->buttons, "gateway_done", 1107);
-        voices(f, 0);
-        f.connection()->update(100000);
-        click(f, f.connection()->buttons, "onboarding_return", 100001);
-        require(f.login(), "Custom connection Return failed");
+        f.connection()->takeSoundCommands();
+        f.connection()->update(1908);
+        f.connection()->update(2509);
+        click(f, f.connection()->buttons, "onboarding_return", 2510);
+        require(f.login(), "Connection Return failed");
         voices(f, 0);
     }
     {
         auto [shared, profiles] = sharedData("boot", "complete");
-        Frontend f(window, renderer, *shared, 0);
+        Frontend f(window, renderer, *shared, Test::onboardingTime(0));
         navigate(f, *shared);
         // POSIX rejects the actual first write after boot preparation. Windows
         // uses an occupied slot to check rejection before destination preparation.
@@ -324,11 +322,13 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
                 "Cannot prepare connected checkpoint");
         {
             const WriteLimit limit;
-            click(f, f.explanation()->buttons, "gateway_done", 1107);
+            click(f, f.explanation()->buttons, "gateway_done", Test::onboardingTime(1107));
+            Test::finishGatewayConnection(f,Test::onboardingTime(1107),[&] { f.audioOutput().stopEffects(); });
         }
 #else
         fs::create_directory(profiles / "Agent.state0");
-        click(f, f.explanation()->buttons, "gateway_done", 1107);
+        click(f, f.explanation()->buttons, "gateway_done", Test::onboardingTime(1107));
+        Test::finishGatewayConnection(f,Test::onboardingTime(1107),[&] { f.audioOutput().stopEffects(); });
 #endif
         require(f.connection() && !f.session() && !f.boot(), "Blocked publication installed boot");
         voices(f, 0);
@@ -363,9 +363,10 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
     }
     {
         auto [shared, profiles] = sharedData("boot", "custom");
-        Frontend f(window, renderer, *shared, 0);
+        Frontend f(window, renderer, *shared, Test::onboardingTime(0));
         navigate(f, *shared);
-        click(f, f.explanation()->buttons, "gateway_done", 1107);
+        click(f, f.explanation()->buttons, "gateway_done", Test::onboardingTime(1107));
+        Test::finishGatewayConnection(f,Test::onboardingTime(1107),[&] { f.audioOutput().stopEffects(); });
         require(f.boot(), "Custom boot did not publish");
         // Return is dispatched before the prepared cue's first service pass.
         click(f, f.boot()->buttons, "onboarding_return", 1108);

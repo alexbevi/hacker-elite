@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v71 runtime still has the remaining legacy UI providers inventoried below.
+v72 runtime still has the remaining legacy UI providers inventoried below.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.71.0, runtime contract org.hackerelite.lua-5.5.1.v71.
+The current base is 0.72.0, runtime contract org.hackerelite.lua-5.5.1.v72.
 Its resolved gameplay SHA-256 is
-`38dbc6de787d55f2e76933242b5bed40a197e335f15e784bb825430f0292213f`.
+`3e3c9ff2e376da0f5e70c31c93b7a831908a9eb81a5e990564d2613d2ed80982`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -55,12 +55,12 @@ not imported as a ScummVM compatibility layer.
 
 The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
 marked four game rules/data providers, 37 C++ controllers/services and two mixed
-controllers at L0. L1a through L1c6 retire fifteen UI providers, leaving four game
-rules/data providers, 22 pending C++ controllers/services and two mixed cases.
+controllers at L0. L1a through L1c7 retire sixteen UI providers, leaving four game
+rules/data providers, 21 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are 28 declared rules and
-28 Lua files. Each listed host calls ContentSet::activate for the target; that
+All IDs here have prefix org.hackerelite.base:. There are 27 declared rules and
+27 Lua files. Each listed host calls ContentSet::activate for the target; that
 method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -73,7 +73,6 @@ a successful synthetic run does not establish native executable parity.
 | Behavior and Lua source | C++ host owner | Focused contract and recovery |
 | --- | --- | --- |
 | [onboarding.initial-loading](../packs/org.hackerelite.base/scripts/initial_loading.lua) | [loading_sequence.cpp](../src/ui/loading_sequence.cpp) | [initial-loading-contract](../tests/initial_loading.py), [evidence](evidence/initial-loading.md) |
-| [onboarding.gateway-connection](../packs/org.hackerelite.base/scripts/gateway_connection.lua) | [loading_sequence.cpp](../src/ui/loading_sequence.cpp) | [gateway-connection-contract](../tests/gateway_connection.py), [evidence](evidence/gateway-connection.md) |
 | [session.start-date](../packs/org.hackerelite.base/scripts/session_start_date.lua) | [session_start_date.cpp](../src/game/session_start_date.cpp) | [session-start-date-probe](../tests/session_start_date.py), [evidence](evidence/session-start-date.md) |
 | [world.gateway-locations](../packs/org.hackerelite.base/scripts/gateway_locations.lua) | [gateway_locations.cpp](../src/game/gateway_locations.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
 | [session.initialize](../packs/org.hackerelite.base/scripts/session_initialize.lua) | [session_creation.cpp](../src/game/session_creation.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
@@ -458,6 +457,15 @@ map/checkpoint on preparation failure and the accepted explanation on connection
 failure. The UI behavior/hosts retire under base 0.71.0/runtime v71, leaving
 28 modules. v70 identities reject unchanged without conversion; catalog-only
 changes remain compatible. PROGRESS records checks and remaining acceptance.
+
+## L1c7 C++ gateway connection
+
+[The connection record](evidence/cpp-gateway-connection.md) maps scene/digit/
+caption/cue phases and completion intent to C++. Frontend retains checked
+publication/retry and game initialization. The behavior/module and three feature
+flags retire under base 0.72.0/runtime v72, leaving 27 modules. Initial loading
+retains its separate legacy API. Prior identities reject unchanged; translations
+retain current compatibility. PROGRESS records actual checks and remaining gates.
 
 ## Updating this record
 

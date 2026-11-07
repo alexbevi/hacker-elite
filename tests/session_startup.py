@@ -1,13 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-import json
-import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-from catalog_fixture import write_json
 from desktop_assets import desktop_assets
 from gateway_boot import fixtures as boot_fixtures
 from gateway_connection import fixtures as connection_fixtures
@@ -18,17 +15,6 @@ def fixtures(root, base):
     connection_fixtures(root, base)
     desktop_assets(root)
     boot_fixtures(root / "boot-fixtures")
-    target = root / "connection-skip"
-    shutil.copytree(root / "connection-complete-start", target)
-    path = target / "manifest.json"
-    manifest = json.loads(path.read_text())
-    manifest["behaviors"]["page"]["state_schema"] = None
-    write_json(path, manifest)
-    (target / "scripts/page.lua").write_text(
-        "return {start=function() host.request_completion(); return nil end,"
-        'advance=function() error("completed connection ran again") end}',
-        encoding="utf-8",
-    )
     pixels = bytearray(594 * 315 * 3)
     for x, y in [(20, 20), (100, 100), (250, 200), (400, 250)]:
         pixels[(y * 594 + x) * 3] = 255

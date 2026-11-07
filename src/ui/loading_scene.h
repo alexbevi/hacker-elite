@@ -11,7 +11,7 @@
 
 namespace HackerElite {
 
-// Copyable candidate state. Script calls edit a copy before publishing controls.
+// Copyable candidate state. Controllers edit a copy before publishing controls.
 // Resources are borrowed; decoded images are shared immutable values.
 class LoadingScene {
 public:

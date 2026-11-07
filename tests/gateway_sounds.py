@@ -40,7 +40,6 @@ def fixtures(root, base):
         "complete": 'host.play_sound("sounds/custom.wav",0.5);host.request_completion()',
     }
     for context, feature, target in [
-        ("connection", "gateway-connection-v1", "onboarding.gateway-connection"),
         ("boot", "gateway-boot-v1", "session.boot"),
     ]:
         for name, start in cases.items():
@@ -94,8 +93,10 @@ if __name__ == "__main__":
         assert "private-gateway-sound" not in result.stdout + result.stderr
         print(result.stdout, end="")
         # The contract drives gateway/boot through Frontend. This separate shell
-        # check confirms the installed app starts/closes with those selected packs.
-        for context in ["connection", "boot"]:
+        # check confirms app startup/close with the selected boot pack.
+        preferences = root / "gateway-sounds-app-preferences"
+        preferences.mkdir()
+        for context in ["boot"]:
             result = subprocess.run(
                 [
                     app,
@@ -109,6 +110,8 @@ if __name__ == "__main__":
                     str(root / "active"),
                     "--startup",
                     "login",
+                    "--preferences",
+                    str(preferences),
                     "--pack",
                     str(root / f"{context}-sound-custom"),
                 ],
@@ -120,4 +123,4 @@ if __name__ == "__main__":
                 check=False,
             )
             assert result.returncode == 0, result.stdout + result.stderr
-        print("Installed app startup/close with selected gateway/boot packs passed")
+        print("App startup/close with selected boot pack passed")

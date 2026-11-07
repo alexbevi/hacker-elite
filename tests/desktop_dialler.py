@@ -68,7 +68,7 @@ def fixtures(root, base):
         directory = root / ("dialler-" + name)
         manifest = gameplay_pack(directory)
         manifest["id"] = "org.example.dialler"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.71.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.72.0"}
         if name != "feature":
             manifest["requires"].append("desktop-dialler-v1")
         behavior = copy.deepcopy(declaration)

@@ -1,0 +1,65 @@
+{
+  "date": "2026-11-07",
+  "scope": "L1c7 C++ gateway connection; no source implementation imported",
+  "source_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/audio.cpp",
+      "sha256": "06b998b0f21f4262b9f0ffc4057dfa0432d4dd0a7bb2ad171cdb95afc24e56a6",
+      "unchanged_since_recovery": true
+    },
+    {
+      "path": "engines/uplink/button.cpp",
+      "sha256": "8a18cc7e7ce4002309245c8636aff53a76b92947a8103550f34a7bdf8957e7a0",
+      "unchanged_since_recovery": true
+    },
+    {
+      "path": "engines/uplink/button_manager.cpp",
+      "sha256": "018bbc29f0becd533648aabbaae01937f8baccb6980105b2620dbd97eff2fb6e",
+      "unchanged_since_recovery": true
+    },
+    {
+      "path": "engines/uplink/interfaces/first_time_loading.cpp",
+      "sha256": "4bbb1d3ee59914599c58494d29448fc7066061f1ea492d4956fb84338cde5fc2",
+      "unchanged_since_recovery": true
+    },
+    {
+      "path": "engines/uplink/interfaces/gateway_boot.cpp",
+      "sha256": "a40993148ba26a55779410a26bfb47fc579f7a39792fe0383aacabc62518ea7a",
+      "unchanged_since_recovery": true
+    },
+    {
+      "path": "engines/uplink/interfaces/gateway_connection.cpp",
+      "sha256": "29edb4df85b7633bbaad900ff37b76a7bc6cb47d930229e4bbe4f73d9362f46a",
+      "unchanged_since_recovery": true
+    },
+    {
+      "path": "engines/uplink/interfaces/gateway_connection.h",
+      "sha256": "afbd1fe04425c919300ce9a1a68ef61a87d4cecf3d9a1db3bd88d1fc69c99351",
+      "unchanged_since_recovery": true
+    },
+    {
+      "path": "engines/uplink/menu_controller.cpp",
+      "sha256": "f0d4fd7002366e8601bff6b929f40792d8b6dc6ddad6fffcf1510aff25b28108",
+      "unchanged_since_recovery": true
+    },
+    {
+      "path": "engines/uplink/phone_dialler.cpp",
+      "sha256": "0b1ee3a8dc0bf88fe141af09f8448444e562c2bb47510669d4c1a2d48dc6f196",
+      "unchanged_since_recovery": true
+    },
+    {
+      "path": "engines/uplink/phone_dialler.h",
+      "sha256": "36eee07bb51aba5d3c558a5248f0a5cc6ac1bfd5be0ff6339c309ce5508d901b",
+      "unchanged_since_recovery": true
+    },
+    {
+      "path": "test/engines/uplink/gateway_connection.h",
+      "sha256": "a447349727d153e03548cab0cc5b33cfdee037ba64e307033407b2e0a5a5a331",
+      "unchanged_since_recovery": true
+    }
+  ],
+  "native": "Fresh exact-program Script34/35/93, PhoneDialler, timer ordering, ScriptButtonClick and sound reads. UpdateSpecial x87 disassembly confirms truncation and >109-ms gating. No Ghidra mutation or native execution.",
+  "adopted": "Fixed C++ connection scene/digits/timing/cues and completion intent. Existing rendering, cancellation and Frontend checked publication/retry retain their owners."
+}

@@ -85,7 +85,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (auto &s : args)
             argv.push_back(s.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
-        std::vector<fs::path> packs{base, root / "handoff", root / "connection-skip"};
+        std::vector<fs::path> packs{base, root / "handoff"};
         if (!variant.empty())
             packs.push_back(root / ("autosave-" + std::string(variant)));
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));

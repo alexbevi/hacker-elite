@@ -1,5 +1,8 @@
 # Gateway disconnect and movement
 
+L1c7 retires the historical gateway provider API. [C++ gateway connection](cpp-gateway-connection.md)
+records current ownership and checks; boot remains separately selected.
+
 M8b7a makes Done prepare the selected disconnect/departure/arrival scene. Its
 original terminal intent marked the then-pending dialler boundary.
 [M8b7b](gateway-dialling.md) now extends that boundary through dialling and

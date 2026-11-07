@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.71.0/runtime v71 still implements the remaining UX replacements below.
+Base 0.72.0/runtime v72 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,31 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1c7 C++ gateway connection
+
+onboarding.gateway-connection, gateway-connection-v1, gateway-connection-dialler-v1
+and gateway-connection-sounds-v1 are retired. LoadingSequence's Gateway kind uses
+fixed C++ scene/digit/caption/cue phases and the existing transactional mechanisms,
+strict timer-before-movement
+ordering, cancellation and view preparation. The two base-qualified
+gateway.connection.establishing/acknowledging IDs remain localizable. Catalog
+contributions cannot change address, geometry, timing, controls or cue requests.
+
+All gateway-only presentation/dialler/completion hosts are removed, as are its
+sound grants. Initial loading retains its separately gated legacy API. Eleven
+entry preloads and departure/arrival/digit cues keep quarter gain; acknowledgement
+and completion stay silent. Late caption errors discard staged effects/cues while
+retaining accepted controls, feedback and Return. Future art still prepares before
+replacing explanation. Frontend retains sound execution, completion/session/save
+publication and retry without replaying accepted choreography. No new game rule,
+world operation or persisted Lua state is introduced.
+
+Base 0.72.0/runtime v72 leave 27 behaviors/modules. v71 identities reject unchanged
+without a converter or wire/schema change. Translation-only changes retain the
+current gameplay identity. No distribution example existed. [Evidence](evidence/cpp-gateway-connection.md)
+records native/source checks and verification limits. M8b7/M10d4b below describe
+historical APIs; their gateway contracts no longer authorize replacement packs.
 
 ## L1c6 C++ gateway explanation
 

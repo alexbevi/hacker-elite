@@ -7094,3 +7094,22 @@ preparation keeps the accepted explanation and checkpoint; cancellation drops
 pending intent. No new financial operation, world mutation or completion write.
 [Evidence](docs/evidence/cpp-gateway-explanation.md) records source/native identity,
 catalog bytes, extensions and checks. No source implementation or schema imported.
+
+
+### Standalone L1c7: C++ gateway connection
+
+Base 0.72.0/runtime v72 retire onboarding.gateway-connection and its three feature
+flags. LoadingSequence Gateway owns fixed scene/digit/caption/cue phases and
+completion intent. Initial loading keeps its separate legacy Lua API. Fresh
+Script34/35/93, PhoneDialler and timer/sound reads retain blank entry, strict
+800/600/1000/3500-ms waits, previous-sample <640/>640/equality branches, native
+current-lock repeated offsets, >109-ms digits and callback-before-widget-removal.
+Fresh x87 control-word/FISTP and CMP/JLE confirm truncation/109-ms equality.
+Cues retain native quarter gain and silent acknowledgement/completion.
+
+Existing staged presentation, future asset/view preparation, cancellation and
+Return remain. Catalogs translate the two fixed status IDs. Frontend retains
+checked completion/session/save publication and retry; game initialization/storage
+and native Script36 world mutations do not move here. [Evidence](docs/evidence/cpp-gateway-connection.md)
+records exact anchors/source identity, extensions and verification limits.
+No source implementation or saved schema imported.

@@ -1,5 +1,8 @@
 # M10d4b gateway and boot sounds
 
+L1c7 retires the historical gateway provider API. [C++ gateway connection](cpp-gateway-connection.md)
+records current ownership and checks; boot remains separately selected.
+
 Selected gateway/boot Lua now requests native one-shot cues through the shared
 sound command transport. C++ publishes successful requests, prepares resources
 and plays them through the existing fifteen voices. This adds no game state,

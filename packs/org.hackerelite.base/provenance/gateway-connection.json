@@ -1,14 +1,4 @@
 {
-  "behavior": "org.hackerelite.base:onboarding.gateway-connection",
-  "script": "scripts/gateway_connection.lua",
-  "feature": "gateway-connection-v1",
-  "exports": [
-    "start() -> nil",
-    "advance() -> nil"
-  ],
-  "base_version": "0.18.1",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v18",
-  "state_schema": null,
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -31,15 +21,40 @@
     "gateway.completion.saved-title": "Authored confirmation after checked completion publication.",
     "gateway.completion.startup-unavailable": "Authored pending startup boundary after connected checkpoint publication; no session or world exists yet."
   },
-  "differences": [
-    "Repeated departure uses the native current-lock x+width+200 rather than the source fixed 682.",
-    "Default connection caches/uploads future gateway art before replacing explanation; the source preloads the entire bundle at the earlier explanation consumer.",
-    "Native missing-status disconnect caption is invisible and has no unused catalog entry.",
-    "Shared engine Return is a source extension; custom providers may suppress movement or use only links without resources.",
-    "Checked completion uses standalone HEONBD01 and no-overwrite publication; session/startup, world mutation and audio remain deferred."
-  ],
-  "evidence": "docs/evidence/gateway-connection.md",
-  "dialler_feature": "gateway-connection-dialler-v1",
+  "evidence": "docs/evidence/cpp-gateway-connection.md",
   "dialling_evidence": "docs/evidence/gateway-dialling.md",
-  "completion_evidence": "docs/evidence/gateway-completion.md"
+  "completion_evidence": "docs/evidence/gateway-completion.md",
+  "retired_through_base_0_71_0": {
+    "behavior": "org.hackerelite.base:onboarding.gateway-connection",
+    "script": "scripts/gateway_connection.lua",
+    "feature": "gateway-connection-v1",
+    "exports": [
+      "start() -> nil",
+      "advance() -> nil"
+    ],
+    "base_version": "0.18.1",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v18",
+    "state_schema": null,
+    "dialler_feature": "gateway-connection-dialler-v1",
+    "differences": [
+      "Repeated departure uses the native current-lock x+width+200 rather than the source fixed 682.",
+      "Default connection caches/uploads future gateway art before replacing explanation; the source preloads the entire bundle at the earlier explanation consumer.",
+      "Native missing-status disconnect caption is invisible and has no unused catalog entry.",
+      "Shared engine Return is a source extension; custom providers may suppress movement or use only links without resources.",
+      "Checked completion uses standalone HEONBD01 and no-overwrite publication; session/startup, world mutation and audio remain deferred."
+    ]
+  },
+  "owner": "C++ LoadingSequence Gateway",
+  "source": "src/ui/loading_sequence.cpp",
+  "verified_date": "2026-11-07",
+  "current_contract": "Fixed scene/digit/caption/cue phases and completion intent, without a gateway VM. Frontend retains sound execution and checked completion/session/save retry.",
+  "differences": [
+    "Repeated departure retains native dynamic lock x+width+200 rather than source fixed 682.",
+    "Future gateway/keypad art prepares at this consumer rather than the earlier explanation.",
+    "Initial missing-status disconnect caption stays invisible.",
+    "Return and checked standalone completion/session/save formats remain source-engine extensions. No native Script36 world mutation is added.",
+    "Catalog-only contributions translate fixed captions without replacing choreography."
+  ],
+  "base_version": "0.72.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v72"
 }

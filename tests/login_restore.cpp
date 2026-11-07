@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -84,7 +85,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (auto &arg : args)
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
-        std::vector<fs::path> packs{base, root / "handoff", root / "connection-skip"};
+        std::vector<fs::path> packs{base, root / "handoff"};
         if (!variant.empty())
             packs.push_back(root / ("restore-" + std::string(variant)));
         if (badBoot)
@@ -175,10 +176,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             leave(frontend, 200);
         }
         {
-            Frontend restarted(*window, *renderer, *shared, 0);
-            proceed(restarted, "Selected", 100);
+            Frontend restarted(*window, *renderer, *shared, Test::onboardingTime(0));
+            proceed(restarted, "Selected", Test::onboardingTime(100));
             require(restarted.explanation() != nullptr, "Restart did not repeat supported selected restoration");
-            click(restarted, restarted.explanation()->buttons.get("gateway_done")->bounds, 200);
+            click(restarted, restarted.explanation()->buttons.get("gateway_done")->bounds, Test::onboardingTime(200));
+            Test::finishGatewayConnection(restarted,Test::onboardingTime(200));
             require(restarted.boot() && restarted.session() && restarted.session()->generation == 1 &&
                         restarted.session()->messages.size() == 1,
                     "Restored explanation did not continue through connection into one initialized session");

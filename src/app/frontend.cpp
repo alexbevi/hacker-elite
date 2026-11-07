@@ -400,18 +400,16 @@ void Frontend::consumeExplanation(std::uint32_t now) {
 }
 void Frontend::enterConnection(std::uint32_t now) {
     const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
-    std::string provider="org.hackerelite.base:onboarding.gateway-connection";
     try {
         if (!_onboardingProfile || _onboardingProfile->stage!=OnboardingProfile::Stage::GatewaySelected)
             throw std::logic_error("Gateway connection requires a selected checkpoint");
-        provider=_shared->content->behavior(provider).provider;
         auto next=std::make_unique<LoadingSequence>(_shared->data,*_shared->content,_shared->locale,_shared->assets->fonts,
             _shared->localized,now,ScriptCancellation{},_shared->resources.get(),_shared->resourceVariant,LoadingSequenceKind::Gateway);
-        if(next->takeError())throw std::runtime_error("Selected gateway connection failed");
+        if(next->takeError())throw std::runtime_error("Gateway connection preparation failed");
         auto view=std::make_unique<LoadingSequenceView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,next.get());
         _explanationView.reset();_explanation.reset();_connection=std::move(next);_connectionView=std::move(view);
     }catch(const std::exception &){
-        _failed=true;std::fprintf(stderr,"Hacker Elite: Gateway connection provider '%s' could not initialize\n",provider.c_str());
+        _failed=true;std::fputs("Hacker Elite: Gateway connection could not initialize\n",stderr);
         _explanation->messages.show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:gateway.connection.failed"),now);
         return;
@@ -419,7 +417,7 @@ void Frontend::enterConnection(std::uint32_t now) {
     consumeConnection(now+static_cast<std::uint32_t>(SDL_GetTicks()-started));
 }
 void Frontend::consumeConnection(std::uint32_t now) {
-    if(_connection->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: Gateway connection provider '%s' failed\n",_connection->provider().c_str());}
+    if(_connection->takeError()){_failed=true;std::fputs("Hacker Elite: Gateway connection failed\n",stderr);}
     if(_connection->takeReturnRequest()){enterLogin(now);return;}
     serviceSounds(_connection->takeSoundCommands());
     if(_connection->takeGatewayCompletionRequest() || _connection->takeCompletionRetry()) completeConnection(now);

@@ -14,9 +14,9 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1c6 retire help, Exit, navigation,
-profile UI, startup, public-server pages, registration, gateway selection and
-explanation under base 0.71.0/runtime v71; 28 behaviors remain.
+mixed rules that must be split. L1a through L1c7 retire help, Exit, navigation,
+profile UI, startup, public-server pages, registration, gateway selection,
+explanation and connection under base 0.72.0/runtime v72; 27 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -4374,3 +4374,33 @@ without changing art, actions or gameplay identity. Base 0.71.0/runtime v71 leav
 28 modules; v70 identities reject unchanged without conversion or schema/wire
 changes. [Evidence](docs/evidence/cpp-gateway-explanation.md) records fresh native/
 source checks, text identity, ownership and verification limits.
+
+
+## L1c7 C++ gateway connection
+
+LoadingSequence's Gateway kind runs fixed named phases in C++ without a UI VM.
+It reuses copy-before-publication scene/dialler/caption/cue mechanisms and the
+strict timer-before-movement update. Initial loading keeps its independent legacy
+Lua API until its own retirement. The controller preserves blank entry, 800/600-ms
+disconnect waits, previous-sample x<640/x>640/equality branches, dynamic repeated
+lock-link destinations and 500-ms movements with 1000-ms continuations.
+
+The fixed 127.0.0.1 dialler advances one accepted digit after >109 ms, preserving
+skipped bytes in prefixes. Normal creation uptime consumes its first digit;
+low/wrapped uptime waits. Acknowledgement restores the diagonal and starts its
+700-ms caption/3500-ms wait before removing the widget. Existing quarter-gain
+preloads/cues and completion intent retain their publication order.
+
+Entry caches future gateway/keypad art; the candidate view uploads before
+replacing explanation. Catalog-only translation changes retain gameplay identity.
+Late caption preparation rejects staged changes and cues while retaining accepted
+controls, common feedback and Return. Cancellation and completion/failure freeze
+work without replay. Frontend still owns sound execution and checked completion/
+session/save retry; game initialization and native Script36 world actions do not
+move into the UI controller.
+
+The gateway behavior/module and three gateway feature flags are retired, including
+its presentation/dialler/sound hosts. Base 0.72.0/runtime v72 leave 27 modules;
+v71 identities reject unchanged without conversion or schema/wire changes.
+[Evidence](docs/evidence/cpp-gateway-connection.md) records fresh native/source
+checks and the separate uninterrupted-flow/destination-fixture test boundaries.

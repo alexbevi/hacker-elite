@@ -81,7 +81,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             argv.push_back(s.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
         shared->content = std::make_unique<const ContentSet>(
-            ContentSet::load({base, root / "handoff", root / "connection-skip"}, &shared->data));
+            ContentSet::load({base, root / "handoff"}, &shared->data));
         return std::pair{std::move(shared), directory};
     };
     const auto put = [&](const CatalogLoginData &shared, bool booted = true) {

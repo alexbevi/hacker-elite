@@ -8722,3 +8722,85 @@ save/reload remain open. The broader plan stays active.
 
 Next: **L1c7 gateway connection choreography**, preserving phase/timing,
 dialler/audio, cancellation and checked completion in bounded slices.
+
+
+### L1c7 C++ gateway connection, complete locally, 2026-11-07
+
+LoadingSequence's Gateway kind runs fixed native-backed scene/digit/caption/cue
+phases and completion intent in C++ without a gateway VM. Initial loading keeps
+its independent legacy API. Frontend retains sound execution, checked completion,
+session initialization and save/retry. The UI behavior/module and three feature
+flags retire under base 0.72.0/runtime v72, leaving 27 behaviors/modules.
+
+Translations retain the fixed flow and gameplay identity. Late caption/resource
+errors discard staged effects/cues while retaining accepted controls, feedback
+and Return. Cancellation and completion/failure stop work without replay. Tests
+replace the former UI skip packs with a real connection prelude. Onboarding starts
+one connection duration earlier and crosses uint32 rollover so boot, autosave and
+session clocks reach the destination epoch together. No runtime shortcut is added.
+
+[Evidence](docs/evidence/cpp-gateway-connection.md) records fresh exact-program
+Script34/35/93, PhoneDialler, timer/order and sound reads, including x87 truncation
+and >109-ms gating. Source HEAD/status, all 153 captured hashes and eleven slice
+inputs remain unchanged. No source implementation is imported.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- The 48-target Debug build passes. It uses the 41-target command recorded for
+  L1c5 plus initial-loading-contract, gateway-sounds-contract,
+  loading-sounds-contract, session-startup-contract, session-autosave-contract,
+  desktop-contract and notification-sounds-contract. A final two-target rebuild
+  and the six-target clock-fixture rebuild pass. All installed binaries and the
+  executables used by the focused tests are built; unrelated test binaries are
+  outside this local check.
+- All 43 selected contracts have current passing results. The first parallel run
+  had 38 passes, one Desktop composer-autosave failure and four timeouts, taking
+  2297.50 seconds. Power logs show 425/904-second maintenance sleeps during the
+  timed-out checks despite idle-sleep inhibition. Desktop exposed a fixture clock
+  error; rebasing boot alone left autosave/session clocks at the later time.
+  The corrected prelude advances every clock together without resetting one.
+- After rebuilding the six affected executables, all eight corrected/failed-test
+  reruns pass serially in 167.33 seconds at existing deadlines. The 35 unaffected
+  initial passes plus these eight cover the 43 selected tests. This is not a
+  fresh single green batch or the full 139-test suite. Exact commands:
+
+```sh
+SDL_AUDIO_DRIVER=dummy caffeinate -i uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(gateway-(selection|explanation|connection|boot)-contract|registration-contract|public-server-(about|menu|membership)-(contract|window)|onboarding-profile-(contract|probe)|session-(creation|record|storage|opening)-(contract|probe)|behavior-(selection|lifecycle)|gameplay-pack-probe|catalog-(selection|format)|base-catalog-(contract|probe)|configured-input-contract|field-captions-contract|login-(loading|restore)-contract|session-exit-contract|startup-routing-contract|initial-loading-(contract|window)|login-loading-window|gateway-sounds-contract|loading-sounds-contract|session-startup-contract|session-autosave-contract|desktop-contract|notification-sounds-contract)$'
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 1 --output-on-failure -R '^(desktop-contract|notification-sounds-contract|login-restore-contract|session-startup-contract|startup-routing-contract|gateway-sounds-contract|session-opening-probe|session-storage-probe)$'
+```
+
+The retry's task-scoped `-s` assertion prevents system sleep on AC; `pmset -g
+assertions` confirmed PreventSystemSleep=1 while active. No power preference or
+test deadline changed. The failed results remain recorded, not counted as passes.
+
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/gateway_connection.py build/dev/gateway-connection-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes the connection contract and three app startup/rejection checks at normal
+  120/40-second deadlines. Timers, branches, pixels/layering, retained assets,
+  default/French/pseudo captions, late failure, cancellation and checked
+  publication/retry are covered. Isolated app profile bytes/mtimes stay unchanged.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/gateway_connection.py build/dev/gateway-connection-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --native`
+  passes the same contract with Cocoa/Metal at the normal deadline. Two gateway
+  preparation errors and the missing-resource startup case are expected negatives.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1c7 install'`.
+  All 94 source pack/example files and five added license/provenance inputs match
+  installed bytes. Retired gateway modules are absent. Source and installed probes
+  agree on runtime v72, 27 providers and gameplay SHA-256:
+  `3e3c9ff2e376da0f5e70c31c93b7a831908a9eb81a5e990564d2613d2ed80982`.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/gateway_connection.py build/dev/gateway-connection-contract '/tmp/hacker élite L1c7 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1c7 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker élite L1c7 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes the contract and installed app checks at normal deadlines.
+- The retained v71 installed writer/reader creates and reloads an independent
+  generation-1 session. v72 rejects it with
+  `Session storage: record (gameplay-mismatch)`, leaving all 99 fixture file hashes
+  and nanosecond mtimes unchanged. No conversion, initialization or rewrite.
+- Python/JSON/embedded CI Python syntax, local Markdown file links, immutable
+  source inventory/current architecture hash and diff whitespace checks pass.
+  The other 48 Python test files change only exact base dependencies.
+
+These are synthetic checks. Linux/GCC, Windows/MSVC and hosted full CI are
+configured, not executed for v72 here. Native interactive/full-retail journeys,
+physical input/audio, complete localized journeys and recurring custom gameplay/
+save/reload remain open. The broader plan stays active.
+
+Next: **L1c8 initial-loading choreography**, retiring the remaining Initial UI
+Lua API from shared LoadingSequence before later boot/Desktop ownership work.

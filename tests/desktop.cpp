@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
+#include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -109,7 +110,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (auto &s : args)
             argv.push_back(s.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
-        std::vector<fs::path> packs{base, root / "handoff", root / "connection-skip", root / "fast-boot"};
+        std::vector<fs::path> packs{base, root / "handoff", root / "fast-boot"};
         if (!variant.empty())
             packs.push_back(root / ("desktop-" + std::string(variant)));
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
@@ -130,20 +131,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         click(frontend, b->bounds, now);
     };
     const auto reachBoot = [&](Frontend &frontend) {
-        click(frontend, frontend.login()->controls.buttons.get("newgame")->bounds, 100);
-        frontend.update(101);
-        click(frontend, frontend.about()->buttons.get("publicserver_ok")->bounds, 102);
-        frontend.update(1102);
-        click(frontend, frontend.publicMenu()->buttons.get("publicserver_option1")->bounds, 1103);
-        click(frontend, frontend.membership()->buttons.get("publicserver_continue")->bounds, 1104);
+        click(frontend, frontend.login()->controls.buttons.get("newgame")->bounds, Test::onboardingTime(100));
+        frontend.update(Test::onboardingTime(101));
+        click(frontend, frontend.about()->buttons.get("publicserver_ok")->bounds, Test::onboardingTime(102));
+        frontend.update(Test::onboardingTime(1102));
+        click(frontend, frontend.publicMenu()->buttons.get("publicserver_option1")->bounds, Test::onboardingTime(1103));
+        click(frontend, frontend.membership()->buttons.get("publicserver_continue")->bounds, Test::onboardingTime(1104));
         auto input = frontend.registration()->input();
         require(input->replace("registration_name", "Agent") &&
                     input->replace("registration_password", "desktop-private-key") &&
                     input->replace("registration_password2", "desktop-private-key"),
                 "Cannot register desktop fixture");
-        click(frontend, frontend.registration()->buttons.get("registration_done")->bounds, 1105);
-        click(frontend, frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds, 1106);
-        click(frontend, frontend.explanation()->buttons.get("gateway_done")->bounds, 1107);
+        click(frontend, frontend.registration()->buttons.get("registration_done")->bounds, Test::onboardingTime(1105));
+        click(frontend, frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds, Test::onboardingTime(1106));
+        click(frontend, frontend.explanation()->buttons.get("gateway_done")->bounds, Test::onboardingTime(1107));
+        Test::finishGatewayConnection(frontend,Test::onboardingTime(1107));
         require(frontend.boot() && frontend.session() && !frontend.session()->bootComplete &&
                     frontend.session()->generation == 1,
                 "Boot did not retain its first saved session");
@@ -175,7 +177,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     };
     {
         auto [shared, profiles] = sharedData();
-        Frontend frontend(*window, *renderer, *shared, 0);
+        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
         enter(frontend);
         const auto profile = frontend.session()->profile;
         auto saved = shared->sessions->load(profile, *shared->content);
@@ -320,7 +322,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         auto [shared, profiles] = sharedData();
-        Frontend frontend(*window, *renderer, *shared, 0);
+        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
         enter(frontend);
         links(frontend, true);
         frontend.update(10000);
@@ -331,7 +333,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         auto [shared, profiles] = sharedData();
-        Frontend frontend(*window, *renderer, *shared, 0);
+        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
         reachBoot(frontend);
         const auto before = snapshot(profiles);
         const auto state = encodeSessionRecord(*frontend.session(), *shared->content);
@@ -363,7 +365,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 #ifndef _WIN32
     {
         auto [shared, profiles] = sharedData();
-        Frontend frontend(*window, *renderer, *shared, 0);
+        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
         reachBoot(frontend);
         const auto before = snapshot(profiles);
         {
@@ -379,7 +381,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 #endif
     {
         auto [shared, profiles] = sharedData();
-        Frontend frontend(*window, *renderer, *shared, 0);
+        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
         enter(frontend);
         links(frontend);
         desktopClick(frontend, "worldmap_smallmap", 1130);
@@ -418,7 +420,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         auto [shared, profiles] = sharedData();
-        Frontend frontend(*window, *renderer, *shared, 0); enter(frontend); links(frontend);
+        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0)); enter(frontend); links(frontend);
         frontend.desktop()->buttons().activate("hud_sendmail"); frontend.update(1133);
         frontend.desktop()->buttons().highlight(frontend.desktop()->buttons().get("sendmail_body box"));
         SDL_Event typed{}; typed.type=SDL_EVENT_TEXT_INPUT; typed.text.windowID=SDL_GetWindowID(window.get()); typed.text.text="Autosave draft";
@@ -436,7 +438,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     for (const auto variant : {"silent", "defer", "duplicate", "after-page", "after-links", "wrong", "foreign",
                                "budget", "custom", "direct-links"}) {
         auto [shared, profiles] = sharedData(variant);
-        Frontend frontend(*window, *renderer, *shared, 0);
+        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
         enter(frontend);
         const auto files = snapshot(profiles);
         const std::string name = variant;
@@ -478,7 +480,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     for (const auto variant : {"no-start", "bad-start", "module"}) {
         auto [shared, profiles] = sharedData(variant);
-        Frontend frontend(*window, *renderer, *shared, 0);
+        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
         reachBoot(frontend);
         const auto before = snapshot(profiles);
         frontend.update(1110);
@@ -492,14 +494,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         auto [shared, profiles] = sharedData("header-count");
-        Frontend frontend(*window, *renderer, *shared, 0);
+        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
         enter(frontend);
         desktopClick(frontend, "hud_speed 2", 1120);
         require(frontend.session()->speed == 1, "Shared pointer event invoked the selected header more than once");
     }
     {
         auto [shared, profiles] = sharedData("clock-count");
-        Frontend frontend(*window, *renderer, *shared, 0);
+        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
         enter(frontend);
         const auto date = frontend.session()->date;
         frontend.update(2000);
@@ -508,7 +510,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         auto [shared, profiles] = sharedData("clock-failure");
-        Frontend frontend(*window, *renderer, *shared, 0);
+        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
         enter(frontend);
         const auto date = frontend.session()->date;
         frontend.update(3000);
@@ -646,7 +648,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         auto [shared, profiles] = sharedData();
-        Frontend frontend(*window, *renderer, *shared, 0);
+        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
         const auto started = SDL_GetTicks();
         enter(frontend);
         links(frontend);

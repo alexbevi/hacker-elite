@@ -8,9 +8,9 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.71.0/v71 runtime runs login help, navigation, profile UI,
-startup routing, public-server pages, registration, gateway selection and
-explanation in C++.
+The current base 0.72.0/v72 runtime runs login help, navigation, profile UI,
+startup routing, public-server pages, registration, gateway selection, explanation
+and connection in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -523,6 +523,12 @@ The gateway explanation uses C++ for immediate text, server art and Done/Return.
 Catalogs translate the fixed page; checked connection preparation retains the
 explanation and saved choice on failure. The old explanation Lua API is retired.
 [Explanation evidence](docs/evidence/cpp-gateway-explanation.md) records the checks.
+
+Gateway connection phases, digit pacing, captions and cue requests also run in
+C++. Translation catalogs retain the fixed flow. Cancellation and late preparation
+failure preserve accepted controls; checked completion/session/save retry keep
+their existing owners. The old gateway connection Lua API is retired.
+[Connection evidence](docs/evidence/cpp-gateway-connection.md) records the checks.
 
 Load feedback and compatible restore intent also run in C++. Catalogs can
 translate feedback; packs cannot suppress or redirect restoration. Checked reads,

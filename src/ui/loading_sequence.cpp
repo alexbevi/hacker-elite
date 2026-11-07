@@ -23,6 +23,9 @@ struct Prepared {
 }
 struct LoadingSequence::State {
     struct Timer { std::uint32_t start, delay; };
+    enum class GatewayPhase { Disconnect, Depart, Arrive, ShowDialler, Dial, Complete, Finished };
+    GatewayPhase gatewayPhase = GatewayPhase::Disconnect;
+    std::size_t digitIndex = 0;
     struct Caption { CatalogSelection message; std::uint32_t duration; Prepared full; };
     IcuData data;
     const ContentSet *content;
@@ -103,15 +106,114 @@ struct LoadingSequence::State {
     }
     void reject(const std::exception &failure, std::uint32_t now) {
         sounds.clear();
-        instance->cancel(); timer.reset(); caption.cancel(); scene.cancel();
+        if (instance) instance->cancel();
+        timer.reset(); caption.cancel(); scene.cancel();
         if (stopped()) return;
         failed = true; error = failure.what();
         messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
             content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now);
     }
+    void gatewayCaption(std::string_view id, std::uint32_t duration) {
+        auto message = content->catalogs().lookup(locale, std::string("org.hackerelite.base:gateway.connection.") + std::string(id));
+        auto full = prepare(message, statusBounds, false);
+        stagedCaption = Caption{std::move(message), duration, std::move(full)};
+    }
+    void startGateway() {
+        stageSound(CacheSound{"sounds/newmailreverse.wav"});
+        stageSound(CacheSound{"sounds/newmail.wav"});
+        for (int digit = 1; digit <= 9; ++digit) stageSound(CacheSound{"sounds/" + std::to_string(digit) + ".wav"});
+        auto &next = candidate();
+        next.preload("gateway-computer");
+        diallerCandidate("cache").preload();
+        next.image("start_target", "public-server", {490,320,100,100});
+        next.image("start_localhost", "local-computer", {230,200,64,78});
+        next.image("start_key", "key", {330,220,32,32});
+        next.link("start_keylink", {287,235,42,4});
+        next.image("start_lock", "lock", {450,340,32,32});
+        next.link("start_locklink", {482,355,31,4});
+        next.diagonal("start_link",354,244,104);
+        stagedDelay = 800;
+    }
+    void departGateway() {
+        auto &next = candidate();
+        const auto lock = next.bounds("start_lock");
+        next.move("start_target",690,320,invocationTime,500);
+        next.move("start_lock",650,340,invocationTime,500);
+        next.move("start_locklink",lock.x+200+lock.w,lock.y-1+lock.h/2,invocationTime,500);
+        stageSound(PlaySound{"sounds/newmailreverse.wav",0.25f});
+        gatewayCaption("establishing",600);
+        stagedDelay = 1000;
+        gatewayPhase = GatewayPhase::Arrive;
+    }
+    void dialGateway() {
+        constexpr std::string_view number = "127.0.0.1";
+        if (digitIndex == number.size()) {
+            auto &next = candidate();
+            const auto key = next.bounds("start_key"), lock = next.bounds("start_lock");
+            next.diagonal("start_link",key.x+8+key.w/2,key.y+8+key.h/2,lock.x-key.x-16);
+            gatewayCaption("acknowledging",700);
+            stagedDelay = 3500;
+            diallerCandidate("hide").hide();
+            gatewayPhase = GatewayPhase::Complete;
+            return;
+        }
+        char digit;
+        do { digit = number[digitIndex++]; }
+        while ((digit < '1' || digit > '9') && digitIndex < number.size());
+        if (digit >= '1' && digit <= '9') {
+            diallerCandidate("display").display(std::string(number.substr(0,digitIndex)),digit-'0');
+            stageSound(PlaySound{std::string("sounds/")+digit+".wav",0.25f});
+        }
+        stagedDelay = 109;
+    }
+    void advanceGateway() {
+        switch (gatewayPhase) {
+        case GatewayPhase::Disconnect:
+            candidate().remove("start_link");
+            stagedDelay = 600;
+            gatewayPhase = GatewayPhase::Depart;
+            break;
+        case GatewayPhase::Depart:
+            departGateway();
+            break;
+        case GatewayPhase::Arrive: {
+            auto &next = candidate();
+            const auto x = next.bounds("start_target").x;
+            if (x < 640) departGateway();
+            else if (x > 640) {
+                const auto lock = next.bounds("start_lock");
+                next.remove("start_target");
+                next.image("start_target2","gateway-computer",{706,320,64,80});
+                next.sendToBack("start_target2");
+                next.move("start_target2",506,320,invocationTime,500);
+                next.move("start_lock",450,340,invocationTime,500);
+                next.move("start_locklink",450+lock.w,339+lock.h/2,invocationTime,500);
+                stageSound(PlaySound{"sounds/newmail.wav",0.25f});
+                stagedDelay = 1000;
+                gatewayPhase = GatewayPhase::ShowDialler;
+            }
+            break;
+        }
+        case GatewayPhase::ShowDialler:
+            diallerCandidate("show").show(400,170);
+            gatewayPhase = GatewayPhase::Dial;
+            if (invocationTime > 109) dialGateway();
+            else stagedDelay = 109-invocationTime;
+            break;
+        case GatewayPhase::Dial:
+            dialGateway();
+            break;
+        case GatewayPhase::Complete:
+            stagedGatewayCompletion = true;
+            gatewayPhase = GatewayPhase::Finished;
+            break;
+        case GatewayPhase::Finished:
+            break;
+        }
+    }
     void invoke(std::string_view operation, std::uint32_t now) {
         if (stopped() || failed || completionFailed || completed) return;
-        if (invoking) throw std::logic_error("Loading script is already running");
+        if (invoking) throw std::logic_error("Loading sequence is already running");
         sounds.discardStaged();
         stagedCaption.reset(); stagedDelay.reset(); stagedScene.reset(); stagedDialler.reset(); stagedPublicServer = false; stagedGatewayCompletion = false; diallerCommands.clear(); moved.clear(); sceneCommands = 0; invocationTime = now; invoking = true;
         struct Invocation {
@@ -122,7 +224,9 @@ struct LoadingSequence::State {
             ~Invocation() { state->sounds.discardStaged(); state->invoking = false; state->stagedCaption.reset(); state->stagedDelay.reset(); state->stagedScene.reset(); state->stagedDialler.reset(); }
         } invocation(*this);
         try {
-            instance->invoke(operation, {}, cancellation);
+            if (instance) instance->invoke(operation, {}, cancellation);
+            else if (operation == "start") startGateway();
+            else advanceGateway();
             if (stopped()) return;
             sounds.preparePublication();
             if (stagedScene) { scene = std::move(*stagedScene); scene.publish(*buttons); }
@@ -148,19 +252,8 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
     : messages(data, buttons, fonts, content.catalogs(), locale, 1024, 768, force) {
     if (kind != LoadingSequenceKind::Initial && kind != LoadingSequenceKind::Gateway) throw std::invalid_argument("Unknown loading sequence kind");
     const bool gateway = kind == LoadingSequenceKind::Gateway;
-    const auto behavior = gateway ? "org.hackerelite.base:onboarding.gateway-connection" : "org.hackerelite.base:onboarding.initial-loading";
-    const auto feature = gateway ? "gateway-connection-v1" : "initial-loading-v1";
-    const auto selected = content.behavior(behavior);
-    const auto expected = "Loading provider '" + selected.provider + "', script '" + selected.declaration.script
-        + "' requires " + feature + " and start/advance() -> nil";
-    if (!selected.requirements.contains(feature) || selected.declaration.exports.size() != 2) throw std::runtime_error(expected);
-    for (const auto operation : {"start", "advance"}) {
-        const auto found = selected.declaration.exports.find(operation);
-        if (found == selected.declaration.exports.end() || !found->second.arguments.empty()
-            || found->second.result != ScriptKind::Nil) throw std::runtime_error(expected);
-    }
     _state = std::make_shared<State>(data, content, fonts, locale, force, buttons, messages, std::move(cancellation), resources, variant,
-        behavior, gateway ? "gatewayconnecting_text" : "firsttimeloading_text");
+        "org.hackerelite.base:onboarding.initial-loading", gateway ? "gatewayconnecting_text" : "firsttimeloading_text");
     auto status = buttons.add(_state->statusId, statusBounds);
     for (const auto action : {PointerAction::Up, PointerAction::Down, PointerAction::Move}) status->on(action, {});
     const auto label = content.catalogs().lookup(locale, "org.hackerelite.base:onboarding.return.label");
@@ -175,6 +268,17 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
     }
     const std::weak_ptr<State> weak = _state;
     back->on(PointerAction::Up, [weak](Button &) { if (const auto state = weak.lock(); state && !state->stopped()) state->returning = true; });
+    if (gateway) { _state->invoke("start",now); return; }
+    constexpr auto behavior = "org.hackerelite.base:onboarding.initial-loading";
+    const auto selected = content.behavior(behavior);
+    const auto expected = "Loading provider '" + selected.provider + "', script '" + selected.declaration.script
+        + "' requires initial-loading-v1 and start/advance() -> nil";
+    if (!selected.requirements.contains("initial-loading-v1") || selected.declaration.exports.size()!=2) throw std::runtime_error(expected);
+    for (const auto operation : {"start","advance"}) {
+        const auto found=selected.declaration.exports.find(operation);
+        if (found==selected.declaration.exports.end() || !found->second.arguments.empty() || found->second.result!=ScriptKind::Nil)
+            throw std::runtime_error(expected);
+    }
     const auto owner = [weak] { const auto state = weak.lock(); if (!state) throw std::runtime_error("Loading owner is no longer active"); state->active(); return state; };
     std::vector<ScriptHostFunction> host{
         {"wait", {ScriptKind::Integer}, ScriptKind::Nil, [owner](std::span<const ScriptValue> args) -> ScriptValue {
@@ -192,7 +296,7 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
             state->stagedCaption = State::Caption{std::move(message), static_cast<std::uint32_t>(duration), std::move(prepared)}; return {};
         }}
     };
-    if (selected.requirements.contains(gateway ? "gateway-connection-sounds-v1" : "initial-loading-sounds-v1")) {
+    if (selected.requirements.contains("initial-loading-sounds-v1")) {
         if (selected.declaration.stateSchema)
             throw std::runtime_error("Loading sound commands require transient state");
         host.push_back({"cache_sound", {ScriptKind::String}, ScriptKind::Nil,
@@ -207,16 +311,16 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
                 owner()->stageSound(PlaySound{Detail::audioResourceKey(std::get<std::string>(args[0])), static_cast<float>(gain)}); return {};
             }});
     }
-    if (gateway || selected.requirements.contains("initial-loading-scene-v1")) {
+    if (selected.requirements.contains("initial-loading-scene-v1")) {
         const auto integer = [](const ScriptValue &value, std::int64_t maximum) {
             const auto number = std::get<std::int64_t>(value);
             if (number < 0 || number > maximum) throw std::runtime_error("Loading scene integer is outside its supported range");
             return static_cast<int>(number);
         };
         host.push_back({"show_image", {ScriptKind::String, ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
-            [owner, integer, gateway](std::span<const ScriptValue> args) -> ScriptValue {
+            [owner, integer](std::span<const ScriptValue> args) -> ScriptValue {
                 const auto state = owner();
-                if (!gateway && std::get<std::string>(args[1]) == "gateway-computer") throw std::runtime_error("Gateway image requires gateway-connection-v1");
+                if (std::get<std::string>(args[1]) == "gateway-computer") throw std::runtime_error("Gateway image is unavailable to initial loading");
                 state->candidate().image(std::get<std::string>(args[0]), std::get<std::string>(args[1]),
                     {integer(args[2],4096), integer(args[3],4096), integer(args[4],2048), integer(args[5],2048)}); return {};
             }});
@@ -233,8 +337,7 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
                     static_cast<std::uint32_t>(integer(args[3],std::numeric_limits<std::int32_t>::max()))); return {};
             }});
     }
-    if ((!gateway && selected.requirements.contains("initial-loading-dialler-v1")) ||
-        (gateway && selected.requirements.contains("gateway-connection-dialler-v1"))) {
+    if (selected.requirements.contains("initial-loading-dialler-v1")) {
         const auto coordinate = [](const ScriptValue &value, int maximum) {
             const auto number = std::get<std::int64_t>(value);
             if (number < 0 || number > maximum) throw std::runtime_error("Loading presentation integer is outside its supported range");
@@ -254,57 +357,18 @@ LoadingSequence::LoadingSequence(const IcuData &data, const ContentSet &content,
         host.push_back({"hide_dialler", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
             owner()->diallerCandidate("hide").hide(); return {};
         }});
-        if (!gateway) {
+        {
             host.push_back({"show_diagonal", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
                 [owner, coordinate](std::span<const ScriptValue> args) -> ScriptValue {
                     owner()->candidate().diagonal(std::get<std::string>(args[0]),coordinate(args[1],4096),coordinate(args[2],4096),coordinate(args[3],2048)); return {};
                 }});
         }
     }
-    if (!gateway && selected.requirements.contains("initial-loading-handoff-v1")) {
+    if (selected.requirements.contains("initial-loading-handoff-v1")) {
         host.push_back({"request_public_server", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
             auto state=owner();
             if(state->stagedPublicServer)throw std::runtime_error("Loading accepts one public-server request per invocation");
             state->stagedPublicServer=true;return{};
-        }});
-    }
-    if (gateway) {
-        host.push_back({"cache_image", {ScriptKind::String}, ScriptKind::Nil, [owner](std::span<const ScriptValue> args) -> ScriptValue {
-            owner()->candidate().preload(std::get<std::string>(args[0])); return {};
-        }});
-        host.push_back({"remove", {ScriptKind::String}, ScriptKind::Nil, [owner](std::span<const ScriptValue> args) -> ScriptValue {
-            owner()->candidate().remove(std::get<std::string>(args[0])); return {};
-        }});
-        host.push_back({"send_to_back", {ScriptKind::String}, ScriptKind::Nil, [owner](std::span<const ScriptValue> args) -> ScriptValue {
-            owner()->candidate().sendToBack(std::get<std::string>(args[0])); return {};
-        }});
-        host.push_back({"bounds", {ScriptKind::String, ScriptKind::String}, ScriptKind::Integer, [owner](std::span<const ScriptValue> args) -> ScriptValue {
-            const auto rect = owner()->candidate().bounds(std::get<std::string>(args[0]));
-            const auto &field = std::get<std::string>(args[1]);
-            if (field == "x") return std::int64_t{rect.x};
-            if (field == "y") return std::int64_t{rect.y};
-            if (field == "width") return std::int64_t{rect.w};
-            if (field == "height") return std::int64_t{rect.h};
-            throw std::invalid_argument("Loading bounds field must be x, y, width or height");
-        }});
-        host.push_back({"show_diagonal", {ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer}, ScriptKind::Nil,
-            [owner](std::span<const ScriptValue> args) -> ScriptValue {
-                const auto integer = [](const ScriptValue &value, std::int64_t max) {
-                    const auto v = std::get<std::int64_t>(value);
-                    if (v < 0 || v > max) throw std::invalid_argument("Loading diagonal value out of range");
-                    return static_cast<int>(v);
-                };
-                owner()->candidate().diagonal(std::get<std::string>(args[0]), integer(args[1],4096), integer(args[2],4096), integer(args[3],2048)); return {};
-            }});
-    }
-    if (gateway && selected.requirements.contains("gateway-connection-dialler-v1")) {
-        host.push_back({"cache_dialler", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
-            owner()->diallerCandidate("cache").preload(); return {};
-        }});
-        host.push_back({"request_completion", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
-            auto state = owner();
-            if (state->stagedGatewayCompletion) throw std::runtime_error("Loading accepts one completion request per invocation");
-            state->stagedGatewayCompletion = true; return {};
         }});
     }
     _state->instance = content.activate(behavior, std::move(host), _state->cancellation);
@@ -333,7 +397,9 @@ void LoadingSequence::reportCompletionFailure(std::string_view messageId, std::u
     auto &state=*_state; if (state.stopped()) return;
     if (!state.retryLabel) throw std::logic_error("Completion retry requires a gateway sequence");
     state.sounds.clear();
-    state.completionFailed=true; state.completionRetry=false; state.instance->cancel(); state.timer.reset(); state.caption.cancel(); state.scene.cancel();
+    state.completionFailed=true; state.completionRetry=false;
+    if (state.instance) state.instance->cancel();
+    state.timer.reset(); state.caption.cancel(); state.scene.cancel();
     if (!buttons.get("gateway_retry")) {
         auto retry=buttons.add("gateway_retry",retryBounds); retry->caption=state.retryLabel->text; retry->tooltip=state.retryTooltip;
         const std::weak_ptr<State> weak=_state;
@@ -356,7 +422,8 @@ void LoadingSequence::commitCompletion() {
     // the session has published. A startup retry must not replay acknowledgement.
     state.sounds.clear();
     state.completed=true; state.completionFailed=false; state.completionRetry=false; state.gatewayCompletion=false;
-    state.instance->cancel(); state.timer.reset(); state.caption.cancel(); state.scene.cancel();
+    if (state.instance) state.instance->cancel();
+    state.timer.reset(); state.caption.cancel(); state.scene.cancel();
     messages.close(); buttons.remove("gateway_retry");
 }
 void LoadingSequence::update(std::uint32_t now) {
@@ -386,7 +453,10 @@ std::vector<SoundCommand> LoadingSequence::takeSoundCommands() {
 bool LoadingSequence::takePublicServerRequest() { return std::exchange(_state->publicServer,false) && !_state->stopped(); }
 bool LoadingSequence::takeGatewayCompletionRequest() { return std::exchange(_state->gatewayCompletion,false) && !_state->stopped() && !_state->completed; }
 std::optional<std::string> LoadingSequence::takeError() { return std::exchange(_state->error, {}); }
-const std::string &LoadingSequence::provider() const { return _state->instance->provider(); }
+const std::string &LoadingSequence::provider() const {
+    if (!_state->instance) throw std::logic_error("C++ gateway connection has no script provider");
+    return _state->instance->provider();
+}
 const std::string &LoadingSequence::text() const { return _state->caption.text(); }
 
 LoadingSequenceView::LoadingSequenceView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme, const LoadingSequence *candidate)

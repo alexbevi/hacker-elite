@@ -1,5 +1,8 @@
 # Gateway dialling and acknowledgement
 
+L1c7 retires the historical gateway provider API. [C++ gateway connection](cpp-gateway-connection.md)
+records current ownership and checks; boot remains separately selected.
+
 M8b7b extends the selected gateway rule through the existing phone widget and
 acknowledgement, originally holding at a pending completion request.
 [M8b7c](gateway-completion.md) now supplies checked completion and retry. Session

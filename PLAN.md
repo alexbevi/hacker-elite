@@ -40,7 +40,8 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L1c4, complete locally | C++ registration owns fixed catalogs/form, native-order bounded validation and one owned draft per visit. Retire its provider/hosts under base 0.69.0/runtime v69; preserve configured input, preflight, cancellation and checked gateway handoff. |
 | L1c5, complete locally | C++ gateway selection owns fixed catalogs/markers, 2000-ms reveal and canonical requests. Retire its UI API under base 0.70.0/runtime v70; retain selected world coordinates and checked profile publication. |
 | L1c6, complete locally | C++ explanation owns fixed immediate catalogs/server art and retained Done/Return. Retire its UI API under base 0.71.0/runtime v71; preserve saved-choice ownership and checked connection preparation/retry. |
-| L1c7, next | Move onboarding.gateway-connection choreography into C++ in bounded slices, preserving native phase/timing, dialler/audio, cancellation and checked completion. |
+| L1c7, complete locally | C++ gateway connection owns fixed scene/digit/caption/cue phases and completion intent. Retire its three feature flags under base 0.72.0/runtime v72; preserve cancellation, translation and checked publication/retry. |
+| L1c8, next | Retire initial-loading UI Lua from the remaining Initial path of shared LoadingSequence, preserving native scene/dialler/caption/cue timing, cancellation and public-server handoff. |
 | L1c | Move public pages, loading/gateway connection and boot choreography into their C++ owners, one independently reviewable controller at a time. Preserve checked session publication and native timing/audio/cancellation. |
 | L1d | Retire Desktop navigation/controls/panes/mail and UI audio Lua providers in bounded slices. C++ dispatches player intent, presents game state and captures drafts. UI-only changes must not become new game-rule APIs. |
 | L2a | Split desktop.bank-account: keep displayed loan-rate thresholds in a selected bank.loan-terms game rule; move the pane/polling to C++. Share game-owned rule evaluation with future consumers, without implementing unproven charges. |
@@ -57,7 +58,8 @@ and install/docs together. Reject old identities unchanged unless a tested
 converter exists. Preserve UI catalog IDs and translation resolution independently
 of retired behavior authority. Do not keep a second active controller.
 
-L1c7 starts with gateway connection choreography. The next runtime-only check remains M14b5
+L1c8 starts with initial loading to finish the shared LoadingSequence ownership
+correction. The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,
 hosted CI, physical/IME and audible gates remain open.

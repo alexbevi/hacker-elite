@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
+#include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
@@ -75,7 +76,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::vector<fs::path> packs{base};
         if (fast) {
             packs.push_back(root / "handoff");
-            packs.push_back(root / "connection-skip");
             packs.push_back(root / "fast-boot");
         }
         if (!variant.empty())
@@ -291,23 +291,24 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         auto f = fixture(true, {}, true);
-        Frontend frontend(*window, *renderer, *f.shared, 0);
-        click(frontend, frontend.login()->controls.buttons, "newgame", 100);
-        frontend.update(101);
-        click(frontend, frontend.about()->buttons, "publicserver_ok", 102);
-        frontend.update(1102);
-        click(frontend, frontend.publicMenu()->buttons, "publicserver_option1", 1103);
-        click(frontend, frontend.membership()->buttons, "publicserver_continue", 1104);
+        Frontend frontend(*window, *renderer, *f.shared, Test::onboardingTime(0));
+        click(frontend, frontend.login()->controls.buttons, "newgame", Test::onboardingTime(100));
+        frontend.update(Test::onboardingTime(101));
+        click(frontend, frontend.about()->buttons, "publicserver_ok", Test::onboardingTime(102));
+        frontend.update(Test::onboardingTime(1102));
+        click(frontend, frontend.publicMenu()->buttons, "publicserver_option1", Test::onboardingTime(1103));
+        click(frontend, frontend.membership()->buttons, "publicserver_continue", Test::onboardingTime(1104));
         auto input = frontend.registration()->input();
         require(input->replace("registration_name", "Agent") &&
                     input->replace("registration_password", "startup-private-key") &&
                     input->replace("registration_password2", "startup-private-key"),
                 "Registration fixture failed");
-        click(frontend, frontend.registration()->buttons, "registration_done", 1105);
-        click(frontend, frontend.gateway()->buttons, "nearestgateway_location 0", 1106);
+        click(frontend, frontend.registration()->buttons, "registration_done", Test::onboardingTime(1105));
+        click(frontend, frontend.gateway()->buttons, "nearestgateway_location 0", Test::onboardingTime(1106));
         fs::copy(f.active, root / "restart-selected-active", fs::copy_options::recursive);
         fs::copy(f.config, root / "restart-selected-config", fs::copy_options::recursive);
-        click(frontend, frontend.explanation()->buttons, "gateway_done", 1107);
+        click(frontend, frontend.explanation()->buttons, "gateway_done", Test::onboardingTime(1107));
+        Test::finishGatewayConnection(frontend,Test::onboardingTime(1107));
         require(frontend.boot() && frontend.session() && f.shared->preferences->firstTime() == false,
                 "Gateway publication did not clear first-time");
         frontend.update(1108);
