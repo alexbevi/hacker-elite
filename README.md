@@ -8,10 +8,10 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.80.0/v80 runtime runs login help, navigation, profile UI,
+The current base 0.81.0/v81 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot and the Desktop header/toolbar/notifications
-and both maps plus the Desktop dialler in C++.
+and both maps plus the Desktop dialler and gateway layout in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -2151,8 +2151,8 @@ replaceable through desktop.hardware, with catalog
 messages for new static text. Existing saved hardware labels remain verbatim.
 
 Run `ctest --preset dev --output-on-failure -R '^(gateway-layout-contract|hardware-contract|finance-contract|desktop-contract|map-handoff-contract)$'`
-for the authored integration checks. Layout occupancy/tooltips and close intent
-are replaceable through desktop.gateway-layout; C++ owns images and geometry.
+for the authored integration checks. C++ owns layout occupancy/tooltips and Close
+intent; its catalogs remain translatable. C++ also owns images and geometry.
 Required retail diagrams/icons load only when opening the overlay. Tests supply
 authored images. Base 0.49.0/runtime v49 change gameplay
 identity without changing saved fields. Older v48 sessions require their previous
@@ -2161,6 +2161,22 @@ content/runtime; this slice adds no conversion. See
 [pack authoring](docs/CONTENT_PACKS.md#implemented-m12a1b-hardware-inspection).
 See also [layout evidence](docs/evidence/gateway-layout.md) and its
 [pack API](docs/CONTENT_PACKS.md#implemented-m12a2-gateway-layout).
+
+## Gateway layout
+
+View Gateway opens a read-only overlay with the selected diagram, installed and
+empty component slots, hover feedback and localized title/tooltips. C++ owns
+slot presentation and Close intent. It prepares text, images and controls before
+publication; failure retains the accepted view. Close restores the retained compact
+map while preserving newer local/remote panes and pending diallers. Desktop keeps
+mode publication and the close cue.
+
+Run `ctest --preset dev -R '^(gateway-layout-contract|hardware-contract|desktop-contract|map-handoff-contract)$' --output-on-failure`.
+Authored fixtures need no retail assets. The layout driver accepts `--app` with a
+built/installed executable for startup/close and retired-API rejection. Base 0.81.0/
+runtime v81 retires the layout Lua API; v80 sessions reject unchanged. Catalog-only
+changes preserve current identity. See the [current contract](docs/CONTENT_PACKS.md#l1d7-c-desktop-gateway-layout),
+[evidence](docs/evidence/cpp-gateway-layout.md) and [PROGRESS](PROGRESS.md).
 
 ## Inspect memory
 

@@ -14,11 +14,11 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d6 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d7 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
-notifications, both maps and the Desktop dialler under base 0.80.0/runtime v80;
-19 behaviors remain.
+notifications, both maps, Desktop dialler and gateway layout under base 0.81.0/
+runtime v81; 18 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -84,6 +84,13 @@ bounded cue queue. Preparation failure, pause, cancellation, registration guards
 and completion-before-removal retain their boundaries. Desktop keeps connection
 and destination consumers. [Evidence](docs/evidence/cpp-desktop-dialler.md) records
 fresh native reads/disassembly and the retained integer-clock/audio adapters.
+
+L1d7 removes the gateway-layout VM and presentation hosts. GatewayLayout owns
+fixed title/tooltips, read-only hardware occupancy and Close intent in C++.
+Frozen catalogs and glyph/image preparation precede registration. Geometry,
+intrinsic drawing, ownership and cancellation retain their boundaries; Desktop
+keeps map/sibling handoff and close audio. [Evidence](docs/evidence/cpp-gateway-layout.md)
+records native UI recovery, displayed bandwidth cap and retained source adapters.
 
 ## Implementation history
 

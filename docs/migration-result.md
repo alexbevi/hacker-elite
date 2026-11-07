@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v80 runtime still has the remaining legacy UI providers inventoried below.
+v81 runtime still has the remaining legacy UI providers inventoried below.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.80.0, runtime contract org.hackerelite.lua-5.5.1.v80.
+The current base is 0.81.0, runtime contract org.hackerelite.lua-5.5.1.v81.
 Its resolved gameplay SHA-256 is
-`ccf85da747de87bd6d022ef4ead5615ca06a34c1da32593e66ec23fd0148e071`.
+`a22d965379a6303398d239f9b30713a5e1c741c40f3360b4c2d26260e2bbd60b`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -55,12 +55,12 @@ not imported as a ScummVM compatibility layer.
 
 The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
 marked four game rules/data providers, 37 C++ controllers/services and two mixed
-controllers at L0. L1a through L1d6 retire twenty-four UI providers, leaving four game
-rules/data providers, 13 pending C++ controllers/services and two mixed cases.
+controllers at L0. L1a through L1d7 retire twenty-five UI providers, leaving four game
+rules/data providers, 12 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are 19 declared rules and
-19 Lua files. Each listed host calls ContentSet::activate for the target; that
+All IDs here have prefix org.hackerelite.base:. There are 18 declared rules and
+18 Lua files. Each listed host calls ContentSet::activate for the target; that
 method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -85,7 +85,6 @@ a successful synthetic run does not establish native executable parity.
 | [desktop.bank-menu](../packs/org.hackerelite.base/scripts/bank_menu.lua) | [bank_menu.cpp](../src/ui/bank_menu.cpp) | [bank-contract](../tests/bank.py), [evidence](evidence/bank-menu.md) |
 | [desktop.bank-account](../packs/org.hackerelite.base/scripts/bank_account.lua) | [bank_account.cpp](../src/ui/bank_account.cpp) | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-account.md) |
 | [desktop.hardware](../packs/org.hackerelite.base/scripts/desktop_hardware.lua) | [hardware_pane.cpp](../src/ui/hardware_pane.cpp) | [hardware-contract](../tests/hardware.py), [evidence](evidence/hardware-pane.md) |
-| [desktop.gateway-layout](../packs/org.hackerelite.base/scripts/gateway_layout.lua) | [gateway_layout.cpp](../src/ui/gateway_layout.cpp) | [gateway-layout-contract](../tests/gateway_layout.py), [evidence](evidence/gateway-layout.md) |
 | [desktop.memory](../packs/org.hackerelite.base/scripts/desktop_memory.lua) | [memory_pane.cpp](../src/ui/memory_pane.cpp) | [memory-contract](../tests/memory.py), [evidence](evidence/memory-pane.md) |
 | [desktop.status](../packs/org.hackerelite.base/scripts/desktop_status.lua) | [status_pane.cpp](../src/ui/status_pane.cpp) | [status-contract](../tests/status.py), [evidence](evidence/status-pane.md) |
 | [desktop.software](../packs/org.hackerelite.base/scripts/desktop_software.lua) | [software_launcher.cpp](../src/ui/software_launcher.cpp) | [software-launcher-contract](../tests/software_launcher.py), [evidence](evidence/software-launcher.md) |
@@ -528,6 +527,15 @@ pacing, digit scan/cues and completion to DesktopDialler. Shared presentation,
 publication, pause/cancellation and Desktop connection consumers remain. Its
 behavior/module/flag retire under base 0.80.0/runtime v80, leaving 19 modules.
 v79 sessions reject unchanged; catalog-only changes remain compatible. PROGRESS
+records actual checks and open gates.
+
+## L1d7 C++ Desktop gateway layout
+
+[The layout record](evidence/cpp-gateway-layout.md) maps fixed catalogs, read-only
+slot occupancy and Close intent to GatewayLayout. Preparation, geometry/drawing,
+publication/ownership and Desktop map/sibling handoff retain their boundaries.
+Its behavior/module/flag retire under base 0.81.0/runtime v81, leaving 18 modules.
+v80 sessions reject unchanged; catalog-only changes remain compatible. PROGRESS
 records actual checks and open gates.
 
 ## Updating this record

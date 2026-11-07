@@ -10,7 +10,7 @@ namespace HackerElite {
 SDL_Rect gatewayLayoutBounds(int width, int height);
 class GatewayLayout {
 public:
-    // Shared renderer, content, fonts, controls/dialogs, session and definition outlive this owner.
+    // Shared renderer, content, fonts, controls/dialogs, and session outlive this owner.
     GatewayLayout(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                   const FontSet &fonts, const Theme &theme, ButtonManager &buttons, MessageBox &messages,
                   const GameSession &session, const GatewayDefinition &definition, const Resources &resources,

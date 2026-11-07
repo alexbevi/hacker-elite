@@ -25,24 +25,17 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:desktop.gateway-layout";
 constexpr std::array<std::string_view, 5> kinds{"cpu", "memory", "security", "modem", "power"};
 constexpr std::array<SDL_Point, 5> sizes{SDL_Point{32, 32}, {10, 25}, {32, 32}, {50, 20}, {40, 30}};
 void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
 }
-std::size_t kind(std::string_view value) {
-    const auto it = std::find(kinds.begin(), kinds.end(), value);
-    if (it == kinds.end())
-        throw std::runtime_error("Unknown gateway layout component");
-    return static_cast<std::size_t>(it - kinds.begin());
-}
 struct Item {
     std::size_t kind;
     SDL_Rect bounds;
     std::string id, tooltip;
-    bool filled = false, configured = false;
+    bool filled = false;
     std::shared_ptr<Button> control;
 };
 } // namespace
@@ -58,20 +51,16 @@ SDL_Rect gatewayLayoutBounds(int width, int height) {
 }
 struct GatewayLayout::State {
     SDL_Renderer *renderer;
-    IcuData data;
     const ContentSet *content;
-    const FontSet *fonts;
     ButtonManager *buttons;
     MessageBox *messages;
     const GameSession *session;
-    const GatewayDefinition *definition;
     SessionGateway snapshot;
     std::string locale, agent;
     std::uint64_t revision;
     bool reference;
     ScriptCancellation cancellation;
     std::weak_ptr<State> self;
-    std::unique_ptr<BehaviorInstance> instance;
     std::optional<RemoteText> title;
     RemoteTextPainter painter;
     SDL_Rect background = gatewayLayoutBounds(1024, 768), picture{}, close{};
@@ -84,12 +73,11 @@ struct GatewayLayout::State {
     std::weak_ptr<Button> dialog;
     std::optional<std::string> error;
     std::uint32_t now;
-    enum class Call { None, Start, Activate } call = Call::None;
-    bool cancelled = false, failed = false, stagedClose = false, requested = false;
-    State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, const FontSet &f, const Theme &t, ButtonManager &b,
+    bool cancelled = false, failed = false, requested = false;
+    State(SDL_Renderer &r, const ContentSet &c, const FontSet &f, const Theme &t, ButtonManager &b,
           MessageBox &m, const GameSession &s, const GatewayDefinition &def, std::string language, std::uint32_t time,
           bool localized, ScriptCancellation token)
-        : renderer(&r), data(d), content(&c), fonts(&f), buttons(&b), messages(&m), session(&s), definition(&def),
+        : renderer(&r), content(&c), buttons(&b), messages(&m), session(&s),
           snapshot(s.state()->gateway), locale(std::move(language)), agent(s.state()->profile.registration.name),
           revision(s.revision()), reference(!localized && locale == "en"), cancellation(std::move(token)),
           painter(r, f, t), backgroundColor(t.color("Background").rgb()), now(time) {
@@ -102,7 +90,6 @@ struct GatewayLayout::State {
                                  {picture.x + points[i].x, picture.y + points[i].y, sizes[type].x, sizes[type].y},
                                  "gateway_" + std::string(kinds[type]) + (type < 3 ? " " + std::to_string(i) : ""),
                                  {},
-                                 false,
                                  false,
                                  {}});
         };
@@ -121,62 +108,25 @@ struct GatewayLayout::State {
     bool registered() const {
         return std::ranges::all_of(controls, [&](const auto &b) { return buttons->contains(b); });
     }
-    void guard(Call required) const {
-        if (!live() || failed || call != required)
-            throw std::runtime_error("Gateway layout host requires its active exported call");
-    }
     void cancel() {
         cancelled = true;
         requested = false;
-        stagedClose = false;
-        if (instance)
-            instance->cancel();
         if (auto owned = dialog.lock(); owned && buttons->contains(owned))
             messages->close();
         dialog.reset();
         for (const auto &control : controls)
             buttons->remove(control);
     }
-    std::size_t count(std::size_t type) const {
-        return type == 0   ? definition->cpus.size()
-               : type == 1 ? definition->memory.size()
-               : type == 2 ? definition->security.size()
-                           : 1;
-    }
-    Item &item(std::size_t type, std::int64_t index) {
-        if (index < 1 || static_cast<std::uint64_t>(index) > count(type))
-            throw std::runtime_error("Gateway layout slot index out of range");
-        std::size_t offset = 0;
-        for (std::size_t i = 0; i < type; ++i)
-            offset += count(i);
-        return items.at(offset + static_cast<std::size_t>(index - 1));
-    }
     void activate() {
         if (!live() || failed || requested || messages->visible())
             return;
-        if (call != Call::None)
-            throw std::logic_error("Gateway layout invocation is already active");
-        call = Call::Activate;
-        stagedClose = false;
-        struct Invocation {
-            State &s;
-            explicit Invocation(State &value) : s(value) {}
-            Invocation(const Invocation &) = delete;
-            ~Invocation() {
-                s.call = Call::None;
-                s.stagedClose = false;
-            }
-        } invocation(*this);
         try {
             if (!registered())
                 throw std::runtime_error("Gateway layout registrations changed");
-            const std::array<ScriptValue, 1> args{std::string("close")};
-            instance->invoke("activate", args, cancellation);
             if (live())
-                requested = stagedClose;
+                requested = true;
         } catch (const std::exception &why) {
             failed = true;
-            instance->cancel();
             requested = false;
             error = why.what();
             if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
@@ -193,142 +143,37 @@ GatewayLayout::GatewayLayout(SDL_Renderer &renderer, const IcuData &data, const 
     if (!session.state() || !session.state()->bootComplete || definition.name != session.state()->gateway.definition ||
         definition.width < 1 || definition.height < 1 || definition.bandwidth < 1)
         throw std::runtime_error("Gateway layout requires a live session and its selected definition");
-    const auto selected = content.behavior(behavior);
-    if (!selected.requirements.contains("desktop-gateway-layout-v1") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != 2)
-        throw std::runtime_error(
-            "Gateway layout requires desktop-gateway-layout-v1 and transient start/activate exports");
-    for (const auto name : {"start", "activate"}) {
-        const auto it = selected.declaration.exports.find(name);
-        const auto args =
-            name == std::string_view("start") ? std::vector<ScriptKind>{} : std::vector{ScriptKind::String};
-        if (it == selected.declaration.exports.end() || it->second.arguments != args ||
-            it->second.result != ScriptKind::Nil)
-            throw std::runtime_error("Gateway layout requires start()/activate(string) -> nil");
-    }
-    _state = std::make_shared<State>(renderer, data, content, fonts, theme, buttons, messages, session, definition,
+    _state = std::make_shared<State>(renderer, content, fonts, theme, buttons, messages, session, definition,
                                      std::move(locale), now, localized, std::move(cancellation));
     auto &s = *_state;
     s.self = _state;
-    const auto owner = [weak = s.self] {
-        auto s = weak.lock();
-        if (!s || !s->live())
-            throw std::runtime_error("Gateway layout owner is inactive");
-        return s;
+    const auto catalog = [&](std::string_view key, const MessageArguments &arguments = {}) {
+        const auto id = "org.hackerelite.base:gateway.layout." + std::string(key);
+        return arguments.empty() ? content.catalogs().lookup(s.locale, id)
+                                 : content.catalogs().format(s.locale, id, arguments);
     };
-    std::vector<ScriptHostFunction> hosts{
-        {"present",
-         {ScriptKind::String},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             if (s->title)
-                 throw std::runtime_error("Gateway layout already presented");
-             s->title = prepareRemoteText(
-                 s->data, *s->fonts, s->content->lookup(behavior, s->locale, std::get<std::string>(args[0])),
-                 RemoteTextStyle::OverlayTitle, {25, 55, s->background.w - 15, 30}, s->reference);
-             return {};
-         }},
-        {"count",
-         {ScriptKind::String},
-         ScriptKind::Integer,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             return static_cast<std::int64_t>(s->count(kind(std::get<std::string>(args[0]))));
-         }},
-        {"value",
-         {ScriptKind::String},
-         ScriptKind::Integer,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             const auto &field = std::get<std::string>(args[0]);
-             if (field == "cpu-count")
-                 return static_cast<std::int64_t>(s->snapshot.cpus.size());
-             if (field == "security-count")
-                 return static_cast<std::int64_t>(s->snapshot.security.size());
-             if (field == "memory")
-                 return std::int64_t(s->snapshot.memory);
-             if (field == "modem")
-                 return std::int64_t(s->snapshot.modem);
-             if (field == "bandwidth-limit")
-                 return std::int64_t(s->definition->bandwidth);
-             throw std::runtime_error("Unknown gateway layout value");
-         }},
-        {"cpu",
-         {ScriptKind::Integer},
-         ScriptKind::Integer,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             const auto i = std::get<std::int64_t>(args[0]);
-             if (i < 1 || static_cast<std::uint64_t>(i) > s->snapshot.cpus.size())
-                 throw std::runtime_error("Gateway layout CPU index out of range");
-             return std::int64_t(s->snapshot.cpus[static_cast<std::size_t>(i - 1)]);
-         }},
-        {"security",
-         {ScriptKind::Integer},
-         ScriptKind::String,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             const auto i = std::get<std::int64_t>(args[0]);
-             if (i < 1 || static_cast<std::uint64_t>(i) > s->snapshot.security.size())
-                 throw std::runtime_error("Gateway layout security index out of range");
-             return s->snapshot.security[static_cast<std::size_t>(i - 1)];
-         }},
-        {"place",
-         {ScriptKind::String, ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::String, ScriptKind::Integer,
-          ScriptKind::String},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             if (!s->title)
-                 throw std::runtime_error("Gateway layout requires presentation before slots");
-             const auto type = kind(std::get<std::string>(args[0]));
-             auto &item = s->item(type, std::get<std::int64_t>(args[1]));
-             if (item.configured)
-                 throw std::runtime_error("Gateway layout slot already supplied");
-             const auto filled = std::get<bool>(args[2]);
-             const auto &id = std::get<std::string>(args[3]);
-             const auto number = std::get<std::int64_t>(args[4]);
-             const auto &label = std::get<std::string>(args[5]);
-             const bool numeric = filled && (type == 0 || type == 3), labeled = filled && type == 2;
-             if ((!numeric && number != 0) || (!labeled && !label.empty()))
-                 throw std::runtime_error("Unexpected gateway layout tooltip argument");
-             const auto tooltip =
-                 numeric   ? s->content->format(behavior, s->locale, id, {{type == 0 ? "speed" : "bandwidth", number}})
-                 : labeled ? s->content->format(behavior, s->locale, id, {{"label", label}})
-                           : s->content->lookup(behavior, s->locale, id);
-             s->buttons->validateTooltip(tooltip.message.text);
-             item.tooltip = tooltip.message.text;
-             item.filled = filled;
-             item.configured = true;
-             return {};
-         }},
-        {"request_close", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Activate);
-             if (s->stagedClose)
-                 throw std::runtime_error("Gateway layout accepts one close request");
-             s->stagedClose = true;
-             return {};
-         }}};
-    s.instance = content.activate(behavior, std::move(hosts), s.cancellation);
-    s.call = State::Call::Start;
-    try {
-        s.instance->invoke("start", {}, s.cancellation);
-    } catch (...) {
-        s.instance->cancel();
-        s.call = State::Call::None;
-        throw;
+    s.title = prepareRemoteText(data, fonts, catalog("title"), RemoteTextStyle::OverlayTitle,
+                                {25, 55, s.background.w - 15, 30}, s.reference);
+    std::array<std::size_t, 5> indices{};
+    for (auto &item : s.items) {
+        const auto index = indices[item.kind]++;
+        item.filled = item.kind == 0   ? index < s.snapshot.cpus.size()
+                      : item.kind == 1 ? index < s.snapshot.memory / 8
+                      : item.kind == 2 ? index < s.snapshot.security.size()
+                                       : true;
+        const auto key = std::string(item.filled ? "" : "empty.") + std::string(kinds[item.kind]);
+        MessageArguments arguments;
+        if (item.filled && item.kind == 0)
+            arguments.emplace("speed", std::int64_t(s.snapshot.cpus[index]));
+        else if (item.filled && item.kind == 2)
+            arguments.emplace("label", s.snapshot.security[index]);
+        else if (item.kind == 3)
+            arguments.emplace("bandwidth", std::min(std::int64_t(s.snapshot.modem), std::int64_t(definition.bandwidth)));
+        item.tooltip = catalog(key, arguments).message.text;
+        buttons.validateTooltip(item.tooltip);
     }
-    s.call = State::Call::None;
-    if (!s.live() || !s.title || std::ranges::any_of(s.items, [](const auto &item) { return !item.configured; }))
-        throw std::runtime_error("Gateway layout start requires a title and every definition slot");
+    if (!s.live())
+        throw std::runtime_error("Gateway layout was cancelled during preparation");
     const auto texture = [&](const std::string &path) {
         auto image = decodeTiff(resources.read(path), path);
         image.setAlpha(.85f);

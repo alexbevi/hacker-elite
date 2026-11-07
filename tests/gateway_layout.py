@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Check selected gateway layout, slot rendering and Desktop handoff."""
+"""Check fixed gateway layout, slot rendering and Desktop handoff."""
 
 import copy
 import json
@@ -28,35 +28,13 @@ def fixtures(root, base):
     layout_images(root, 1, 201, 201)
     (root / "small-diagram.tif").write_bytes(tiff(20, 20, 3, bytes([10, 20, 30]) * 400))
     manifest = json.loads((base / "manifest.json").read_text())
-    original = (base / "scripts/gateway_layout.lua").read_text()
-    marker = "        return nil\n    end,\n    activate"
-    cases = {
-        "start-after": original.replace(marker, '        error("discard layout")\n    end,\n    activate'),
-        "start-wrong": original.replace(marker, "        return true\n    end,\n    activate"),
-        "start-silent": "return {start=function() return nil end,activate=function(action) return nil end}",
-        "start-budget": original.replace(marker, "        while true do end\n    end,\n    activate"),
-        "start-scope": "local x=host.value('modem')\n" + original,
-        "missing": original.replace('prefix .. "title"', '"org.example.layout:missing"'),
-        "bad-index": original.replace('host.place("cpu", index,', 'host.place("cpu", 0,'),
-        "bad-argument": original.replace('"empty.memory"), 0, ""', '"empty.memory"), 1, ""'),
-        "missing-slot": original.replace('        host.place("power", 1, true, prefix .. "power", 0, "")\n', ""),
-        "duplicate": original.replace(marker, '        host.place("power",1,true,prefix.."power",0,""); return nil\n    end,\n    activate'),
-        "action-after": original.replace("host.request_close()", 'host.request_close(); error("discard close")'),
-        "action-wrong": original.replace('        if action == "close" then host.request_close() end\n        return nil', '        host.request_close(); return true'),
-        "action-budget": original.replace("host.request_close()", "host.request_close(); while true do end"),
-        "action-duplicate": original.replace("host.request_close()", "host.request_close(); host.request_close()"),
-        "silent": original.replace("host.request_close()", "-- Suppress close.\n"),
-        "custom": original.replace('"org.hackerelite.base:gateway.layout."', '"org.example.layout:"').replace("local filled = index <= cpus", "local filled = false"),
-        "feature": original,
-        "requires": original,
-    }
     messages = json.loads((base / "locales/en.json").read_text())["messages"]
 
     def pack(name, target, declaration, source, features):
         directory = root / ("layout-" + name)
         model = gameplay_pack(directory)
         model["id"] = "org.example.layout"
-        model["dependencies"] = {"org.hackerelite.base": "0.80.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.81.0"}
         model["requires"] += features
         declaration = copy.deepcopy(declaration)
         declaration["script"] = "scripts/flow.lua"
@@ -64,20 +42,9 @@ def fixtures(root, base):
         model["replacements"] = {"org.hackerelite.base:" + target: "flow"}
         (directory / "scripts/flow.lua").write_text(source, encoding="utf-8")
         own = {"notice": message("Synthetic layout")}
-        if name == "custom":
-            own.update({k.removeprefix("gateway.layout."): copy.deepcopy(v)
-                        for k, v in messages.items() if k.startswith("gateway.layout.")})
-            own["title"]["text"] = "RACK"
         write_json(directory / "locales/en.json", {"format_version": 1, "locale": "en", "messages": own})
         write_json(directory / "manifest.json", model)
 
-    for name, source in cases.items():
-        features = ["messageformat-v1", "desktop-gateway-layout-v1"]
-        if name == "feature":
-            features.remove("desktop-gateway-layout-v1")
-        if name == "requires":
-            features.remove("messageformat-v1")
-        pack(name, "desktop.gateway-layout", manifest["behaviors"]["desktop.gateway-layout"], source, features)
     navigation = (base / "scripts/desktop_navigation.lua").read_text()
     for name in ["open-after", "close-after", "nav-feature", "remote"]:
         source = navigation
@@ -90,21 +57,70 @@ def fixtures(root, base):
         if name != "nav-feature":
             features.append("desktop-layout-v1")
         pack(name, "desktop.navigation", manifest["behaviors"]["desktop.navigation"], source, features)
-    key = "gateway.layout.title"
-    translated = message("Réseau e\u0301", "Synthetic combining-text overview title")
-    directory = root / "layout-translation"
-    model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en", messages={key: translated}, replaces=[key])
-    model["dependencies"]["org.hackerelite.base"] = "0.80.0"
-    write_json(directory / "manifest.json", model)
+    for name, entries in [
+        ("translation", {"gateway.layout.title": "Réseau e\u0301",
+                         "gateway.layout.cpu": "Processeur ({speed,number,::precision-integer group-off})"}),
+        ("bad-title", {"gateway.layout.title": "\U0010ffff"}),
+        ("bad-tooltip", {"gateway.layout.power": "\U0010ffff"}),
+    ]:
+        translated = {key: copy.deepcopy(messages[key]) for key in entries}
+        for key, value in entries.items():
+            translated[key]["text"] = value
+        directory = root / ("layout-" + name)
+        model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
+                                       messages=translated, replaces=list(entries))
+        model["requires"].append("messageformat-v1")
+        model["dependencies"]["org.hackerelite.base"] = "0.81.0"
+        write_json(directory / "manifest.json", model)
+    for name, feature in [("feature", "desktop-gateway-layout-v1"), ("target", None)]:
+        directory = root / ("layout-retired-" + name)
+        model = gameplay_pack(directory)
+        model["dependencies"] = {"org.hackerelite.base": "0.81.0"}
+        if feature:
+            model["requires"].append(feature)
+        model["behaviors"] = {"old.layout": {
+            "script": "scripts/layout.lua", "state_schema": None,
+            "exports": {
+                "start": {"function": "start", "arguments": [], "result": "nil"},
+                "activate": {"function": "activate", "arguments": ["string"], "result": "nil"},
+            },
+        }}
+        model["replacements"] = {"org.hackerelite.base:desktop.gateway-layout": "old.layout"}
+        write_json(directory / "manifest.json", model)
+        (directory / "scripts/layout.lua").write_text(
+            "return {start=function() return nil end, activate=function() return nil end}", encoding="utf-8")
+
+
+def app_checks(app, root, data, base):
+    profiles = root / "active"
+    before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}
+    preferences = root / "layout-app-preferences"
+    preferences.mkdir()
+    args = [app, "--smoke-test", "--login", "macos", str(root), data, base,
+            "--startup", "login", "--profiles", str(profiles), "--preferences", str(preferences),
+            "--fallback", str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")]
+    result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=40)
+    assert result.returncode == 0 and not result.stderr, result.stderr
+    for name, expected in [("feature", "desktop-gateway-layout-v1"), ("target", "desktop.gateway-layout")]:
+        result = subprocess.run(args + ["--pack", str(root / ("layout-retired-" + name))],
+                                cwd=root, capture_output=True, text=True, timeout=40)
+        assert result.returncode == 1 and expected in result.stderr, result.stderr
+    assert before == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}
+    assert not list(preferences.iterdir())
+    print("App login startup/close and retired gateway-layout API rejection passed")
 
 
 if __name__ == "__main__":
     contract, data, base = (str(Path(a).resolve()) for a in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="hacker élite layout ") as directory:
-        fixtures(Path(directory), Path(base))
+        root = Path(directory)
+        fixtures(root, Path(base))
         result = subprocess.run([contract, directory, data, base, str(Path(__file__).parent / "fixtures/calendar-fallback.ttf")],
                                 cwd=directory, capture_output=True, text=True, timeout=280, check=False)
         assert "layout-private-key" not in result.stdout + result.stderr
         print(result.stdout, end="")
         print(result.stderr, end="", file=sys.stderr)
-        sys.exit(result.returncode)
+        if result.returncode:
+            sys.exit(result.returncode)
+        if "--app" in sys.argv:
+            app_checks(str(Path(sys.argv[sys.argv.index("--app") + 1]).resolve()), root, data, base)

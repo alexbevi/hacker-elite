@@ -1,5 +1,8 @@
 # Gateway layout overlay
 
+Historical API. [L1d7](cpp-gateway-layout.md) records current C++ ownership,
+retirement and checks.
+
 M12a2 connects View Gateway to a separate read-only overlay. The
 [source comparison](../source-revisions/2026-11-06-gateway-layout.json) records
 consulted geometry, image, control and Desktop ownership inputs.

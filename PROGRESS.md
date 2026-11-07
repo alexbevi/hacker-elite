@@ -9464,3 +9464,84 @@ save/reload acceptance remains open; the broader plan stays active.
 Next: **L1d7 Desktop gateway layout**, moving desktop.gateway-layout into C++
 while preserving map-mode handoff, gateway captions/icons, control identity,
 cancellation and failure isolation. Gateway/world rules keep separate owners.
+
+### L1d7 C++ Desktop gateway layout, complete locally, 2026-11-07
+
+GatewayLayout owns fixed title/tooltips, read-only slot occupancy and Close intent
+in C++. CPU/security slots compare installed counts, memory uses integer memory/8,
+and modem/power are occupied. Displayed modem bandwidth is capped by the definition.
+Numeric CPU formatting and verbatim security labels retain the source-model
+adapter. Frozen catalogs, glyph/image preparation and scoped registration preserve
+failure isolation. Close retains publication/ownership, modal and pending guards.
+Desktop keeps actual map/local/sibling handoff, camera/phase retention and close
+audio. No purchase, simulation or session mutation is added.
+
+Retired desktop.gateway-layout, gateway_layout.lua, desktop-gateway-layout-v1 and
+all layout VM hosts under base 0.81.0/runtime org.hackerelite.lua-5.5.1.v81.
+Eighteen modules remain: four game rules/data, twelve pending C++ controllers/
+services and two mixed cases. The separate desktop-layout-v1 navigation API
+remains. v80 sessions reject unchanged; no converter, game rule, provider state,
+catalog key or save wire/schema change is added. Catalog-only changes preserve
+current gameplay identity.
+
+[Evidence](docs/evidence/cpp-gateway-layout.md) records fresh exact-program
+Create/Remove/Close and drawing reads, the displayed bandwidth cap, intrinsic
+image drawing and HUD selection. Prior scaling/truncation and native-item/CPU
+adapters remain qualified. The source stays clean at
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; all 153 captured hashes and eight consulted
+inputs match. No source implementation is imported; copied notices remain.
+
+Default contracts retain geometry, images/pixels, numeric/empty tooltips, hover/
+press feedback, inert releases, read-only state, repeated entry, map/local/remote
+and dialler ownership, hidden/resumed phase, intrinsic drawing, required-image
+failure and cancellation. Combining-text/numeric and pseudo translations, frozen
+catalog bytes, failed title/tooltip preparation, registration loss, modal blocking,
+one-shot Close and retired-API rejection replace obsolete custom layout cases.
+Custom navigation open/close/remote checks retain their separate API.
+
+Checks on x86_64 macOS 26.7.1, AppleClang 21.0.0, CMake 3.28.4:
+
+- The initial layout/hardware contracts pass. The 60-target Debug build passes
+  without compiler warnings and builds all installed binaries.
+
+```sh
+caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target base-catalog-contract behavior-lifecycle catalog-format-lifecycle catalog-selection-lifecycle configured-input-contract desktop-contract field-captions-contract gateway-boot-contract gateway-connection-contract gateway-explanation-contract gateway-selection-contract gateway-sounds-contract hacker-elite hacker-elite-audio-probe hacker-elite-catalog-probe hacker-elite-date-probe hacker-elite-font-probe hacker-elite-menu-music-probe hacker-elite-message-probe hacker-elite-music-probe hacker-elite-pack-probe hacker-elite-preferences-probe hacker-elite-probe hacker-elite-profile-probe hacker-elite-script-probe hacker-elite-session-probe hacker-elite-session-storage-probe hacker-elite-shape-probe hacker-elite-sound-probe hacker-elite-text-probe initial-loading-contract loading-sounds-contract login-loading-contract login-restore-contract notification-sounds-contract onboarding-profile-contract public-server-about-contract public-server-membership-contract public-server-menu-contract registration-contract session-autosave-contract session-creation-contract session-exit-contract session-opening-contract session-record-contract session-startup-contract session-storage-contract startup-routing-contract hud-header-contract hud-toolbar-contract hud-notifications-contract compact-map-contract map-handoff-contract gateway-layout-contract expanded-map-contract desktop-dialler-contract desktop-connection-contract bank-contract finance-contract hardware-contract --parallel 2
+```
+
+- All 58 focused CTest checks pass in 441.18 seconds, including layout/hardware,
+  maps and connection consumers, bank/finance, HUD/Desktop, onboarding, catalogs
+  and session/storage/compatibility. This is not the full 139-test suite.
+
+```sh
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(gateway-(selection|explanation|connection|boot)-contract|registration-contract|public-server-(about|menu|membership)-(contract|window)|onboarding-profile-(contract|probe)|session-(creation|record|storage|opening)-(contract|probe)|behavior-(selection|lifecycle)|gameplay-pack-probe|catalog-(selection|format)|base-catalog-(contract|probe)|configured-input-contract|field-captions-contract|login-(loading|restore)-contract|session-exit-contract|startup-routing-contract|initial-loading-(contract|window)|login-loading-window|gateway-sounds-contract|loading-sounds-contract|session-startup-contract|session-autosave-contract|desktop-contract|notification-sounds-contract|hud-header-contract|hud-toolbar-contract|hud-notifications-contract|compact-map-contract|map-handoff-contract|gateway-layout-contract|expanded-map-contract|route-edit-contract|desktop-disconnect-contract|desktop-dialler-contract|desktop-connection-contract|desktop-quick-link-contract|bank-contract|finance-contract|hardware-contract)$'
+```
+
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/gateway_layout.py build/dev/gateway-layout-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes the component and three app launches: login startup/close, retired feature
+  and retired replacement-target rejection. Disposable profile bytes/mtimes and
+  empty preferences remain unchanged.
+- `env -u SDL_VIDEO_DRIVER -u SDL_RENDER_DRIVER SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/gateway_layout.py build/dev/gateway-layout-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes with Cocoa/Metal. The driver retains 280 seconds; no deadlines change.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1d7 install'`
+  passes. All 85 pack/example inputs and five added license/provenance files match
+  source bytes. gateway_layout.lua is absent. Source/installed selections agree
+  on v81, 18 providers and SHA-256 `a22d965379a6303398d239f9b30713a5e1c741c40f3360b4c2d26260e2bbd60b`.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/gateway_layout.py build/dev/gateway-layout-contract '/tmp/hacker élite L1d7 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1d7 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker élite L1d7 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes installed-content/app checks, using the built contract executable.
+- A retained v80 installation creates and reloads an independent generation-1
+  session. v81 rejects it with `Session storage: record (gameplay-mismatch)` and
+  preserves all 90 file hashes and nanosecond mtimes.
+- Python/JSON and embedded CI Python syntax, CI YAML, local Markdown links,
+  18-entry registry, immutable source inventory/current architecture hash and diff
+  checks pass. Forty-nine files change only exact dependency/runtime versions.
+  CI adds installed-app rejection and retired-module absence; hosted jobs were
+  not executed here.
+
+Synthetic checks do not establish native interactive/full-retail, full GL/font/
+all-resolution, physical input/IME, audible or whole-language parity. Linux/GCC
+and Windows/MSVC were not tested for v81. Recurring custom gameplay/save/reload
+acceptance remains open; the broader plan stays active.
+
+Next: **L1d8 Hardware pane**, moving desktop.hardware into C++ while preserving
+catalog formatting, read-only inventory rows, Close/View Gateway intents, shared
+modals, lifetime and failure isolation. Hardware/world rules keep separate owners.

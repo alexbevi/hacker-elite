@@ -7255,3 +7255,24 @@ loads on demand. Protocol digits remain untranslated. No game rule, catalog key
 or save schema is added. Behavior/module/flag and hosts retire under base 0.80.0/
 runtime v80. [Evidence](docs/evidence/cpp-desktop-dialler.md) records full anchors,
 source mapping and the retained numerical/audio/validation boundaries.
+
+## Standalone L1d7: Desktop gateway layout in C++
+
+Fresh exact-program GatewayInterface::Create 0x080695a0, Remove 0x08069240,
+CloseClick 0x08069570 and title/background/picture/populated/empty drawing reads
+confirm fixed read-only layout and Close. CPU/security slots compare installed
+counts; memory uses integer memory/8; modem and power are populated. Native CPU/
+security tooltips use stored labels. Gateway::GetBandwidth 0x08113700 confirms the
+minimum of installed modem and selected definition bandwidth. imagebutton_draw
+0x08055b00 clips and draws intrinsic images; HUDInterface::MoveSelecter 0x0806b990
+does not retire the overlay. Existing stored-float scaling/truncation evidence and
+numeric source-model CPU captions remain adapters rather than new game rules.
+
+GatewayLayout now prepares fixed catalog text and slot presentation in C++, without
+a VM. Close emits one guarded intent; Desktop retains map/local/sibling publication,
+phase/camera retention and close audio. Required text/images prepare before scoped
+registration; failure preserves the accepted view. The nine gateway.layout.* IDs
+remain translatable. No purchase, simulation effect, saved field or provider state
+is added. Behavior/module/flag and hosts retire under base 0.81.0/runtime v81.
+[Evidence](docs/evidence/cpp-gateway-layout.md) records native anchors, source mapping,
+retained geometry/resource adapters and verification limits.

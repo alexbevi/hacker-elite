@@ -23,16 +23,17 @@ range, reference, lifetime and supported-operation checks remain in C++.
 
 ## Current inventory at 411a0b7
 
-L1a through L1d6 retire help, Exit, navigation, profile UI, startup, public-server
+L1a through L1d7 retire help, Exit, navigation, profile UI, startup, public-server
 pages, registration, gateway selection, explanation, connection, initial loading,
-boot and Desktop header/toolbar/notifications/both maps/dialler under base 0.80.0/
-runtime v80. The manifest has 19 behaviors: four game rules/data providers, 13 pending
+boot and Desktop header/toolbar/notifications/both maps/dialler/gateway layout
+under base 0.81.0/runtime v81. The manifest has 18 behaviors: four game rules/data
+providers, 12 pending
 C++ controllers/services and two mixed cases. The table below remains the L0
 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,
 PublicServerMembership, RegistrationScreen, NearestGateway, GatewayExplanation and
 both kinds of LoadingSequence, GatewayBoot, HudHeader, HudToolbar, HudNotifications,
-CompactMap, ExpandedMap and DesktopDialler are C++ owners. [Help](evidence/cpp-login-help.md),
+CompactMap, ExpandedMap, DesktopDialler and GatewayLayout are C++ owners. [Help](evidence/cpp-login-help.md),
 [Exit](evidence/cpp-login-exit.md),
 [navigation](evidence/cpp-login-navigation.md), [roster](evidence/cpp-login-roster.md),
 [retirement](evidence/cpp-login-retirement.md), [loading](evidence/cpp-login-loading.md),
@@ -48,7 +49,8 @@ CompactMap, ExpandedMap and DesktopDialler are C++ owners. [Help](evidence/cpp-l
 [notifications](evidence/cpp-hud-notifications.md) and
 [compact map](evidence/cpp-compact-map.md) and
 [expanded map](evidence/cpp-expanded-map.md) and
-[Desktop dialler](evidence/cpp-desktop-dialler.md) record their current checks.
+[Desktop dialler](evidence/cpp-desktop-dialler.md) and
+[gateway layout](evidence/cpp-gateway-layout.md) record their current checks.
 
 At L0 the base manifest declared 43 behaviors with null state schemas. Reading
 those 43 Lua modules and their C++ binding owners identified four game rules/data

@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.80.0/runtime v80 still implements the remaining UX replacements below.
+Base 0.81.0/runtime v81 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,37 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1d7 C++ Desktop gateway layout
+
+GatewayLayout owns fixed title/tooltips, slot occupancy and Close intent in C++.
+CPU/security slots below installed counts are occupied; memory uses integer
+memory/8 slots; modem and power are occupied. The modem tooltip displays the
+minimum of installed modem and definition bandwidth. CPU speeds use the existing
+numeric source-model adapter; security labels remain verbatim. These are read-only
+presentation decisions, with no hardware purchase or simulation effect.
+
+All nine gateway.layout.* catalog IDs remain available to translation packs.
+Frozen title/tooltip formatting and glyph validation finish before control
+registration. Required images prepare before publication; unused diagrams/types
+are not loaded. Existing geometry, intrinsic drawing, hover feedback and clipping
+retain their mechanisms. Slot releases remain inert. Close checks live publication,
+registration ownership, shared modals and pending intent. Failure reports once
+without retry; cancellation removes only owned controls/dialogs.
+
+Desktop retains entry/close publication, local/map retirement, retained compact/
+expanded owners, camera/phase handoff, sibling ordering and the close cue. The
+layout emits one Close intent without saving or mutating session state. Gateway
+and world rules keep their separate owners.
+
+desktop.gateway-layout, its module, desktop-gateway-layout-v1 and start/activate/
+present/count/value/cpu/security/place/request_close retire under base 0.81.0/
+runtime v81. Eighteen modules remain: four game rules/data, twelve pending C++
+controllers/services and two mixed cases. v80 sessions reject unchanged without
+conversion or save wire/schema changes. Catalog-only changes preserve current
+identity. No new game rule, provider state or catalog key is added. M12a2 below
+describes the historical API. [Evidence](evidence/cpp-gateway-layout.md) records
+native recovery, retained source/rendering adapters and checks.
 
 ## L1d6 C++ Desktop dialler
 
@@ -4991,6 +5022,8 @@ changes retain the new gameplay digest. [Evidence](evidence/hardware-pane.md),
 native/source/extension boundaries and the default-versus-custom checks.
 
 ## Implemented M12a2 gateway layout
+
+Historical API, retired by [L1d7](#l1d7-c-desktop-gateway-layout).
 
 Base 0.49.0/runtime org.hackerelite.lua-5.5.1.v49 add selected
 `org.hackerelite.base:desktop.gateway-layout`. Replacements declare

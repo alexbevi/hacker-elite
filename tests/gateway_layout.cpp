@@ -242,8 +242,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "compact mode");
     }
     for (const auto name :
-         {"start-after", "start-wrong", "start-silent", "start-budget", "start-scope", "missing", "bad-index",
-          "bad-argument", "missing-slot", "duplicate", "feature", "open-after", "nav-feature"}) {
+         {"bad-title", "bad-tooltip", "open-after", "nav-feature"}) {
         auto shared = sharedData(name);
         GameSession session;
         prepare(*shared, session);
@@ -261,9 +260,12 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(!desktop.takeError() && encodeSessionRecord(model, *shared->content) == encoded,
                 "Bad layout start retried or mutated state");
     }
-    for (const auto name : {"action-after", "action-wrong", "action-budget", "action-duplicate", "silent", "custom",
-                            "close-after", "remote", "translation", "map-resume"}) {
-        auto shared = sharedData(std::string_view(name) == "map-resume" ? "" : name);
+    for (const auto name : {"close-after", "remote", "translation", "map-resume", "ownership", "pseudo"}) {
+        const auto variant = std::string_view(name);
+        const bool plain = variant == "map-resume" || variant == "ownership" || variant == "pseudo";
+        auto shared = sharedData(plain ? "" : name, variant == "pseudo" ? "en-xa" : "en");
+        if (variant == "translation")
+            fs::remove_all(root / "layout-translation");
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
@@ -306,30 +308,38 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             click(desktop, "gateway_close", 1004);
             require(desktop.buttons().get("dialogscreen_maintitle") && desktop.buttons().get("worldmap_smallmap"),
                     "Overlay close retired the new remote");
-        } else if (name == std::string_view("custom")) {
-            require(desktop.buttons().get("gateway_title")->caption == "RACK" &&
-                        desktop.buttons().get("gateway_cpu 0")->tooltip == "Empty CPU slot",
-                    "Custom layout fell back");
-            auto pixels = frame(desktop);
-            require(pixel(pixels.get(), 410, 240) == std::array<Uint8, 3>{10, 20, 30},
-                    "Custom occupancy did not suppress CPU drawing");
-            click(desktop, "gateway_close", 1003);
-            require(!desktop.buttons().get("gateway_background"), "Custom close was not delivered");
-        } else if (name == std::string_view("translation")) {
+        } else if (variant == "translation" || variant == "pseudo") {
             auto plain = ContentSet::load({base}, &shared->data);
             require(plain.sha256() == shared->content->sha256(), "Layout translation changed gameplay identity");
-            require(desktop.buttons().get("gateway_title")->caption == "Réseau e\u0301",
+            require(desktop.buttons().get("gateway_title")->caption ==
+                        shared->content->catalogs().lookup(shared->locale, "org.hackerelite.base:gateway.layout.title").message.text,
                     "Translated layout title missing");
+            if (variant == "translation")
+                require(desktop.buttons().get("gateway_cpu 0")->tooltip == "Processeur (60)" &&
+                            desktop.buttons().get("gateway_cpu 1")->tooltip == "Empty CPU slot",
+                        "Translated tooltips changed occupancy or lost numeric formatting");
             frame(desktop);
+            click(desktop, "gateway_close", 1003);
+            require(!desktop.buttons().get("gateway_background") && desktop.buttons().get("worldmap_smallmap") &&
+                        !desktop.takeError(), "Translated close changed navigation");
         } else {
+            std::shared_ptr<Button> foreign;
+            if (variant == "ownership") {
+                desktop.buttons().remove("gateway_cpu 0");
+                foreign = desktop.buttons().add("gateway_cpu 0", {1, 1, 1, 1});
+            }
             click(desktop, "gateway_close", 1003);
             require(desktop.buttons().get("gateway_background") == overlay &&
                         !desktop.buttons().get("worldmap_smallmap") && desktop.takeSoundCommands().empty(),
                     "Failed/silent close restored the map or published sound");
-            if (name == std::string_view("silent"))
-                require(!desktop.messages().visible() && !desktop.takeError(), "Silent close failed");
-            else
-                require(desktop.messages().visible() && desktop.takeError(), "Bad close did not report failure");
+            require(desktop.messages().visible() && desktop.takeError(), "Bad close did not report failure");
+            desktop.messages().close();
+            click(desktop, "gateway_close", 1004);
+            require(!desktop.takeError() && !desktop.messages().visible() &&
+                        desktop.buttons().get("gateway_background") == overlay && desktop.takeSoundCommands().empty(),
+                    "Failed close retried or published effects");
+            if (foreign)
+                require(desktop.buttons().get("gateway_cpu 0") == foreign, "Failure removed a foreign control");
         }
     }
     {
@@ -414,15 +424,44 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     pixel(pixels.get(), 480, 280) == std::array{background.r, background.g, background.b},
                 "Diagram pixels were stretched to definition bounds");
     }
-    try {
-        auto shared = sharedData("requires");
-        throw std::logic_error("Layout feature accepted without formatter");
-    } catch (const std::runtime_error &why) {
-        require(std::string_view(why.what()).find("requires behaviors-v1 and messageformat-v1") !=
-                    std::string_view::npos,
-                "Unexpected feature error");
+    for (const auto name : {"retired-feature", "retired-target"}) {
+        bool rejected = false;
+        try {
+            auto ignored = sharedData(name);
+        } catch (const std::runtime_error &why) {
+            const auto expected = std::string_view(name) == "retired-feature" ? "desktop-gateway-layout-v1" : "desktop.gateway-layout";
+            require(std::string_view(why.what()).find(expected) != std::string_view::npos, "Unexpected retired API error");
+            rejected = true;
+        }
+        require(rejected, "Retired gateway-layout API was accepted");
     }
-    std::cout << "Renderer: " << SDL_GetRendererName(renderer.get()) << "\nGateway layout contracts passed\n";
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        const auto record = encodeSessionRecord(*session.state(), *shared->content);
+        const auto files = snapshot(root / "active");
+        GatewayDefinitions definitions;
+        definitions.load(*shared->resources);
+        ButtonManager buttons;
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        GatewayLayout layout(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
+                             shared->assets->theme, buttons, messages, session,
+                             *definitions.find(session.state()->gateway.definition), *shared->resources, 0);
+        const auto close = buttons.get("gateway_close");
+        require(messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
+                              shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 0),
+                "Cannot prepare shared modal");
+        buttons.activate("gateway_close");
+        require(!layout.takeCloseRequest(), "Shared modal allowed close");
+        messages.close();
+        buttons.activate("gateway_close");
+        buttons.activate("gateway_close");
+        require(layout.takeCloseRequest() && !layout.takeCloseRequest() && buttons.contains(close) &&
+                    record == encodeSessionRecord(*session.state(), *shared->content) && snapshot(root / "active") == files,
+                "Close intent repeated, retired controls or mutated state/storage");
+    }
+    std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << "\nGateway layout contracts passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {
