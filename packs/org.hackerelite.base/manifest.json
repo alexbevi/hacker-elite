@@ -8,7 +8,6 @@
     "initial-loading-scene-v1",
     "initial-loading-dialler-v1",
     "initial-loading-handoff-v1",
-    "gateway-selection-v1",
     "gateway-explanation-v1",
     "gateway-connection-v1",
     "gateway-connection-dialler-v1",
@@ -56,7 +55,7 @@
     "desktop-notifications-sounds-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.69.0",
+  "version": "0.70.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -84,24 +83,6 @@
         "advance": {
           "function": "advance",
           "arguments": [],
-          "result": "nil"
-        }
-      },
-      "state_schema": null
-    },
-    "onboarding.gateway-selection": {
-      "script": "scripts/gateway_selection.lua",
-      "exports": {
-        "start": {
-          "function": "start",
-          "arguments": [],
-          "result": "nil"
-        },
-        "activate": {
-          "function": "activate",
-          "arguments": [
-            "integer"
-          ],
           "result": "nil"
         }
       },

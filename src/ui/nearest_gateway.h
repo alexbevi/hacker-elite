@@ -14,10 +14,10 @@ namespace HackerElite {
 enum class GatewayMapVariant { Defcon, Original };
 class NearestGateway {
 public:
-    // Owner thread. Content, fonts and resources outlive this scoped page.
+    // Owner thread. Content, fonts and resources outlive this page.
     NearestGateway(const IcuData &data, const ContentSet &content, std::string locale,
         const FontSet &fonts, bool forceLocalized, GatewayMapVariant variant,
-        const Resources *resources, std::uint32_t now, ScriptCancellation cancellation = {});
+        const Resources *resources, std::uint32_t now);
     ~NearestGateway();
     NearestGateway(const NearestGateway &) = delete;
     NearestGateway &operator=(const NearestGateway &) = delete;
@@ -28,7 +28,6 @@ public:
     bool takeReturnRequest();
     std::optional<GatewaySelection> takeRequest();
     std::optional<std::string> takeError();
-    const std::string &provider() const;
     const std::string &text() const;
     // The owner calls this only after publishing the checkpoint. Further marker
     // activations stay inert even after the request has been consumed.

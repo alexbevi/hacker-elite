@@ -1,171 +1,150 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import argparse
 import json
+import os
 import shutil
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
 from public_server_about import pack
-from registration import fixtures as registration_fixtures
+from registration import fixtures as registration_fixtures, translation
 
-PRESENT = 'host.present("org.example.about:title","org.example.about:body",2); host.location(3,99,106,"org.example.about:ok","org.example.about:location-tooltip");'
+def coordinate_pack(root, source, schema=None):
+    manifest = gameplay_pack(root)
+    manifest["id"] = "org.example.gateway-coordinates"
+    manifest["requires"].append("gateway-locations-v1")
+    manifest["dependencies"] = {"org.hackerelite.base": "0.70.0"}
+    manifest["behaviors"] = {"coordinates": {
+        "script": "scripts/flow.lua", "state_schema": schema,
+        "exports": {"coordinate": {"function": "coordinate", "arguments": ["integer", "boolean", "string"], "result": "integer"}},
+    }}
+    manifest["replacements"] = {"org.hackerelite.base:world.gateway-locations": "coordinates"}
+    write_json(root / "manifest.json", manifest)
+    (root / "scripts/flow.lua").write_text(source, encoding="utf-8")
 
 
 def fixtures(root, base):
     registration_fixtures(root, base)
-    shared = root / "gateway-shared"
-    manifest = gameplay_pack(shared)
-    manifest["requires"].append("gateway-locations-v1")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.69.0"}
-    manifest["behaviors"] = {
-        "coordinates": {
-            "script": "scripts/flow.lua",
-            "exports": {
-                "coordinate": {
-                    "function": "coordinate",
-                    "arguments": ["integer", "boolean", "string"],
-                    "result": "integer",
-                }
-            },
-            "state_schema": None,
-        }
-    }
-    manifest["replacements"] = {
-        "org.hackerelite.base:world.gateway-locations": "coordinates"
-    }
-    write_json(shared / "manifest.json", manifest)
-    (shared / "scripts/flow.lua").write_text(
-        'return {coordinate=function(i,defcon,axis) return (defcon and 100 or 50)+i+(axis=="y" and 10 or 0) end}'
-    )
+    shared = 'return {coordinate=function(i,defcon,axis) return (defcon and 100 or 50)+i+(axis=="y" and 10 or 0) end}'
+    coordinate_pack(root / "gateway-shared", shared)
+    publication = 'return {coordinate=function(i,defcon,axis) return (defcon and 100 or 50)+i*20+(axis=="y" and 10 or 0) end}'
+    coordinate_pack(root / "gateway-publication", publication, 3)
+    for name, body in {
+        "negative": 'return -1', "overflow": 'return 594',
+        "late": 'if i==7 and axis=="y" then return 315 end; return 100',
+        "wrong-type": 'return "100"', "failed-rule": 'error("discard")',
+        "loop": 'while true do end',
+    }.items():
+        coordinate_pack(root / ("gateway-" + name), 'return {coordinate=function(i,defcon,axis) ' + body + ' end}')
     for name in ("catalog-base", "changed-base"):
         shutil.copytree(base, root / name)
     path = root / "catalog-base/locales/en.json"
     catalog = json.loads(path.read_text())
     catalog["messages"]["gateway.title"]["text"] = "Translated gateway title"
     write_json(path, catalog)
-    path = root / "changed-base/scripts/gateway_selection.lua"
+    path = root / "changed-base/scripts/gateway_locations.lua"
     path.write_text(path.read_text() + "\n-- Edited gameplay source.\n")
-    variants = {
-        "custom": "local count=0; return {start=function() "
-        + PRESENT
-        + '; return nil end,activate=function(index) count=count+1; if count==1 then host.show_message("org.example.about:title","org.example.about:reply") else host.request_gateway(index) end; return nil end}',
-        "silent": "return {start=function() return nil end,activate=function(index) return nil end}",
-        "failed-action": "return {start=function() "
-        + PRESENT
-        + '; return nil end,activate=function(index) host.request_gateway(index); error("discard") end}',
-        "wrong-result": "return {start=function() "
-        + PRESENT
-        + "; return nil end,activate=function(index) host.request_gateway(index); return true end}",
-        "invalid-request": "return {start=function() "
-        + PRESENT
-        + "; return nil end,activate=function(index) host.request_gateway(8); return nil end}",
-        "duplicate-effect": "return {start=function() "
-        + PRESENT
-        + "; return nil end,activate=function(index) host.request_gateway(index); host.request_gateway(index); return nil end}",
-        "re-present": "return {start=function() "
-        + PRESENT
-        + "; return nil end,activate=function(index) "
-        + PRESENT
-        + " return nil end}",
-        "loop": "return {start=function() "
-        + PRESENT
-        + "; return nil end,activate=function(index) while true do end end}",
-        "module": "host.defcon_map(); return {start=function() return nil end,activate=function(index) return nil end}",
-        "missing-feature": "return {start=function() return nil end,activate=function(index) return nil end}",
-    }
-    for name, presentation in {
-        "failed-start": PRESENT + ' error("discard");',
-        "duplicate-location": PRESENT + PRESENT.split(";", 1)[1],
-        "duplicate-page": PRESENT + PRESENT.split(";", 1)[0],
-        "negative": PRESENT.replace("3,99,106", "3,-1,106"),
-        "overflow": PRESENT.replace("3,99,106", "3,595,106"),
-        "index": PRESENT.replace("3,99,106", "8,99,106"),
-        "wrong-type": PRESENT.replace("3,99,106", '"3",99,106'),
-        "layout": PRESENT.replace("org.example.about:body", "org.example.about:long"),
-        "glyph": PRESENT.replace("org.example.about:ok", "org.example.about:glyph"),
-        "foreign": PRESENT.replace("org.example.about:body", "org.other:body"),
-        "no-map": PRESENT.split(";", 1)[1],
+    translation(root / "gateway-translation", {"gateway.title": "Choix local", "gateway.city.new-york": "Nouvelle York", "gateway.help": "Choisissez votre ville."})
+    path = root / "gateway-translation/locales/fr.json"
+    catalog = json.loads(path.read_text())
+    catalog["messages"]["gateway.location-tooltip"] = {"format": "icu-mf1", "text": "Choisir {city}", "arguments": {"city": "string"}, "context": "Localized city selection."}
+    write_json(path, catalog)
+    path = root / "gateway-translation/manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["requires"].append("messageformat-v1")
+    write_json(path, manifest)
+    for name, entries in {
+        "layout": {"gateway.help": "X" * 5000},
+        "glyph": {"gateway.city.sydney": "\U0010ffff"},
+        "tooltip-glyph": {"gateway.location-tooltip": "\U0010ffff {city}"},
     }.items():
-        variants[name] = (
-            "return {start=function() "
-            + presentation
-            + " return nil end,activate=function(index) return nil end}"
-        )
-    for name, source in variants.items():
-        target = root / ("gateway-" + name)
-        pack(target, source)
-        path = target / "manifest.json"
-        manifest = json.loads(path.read_text())
-        manifest["requires"] = ["catalogs-v1", "messageformat-v1", "behaviors-v1"] + (
-            [] if name == "missing-feature" else ["gateway-selection-v1"]
-        )
-        manifest["behaviors"]["page"]["exports"]["activate"]["arguments"] = ["integer"]
-        manifest["replacements"] = {
-            "org.hackerelite.base:onboarding.gateway-selection": "page"
-        }
-        write_json(path, manifest)
-        for locale in ("en", "fr"):
-            path = target / f"locales/{locale}.json"
+        translation(root / ("gateway-" + name), entries)
+        if name == "tooltip-glyph":
+            path = root / "gateway-tooltip-glyph/locales/fr.json"
             catalog = json.loads(path.read_text())
-            catalog["messages"]["location-tooltip"] = {
-                "format": "icu-mf1",
-                "text": "Choose {city}" if locale == "en" else "Choisir {city}",
-                "arguments": {"city": "string"},
-                "context": "Original custom location tooltip; keep the city argument.",
-            }
+            catalog["messages"]["gateway.location-tooltip"].update({"format": "icu-mf1", "arguments": {"city": "string"}})
             write_json(path, catalog)
+            path = root / "gateway-tooltip-glyph/manifest.json"
+            manifest = json.loads(path.read_text())
+            manifest["requires"].append("messageformat-v1")
+            write_json(path, manifest)
+    shutil.copytree(base, root / "gateway-missing-base")
+    for path in (root / "gateway-missing-base/locales").glob("*.json"):
+        catalog = json.loads(path.read_text())
+        catalog["messages"].pop("gateway.city.sydney", None)
+        write_json(path, catalog)
+    for variant in ("feature", "target"):
+        target = root / ("gateway-retired-" + variant)
+        manifest = gameplay_pack(target)
+        manifest["dependencies"] = {"org.hackerelite.base": "0.70.0"}
+        if variant == "feature":
+            manifest["requires"].append("gateway-selection-v1")
+        manifest["behaviors"] = {"old.map": {"script": "scripts/flow.lua", "state_schema": None, "exports": {
+            "start": {"function": "start", "arguments": [], "result": "nil"},
+            "activate": {"function": "activate", "arguments": ["integer"], "result": "nil"},
+        }}}
+        manifest["replacements"] = {"org.hackerelite.base:onboarding.gateway-selection": "old.map"}
+        write_json(target / "manifest.json", manifest)
+        (target / "scripts/flow.lua").write_text('return {start=function() return nil end,activate=function(i) return nil end}')
     target = root / "explanation-failed-start"
-    pack(
-        target,
-        'return {start=function() error("unavailable") end,activate=function() return nil end}',
-    )
+    pack(target, 'return {start=function() error("unavailable") end,activate=function() return nil end}')
     path = target / "manifest.json"
     manifest = json.loads(path.read_text())
-    manifest["requires"] = [
-        "catalogs-v1",
-        "messageformat-v1",
-        "behaviors-v1",
-        "gateway-explanation-v1",
-    ]
-    manifest["replacements"] = {
-        "org.hackerelite.base:onboarding.gateway-explanation": "page"
-    }
+    manifest["requires"] = ["catalogs-v1", "messageformat-v1", "behaviors-v1", "gateway-explanation-v1"]
+    manifest["replacements"] = {"org.hackerelite.base:onboarding.gateway-explanation": "page"}
     write_json(path, manifest)
-    target = root / "gateway-publication"
-    shutil.copytree(root / "gateway-custom", target)
-    path = target / "manifest.json"
-    manifest = json.loads(path.read_text())
-    manifest["behaviors"]["page"]["state_schema"] = 3
-    write_json(path, manifest)
+
+
+def app_checks(app, root, data, base, env, timeout=40):
+    preferences = root / "gateway-app-preferences"
+    preferences.mkdir()
+    args = [str(Path(app).resolve()), "--smoke-test", "--login", "macos", str(root), data, base,
+            "--startup", "login", "--profiles", str(root / "active"), "--preferences", str(preferences),
+            "--fallback", str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf")]
+    before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / "active").iterdir()}
+    result = subprocess.run(args, cwd=root, env=env, capture_output=True, encoding="utf-8", timeout=timeout, check=False)
+    assert result.returncode == 0 and result.stderr == "", result.stderr
+    for variant, expected in [("feature", "gateway-selection-v1"), ("target", "onboarding.gateway-selection")]:
+        result = subprocess.run(args + ["--pack", str(root / f"gateway-retired-{variant}")],
+                                cwd=root, env=env, capture_output=True, encoding="utf-8", timeout=timeout, check=False)
+        assert result.returncode == 1 and expected in result.stderr, result.stderr
+    assert before == {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / "active").iterdir()}
+    print("Gateway app startup and retired API checks passed")
 
 
 if __name__ == "__main__":
-    contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
+    parser = argparse.ArgumentParser(description="Check gateway selection and optional installed/retail inputs.")
+    parser.add_argument("contract", type=Path)
+    parser.add_argument("data", type=Path)
+    parser.add_argument("base", type=Path)
+    parser.add_argument("--native", action="store_true")
+    parser.add_argument("--app", type=Path)
+    retail = parser.add_mutually_exclusive_group()
+    retail.add_argument("--retail", type=Path)
+    retail.add_argument("--retail-macos", type=Path)
+    args = parser.parse_args()
+    contract, data, base = [str(path.resolve()) for path in (args.contract, args.data, args.base)]
+    retail_args = []
+    if args.retail or args.retail_macos:
+        retail_args = [str((args.retail or args.retail_macos).resolve()), "macos" if args.retail_macos else "windows-linux"]
     with tempfile.TemporaryDirectory(prefix="hacker élite gateway ") as temporary:
         root = Path(temporary)
         fixtures(root, Path(base))
+        env = os.environ.copy()
+        if args.native:
+            env.pop("SDL_VIDEO_DRIVER", None)
+            env.pop("SDL_RENDER_DRIVER", None)
         subprocess.run(
-            [
-                contract,
-                str(root),
-                data,
-                base,
-                str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf"),
-                *(
-                    [
-                        str(Path(sys.argv[5]).resolve()),
-                        "macos" if sys.argv[4] == "--retail-macos" else "windows-linux",
-                    ]
-                    if len(sys.argv) == 6
-                    and sys.argv[4] in ("--retail", "--retail-macos")
-                    else []
-                ),
-            ],
+            [contract, str(root), data, base,
+             str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf"), *retail_args],
             cwd=root,
+            env=env,
             timeout=120,
             check=True,
         )
+        if args.app:
+            app_checks(str(args.app), root, data, base, env)

@@ -7055,3 +7055,22 @@ later onboarding owns profile publication. Return/shutdown discard pending draft
 [Evidence](docs/evidence/cpp-registration.md) records native/source identity,
 retired hosts and checks. No source implementation or saved schema is imported;
 the ScummVM checkout stays read-only.
+
+
+### Standalone L1c5: C++ gateway selection
+
+Base 0.70.0/runtime v70 retire onboarding.gateway-selection and its UI hosts.
+NearestGateway owns fixed gateway.* catalogs, eight markers, 2000-ms help and
+canonical index/variant requests. Fresh Create 0x080a5cf0, ClickLocation 0x080a61c0,
+DrawLocation 0x080a6440 and DrawMainMap 0x080a63a0 reads confirm passive controls,
+map variants, white marker/label drawing and location mutation before RunScreen.
+Create disassembly rechecks x87 projection/truncation; retained integer rational
+projection matches the 16 earlier recovered points on the fixed canvas.
+
+world.gateway-locations remains selected Lua game data shared with initialization.
+All coordinates, text/tooltips and map image prepare before controls publish;
+provider errors have no fallback. Frontend still retains registration until model/
+texture preparation, writes a checkpoint before committing selection and keeps
+failed writes/destinations retryable. No native VLocation mutation moves into the
+UI owner. [Evidence](docs/evidence/cpp-gateway-selection.md) records native/source
+identity, extensions and checks. No source implementation or saved schema imported.

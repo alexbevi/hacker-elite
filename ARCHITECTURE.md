@@ -14,9 +14,9 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1c4 retire help, Exit, navigation,
-profile UI, startup, public-server pages and registration under base 0.69.0/runtime
-v69; 30 behaviors remain.
+mixed rules that must be split. L1a through L1c5 retire help, Exit, navigation,
+profile UI, startup, public-server pages, registration and gateway selection under
+base 0.70.0/runtime v70; 29 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -4327,3 +4327,26 @@ replacing validation or acceptance. Base 0.69.0/runtime v69 leave 30 modules;
 v68 identities reject unchanged without conversion or saved schema/wire changes.
 [Evidence](docs/evidence/cpp-registration.md) records fresh native/source checks,
 extensions, retained contracts and acceptance limits.
+
+## L1c5 C++ gateway selection
+
+NearestGateway owns fixed gateway.* catalogs, eight markers and 2000-ms help
+reveal without a UI behavior/VM. It resolves world.gateway-locations through the
+existing shared game-data API, preserving both variants and validation. Text,
+formatted tooltips, decoded map and all coordinates prepare before controls
+publish. The view retains the accepted CPU image and linear texture sampling.
+Weak callbacks publish canonical slot/variant requests; selected/cancelled/failed
+owners cannot publish further requests.
+
+Frontend still prepares model and texture before replacing registration. Failure
+keeps the form/draft for retry or Return. The checked profile write precedes
+committing selection; write failure leaves markers usable, while explanation
+failure preserves the published checkpoint and retry/Return path. No world
+mutation or storage moves into the view. Coordinates remain replaceable Lua
+game data shared with initialization; catalogs translate fixed C++ presentation.
+
+The UI behavior, gateway-selection-v1 and coordinate/defcon_map/present/location/
+request_gateway/show_message hosts are retired. Base 0.70.0/runtime v70 leave
+29 behaviors/modules. v69 identities reject unchanged without conversion or
+schema/wire changes. [Evidence](docs/evidence/cpp-gateway-selection.md) records
+native/source checks, coordinate-provider errors and verification limits.

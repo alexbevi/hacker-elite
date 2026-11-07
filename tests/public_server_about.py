@@ -41,7 +41,7 @@ def pack(root, source, loading=False):
             "title": "Original About fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-            "dependencies": {"org.hackerelite.base": "0.69.0"},
+            "dependencies": {"org.hackerelite.base": "0.70.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {
@@ -129,7 +129,7 @@ def translation(root, locale="fr", body="A\u0301V", tooltip="Next page"):
                "public-server.about.body": message(body), "public-server.about.ok": message("OK"),
                "public-server.about.ok-tooltip": message(tooltip)}
     manifest.update({"id": "org.example.about-text", "requires": ["catalogs-v1", "translations-v1"],
-        "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.69.0"},
+        "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.70.0"},
         "translations": [{"namespace": "org.hackerelite.base", "locale": locale, "path": f"locales/{locale}.json", "replaces": list(entries) if locale=="en" else []}]})
     write_json(root / "manifest.json", manifest)
     write_json(root / f"locales/{locale}.json", {"format_version": 1, "locale": locale, "messages": entries})
@@ -138,7 +138,7 @@ def translation(root, locale="fr", body="A\u0301V", tooltip="Next page"):
 def retired_about(root, feature=False):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.about"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.69.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.70.0"}
     if feature:
         manifest["requires"].append("public-server-about-v1")
     manifest["behaviors"] = {"old.page": {"script": "scripts/flow.lua", "state_schema": None,

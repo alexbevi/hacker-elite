@@ -1,13 +1,4 @@
 {
-  "behavior": "org.hackerelite.base:onboarding.gateway-selection",
-  "script": "scripts/gateway_selection.lua",
-  "feature": "gateway-selection-v1",
-  "exports": [
-    "start() -> nil",
-    "activate(index: integer) -> nil"
-  ],
-  "base_version": "0.15.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v15",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -121,14 +112,6 @@
     "gateway.save.failed": "Authored recoverable storage failure; registration and map remain available.",
     "gateway.save.cleanup": "Authored write failure whose staging cleanup also failed."
   },
-  "differences": [
-    "Source-owned accepted registration instead of native generated world.",
-    "Fixed 1024 canvas uses exact nonnegative integer rational projection; verified against all 16 native points, with no other viewport claim.",
-    "Linear SDL texture scaling follows native GL_LINEAR; GL_REPEAT edges/projection offset and native raster parity remain unverified.",
-    "Localized labels/tooltips and help use validated Unicode layout and whole-grapheme reveal.",
-    "Return and retry-on-message-dismissal are standalone lifecycle mechanisms.",
-    "M8b5b publishes an identity-bearing checkpoint before committing one choice; M8b6 opens the selected explanation. No VLocation/world or connection sequence is implemented."
-  ],
   "checked_resources": [
     {
       "dataset": "Linux GOG / DEFCON",
@@ -154,5 +137,34 @@
     }
   ],
   "checkpoint_evidence": "docs/evidence/gateway-publication.md",
-  "explanation_evidence": "docs/evidence/gateway-explanation.md"
+  "explanation_evidence": "docs/evidence/gateway-explanation.md",
+  "retired_through_base_0_69_0": {
+    "behavior": "org.hackerelite.base:onboarding.gateway-selection",
+    "script": "scripts/gateway_selection.lua",
+    "feature": "gateway-selection-v1",
+    "exports": [
+      "start() -> nil",
+      "activate(index: integer) -> nil"
+    ],
+    "base_version": "0.15.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v15",
+    "differences": [
+      "Source-owned accepted registration instead of native generated world.",
+      "Fixed 1024 canvas uses exact nonnegative integer rational projection; verified against all 16 native points, with no other viewport claim.",
+      "Linear SDL texture scaling follows native GL_LINEAR; GL_REPEAT edges/projection offset and native raster parity remain unverified.",
+      "Localized labels/tooltips and help use validated Unicode layout and whole-grapheme reveal.",
+      "Return and retry-on-message-dismissal are standalone lifecycle mechanisms.",
+      "M8b5b publishes an identity-bearing checkpoint before committing one choice; M8b6 opens the selected explanation. No VLocation/world or connection sequence is implemented."
+    ]
+  },
+  "owner": "C++ NearestGateway",
+  "source": "src/ui/nearest_gateway.cpp",
+  "verified_date": "2026-11-07",
+  "current_contract": "Fixed gateway catalogs, eight locations from selected world.gateway-locations, 2000-ms help and marker selection in C++. Frontend retains checked checkpoint publication and destination retry.",
+  "differences": [
+    "Fixed 1024 canvas and exact integer rational projection retain all 16 recovered native points. Other viewports and native GL_REPEAT/projection raster parity remain unverified.",
+    "Unicode labels/tooltips/help use measured layout and whole-grapheme reveal.",
+    "Return, owned registration draft and write-before-commit checkpoint are standalone/source extensions. No native VLocation mutation occurs in this UI owner.",
+    "world.gateway-locations remains a selected game-data provider shared with initialization. Its errors reject the entire map without fallback."
+  ]
 }

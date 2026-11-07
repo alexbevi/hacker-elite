@@ -331,23 +331,21 @@ void Frontend::consumeRegistration(std::uint32_t now) {
     if (_gatewayPending && !_registration->messages.visible()) enterGateway(now);
 }
 void Frontend::enterGateway(std::uint32_t now) {
-    std::string provider="org.hackerelite.base:onboarding.gateway-selection";
     try {
         if (!_registrationDraft) throw std::logic_error("Gateway selection requires an owned registration");
-        provider=_shared->content->behavior(provider).provider;
         auto next=std::make_unique<NearestGateway>(_shared->data,*_shared->content,_shared->locale,_shared->assets->fonts,
             _shared->localized,_shared->defconMap?GatewayMapVariant::Defcon:GatewayMapVariant::Original,_shared->resources.get(),now);
-        if(next->takeError())throw std::runtime_error("Selected gateway start failed");
+        if(next->takeError())throw std::runtime_error("Gateway preparation failed");
         auto view=std::make_unique<NearestGatewayView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
         _registration.reset(); _gateway=std::move(next); _gatewayView=std::move(view); _gatewayPending=false;
     } catch(const std::exception &) {
-        _failed=true;std::fprintf(stderr,"Hacker Elite: Gateway provider '%s' could not initialize\n",provider.c_str());
+        _failed=true;std::fputs("Hacker Elite: Gateway map could not initialize\n",stderr);
         activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:gateway.map.failed"),now);
     }
 }
 void Frontend::consumeGateway(std::uint32_t now) {
-    if(_gateway->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: Gateway provider '%s' failed\n",_gateway->provider().c_str());}
+    if(_gateway->takeError()){_failed=true;std::fputs("Hacker Elite: Gateway map failed\n",stderr);}
     if(_gateway->takeReturnRequest()){enterLogin(now);return;}
     if(_gateway->takeExplanationRetry()){enterExplanation(now);return;}
     const auto choice = _gateway->takeRequest();

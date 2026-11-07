@@ -61,7 +61,7 @@ def fixtures(root, base):
         directory = root / ("software-" + name)
         model = gameplay_pack(directory)
         model["id"] = "org.example.software"
-        model["dependencies"] = {"org.hackerelite.base": "0.69.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.70.0"}
         model["requires"] += ["messageformat-v1", "desktop-software-v1"]
         if name == "feature":
             model["requires"].remove("desktop-software-v1")
@@ -78,7 +78,7 @@ def fixtures(root, base):
     model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                    messages={"desktop.software.program.file_copier": message("Copieur e\u0301")},
                                    replaces=["desktop.software.program.file_copier"])
-    model["dependencies"]["org.hackerelite.base"] = "0.69.0"
+    model["dependencies"]["org.hackerelite.base"] = "0.70.0"
     write_json(directory / "manifest.json", model)
 
 

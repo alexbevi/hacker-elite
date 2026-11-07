@@ -23,18 +23,19 @@ range, reference, lifetime and supported-operation checks remain in C++.
 
 ## Current inventory at 411a0b7
 
-L1a through L1c4 retire help, Exit, navigation, profile UI, startup, public-server
-pages and registration under base 0.69.0/runtime v69. The current manifest has
-30 behaviors: four game rules/data providers, 24 pending C++ controllers/services
+L1a through L1c5 retire help, Exit, navigation, profile UI, startup, public-server
+pages, registration and gateway selection under base 0.70.0/runtime v70.
+The manifest has 29 behaviors: four game rules/data providers, 23 pending C++ controllers/services
 and two mixed cases. The table
 below remains the L0 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
-LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu and
-PublicServerMembership and RegistrationScreen are C++ owners. [Help](evidence/cpp-login-help.md), [Exit](evidence/cpp-login-exit.md),
+LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,
+PublicServerMembership, RegistrationScreen and NearestGateway are C++ owners. [Help](evidence/cpp-login-help.md), [Exit](evidence/cpp-login-exit.md),
 [navigation](evidence/cpp-login-navigation.md), [roster](evidence/cpp-login-roster.md),
 [retirement](evidence/cpp-login-retirement.md), [loading](evidence/cpp-login-loading.md),
 [startup](evidence/cpp-startup-routing.md), [About](evidence/cpp-public-server-about.md),
-[menu](evidence/cpp-public-server-menu.md), [membership](evidence/cpp-public-server-membership.md)
-and [registration](evidence/cpp-registration.md) record their current checks.
+[menu](evidence/cpp-public-server-menu.md), [membership](evidence/cpp-public-server-membership.md),
+[registration](evidence/cpp-registration.md) and [gateway selection](evidence/cpp-gateway-selection.md)
+record their current checks.
 
 At L0 the base manifest declared 43 behaviors with null state schemas. Reading
 those 43 Lua modules and their C++ binding owners identified four game rules/data
@@ -186,7 +187,7 @@ or a successful C++ UI migration.
 
 ## Next slice
 
-L1c4 registration is complete locally. L1c5 moves gateway selection into C++,
-preserving map/markers, the separate world-coordinate provider and checked
-profile publication. Game initialization and storage retain their owners. See
+L1c5 gateway selection is complete locally. L1c6 moves gateway explanation into
+C++, preserving immediate text, Done/Return and checked connection preparation.
+Game initialization and storage retain their owners. See
 [the plan](../PLAN.md#lua-ownership-correction).

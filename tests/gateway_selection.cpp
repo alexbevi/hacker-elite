@@ -29,9 +29,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite gateway selection",1024,768,0),SDL_DestroyWindow);check(bool(window));
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    const auto page=[&](GatewayMapVariant variant=GatewayMapVariant::Defcon,ScriptCancellation token={},const Resources *resources=nullptr) {
+    const auto page=[&](GatewayMapVariant variant=GatewayMapVariant::Defcon,const Resources *resources=nullptr) {
         return std::make_unique<NearestGateway>(shared->data,*shared->content,shared->locale,shared->assets->fonts,shared->localized,
-            variant,resources?resources:shared->resources.get(),100,std::move(token));
+            variant,resources?resources:shared->resources.get(),100);
     };
     const auto color=[&](SDL_Surface &image,int x,int y,std::array<Uint8,3> expected,const char *message) {
         Uint8 r,g,b,a;check(SDL_ReadSurfacePixel(&image,x,y,&r,&g,&b,&a));require(std::array{r,g,b}==expected && a==255,message);
@@ -97,36 +97,45 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         auto screen=page(); require(!screen->takeError(),"Shared gateway provider failed");
         const auto marker=screen->buttons.get("nearestgateway_location 3");
         require(marker && marker->bounds.x==192 && marker->bounds.y==236,"Map ignored the shared selected world coordinates");
+        auto originalMap=page(GatewayMapVariant::Original);
+        const auto originalMarker=originalMap->buttons.get("nearestgateway_location 3");
+        require(!originalMap->takeError() && originalMarker && originalMarker->bounds.x==110 && originalMarker->bounds.y==153,
+            "Original map did not pass its variant to the selected coordinate rule");
     }
-    for(const auto variant:{"custom","silent","failed-action","wrong-result","invalid-request","duplicate-effect","re-present","loop",
-        "failed-start","duplicate-location","duplicate-page","negative","overflow","index","wrong-type","layout","glyph","foreign","no-map"}) {
-        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/(std::string("gateway-")+variant)},&shared->data));
-        shared->locale="fr";
-        const auto mode=std::string_view(variant);
-        auto screen=mode=="silent"?std::make_unique<NearestGateway>(shared->data,*shared->content,shared->locale,
-            shared->assets->fonts,shared->localized,GatewayMapVariant::Defcon,nullptr,100):page();
-        if(mode=="silent")require(!screen->takeError() && !screen->buttons.get("nearestgateway_largemap") && !screen->animating(),"Suppression invoked default presentation");
-        else if(mode=="custom") {
-            fs::remove_all(root/"gateway-custom/scripts");
-            const auto marker=screen->buttons.get("nearestgateway_location 3");require(marker && marker->caption=="OK" && marker->tooltip=="Choisir OK" && !screen->buttons.get("nearestgateway_location 0"),"Custom marker subset or scoped French formatting failed");
-            screen->buttons.activate(marker->id());screen->update(10000);
-            require(screen->messages.text()=="Reply" && screen->buttons.get("msgbox_title")->caption=="Page FR" && !screen->takeRequest(),"Custom policy called default request");screen->messages.close();
-            screen->buttons.activate(marker->id());require(screen->takeRequest()==GatewaySelection{3,true} && !screen->takeError(),"Frozen selected VM lost state or marker index");
-        } else if(mode=="failed-action" || mode=="wrong-result" || mode=="invalid-request" || mode=="duplicate-effect" || mode=="re-present" || mode=="loop") {
-            const auto old=screen->buttons.get("nearestgateway_location 3");require(bool(old),"Accepted custom page missing");screen->buttons.activate(old->id());
-            require(screen->takeError().has_value() && !screen->takeRequest() && screen->buttons.get(old->id())==old && screen->messages.visible(),"Failed activate committed effects or erased accepted controls");
-        } else require(screen->takeError().has_value() && !screen->buttons.get("nearestgateway_largemap") && !screen->buttons.get("nearestgateway_location 3") && screen->messages.visible(),"Failed start published partial map");
+    {
+        const auto digest=ContentSet::load({base},&shared->data).sha256();
+        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"gateway-translation"},&shared->data));shared->locale="fr";
+        auto screen=page();require(!screen->takeError(),"Translated map did not prepare");
+        const auto city=screen->buttons.get("nearestgateway_location 3");
+        require(shared->content->sha256()==digest && city && city->caption=="Nouvelle York" && city->tooltip=="Choisir Nouvelle York",
+            "Map bypassed catalog contributions or changed gameplay identity");
+        screen->buttons.activate(city->id());require(screen->takeRequest()==GatewaySelection{3,true},"Translation changed C++ selection");
+        screen->update(1100);require(screen->text()!="Choisissez votre ville.","Translation bypassed reveal timing");
+        screen->update(2100);require(screen->text()=="Choisissez votre ville.","Translated help failed reveal");
         NearestGatewayView view(*renderer,shared->assets->fonts,shared->assets->theme,*screen);draw(*screen,view);
-        screen->buttons.activate("onboarding_return");require(screen->takeReturnRequest(),"Custom failure disabled engine Return");
     }
-    for(const auto variant:{"module","missing-feature"}) {
-        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/(std::string("gateway-")+variant)},&shared->data));bool rejected=false;
-        try{auto screen=page();}catch(const std::exception &){rejected=true;}require(rejected,"Invalid gateway provider initialized");
+    for(const auto variant:{"negative","overflow","late","wrong-type","failed-rule","loop","layout","glyph","tooltip-glyph","missing-base"}) {
+        const auto path=root/(std::string("gateway-")+variant);
+        shared->content=std::make_unique<const ContentSet>(ContentSet::load(std::string_view(variant)=="missing-base"
+            ? std::vector<fs::path>{path} : std::vector<fs::path>{base,path},&shared->data));shared->locale="fr";
+        auto screen=page();
+        require(screen->takeError() && !screen->buttons.get("nearestgateway_largemap") && !screen->buttons.get("nearestgateway_location 0")
+            && !screen->takeRequest() && screen->messages.visible(),"Rejected map published partial controls or lost feedback");
+        NearestGatewayView view(*renderer,shared->assets->fonts,shared->assets->theme,*screen);draw(*screen,view);
+        screen->buttons.activate("onboarding_return");require(screen->takeReturnRequest(),"Preparation failure disabled Return");
+    }
+    for(const auto variant:{"feature","target"}) {
+        bool rejected=false;
+        try{ContentSet::load({base,root/(std::string("gateway-retired-")+variant)},&shared->data);}catch(const std::exception &failure){
+            rejected=std::string_view(failure.what()).find(std::string_view(variant)=="feature"?"gateway-selection-v1":"onboarding.gateway-selection")!=std::string_view::npos;
+        }
+        require(rejected,"Retired gateway-selection API was accepted");
     }
     shared->content=std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data));shared->locale="en-xa";
     {auto screen=page();screen->update(2100);require(screen->text().starts_with("⟦") && !screen->takeError(),"Pseudo gateway help failed layout");NearestGatewayView view(*renderer,shared->assets->fonts,shared->assets->theme,*screen);draw(*screen,view);}
     shared->locale="en";
-    {auto token=std::make_shared<std::atomic_bool>(false);auto screen=page(GatewayMapVariant::Defcon,token);screen->buttons.activate("nearestgateway_location 0");token->store(true);screen->update(2100);require(!screen->takeRequest() && !screen->animating(),"Cancellation delivered a pending request");screen->cancel();require(!screen->buttons.get("nearestgateway_largemap"),"Cancelled map retained controls");}
+    {auto screen=page();screen->buttons.activate("nearestgateway_location 0");screen->cancel();screen->update(2100);
+        require(!screen->takeRequest() && !screen->animating() && !screen->buttons.get("nearestgateway_largemap"),"Cancelled map retained a request or controls");}
     for(const auto &options:std::vector<std::vector<std::string>>{{"--world-map","unknown"},{"--world-map","defcon","--world-map","original"}}) {
         bool rejected=false;try{auto bad=load(root,data,base,fallback,{},options);}catch(const std::invalid_argument &){rejected=true;}require(rejected,"Invalid/duplicate map option was accepted");
     }
@@ -190,21 +199,24 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(shared->onboarding->load("Draft",saved).succeeded() && saved.gateway.index==7,"Return erased the published checkpoint");
         fs::remove(active/"Draft.usr");
     }
-    for(const auto variant:{"module","missing-feature","failed-start","foreign"}) {
+    for(const auto variant:{"failed-rule","late","glyph","tooltip-glyph"}) {
         shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff",root/(std::string("gateway-")+variant)},&shared->data));
+        shared->locale="fr";
         Frontend frontend(*window,*renderer,*shared,0);registration(frontend);click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);
         require(frontend.registration() && !frontend.gateway() && frontend.registrationDraft() && frontend.failed(),"Rejected selected map replaced registration or called default");
         frontend.registration()->buttons.activate("onboarding_return");frontend.update(1106);require(frontend.login() && !frontend.registrationDraft(),"Rejected map trapped the player");
     }
+    shared->locale="en";
     {
         shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff",root/"gateway-publication"},&shared->data));
         Frontend frontend(*window,*renderer,*shared,0);registration(frontend);
         click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);
-        const auto marker=frontend.gateway()->buttons.get("nearestgateway_location 3");const auto selectedProvider=frontend.gateway()->provider();
-        click(frontend,marker->bounds,1106);require(!frontend.onboardingProfile() && !fs::exists(root/"active/Draft.usr"),"Custom message-only activation called the default choice rule");
-        click(frontend,frontend.gateway()->buttons.get("msgbox_close")->bounds,1107);click(frontend,marker->bounds,1108);
-        require(frontend.onboardingProfile() && frontend.onboardingProfile()->gateway.index==3
-            && frontend.onboardingProfile()->identity->stateSchemas.at(selectedProvider)==3,"Custom checkpoint lost its slot or provider schema metadata");
+        const auto marker=frontend.gateway()->buttons.get("nearestgateway_location 3");
+        const auto selectedProvider=shared->content->behavior("org.hackerelite.base:world.gateway-locations").provider;
+        require(marker && marker->bounds.x==286 && marker->bounds.y==330,"Custom coordinates did not reach the C++ map");
+        click(frontend,marker->bounds,1106);
+        require(frontend.onboardingProfile() && frontend.onboardingProfile()->gateway.index==3,"Custom coordinate selection did not publish the requested slot");
+        require(frontend.onboardingProfile()->identity->stateSchemas.at(selectedProvider)==3,"Coordinate provider checkpoint lost its schema metadata");
         OnboardingProfile saved;require(shared->onboarding->load("Draft",saved).succeeded() && saved==*frontend.onboardingProfile(),"Custom choice bypassed the common writer");
         require(frontend.explanation() && !frontend.gateway(),"Published custom choice did not open explanation");
         click(frontend,frontend.explanation()->buttons.get("onboarding_return")->bounds,1110);fs::remove(root/"active/Draft.usr");
@@ -260,7 +272,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     require(Detail::readFile(root/"active/Agent.usr",1024)==original && shared->profiles->list().entries.size()==1,"Gateway page changed profile storage");
     shared.reset();
     auto ordinary=load(root,data,base,fallback,{}, {"--world-map","original"});require(!ordinary->defconMap,"Explicit original map option was ignored");
-    std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n';std::cout<<"Gateway map contracts passed\n";
+    std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n';std::cout<<"C++ gateway map, coordinate provider and checked publication contracts passed\n";
 }
 }
 int main(int argc,char **argv) {

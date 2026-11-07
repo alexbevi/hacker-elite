@@ -1,5 +1,8 @@
 # Gateway selection map
 
+L1c5 retires the historical UI provider. [C++ gateway selection](cpp-gateway-selection.md)
+records current ownership and the retained world-coordinate API.
+
 M8b5a opens the selected map page after registration. It presents both native
 coordinate tables, white markers/city labels and the 2000-ms help reveal. Marker
 clicks emit checked selection intents. The source's write-before-choice boundary
@@ -71,7 +74,7 @@ destination, and Return discards the draft. Failure diagnostics identify the
 provider without entered text or credentials. A failed selected provider never
 calls the default rule.
 
-[Default Lua](../../packs/org.hackerelite.base/scripts/gateway_selection.lua) owns
+The historical default gateway_selection.lua owns
 the city order, two coordinate tables, catalog IDs, duration and click policy.
 C++ supplies the fixed canvas/projection, checked scoped lookup/formatting,
 resource selection/decoding/scaling, drawing and staged request integrity. The

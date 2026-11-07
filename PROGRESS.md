@@ -8557,3 +8557,102 @@ reload acceptance remain open. The broader plan stays active.
 Next: **L1c5 onboarding.gateway-selection**, moving map controls/selection into
 C++ while preserving map assets/variant, markers, the separate world-coordinate
 provider and checked profile publication.
+
+## L1c5 C++ gateway selection, 2026-11-07
+
+NearestGateway owns fixed gateway catalogs, eight locations, the 2000-ms
+whole-grapheme help reveal and canonical index/variant requests in C++. It has no
+UI behavior/VM. Selected world.gateway-locations remains shared game data for the
+map and initialization. Image, text/tooltips and all validated coordinates prepare
+before controls publish. Frontend retains registration until model/texture
+preparation and checked profile publication before committing a choice. Failed
+writes/destinations remain retryable. Cancellation drops caption/controls/requests.
+
+Retired onboarding.gateway-selection, gateway-selection-v1 and its six UI hosts;
+removed the module and custom UI fixtures. Translation, coordinate-provider
+errors/budgets, late preparation failure, cancellation and publication checks
+replace them. The custom publication fixture uses separated points so real mouse
+dispatch selects the intended slot. Driver native/app/retail options compose
+without dropping the selected dataset; a routing-only mocked check covers that
+combination. CLI help and conflicting-dataset rejection also pass.
+
+Base 0.70.0/runtime v70 leave 29 behaviors/modules. Schema/wire formats stay fixed
+without a converter. [Evidence](docs/evidence/cpp-gateway-selection.md) records
+fresh native Create/ClickLocation/drawing/x87 checks and source mappings. Source
+HEAD/status and all 153 captured hashes remain unchanged. No source implementation
+is imported.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- Targeted Debug build passes for all installed app/probe binaries and the native
+  executables used by the 34 selected tests. The broad build was interrupted to
+  prioritize these targets after prolonged host contention. This does not claim
+  a complete local build of unrelated test executables. Exact target command:
+
+```sh
+uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target \
+  base-catalog-contract behavior-lifecycle catalog-format-lifecycle catalog-selection-lifecycle \
+  configured-input-contract field-captions-contract gateway-boot-contract \
+  gateway-connection-contract gateway-explanation-contract gateway-selection-contract \
+  hacker-elite hacker-elite-audio-probe hacker-elite-catalog-probe hacker-elite-date-probe \
+  hacker-elite-font-probe hacker-elite-menu-music-probe hacker-elite-message-probe \
+  hacker-elite-music-probe hacker-elite-pack-probe hacker-elite-preferences-probe \
+  hacker-elite-probe hacker-elite-profile-probe hacker-elite-script-probe \
+  hacker-elite-session-probe hacker-elite-session-storage-probe hacker-elite-shape-probe \
+  hacker-elite-sound-probe hacker-elite-text-probe login-loading-contract login-restore-contract \
+  onboarding-profile-contract public-server-about-contract public-server-membership-contract \
+  public-server-menu-contract registration-contract session-creation-contract \
+  session-exit-contract session-opening-contract session-record-contract \
+  session-storage-contract startup-routing-contract --parallel 2
+```
+
+- All 34 focused CTests pass in 879.45 seconds. This covers routing/onboarding, both coordinate
+  consumers, catalogs/providers, input, save compatibility and publication. It is
+  not the full 139-test suite. Exact command:
+
+```sh
+uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(gateway-(selection|explanation|connection|boot)-contract|registration-contract|public-server-(about|menu|membership)-(contract|window)|onboarding-profile-(contract|probe)|session-(creation|record|storage|opening)-(contract|probe)|behavior-(selection|lifecycle)|gameplay-pack-probe|catalog-(selection|format)|base-catalog-(contract|probe)|configured-input-contract|field-captions-contract|login-(loading|restore)-contract|session-exit-contract|startup-routing-contract)$'
+```
+
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/gateway_selection.py build/dev/gateway-selection-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes the gateway contract and three app checks at normal 120/40-second
+  deadlines. Defaults, translations and selected coordinate providers retain
+  slot/variant semantics, checked writes, rollback and retry. Errors leave Return
+  available without publishing partial controls. App settings/profiles are
+  disposable and their bytes/mtimes remain unchanged during startup/rejection.
+- Cocoa/Metal contract assertions pass in 185.08 seconds with a 600-second local
+  deadline. Earlier normal deadlines expired while host load exceeded 600.
+  A separate dummy/software app replay passes in 127.43 seconds with extended
+  local deadlines; the later standard driver above passes without overrides.
+  Five map-preparation errors and one explanation-provider error are expected
+  negative cases. Shared CI/driver defaults remain unchanged.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1c5 install'`.
+  All 96 source pack/example files and five added license/provenance files match
+  installed inputs. The retired module is absent. The installed v70 probe returns
+  the same 29-provider selection and digest as source content.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/gateway_selection.py build/dev/gateway-selection-contract '/tmp/hacker élite L1c5 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1c5 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker élite L1c5 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes the contract and app checks at normal deadlines with installed inputs.
+- The retained v69 installed writer/reader creates and reloads an independent
+  generation-1 session. v70/current content rejects it with
+  `Session storage: record (gameplay-mismatch)` while all 101 fixture file hashes
+  and nanosecond mtimes stay unchanged. No fallback initialization or rewrite.
+- Python/JSON/embedded CI Python syntax, local Markdown file links, immutable
+  source inventory/current architecture hash and diff whitespace checks pass.
+  The other 46 test files change only exact base dependencies. Complete/staged
+  diff checks pass.
+
+`build/dev/hacker-elite-pack-probe --selection packs/org.hackerelite.base --icu build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat`
+reports runtime v70 and 29 providers without the fourteen retired UI targets.
+Current gameplay SHA-256:
+`24785ae51bfa5ba84ba972e1927886fd6d86bef1c090a83add0c1d0c34bd60cf`.
+v69 records require their earlier runtime/content. Catalog-only changes remain
+compatible with the current selection.
+
+Checks use synthetic assets. Linux/GCC, Windows/MSVC and hosted full CI are
+configured, not executed for v70 here. Native interactive/full-retail journeys,
+physical input/audio and recurring custom gameplay/save/reload remain open.
+The broader plan stays active.
+
+Next: **L1c6 onboarding.gateway-explanation**, preserving immediate text,
+Done/Return and checked connection preparation in C++.

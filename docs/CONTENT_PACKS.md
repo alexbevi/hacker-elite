@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.69.0/runtime v69 still implements the remaining UX replacements below.
+Base 0.70.0/runtime v70 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,33 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1c5 C++ gateway selection
+
+onboarding.gateway-selection and gateway-selection-v1 are retired. NearestGateway
+uses fixed gateway.* catalogs, eight stable slots, both map variants and a
+2000-ms whole-grapheme help reveal. Catalog contributions translate title/help,
+city labels and the formatted location-tooltip with its named city argument.
+They cannot suppress the map, change slots/timing or substitute click behavior.
+
+world.gateway-locations remains a host-free selected Lua game-data provider.
+The shared resolver queries x/y for every slot with the selected map variant and
+validates x 0..593/y 0..314. C++ projects the accepted coordinates into its fixed
+canvas. Invalid values, script errors or exhausted budgets reject the candidate
+without a default fallback or partial markers. Custom coordinates retain the
+same index/map persistence contract and must be deterministic for that snapshot.
+
+The UI coordinate/defcon_map/present/location/request_gateway/show_message hosts
+are removed. Frontend retains the registration until model/texture preparation,
+checked profile publication before committing a choice, write-failure retry and
+explanation-failure retry/Return. No native world mutation moves into this UI
+owner. Cancellation drops requests, callbacks and caption work.
+
+Base 0.70.0/runtime v70 leave 29 behaviors/modules. v69 identities reject
+unchanged without conversion or schema/wire changes. No distribution example
+existed. [Evidence](evidence/cpp-gateway-selection.md) records the current contract;
+M8b5a below describes the retired UI API. The later world.gateway-locations API
+remains supported independently of that historical map host.
 
 ## L1c4 C++ registration
 
