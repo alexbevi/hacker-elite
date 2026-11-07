@@ -1,13 +1,4 @@
 {
-  "behavior": "org.hackerelite.base:login.retire-agent",
-  "script": "scripts/login_retire_agent.lua",
-  "exports": [
-    "activate(string) -> nil",
-    "confirm(string) -> nil"
-  ],
-  "feature": "login-retirement-v1",
-  "base_version": "0.6.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v6",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -31,9 +22,22 @@
     "ui.retirement.unavailable.title",
     "ui.retirement.unavailable.body"
   ],
-  "adaptations": "Whole-grapheme UTF-8 prefix, scoped/staged effects, explicit directory configuration and M7b1 checked opaque storage. Missing selections show authored unavailable feedback; storage errors add no dialog.",
-  "state_schema": null,
+  "adaptations": "C++ owns the whole-grapheme 255-byte prompt, fresh exact membership, translated confirmation and close-before-current-Name retirement/refresh. Explicit configuration and the existing checked opaque storage remain separate mechanisms. Storage errors add no dialog.",
   "source_revision": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
-  "verified_date": "2026-11-03",
-  "limits": "No save decoding/loading or atomic multi-file retirement; other-platform/native interactive parity remains unverified."
+  "verified_date": "2026-11-06",
+  "limits": "No save decoding/loading or atomic multi-file retirement; other-platform/native interactive parity remains unverified.",
+  "owner": "C++ LoginRetirement",
+  "source": "src/ui/login_retirement.cpp",
+  "retired_through_base_0_62_0": {
+    "behavior": "org.hackerelite.base:login.retire-agent",
+    "script": "scripts/login_retire_agent.lua",
+    "exports": [
+      "activate(string) -> nil",
+      "confirm(string) -> nil"
+    ],
+    "feature": "login-retirement-v1",
+    "base_version": "0.6.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v6",
+    "state_schema": null
+  }
 }

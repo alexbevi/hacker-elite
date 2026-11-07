@@ -8010,3 +8010,78 @@ custom-gameplay/save/reload acceptance remain open. The broader plan stays activ
 
 Next: **L1b4 login.retire-agent**, moving confirmation, current-Name reread,
 checked storage and roster refresh into C++ before retiring its UX API/example.
+
+## L1b4 C++ agent retirement, 2026-11-06
+
+LoginRetirement now takes CatalogSet and owns the bounded/grapheme prompt,
+fresh exact membership, confirmation/rejection and full-current-Name Yes path.
+Yes closes first, skips empty Name and otherwise attempts checked retirement
+before refreshing rows, even on storage failure. Code, focus and accepted field
+animation stay unchanged. No/title dismiss without file work. Missing explicit
+storage shows authored feedback; directories are never inferred or created.
+
+Retired login.retire-agent, login-retirement-v1 and its eight VM hosts, Lua module,
+dry-run example and install-only license rule. Packs can translate the dialogs
+through base-qualified catalogs but cannot intercept confirmation or redirect
+storage. The existing checked service retains opaque/session-byte copies,
+removal gates and integrity protections. Weak callbacks, owned-dialog identity
+and cancellation/destruction remain C++; stale owners cannot follow replacement
+Name controls or close a newer box. Fixed logs/feedback expose no Name or error
+detail beyond storage stage/error codes.
+
+Base 0.63.0/runtime v63 version the removal; 36 behaviors/modules remain. There
+is no saved schema/wire change, converter or new game rule.
+[Evidence](docs/evidence/cpp-login-retirement.md) records fresh exact-program
+Ghidra prompt/response/storage/Yes-No/close reads and the unchanged source mapping.
+Source HEAD/status and all 153 captured hashes remain unchanged; no ScummVM
+implementation is imported and the original inventory remains intact.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- Disconnected configure passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON`.
+  Full Debug build passes:
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 cmake --build --preset dev`.
+- `caffeinate -i uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(login-(actions|screen|help|exit|loading|retirement|roster|restore)-(contract|window)|profile-retirement-contract|initial-loading-(contract|window)|field-captions-contract|configured-input-contract|session-(exit|opening|record|storage)-(contract|probe)|startup-routing-contract|behavior-selection|catalog-selection|gameplay-pack-probe|message-contract|base-catalog-probe)$'`
+  passes 31/31 in 190.61 seconds. These are focused login/loading/input, checked
+  retirement, provider/catalog and session regressions, not the full 139-test suite.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/login_retirement.py build/dev/hacker-elite.app/Contents/MacOS/hacker-elite build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --contract build/dev/login-retirement-contract --native`
+  passes with Cocoa/Metal. Retained native/default UI/storage/lifetime checks now
+  call C++ directly. Added invalid-text, scan failure, disabled-owner and retired
+  API checks pass. French catalogs change the wording while Yes still retires
+  the full current Name; pseudo text also renders. Removed only Lua interception
+  fixtures. The other 41 test files change only exact base dependencies.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1b4 install'`.
+  All 108 installed pack/example files match their inputs and added licenses/
+  provenance. The retirement module/example are absent. Use a fresh prefix:
+  CMake does not prune obsolete files from an older installation.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/login_retirement.py '/tmp/hacker élite L1b4 install/hacker-elite.app/Contents/MacOS/hacker-elite' '/tmp/hacker élite L1b4 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1b4 install/share/hacker-elite/packs/org.hackerelite.base'`
+  passes all seven installed application tests, including untouched opaque
+  profiles, explicit directory options and retired feature/target rejection.
+- The same command with `--contract build/dev/login-retirement-contract` passes
+  the retirement contract with installed inputs under dummy/software.
+- The retained installed v62 writer/reader creates and reloads an independent
+  synthetic generation-1 session. v63 rejects it with
+  `Session storage: record (gameplay-mismatch)` while all 108 fixture file hashes
+  and nanosecond mtimes remain unchanged. No fallback initialization or rewrite.
+- Python/content/provenance and CI Python syntax, local Markdown links,
+  immutable source inventory/current architecture hash and complete/staged diff
+  checks pass.
+
+`build/dev/hacker-elite-pack-probe --selection packs/org.hackerelite.base --icu build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat`
+reports 36 providers without the seven retired help/Exit/navigation/roster/
+retirement targets. Current gameplay SHA-256:
+`4dca0621595a64ce17d5acaa8b25589a1e292b31ac454f530a0771a01996383d`.
+v62 records require their earlier runtime/content. Catalog-only changes remain
+compatible with the new selection.
+
+Checks use disposable synthetic assets. Linux/GCC, Windows/MSVC and hosted CI
+include the updated installed-content assertions but are not executed for v63
+here. Native interactive/full-retail/localized journeys, physical input/audio
+and recurring custom-gameplay/save/reload acceptance remain open. The broader
+plan stays active.
+
+Next: **L1b5 login.load-feedback**, moving feedback into C++ while preserving
+checked session opening, formatting, state publication and cancellation. Startup
+routing follows separately.

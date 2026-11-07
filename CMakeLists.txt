@@ -504,7 +504,6 @@ install(TARGETS hacker-elite-shape-probe RUNTIME DESTINATION bin)
 install(DIRECTORY packs/org.hackerelite.base DESTINATION share/hacker-elite/packs)
 install(DIRECTORY examples/packs DESTINATION share/hacker-elite/examples)
 install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.help/licenses)
-install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.retirement/licenses)
 install(FILES docs/evidence/login-strings.json
     DESTINATION share/hacker-elite/packs/org.hackerelite.base/provenance)
 install(FILES docs/source-revisions/2026-11-02-login-strings.json

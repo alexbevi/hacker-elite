@@ -6909,3 +6909,23 @@ accepted animation; automatic logs/feedback expose no private names or technical
 detail. [Evidence](docs/evidence/cpp-login-roster.md) records native/source identity,
 API/example retirement, compatibility and checks. No new ScummVM code or save
 schema is imported; the source checkout remains read-only.
+
+
+### Standalone L1b4: C++ agent retirement
+
+Base 0.63.0/runtime v63 retire login.retire-agent and login-retirement-v1.
+LoginRetirement now owns bounded prompt membership, confirmation and checked
+retirement/refresh in C++. Fresh exact-program reads confirm RetireAgentClick
+0x080eb300, RetireAgentMsgboxClick 0x080ec090, RetireGame 0x0804d2f0,
+create_yesnomsgbox 0x08052280 and remove_msgbox 0x080521d0. The prompt compares a
+255-byte bounded Name with a fresh listing; Yes closes first, rereads full current
+Name, skips empty and otherwise attempts retirement before rebuilding rows.
+
+The whole-grapheme UTF-8 bound and existing checked opaque/session storage retain
+their standalone adaptations. Storage failure still refreshes without an extra
+dialog. Text, unavailable/error feedback and named agent formatting remain
+catalogs; translation contributions cannot intercept retirement. Weak callbacks,
+owned-box identity, cancellation and field-animation lifetime remain C++.
+[Evidence](docs/evidence/cpp-login-retirement.md) records native/source identity,
+API/example retirement, compatibility and checks. No source code or save schema
+is imported; the ScummVM checkout stays read-only.

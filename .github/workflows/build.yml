@@ -172,6 +172,8 @@ jobs:
           assert not (Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.roster").exists()
           roster_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "login_roster.py"
           subprocess.run([sys.executable, str(roster_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
+          assert not (base_pack / "scripts" / "login_retire_agent.lua").exists()
+          assert not (Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.retirement").exists()
           retirement_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "login_retirement.py"
           subprocess.run([sys.executable, str(retirement_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
           onboarding_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "onboarding_profile.py"

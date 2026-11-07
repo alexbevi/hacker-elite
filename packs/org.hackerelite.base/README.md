@@ -1,13 +1,13 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.62.0` contains recovered game rules, catalogs
+`org.hackerelite.base` version `0.63.0` contains recovered game rules, catalogs
 and the remaining legacy UX providers. C++ now owns login help's trigger,
 qualified catalog lookup and fixed 50-ms-per-grapheme cadence. Its Lua behavior
 and `login-help-v1` host are retired. [Provenance](provenance/login-help.json)
 retains the native mapping and identifies the C++ owner. Catalog-only help
 translations remain supported without changing gameplay identity.
 
-Runtime contract v62 changes the resolved gameplay identity; preceding v61
+Runtime contract v63 changes the resolved gameplay identity; preceding v62
 profiles/sessions reject unchanged. Remaining UX providers below retain their
 versioned implementation history and will move to C++ under the ownership plan.
 
@@ -30,14 +30,13 @@ login-roster-v1 host and example are retired. [Roster provenance](provenance/log
 records the native mapping. Labels, tooltip and feedback remain in catalogs;
 selection reads no profile contents and preserves guarded animation/refresh.
 
-`scripts/login_retire_agent.lua` owns prompt membership/255-byte budget,
-confirmation/rejection IDs, empty Yes skip and retire-before-refresh requests.
-It uses `login-retirement-v1`, activate/confirm string-to-nil exports and current
-runtime contract v6. Yes closes before rereading full current Name; Code stays
-private. [Retirement provenance](provenance/login-retirement.json) records native
-anchors and the Unicode prefix/staging adaptations. The authored
-`ui.retirement.unavailable.title`/`.body` report missing explicit storage selections.
-Checked file failures add no dialog; the default still refreshes the roster.
+C++ LoginRetirement owns prompt membership/255-byte grapheme bound,
+confirmation and close-before-current-Name retirement/refresh. Catalogs own all
+displayed wording. The behavior, login-retirement-v1 host and dry-run example are
+retired. [Retirement provenance](provenance/login-retirement.json) records native
+anchors and Unicode/storage adapters. Missing explicit storage selections show
+ui.retirement.unavailable feedback. Checked file failures add no dialog and
+still refresh the roster.
 
 The English catalog has 23 messages recovered from the Linux retail login,
 retirement dialogs and shared message-box responses. Those also appear in the

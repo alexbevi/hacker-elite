@@ -8,8 +8,8 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.62.0/v62 runtime has moved login help, Exit, navigation and
-roster selection into C++; remaining Lua UI replacements are being retired.
+The current base 0.63.0/v63 runtime has moved login help, Exit, navigation, roster
+selection and retirement into C++; remaining Lua UI replacements are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.
@@ -478,13 +478,13 @@ The checked service copies opaque bytes and existing session slots before
 deleting the profile. Retirement is not a multi-file transaction; see the
 [storage limits](docs/evidence/profile-retirement.md). Smoke never clicks Retire
 or Yes, even with both directories selected. The profile probe stays read-only.
-To try an action that preserves files, append
-`--pack out/dev/share/hacker-elite/examples/packs/org.example.retirement`.
-Its [English/French guide](examples/packs/org.example.retirement/README.md)
-describes the dry run and scoped API.
+C++ owns confirmation and the retirement request; the Lua API and dry-run
+example are retired. Normal catalog contributions can translate the dialogs
+without changing file operations. [Current evidence](docs/evidence/cpp-login-retirement.md)
+records the native contract and failure/lifetime checks.
 
 Run `ctest --preset dev -R 'profile-retirement-contract|login-retirement'` for
-storage and selected UI checks. [Flow evidence](docs/evidence/login-retirement.md)
+storage and C++ UI checks. [Flow evidence](docs/evidence/login-retirement.md)
 records native/default/custom behavior, ownership, formatting and validation limits.
 
 ## Probe decoded images

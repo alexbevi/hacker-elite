@@ -32,7 +32,7 @@ def fixtures(root):
         manifest["id"] = "org.example.clock"
         if name != "feature":
             manifest["requires"].append("session-clock-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.62.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.63.0"}
         manifest["behaviors"] = {
             "clock": {
                 "script": "scripts/flow.lua",

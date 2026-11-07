@@ -14,8 +14,8 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a/L1b1/L1b2/L1b3 retire help, Exit, navigation
-and roster selection under base 0.62.0/runtime v62; 37 behaviors remain.
+mixed rules that must be split. L1a through L1b4 retire help, Exit, navigation,
+roster selection and retirement under base 0.63.0/runtime v63; 36 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -4155,3 +4155,25 @@ only owned controls. The Lua behavior/host, provider diagnostic and custom roste
 example are removed. Base 0.62.0/runtime v62 record 37 remaining behaviors; v61
 identities reject unchanged, without a converter or schema change.
 [Evidence](docs/evidence/cpp-login-roster.md) records native anchors and checks.
+
+
+## L1b4 C++ agent retirement
+
+LoginRetirement now takes CatalogSet without a ContentSet or VM. C++ owns the
+255-byte whole-grapheme prompt, fresh exact membership and translated Yes/No or
+rejection. Yes closes first and rereads full current Name, skips empty Name and
+otherwise attempts checked storage then refreshes rows regardless of its result.
+Code, focus and accepted field animation stay unchanged. Catalogs keep all text.
+
+Owned-dialog identity and weak callbacks prevent stale owners from closing a
+newer box or following a replacement Name control. Cancel/destruction closes
+only the owned box. Invalid text, scan or presentation failure disables the
+owner and shows fixed feedback; storage-stage failures retain their result and
+add no dialog. Automatic logs contain no Name or technical detail beyond storage
+stage/error codes. Storage integrity and session-slot protection remain unchanged.
+
+The behavior, login-retirement-v1 hosts, dry-run example and install-only license
+rule are retired. Base 0.63.0/runtime v63 record 36 remaining behaviors/modules;
+v62 identities reject unchanged without a converter or schema/wire change.
+[Evidence](docs/evidence/cpp-login-retirement.md) records native/source mapping,
+translation-only checks and the remaining acceptance limits.

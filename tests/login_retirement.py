@@ -1,103 +1,49 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from catalog_fixture import message, write_json
+from catalog_fixture import catalog_fixture, message, write_json
+from gameplay_pack_fixture import gameplay_pack
 from login_fixture import login_dataset
 from login_text_fixture import quiet_help
 
 FIXTURES = Path(__file__).parent / "fixtures"
-ACTIVATE = """function(name) host.show_confirmation("org.hackerelite.base:login.retire.title",
- "org.hackerelite.base:login.retire.confirm",name); return nil end"""
-VARIANTS = {
-    "silent": "return {activate=function() return nil end,confirm=function() return nil end}",
-    "custom": """local n=0; return {
- activate=function(name) n=n+1; host.show_confirmation("org.example.retirement:title","org.example.retirement:body",name); return nil end,
- confirm=function(name) host.show_prompt("org.example.retirement:title","org.example.retirement:body",name .. n); return nil end}""",
-    "foreign": 'return {activate=function(name) host.show_confirmation("org.hackerelite.base:login.retire.title","org.example.other:body",name); return nil end,confirm=function() return nil end}',
-    "module": 'host.agent_exists("Agent"); return {activate=function() return nil end,confirm=function() return nil end}',
-    "missing-feature": "return {activate=function() return nil end,confirm=function() return nil end}",
-    "after-dialog": 'return {activate=function(name) host.show_confirmation("org.hackerelite.base:login.retire.title","org.hackerelite.base:login.retire.confirm",name); error("after dialog") end,confirm=function() return nil end}',
-    "direct": "return {activate=function(name) host.retire_agent(name); host.refresh_roster(); return nil end,confirm=function() return nil end}",
-}
-for name, confirm in {
-    "after-retire": "host.retire_agent(name); host.refresh_roster(); error(name)",
-    "wrong-result": "host.retire_agent(name); host.refresh_roster(); return true",
-    "duplicate": "host.retire_agent(name); host.retire_agent(name); return nil",
-    "refresh-order": "host.refresh_roster(); host.retire_agent(name); return nil",
-    "duplicate-refresh": "host.retire_agent(name); host.refresh_roster(); host.refresh_roster(); return nil",
-    "mix": 'host.retire_agent(name); host.show_message("org.example.retirement:title","org.example.retirement:note"); return nil',
-    "loop": "host.retire_agent(name); host.refresh_roster(); while true do end",
-    "redirect": 'host.retire_agent("Second"); host.refresh_roster(); return nil',
-}.items():
-    VARIANTS[name] = (
-        "return {activate=" + ACTIVATE + ",confirm=function(name) " + confirm + " end}"
-    )
 
 
-def custom(root, source, feature=True):
-    (root / "scripts").mkdir(parents=True)
-    (root / "locales").mkdir()
-    (root / "scripts/retire.lua").write_text(source, encoding="utf-8")
-    write_json(
-        root / "manifest.json",
-        {
-            "format_version": 1,
-            "requires": ["catalogs-v1", "messageformat-v1", "behaviors-v1"]
-            + (["login-retirement-v1"] if feature else []),
-            "id": "org.example.retirement",
-            "version": "1.0.0",
-            "title": "Original retirement fixture",
-            "default_locale": "en",
-            "catalogs": {"en": "locales/en.json"},
-            "dependencies": {"org.hackerelite.base": "0.62.0"},
-            "script_api": 1,
-            "lua": "5.5",
-            "behaviors": {
-                "retire": {
-                    "script": "scripts/retire.lua",
-                    "exports": {
-                        operation: {
-                            "function": operation,
-                            "arguments": ["string"],
-                            "result": "nil",
-                        }
-                        for operation in ["activate", "confirm"]
-                    },
-                    "state_schema": None,
-                }
-            },
-            "replacements": {"org.hackerelite.base:login.retire-agent": "retire"},
-            "provenance": {
-                "author": "Hacker Elite contributors",
-                "source": "Original synthetic test",
-                "license": "GPL-3.0-or-later",
-            },
-        },
-    )
-    write_json(
-        root / "locales/en.json",
-        {
-            "format_version": 1,
-            "locale": "en",
-            "messages": {
-                "title": message("Custom"),
-                "note": message("Preserved"),
-                "body": {
-                    "format": "icu-mf1",
-                    "text": "Custom {agent}",
-                    "arguments": {"agent": "string"},
-                    "context": "Original fixture with a literal Name.",
-                },
-            },
-        },
-    )
+def retired_retirement(root, feature=False):
+    manifest = gameplay_pack(root)
+    manifest["id"] = "org.example.retirement"
+    manifest["dependencies"] = {"org.hackerelite.base": "0.63.0"}
+    if feature:
+        manifest["requires"].append("login-retirement-v1")
+    manifest["behaviors"] = {"old.retirement": {
+        "script": "scripts/flow.lua", "state_schema": None,
+        "exports": {operation: {"function": operation, "arguments": ["string"], "result": "nil"}
+                    for operation in ["activate", "confirm"]},
+    }}
+    manifest["replacements"] = {"org.hackerelite.base:login.retire-agent": "old.retirement"}
+    (root / "scripts/flow.lua").write_text(
+        "return {activate=function() return nil end, confirm=function() return nil end}", encoding="utf-8")
+    write_json(root / "manifest.json", manifest)
+
+
+def translation(root):
+    root.mkdir()
+    manifest, _, _ = catalog_fixture(root)
+    manifest.update({"id": "org.example.retirement-text", "requires": ["catalogs-v1", "translations-v1", "messageformat-v1"],
+                     "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.63.0"},
+                     "translations": [{"namespace": "org.hackerelite.base", "locale": "fr", "path": "locales/fr.json", "replaces": []}]})
+    write_json(root / "manifest.json", manifest)
+    write_json(root / "locales/fr.json", {"format_version": 1, "locale": "fr", "messages": {
+        "login.retire.title": message("Retirer"),
+        "login.retire.confirm": {"format": "icu-mf1", "text": "Retirer {agent} ?", "arguments": {"agent": "string"}, "context": "Synthetic confirmation translation."},
+        "login.retire.impossible": {"format": "icu-mf1", "text": "Agent absent : {agent}.", "arguments": {"agent": "string"}, "context": "Synthetic rejection translation."},
+    }})
 
 
 class RetirementWindow(unittest.TestCase):
@@ -144,14 +90,14 @@ class RetirementWindow(unittest.TestCase):
         self.assertEqual((self.active / "Agent.usr").read_bytes(), b"opaque\x00\xff")
         self.assertEqual(list(self.retired.iterdir()), [])
 
-    def test_incompatible_selected_provider_is_identified_at_startup(self):
-        custom(self.root / "custom", VARIANTS["missing-feature"], feature=False)
-        result = self.invoke(["--pack", str(self.root / "custom")])
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("org.example.retirement:retire", result.stderr)
-        self.assertIn("scripts/retire.lua", result.stderr)
-        self.assertIn("login-retirement-v1", result.stderr)
-        self.assertEqual((self.active / "Agent.usr").read_bytes(), b"opaque\x00\xff")
+    def test_retired_feature_and_target_reject(self):
+        for name, feature, expected in [("feature", True, "login-retirement-v1"), ("target", False, "login.retire-agent")]:
+            path = self.root / name
+            retired_retirement(path, feature)
+            result = self.invoke(["--pack", str(path)])
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(expected, result.stderr)
+            self.assertEqual((self.active / "Agent.usr").read_bytes(), b"opaque\x00\xff")
 
     def test_retired_directory_requires_explicit_active_selection(self):
         result = self.invoke(["--retired-profiles", str(self.retired)], profiles=False)
@@ -197,12 +143,12 @@ if __name__ == "__main__":
             login_dataset(root, (FIXTURES / "pseudo-primary.ttf").read_bytes())
             (root / "active").mkdir()
             (root / "retired").mkdir()
-            for name, source in VARIANTS.items():
-                custom(root / name, source, name != "missing-feature")
-            shutil.copytree(
-                Path(__file__).parents[1] / "examples/packs/org.example.retirement",
-                root / "example",
-            )
+            missing = root / "missing-catalogs"
+            missing.mkdir()
+            catalog_fixture(missing)
+            retired_retirement(root / "retired-feature", True)
+            retired_retirement(root / "retired-target")
+            translation(root / "translation")
             env = os.environ.copy()
             if "--native" in sys.argv:
                 env.pop("SDL_VIDEO_DRIVER", None)

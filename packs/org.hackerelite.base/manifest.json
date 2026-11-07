@@ -4,7 +4,6 @@
     "catalogs-v1",
     "messageformat-v1",
     "behaviors-v1",
-    "login-retirement-v1",
     "login-load-feedback-v1",
     "initial-loading-v1",
     "initial-loading-scene-v1",
@@ -64,7 +63,7 @@
     "desktop-notifications-sounds-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.62.0",
+  "version": "0.63.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -81,26 +80,6 @@
   "dependencies": {},
   "replacements": {},
   "behaviors": {
-    "login.retire-agent": {
-      "script": "scripts/login_retire_agent.lua",
-      "exports": {
-        "activate": {
-          "function": "activate",
-          "arguments": [
-            "string"
-          ],
-          "result": "nil"
-        },
-        "confirm": {
-          "function": "confirm",
-          "arguments": [
-            "string"
-          ],
-          "result": "nil"
-        }
-      },
-      "state_schema": null
-    },
     "login.load-feedback": {
       "script": "scripts/login_load_feedback.lua",
       "exports": {

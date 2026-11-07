@@ -2,7 +2,6 @@
 
 #pragma once
 
-#include "content/content_set.h"
 #include "profiles/profile_retirement.h"
 #include "ui/login_roster.h"
 
@@ -10,20 +9,18 @@ namespace HackerElite {
 
 class LoginRetirement {
 public:
-    // Owner thread. All borrowed services outlive this adapter. Missing directory/
-    // storage selections are exposed as unavailable; no path is inferred.
-    LoginRetirement(const IcuData &data, const ContentSet &content, std::string locale,
+    // Owner thread. Catalogs and other borrowed services outlive this owner.
+    // Missing directory/storage selections are unavailable; no path is inferred.
+    LoginRetirement(const IcuData &data, const CatalogSet &catalogs, std::string locale,
                     ButtonManager &buttons, MessageBox &messages, LoginRoster &roster,
-                    const ProfileDirectory *profiles, const ProfileRetirement *storage,
-                    ScriptCancellation cancellation = {});
+                    const ProfileDirectory *profiles, const ProfileRetirement *storage);
     ~LoginRetirement();
     LoginRetirement(const LoginRetirement &) = delete;
     LoginRetirement &operator=(const LoginRetirement &) = delete;
     void cancel();
-    // Diagnostic detail may echo Name; automatic logs use provider identity only.
+    // Diagnostics stay out of automatic logs and visible feedback.
     std::optional<std::string> takeError();
     std::optional<RetirementResult> takeResult();
-    const std::string &provider() const;
 
 private:
     struct State;

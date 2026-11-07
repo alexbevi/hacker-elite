@@ -252,7 +252,7 @@ def fixtures(root, base, *, route_edits=False):
         pack = root / ("expanded-" + variant)
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.expanded"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.62.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.63.0"}
         if variant not in {"feature", "snapshot-requires", "route-requires"}:
             manifest["requires"].append("desktop-expanded-map-v1")
         if variant.startswith("snapshot") and variant != "snapshot-feature":

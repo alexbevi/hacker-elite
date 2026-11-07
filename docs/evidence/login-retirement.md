@@ -1,5 +1,8 @@
 # Selected retirement flow
 
+L1b4 retires this historical UI API and example. [C++ agent retirement](cpp-login-retirement.md)
+records the current owner, catalog contributions and compatibility.
+
 M7b2 binds Retire through one selected base/custom Lua instance. The
 [storage dependency](profile-retirement.md) supplies checked opaque copies and
 deletion gates; this slice supplies prompt/response policy, formatted catalogs
@@ -35,7 +38,7 @@ with null base state schema. Runtime contract advances to
 `org.hackerelite.lua-5.5.1.v6`; Lua/numeric patches and script API 1 are unchanged.
 Gameplay identity changes; no save format or persistence transport is added.
 
-[Default Lua](../../packs/org.hackerelite.base/scripts/login_retire_agent.lua)
+The former `scripts/login_retire_agent.lua` rule
 owns the 255-byte prompt limit, nonempty/exact-membership choice, catalog IDs,
 empty Yes skip and retire-before-refresh requests. Reference ASCII matches the
 native bound. Unicode clamps to a complete grapheme within that byte budget,
@@ -88,7 +91,7 @@ not Name or diagnostic detail; an explicit caller may take owned technical error
 Custom providers may suppress, change the target Name, replace confirmation/text,
 or request retirement directly from `activate`. The latter deliberately changes
 default confirmation policy; paths and arbitrary filesystem access remain absent.
-The installed English/French [dry-run example](../../examples/packs/org.example.retirement/README.md)
+The installed English/French dry-run example, retired in L1b4,
 replaces Yes with a message and performs no file work. Directory sharing retains
 manifest/scripts/catalogs/license notices; edits apply after restart.
 

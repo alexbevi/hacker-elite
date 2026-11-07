@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.62.0/runtime v62 still implements the remaining UX replacements below.
+Base 0.63.0/runtime v63 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,29 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1b4 C++ agent retirement
+
+`login.retire-agent` and `login-retirement-v1` are retired. LoginRetirement uses
+CatalogSet directly. C++ owns bounded prompt membership, confirmation/rejection,
+close-before-current-Name reread and checked retirement followed by roster refresh.
+Empty Yes skips work. Storage failures still refresh and add no dialog. Explicit
+active/retired directory configuration, storage integrity and session protection
+retain their existing owners. Code is never used here.
+
+The prefix/agent_exists/retirement_available/show_message/show_prompt/
+show_confirmation/retire_agent/refresh_roster hosts and dry-run example are gone.
+Packs cannot suppress confirmation, redirect the target or perform retirement
+through Lua. Old capability requirements and missing-target replacements reject
+explicitly. Base-qualified login.retire and ui.retirement/ui.action catalog IDs
+remain available through normal translation selection and typed formatting.
+Translation-only packs cannot intercept file operations and preserve gameplay
+identity. Name is literal argument data, not a template.
+
+Base 0.63.0/runtime v63 record 36 remaining behaviors/modules. v62 sessions reject
+without changing bytes/mtimes; no converter or saved schema/wire change is added.
+[Evidence](evidence/cpp-login-retirement.md) records native mapping, ownership,
+checks and limits. M7b2 below describes the historical API.
 
 ## L1b3 C++ roster selection
 
@@ -1462,7 +1485,7 @@ before commit produces no error box. There is no saved example state.
 Custom rules may suppress, redirect Name, change messages, skip confirmation or
 refresh independently while retaining C++ storage integrity. Direct retirement
 from activate deliberately changes default policy. The
-[English/French dry-run example](../examples/packs/org.example.retirement/README.md)
+[retired English/French dry-run example](evidence/login-retirement.md)
 replaces Yes with its own formatted message and never requests file work. Share
 its directory with notices and restart to load edits; no ZIP/network distribution
 or hot reload is added. [Evidence](evidence/login-retirement.md) records checks.
