@@ -14,10 +14,10 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d3 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d4 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
-explanation, connection, initial loading, boot and the Desktop header, toolbar
-and notification controls under base 0.77.0/runtime v77; 22 behaviors remain.
+explanation, connection, initial loading, boot and the Desktop header, toolbar,
+notifications and compact map under base 0.78.0/runtime v78; 21 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -61,6 +61,13 @@ cues. Producer-scoped text, publication/identity guards, atomic refresh prefligh
 and shared playback retain their owners. Message delivery and mission rules remain
 separate. [Evidence](docs/evidence/cpp-hud-notifications.md) records the recovered
 contract and publication/failure boundary.
+
+L1d4 removes the compact-map VM and hosts. CompactMap owns fixed strict 100-ms
+stipple pacing and typed expand/disconnect intents. Frozen text, projection/drawing,
+route/publication guards and Desktop's shared phase/boundary handoff retain their
+owners. Route/connection mechanisms and world rules remain separate.
+[Evidence](docs/evidence/cpp-compact-map.md) records native callbacks/timing and
+the retained renderer/clock limits.
 
 ## Implementation history
 

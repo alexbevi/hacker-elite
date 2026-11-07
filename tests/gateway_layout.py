@@ -56,7 +56,7 @@ def fixtures(root, base):
         directory = root / ("layout-" + name)
         model = gameplay_pack(directory)
         model["id"] = "org.example.layout"
-        model["dependencies"] = {"org.hackerelite.base": "0.77.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.78.0"}
         model["requires"] += features
         declaration = copy.deepcopy(declaration)
         declaration["script"] = "scripts/flow.lua"
@@ -90,13 +90,11 @@ def fixtures(root, base):
         if name != "nav-feature":
             features.append("desktop-layout-v1")
         pack(name, "desktop.navigation", manifest["behaviors"]["desktop.navigation"], source, features)
-    pack("map-resume", "desktop.compact-map", manifest["behaviors"]["desktop.compact-map"],
-         'local n=0; return {advance=function() n=n+1; if n>1 then error("map resumed") end return false end,activate=function(action,connected) if action=="expand" then host.expand() else host.disconnect() end return nil end}', ["desktop-compact-map-v1"])
     key = "gateway.layout.title"
     translated = message("Réseau e\u0301", "Synthetic combining-text overview title")
     directory = root / "layout-translation"
     model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en", messages={key: translated}, replaces=[key])
-    model["dependencies"]["org.hackerelite.base"] = "0.77.0"
+    model["dependencies"]["org.hackerelite.base"] = "0.78.0"
     write_json(directory / "manifest.json", model)
 
 

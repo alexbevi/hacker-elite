@@ -7197,3 +7197,20 @@ under base 0.77.0/runtime v77. [Evidence](docs/evidence/cpp-hud-notifications.md
 records native anchors, source comparison, checks and integer-clock/renderer/
 audio limits. Message delivery and mission simulation remain separate.
 No source implementation or save schema is imported.
+
+## Standalone L1d4: Desktop compact map in C++
+
+Fresh exact-program small creation, Update/CycleStipplePattern, FullScreenClick
+and ConnectDraw/MouseDown/MouseMove/Click reads confirm the fixed controls,
+strict 100-ms small-mode threshold, one phase per update, expansion and connected-
+only disconnect routing. Update assembly sets truncation before integer comparison
+at 0x08084b84/0x08084b8d/0x08084b96 and branches strictly greater at 0x08084b99.
+Native route reset and remote-screen work remain with the separate consumers.
+
+CompactMap now owns that pacing/input without a VM. Existing geometry/projection,
+selected bitmap, drawing, map.* catalogs, route/publication guards and Desktop
+phase/boundary handoff retain their owners. The component emits intent without
+mutating route/time/RNG/saves. Its behavior/module/flag and VM hosts retire under
+base 0.78.0/runtime v78. [Evidence](docs/evidence/cpp-compact-map.md) records native
+anchors, source mapping, checks and retained integer-clock/raster limits. No source
+implementation or save schema is imported.

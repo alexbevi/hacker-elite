@@ -9215,3 +9215,86 @@ Next: **L1d4 Desktop compact map**, moving desktop.compact-map into C++ while
 preserving hover/projection, route drawing/animation, expand/disconnect intents,
 catalogs and cancellation. Route/connection consumers and world rules keep their
 separate owners.
+
+### L1d4 C++ Desktop compact map, complete locally, 2026-11-07
+
+CompactMap owns strict elapsed >100-ms pacing, one stipple phase per eligible
+update, map/corner expansion and connected-strip disconnect intent in C++.
+Pause retains the boundary and resume never catches up multiple phases. Frozen
+catalogs, bitmap/projection/drawing, route/publication guards, pending/modal checks
+and cancellation retain their owners. Desktop keeps mode publication, shared
+phase/boundary and checked connection consumers. No route/time/RNG/save mutation
+or audio is added to this component.
+
+Retired desktop.compact-map, desktop-compact-map-v1 and its VM/hosts under base
+0.78.0/runtime org.hackerelite.lua-5.5.1.v78. Twenty-one modules remain: four game
+rules/data, fifteen pending C++ controllers/services and two mixed cases.
+v77 sessions reject unchanged; no conversion, rule/provider state or save wire/
+schema change is added. Catalog-only changes preserve current gameplay identity.
+
+[Evidence](docs/evidence/cpp-compact-map.md) records fresh exact-program small
+creation, Update/CycleStipplePattern, FullScreenClick and ConnectDraw/MouseDown/
+MouseMove/Click. Update assembly confirms truncation and the strict threshold.
+Prior projection/raster adapters remain; native phase reset across logins is not
+established. Standalone initialization and tested mode handoff remain unchanged.
+The source stays clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; all 153 captured
+hashes and five slice inputs match. No source implementation is imported.
+
+The compact contract retains both bitmaps, geometry/pixels, candidate/live route,
+marker/stipple/border/clipping, timing/pause/wrap, conditional strip input,
+ownership and unchanged storage. French/pseudo catalogs, failed label/tooltips
+and retired feature/target packs replace custom compact UI cases. Map handoff
+keeps visible phase/boundary and registration identity checks. Gateway layout now
+checks hidden/retained phase and resumed pacing directly; the independent selected
+expanded-provider lifetime test remains.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- The 54-target Debug build passes without compiler warnings: the 51-target set
+  recorded in L1d3 plus compact-map-contract, map-handoff-contract and
+  gateway-layout-contract. Invocation uses
+  `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target`
+  with that set and `--parallel 2`. All installed binaries are built.
+- All 49 focused CTest checks pass in 318.88 seconds, including compact/map-mode/
+  layout, Desktop, HUD, sessions/storage/compatibility, catalogs and onboarding.
+  This is not the full 139-test suite. Exact batch command:
+
+```sh
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(gateway-(selection|explanation|connection|boot)-contract|registration-contract|public-server-(about|menu|membership)-(contract|window)|onboarding-profile-(contract|probe)|session-(creation|record|storage|opening)-(contract|probe)|behavior-(selection|lifecycle)|gameplay-pack-probe|catalog-(selection|format)|base-catalog-(contract|probe)|configured-input-contract|field-captions-contract|login-(loading|restore)-contract|session-exit-contract|startup-routing-contract|initial-loading-(contract|window)|login-loading-window|gateway-sounds-contract|loading-sounds-contract|session-startup-contract|session-autosave-contract|desktop-contract|notification-sounds-contract|hud-header-contract|hud-toolbar-contract|hud-notifications-contract|compact-map-contract|map-handoff-contract|gateway-layout-contract)$'
+```
+
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/compact_map.py build/dev/compact-map-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes the contract and three app launches: login startup/close, retired feature
+  rejection and retired target rejection. Disposable profile bytes/mtimes and empty
+  preferences remain unchanged.
+- `env -u SDL_VIDEO_DRIVER -u SDL_RENDER_DRIVER SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/compact_map.py build/dev/compact-map-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes with Cocoa/Metal at the existing 130-second deadline. Injected SDL events,
+  pixels, translated input and shared ownership are checked.
+- Install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1d4 install'`.
+  All 88 source pack/example files and five added license/provenance inputs match
+  installed bytes. desktop_compact_map.lua is absent. Source/installed probes agree
+  on runtime v78, 21 providers and gameplay SHA-256:
+  `7d87798f1bbf29ee6b1097be95a171515c3ae120ce8177b315c1a796a04cf834`.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/compact_map.py build/dev/compact-map-contract '/tmp/hacker élite L1d4 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1d4 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker élite L1d4 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes installed-content/app checks. Contract binaries are not installed; this
+  uses the built contract with installed content/data and app.
+- A retained v77 installation creates and reloads an independent generation-1
+  session. v78 rejects it with `Session storage: record (gameplay-mismatch)` and
+  preserves all 93 fixture file hashes and nanosecond mtimes.
+- Python/JSON and embedded CI Python syntax, local Markdown links, the 21-entry
+  behavior registry, immutable source inventory/current architecture hash and
+  diff checks pass. Forty-seven files change only exact dependency/runtime versions.
+  CI adds retired-module absence and installed-app rejection checks. No test
+  deadline changes.
+
+These are synthetic checks. Linux/GCC, Windows/MSVC and hosted full CI remain
+configured, not executed for v78 here. Native interactive/full-retail, diagonal
+GL/all-resolution, physical input/IME/audio, fractional-time and whole-language
+parity remain open. Recurring custom gameplay/save/reload acceptance is still
+required; the broader plan stays active.
+
+Next: **L1d5 Desktop expanded map**, moving desktop.expanded-map into C++ while
+preserving navigation/hover/status, route editing/snapshots, projection/drawing,
+shared timing and cancellation. Connection consumers and game rules keep their
+separate owners.

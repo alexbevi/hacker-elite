@@ -263,11 +263,18 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     }
     for (const auto name : {"action-after", "action-wrong", "action-budget", "action-duplicate", "silent", "custom",
                             "close-after", "remote", "translation", "map-resume"}) {
-        auto shared = sharedData(name);
+        auto shared = sharedData(std::string_view(name) == "map-resume" ? "" : name);
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
+        if (std::string_view(name) == "map-resume") {
+            model.hosts[0].location = {100, 100};
+            model.hosts[1].location = {200, 100};
+            model.route.push_back(model.hosts[1].address);
+            model.connected = true;
+        }
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        const auto retainedMap = desktop.buttons().get("worldmap_smallmap");
         openLayout(desktop);
         const auto overlay = desktop.buttons().get("gateway_background");
         require(bool(overlay), "Layout did not open");
@@ -277,10 +284,17 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             desktop.update(5000);
             require(!desktop.takeError(), "Hidden map advanced");
             click(desktop, "gateway_close", 5001);
+            auto retained = frame(desktop);
+            require(pixel(retained.get(), 782, 52) == std::array<Uint8, 3>{255, 255, 255} &&
+                        pixel(retained.get(), 783, 52) != std::array<Uint8, 3>{255, 255, 255},
+                    "Hidden map changed its retained stipple phase");
             desktop.update(5002);
-            const auto error = desktop.takeError();
-            require(error && error->find("map resumed") != std::string::npos,
-                    "Compact map did not resume its retained provider");
+            require(!desktop.takeError() && desktop.buttons().get("worldmap_smallmap") == retainedMap,
+                    "Layout close did not restore the retained C++ map");
+            auto resumed = frame(desktop);
+            require(pixel(resumed.get(), 783, 52) == std::array<Uint8, 3>{255, 255, 255} &&
+                        pixel(resumed.get(), 782, 52) != std::array<Uint8, 3>{255, 255, 255},
+                    "C++ map did not resume one phase after layout close");
         } else if (name == std::string_view("remote")) {
             click(desktop, "hud_status", 1003);
             desktop.update(1003);

@@ -40,7 +40,7 @@ def fixtures(root, base):
         directory = root / ("map-handoff-" + name)
         manifest = gameplay_pack(directory)
         manifest["id"] = "org.example.handoff"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.77.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.78.0"}
         manifest["requires"] += [feature]
         if feature == "desktop-map-v1":
             manifest["requires"].append("desktop-navigation-v1")
@@ -74,24 +74,6 @@ def fixtures(root, base):
             + request
             + " end}",
         )
-    pack(
-        "compact-lifetime",
-        "org.hackerelite.base:desktop.compact-map",
-        "desktop-compact-map-v1",
-        {
-            "advance": {
-                "function": "advance",
-                "arguments": ["integer"],
-                "result": "boolean",
-            },
-            "activate": {
-                "function": "activate",
-                "arguments": ["string", "boolean"],
-                "result": "nil",
-            },
-        },
-        'local n=0; return {advance=function() if n==1 then error("hidden compact advanced") end return false end,activate=function() n=n+1; if n==1 then host.expand() else error("compact VM retained") end return nil end}',
-    )
     pack(
         "expanded-lifetime",
         "org.hackerelite.base:desktop.expanded-map",

@@ -306,6 +306,7 @@ jobs:
           assert not (base_pack / "scripts" / "desktop_header.lua").exists()
           assert not (base_pack / "scripts" / "desktop_toolbar.lua").exists()
           assert not (base_pack / "scripts" / "desktop_notifications.lua").exists()
+          assert not (base_pack / "scripts" / "desktop_compact_map.lua").exists()
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")
@@ -335,7 +336,7 @@ jobs:
           subprocess.run([sys.executable, str(links_checks), str(links_contract), str(icu_data), str(base_pack), "--filter-only"], check=True, timeout=150)
           map_contract = contract_dir / ("compact-map-contract.exe" if os.name == "nt" else "compact-map-contract")
           map_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "compact_map.py"
-          subprocess.run([sys.executable, str(map_checks), str(map_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
+          subprocess.run([sys.executable, str(map_checks), str(map_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=150)
           cpu_contract = contract_dir / ("hud-cpu-contract.exe" if os.name == "nt" else "hud-cpu-contract")
           cpu_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "hud_cpu.py"
           subprocess.run([sys.executable, str(cpu_checks), str(cpu_contract), str(icu_data), str(base_pack)], check=True, timeout=90)

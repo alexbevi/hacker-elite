@@ -8,9 +8,10 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.77.0/v77 runtime runs login help, navigation, profile UI,
+The current base 0.78.0/v78 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
-connection, initial loading, boot and the Desktop header/toolbar/notifications in C++.
+connection, initial loading, boot and the Desktop header/toolbar/notifications
+and compact map in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -1622,20 +1623,19 @@ execution and full native rendering parity remain unverified. See the
 
 ## Desktop compact-map component
 
-[CompactMap/CompactMapView](src/ui/compact_map.h) prepare ordinary/DEFCON small
-images, native bounds/projection, connected route stippling, hover and selected Lua
-expansion/disconnect intents. The component now shares the real
-Desktop. Expansion and disconnection consumers remain pending.
-No retail assets are required for `ctest --preset dev -R '^compact-map-contract$'`.
-Synthetic checks cover default/custom scripts, pixels, timing, cancellation, shared
-controls and publication freshness. Map and notifications bind session ownership
-after publication, independently of mutable RNG state.
+[CompactMap/CompactMapView](src/ui/compact_map.h) retain ordinary/DEFCON images,
+native bounds/projection, connected route stippling and hover. C++ owns the strict
+100-ms animation threshold and fixed expand/disconnect intents. Route/publication
+checks guard pending actions; shared modals block input and pause retains timing.
+Desktop owns actual mode transitions and checked route/connection consumers.
 
-Base 0.27.0/runtime v27 reject preceding v26 gameplay records unchanged. API 1,
-save wire formats and dependency/toolchain pins remain fixed. Native OpenGL raster
-parity, expanded mode, actual disconnection and audio are not established here. See
-[pack contract](docs/CONTENT_PACKS.md#implemented-m11a3a-compact-map),
-[evidence](docs/evidence/compact-map.md) and [progress](PROGRESS.md).
+Run `ctest --preset dev -R '^compact-map-contract$'` for synthetic pixels, input,
+strict timing/pause/wrap, French/pseudo catalogs, preparation and ownership checks
+without retail assets. Mode/layout checks retain shared phase/boundary and control
+identity. The former Lua API retires under base 0.78.0/runtime v78; v77 sessions
+reject unchanged. Catalog-only changes preserve current identity. See the
+[current contract](docs/CONTENT_PACKS.md#l1d4-c-desktop-compact-map),
+[evidence](docs/evidence/cpp-compact-map.md) and [PROGRESS](PROGRESS.md).
 
 ## Initial gateway Links component
 

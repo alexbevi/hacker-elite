@@ -281,63 +281,70 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.contains(replacement), "Map teardown removed replacement");
         require(snapshot(root / "active") == files, "Map interaction wrote profiles/session files");
     }
-    for (const auto variant : {"silent", "fast", "redirect", "custom", "duplicate", "wrong", "after", "budget",
-                               "foreign", "inactive", "advance-result", "advance-scope", "advance-budget"}) {
-        auto shared = sharedData(variant, "en-xa");
+    for (const auto locale : {"fr", "en-xa"}) {
+        const bool french = std::string_view(locale) == "fr";
+        auto shared = sharedData(french ? "french" : "", locale);
+        const auto defaults = ContentSet::load({base}, &shared->data);
+        require(shared->content->sha256() == defaults.sha256(), "Map catalogs changed gameplay identity");
+        if (french)
+            fs::remove_all(root / "map-french");
         GameSession session;
         prepare(*shared, session);
-        if (std::string_view(variant) == "inactive")
-            session.state()->connected = false;
+        const auto files = snapshot(root / "active");
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "en-xa", 768, false);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en-xa", 1024,
-                            768);
-        auto token = std::make_shared<std::atomic_bool>(false);
-        CompactMap map(shared->data, *shared->content, "en-xa", shared->assets->fonts, buttons, messages, session,
-                       *session.state(), *shared->resources, 1024, false, token);
+        buttons.enableTooltips(shared->data, shared->assets->fonts, locale, 768, false);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), locale,
+                            1024, 768);
+        const auto token = std::make_shared<std::atomic_bool>(false);
+        CompactMap map(shared->data, *shared->content, locale, shared->assets->fonts, buttons, messages, session,
+                       *session.state(), *shared->resources, 1024, true, token);
         CompactMapView view(*renderer, shared->assets->fonts, shared->assets->theme, map);
         map.start();
-        const auto files = snapshot(root / "active");
-        if (std::string_view(variant).starts_with("advance-")) {
-            input(map, buttons, "worldmap_smallmap", SDL_EVENT_MOUSE_BUTTON_UP, 0);
-            map.update(101);
-            require(!map.takeRequest() && map.takeError() && !map.takeError(),
-                    "Bad advance retained action or lost error");
-            messages.close();
-            map.update(202);
-            buttons.activate("worldmap_smallmap");
-            require(!map.takeRequest() && !messages.visible(), "Failed advance retried/defaulted");
-        } else if (std::string_view(variant) == "fast") {
-            map.update(0);
-            map.update(0);
-            auto image = draw(view, map);
-            require(same(pixel(image, 783, 52), {255, 255, 255}), "Custom pace used default threshold");
-        } else {
-            input(map, buttons, "worldmap_smallmap", SDL_EVENT_MOUSE_BUTTON_UP, 0);
-            if (std::string_view(variant) == "silent") {
-                map.update(10000);
-                require(!map.takeRequest() && !map.takeError() && !messages.visible(), "Silent rule fell back");
-            } else if (std::string_view(variant) == "redirect")
-                require(map.takeRequest() == CompactMapAction::Disconnect, "Custom redirect/arguments bypassed");
-            else if (std::string_view(variant) == "custom") {
-                messages.update(20000);
-                require(messages.text() == "Cliquez encore" && !map.takeRequest(), "Custom defer/message bypassed");
-                messages.close();
-                input(map, buttons, "worldmap_smallmap", SDL_EVENT_MOUSE_BUTTON_UP, 20001);
-                require(map.takeRequest() == CompactMapAction::Expand, "Custom VM state reset");
-                input(map, buttons, "worldmap_smallmap", SDL_EVENT_MOUSE_BUTTON_UP, 20002);
-                map.cancel();
-                require(!messages.visible(), "Map cancellation retained own modal");
-            } else {
-                require(!map.takeRequest() && map.takeError() && !map.takeError(),
-                        "Bad action published effects or lost error");
-                messages.close();
-                buttons.activate("worldmap_smallmap");
-                require(!map.takeRequest() && !messages.visible(), "Failed rule retried/defaulted");
-            }
-        }
-        draw(view, map);
-        require(snapshot(root / "active") == files, "Custom map wrote storage");
+        require(buttons.get("worldmap_connect")->caption == (french ? "Déconnecter" : "⟦Disconnect⟧"),
+                "Map caption ignored the frozen catalog");
+        input(map, buttons, "worldmap_smallmap", SDL_EVENT_MOUSE_MOTION, 0);
+        require(buttons.tooltip() == (french ? "Agrandir la carte" : "⟦Global Communications⟧"),
+                "Map hover ignored the frozen catalog");
+        map.update(100);
+        map.update(101);
+        map.update(202);
+        auto image = draw(view, map);
+        require(same(pixel(image, 783, 52), {255, 255, 255}) &&
+                    !same(pixel(image, 782, 52), {255, 255, 255}),
+                "Translation changed fixed stipple pacing");
+        input(map, buttons, "worldmap_smallmap", SDL_EVENT_MOUSE_BUTTON_UP, 203);
+        input(map, buttons, "worldmap_connect", SDL_EVENT_MOUSE_BUTTON_UP, 204);
+        require(map.takeRequest() == CompactMapAction::Expand, "Pending expansion was redirected or overwritten");
+        input(map, buttons, "worldmap_connect", SDL_EVENT_MOUSE_BUTTON_UP, 205);
+        require(map.takeRequest() == CompactMapAction::Disconnect && session.state()->connected,
+                "Translated disconnect changed intent or session state");
+        session.state()->connected = false;
+        map.update(206);
+        input(map, buttons, "worldmap_connect", SDL_EVENT_MOUSE_BUTTON_UP, 207);
+        require(!map.takeRequest() && buttons.get("worldmap_connect")->caption.empty(),
+                "Translated inactive strip remained actionable");
+        input(map, buttons, "worldmap_toprightclick", SDL_EVENT_MOUSE_BUTTON_UP, 208);
+        token->store(true);
+        require(!map.takeRequest(), "Cancellation delivered a translated map request");
+        map.cancel();
+        require(snapshot(root / "active") == files, "Translated map wrote storage");
+    }
+    for (const auto variant : {"retired-feature", "retired-target"})
+        rejects([&] { auto ignored = sharedData(variant); });
+    for (const auto variant : {"bad-label", "bad-map-tip", "bad-disconnect-tip"}) {
+        auto shared = sharedData(variant);
+        GameSession session;
+        prepare(*shared, session);
+        ButtonManager buttons;
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, false);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        const auto retained = buttons.add("retained", {0, 0, 1, 1});
+        rejects([&] {
+            CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
+                           *session.state(), *shared->resources, 1024, true);
+        });
+        require(buttons.drawing().size() == 1 && buttons.contains(retained) && !messages.visible(),
+                "Failed map text preparation published controls or changed the shared dialog");
     }
     {
         auto shared = sharedData();
@@ -345,14 +352,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         prepare(*shared, session);
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        for (const auto variant : {"module", "feature", "signature"}) {
-            rejects([&] {
-                auto content = ContentSet::load({base, root / ("map-" + std::string(variant))}, &shared->data);
-                CompactMap map(shared->data, content, "en", shared->assets->fonts, buttons, messages, session,
-                               *session.state(), *shared->resources, 1024);
-            });
-            require(buttons.drawing().empty(), "Bad module/contract leaked map controls");
-        }
         auto duplicate = buttons.add("worldmap_connect", {0, 0, 1, 1});
         rejects([&] {
             CompactMap map(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
@@ -410,7 +409,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
-    std::cout << "Compact variants, markers, route stipple, publication, selected policy and ownership passed\n";
+    std::cout << "Compact variants, markers, route stipple, publication, C++ controls and ownership passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

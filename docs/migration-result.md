@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v77 runtime still has the remaining legacy UI providers inventoried below.
+v78 runtime still has the remaining legacy UI providers inventoried below.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.77.0, runtime contract org.hackerelite.lua-5.5.1.v77.
+The current base is 0.78.0, runtime contract org.hackerelite.lua-5.5.1.v78.
 Its resolved gameplay SHA-256 is
-`05424d612e1ddecfed4ea7d348e64990041cfde3b24a9c7c91dbe20e41989cf1`.
+`7d87798f1bbf29ee6b1097be95a171515c3ae120ce8177b315c1a796a04cf834`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -55,12 +55,12 @@ not imported as a ScummVM compatibility layer.
 
 The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
 marked four game rules/data providers, 37 C++ controllers/services and two mixed
-controllers at L0. L1a through L1d3 retire twenty-one UI providers, leaving four game
-rules/data providers, 16 pending C++ controllers/services and two mixed cases.
+controllers at L0. L1a through L1d4 retire twenty-two UI providers, leaving four game
+rules/data providers, 15 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are 22 declared rules and
-22 Lua files. Each listed host calls ContentSet::activate for the target; that
+All IDs here have prefix org.hackerelite.base:. There are 21 declared rules and
+21 Lua files. Each listed host calls ContentSet::activate for the target; that
 method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -76,7 +76,6 @@ a successful synthetic run does not establish native executable parity.
 | [world.gateway-locations](../packs/org.hackerelite.base/scripts/gateway_locations.lua) | [gateway_locations.cpp](../src/game/gateway_locations.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
 | [session.initialize](../packs/org.hackerelite.base/scripts/session_initialize.lua) | [session_creation.cpp](../src/game/session_creation.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
 | [session.clock](../packs/org.hackerelite.base/scripts/session_clock.lua) | [session_clock.cpp](../src/game/session_clock.cpp) | [session-clock-contract](../tests/session_clock.py), [evidence](evidence/session-clock.md) |
-| [desktop.compact-map](../packs/org.hackerelite.base/scripts/desktop_compact_map.lua) | [compact_map.cpp](../src/ui/compact_map.cpp) | [compact-map-contract](../tests/compact_map.py), [evidence](evidence/compact-map.md) |
 | [desktop.links](../packs/org.hackerelite.base/scripts/desktop_links.lua) | [links.cpp](../src/ui/links.cpp) | [links-contract](../tests/links.py), [evidence](evidence/links-filter.md) |
 | [desktop.navigation](../packs/org.hackerelite.base/scripts/desktop_navigation.lua) | [desktop.cpp](../src/app/desktop.cpp) | [desktop-contract](../tests/desktop.py), [evidence](evidence/desktop.md) |
 | [session.autosave](../packs/org.hackerelite.base/scripts/session_autosave.lua) | [session_autosave.cpp](../src/game/session_autosave.cpp) | [session-autosave-contract](../tests/session_autosave.py), [evidence](evidence/session-autosave.md) |
@@ -505,6 +504,15 @@ identity/publication guards, refresh preflight and playback retain their owners.
 The behavior/module/two flags retire under base 0.77.0/runtime v77, leaving 22
 modules. v76 sessions reject unchanged; catalog-only changes remain compatible.
 PROGRESS records actual checks and open gates.
+
+## L1d4 C++ Desktop compact map
+
+[The compact-map record](evidence/cpp-compact-map.md) maps fixed pacing and
+expand/disconnect intents to CompactMap. Catalogs, geometry/drawing and route/
+publication guards remain; Desktop retains mode and connection consumers. The
+behavior/module/flag retire under base 0.78.0/runtime v78, leaving 21 modules.
+v77 sessions reject unchanged; catalog-only changes remain compatible. PROGRESS
+records actual checks and open gates.
 
 ## Updating this record
 

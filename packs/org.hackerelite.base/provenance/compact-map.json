@@ -1,13 +1,17 @@
 {
-  "behavior": "org.hackerelite.base:desktop.compact-map",
-  "script": "scripts/desktop_compact_map.lua",
-  "feature": "desktop-compact-map-v1",
-  "base_version": "0.27.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v27",
-  "exports": [
-    "advance(integer) -> boolean",
-    "activate(string, boolean) -> nil"
-  ],
+  "component": "CompactMap",
+  "implementation": "src/ui/compact_map.cpp",
+  "base_version": "0.78.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v78",
+  "retired": {
+    "behavior": "org.hackerelite.base:desktop.compact-map",
+    "script": "scripts/desktop_compact_map.lua",
+    "feature": "desktop-compact-map-v1",
+    "exports": [
+      "advance(integer) -> boolean",
+      "activate(string, boolean) -> nil"
+    ]
+  },
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -26,13 +30,13 @@
     "map.disconnect.tooltip"
   ],
   "text_origin": "Native map tooltips and Disconnect caption belong to Introversion Software. en-xa is authored.",
-  "default": "Strict elapsed >100ms advances one of eight renderer phases while unpaused; activation stages expand, or disconnect when connected. No catch-up.",
-  "source": "Reference-only at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; existing standalone resource/UI/session services reused.",
+  "current": "C++ owns strict >100-ms one-phase pacing, expand and connected-only disconnect intents. Text/projection/drawing and route/publication guards remain; Desktop retains checked mode and connection consumers.",
+  "source": "Reference-only at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; no source implementation imported.",
+  "evidence": "docs/evidence/cpp-compact-map.md",
   "limits": [
-    "Prepared component and intents only; no expanded map, actual disconnect, desktop entry, trace/revelation/upgrades or audio.",
-    "Local integer line walker approximates native GL stippling; full native raster/timing parity untested.",
-    "Transient publication revision/start guards are standalone integrity mechanisms, also applied to notifications. RNG/save generations are independent.",
-    "Phase/VM lifetime across future mode changes remains to be defined.",
-    "API 1/wire versions/pins unchanged; v26 gameplay records reject unchanged."
+    "Integer UI milliseconds retain wrapping subtraction; native fractional-time parity is untested.",
+    "Local line walking and long-double projection retain prior adapters; full native GL raster/resolution parity is untested.",
+    "Native phase is global; whether it resets across logins remains unverified. Standalone initializes new components at zero; Desktop mode switches retain phase/boundary.",
+    "No game rule/provider state or save schema added. v77 sessions reject unchanged; catalog-only changes retain current identity."
   ]
 }

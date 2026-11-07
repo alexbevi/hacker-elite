@@ -4,11 +4,9 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
-#include <variant>
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:desktop.compact-map";
 constexpr auto &patterns = mapRoutePatterns;
 constexpr std::array ids{"worldmap_smallmap", "worldmap_connect", "worldmap_toprightclick"};
 void check(bool ok) {
@@ -44,10 +42,6 @@ Presentation project(const SessionState &model, SDL_Rect bounds) {
     }
     return result;
 }
-struct Notice {
-    CatalogSelection title, body;
-};
-using Effect = std::variant<CompactMapAction, Notice>;
 struct Pending {
     CompactMapAction action;
     std::vector<std::string> route;
@@ -71,11 +65,9 @@ struct CompactMap::State {
     RemoteText disconnect;
     std::string mapTip, disconnectTip;
     ScriptCancellation cancellation;
-    std::unique_ptr<BehaviorInstance> instance;
     std::array<std::shared_ptr<Button>, 3> controls;
     std::weak_ptr<Button> ownedDialog;
-    std::optional<std::string> invoking, error;
-    std::optional<Effect> staged;
+    std::optional<std::string> error;
     std::optional<Pending> pending;
     std::uint32_t now = 0, lastUpdate = 0;
     unsigned phase = 0;
@@ -107,7 +99,6 @@ struct CompactMap::State {
         ownedDialog.reset();
     }
     void fail(const std::exception &why) {
-        instance->cancel();
         pending.reset();
         if (stopped())
             return;
@@ -118,44 +109,17 @@ struct CompactMap::State {
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
             ownedDialog = buttons->get("msgbox_title");
     }
-    void stage(Effect effect) {
-        if (staged)
-            throw std::runtime_error("Compact map accepts one effect per activation");
-        staged = std::move(effect);
-    }
     void sync(const SessionState &model) {
         if (buttons->contains(controls[1]))
             controls[1]->caption = model.connected ? disconnect.text : "";
     }
-    void activate(std::string_view action) {
+    void activate(CompactMapAction action) {
         const auto *model = live();
-        if (!model || failed || pending || messages->visible() || (action == "disconnect" && !model->connected))
+        if (!model || failed || pending || messages->visible() ||
+            (action == CompactMapAction::Disconnect && !model->connected))
             return;
-        if (invoking)
-            throw std::logic_error("Compact map activation is already running");
-        invoking = action;
-        struct Invocation {
-            State &state;
-            explicit Invocation(State &s) : state(s) {}
-            Invocation(const Invocation &) = delete;
-            Invocation &operator=(const Invocation &) = delete;
-            ~Invocation() {
-                state.invoking.reset();
-                state.staged.reset();
-            }
-        } call(*this);
         try {
-            const std::array<ScriptValue, 2> args{std::string(action), model->connected};
-            instance->invoke("activate", args, cancellation);
-            if (stopped() || !staged)
-                return;
-            if (auto *request = std::get_if<CompactMapAction>(&*staged))
-                pending = Pending{*request, model->route, model->connected};
-            else {
-                const auto &notice = std::get<Notice>(*staged);
-                if (messages->show(notice.title, notice.body, now))
-                    ownedDialog = buttons->get("msgbox_title");
-            }
+            pending = Pending{action, model->route, model->connected};
         } catch (const std::exception &why) {
             fail(why);
         }
@@ -169,64 +133,18 @@ struct CompactMap::State {
         } else if (action == PointerAction::Down)
             buttons->press(controls[index]);
         else
-            activate(index == 1 ? "disconnect" : "expand");
+            activate(index == 1 ? CompactMapAction::Disconnect : CompactMapAction::Expand);
     }
 };
 CompactMap::CompactMap(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
                        ButtonManager &buttons, MessageBox &messages, GameSession &session, const SessionState &initial,
                        const Resources &resources, int width, bool force, ScriptCancellation cancellation) {
-    const auto selected = content.behavior(behavior);
-    const auto advance = selected.declaration.exports.find("advance"),
-               activate = selected.declaration.exports.find("activate");
-    if (!selected.requirements.contains("desktop-compact-map-v1") || selected.declaration.exports.size() != 2 ||
-        advance == selected.declaration.exports.end() ||
-        advance->second.arguments != std::vector{ScriptKind::Integer} ||
-        advance->second.result != ScriptKind::Boolean || activate == selected.declaration.exports.end() ||
-        activate->second.arguments != std::vector{ScriptKind::String, ScriptKind::Boolean} ||
-        activate->second.result != ScriptKind::Nil)
-        throw std::runtime_error("Compact map requires desktop-compact-map-v1 and advance/activate exports");
     for (auto id : ids)
         if (buttons.get(id))
             throw std::runtime_error("Compact map controls are already registered");
     _state = std::make_shared<State>(data, content, fonts, std::move(locale), buttons, messages, session, initial,
                                      mapBounds(width), std::move(cancellation));
     const std::weak_ptr<State> weak = _state;
-    const auto owner = [weak] {
-        auto state = weak.lock();
-        if (!state || !state->live() || !state->invoking)
-            throw std::runtime_error("Compact map hosts require an active activate call");
-        return state;
-    };
-    _state->instance = content.activate(
-        behavior,
-        {{"expand",
-          {},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue>) -> ScriptValue {
-              owner()->stage(CompactMapAction::Expand);
-              return {};
-          }},
-         {"disconnect",
-          {},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue>) -> ScriptValue {
-              auto state = owner();
-              const auto *model = state->live();
-              if (!model || !model->connected)
-                  throw std::runtime_error("Compact map cannot disconnect an inactive route");
-              state->stage(CompactMapAction::Disconnect);
-              return {};
-          }},
-         {"show_message",
-          {ScriptKind::String, ScriptKind::String},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue> args) -> ScriptValue {
-              auto state = owner();
-              state->stage(Notice{state->content->lookup(behavior, state->locale, std::get<std::string>(args[0])),
-                                  state->content->lookup(behavior, state->locale, std::get<std::string>(args[1]))});
-              return {};
-          }}},
-        _state->cancellation);
     const auto path =
         initial.profile.gateway.defcon ? "graphics/worldmapsmall_defcon.tif" : "graphics/worldmapsmall.tif";
     _state->image = decodeTiff(resources.read(path), path).scaled(_state->bounds.w, _state->bounds.h);
@@ -265,7 +183,6 @@ void CompactMap::start() noexcept {
 void CompactMap::cancel() {
     _state->cancelled = true;
     _state->pending.reset();
-    _state->instance->cancel();
     _state->closeOwned();
     for (const auto &control : _state->controls)
         _state->buttons->remove(control);
@@ -287,14 +204,9 @@ void CompactMap::update(std::uint32_t now) {
     state.sync(*model);
     if (state.failed || !model->speed)
         return;
-    try {
-        const std::array<ScriptValue, 1> args{std::int64_t(now - state.lastUpdate)};
-        if (std::get<bool>(state.instance->invoke("advance", args, state.cancellation)) && !state.stopped()) {
-            state.phase = (state.phase + 1) % patterns.size();
-            state.lastUpdate = now;
-        }
-    } catch (const std::exception &why) {
-        state.fail(why);
+    if (now - state.lastUpdate > 100) {
+        state.phase = (state.phase + 1) % patterns.size();
+        state.lastUpdate = now;
     }
 }
 std::optional<CompactMapAction> CompactMap::takeRequest() {

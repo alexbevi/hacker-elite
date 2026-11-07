@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.77.0/runtime v77 still implements the remaining UX replacements below.
+Base 0.78.0/runtime v78 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,31 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1d4 C++ Desktop compact map
+
+CompactMap owns a strict elapsed >100-ms stipple threshold, one phase per eligible
+update and fixed expand/disconnect intents. Pause retains the boundary; no catch-up
+occurs. Map/corner release requests expansion; the connected strip requests
+disconnect. The disconnected strip remains invisible and inert. Requests capture
+route/connection state and recheck the bound GameSession publication when consumed.
+Shared modals block input and a pending request cannot be overwritten.
+
+Geometry, selected ordinary/DEFCON bitmap, projection, stippled routes/markers,
+border/hover, caption rendering and clipping keep their C++ mechanisms. The three
+map.* catalogs remain translatable without changing timing or actions. Text/image
+preparation finishes before registration. Cancellation removes only owned controls
+and feedback. Desktop retains mode publication, phase/boundary handoff and checked
+route/connection consumers; this component does not mutate routes, save, consume
+RNG, play audio or open destinations itself.
+
+desktop.compact-map, desktop-compact-map-v1 and advance/activate/expand/disconnect/
+show_message retire under base 0.78.0/runtime v78. Twenty-one modules remain: four
+game rules/data, fifteen pending C++ controllers/services and two mixed cases.
+v77 sessions reject unchanged without conversion or save wire/schema change.
+Catalog-only changes preserve current identity. No rule or provider state is added.
+[Evidence](evidence/cpp-compact-map.md) records the native contract, retained
+integer-clock/raster limits and checks. M11a3a below describes the historical API.
 
 ## L1d3 C++ Desktop notifications
 

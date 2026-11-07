@@ -473,7 +473,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     }
     for (const auto variant :
          {"silent", "after", "duplicate", "wrong", "sound-scope", "gain", "budget", "expanded-invalid", "custom",
-          "remote", "remote-error", "compact-lifetime", "expanded-lifetime"}) {
+          "remote", "remote-error", "expanded-lifetime"}) {
         auto shared = sharedData(variant);
         GameSession session;
         prepare(*shared, session);
@@ -504,30 +504,23 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                             desktop.takeError(),
                         "Failed remote preflight collapsed map");
             require(desktop.takeSoundCommands().empty(), "Remote replacement invented a close cue");
-        } else if (name == "compact-lifetime" || name == "expanded-lifetime") {
+        } else if (name == "expanded-lifetime") {
             cue(desktop);
             desktop.update(10000);
-            require(!desktop.takeError(), "Hidden compact VM advanced");
+            require(!desktop.takeError(), "Expanded mode failed while compact controls were hidden");
             click(desktop, "worldmap_close", 10001);
             cue(desktop);
-            if (name == "compact-lifetime") {
-                click(desktop, "worldmap_smallmap", 10002);
-                const auto error = desktop.takeError();
-                require(error && error->find("compact VM retained") != error->npos &&
-                            desktop.buttons().contains(compact),
-                        "Compact provider locals were lost");
-            } else {
-                desktop.update(20000);
-                require(!desktop.takeError(), "Hidden expanded VM advanced");
-                click(desktop, "worldmap_smallmap", 20001);
-                cue(desktop);
-                click(desktop, "worldmap_close", 20002);
-                desktop.update(20020);
-                require(desktop.buttons().get("worldmap_largemap") &&
-                            desktop.buttons().get("worldmap_texthelp")->caption == "Retained" &&
-                            desktop.takeSoundCommands().empty(),
-                        "Expanded provider locals were lost");
-            }
+            desktop.update(20000);
+            require(!desktop.takeError(), "Hidden expanded VM advanced");
+            click(desktop, "worldmap_smallmap", 20001);
+            cue(desktop);
+            click(desktop, "worldmap_close", 20002);
+            desktop.update(20020);
+            require(desktop.buttons().get("worldmap_largemap") &&
+                        desktop.buttons().get("worldmap_texthelp")->caption == "Retained" &&
+                        desktop.takeSoundCommands().empty(),
+                    "Expanded provider locals were lost");
+
         } else {
             require(desktop.buttons().contains(compact) && !desktop.buttons().get("worldmap_largemap") &&
                         desktop.messages().visible() && desktop.takeError() && desktop.takeSoundCommands().empty(),

@@ -1,5 +1,8 @@
 # Prepared compact map
 
+Historical M11a3a record. [L1d4](cpp-compact-map.md) retires this Lua API and
+records current C++ ownership and checks.
+
 M11a3a prepares an ordinary/DEFCON compact map with native geometry, connected
 route presentation and selected Lua timing/action intents. The frontend still
 stops before real desktop entry. Expansion and disconnection consumers are absent.

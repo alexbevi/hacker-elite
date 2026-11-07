@@ -18,7 +18,7 @@ public:
     ~CompactMap();
     CompactMap(const CompactMap &) = delete;
     CompactMap &operator=(const CompactMap &) = delete;
-    // After destination preflight and session publication. Scalar-only, without Lua/allocation.
+    // After destination preflight and session publication. Scalar-only, without allocation.
     void start() noexcept;
     // The desktop routes shared input and services shared overlays once.
     void setEventTime(std::uint32_t now) noexcept;
