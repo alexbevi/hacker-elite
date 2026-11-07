@@ -2,9 +2,10 @@
 
 Migrate the behavior already implemented in the ScummVM Uplink checkout into a
 standalone application. Preserve verified behavior and explicitly unsupported
-operations. Move recovered policy into scripts and player-visible strings into
-catalogs as each flow lands. Full Uplink simulation, tasks and mission gameplay
-are later development, not hidden requirements for finishing this migration.
+operations. Move game rules into Lua, UI/UX flow and mechanisms into C++, and
+player-visible strings into catalogs. The ownership correction below is required
+before acceptance. It adds one bounded recurring-gameplay/save/reload proof;
+full Uplink simulation, tasks and mission gameplay remain later development.
 
 Read [the source baseline](docs/migration-source.md),
 [ARCHITECTURE.md](ARCHITECTURE.md) and [PROGRESS.md](PROGRESS.md) before choosing
@@ -15,6 +16,39 @@ the complete migration input.
 ownership, explicit replacement, catalog scoping and save compatibility. These
 contracts are selected now, with implementation in the stages below. The default
 pack must use the same public API and provider lookup as custom packs.
+
+## Lua ownership correction
+
+The [L0 inventory](docs/script-boundary.md) adopts the queued user decision and
+supersedes earlier instructions to script UI flow. Complete this correction
+before resuming M14 acceptance. M1–M14 sections retain the original migration
+sequence and historical checks; they do not authorize new UX Lua APIs.
+
+| Slice | Result and acceptance |
+| --- | --- |
+| L0, complete | Classify all 43 current behaviors/hosts, define C++ destinations, identify mixed-rule splits and state the recurring-gameplay acceptance. No runtime/API change. |
+| L1a, next | Move only login.help into LoginHelp/CatalogLogin/CaptionReveal. Preserve the native default cadence, locale/catalog selection, cancellation and failure handling. Remove its behavior/host, update affected examples/install/CI/tests, bump runtime/base identity and verify incompatible saves reject unchanged. |
+| L1b | Retire remaining login/roster/profile/startup UX providers in narrow slices. Keep storage and credential checks in C++; game initialization remains selected Lua. |
+| L1c | Move public pages, loading/gateway connection and boot choreography into their C++ owners, one independently reviewable controller at a time. Preserve checked session publication and native timing/audio/cancellation. |
+| L1d | Retire Desktop navigation/controls/panes/mail and UI audio Lua providers in bounded slices. C++ dispatches player intent, presents game state and captures drafts. UI-only changes must not become new game-rule APIs. |
+| L2a | Split desktop.bank-account: keep displayed loan-rate thresholds in a selected bank.loan-terms game rule; move the pane/polling to C++. Share game-owned rule evaluation with future consumers, without implementing unproven charges. |
+| L2b | Split desktop.links: keep protected-InterNIC removal permission in selected world.link-policy; move matching/filtering/scrolling/display flow to C++. Preserve validated removal and native guards. |
+| L3a | Recover one real recurring gameplay contract in Ghidra, including schedule, mutations, numeric/RNG/order and persisted-state needs. Choose from evidence, not a toy demonstration. Existing bank terms/rent descriptions do not prove charge timing. |
+| L3b | Implement only that rule's required game dispatch, validated operations and persisted scheduling/provider state. Define schemas, compatibility and error/publication behavior. Required provider state must survive restore rather than be discarded or kept in Lua locals. |
+| L3c | Prove default native behavior and a distinct custom Lua replacement through the same API. Compare uninterrupted and save/restart runs across multiple due boundaries; state/RNG/order agree, effects occur once and the existing C++ UI displays the changed consequences without modification. Check missing/incompatible state, errors and catalog-only changes. |
+| L4 | Re-audit remaining Lua/hosts/identity, examples and string ownership; re-run affected contracts and installed default/custom/localization/platform acceptance on the corrected revision. Retire migration documents only after these and the existing gates pass. |
+
+L2 slices must precede removal of their mixed pane consumers and can interleave
+with L1. Each implementation slice removes its obsolete UX API and updates
+manifest/features, runtime identity, save-compatibility claims, fixtures, examples
+and install/docs together. Reject old identities unchanged unless a tested
+converter exists. Preserve UI catalog IDs and translation resolution independently
+of retired behavior authority. Do not keep a second active controller.
+
+L1a is the immediate next slice. The next runtime-only check remains M14b5
+localized onboarding/Desktop after the ownership correction; v58 checks are
+historical evidence, not acceptance of the corrected architecture. Windows/MSVC,
+hosted CI, physical/IME and audible gates remain open.
 
 ## How to execute
 
@@ -30,8 +64,9 @@ entry if applicable, deliberate differences and verification limits. Keep useful
 source tests; replace their ScummVM fixtures instead of importing that framework.
 
 For game logic, map each native contract to its default-pack behavior ID, script
-entry, qualified string IDs, host operations and persistent state. Keep policy
-and text in the pack; preserve engine mechanisms and validation in C++. Update
+entry, qualified narrative IDs, validated game operations and persistent state.
+Map UI-only work to C++ controllers and catalog IDs. Split mixed responsibilities;
+keep game policy/text in the pack and UI/mechanisms/validation in C++. Update
 the content-pack guide alongside implemented schema/API contracts and examples.
 
 Auto-commit each verified slice with its docs and progress update, then stop
@@ -493,7 +528,8 @@ source/native evidence before choosing exact timing or input contracts.
   inspection, supported connections, mail/draft/pickers, logoff and deletion pass
   with both resource layouts on Linux/X11. [Scope](docs/evidence/retail-desktop.md)
   keeps unsupported gameplay and other acceptance gates explicit.
-- **M14c:** when required gates have actual results, update the durable record,
+- **M14c:** after the ownership correction, recurring-gameplay acceptance and
+  platform/runtime gates have actual results, update the durable record,
   architectures and README, remove PLAN/PROGRESS, and adapt their instruction/skill
   references in one final retirement slice. Do not remove provenance/baselines.
 

@@ -120,6 +120,7 @@ remain open.
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
+| Lua/gameplay ownership correction | L0 inventory and decision complete. L1 C++ UI/controller migration, L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1a login.help is next |
 
 ## M0, 2026-11-01
 
@@ -7671,3 +7672,48 @@ before further acceptance work. The next runtime check remains M14b5 installed
 en-xa onboarding/Desktop with localized layout and explicit fallback fonts.
 M14, the migration goal and PLAN/PROGRESS stay active until the ownership work,
 remaining acceptance gates and retirement slice are complete.
+
+## L0 Lua/gameplay ownership decision, 2026-11-06
+
+Complete for the inventory and reusable working agreement. The queued user
+decision requires game rules/updates in Lua and UI/UX flow/mechanisms in C++.
+[The audit](docs/script-boundary.md) classifies every current behavior/host
+surface, names its C++ destination and defines the required recurring custom
+gameplay/save/reload/UI acceptance. This does not claim an implementation change.
+
+- Read all 43 manifest-declared Lua modules, their current binding owners and
+  the relevant model/identity/storage contracts. Four behaviors remain game
+  rules/data: starting date, gateway coordinates, initialization and clock.
+  Thirty-seven are C++ controllers/services. Two are mixed: bank-account APR
+  thresholds and protected-InterNIC deletion permission must stay game rules
+  when their UI flow moves to C++. Read-only formatting, slot diagrams, catalog
+  labels, polling, navigation and UI audio belong to C++.
+- Architecture, AGENTS, pack guidance, plan, README and acceptance now distinguish
+  the current v58 surface from the target. Local Ghidra/slice skills apply the
+  same classification and reject new UX Lua APIs. The queue note is adopted
+  into tracked guidance with its remaining implementation status explicit.
+- L1 retires UX APIs/controllers in narrow slices; L2 splits the mixed rules.
+  Each removal updates manifest/features, runtime/base identity, save rejection,
+  catalog authority, examples/install/docs and relevant checks together. Old
+  files remain untouched without a separately tested converter. UI-only
+  customization, one-time initialization and a changed clock increment do not
+  satisfy the recurring-gameplay gate.
+- L3 requires a real Ghidra-backed recurring contract, required dispatch and
+  persisted scheduling/provider state, default/custom provider checks and
+  deterministic uninterrupted versus save/restart results through unchanged
+  C++ UI. Required provider state cannot be hidden in Lua locals or discarded;
+  current records still reject non-null provider schemas. L4 rechecks the
+  corrected runtime and keeps the existing platform/localization/audible gates.
+
+Validation covers exact manifest/classification coverage, referenced source and
+1389 local Markdown targets, 606 unchanged runtime/content/build/test/license
+inputs, source HEAD/status and all 153 captured source hashes, and complete/
+staged diff/whitespace checks.
+No dummy tests, rebuild, native execution or fresh Ghidra claim are needed for
+this documentation-only decision. Base 0.58.0/runtime v58, gameplay digest,
+manifest/schema and default/custom behavior remain unchanged.
+
+**Next: L1a C++ login.help**, preserving default cadence, localization and
+cancellation while retiring its UX provider/host and updating compatibility and
+affected fixtures/examples/install checks. The full correction and migration
+remain active; original M14 results retain their revision-specific scope.

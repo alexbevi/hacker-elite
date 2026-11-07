@@ -4,6 +4,29 @@ The [migration acceptance record](docs/migration-result.md) maps the current
 implemented source contracts, selected providers and remaining gates. Milestone
 sections below retain decisions and limits from the revisions when they landed.
 
+## Current C++ and Lua boundary
+
+Lua owns game initialization/data, simulation rules, gameplay timing and
+outcomes. C++ owns UI/UX flow and functional mechanisms, including navigation,
+menus, focus, presentation timing, animation, UI audio and storage. Rules publish
+semantic game consequences; C++ decides how to present them through catalogs.
+This accepted decision supersedes the earlier use of replaceable Lua UI flows.
+
+[The ownership audit](docs/script-boundary.md) classifies the current 43 behavior
+IDs and host surfaces, assigns C++ destinations and identifies two mixed rules
+that must be split. The runtime remains base 0.58.0/v58 until implementation
+slices retire those APIs. Historical sections below describe their landed
+contracts, not permission to extend the legacy UI scripting surface.
+
+Acceptance now also requires a native-backed recurring game rule whose custom
+Lua replacement changes persisted game consequences deterministically across
+save/reload, displayed by the existing C++ UI without modification. Current
+initialization/clock customization and transient UI replacements do not meet
+that condition. [The plan](PLAN.md#lua-ownership-correction) puts this work before
+further acceptance and retirement; existing platform gates remain open.
+
+## Implementation history
+
 This file records Hacker Elite's design decisions. M1 implements the application
 shell; M2 adds dataset mounts; M3 adds images, themes, fonts and a static login preview.
 M4a adds pack-owned plain catalogs through an independent probe.
@@ -48,8 +71,8 @@ and record the reason beside it.
 | PicoSHA2 v1.0.1, commit 161cb3fc | Implemented in M5b1 | Hash-pinned header-only SHA-256 for retained code/canonical gameplay records. No system crypto or extra toolchain. |
 | Lua 5.5.1 with two upstream numeric fixes | Context/probe implemented in M5a | Hash-pinned static C11; independent VMs, protected C bridge, typed primitive host calls and resource limits. M5b2 resolves/activates providers; M5c2 connects live base/custom help. |
 | External UTF-8 catalogs addressed by semantic IDs | Plain JSON catalogs implemented in M4a | Translations are editable without rebuilding C++. Typed formatting/plurals and static login integration are implemented through M4d2. |
-| Incremental extraction of game rules | Accepted | A behavior must first have a bounded native contract. Preserve state transitions and explicit unsupported boundaries during migration. |
-| Default rules and custom content use the same pack contract | Dispatch implemented in M5b2; live help implemented in M5c2 | Replace default providers through explicit behavior IDs. Validate a custom help-flow pack in M5. |
+| Incremental extraction of game rules; C++ owns UI flow | Accepted; L0 inventories the correction | Recover bounded native contracts, split game decisions from presentation, and retire legacy UX Lua APIs without duplicate active rules. |
+| Default game rules and custom content use the same pack contract | Dispatch implemented; legacy UI replacements scheduled for retirement | Explicit replacements select game providers. The required acceptance is a recurring custom gameplay consequence across save/reload, not custom help or navigation. |
 | Explicit replacements and reproducible pack selection | Resolution/fingerprints implemented in M5b2 | Reject conflicts and freeze gameplay providers per session. Keep retail archive precedence independent of pack selection. |
 | Save compatibility separates gameplay from translations | Engine-created checkpoint/session compatibility and restoration implemented through M8/M9 | Resolved gameplay/provider/schema identity must match before restore. Catalog-only changes remain compatible. Unsupported formats, versions and required Lua state reject unchanged; converters and persistent mission-state APIs are not implemented. |
 
@@ -100,9 +123,10 @@ layout, not a set of empty modules to generate now.
 
 `app` composes the modules. Platform, resource and i18n code do not depend on
 game rules. The game model does not depend on SDL, screens or Lua. The script
-host calls game operations and UI commands; it owns translation between Lua
-values and C++ types. UI obtains text through i18n and reports semantic input
-actions. Introduce a shared interface only when an actual caller needs it.
+host calls validated game operations and translates Lua values at that boundary.
+UI obtains text through i18n, dispatches player intent through C++ controllers and
+presents game state/outcomes. Current v58 UI command hosts are legacy surfaces
+scheduled for removal. Introduce a shared interface only when a caller needs it.
 
 Content resolution selects behavior and catalog providers before a session
 starts. The script host dispatches through that selection. Discovery must not

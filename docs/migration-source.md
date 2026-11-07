@@ -5,6 +5,10 @@ Captured on 2026-11-01 from `/Users/alex/Workspace/scummvm-uplink`, branch
 The source checkout is a read-only migration input. It remains the place to
 inspect the ScummVM implementation; building Hacker Elite must never require it.
 
+The [current ownership decision](script-boundary.md) supersedes the original
+plan to script UI flow. Source/baseline descriptions below remain provenance;
+game rules map to Lua and UI/UX/mechanisms map to C++ in new work.
+
 [source-manifest.json](source-manifest.json) records the inspected files, hashes
 and Git status. Hashes describe working-tree bytes, including pending changes.
 They do not preserve the source itself. Before a later import, compare the

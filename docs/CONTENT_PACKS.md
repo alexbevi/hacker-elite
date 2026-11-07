@@ -1,5 +1,34 @@
 # Content packs
 
+## Ownership decision and current API
+
+Lua packs own game rules/data, gameplay timing and semantic outcomes. C++ owns
+UI/UX flow and functional mechanisms. Display text stays in catalogs. Rules can
+select game-authored narrative content; C++ owns its presentation, navigation,
+animation, focus and UI sound. [The ownership inventory](script-boundary.md)
+classifies every current behavior and its host surface, including the mixed
+bank terms and protected-link decisions.
+
+Base 0.58.0/runtime v58 still implements the UX replacements described below.
+They are scheduled for retirement, not the intended extension model. Add no new
+UX Lua behavior or presentation host. The implementation sections remain exact
+records of the current API until each removal slice updates them. This decision
+changes no manifest, runtime contract, provider selection or save bytes yet.
+
+For new Ghidra work, map game decisions to selected default/custom providers,
+validated game operations and owned narrative/catalog IDs. Map UI flow to the
+C++ controller and catalogs. Split mixed responsibilities so UI code does not
+absorb game rules. Removing a UX behavior must preserve UI translation lookup,
+retire its public hosts/examples and version affected gameplay/save identity.
+
+Persistent provider state and recurring world dispatch remain unimplemented.
+The [required gameplay acceptance](script-boundary.md#required-gameplay-acceptance)
+needs a real recurring rule, deterministic saved consequences and unchanged C++
+UI, using the same public API for base and custom content. Current help/navigation
+replacements and one-time initialization do not establish that result.
+
+## Implemented history
+
 Current directory packs can replace implemented flows and text through the
 selected-provider API. Mission execution and persistent mission-state APIs remain
 planned. See the [current registry and acceptance limits](migration-result.md);

@@ -5,6 +5,14 @@ updated by M10d6. The source-supported notification arrival cue is now implement
 Cross-platform execution and remaining runtime acceptance work are open. Keep
 PLAN/PROGRESS until those gates and the retirement slice are complete.
 
+L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
+rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
+v58 runtime still has the legacy UI providers inventoried below. Their replacement
+checks establish current behavior, not the intended architecture or the required
+recurring custom gameplay/save/reload result. L1–L4 in [the plan](../PLAN.md#lua-ownership-correction)
+must complete before migration acceptance/retirement. Full mission simulation
+remains separate development.
+
 The source baseline is the working-tree inventory captured at
 156591e135ce2a5c840f91b4398f46c16b8bbb80, including pending mail files. The
 read-only comparison checkout is clean at
@@ -44,6 +52,11 @@ not imported as a ScummVM compatibility layer.
 | Pending-at-baseline email interfaces and text helpers | [Reader](../src/ui/mail_reader.cpp), [composer](../src/ui/mail_composer.cpp), [shared picker](../src/ui/mail_picker.cpp), [file evidence](evidence/mail-files.md) | Reader/delete/reply, committed drafts, contact/file metadata selection. No sending or Data transfer. |
 
 ## Selected behavior registry
+
+The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
+marks four retained game rules/data providers, 37 C++ controllers/services and
+two mixed controllers. This registry describes what currently executes; it is
+not a target list of future Lua extension points.
 
 All IDs here have prefix org.hackerelite.base:. There are 43 declared rules and
 43 Lua files. Each listed host calls ContentSet::activate for the target; that
@@ -202,6 +215,7 @@ IME behavior, every translated pane's fit or a complete non-English release.
 
 | Item | Evidence and required next action |
 | --- | --- |
+| Lua/gameplay ownership | L0 inventories current APIs and C++ destinations. Retire UI Lua providers, split game permissions/terms from views, implement one native-backed recurring rule with persisted state and prove a custom replacement across save/reload through unchanged C++ UI. Existing UI replacement and clock-step checks do not satisfy this gate. |
 | Notification arrival cues, implemented locally | M10d6 recovers the missing-control branches and adds selected arrive requests, staged row/cue publication and shared playback. Boot-save failure retains prepared requests for retry; retained/rebound/reflowing controls stay silent. Fresh restored controls request cues again. [Evidence](evidence/notification-sounds.md) records cache/error adapters and checks. Physical/audible acceptance remains open. |
 | Native file identities and attachments | Native file-array order differs from source slot order. Source metadata clears a missing title, while native retains a copied attachment. [M13c2 evidence](evidence/mail-files.md) records both. File-index/holes/copy semantics are deferred native model work; sending and transfer remain excluded from the baseline migration. |
 | Post-baseline mission detail | Current reference files interfaces/mission.cpp/.h and test/engines/uplink/mission.h are tracked but absent from both baseline HEAD and its captured pending inventory. They have not been adopted. The newer Desktop::showMission does not expand this migration silently. Source revision records identify these separately. Initial mission data/notifications are supported; detail/execute/abandon/reward APIs are not. |
@@ -209,7 +223,7 @@ IME behavior, every translated pane's fit or a complete non-English release.
 | Native visual/audio comparison | [M14b2](evidence/retail-login.md) runs native Linux 1.55 and installed retail login/help/Exit. Settled English RGB matches outside the two fields, whose green level differs by one under the existing packing adapter. Both datasets also run in English/en-xa on X11/software and Cocoa/Metal. [M14b3](evidence/retail-onboarding.md) covers installed default onboarding/Links/restore for both datasets on Linux only. Native full-flow, native macOS/Windows and physical/audible output remain open. |
 | Platform matrix | x86_64 macOS 26.7.1/AppleClang 21 and local x86_64 Ubuntu 24.04.5/GCC 12.4 are tested. [Linux scope](evidence/linux-build.md) includes the full Debug suite, installed X11/software/dummy runs and macOS save exchange. Hosted jobs and Windows/MSVC remain unexecuted. Apple Silicon and minimum-version combinations remain unverified. No Git remote is configured. |
 | Distribution and notices | CMake installs scripts, catalogs, ICU data and project/dependency notices. Local file hashes match the built artifacts. Tracked binary assets are the eight authored test fonts; no retail executables, archives, saves, images or audio are tracked. Complete target-platform dependency/install checks and the existing content-publication/provenance review before distributing a build. Signing/notarization/release installers remain separate delivery work. |
-| Retirement | Finish remaining in-scope cues and actual platform/runtime acceptance. Update this record with the accepted limitations and results, then remove PLAN/PROGRESS and their instruction/skill dependencies in a separate final slice. Do not remove them while these gates remain open. |
+| Retirement | Complete the Lua ownership correction, recurring custom-gameplay acceptance and actual platform/runtime gates. Update the durable records and remove PLAN/PROGRESS with their instruction/skill dependencies in a separate final slice. Do not retire them while those requirements remain open. |
 
 ## M14a verification at v57
 

@@ -6,24 +6,21 @@ replaceable Lua providers, with display text in separately localizable catalogs.
 See the [migration acceptance record](docs/migration-result.md) for current
 behavior/source mappings and open runtime/platform gates.
 
-The first standalone shell opens a resizable window and exits on window-close
-or application-quit events. It needs no retail assets. A separate asset probe
-reads individual archives or a selected retail dataset. Developer previews draw
-images, text or a static login screen with pack-owned catalog text. A catalog
-probe loads pack manifests and resolves plain or typed formatted UTF-8 selections.
-Live `--login` runs base/custom Lua help through the selected content provider.
-Live login also provides mouse hover/press feedback through shared controls and
-message boxes. Name/Code accept committed UTF-8 text, with hover/Tab focus,
-grapheme Backspace, masked Code/preedit, composition marks and a Name cursor.
-Rejected input shows catalog-owned feedback. Hover tooltips reveal along the
-bottom of the screen. Exit and navigation requests run through selected Lua
-providers. An explicit profile directory supplies ordered roster rows; their
-selected Lua rule animates Name/Code or shows custom text. Retire uses selected
-Lua confirmation and explicitly configured storage. New User reaches onboarding
-and boot; compatible standalone checkpoints can resume from Proceed. Desktop entry
-remains migration work. The migration starts from the ScummVM Uplink implementation,
-including its pending work. Original game data is
-not included.
+The [accepted ownership](docs/script-boundary.md) puts game rules/data and
+gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
+The current base 0.58.0/v58 runtime also exposes Lua UI replacements; these
+legacy APIs and examples are being retired. Required gameplay acceptance is a
+custom recurring rule whose consequences survive save/reload deterministically
+and appear through the existing C++ UI without modification.
+
+The runtime supports login/roster operations, New User onboarding/boot,
+engine-created checkpoint/session restoration, Desktop navigation/inspection and
+mail reader/draft/picker operations. Unsupported tasks, mission execution, full
+simulation, bank mutations, mail sending/transfer and native save import remain
+explicit. Probes and synthetic checks can run without retail assets; actual game
+presentation uses separately supplied retail data. The migration starts from the
+ScummVM Uplink implementation, including its captured pending work. Original game
+data is not included.
 
 The message-box contract uses original synthetic fonts and strings. Run its
 normal dummy/software check with `ctest --preset dev -R '^message-box-contract$'`.

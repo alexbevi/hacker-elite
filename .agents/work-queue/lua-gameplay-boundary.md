@@ -1,0 +1,74 @@
+# Keep Lua focused on game logic
+
+Status: L0 ownership audit and guidance are complete after the M14b4 checkpoint.
+Implementation remains open. [The audit](../../docs/script-boundary.md) and
+[plan](../../PLAN.md#lua-ownership-correction) are the maintained contract;
+L1a, the C++ login-help controller, is next. This note records the queued user
+decision and does not authorize overlapping edits in the shared checkout.
+
+## User decision
+
+Lua should control game logic and the gameplay update rules. C++ should own
+UI/UX flow and functional mechanisms. The user explicitly rejected Lua-owned
+UX flow after reviewing the current implementation.
+
+The accepted end-to-end condition is:
+
+> A custom Lua pack changes a recurring gameplay rule, its consequences survive
+> save/reload deterministically, and the existing C++ UI displays those
+> consequences without modification.
+
+## Intended ownership
+
+- Lua owns game-state decisions: initialization, simulation rules, gameplay
+  timing, conditions and outcomes, using validated host operations and the
+  session clock/RNG.
+- C++ owns the platform/frame loop, deterministic dispatch mechanisms, input,
+  widgets, screen and pane navigation, menus, focus, presentation timing,
+  animations, UI sound cues, resource/device operations, storage and integrity.
+- Rules report semantic outcomes such as mail delivery. C++ decides whether
+  and how to show a notification, play a cue or change a view.
+- Display text remains in localizable catalogs. Choosing game-authored narrative
+  content can be a game rule; choosing its UI presentation belongs to C++.
+
+## Current gaps
+
+The current implementation has real Lua initialization and clock policy, but
+also Lua navigation, caption timing, menu behavior and UI cue requests. Existing
+replacement contracts expose these UX decisions. They need deliberate migration,
+not silent reinterpretation.
+
+The clock only returns a date increment. There is no general world-event
+simulation, task/mission execution or persistent Lua-provider state API yet.
+Completing the original source-migration acceptance checklist does not establish
+the accepted gameplay condition above.
+
+## Queued scope and status
+
+1. L0 complete: recheck the tree and classify the behavior IDs and host APIs
+   into game rules, UX controllers and mixed responsibilities. Record the
+   destination C++ owner for each UX responsibility.
+2. L0 complete: update [architecture](../../ARCHITECTURE.md), [pack contracts](../../docs/CONTENT_PACKS.md),
+   [working agreement](../../AGENTS.md), [plan](../../PLAN.md),
+   [acceptance record](../../docs/migration-result.md) and progress to make the
+   ownership decision explicit. Distinguish current implementation from target
+   ownership and preserve historical evidence.
+3. L1/L2 pending: move UX controllers into C++ in reviewable slices. Separate
+   mixed game rules from presentation. Preserve native behavior, localization,
+   ownership, cancellation and error handling; remove obsolete Lua UX APIs as
+   their consumers migrate. Do not retain a second active rule.
+4. Required in each implementation slice: version changed script contracts and
+   gameplay identity. Record save compatibility explicitly; do not silently
+   convert or discard state.
+5. L3 pending: select one bounded recurring gameplay rule with native evidence.
+   Implement its dispatch, validated operations and persisted state, then prove
+   the accepted condition with default and custom providers. Do not invent a
+   gameplay rule just to demonstrate the scripting mechanism.
+
+Use the repository's evidence and slice workflows for implementation. Re-run
+relevant acceptance checks after ownership changes. Existing platform/runtime
+gates remain open; this queue entry claims no implementation or parity result.
+
+L0 changes documentation and workflow guidance only. No runtime, manifest,
+script, schema or saved-state bytes change. The remaining implementation and
+acceptance work is tracked in PLAN/PROGRESS.

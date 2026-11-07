@@ -1,0 +1,183 @@
+# Lua game rules and C++ presentation
+
+## Accepted ownership
+
+The user decision adopted after M14b4 makes Lua responsible for game rules and
+C++ responsible for UI/UX flow and functional mechanisms. This supersedes the
+earlier decision to expose UI flows as replaceable Lua behaviors. It is an
+architectural correction, not a claim that the current implementation already
+meets it.
+
+Lua owns initialization, game-world data, simulation conditions, gameplay timing
+and outcomes. C++ owns the frame loop, deterministic dispatch, validated state
+operations, storage/integrity, input, widgets, screen/pane navigation, focus,
+presentation timing, animation and UI sound/music. A rule can choose narrative
+content and emit a semantic outcome such as delivered mail. It cannot choose a
+screen, animate a field or play a notification sound. C++ presents the resulting
+state through localizable catalogs.
+
+Player actions may change persistent state through C++ operations. That alone
+does not make their button dispatch, draft capture or route-list manipulation a
+Lua rule. Semantic permissions and game consequences belong in rules; index,
+range, reference, lifetime and supported-operation checks remain in C++.
+
+## Current inventory at 411a0b7
+
+The base manifest declares 43 behaviors with null state schemas. Reading all 43
+Lua modules and their C++ binding owners yields four retained game rules/data
+providers, 37 C++ controllers/services and two mixed responsibilities. The
+[current registry](migration-result.md#selected-behavior-registry) links existing
+focused checks and native evidence. This audit makes no new Ghidra or native
+parity claim.
+
+IDs below have the prefix `org.hackerelite.base:`. The owner links identify the
+current binding implementation and the destination for its C++ controller. New
+game-rule boundaries for the two mixed rows require their own implementation
+slices. These classifications do not change the v58 public API yet.
+
+| Behavior | Target | C++ owner | Disposition |
+| --- | --- | --- | --- |
+| `login.help` | C++ | [login_help.cpp](../src/ui/login_help.cpp) | Help text selection and grapheme reveal cadence. |
+| `login.exit` | C++ | [login_exit.cpp](../src/ui/login_exit.cpp) | Close request and failure notice. |
+| `login.proceed` | C++ | [login_actions.cpp](../src/ui/login_actions.cpp) | Load request; C++ retains profile/storage validation. |
+| `login.new-user` | C++ | [login_actions.cpp](../src/ui/login_actions.cpp) | New User navigation. |
+| `login.options` | C++ | [login_actions.cpp](../src/ui/login_actions.cpp) | Options navigation and unavailable feedback. |
+| `login.select-agent` | C++ | [login_roster.cpp](../src/ui/login_roster.cpp) | Field selection, password masking and animation. |
+| `login.retire-agent` | C++ | [login_retirement.cpp](../src/ui/login_retirement.cpp) | Confirmation, roster refresh and checked profile retirement. |
+| `login.load-feedback` | C++ | [login_loading.cpp](../src/ui/login_loading.cpp) | Error-to-catalog mapping and restore routing. |
+| `onboarding.initial-loading` | C++ | [loading_sequence.cpp](../src/ui/loading_sequence.cpp) | Scene, caption, dialler and sound sequence. |
+| `onboarding.public-server-about` | C++ | [public_server_about.cpp](../src/ui/public_server_about.cpp) | About presentation and next-page routing. |
+| `onboarding.public-server-menu` | C++ | [public_server_menu.cpp](../src/ui/public_server_menu.cpp) | Menu rows, motion and navigation. |
+| `onboarding.public-server-membership` | C++ | [public_server_membership.cpp](../src/ui/public_server_membership.cpp) | Membership presentation and navigation. |
+| `onboarding.registration` | C++ | [registration_screen.cpp](../src/app/registration_screen.cpp) | Form, confirmation and credential/profile constraints; preserve checked draft publication. |
+| `onboarding.gateway-selection` | C++ | [nearest_gateway.cpp](../src/ui/nearest_gateway.cpp) | Map controls and player selection; query the separate world-coordinate rule. |
+| `onboarding.gateway-explanation` | C++ | [gateway_explanation.cpp](../src/ui/gateway_explanation.cpp) | Description and connection-page routing. |
+| `onboarding.gateway-connection` | C++ | [loading_sequence.cpp](../src/ui/loading_sequence.cpp) | Scene/dialler choreography; checked completion remains in Frontend. |
+| `session.start-date` | Lua | [session_start_date.cpp](../src/game/session_start_date.cpp) | Keep native starting-date choice and RNG draw order in Lua. |
+| `world.gateway-locations` | Lua | [gateway_locations.cpp](../src/game/gateway_locations.cpp) | Keep game-world coordinate data in the pack; C++ renders/validates selection. |
+| `session.initialize` | Lua | [session_creation.cpp](../src/game/session_creation.cpp) | Keep starting stats, hardware, hosts, account, messages and mission data in Lua. |
+| `session.boot` | C++ | [gateway_boot.cpp](../src/ui/gateway_boot.cpp) | Download/check presentation and completion request; Frontend owns save-before-handoff. |
+| `session.clock` | Lua | [session_clock.cpp](../src/game/session_clock.cpp) | Keep game-date stepping policy; SessionClock owns elapsed-time transport/validation. Recurring world dispatch remains absent. |
+| `desktop.header` | C++ | [hud_header.cpp](../src/ui/hud_header.cpp) | Pause/resume/speed intent, dialog and logoff routing. |
+| `desktop.toolbar` | C++ | [hud_toolbar.cpp](../src/ui/hud_toolbar.cpp) | Pane selection and button movement durations. |
+| `desktop.notifications` | C++ | [hud_notifications.cpp](../src/ui/hud_notifications.cpp) | Open/close, movement and UI arrival cues; game rules deliver semantic messages/missions. |
+| `desktop.compact-map` | C++ | [compact_map.cpp](../src/ui/compact_map.cpp) | Route animation and map/disconnect controls. |
+| `desktop.links` | Mixed | [links.cpp](../src/ui/links.cpp) | Links owns filtering/scrolling/display controls. Extract the protected-InterNIC removal decision into a game rule. |
+| `desktop.navigation` | C++ | [desktop.cpp](../src/app/desktop.cpp) | Desktop/Frontend own pane/remote transitions and validated player-command dispatch. No world security/mission logic is implemented here. |
+| `session.autosave` | C++ | [session_autosave.cpp](../src/game/session_autosave.cpp) | SessionAutosave remains an engine service; move the wall-clock save interval to C++. |
+| `onboarding.startup` | C++ | [startup_policy.cpp](../src/app/startup_policy.cpp) | Preference/roster startup routing in the existing C++ startup policy. |
+| `menu.music` | C++ | [menu_music.cpp](../src/audio/menu_music.cpp) | Playlist, enablement and UI playback lifecycle in MenuMusic. |
+| `ui.click` | C++ | [click_sound.cpp](../src/audio/click_sound.cpp) | Shared click sample/gain configuration in ClickSound. |
+| `desktop.expanded-map` | C++ | [expanded_map.cpp](../src/ui/expanded_map.cpp) | Zoom, labels, route editing/snapshots and connection controls. |
+| `desktop.dialler` | C++ | [desktop_dialler.cpp](../src/ui/desktop_dialler.cpp) | Keypad cadence, digit display, UI cues and completion callback. |
+| `desktop.finance` | C++ | [finance_pane.cpp](../src/ui/finance_pane.cpp) | Account display, polling, delta formatting and account intent; no balance-changing rule. |
+| `desktop.bank-menu` | C++ | [bank_menu.cpp](../src/ui/bank_menu.cpp) | Menu presentation and routing; unsupported mutations stay unavailable. |
+| `desktop.bank-account` | Mixed | [bank_account.cpp](../src/ui/bank_account.cpp) | BankAccount owns polling/presentation. Extract the loan-to-APR thresholds into a game rule. |
+| `desktop.hardware` | C++ | [hardware_pane.cpp](../src/ui/hardware_pane.cpp) | Read-only totals/units and component lists; use validated game data. |
+| `desktop.gateway-layout` | C++ | [gateway_layout.cpp](../src/ui/gateway_layout.cpp) | Diagram placement, occupied-slot display and tooltips. |
+| `desktop.memory` | C++ | [memory_pane.cpp](../src/ui/memory_pane.cpp) | Slot grouping, palette, scrolling and read-only file labels. |
+| `desktop.status` | C++ | [status_pane.cpp](../src/ui/status_pane.cpp) | Stored rating-to-label/grade presentation; no rating progression is implemented. |
+| `desktop.software` | C++ | [software_launcher.cpp](../src/ui/software_launcher.cpp) | Category/menu browsing and source metadata adapter; task execution stays unsupported. |
+| `desktop.mail` | C++ | [mail_reader.cpp](../src/ui/mail_reader.cpp) | Reader formatting, polling, reply and player Delete intent through validated state operations. |
+| `desktop.compose` | C++ | [mail_composer.cpp](../src/ui/mail_composer.cpp) | Editing, prefill, pickers, draft capture and unavailable Send; no mail-delivery rule. |
+
+## Host API disposition
+
+Every host binding in a C++ row retires from the Lua surface with that row,
+including bindings unused by the default module. Do not copy those APIs into a
+new UI scripting language, JSON flow interpreter or general compatibility layer.
+Shared loading/page bindings retire only after their last consumer moves.
+Existing [host signatures](CONTENT_PACKS.md) describe v58 during this transition.
+
+| Current API responsibility | Destination |
+| --- | --- |
+| `session.start-date`: `random`, `date`; `world.gateway-locations`: host-free coordinate result | Keep selected game-rule/data evaluation. C++ owns RNG/calendar representation and coordinate bounds. |
+| `session.initialize`: `random`, `land_count`, `land_coordinate`, `gateway_coordinate`, `occupied`, `has_host`, `stats`, `hardware`, `cpu`, `software`, `add_host`, `account`, `code`, `link`, `world_date`, `message`, `message_link`, `mission`, `mission_link` | Keep candidate-state initialization and delivery behind validated game hosts. Narrative IDs remain owned by the producing rule. Existing phase/range/identity checks stay in C++. `world_date` is offered even though the default module does not call it. |
+| `session.clock.advance(speed, elapsed)` with no hosts | Retain game-date stepping policy. C++ transports elapsed time, validates the result and eventually dispatches due gameplay work in stable order. Returning a date increment alone does not implement world simulation. |
+| `present`, `caption`, `field`, `body`, `label`, `row`, `progress`, `check`, `reveal_caption`, `reveal_status`, `animate*`, `move`, `place`, `wait`, `uptime`, scene/cache/dialler helpers | C++ presenters and existing animation/scene mechanisms. UI catalogs remain independently translatable. No gameplay rule receives UI time or geometry to select presentation. |
+| Navigation, `request_*`, `set_local`, `set_map`, `set_layout`, `show_*`, `open_*`, `close*`, `dial_*`, `connect_*`, `disconnect` | Frontend/Desktop and their C++ pane/controllers invoke validated domain operations. Current supported-destination checks are capability boundaries, not implemented native security/gameplay permission rules. |
+| UI `text`/`format`/`date`, field prefixes, profile checks/retirement, file/contact lookup, filtering, display flags, draft replacement and player mail deletion | Existing C++ catalog, input, profile, session and pane owners. Remove the presentation bindings, retain the integrity checks and semantic IDs. Rating labels and read-only CPU/memory totals are presentation over validated data, not rating progression or hardware-purchase rules. |
+| `play_sound`, `cache_sound`, `music_start`, `music_stop`, `click_sound`, durations and polling intervals | C++ UI/audio owners. Game rules emit semantic state changes; notification widgets decide arrival movement/cues. Autosave timing belongs to SessionAutosave, not gameplay Lua. |
+| `desktop.bank-account`: loan query and APR thresholds: <=3000 gives 20%, <=7000 gives 40%, <=10000 gives 70%, otherwise 100% | Planned game rule `bank.loan-terms`, invoked through a game-owned service. BankAccount displays its result; `present`, `field`, `update`, `request`, notices and polling move to C++. These are the recovered displayed terms; applying interest/charges needs separate evidence. |
+| `desktop.links`: the InterNIC `458.615.48.651` deletion guard | Planned game rule `world.link-policy` supplies semantic removal permission. Links keeps matching, filtering, scrolling, display cycling and player intent; C++ performs validated removal. Do not bury this special game identity in a generic UI widget. |
+
+The mixed boundaries are grounded in [bank-account evidence](evidence/bank-account.md)
+and [Links evidence](evidence/links-filter.md). Their new signatures and provider
+contracts are planned, not available APIs. Basic sums/clamps, memory-block diagram
+conversion, rating-label lookup and software browsing metadata adapters remain
+C++ read-model/presentation mechanisms. Future gameplay progression, task behavior
+or catalog semantics need their own recovered rules rather than reuse of a view.
+
+## Compatibility and migration constraints
+
+- Current base 0.58.0/runtime v58 remains unchanged by this decision. Existing
+  UX replacement examples document current behavior and are scheduled for
+  retirement. No new UX Lua behavior or presentation host should be introduced.
+- Each removal updates the manifest, required features, runtime contract,
+  provider resolution, examples, install rules, CLI/docs and affected tests in
+  the same slice. Preserve one active implementation. Port useful timing,
+  cancellation, locale and ownership checks to the C++ controller; replace UX
+  customization demos with game-rule replacements as the latter land.
+- Current gameplay identity includes UI Lua sources. Removing them changes the
+  canonical selection/runtime identity. Reject incompatible profiles/sessions
+  without rewriting them unless a separately implemented, tested converter
+  exists. Do not retain phantom behaviors, relabel digests or silently recreate
+  a world to make old records appear compatible. Use disposable copies in checks.
+- Keep UI string IDs and translation-provider resolution when a behavior retires.
+  C++ looks up its owned qualified UI IDs through catalogs instead of requiring
+  the removed behavior's text authority. Game-produced narrative references
+  retain their producer authority. Catalog-only changes stay gameplay-compatible.
+- The final game fingerprint covers game providers/data/state schemas and their
+  execution contract. UI-only timing/navigation changes then need no gameplay
+  provider entry. Actual game/save semantics still require explicit versions.
+- Keep historical evidence scoped to its revision. Re-run affected default,
+  custom, localization, storage and installed checks after implementation changes.
+  Prior v58 runtime results do not accept the corrected architecture.
+
+## Required gameplay acceptance
+
+The user's required end-to-end condition is:
+
+> A custom Lua pack changes a recurring gameplay rule, its consequences survive
+> save/reload deterministically, and the existing C++ UI displays those
+> consequences without modification.
+
+This is not met by replacing help, navigation, audio, a clock increment alone,
+or one-time initialization. Prove it with a real native-backed recurring rule:
+
+1. Recover its trigger, schedule, inputs, mutations, numeric/RNG semantics,
+   ordering and failures in Ghidra. Select a bounded supported use case from the
+   evidence. Bank interest or gateway rent may be investigated; neither charge
+   contract is established by the current read-only panes or this audit.
+2. Implement its required C++ dispatch, validated operations and persisted
+   scheduling/rule state. Use session time/RNG and stable order. Define pending
+   work, cursor/deadline, schema/version and load-validation semantics; a restored
+   session must neither repeat a completed effect nor lose the next one.
+3. If the use case requires provider-owned state, implement bounded schema-aware
+   export/import before accepting it. The current record layer rejects every
+   non-null required provider schema. Lua locals and a VM heap are not saved.
+   Use canonical game state where it is the actual owner; do not force an empty
+   schema or transient counter merely to avoid the needed persistence contract.
+4. Check the default rule against native evidence. Load a custom pack through
+   the same public selection/activation API, change that recurring rule and
+   demonstrate a distinct persisted game consequence in the existing UI.
+5. Compare uninterrupted execution with save/restart execution across multiple
+   due boundaries using controlled time/seed. Match game state, RNG, schedule,
+   provider state and event order. Check incompatible/missing state, failed
+   publication/provider errors and catalog-only changes without default fallback.
+
+Full mission/task simulation remains separate development. This bounded gameplay
+acceptance is now required in addition to the original source migration and
+platform gates. It must not be inferred from the existing 43 replacement APIs
+or a successful C++ UI migration.
+
+## Next slice
+
+L0 is this ownership inventory/decision. L1a moves only `login.help` into the
+existing LoginHelp/CatalogLogin/CaptionReveal owners, preserves the current
+50-ms-per-grapheme adapter to native byte-reveal timing and translations,
+removes its UX behavior/host and retires or replaces its custom-help
+fixtures/examples. Version the changed API and save identity explicitly.
+No general UI framework or other controller moves
+in that slice. The remaining groups and gameplay acceptance are ordered in
+[the plan](../PLAN.md#lua-ownership-correction).
