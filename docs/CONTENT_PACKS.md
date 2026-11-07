@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.63.0/runtime v63 still implements the remaining UX replacements below.
+Base 0.64.0/runtime v64 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,30 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1b5 C++ load feedback and restore intent
+
+`login.load-feedback`, `login-load-feedback-v1` and `login-restore-v1` are retired.
+LoginLoading takes CatalogSet plus captured gameplay identity. C++ maps typed
+read errors, legacy/mismatch and unsupported saved-provider-state outcomes to
+base-qualified ui.load catalogs. Compatible standalone selected/connected records
+produce one owned restore intent; unrelated modals block it. Frontend keeps
+checked destination preparation/publication and explicit retry. Code and
+credentials stay out of feedback selection.
+
+The show_message/request_restore VM hosts and suppression/deferred/redirect
+fixtures are gone. Packs cannot choose decode-only mode or intercept restoration.
+Normal catalog contributions translate fixed feedback without changing gameplay
+identity. A later failed read clears an earlier pending candidate. Cancellation
+clears pending/result/error state and closes only this owner's box. Presentation
+errors show fixed feedback and disable the owner; ordinary read/compatibility
+failures stay retryable. Required provider state is rejected, never discarded.
+
+Base 0.64.0/runtime v64 record 35 remaining behaviors/modules. v63 sessions reject
+unchanged without conversion or saved schema/wire changes. No distribution
+example existed for this API. [Evidence](evidence/cpp-login-loading.md) records
+native/source mapping, checked storage/destination boundaries and actual checks.
+M7c2/M7c3a below describe the historical provider APIs.
 
 ## L1b4 C++ agent retirement
 

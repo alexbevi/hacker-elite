@@ -4,7 +4,6 @@
     "catalogs-v1",
     "messageformat-v1",
     "behaviors-v1",
-    "login-load-feedback-v1",
     "initial-loading-v1",
     "initial-loading-scene-v1",
     "initial-loading-dialler-v1",
@@ -21,7 +20,6 @@
     "gateway-locations-v1",
     "session-initialize-v1",
     "gateway-boot-v1",
-    "login-restore-v1",
     "session-clock-v1",
     "desktop-header-v1",
     "desktop-toolbar-v1",
@@ -63,7 +61,7 @@
     "desktop-notifications-sounds-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.63.0",
+  "version": "0.64.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -80,20 +78,6 @@
   "dependencies": {},
   "replacements": {},
   "behaviors": {
-    "login.load-feedback": {
-      "script": "scripts/login_load_feedback.lua",
-      "exports": {
-        "report": {
-          "function": "report",
-          "arguments": [
-            "string",
-            "integer"
-          ],
-          "result": "nil"
-        }
-      },
-      "state_schema": null
-    },
     "onboarding.initial-loading": {
       "script": "scripts/initial_loading.lua",
       "exports": {

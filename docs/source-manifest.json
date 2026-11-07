@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "83338c8d748d43165aa0af8afb1b8e7ee8076f3a7ce72ef06f69dd0c08f7ae46",
+    "sha256": "5bdd68b26313f2999885f27855746aa6b1f5b0a5c3e6b34181dd6025bcb00276",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -922,7 +922,8 @@
       "Added standalone L1b1 C++ login Exit, native immediate-close recheck and retirement of its UX Lua API/reminder example under base/runtime v60; docs/evidence/cpp-login-exit.md.",
       "Added standalone L1b2 C++ login navigation, native Name/Return/tooltip routing recheck and retirement of three UX Lua providers under base/runtime v61; docs/evidence/cpp-login-navigation.md.",
       "Added standalone L1b3 C++ roster selection, masked filler and API/example retirement mapping",
-      "Added standalone L1b4 C++ agent retirement, native confirmation/storage ordering and API/example retirement mapping"
+      "Added standalone L1b4 C++ agent retirement, native confirmation/storage ordering and API/example retirement mapping",
+      "Added standalone L1b5 C++ load feedback/restore intent, checked identity/publication and UX API retirement mapping"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

@@ -6929,3 +6929,23 @@ owned-box identity, cancellation and field-animation lifetime remain C++.
 [Evidence](docs/evidence/cpp-login-retirement.md) records native/source identity,
 API/example retirement, compatibility and checks. No source code or save schema
 is imported; the ScummVM checkout stays read-only.
+
+
+### Standalone L1b5: C++ load feedback and restore intent
+
+Base 0.64.0/runtime v64 retire login.load-feedback, login-load-feedback-v1 and
+login-restore-v1. LoginLoading now takes CatalogSet and captured gameplay identity
+without a feedback VM. Fresh exact-program reads confirm ProceedClick 0x080eaf30,
+Script91 0x0805ce10, LoadGame() 0x0804e450 and LoadGame(char *) 0x0804de90.
+Native loading reads Name only, consumes pending ownership once and routes after
+native save loading. Standalone keeps its synchronous source-engine adapter;
+HEONBD01/HESESS01 and UPLKONBD remain separate from native world saves.
+
+C++ maps typed read/compatibility failures to authored catalog IDs. Compatible
+selected/connected checkpoints produce one owned intent unless another modal is
+open. Later attempts clear earlier intent. Cancellation and owned-dialog identity
+remain; Frontend retains checked destination publication and explicit retry.
+Legacy/mismatched identities and required provider state reject unchanged, without
+conversion or regeneration. [Evidence](docs/evidence/cpp-login-loading.md) records
+native/source identity, retained contracts, API retirement and checks. No source
+implementation or save schema is imported; the ScummVM checkout stays read-only.

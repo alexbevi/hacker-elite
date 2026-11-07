@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "content/content_set.h"
+#include "profiles/onboarding_identity.h"
 #include "ui/login_actions.h"
 #include "ui/login_controls.h"
 #include "ui/login_input.h"
@@ -45,7 +47,7 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
     const auto draw = [&] { reveal(); view.draw(&buttons); input.draw(SDL_GetTicks() / 1000); dialogView.draw(messages); check(SDL_RenderPresent(renderer.get())); };
     {
         LoginActions actions(data, defaults.catalogs(), "en", buttons, messages);
-        LoginLoading loading(defaults, "en", buttons, messages, &profiles);
+        LoginLoading loading(defaults.catalogs(), captureOnboardingIdentity(defaults), "en", buttons, messages, &profiles);
         put("selected"); name->caption = "Agent"; code->caption = std::string(1, '\xff');
         SDL_Event key{}; key.type = SDL_EVENT_KEY_DOWN; key.key.windowID = SDL_GetWindowID(window.get()); key.key.key = SDLK_RETURN;
         check(SDL_PushEvent(&key)); bool delivered = false;
@@ -88,7 +90,7 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
         loading.load("Agent", 0); require(!loading.takeResult() && !messages.visible(), "Cancelled consumer performed a new read");
     }
     {
-        LoginLoading missing(defaults, "en", buttons, messages, nullptr);
+        LoginLoading missing(defaults.catalogs(), captureOnboardingIdentity(defaults), "en", buttons, messages, nullptr);
         missing.load("Agent", 0); reveal();
         require(!missing.takeResult() && messages.text() == "Choose a profile directory before loading an agent.", "Missing selection inferred a directory");
         messages.close();
@@ -97,44 +99,41 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
         require(messages.show(title, body, 0), "Could not open unrelated box"); const auto prior = buttons.get("msgbox_title");
         missing.load("Agent", 0); require(!missing.takeError() && buttons.get("msgbox_title") == prior, "Load feedback replaced an unrelated dialog");
         missing.cancel(); require(messages.visible(), "Cancellation closed another owner's dialog"); messages.close();
-        const OnboardingProfiles absent(root / "absent"); LoginLoading badRoot(defaults, "en", buttons, messages, &absent);
+        const OnboardingProfiles absent(root / "absent"); LoginLoading badRoot(defaults.catalogs(), captureOnboardingIdentity(defaults), "en", buttons, messages, &absent);
         badRoot.load("Agent", 0); require(badRoot.takeResult()->error == OnboardingError::Io && !fs::exists(root / "absent"), "Reader created a missing directory");
     }
-    for (const auto variant : {"silent", "custom", "foreign", "after-message", "wrong-result", "duplicate", "loop", "no-file-api", "missing-glyph"}) {
+    for (const auto variant : {"translation", "missing-glyph"}) {
         const auto content = ContentSet::load({base, root / variant}, &data);
-        fs::remove_all(root / variant / "scripts");
-        LoginLoading loading(content, "fr", buttons, messages, &profiles);
-        loading.load("Agent", 0); reveal(); require(loading.takeResult()->succeeded(), "Custom feedback bypassed checked record loading");
-        if (std::string_view(variant) == "silent") require(!messages.visible() && !loading.takeError(), "Silent custom feedback fell back to default");
-        else if (std::string_view(variant) == "custom") {
-            if (const auto error = loading.takeError()) throw std::runtime_error("Custom load feedback: " + *error);
-            if (messages.text() != "Premier essai") throw std::runtime_error("Custom load feedback text: " + std::string(messages.text()));
-            draw();
+        require(content.sha256() == defaults.sha256(), "Catalog contribution changed gameplay identity");
+        LoginLoading loading(content.catalogs(), captureOnboardingIdentity(content), "fr", buttons, messages, &profiles);
+        loading.load("Agent", 0); reveal(); require(loading.takeResult()->succeeded(), "Translation bypassed checked record loading");
+        if (std::string_view(variant) == "translation") {
+            require(messages.text() == "Premier essai" && !loading.takeError(), "Translated load feedback was bypassed"); draw();
             loading.load("Agent", 0); reveal();
-            require(messages.text() == "Second essai" && !loading.takeError(), "Repeated report lost VM state or failed replacing its own box"); draw();
+            require(messages.text() == "Premier essai" && !loading.takeError(), "Repeat read could not replace its own translated box"); draw();
         } else {
-            require(loading.takeError().has_value() && messages.text() == "Check the enabled content packs, then restart the game.", "Custom error published a staged message or called the default rule");
+            require(loading.takeError().has_value() && messages.text() == "Check the enabled content packs, then restart the game.", "Preparation error lost fixed feedback");
             messages.close(); loading.load("Agent", 0);
-            require(!loading.takeResult() && !messages.visible(), "Failed feedback context continued reading files");
+            require(!loading.takeResult() && !messages.visible(), "Failed feedback owner continued reading files");
         }
     }
-    for (const auto variant : {"module", "missing-feature"}) {
-        const auto content = ContentSet::load({base, root / variant}, &data);
-        rejects([&] { LoginLoading rejected(content, "en", buttons, messages, &profiles); }, variant == std::string_view("module") ? "host calls require an exported invocation" : "login-load-feedback-v1");
-        require(!messages.visible(), "Invalid provider initialization produced feedback");
-    }
+    const auto missingCatalogs = CatalogSet::load({root / "missing-catalogs"}, &data);
+    rejects([&] { LoginLoading rejected(missingCatalogs, captureOnboardingIdentity(defaults), "en", buttons, messages, &profiles); }, "no owned namespace");
+    for (const auto variant : {"retired-feedback", "retired-restore", "retired-target"})
+        rejects([&] { ContentSet::load({base, root / variant}, &data); },
+                std::string_view(variant) == "retired-feedback" ? "login-load-feedback-v1" : std::string_view(variant) == "retired-restore" ? "login-restore-v1" : "login.load-feedback");
     {
-        auto cancelled = std::make_shared<std::atomic_bool>(false);
-        LoginLoading loading(defaults, "en", buttons, messages, &profiles, cancelled); cancelled->store(true);
-        loading.load("Agent", 0); require(!loading.takeResult() && !loading.takeError() && !messages.visible(), "Cancelled load read files or showed feedback");
+        LoginLoading loading(defaults.catalogs(), captureOnboardingIdentity(defaults), "en", buttons, messages, &profiles);
+        loading.cancel(); loading.load("Agent", 0);
+        require(!loading.takeResult() && !loading.takeError() && !messages.visible(), "Cancelled load read files or showed feedback");
     }
     const CatalogLogin pseudo(data, defaults.catalogs(), "en-xa", assets.fonts);
     LoginControls localized(data, assets.fonts, defaults.catalogs(), "en-xa", pseudo);
-    LoginLoading pseudoLoad(defaults, "en-xa", localized.buttons, localized.messages, &profiles);
+    LoginLoading pseudoLoad(defaults.catalogs(), captureOnboardingIdentity(defaults), "en-xa", localized.buttons, localized.messages, &profiles);
     pseudoLoad.load("Agent", 0); localized.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 100000);
     CatalogLoginPreview pseudoView(*renderer, assets, pseudo); pseudoView.draw(&localized.buttons); dialogView.draw(localized.messages); check(SDL_RenderPresent(renderer.get()));
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
-    std::cout << "Checked load feedback, Code independence, fresh reads, custom providers and cancellation passed\n";
+    std::cout << "C++ load feedback, Code independence, fresh reads, translations and cancellation passed\n";
 }
 }
 int main(int argc, char *argv[]) {

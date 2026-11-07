@@ -14,8 +14,8 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1b4 retire help, Exit, navigation,
-roster selection and retirement under base 0.63.0/runtime v63; 36 behaviors remain.
+mixed rules that must be split. L1a through L1b5 retire help, Exit, navigation
+and profile UI under base 0.64.0/runtime v64; 35 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -4177,3 +4177,26 @@ rule are retired. Base 0.63.0/runtime v63 record 36 remaining behaviors/modules;
 v62 identities reject unchanged without a converter or schema/wire change.
 [Evidence](docs/evidence/cpp-login-retirement.md) records native/source mapping,
 translation-only checks and the remaining acceptance limits.
+
+
+## L1b5 C++ load feedback and restore intent
+
+LoginLoading takes CatalogSet and an owned OnboardingIdentity captured from the
+active selection. C++ maps typed read errors and compatibility outcomes to fixed
+catalog IDs. Only a compatible standalone selected/connected checkpoint without
+required provider state produces a one-shot owned restore candidate. Code and
+credentials do not influence this choice. An unrelated modal prevents publication;
+repeated loads replace only this owner's dialog and clear earlier pending intent.
+
+Cancel/destruction clears pending state and closes only the owned dialog.
+Presentation failure disables further reads and shows fixed action feedback.
+Ordinary validation/compatibility failures remain retryable. Frontend retains
+checked destination preparation, state publication, stored-session preservation
+and explicit retry. Synchronous loading remains a source-engine adapter; native
+world import, Loading/timer parity and saved Lua-provider state are unsupported.
+
+The feedback behavior, show_message/request_restore hosts, login-load-feedback-v1
+and login-restore-v1 are retired. Base 0.64.0/runtime v64 record 35 remaining
+behaviors/modules; v63 identities reject unchanged without conversion or a saved
+schema/wire change. [Evidence](docs/evidence/cpp-login-loading.md) records native
+anchors, retained regressions, catalog-only behavior and compatibility checks.

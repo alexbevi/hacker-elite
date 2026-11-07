@@ -23,13 +23,14 @@ range, reference, lifetime and supported-operation checks remain in C++.
 
 ## Current inventory at 411a0b7
 
-L1a through L1b4 retire help, Exit, navigation, roster selection and retirement
-under base 0.63.0/runtime v63. The current manifest has 36 behaviors: four game
-rules/data providers, 30 pending C++ controllers/services and two mixed cases. The table
-below remains the L0 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster
-and LoginRetirement are C++ owners. [Help](evidence/cpp-login-help.md), [Exit](evidence/cpp-login-exit.md),
-[navigation](evidence/cpp-login-navigation.md), [roster](evidence/cpp-login-roster.md)
-and [retirement](evidence/cpp-login-retirement.md) record their current checks.
+L1a through L1b5 retire help, Exit, navigation and profile UI under base
+0.64.0/runtime v64. The current manifest has 35 behaviors: four game rules/data
+providers, 29 pending C++ controllers/services and two mixed cases. The table
+below remains the L0 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
+LoginRetirement and LoginLoading are C++ owners. [Help](evidence/cpp-login-help.md), [Exit](evidence/cpp-login-exit.md),
+[navigation](evidence/cpp-login-navigation.md), [roster](evidence/cpp-login-roster.md),
+[retirement](evidence/cpp-login-retirement.md) and [loading](evidence/cpp-login-loading.md)
+record their current checks.
 
 At L0 the base manifest declared 43 behaviors with null state schemas. Reading
 those 43 Lua modules and their C++ binding owners identified four game rules/data
@@ -181,7 +182,7 @@ or a successful C++ UI migration.
 
 ## Next slice
 
-L1b4 retirement is complete locally. L1b5 moves login.load-feedback into C++,
-preserving checked session opening, feedback, formatting and cancellation.
-Startup routing follows separately. Game initialization and storage integrity
-retain their current owners. See [the plan](../PLAN.md#lua-ownership-correction).
+L1b5 load feedback/restoration intent is complete locally. L1b6 moves
+onboarding.startup routing into C++, preserving preferences, roster/default
+routing, settings failure and retry. Game initialization and storage retain
+their owners. See [the plan](../PLAN.md#lua-ownership-correction).

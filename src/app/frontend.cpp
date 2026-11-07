@@ -789,7 +789,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
         else _login->actions.reportUnavailable(*request, now);
     }
     if (_login->loading.takeError()) {
-        _failed = true; std::fprintf(stderr, "Hacker Elite: Load feedback provider '%s' failed\n", _login->loading.provider().c_str());
+        _failed = true; std::fputs("Hacker Elite: Load feedback failed\n", stderr);
     }
     if (_login->exit.closeRequested()) requestClose(now);
     if (!_close) {

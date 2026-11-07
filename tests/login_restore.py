@@ -8,7 +8,7 @@ from pathlib import Path
 
 from catalog_fixture import write_json
 from desktop import behavior_pack
-from login_loading import custom
+from gameplay_pack_fixture import gameplay_pack
 from onboarding_profile import record
 from session_startup import fixtures as startup_fixtures
 
@@ -16,25 +16,17 @@ from session_startup import fixtures as startup_fixtures
 def fixtures(root, base):
     startup_fixtures(root, base)
     (root / "active/Agent.usr").write_bytes(record())
-    variants = {
-        "silent": "return {report=function() return nil end}",
-        "custom": 'local n=0; return {report=function(status,stage) assert(status=="ready"); n=n+1; if n==1 then host.show_message("org.example.loading:title","org.example.loading:first") else host.request_restore() end; return nil end}',
-        "force": "return {report=function() host.request_restore(); return nil end}",
-        "v1-force": "return {report=function() host.request_restore(); return nil end}",
-        "after-restore": 'return {report=function() host.request_restore(); error("discard") end}',
-        "wrong-result": "return {report=function() host.request_restore(); return true end}",
-        "duplicate": "return {report=function() host.request_restore(); host.request_restore(); return nil end}",
-        "mixed": 'return {report=function() host.request_restore(); host.show_message("org.example.loading:title","org.example.loading:first"); return nil end}',
-        "module": "host.request_restore(); return {report=function() return nil end}",
-    }
-    for name, source in variants.items():
+    for name, schema in [("changed", None), ("state", 7)]:
         target = root / ("restore-" + name)
-        custom(target, source)
-        path = target / "manifest.json"
-        manifest = json.loads(path.read_text())
-        if name != "v1-force":
-            manifest["requires"].append("login-restore-v1")
-        write_json(path, manifest)
+        manifest = gameplay_pack(target)
+        manifest["id"] = "org.example.restore-clock"
+        manifest["dependencies"] = {"org.hackerelite.base": "0.64.0"}
+        manifest["requires"].append("session-clock-v1")
+        manifest["behaviors"] = {"clock": {"script": "scripts/flow.lua", "state_schema": schema,
+            "exports": {"advance": {"function": "advance", "arguments": ["integer", "integer"], "result": "integer"}}}}
+        manifest["replacements"] = {"org.hackerelite.base:session.clock": "clock"}
+        (target / "scripts/flow.lua").write_text("-- Identity/state fixture\n" + (base / "scripts/session_clock.lua").read_text(), encoding="utf-8")
+        write_json(target / "manifest.json", manifest)
     for name, tail in {
         "custom": "return nil",
         "failed": 'error("discard restored page")',
@@ -50,14 +42,6 @@ def fixtures(root, base):
             + tail
             + ' end,request=function() host.show_links("",""); return nil end}',
         )
-    # A coherent active selection can require state the engine cannot yet import.
-    target = root / "restore-state"
-    custom(target, variants["force"])
-    path = target / "manifest.json"
-    manifest = json.loads(path.read_text())
-    manifest["requires"].append("login-restore-v1")
-    manifest["behaviors"]["feedback"]["state_schema"] = 7
-    write_json(path, manifest)
 
 
 if __name__ == "__main__":

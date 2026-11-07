@@ -1,5 +1,9 @@
 # Selected profile load feedback
 
+L1b5 retires this historical feedback/restore UI API. [C++ load ownership](cpp-login-loading.md)
+records the current controller, catalogs and compatibility.
+
+
 M7c2 replaces blanket Load-unavailable feedback with fresh read-only validation
 and selected Lua status/stage messages. It does not restore state. M7c3 depends
 on M8/M9 destinations and an explicit legacy/content-identity transition.
@@ -46,7 +50,7 @@ retried without restarting a healthy feedback VM.
 
 Base `0.7.0` adds `org.hackerelite.base:login.load-feedback`, required feature
 `login-load-feedback-v1` and `report(string, integer) -> nil`, with null state
-schema. Its [script](../../packs/org.hackerelite.base/scripts/login_load_feedback.lua)
+schema. Its former `scripts/login_load_feedback.lua` rule
 owns mapping from codec status/stage to authored `ui.load.*` messages. A ready
 stage 1/2 means decoded setup/session state whose resume destination remains
 unavailable. Failures distinguish configuration, name, I/O, unsupported format,

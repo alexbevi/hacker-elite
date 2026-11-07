@@ -67,11 +67,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback, Detail::maxResourceBytes)});
     badAssets->loadPointerImages(badResources);
     CatalogLoginData bad{startup->data,
-        std::make_unique<const ContentSet>(ContentSet::load({base, root / "bad"}, &startup->data)),
+        std::make_unique<const ContentSet>(ContentSet::load({root / "bad"}, &startup->data)),
         std::move(badAssets), "en", false, {}, {}, {}, {}};
     bool rejected = false;
     try { LoginScreen incomplete(*window, *renderer, bad, 11000); }
-    catch (const std::exception &error) { rejected = std::string_view(error.what()).find("host calls require an exported invocation") != std::string_view::npos; }
+    catch (const std::exception &error) { rejected = std::string_view(error.what()).find("ui.action.failed.title") != std::string_view::npos; }
     require(rejected && SDL_TextInputActive(window.get()) && !screen->controls.messages.visible(), "Failed construction damaged the current screen");
     screen->controls.buttons.activate("userid_proceed");
     require(screen->actions.takeRequest()->destination == LoginDestination::Load, "Current screen callbacks failed after rejected construction");

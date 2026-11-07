@@ -2,9 +2,11 @@
 
 #pragma once
 
-#include "content/content_set.h"
+#include "content/catalog_set.h"
 #include "profiles/onboarding_profile.h"
 #include "ui/message_box.h"
+
+#include <memory>
 
 namespace HackerElite {
 
@@ -12,14 +14,13 @@ class LoginLoading {
 public:
     // Owner thread. Borrowed services outlive this consumer. A null storage
     // selection is unavailable; no directory is inferred or created.
-    LoginLoading(const ContentSet &content, std::string locale, ButtonManager &buttons,
-                 MessageBox &messages, const OnboardingProfiles *profiles,
-                 ScriptCancellation cancellation = {});
+    LoginLoading(const CatalogSet &catalogs, OnboardingIdentity identity, std::string locale,
+                 ButtonManager &buttons, MessageBox &messages, const OnboardingProfiles *profiles);
     ~LoginLoading();
     LoginLoading(const LoginLoading &) = delete;
     LoginLoading &operator=(const LoginLoading &) = delete;
-    // Reads fresh owned state, then reports status/stage through selected Lua.
-    // Only compatible standalone records can produce an opt-in restore intent.
+    // Reads fresh owned state against the captured gameplay identity.
+    // Only compatible standalone records can produce an owned restore intent.
     // Credentials stay in C++.
     void load(std::string_view name, std::uint32_t now);
     void cancel();
@@ -27,13 +28,12 @@ public:
     // Tracks engine destination errors as this consumer's dialog, so Proceed can retry.
     void reportRestoreFailure(std::string_view messageId, std::uint32_t now);
     std::optional<OnboardingReadResult> takeResult();
-    // Arbitrary script detail may contain user data. Do not log it automatically.
+    // Diagnostics stay out of automatic logs and visible feedback.
     std::optional<std::string> takeError();
-    const std::string &provider() const;
 
 private:
     struct State;
-    std::shared_ptr<State> _state;
+    std::unique_ptr<State> _state;
 };
 
 } // namespace HackerElite

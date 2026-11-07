@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import json
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 from login_fixture import login_dataset
-from login_loading import VARIANTS, custom
 
 if __name__ == "__main__":
     contract, data, base, fallback = (str(Path(p).resolve()) for p in sys.argv[1:])
@@ -18,7 +19,11 @@ if __name__ == "__main__":
         (root / "active").mkdir()
         (root / "retired").mkdir()
         (root / "active/Agent.usr").write_bytes(b"opaque agent profile\0\xff")
-        custom(root / "bad", VARIANTS["module"])
+        shutil.copytree(base, root / "bad")
+        for path in (root / "bad/locales").glob("*.json"):
+            catalog = json.loads(path.read_text())
+            catalog["messages"].pop("ui.action.failed.title", None)
+            path.write_text(json.dumps(catalog), encoding="utf-8")
         subprocess.run(
             [contract, str(root), data, base, fallback],
             cwd=root,

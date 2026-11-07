@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v63 runtime still has the remaining legacy UI providers inventoried below.
+v64 runtime still has the remaining legacy UI providers inventoried below.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.63.0, runtime contract org.hackerelite.lua-5.5.1.v63.
+The current base is 0.64.0, runtime contract org.hackerelite.lua-5.5.1.v64.
 Its resolved gameplay SHA-256 is
-`4dca0621595a64ce17d5acaa8b25589a1e292b31ac454f530a0771a01996383d`.
+`cc2a2ab7c8a885141409df85aaaab7cf261f0529812970546f0d61eac740168f`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -55,12 +55,12 @@ not imported as a ScummVM compatibility layer.
 
 The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
 marked four game rules/data providers, 37 C++ controllers/services and two mixed
-controllers at L0. L1a through L1b4 retire seven UI providers, leaving four game
-rules/data providers, 30 pending C++ controllers/services and two mixed cases.
+controllers at L0. L1a through L1b5 retire eight UI providers, leaving four game
+rules/data providers, 29 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are 36 declared rules and
-36 Lua files. Each listed host calls ContentSet::activate for the target; that
+All IDs here have prefix org.hackerelite.base:. There are 35 declared rules and
+35 Lua files. Each listed host calls ContentSet::activate for the target; that
 method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -72,7 +72,6 @@ a successful synthetic run does not establish native executable parity.
 
 | Behavior and Lua source | C++ host owner | Focused contract and recovery |
 | --- | --- | --- |
-| [login.load-feedback](../packs/org.hackerelite.base/scripts/login_load_feedback.lua) | [login_loading.cpp](../src/ui/login_loading.cpp) | [login-loading-contract](../tests/login_loading.py), [evidence](evidence/login-restore.md) |
 | [onboarding.initial-loading](../packs/org.hackerelite.base/scripts/initial_loading.lua) | [loading_sequence.cpp](../src/ui/loading_sequence.cpp) | [initial-loading-contract](../tests/initial_loading.py), [evidence](evidence/initial-loading.md) |
 | [onboarding.public-server-about](../packs/org.hackerelite.base/scripts/public_server_about.lua) | [public_server_about.cpp](../src/ui/public_server_about.cpp) | [public-server-about-contract](../tests/public_server_about.py), [evidence](evidence/public-server-about.md) |
 | [onboarding.public-server-menu](../packs/org.hackerelite.base/scripts/public_server_menu.lua) | [public_server_menu.cpp](../src/ui/public_server_menu.cpp) | [public-server-menu-contract](../tests/public_server_menu.py), [evidence](evidence/public-server-menu.md) |
@@ -385,6 +384,16 @@ contracts remain. Lua hosts and the dry-run example are retired under base
 0.63.0/runtime v63, leaving 36 behaviors/modules. v62 identities reject without
 modification or conversion. Catalog contributions translate text without
 intercepting storage. PROGRESS records checks and remaining acceptance gates.
+
+## L1b5 C++ load feedback and restore intent
+
+[The load record](evidence/cpp-login-loading.md) maps typed read/compatibility
+outcomes to catalogs or one compatible owned restore candidate. Frontend retains
+checked destination publication, retry and saved-state preservation. The feedback
+VM, show_message/request_restore and both capability tags are retired under base
+0.64.0/runtime v64, leaving 35 behaviors/modules. v63 identities reject unchanged
+without conversion. Catalog-only feedback remains gameplay-compatible. PROGRESS
+records exact checks; native/platform and recurring-gameplay gates remain open.
 
 ## Updating this record
 

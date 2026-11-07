@@ -418,29 +418,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(snapshot(root / "active") == files, "Selected desktop start changed saved files");
         removeAgent("CustomDesktop");
     }
-    for (const auto variant :
-         {"silent", "custom", "force", "after-restore", "wrong-result", "duplicate", "mixed", "v1-force", "state"}) {
-        auto shared = sharedData(variant, "fr");
-        put(*shared, "Policy");
+    {
+        auto shared = sharedData("state");
+        put(*shared, "RequiredState");
         const auto files = snapshot(root / "active");
         Frontend frontend(*window, *renderer, *shared, 0);
-        proceed(frontend, "Policy", 100);
+        proceed(frontend, "RequiredState", 100);
         frontend.update(20000);
-        if (std::string_view(variant) == "force")
-            require(frontend.explanation() != nullptr, "Custom restore request was bypassed");
-        else if (std::string_view(variant) == "custom") {
-            require(frontend.login() && frontend.login()->controls.messages.text() == "Premier essai",
-                    "Custom first response was bypassed");
-            proceed(frontend, "Policy", 20001);
-            require(frontend.explanation() != nullptr, "Custom second response did not restore");
-        } else if (std::string_view(variant) == "silent")
-            require(frontend.login() && !frontend.login()->controls.messages.visible() && !frontend.failed(),
-                    "Silent provider fell back to restoration");
-        else
-            require(frontend.login() && !frontend.explanation() && !frontend.onboardingProfile() && frontend.failed(),
-                    "Invalid custom restoration published a staged destination");
-        require(snapshot(root / "active") == files, "Custom restore policy rewrote files");
-        removeAgent("Policy");
+        require(frontend.login() && !frontend.session() && !frontend.onboardingProfile() && !frontend.failed()
+            && frontend.login()->controls.messages.text() == "This content needs saved script state, which is not supported yet. Saved files are unchanged."
+            && snapshot(root / "active") == files, "Required provider state was discarded or restored");
+        removeAgent("RequiredState");
     }
     // Direct consumer checks establish one-shot intent, cancellation and modal ownership.
     {
@@ -448,64 +436,56 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto profile = put(*shared, "Intent");
         Frontend frontend(*window, *renderer, *shared, 0);
         auto &login = *frontend.login();
-        auto token = std::make_shared<std::atomic<bool>>(false);
-        LoginLoading consumer(*shared->content, "en", login.controls.buttons, login.controls.messages,
-                              &*shared->onboarding, token);
+        LoginLoading consumer(shared->content->catalogs(), captureOnboardingIdentity(*shared->content), "en", login.controls.buttons, login.controls.messages,
+                              &*shared->onboarding);
         consumer.load("Intent", 100);
         auto request = consumer.takeRestoreRequest();
         require(request == profile && !consumer.takeRestoreRequest() && !frontend.session(),
                 "Restore intent was not owned and consumed once");
         consumer.load("Intent", 200);
-        token->store(true);
+        consumer.load("Absent", 201);
+        require(!consumer.takeRestoreRequest() && !consumer.takeResult()->succeeded(), "Failed read retained an earlier restore intent");
+        consumer.load("Intent", 202);
+        consumer.cancel();
         require(!consumer.takeRestoreRequest(), "Cancellation delivered a pending restore");
         login.controls.messages.show(
             shared->content->catalogs().lookup("en", "org.hackerelite.base:login.retire.title"),
             shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.retirement.unavailable.body"), 300);
         const auto prior = login.controls.buttons.get("msgbox_title");
-        LoginLoading other(*shared->content, "en", login.controls.buttons, login.controls.messages,
+        LoginLoading other(shared->content->catalogs(), captureOnboardingIdentity(*shared->content), "en", login.controls.buttons, login.controls.messages,
                            &*shared->onboarding);
         other.load("Intent", 400);
         require(!other.takeRestoreRequest() && login.controls.buttons.get("msgbox_title") == prior,
                 "Restore bypassed an unrelated modal");
         removeAgent("Intent");
     }
-    // Legacy and mismatched records remain read-only, including against a forcing provider.
+    // Legacy and mismatched records remain read-only.
     {
-        auto shared = sharedData("force");
+        auto shared = sharedData();
         Frontend frontend(*window, *renderer, *shared, 0);
         const auto files = snapshot(root / "active");
         proceed(frontend, "Agent", 100);
-        require(frontend.login() && !frontend.onboardingProfile() && frontend.failed() &&
+        require(frontend.login() && !frontend.onboardingProfile() && !frontend.failed() &&
                     snapshot(root / "active") == files,
-                "Custom provider restored legacy data without identity");
+                "Legacy data restored without identity");
     }
     {
         auto shared = sharedData();
         put(*shared, "Mismatch");
         shared.reset();
         // Change only selected gameplay source; the stored identity must reject it.
-        auto changed = sharedData("force");
+        auto changed = sharedData("changed");
         Frontend frontend(*window, *renderer, *changed, 0);
         const auto files = snapshot(root / "active");
         proceed(frontend, "Mismatch", 100);
-        require(frontend.login() && frontend.failed() && !frontend.session() && snapshot(root / "active") == files,
+        require(frontend.login() && !frontend.failed() && !frontend.session() && snapshot(root / "active") == files,
                 "Mismatched gameplay was restored");
         removeAgent("Mismatch");
-    }
-    {
-        auto shared = sharedData("module");
-        bool rejected = false;
-        try {
-            Frontend frontend(*window, *renderer, *shared, 0);
-        } catch (const std::exception &) {
-            rejected = true;
-        }
-        require(rejected, "Module-time restore host was allowed");
     }
     require(snapshot(root / "active") == original, "Restoration changed unrelated agent data");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
-    std::cout << "Login restoration, retry, compatibility, Code independence and selected policies passed\n";
+    std::cout << "Login restoration, retry, compatibility, Code independence and C++ load ownership passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

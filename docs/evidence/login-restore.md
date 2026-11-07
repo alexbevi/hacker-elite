@@ -1,5 +1,9 @@
 # Compatible login restoration
 
+L1b5 retires this historical feedback/restore UI API. [C++ load ownership](cpp-login-loading.md)
+records the current controller, catalogs and compatibility.
+
+
 M7c3a connects Proceed to the existing explanation and session/boot destinations.
 The acceptance boundary is prepare-before-publication with retained explicit retry,
 not native world-save import or completed desktop gameplay.
@@ -45,7 +49,7 @@ call, duplicate/mixed effects, script failure and cancellation publish nothing.
 An unrelated modal also prevents restoration. No default provider runs after custom
 failure or suppression. Providers lacking the opt-in retain decode-only feedback.
 
-[Default Lua](../../packs/org.hackerelite.base/scripts/login_load_feedback.lua)
+The former `scripts/login_load_feedback.lua` rule
 requests restore on ready and maps other outcomes to catalogs. New legacy-import,
 gameplay-mismatch, state-unavailable and destination-failed bodies are authored
 feedback, not native text. The [pack guide](../CONTENT_PACKS.md#implemented-m7c3a-login-restoration)

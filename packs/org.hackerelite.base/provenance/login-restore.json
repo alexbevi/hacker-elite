@@ -1,15 +1,4 @@
 {
-  "behavior": "org.hackerelite.base:login.load-feedback",
-  "script": "scripts/login_load_feedback.lua",
-  "exports": [
-    "report(string, integer) -> nil"
-  ],
-  "features": [
-    "login-load-feedback-v1",
-    "login-restore-v1"
-  ],
-  "base_version": "0.22.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v22",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -18,8 +7,6 @@
     "consume_name": "App::LoadGame() 0x0804e450",
     "world_load": "App::LoadGame(char*) 0x0804de90"
   },
-  "default": "Request compatible selected/connected standalone restoration on ready; map read/identity/state failures to authored catalog feedback. No Code comparison or native world-save import.",
-  "host": "request_restore() -> nil stages one already validated owned candidate during report. Mutually exclusive with show_message; successful explicit nil required. Custom rules cannot bypass validation.",
   "catalog_ids": [
     "ui.load.legacy-import.body",
     "ui.load.gameplay-mismatch.body",
@@ -28,10 +15,31 @@
     "session.open.failed"
   ],
   "text_origin": "Authored standalone feedback, not recovered native captions. session.open.failed is shared with connection startup.",
-  "source": "Reference-only LoginInterface/MenuController at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; existing standalone ownership/persistence reused.",
+  "source": "src/ui/login_loading.cpp",
+  "owner": "C++ LoginLoading",
+  "verified_date": "2026-11-06",
+  "current_contract": "CatalogSet plus captured OnboardingIdentity; fresh checked reads map typed errors/compatibility to fixed catalog IDs or one owned restore candidate. No VM, restore opt-in, suppression or custom routing. Existing Frontend publication/retry and storage mechanisms remain unchanged.",
+  "retired_through_base_0_63_0": {
+    "behavior": "org.hackerelite.base:login.load-feedback",
+    "script": "scripts/login_load_feedback.lua",
+    "exports": [
+      "report(string, integer) -> nil"
+    ],
+    "features": [
+      "login-load-feedback-v1",
+      "login-restore-v1"
+    ],
+    "base_version": "0.22.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v22",
+    "limits": [
+      "Legacy identity-less and earlier gameplay selections require explicit migration; records remain unchanged.",
+      "Booted sessions require real desktop entry, still pending.",
+      "Synchronous load; no native loading animation, 1-ms scheduling, music, native world-save import or saved Lua locals."
+    ],
+    "default": "Request compatible selected/connected standalone restoration on ready; map read/identity/state failures to authored catalog feedback. No Code comparison or native world-save import."
+  },
   "limits": [
-    "Legacy identity-less and earlier gameplay selections require explicit migration; records remain unchanged.",
-    "Booted sessions require real desktop entry, still pending.",
-    "Synchronous load; no native loading animation, 1-ms scheduling, music, native world-save import or saved Lua locals."
+    "Synchronous standalone loading; no native world-save import, native Loading/timer parity or saved provider-state transport.",
+    "Synthetic checks do not prove native interactive parity or other-platform execution."
   ]
 }

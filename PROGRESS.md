@@ -8085,3 +8085,85 @@ plan stays active.
 Next: **L1b5 login.load-feedback**, moving feedback into C++ while preserving
 checked session opening, formatting, state publication and cancellation. Startup
 routing follows separately.
+
+## L1b5 C++ load feedback and restore intent, 2026-11-06
+
+LoginLoading now takes CatalogSet and captured OnboardingIdentity without a
+feedback VM. C++ maps typed read/compatibility outcomes to existing catalog IDs
+or one compatible owned checkpoint. Legacy identity, gameplay mismatch and
+required provider state remain explicit retryable rejections. Code is ignored.
+Fresh reads clear earlier pending intent; unrelated modals prevent publication.
+Cancellation/destruction clears state and closes only the owned dialog.
+Presentation failure disables further reads and shows fixed feedback without
+logging private detail. Frontend retains checked destination preparation,
+publication, stored-session protection and explicit retry.
+
+Retired login.load-feedback, login-load-feedback-v1, login-restore-v1 and the
+show_message/request_restore hosts. Packs can translate fixed feedback but cannot
+suppress/defer/redirect restoration or select decode-only mode. No distribution
+example existed for this API. The screen failed-construction fixture now removes
+required catalog text instead of invoking a retired module host. Restoration
+checks retain default destinations, rollback/retry, saved bytes/mtimes and
+remaining Desktop-provider contracts. Clock fixtures test changed identity and
+required-state rejection; they do not establish recurring-gameplay acceptance.
+
+Base 0.64.0/runtime v64 version the removal; 35 behaviors/modules remain. No saved
+schema/wire change, converter or new gameplay rule is introduced.
+[Evidence](docs/evidence/cpp-login-loading.md) records fresh exact-program Ghidra
+Proceed/Script91/LoadGame reads and the unchanged source mapping. Synchronous
+standalone formats remain distinct from native world saves. Source HEAD/status
+and all 153 captured hashes remain unchanged; no source implementation is
+imported and the original inventory remains intact.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- Disconnected configure passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON`.
+  Full Debug build passes:
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 cmake --build --preset dev`.
+- `caffeinate -i uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(login-(actions|screen|help|exit|loading|retirement|roster|restore)-(contract|window)|profile-retirement-contract|initial-loading-(contract|window)|field-captions-contract|configured-input-contract|session-(exit|opening|record|storage)-(contract|probe)|startup-routing-contract|behavior-selection|catalog-selection|gameplay-pack-probe|message-contract|base-catalog-probe)$'`
+  passes 30/31 in 175.93 seconds. The screen fixture initially removed a default
+  entry while leaving its pseudo translation, so pack validation failed before
+  construction. Removing the key from every fixture locale reaches the intended
+  post-input constructor failure. The corrected rerun,
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 ctest --preset dev --output-on-failure -R '^login-screen-contract$'`,
+  passes 1/1 in 1.21 seconds. All 31 focused contracts have passed across these
+  runs; this is not a full 139-test suite result.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/login_loading.py build/dev/hacker-elite.app/Contents/MacOS/hacker-elite build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --contract build/dev/login-loading-contract --native`
+  passes with Cocoa/Metal. It checks fresh reads, error mapping, completion
+  consistency, owned Name, ignored Code, modal identity, cancellation, French/
+  pseudo rendering, catalog-only identity, glyph failure and retired APIs.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1b5 install'`.
+  All 107 installed pack/example files match inputs and added license/provenance
+  files; the retired module is absent. Fresh prefixes avoid obsolete files that
+  CMake does not prune from older installs.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/login_loading.py '/tmp/hacker élite L1b5 install/hacker-elite.app/Contents/MacOS/hacker-elite' '/tmp/hacker élite L1b5 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1b5 install/share/hacker-elite/packs/org.hackerelite.base'`
+  passes both installed application tests, covering unchanged profile bytes and
+  rejection of both retired features and the removed replacement target.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/login_restore.py build/dev/login-restore-contract '/tmp/hacker élite L1b5 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1b5 install/share/hacker-elite/packs/org.hackerelite.base'`
+  passes restoration, destination rollback/retry, saved credentials/RNG/state,
+  one-shot intent, cancellation, modal/failed-read protection and incompatible/
+  required-state rejection with installed inputs. Only disposable data is used.
+- The retained v63 installed writer/reader creates and reloads an independent
+  generation-1 synthetic session. v64 rejects it with
+  `Session storage: record (gameplay-mismatch)` while all 107 fixture file hashes
+  and nanosecond mtimes remain unchanged. No fallback initialization or rewrite.
+- Python/content/provenance and CI Python syntax, local Markdown links,
+  immutable source inventory/current architecture hash and complete/staged diff
+  checks pass. The other 41 test files change only exact base dependencies.
+
+`build/dev/hacker-elite-pack-probe --selection packs/org.hackerelite.base --icu build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat`
+reports 35 providers without the eight retired help/Exit/navigation/profile-UI
+targets. Current gameplay SHA-256:
+`cc2a2ab7c8a885141409df85aaaab7cf261f0529812970546f0d61eac740168f`.
+v63 records require their earlier runtime/content. Catalog-only changes remain
+compatible with the new selection.
+
+Checks use synthetic assets. Linux/GCC, Windows/MSVC and hosted CI include the
+installed-module assertion but are not executed for v64 here. Native interactive/
+full-retail/localized journeys, physical input/audio and recurring custom
+gameplay/save/reload acceptance remain open. The broader plan stays active.
+
+Next: **L1b6 onboarding.startup**, moving first-time preference and roster/default
+routing into C++ while preserving settings failures and explicit retry.

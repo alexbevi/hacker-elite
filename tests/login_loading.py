@@ -1,96 +1,42 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from catalog_fixture import message, write_json
+from catalog_fixture import catalog_fixture, message, write_json
+from gameplay_pack_fixture import gameplay_pack
 from login_fixture import login_dataset
 from login_text_fixture import quiet_help
 from onboarding_profile import record
 
 FIXTURES = Path(__file__).parent / "fixtures"
-SHOW = 'host.show_message("org.example.loading:title", "org.example.loading:first")'
-VARIANTS = {
-    "silent": "return {report=function(status,stage) return nil end}",
-    "custom": """local count=0; return {report=function(status,stage)
-      assert(status=="ready" and stage==2); count=count+1
-      host.show_message("org.example.loading:title", count==1 and
-        "org.example.loading:first" or "org.example.loading:second")
-      return nil end}""",
-    "module": SHOW + "; return {report=function() return nil end}",
-    "missing-feature": "return {report=function() return nil end}",
-    "foreign": """return {report=function()
-      host.show_message("org.example.other:title", "org.example.loading:first")
-      return nil end}""",
-    "no-file-api": """return {report=function()
-      host.read_profile("Agent"); return nil end}""",
-    "missing-glyph": "return {report=function() " + SHOW + "; return nil end}",
-}
-for name, tail in {
-    "after-message": 'error("after message")',
-    "wrong-result": "return true",
-    "duplicate": SHOW + "; return nil",
-    "loop": "while true do end",
-}.items():
-    VARIANTS[name] = "return {report=function() " + SHOW + "; " + tail + " end}"
+def retired_feedback(root, feature=None):
+    manifest = gameplay_pack(root)
+    manifest["id"] = "org.example.loading"
+    manifest["dependencies"] = {"org.hackerelite.base": "0.64.0"}
+    if feature:
+        manifest["requires"].append(feature)
+    manifest["behaviors"] = {"old.feedback": {"script": "scripts/flow.lua", "state_schema": None,
+        "exports": {"report": {"function": "report", "arguments": ["string", "integer"], "result": "nil"}}}}
+    manifest["replacements"] = {"org.hackerelite.base:login.load-feedback": "old.feedback"}
+    (root / "scripts/flow.lua").write_text("return {report=function() return nil end}", encoding="utf-8")
+    write_json(root / "manifest.json", manifest)
 
 
-def custom(root, source, feature=True, french_first="Premier essai"):
-    (root / "scripts").mkdir(parents=True)
-    (root / "locales").mkdir()
-    (root / "scripts/load.lua").write_text(source, encoding="utf-8")
-    write_json(
-        root / "manifest.json",
-        {
-            "format_version": 1,
-            "requires": ["catalogs-v1", "behaviors-v1"]
-            + (["login-load-feedback-v1"] if feature else []),
-            "id": "org.example.loading",
-            "version": "1.0.0",
-            "title": "Original loading fixture",
-            "default_locale": "en",
-            "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-            "dependencies": {"org.hackerelite.base": "0.63.0"},
-            "script_api": 1,
-            "lua": "5.5",
-            "behaviors": {
-                "feedback": {
-                    "script": "scripts/load.lua",
-                    "exports": {
-                        "report": {
-                            "function": "report",
-                            "arguments": ["string", "integer"],
-                            "result": "nil",
-                        }
-                    },
-                    "state_schema": None,
-                }
-            },
-            "replacements": {"org.hackerelite.base:login.load-feedback": "feedback"},
-            "provenance": {
-                "author": "Hacker Elite contributors",
-                "source": "Original test",
-                "license": "GPL-3.0-or-later",
-            },
-        },
-    )
-    for locale, words in {
-        "en": ("Custom", "First response", "Second response"),
-        "fr": ("Chargement", french_first, "Second essai"),
-    }.items():
-        write_json(
-            root / f"locales/{locale}.json",
-            {
-                "format_version": 1,
-                "locale": locale,
-                "messages": dict(
-                    zip(("title", "first", "second"), map(message, words))
-                ),
-            },
-        )
+def translation(root, body="Premier essai"):
+    root.mkdir()
+    manifest, _, _ = catalog_fixture(root)
+    manifest.update({"id": "org.example.loading-text", "requires": ["catalogs-v1", "translations-v1"],
+        "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.64.0"},
+        "translations": [{"namespace": "org.hackerelite.base", "locale": "fr", "path": "locales/fr.json", "replaces": []}]})
+    write_json(root / "manifest.json", manifest)
+    write_json(root / "locales/fr.json", {"format_version": 1, "locale": "fr", "messages": {
+        "ui.load.title": message("Chargement"), "ui.load.legacy-import.body": message(body),
+    }})
 
 
 def fixtures(root):
@@ -112,13 +58,14 @@ def fixtures(root):
         "mismatch": record(stage=2, password=b"different"),
     }.items():
         (records / (name + ".bin")).write_bytes(data)
-    for name, source in VARIANTS.items():
-        custom(
-            root / name,
-            source,
-            name != "missing-feature",
-            "Première réponse" if name == "missing-glyph" else "Premier essai",
-        )
+    missing = root / "missing-catalogs"
+    missing.mkdir()
+    catalog_fixture(missing)
+    retired_feedback(root / "retired-feedback", "login-load-feedback-v1")
+    retired_feedback(root / "retired-restore", "login-restore-v1")
+    retired_feedback(root / "retired-target")
+    translation(root / "translation")
+    translation(root / "missing-glyph", "\U0010ffff")
 
 
 class LoadingWindow(unittest.TestCase):
@@ -166,23 +113,16 @@ class LoadingWindow(unittest.TestCase):
         self.assertEqual((self.active / "Agent.usr").read_bytes(), record())
         self.assertEqual([p.name for p in self.active.iterdir()], ["Agent.usr"])
 
-    def test_incompatible_feedback_provider_is_identified_at_startup(self):
-        custom(self.root / "custom", VARIANTS["missing-feature"], False)
-        result = self.invoke(["--pack", str(self.root / "custom")])
-        self.assertEqual(result.returncode, 1)
-        for text in (
-            "org.example.loading:feedback",
-            "scripts/load.lua",
-            "login-load-feedback-v1",
-        ):
-            self.assertIn(text, result.stderr)
-
-    def test_module_time_effect_is_rejected_without_profile_changes(self):
-        custom(self.root / "custom", VARIANTS["module"])
-        result = self.invoke(["--pack", str(self.root / "custom")])
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("host calls require an exported invocation", result.stderr)
-        self.assertEqual((self.active / "Agent.usr").read_bytes(), record())
+    def test_retired_features_and_target_reject(self):
+        for name, feature, expected in [("feedback", "login-load-feedback-v1", "login-load-feedback-v1"),
+                                        ("restore", "login-restore-v1", "login-restore-v1"),
+                                        ("target", None, "login.load-feedback")]:
+            path = self.root / name
+            retired_feedback(path, feature)
+            result = self.invoke(["--pack", str(path)])
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(expected, result.stderr)
+            self.assertEqual((self.active / "Agent.usr").read_bytes(), record())
 
 
 if __name__ == "__main__":
@@ -194,6 +134,10 @@ if __name__ == "__main__":
         ) as tmp:
             root = Path(tmp)
             fixtures(root)
+            env = os.environ.copy()
+            if "--native" in sys.argv:
+                env.pop("SDL_VIDEO_DRIVER", None)
+                env.pop("SDL_RENDER_DRIVER", None)
             subprocess.run(
                 [
                     contract,
@@ -203,6 +147,7 @@ if __name__ == "__main__":
                     str(FIXTURES / "pseudo-fallback.ttf"),
                 ],
                 cwd=root,
+                env=env,
                 timeout=75,
                 check=True,
             )
