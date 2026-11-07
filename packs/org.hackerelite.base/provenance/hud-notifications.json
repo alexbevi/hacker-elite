@@ -1,13 +1,21 @@
 {
-  "behavior": "org.hackerelite.base:desktop.notifications",
-  "script": "scripts/desktop_notifications.lua",
-  "feature": "desktop-notifications-v1",
-  "base_version": "0.26.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v26",
-  "exports": [
-    "duration(string, string) -> integer",
-    "activate(string, integer, integer, boolean) -> nil"
-  ],
+  "component": "HudNotifications",
+  "implementation": "src/ui/hud_notifications.cpp",
+  "base_version": "0.77.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v77",
+  "retired": {
+    "behavior": "org.hackerelite.base:desktop.notifications",
+    "script": "scripts/desktop_notifications.lua",
+    "features": [
+      "desktop-notifications-v1",
+      "desktop-notifications-sounds-v1"
+    ],
+    "exports": [
+      "duration(string, string) -> integer",
+      "activate(string, integer, integer, boolean) -> nil",
+      "arrive(string, integer, integer) -> nil"
+    ]
+  },
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -18,7 +26,8 @@
     "mission_hover": "HUDInterface::MissionHighlight 0x0806bd30",
     "selected": "HUDInterface::HighlightToolbarButton 0x0806b8e0",
     "movement": "EclRegisterMovement 0x081788e0 / 0x08178870",
-    "images": "imagebutton_draw 0x08055b00 / Image::Draw 0x08175530"
+    "images": "imagebutton_draw 0x08055b00 / Image::Draw 0x08175530",
+    "sound": "SgPlaySound 0x08173680"
   },
   "catalog_ids": [
     "hud.notification.message.tooltip",
@@ -26,13 +35,13 @@
     "hud.notification.message.hover"
   ],
   "text_origin": "Native HUD tooltips and quoted subject/sender pattern belong to Introversion Software. en-xa is authored. Actual subject/sender/mission text resolves saved producer-scoped SessionText.",
-  "default": "Arrival 1000ms, mission reflow 300ms; selected identity requests close, otherwise open. Mail slot geometry persists across compaction; missions reflow only after previous motion.",
-  "source": "Reference-only at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; existing standalone UI/resource/session services reused.",
+  "current": "C++ owns 1000-ms arrival, 300-ms mission reflow, selected-icon toggle and sounds/newmail.wav at quarter gain. Publication/identity guards, atomic preflight, text authority and shared playback retain their owners.",
+  "source": "Reference-only at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; no source implementation imported.",
+  "evidence": "docs/evidence/cpp-hud-notifications.md",
   "limits": [
-    "Prepared component only; no reader, mission details, task/CPU display, frontend desktop entry or sound.",
-    "Kind/index/persisted ID within the bound agent/publication revision are standalone identity guards. RNG state cannot identify ownership. Start binds after publication; successful replacement/reset retires requests and views.",
-    "Integer UI milliseconds and half-range wrap guard follow existing adapter; submillisecond/native runtime parity untested.",
-    "API 1/wire versions/pins unchanged; v25 gameplay records reject unchanged."
-  ],
-  "ownership_update": "M11a3a, base 0.27.0/runtime v27: scalar-only start and transient GameSession publication revision replace mutable RNG-state guard. Exports unchanged."
+    "Integer UI milliseconds and half-range wrap/prestart guards remain standalone conventions; fractional-time parity untested.",
+    "Message delivery and mission rules remain separate. No game rule, provider state or save schema added.",
+    "Native failed audio loads can retry; the shared standalone executor remembers unavailable keys.",
+    "Preceding v76 gameplay records reject unchanged; catalog-only changes retain current identity."
+  ]
 }

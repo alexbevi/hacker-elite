@@ -9132,3 +9132,86 @@ Next: **L1d3 Desktop notifications**, moving desktop.notifications into C++ whil
 preserving icon identity/order, arrival/reflow movement, localized hover,
 selection/open/close intents and cancellation. Message delivery/game rules keep
 their separate owners.
+
+### L1d3 C++ Desktop notifications, complete locally, 2026-11-07
+
+HudNotifications owns fixed 1000-ms arrivals, 300-ms deferred mission reflow,
+selected-icon open/close and one newmail.wav cue at quarter gain per new control.
+Mail precedes missions; compaction preserves mail geometry and rebinds identities.
+Frozen catalogs, producer-scoped SessionText, publication/ID guards, modal/pending
+checks, selected images/clipping, independent UI movement and cancellation retain
+their owners. Positive-speed refresh, atomic row/cue preflight, 512 pending cues,
+publication/start and boot-save retry contracts remain. Delivery and mission rules
+stay separate; no clock/RNG/save mutation is added.
+
+Retired desktop.notifications, both notification feature flags and all of its VM
+exports/hosts. Base 0.77.0/runtime org.hackerelite.lua-5.5.1.v77 leave 22 modules:
+four game rules/data, sixteen pending C++ controllers/services and two mixed cases.
+v76 sessions reject unchanged; no conversion, game rule, provider state or save
+wire/schema change is added. Catalog-only changes preserve current identity.
+
+[Evidence](docs/evidence/cpp-hud-notifications.md) records fresh exact-program HUD
+Update, EmailClick/MissionClick, EmailHighlight/MissionHighlight and SgPlaySound
+reads. Existing movement/draw and quarter-gain/shared playback evidence remain
+linked with their integer-clock and unavailable-key retry limits. The source
+checkout stays clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; all 153 captured
+hashes and six slice inputs match. No source implementation is imported.
+
+The notification contracts retain ordering, motion, selected image/clip, live
+hover, compaction, stale callbacks/requests, pause, wrap, shared ownership and
+cancellation. French/pseudo catalogs and failed generic-tooltip preparation replace
+custom UI-flow cases. Late mission-text preflight checks no partial rows/cues,
+unchanged state/storage, pending-request discard and accepted movement completion.
+Sound contracts retain 512-row/overflow bounds, dummy-device PCM, failed boot-save
+publication, explicit retry, immediate service and restore without duplicate cues.
+Retired feature, sound-feature and replacement-target packs reject.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- The 51-target Debug build passes without compiler warnings: the 50-target set
+  recorded in L1d2 plus hud-notifications-contract. Invocation uses
+  `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target`
+  with that set and `--parallel 2`. All installed binaries are built.
+- All 46 focused CTest checks pass in 276.94 seconds, including HUD controls,
+  notification audio, Desktop, sessions/storage/compatibility, catalogs and
+  onboarding flows. This is not the full 139-test suite. Exact batch command:
+
+```sh
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(gateway-(selection|explanation|connection|boot)-contract|registration-contract|public-server-(about|menu|membership)-(contract|window)|onboarding-profile-(contract|probe)|session-(creation|record|storage|opening)-(contract|probe)|behavior-(selection|lifecycle)|gameplay-pack-probe|catalog-(selection|format)|base-catalog-(contract|probe)|configured-input-contract|field-captions-contract|login-(loading|restore)-contract|session-exit-contract|startup-routing-contract|initial-loading-(contract|window)|login-loading-window|gateway-sounds-contract|loading-sounds-contract|session-startup-contract|session-autosave-contract|desktop-contract|notification-sounds-contract|hud-header-contract|hud-toolbar-contract|hud-notifications-contract)$'
+```
+
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/hud_notifications.py build/dev/hud-notifications-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes the contract and four app launches: login startup/close and three retired
+  API rejections. Disposable profile bytes/mtimes and empty preferences remain
+  unchanged.
+- `env -u SDL_VIDEO_DRIVER -u SDL_RENDER_DRIVER SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/hud_notifications.py build/dev/hud-notifications-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes with Cocoa/Metal at the existing 130-second deadline. Injected SDL events,
+  pixels, translated hover and shared ownership are checked.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1d3 install'`.
+  All 89 source pack/example files and five added license/provenance inputs match
+  installed bytes. desktop_notifications.lua is absent. Source/installed probes
+  agree on runtime v77, 22 providers and gameplay SHA-256:
+  `05424d612e1ddecfed4ea7d348e64990041cfde3b24a9c7c91dbe20e41989cf1`.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/hud_notifications.py build/dev/hud-notifications-contract '/tmp/hacker élite L1d3 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1d3 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker élite L1d3 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes the installed-content contract/app checks. Contract binaries are not
+  installed; this uses the built contract with installed content/data and app.
+- A retained v76 installation creates and reloads an independent generation-1
+  session. v77 rejects it with `Session storage: record (gameplay-mismatch)` and
+  preserves all 94 fixture file hashes and nanosecond mtimes.
+- Python/JSON and embedded CI Python syntax, local Markdown links, the 22-entry
+  behavior registry, immutable source inventory/current architecture hash and
+  diff checks pass. Forty-eight files change only exact dependency/runtime versions.
+  CI adds retired-module absence and installed-app rejection checks. No test
+  deadline changes.
+
+These checks use synthetic inputs. Linux/GCC, Windows/MSVC and hosted full CI
+remain configured, not executed for v77 here. Native Uplink interactive/full-retail,
+physical input/IME/audible output, fractional-time and whole-language parity remain
+open. Recurring custom gameplay/save/reload acceptance remains required; the
+broader plan stays active.
+
+Next: **L1d4 Desktop compact map**, moving desktop.compact-map into C++ while
+preserving hover/projection, route drawing/animation, expand/disconnect intents,
+catalogs and cancellation. Route/connection consumers and world rules keep their
+separate owners.

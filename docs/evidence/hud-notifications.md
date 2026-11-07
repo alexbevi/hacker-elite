@@ -1,5 +1,9 @@
 # Prepared HUD notification rows
 
+Historical M11a2b record. [L1d3](cpp-hud-notifications.md) retires this Lua API
+and records the current C++ control/sound owner and checks.
+
+
 M11a2b prepares ordered mail/mission icons, localized hover and selected Lua
 open/close intents. No detail pane or completed desktop is published here.
 
@@ -64,7 +68,7 @@ consumer must validate immediately before destination preparation and acknowledg
 selection only after success, coordinating it with toolbar selection. No vector
 element is retained across an operation. There is no read/unread state.
 
-[Default Lua](../../packs/org.hackerelite.base/scripts/desktop_notifications.lua)
+The retired default Lua
 owns arrival/reflow durations and the selected-click toggle through
 `org.hackerelite.base:desktop.notifications`. Scoped activate hosts stage one open,
 close or provider-scoped message. Successful explicit nil publishes it; silence

@@ -170,7 +170,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.getCurrentButton() == buttons.get("hud_mission 0"), "Mission hover lost current identity");
         require(buttons.tooltip() == formatSessionText(*shared->content, "en", model.missions.front().description),
                 "Mission tooltip is not catalog-owned description");
+        const NotificationIdentity missionEntry{NotificationKind::Mission, 0, 1};
+        hud.setSelection(missionEntry);
+        pointer(hud, buttons, "hud_mission 0", SDL_EVENT_MOUSE_BUTTON_UP, 1202);
+        request = hud.takeRequest();
+        require(request && request->entry == missionEntry && request->close,
+                "Selected mission icon did not request close");
+        hud.setSelection({});
         pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 1203);
+        pointer(hud, buttons, "hud_mission 0", SDL_EVENT_MOUSE_BUTTON_UP, 1203);
         SessionRandom random(model.randomSeed);
         random.draw(0, 10);
         model.randomSeed = random.state();
@@ -245,67 +253,70 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.contains(replacement), "Stale teardown removed replacement control");
         require(snapshot(root / "active") == files, "Notification interaction wrote storage");
     }
-    for (const auto variant :
-         {"silent", "close", "custom", "duplicate", "wrong", "after", "budget", "foreign", "zero", "reflow"}) {
-        auto shared = sharedData(variant, "en-xa");
+    for (const auto locale : {"fr", "en-xa"}) {
+        const bool french = std::string_view(locale) == "fr";
+        auto shared = sharedData(french ? "french" : "", locale);
+        const auto defaults = ContentSet::load({base}, &shared->data);
+        require(shared->content->sha256() == defaults.sha256(), "Notification catalogs changed gameplay identity");
+        if (french)
+            fs::remove_all(root / "notifications-french");
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
-        buttons.enableTooltips(shared->data, shared->assets->fonts, "en-xa", 768, false);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en-xa", 1024,
-                            768);
-        auto token = std::make_shared<std::atomic_bool>(false);
-        HudNotifications hud(*shared->content, "en-xa", buttons, messages, session, *session.state(),
+        buttons.enableTooltips(shared->data, shared->assets->fonts, locale, 768, false);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), locale,
+                            1024, 768);
+        const auto token = std::make_shared<std::atomic_bool>(false);
+        HudNotifications hud(*shared->content, locale, buttons, messages, session, *session.state(),
                              *shared->resources, 1024, 768, 100, token);
         hud.start();
         HudNotificationsView view(*renderer, hud);
+        require(buttons.get("hud_message 0")->tooltip ==
+                    (french ? "Lire ce message" : "⟦Read this message⟧"),
+                "Notification generic tooltip ignored the frozen catalog");
         const auto files = snapshot(root / "active");
-        if (std::string_view(variant) == "zero") {
-            hud.update(100);
-            require(buttons.get("hud_message 0")->bounds.x == 222, "Zero duration was not normalized");
-            hud.update(101);
-            require(buttons.get("hud_message 0")->bounds.x == 994, "Custom duration fell back");
-        } else
-            hud.update(1100);
-        pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 1200);
-        if (std::string_view(variant) == "silent")
-            require(!hud.takeRequest() && !hud.takeError() && !messages.visible(), "Silent provider invoked defaults");
-        else if (std::string_view(variant) == "close") {
-            auto r = hud.takeRequest();
-            require(r && r->close, "Custom close/arguments bypassed");
-        } else if (std::string_view(variant) == "zero") {
-            require(hud.takeRequest().has_value(), "Custom zero activation failed");
-            pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 1201);
-            token->store(true);
-            require(!hud.takeRequest(), "Cancellation delivered pending notification");
-        } else if (std::string_view(variant) == "reflow") {
-            require(hud.takeRequest().has_value(), "Reflow fixture did not queue initial request");
-            pointer(hud, buttons, "hud_mission 0", SDL_EVENT_MOUSE_BUTTON_UP, 1201);
-            session.state()->messages.clear();
-            hud.update(1300);
-            require(!hud.takeRequest(), "Provider failure retained a still-current queued mission request");
-            require(hud.takeError() && buttons.get("hud_message 0") && buttons.get("hud_mission 0")->bounds.x == 964,
-                    "Bad reflow partially published refresh or lost error");
-        } else if (std::string_view(variant) == "custom") {
-            messages.update(20000);
-            require(messages.text() == "Cliquez encore" && !hud.takeRequest(), "Custom deferred text bypassed");
-            messages.close();
-            pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 20001);
-            require(hud.takeRequest().has_value(), "Custom VM locals were reset");
-            pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 20002);
-            require(messages.visible() && !hud.takeRequest(), "Custom third activation lost VM locals");
-            hud.cancel();
-            require(!messages.visible() && !buttons.get("hud_message 0"), "Cancellation retained own dialog/controls");
-        } else {
-            require(!hud.takeRequest() && hud.takeError() && !hud.takeError(),
-                    "Bad provider published effects or lost error");
-            messages.close();
-            pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 1201);
-            require(!hud.takeRequest() && !messages.visible(), "Failed provider retried/fell back");
-        }
-        view.draw(hud);
+        hud.update(600);
+        require(buttons.get("hud_message 0")->bounds.x == 608, "Translation changed fixed arrival movement");
+        hud.update(1100);
+        pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_MOTION, 1200);
+        const auto &mail = session.state()->messages.front();
+        const auto subject = formatSessionText(*shared->content, locale, mail.subject);
+        const auto sender = formatSessionText(*shared->content, locale, mail.from);
+        if (french)
+            require(buttons.tooltip() == "De " + sender + " : " + subject, "French hover pattern was bypassed");
+        else
+            require(buttons.tooltip().starts_with("⟦"), "Pseudo hover pattern was bypassed");
+        pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 1201);
+        auto request = hud.takeRequest();
+        const NotificationIdentity entry{NotificationKind::Message, 0, 1};
+        require(request && request->entry == entry && !request->close, "Translated icon changed open intent");
+        hud.setSelection(entry);
+        pixel(view, hud, *buttons.get("hud_message 0"), {0, 220, 0});
+        pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 1202);
+        request = hud.takeRequest();
+        require(request && request->close, "Translated selected icon changed close intent");
+        pointer(hud, buttons, "hud_message 0", SDL_EVENT_MOUSE_BUTTON_UP, 1203);
+        token->store(true);
+        require(!hud.takeRequest() && hud.takeSoundCommands().empty(), "Cancellation delivered pending work");
         check(SDL_RenderPresent(renderer.get()));
-        require(snapshot(root / "active") == files, "Custom notification wrote storage");
+        require(snapshot(root / "active") == files, "Localized notification wrote storage");
+    }
+    for (const auto variant : {"retired-feature", "retired-sounds", "retired-target"})
+        rejects([&] { auto ignored = sharedData(variant); });
+    {
+        auto shared = sharedData("bad-tip");
+        GameSession session;
+        prepare(*shared, session);
+        ButtonManager buttons;
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, false);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        const auto retained = buttons.add("retained", {0, 0, 1, 1});
+        rejects([&] {
+            HudNotifications h(*shared->content, "en", buttons, messages, session, *session.state(),
+                               *shared->resources, 1024, 768, 0);
+        });
+        require(buttons.drawing().size() == 1 && buttons.contains(retained) && !messages.visible(),
+                "Failed tooltip preparation published controls or changed a shared dialog");
     }
     {
         auto shared = sharedData();
@@ -313,15 +324,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         prepare(*shared, session);
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        for (const auto variant : {"negative", "large", "fraction", "scope", "module", "feature", "signature"}) {
-            rejects([&] {
-                const auto content =
-                    ContentSet::load({base, root / ("notifications-" + std::string(variant))}, &shared->data);
-                HudNotifications h(content, "en", buttons, messages, session, *session.state(), *shared->resources,
-                                   1024, 768, 0);
-            });
-            require(buttons.drawing().empty(), "Failed preparation leaked controls");
-        }
         auto duplicate = buttons.add("hud_mission 0", {0, 0, 1, 1});
         rejects([&] {
             HudNotifications h(*shared->content, "en", buttons, messages, session, *session.state(), *shared->resources,
@@ -359,7 +361,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
-    std::cout << "Notification ordering, motion, identity, localized hover and default/custom requests passed\n";
+    std::cout << "Notification ordering, motion, identity, localized hover and C++ requests passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

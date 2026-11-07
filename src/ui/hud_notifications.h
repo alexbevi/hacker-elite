@@ -23,7 +23,7 @@ public:
     HudNotifications(const ContentSet &content, std::string locale, ButtonManager &buttons, MessageBox &messages,
                      GameSession &session, const SessionState &initial, const Resources &resources, int width,
                      int height, std::uint32_t now, ScriptCancellation cancellation = {});
-    // After candidate preflight and live publication; does not invoke Lua or allocate.
+    // After candidate preflight and live publication; does not allocate.
     void start() noexcept;
     ~HudNotifications();
     HudNotifications(const HudNotifications &) = delete;

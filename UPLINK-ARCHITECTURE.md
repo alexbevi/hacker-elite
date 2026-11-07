@@ -7178,3 +7178,22 @@ consumers remain separate. The behavior/module/flag and duration/activate hosts
 retire under base 0.76.0/runtime v76. [Evidence](docs/evidence/cpp-hud-toolbar.md)
 records the mapping and verification boundaries. No source code or save schema
 is imported.
+
+## Standalone L1d3: Desktop notifications in C++
+
+Fresh exact-program HUD Update, EmailClick/MissionClick and EmailHighlight/
+MissionHighlight reads confirm mail-before-mission slots, 1000-ms arrivals,
+300-ms deferred mission reflow, selected-icon close and live subject/sender or
+mission-description hover. Fresh SgPlaySound confirms native volume 32 and
+one automatic non-looping channel per new control. Existing shared playback
+retains the quarter-gain mapping and unavailable-key retry difference.
+
+HudNotifications now owns fixed durations, toggle requests and arrival cues in
+C++. Catalogs still resolve generic/hover text and saved producer-scoped content.
+Kind/index/persisted-ID and publication guards, atomic preflight, queued-cue
+publication, save retry, selected rendering and cancellation retain their owners.
+The behavior/module, two feature flags and all notification VM hosts retire
+under base 0.77.0/runtime v77. [Evidence](docs/evidence/cpp-hud-notifications.md)
+records native anchors, source comparison, checks and integer-clock/renderer/
+audio limits. Message delivery and mission simulation remain separate.
+No source implementation or save schema is imported.

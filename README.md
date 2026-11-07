@@ -8,9 +8,9 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.76.0/v76 runtime runs login help, navigation, profile UI,
+The current base 0.77.0/v77 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
-connection, initial loading, boot and the Desktop header/toolbar in C++.
+connection, initial loading, boot and the Desktop header/toolbar/notifications in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -1590,20 +1590,20 @@ See the [current toolbar contract](docs/CONTENT_PACKS.md#l1d2-c-desktop-toolbar)
 
 ## Desktop notification component
 
-Prepared mail and mission icons now preserve native ordering, movement and
-localized hover. Selected Lua controls durations and open/close requests; custom
-providers can suppress clicks or show their own text. Requests carry the clicked
-index and persisted ID and are checked again before consumption. Compaction
-refreshes callbacks, and missing lower slots can reappear safely.
+C++ notification controls preserve mail/mission order, fixed arrival/reflow
+movement and localized hover. Clicking the selected icon requests close; other
+clicks request the captured entry. Callbacks and pending requests validate the
+persisted ID and session publication. Shared modals block input while UI movement
+continues. New controls request newmail.wav once at quarter gain after publication.
 
-Run `ctest --preset dev -R '^hud-notifications-contract$'` for synthetic SDL
-movement/rendering, hover, identity, custom-policy and lifetime checks. Retail
-assets are not required. This component now shares Desktop; detail
-panes and new-mail sound remain pending.
-Base 0.26.0/runtime v26 reject preceding v25 gameplay records unchanged; API 1 and
-save wire formats remain fixed. See the
-[contract](docs/CONTENT_PACKS.md#implemented-m11a2b-hud-notifications),
-[evidence](docs/evidence/hud-notifications.md) and [progress](PROGRESS.md).
+Run `ctest --preset dev -R '^(hud-notifications|notification-sounds)-contract$'`
+for synthetic input/pixels, French/pseudo catalogs, identity, refresh failures,
+queued sound and publication/retry checks. No retail assets are required. The
+former Lua APIs retire under base 0.77.0/runtime v77; v76 sessions reject unchanged.
+Catalog-only changes retain current identity. See the
+[current contract](docs/CONTENT_PACKS.md#l1d3-c-desktop-notifications),
+[evidence](docs/evidence/cpp-hud-notifications.md) and executed checks in
+[PROGRESS](PROGRESS.md).
 
 ## Desktop CPU display
 

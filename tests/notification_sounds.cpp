@@ -156,51 +156,41 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         cues(h.takeSoundCommands(), 0);
         require(buttons.drawing().empty(), "Empty lists created notification controls");
     }
-    for (const auto variant : {"custom", "silent", "order", "late-error"}) {
-        auto shared = sharedData(variant);
+    {
+        auto shared = sharedData("bad-mission");
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
+        const auto mission = model.missions.front();
+        model.missions.clear();
         ButtonManager buttons;
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, false);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        HudNotifications hud(*shared->content, "en", buttons, messages, session, model, *shared->resources, 1024, 768,
-                             0);
+        HudNotifications hud(*shared->content, "en", buttons, messages, session, model, *shared->resources, 1024, 768, 0);
         hud.start();
-        if (variant == std::string_view("silent"))
-            cues(hud.takeSoundCommands(), 0);
-        else if (variant == std::string_view("custom"))
-            cues(hud.takeSoundCommands(), 2, "sounds/custom.wav", .5f);
-        else
-            cues(hud.takeSoundCommands(), 2);
-        if (variant == std::string_view("late-error")) {
-            const auto old = buttons.get("hud_message 0");
-            model.messages.push_back(model.messages.front());
-            model.messages.back().id = 2;
-            const auto record = encodeSessionRecord(model, *shared->content);
-            hud.update(1001);
-            require(hud.takeError() && messages.visible() && buttons.get("hud_message 0") == old &&
-                        !buttons.get("hud_message 1") && encodeSessionRecord(model, *shared->content) == record,
-                    "Failed arrival changed accepted rows/model");
-            cues(hud.takeSoundCommands(), 0);
-            hud.update(2000);
-            cues(hud.takeSoundCommands(), 0);
-        }
-    }
-    for (const auto variant : {"error", "wrong", "budget", "duplicate", "path", "nan", "large", "integer", "scope",
-                               "duration-scope", "module", "feature"}) {
-        auto shared = sharedData();
-        GameSession session;
-        prepare(*shared, session);
-        ButtonManager buttons;
-        const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        auto content = ContentSet::load({base, root / ("arrival-" + std::string(variant))}, &shared->data);
-        rejects([&] {
-            HudNotifications h(content, "en", buttons, messages, session, *session.state(), *shared->resources, 1024,
-                               768, 0);
-        });
-        require(buttons.contains(foreign) && buttons.drawing().size() == 1,
-                "Rejected arrival retained partial controls");
+        cues(hud.takeSoundCommands(), 1);
+        const auto old = buttons.get("hud_message 0");
+        buttons.activate("hud_message 0");
+        model.messages.push_back(model.messages.front());
+        model.messages.back().id = 2;
+        model.missions.push_back(mission);
+        const auto record = encodeSessionRecord(model, *shared->content);
+        const auto files = snapshot(root / "active");
+        hud.update(500);
+        require(hud.takeError() && !hud.takeError() && messages.visible() && !hud.takeRequest() &&
+                    buttons.get("hud_message 0") == old && !buttons.get("hud_message 1") &&
+                    !buttons.get("hud_mission 0") && encodeSessionRecord(model, *shared->content) == record,
+                "Late text failure published partial rows, changed state or retained pending navigation");
+        cues(hud.takeSoundCommands(), 0);
+        hud.update(1000);
+        require(old->bounds.x == 994, "Late failure stopped accepted movement");
+        messages.close();
+        buttons.activate("hud_message 0");
+        hud.update(2000);
+        require(!messages.visible() && !hud.takeRequest() && !buttons.get("hud_message 1"),
+                "Failed notification owner retried or fell back");
+        cues(hud.takeSoundCommands(), 0);
+        require(snapshot(root / "active") == files, "Failed notification wrote storage");
     }
     for (const bool overflow : {false, true}) {
         auto shared = sharedData();
@@ -360,7 +350,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         voices(0);
     }
     std::cout
-        << "Notification arrival staging, native cues, replacement/failure, publication retry and shared dummy PCM passed\n";
+        << "Notification arrival staging, fixed cues, preflight failure, publication retry and shared dummy PCM passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

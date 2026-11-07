@@ -1,18 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/hud_notifications.h"
-#include "audio/resource_key.h"
-#include <cmath>
 #include <algorithm>
-#include <limits>
 #include <set>
 #include <utility>
-#include <variant>
 
 namespace HackerElite {
 namespace {
 // One cue per new row, bounded by the two 256-entry session lists.
 constexpr std::size_t maxPendingArrivalSounds = 512;
-constexpr auto behavior = "org.hackerelite.base:desktop.notifications";
 std::string_view name(NotificationKind kind) {
     switch (kind) {
     case NotificationKind::Message:
@@ -36,10 +31,6 @@ void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
 }
-struct Notice {
-    CatalogSelection title, body;
-};
-using Effect = std::variant<bool, Notice>;
 struct Motion {
     int origin = 222, target = 222;
     std::uint32_t start = 0, duration = 1;
@@ -61,15 +52,11 @@ struct HudNotifications::State {
     GameSession *session;
     int width, height;
     ScriptCancellation cancellation;
-    std::unique_ptr<BehaviorInstance> instance;
     std::array<std::array<Image, 3>, 2> images;
     std::vector<Row> rows;
     std::weak_ptr<Button> ownedDialog;
-    std::optional<NotificationIdentity> selected, invoking;
-    std::optional<Effect> staged;
-    std::optional<PlaySound> stagedSound;
+    std::optional<NotificationIdentity> selected;
     std::vector<SoundCommand> sounds;
-    bool arriving = false;
     std::optional<NotificationRequest> request;
     std::optional<std::string> error;
     std::uint32_t now;
@@ -100,7 +87,6 @@ struct HudNotifications::State {
         ownedDialog.reset();
     }
     void failure(const std::exception &why) {
-        instance->cancel();
         sounds.clear();
         request.reset();
         if (stopped())
@@ -111,11 +97,6 @@ struct HudNotifications::State {
         if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
             ownedDialog = buttons->get("msgbox_title");
-    }
-    void stage(Effect effect) {
-        if (staged)
-            throw std::runtime_error("Notifications accept one effect per activation");
-        staged = std::move(effect);
     }
     std::string tooltip(const SessionState &model, NotificationIdentity entry) const {
         std::string result;
@@ -161,63 +142,9 @@ struct HudNotifications::State {
             stale(entry, button);
             return;
         }
-        if (invoking)
-            throw std::logic_error("Notification activation is already running");
-        invoking = entry;
-        struct Invocation {
-            State &state;
-            explicit Invocation(State &s) : state(s) {}
-            Invocation(const Invocation &) = delete;
-            Invocation &operator=(const Invocation &) = delete;
-            ~Invocation() {
-                state.invoking.reset();
-                state.staged.reset();
-            }
-        } call(*this);
-        try {
-            const std::array<ScriptValue, 4> args{std::string(name(entry.kind)), std::int64_t(entry.index),
-                                                  std::int64_t(entry.id), selected == entry};
-            instance->invoke("activate", args, cancellation);
-            if (stopped() || !staged || !current(entry))
-                return;
-            if (const auto *close = std::get_if<bool>(&*staged))
-                request = NotificationRequest{entry, *close};
-            else {
-                const auto &notice = std::get<Notice>(*staged);
-                if (messages->show(notice.title, notice.body, now))
-                    ownedDialog = buttons->get("msgbox_title");
-            }
-        } catch (const std::exception &why) {
-            failure(why);
-        }
+        request = NotificationRequest{entry, selected == entry};
     }
-    std::optional<PlaySound> arrival(NotificationIdentity entry) {
-        if (arriving || invoking)
-            throw std::logic_error("Notification arrival is already running");
-        arriving = true;
-        stagedSound.reset();
-        struct Invocation {
-            State &state;
-            explicit Invocation(State &s) : state(s) {}
-            Invocation(const Invocation &) = delete;
-            ~Invocation() {
-                state.arriving = false;
-                state.stagedSound.reset();
-            }
-        } call(*this);
-        const std::array<ScriptValue, 3> args{std::string(name(entry.kind)), std::int64_t(entry.index),
-                                              std::int64_t(entry.id)};
-        instance->invoke("arrive", args, cancellation);
-        if (stopped())
-            throw std::runtime_error("Notification arrival preparation cancelled");
-        return std::move(stagedSound);
-    }
-    Motion movement(NotificationIdentity entry, int origin, int target, std::string_view phase) {
-        const std::array<ScriptValue, 2> args{std::string(name(entry.kind)), std::string(phase)};
-        const auto value = std::get<std::int64_t>(instance->invoke("duration", args, cancellation));
-        if (value < 0 || value > std::numeric_limits<std::int32_t>::max())
-            throw std::runtime_error("Notification duration must be 0..2147483647 milliseconds");
-        const auto duration = std::max(std::uint32_t{1}, static_cast<std::uint32_t>(value));
+    Motion movement(int origin, int target, std::uint32_t duration) const {
         return {origin, target, now, duration, static_cast<float>(static_cast<double>(target - origin) / duration),
                 true};
     }
@@ -260,13 +187,12 @@ struct HudNotifications::State {
                                                   : "org.hackerelite.base:hud.notification.mission.tooltip")
                               .message.text;
                     buttons->validateTooltip(tip);
-                    row.motion = movement(entry, 222, target, "arrival");
-                    if (auto cue = arrival(entry))
-                        nextSounds.emplace_back(std::move(*cue));
+                    row.motion = movement(222, target, 1000);
+                    nextSounds.emplace_back(PlaySound{"sounds/newmail.wav", 0.25f});
                 } else {
                     row.motion = old->motion;
                     if (kind == NotificationKind::Mission && !row.motion.active && existing->bounds.x != target)
-                        row.motion = movement(entry, existing->bounds.x, target, "reflow");
+                        row.motion = movement(existing->bounds.x, target, 300);
                 }
                 next.push_back({std::move(row), std::move(tip), !existing || old->entry != entry});
             }
@@ -320,70 +246,9 @@ HudNotifications::HudNotifications(const ContentSet &content, std::string locale
                                    ScriptCancellation cancellation) {
     if (width < 24 || height < 41)
         throw std::invalid_argument("Notification screen is too small");
-    const auto selected = content.behavior(behavior);
-    const auto duration = selected.declaration.exports.find("duration"),
-               activate = selected.declaration.exports.find("activate"),
-               arrive = selected.declaration.exports.find("arrive");
-    if (!selected.requirements.contains("desktop-notifications-v1") ||
-        !selected.requirements.contains("desktop-notifications-sounds-v1") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != 3 || duration == selected.declaration.exports.end() ||
-        duration->second.arguments != std::vector{ScriptKind::String, ScriptKind::String} ||
-        duration->second.result != ScriptKind::Integer || activate == selected.declaration.exports.end() ||
-        activate->second.arguments !=
-            std::vector{ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Boolean} ||
-        activate->second.result != ScriptKind::Nil || arrive == selected.declaration.exports.end() ||
-        arrive->second.arguments != std::vector{ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer} ||
-        arrive->second.result != ScriptKind::Nil)
-        throw std::runtime_error(
-            "Notifications require desktop-notifications-v1, sound support and transient duration/activate/arrive exports");
     _state = std::make_shared<State>(content, std::move(locale), buttons, messages, session, initial, width, height,
                                      now, std::move(cancellation));
     const std::weak_ptr<State> weak = _state;
-    const auto owner = [weak] {
-        auto state = weak.lock();
-        if (!state || state->stopped() || !state->invoking)
-            throw std::runtime_error("Notification hosts require an active activate call");
-        return state;
-    };
-    _state->instance = content.activate(
-        behavior,
-        {{"play_sound",
-          {ScriptKind::String, ScriptKind::Number},
-          ScriptKind::Nil,
-          [weak](std::span<const ScriptValue> args) -> ScriptValue {
-              auto state = weak.lock();
-              if (!state || state->stopped() || !state->arriving)
-                  throw std::runtime_error("Notification sound requires an active arrive call");
-              const auto gain = std::get<double>(args[1]);
-              if (state->stagedSound || !std::isfinite(gain) || gain < 0 || gain > 1)
-                  throw std::runtime_error("Notification arrival accepts one cue with finite gain within 0..1");
-              state->stagedSound = PlaySound{Detail::audioResourceKey(std::get<std::string>(args[0])), float(gain)};
-              return {};
-          }},
-         {"open",
-          {},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue>) -> ScriptValue {
-              owner()->stage(false);
-              return {};
-          }},
-         {"close",
-          {},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue>) -> ScriptValue {
-              owner()->stage(true);
-              return {};
-          }},
-         {"show_message",
-          {ScriptKind::String, ScriptKind::String},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue> args) -> ScriptValue {
-              auto state = owner();
-              state->stage(Notice{state->content->lookup(behavior, state->locale, std::get<std::string>(args[0])),
-                                  state->content->lookup(behavior, state->locale, std::get<std::string>(args[1]))});
-              return {};
-          }}},
-        _state->cancellation);
     for (unsigned i = 0; i < 2; ++i)
         for (unsigned j = 0; j < 3; ++j) {
             const auto path = std::string("graphics/hud/") + std::array{"email", "mission"}[i] +
@@ -404,7 +269,6 @@ void HudNotifications::cancel() {
     _state->cancelled = true;
     _state->request.reset();
     _state->sounds.clear();
-    _state->instance->cancel();
     _state->closeOwned();
     for (const auto &row : _state->rows)
         _state->buttons->remove(row.button);

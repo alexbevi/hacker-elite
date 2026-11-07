@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.76.0/runtime v76 still implements the remaining UX replacements below.
+Base 0.77.0/runtime v77 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,35 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1d3 C++ Desktop notifications
+
+HudNotifications owns fixed 1000-ms arrivals, 300-ms mission reflow and selected-
+icon open/close requests. Mail slots precede missions and retain geometry during
+compaction; missions retarget only after accepted movement finishes. Missing
+controls are arrivals and request one sounds/newmail.wav cue at 0.25 gain each.
+Existing controls, reflow and selection produce no new cue.
+
+Frozen catalogs retain generic tooltips, the typed subject/sender hover pattern
+and producer-scoped SessionText. Kind/index/persisted-ID and GameSession publication
+guards still validate callbacks, selection and pending requests. Shared modals block
+input; UI movement continues independently of pause. Refresh runs only while the
+session speed is positive, apart from initial preparation.
+
+New rows/text/cues preflight together. Failure retains accepted rows/movement,
+discards pending navigation/audio and stops the owner with common feedback.
+The 512-command bound, publication/start gating, save-retry behavior and shared
+EffectPlayback cache/voice/mute mechanisms retain their existing contracts.
+Cancellation and owner retirement discard undrained work. No message delivery,
+mission execution, world rule, RNG or save mutation is added.
+
+desktop.notifications, desktop-notifications-v1, desktop-notifications-sounds-v1
+and duration/activate/arrive/open/close/show_message/play_sound retire under base
+0.77.0/runtime v77. Twenty-two behaviors/modules remain: four game rules/data,
+sixteen pending C++ controllers/services and two mixed cases. v76 sessions reject
+unchanged without conversion or save wire/schema change. Catalog-only changes
+preserve current identity. [Evidence](evidence/cpp-hud-notifications.md) records
+native/source contracts and checks. M11a2b/M10d6 below are historical APIs.
 
 ## L1d2 C++ Desktop toolbar
 

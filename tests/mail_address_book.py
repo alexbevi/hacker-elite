@@ -36,7 +36,7 @@ def fixtures(root, base):
         directory = root / ("address-" + name)
         model = gameplay_pack(directory)
         model["id"] = "org.example.address"
-        model["dependencies"] = {"org.hackerelite.base": "0.76.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.77.0"}
         model["requires"] += ["messageformat-v1", "desktop-compose-v1"]
         declaration = copy.deepcopy(manifest["behaviors"]["desktop.compose"])
         declaration["script"] = "scripts/flow.lua"
@@ -51,7 +51,7 @@ def fixtures(root, base):
                                              "desktop.compose.address.empty": message("Aucun contact e\u0301")},
                                    replaces=["desktop.compose.address.contact", "desktop.compose.address.empty"])
     model["requires"].append("messageformat-v1")
-    model["dependencies"]["org.hackerelite.base"] = "0.76.0"
+    model["dependencies"]["org.hackerelite.base"] = "0.77.0"
     write_json(directory / "manifest.json", model)
 
 

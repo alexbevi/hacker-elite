@@ -45,7 +45,8 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L1c9, complete locally | C++ GatewayBoot owns the download/package/check/cue sequence and completion intent. Retire its VM/two flags under base 0.74.0/runtime v74; preserve first-frame preparation, late rollback, cancellation and checked Desktop publication. |
 | L1d1, complete locally | C++ HudHeader owns speed/pause/resume and logoff intent. Retire its VM/flag under base 0.75.0/runtime v75; preserve native display/clock boundaries, catalogs, shared modal ownership and checked logoff consumers. |
 | L1d2, complete locally | C++ HudToolbar owns fixed movement and pane/software intents. Retire its VM/flag under base 0.76.0/runtime v76; preserve catalogs, selection acknowledgement, modal/pending guards, drawing and cancellation. |
-| L1d3, next | Move desktop.notifications into C++ ownership, preserving icon identity/order, arrival/reflow movement, localized hover, selection/open/close intents and cancellation. Keep message delivery/game rules separate. |
+| L1d3, complete locally | C++ HudNotifications owns fixed arrival/reflow, selected-icon toggle and quarter-gain arrival cues. Retire its VM/two flags under base 0.77.0/runtime v77; retain catalogs, identity/publication guards, preflight, drawing and cancellation. |
+| L1d4, next | Move desktop.compact-map into C++ ownership, preserving hover/projection, route drawing/animation, expand/disconnect intents, catalogs and cancellation. Keep route/connection consumers and world rules separate. |
 | L1c | Move public pages, loading/gateway connection and boot choreography into their C++ owners, one independently reviewable controller at a time. Preserve checked session publication and native timing/audio/cancellation. |
 | L1d | Retire Desktop navigation/controls/panes/mail and UI audio Lua providers in bounded slices. C++ dispatches player intent, presents game state and captures drafts. UI-only changes must not become new game-rule APIs. |
 | L2a | Split desktop.bank-account: keep displayed loan-rate thresholds in a selected bank.loan-terms game rule; move the pane/polling to C++. Share game-owned rule evaluation with future consumers, without implementing unproven charges. |
@@ -63,7 +64,7 @@ converter exists. Preserve UI catalog IDs and translation resolution independent
 of retired behavior authority. Do not keep a second active controller.
 
 L1c8 and L1c9 complete loading/boot ownership. L1d1 completes the Desktop header;
-L1d2 completes the toolbar; L1d3 continues with notification controls.
+L1d2 and L1d3 complete toolbar/notification controls; L1d4 continues with the compact map.
 The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,

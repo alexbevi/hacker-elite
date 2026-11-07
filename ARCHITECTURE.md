@@ -14,10 +14,10 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d2 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d3 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
-explanation, connection, initial loading, boot and the Desktop header/toolbar
-under base 0.76.0/runtime v76; 23 behaviors remain.
+explanation, connection, initial loading, boot and the Desktop header, toolbar
+and notification controls under base 0.77.0/runtime v77; 22 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -54,6 +54,13 @@ and same-button closing, with independent software intent. Catalog preparation,
 modal blockers, pending requests and destination acknowledgement keep ownership
 scoped. Desktop/pane rules retain their separate consumers. [Evidence](docs/evidence/cpp-hud-toolbar.md)
 records native callbacks and movement, including the retained integer-clock limit.
+
+L1d3 removes the notification VM and both UI/sound feature flags. HudNotifications
+owns arrival/reflow durations, selected-icon toggle and fixed quarter-gain arrival
+cues. Producer-scoped text, publication/identity guards, atomic refresh preflight
+and shared playback retain their owners. Message delivery and mission rules remain
+separate. [Evidence](docs/evidence/cpp-hud-notifications.md) records the recovered
+contract and publication/failure boundary.
 
 ## Implementation history
 
