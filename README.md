@@ -8,9 +8,9 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.74.0/v74 runtime runs login help, navigation, profile UI,
+The current base 0.75.0/v75 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
-connection, initial loading and boot in C++.
+connection, initial loading, boot and the Desktop header in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -1559,18 +1559,19 @@ audio and manual/exit saves remain pending.
 
 ## Desktop header component
 
-The prepared HUD header now displays date/location and native speed icons. Selected
-Lua handles speed, pause/resume and logoff requests. Pause closes through its title
-or Close, and resumes normal speed by default. Custom packs can change that policy
-or defer logoff with their own text. The header uses Desktop's shared controls and
-dialogs. It never writes profiles or advances the clock itself.
+The C++ HUD header displays date/location and native speed icons. Visible buttons
+select 0..3; Pause opens a catalog-owned dialog whose title and Close resume at
+one. Other shared dialogs block header actions. Saved paused/hidden-speed states
+retain their existing representation. The header emits logoff intent; Desktop
+and Frontend own checked saves, disconnection and audio.
 
-Run `ctest --preset dev -R '^hud-header-contract$'` for synthetic SDL rendering,
-pointer, custom-policy and lifetime checks without retail assets. This component is
-now composed into frontend boot completion and compatible booted restoration.
-Long localized date fields still use native clipping. See the
-[header contract](docs/CONTENT_PACKS.md#implemented-m11a1-hud-header) and
-[evidence](docs/evidence/hud-header.md).
+Run `ctest --preset dev -R '^hud-header-contract$'` for synthetic input/rendering,
+clock boundaries, French/pseudo catalogs, pause failures and ownership checks.
+The former header Lua API is retired under base 0.75.0/runtime v75. v74 sessions
+reject unchanged; catalog-only changes retain current identity. See the
+[current contract](docs/CONTENT_PACKS.md#l1d1-c-desktop-header),
+[evidence](docs/evidence/cpp-hud-header.md) and executed checks in
+[PROGRESS](PROGRESS.md).
 
 ## Desktop toolbar component
 

@@ -1,5 +1,8 @@
 # Prepared HUD header
 
+Historical implementation record: L1d1 [moves header routing into C++](cpp-hud-header.md)
+and retires this UI Lua API. Earlier versioned results remain below.
+
 M11a1 prepares the date/location, logoff and speed/pause portion of the desktop HUD.
 It supplies a real rendered/input component; remaining HUD/map/Links composition
 must exist before the frontend can publish boot completion or restore booted agents.
@@ -54,7 +57,7 @@ The view prepares copied textures and draws only this component. The desktop mus
 preflight its first frame before checked startup publication and draw shared
 message/tooltip layers last. It must service each animation and clock once.
 
-[Default Lua](../../packs/org.hackerelite.base/scripts/desktop_header.lua) implements
+The former default Lua module implements
 selected `org.hackerelite.base:desktop.header` select/resume/logoff. One validated
 speed, pause modal, scoped message or logoff intent stages until successful explicit
 nil. Zero effects suppress. Bad result/type/range/scope, duplicate effects, budget,

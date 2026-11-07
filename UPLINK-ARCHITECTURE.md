@@ -7144,3 +7144,20 @@ Fixed boot.* catalogs remain localizable. The UI behavior/module, two feature
 flags and VM/hosts retire under base 0.74.0/runtime v74. No world mutation or
 save schema is imported. [Evidence](docs/evidence/cpp-gateway-boot.md) records
 anchors, source comparison, standalone adaptations and limits.
+
+## Standalone L1d1: Desktop header in C++
+
+HudHeader now owns fixed speed selection, pause/resume and logoff intent. Fresh
+HUD Create/Update, PauseButtonClick/UnPauseClick, SpeedButtonClick/Draw and
+MainMenuClick/CloseGame reads confirm geometry, state and native dispatch. Fresh
+Game::SetGameSpeed 0x0805a570 only writes speed; header input does not reset the
+clock boundary. Rendering, calendar/date and route-address presentation retain
+their existing C++ mechanisms.
+
+Fixed hud.* catalogs remain translatable. Pause preparation precedes speed-zero
+publication; shared modal guards, weak callbacks and identity-scoped cancellation
+remain. Clock updates, checked logoff/save/disconnect and audio keep their separate
+owners. The behavior/module, feature flag and VM/hosts retire under base
+0.75.0/runtime v75. [Evidence](docs/evidence/cpp-hud-header.md) records exact anchors,
+source comparison, standalone failure handling and verification limits. No source
+implementation or save schema is imported.

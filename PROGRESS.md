@@ -8969,3 +8969,87 @@ acceptance remain open. The broader plan stays active.
 Next: **L1d1 Desktop header**, moving desktop.header into HudHeader C++ ownership
 while preserving native geometry, displayed date/time/status, catalogs and drawing.
 Game clock and simulation rules keep their separate owners.
+
+### L1d1 C++ Desktop header, complete locally, 2026-11-07
+
+HudHeader now owns speed selection, pause/resume and logoff intent in C++.
+The header behavior/module, feature flag and VM/hosts retire under base
+0.75.0/runtime v75, leaving 24 behaviors/modules. Date/location formatting,
+images, clipping and shared UI ownership retain their existing C++ paths.
+Game clock updates, checked saves/disconnection and logoff audio keep their
+separate owners. No new game rule or persistent provider state is added.
+
+Fixed hud.* catalogs remain localizable. Pause text/dialog callbacks prepare
+before speed zero commits; title and Close resume at one. Other shared dialogs
+block header input. Saved zero opens no modal; stored four remains valid without
+a selected visible icon. Late pause-text failure preserves accepted speed and
+shows common feedback. Weak callbacks and identity-scoped cancellation preserve
+unrelated controls/dialogs and replacement registrations.
+
+[Evidence](docs/evidence/cpp-hud-header.md) records fresh exact-program HUD
+Create/Update, Pause/UnPause, SpeedClick/Draw, MainMenuClick/CloseGame and
+Game::SetGameSpeed reads. SetGameSpeed writes only speed and does not reset the
+clock boundary. Native geometry/text/draw contracts and the prior standalone
+atomic-pause adaptation remain. The source checkout is clean at
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; all 153 captured hashes and five slice
+inputs match. No source implementation is imported.
+
+The old custom-header counter fixture is removed. Desktop integration now checks
+fixed speed selection and its shared pause/Close routing. The independent selected
+game-clock invocation check remains. Header contracts retain native controls,
+clock/date/location, pressed/opaque pixels, clip restoration, both pause responses,
+logoff targets, modal blockers, preparation errors and cancellation. French pause/pseudo-date
+catalogs, pause title/body failure, stored four and retired-API checks replace
+obsolete custom UI routing/budget tests.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- The 49-target Debug build passes without compiler warnings: the 48-target set
+  recorded in L1c7/L1c8 plus hud-header-contract. Command uses
+  `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target` with those named targets and `--parallel 2`.
+  All installed binaries and selected contract executables are built.
+- The 44-test focused CTest batch passes in 290.51 seconds. Final review then
+  retained the pseudo-date rendering path previously reached through custom
+  header fixtures. The updated header target rebuilds without warnings and passes in 9.71 seconds
+  with `SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --output-on-failure -R '^hud-header-contract$'`.
+  The source-app, Cocoa/Metal and installed-app checks below also pass again
+  after this addition. This is not the full 139-test suite. Batch command:
+
+```sh
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(gateway-(selection|explanation|connection|boot)-contract|registration-contract|public-server-(about|menu|membership)-(contract|window)|onboarding-profile-(contract|probe)|session-(creation|record|storage|opening)-(contract|probe)|behavior-(selection|lifecycle)|gameplay-pack-probe|catalog-(selection|format)|base-catalog-(contract|probe)|configured-input-contract|field-captions-contract|login-(loading|restore)-contract|session-exit-contract|startup-routing-contract|initial-loading-(contract|window)|login-loading-window|gateway-sounds-contract|loading-sounds-contract|session-startup-contract|session-autosave-contract|desktop-contract|notification-sounds-contract|hud-header-contract)$'
+```
+
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/hud_header.py build/dev/hud-header-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes the contract and three app launches: login startup/close, retired feature
+  rejection and retired target rejection. Disposable profile bytes/mtimes and
+  the empty preferences directory stay unchanged.
+- `env -u SDL_VIDEO_DRIVER -u SDL_RENDER_DRIVER SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/hud_header.py build/dev/hud-header-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes with Cocoa/Metal at the existing 130-second deadline. Injected SDL events,
+  rendering, translated pause, failure isolation and ownership are checked.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1d1 install'`.
+  All 91 source pack/example files and five added license/provenance inputs match
+  installed bytes. desktop_header.lua is absent. Source and installed probes
+  agree on runtime v75, 24 providers and gameplay SHA-256:
+  `4d0c246494bb62a70c425f7bab2afc1b8692c81b139aa77b10899e3f04ff17c1`.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/hud_header.py build/dev/hud-header-contract '/tmp/hacker élite L1d1 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1d1 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker élite L1d1 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes the installed-content contract and app checks at normal deadlines.
+  Contract binaries are not installed; this uses the built contract with installed
+  data/content and the installed application.
+- The retained v74 installation creates and reloads an independent generation-1
+  session. v75 rejects it with `Session storage: record (gameplay-mismatch)` and
+  preserves all 96 fixture file hashes and nanosecond mtimes. No conversion,
+  initialization or rewrite occurs.
+- Python/JSON and embedded CI Python syntax, local Markdown links, the 24-rule
+  registry, immutable source inventory/current architecture hash and diff checks
+  pass. Forty-eight files change only exact dependency/runtime versions. CI adds
+  retired-module absence and installed-app rejection checks. No deadline changed.
+
+These are synthetic checks. Linux/GCC, Windows/MSVC and hosted full CI remain
+configured, not executed for v75 here. Native Uplink interactive/full-retail,
+physical input/IME/audio, whole-language and recurring custom gameplay/save/reload
+acceptance remain open. The broader plan stays active.
+
+Next: **L1d2 Desktop toolbar**, moving desktop.toolbar into HudToolbar C++ ownership
+while preserving expansion/movement, selection intents, catalogs and cancellation.
+Pane game rules keep their separate owners.

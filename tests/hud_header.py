@@ -4,7 +4,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from catalog_fixture import message, write_json
+from catalog_fixture import catalog_fixture, message, write_json
 from gameplay_pack_fixture import gameplay_pack
 from session_startup import fixtures as startup_fixtures
 from tiff_probe import tiff
@@ -21,69 +21,44 @@ def fixtures(root, base):
             target = root / f"graphics/{stem}{suffix}.tif"
             target.parent.mkdir(exist_ok=True, parents=True)
             target.write_bytes(tiff(size, size, 3, bytes(color) * size * size))
-    defaults = "resume=function() host.set_speed(1); return nil end, logoff=function() host.request_logoff(); return nil end"
-    sources = {
-        "silent": "return {select=function() return nil end," + defaults + "}",
-        "speed4": "return {select=function() host.set_speed(4); return nil end,"
-        + defaults
-        + "}",
-        "negative": "return {select=function() host.set_speed(-1); return nil end,"
-        + defaults
-        + "}",
-        "large": "return {select=function() host.set_speed(5); return nil end,"
-        + defaults
-        + "}",
-        "after": 'return {select=function() host.set_speed(2); error("discard") end,'
-        + defaults
-        + "}",
-        "duplicate": "return {select=function() host.set_speed(2); host.set_speed(3); return nil end,"
-        + defaults
-        + "}",
-        "wrong": "return {select=function() host.set_speed(2); return true end,"
-        + defaults
-        + "}",
-        "budget": "return {select=function() while true do end end," + defaults + "}",
-        "scope": "return {select=function() host.request_logoff(); return nil end,"
-        + defaults
-        + "}",
-        "module": "host.set_speed(2); return {select=function() return nil end,"
-        + defaults
-        + "}",
-        "feature": "return {select=function() return nil end," + defaults + "}",
-        "custom": 'local n=0; return {select=function() host.pause("org.example.hud:title","org.example.hud:body"); return nil end,resume=function() host.set_speed(2); return nil end,logoff=function() n=n+1; if n==1 then host.show_message("org.example.hud:title","org.example.hud:body") else host.request_logoff() end; return nil end}',
-    }
-    for name, source in sources.items():
-        pack = root / ("hud-" + name)
-        manifest = gameplay_pack(pack)
-        manifest["id"] = "org.example.hud"
-        if name != "feature":
-            manifest["requires"].append("desktop-header-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.74.0"}
-        manifest["behaviors"] = {
-            "header": {
-                "script": "scripts/flow.lua",
-                "state_schema": None,
-                "exports": {
-                    name: {
-                        "function": name,
-                        "arguments": ["integer"] if name == "select" else [],
-                        "result": "nil",
-                    }
-                    for name in ["select", "resume", "logoff"]
-                },
-            }
-        }
-        manifest["replacements"] = {"org.hackerelite.base:desktop.header": "header"}
-        write_json(pack / "manifest.json", manifest)
-        write_json(
-            pack / "locales/en.json",
-            {
-                "format_version": 1,
-                "locale": "en",
-                "messages": {"title": message("Pause"), "body": message("En attente")},
-            },
-        )
-        (pack / "scripts/flow.lua").write_text(source, encoding="utf-8")
+    for name,entries,locale in [
+        ("french",{"hud.pause.title":"Pause","hud.pause.body":"En attente"},"fr"),
+        ("bad-title",{"hud.pause.title":"\U0010ffff"},"en"),
+        ("bad-body",{"hud.pause.body":"\U0010ffff"},"en")]:
+        pack=root/("hud-"+name);pack.mkdir()
+        manifest,_,_=catalog_fixture(pack)
+        manifest.update({"id":"org.example.hud-text","requires":["catalogs-v1","translations-v1"],
+            "default_locale":None,"catalogs":{},"dependencies":{"org.hackerelite.base":"0.75.0"},
+            "translations":[{"namespace":"org.hackerelite.base","locale":locale,"path":f"locales/{locale}.json",
+                             "replaces":list(entries) if locale=="en" else []}]})
+        write_json(pack/"manifest.json",manifest)
+        write_json(pack/f"locales/{locale}.json",{"format_version":1,"locale":locale,"messages":{k:message(v) for k,v in entries.items()}})
+    for name,feature in [("feature",True),("target",False)]:
+        pack=root/("hud-retired-"+name);manifest=gameplay_pack(pack)
+        manifest["dependencies"]={"org.hackerelite.base":"0.75.0"}
+        if feature:manifest["requires"].append("desktop-header-v1")
+        manifest["behaviors"]={"old.header":{"script":"scripts/flow.lua","state_schema":None,
+            "exports":{name:{"function":name,"arguments":["integer"] if name=="select" else [],"result":"nil"} for name in ["select","resume","logoff"]}}}
+        manifest["replacements"]={"org.hackerelite.base:desktop.header":"old.header"}
+        (pack/"scripts/flow.lua").write_text("return {select=function() return nil end,resume=function() return nil end,logoff=function() return nil end}",encoding="utf-8")
+        write_json(pack/"manifest.json",manifest)
+
+
+def app_checks(app,root,data,base):
+    preferences=root/"hud-app-preferences";preferences.mkdir()
+    profiles=root/"active"
+    before={p:(p.read_bytes(),p.stat().st_mtime_ns) for p in profiles.iterdir()}
+    args=[app,"--smoke-test","--login","macos",str(root),data,base,"--startup","login",
+          "--profiles",str(profiles),"--preferences",str(preferences),"--fallback",
+          str(Path(__file__).parent.resolve()/"fixtures/calendar-fallback.ttf")]
+    result=subprocess.run(args,cwd=root,capture_output=True,text=True,timeout=40)
+    assert result.returncode==0 and not result.stderr,result.stderr
+    for name,expected in [("feature","desktop-header-v1"),("target","desktop.header")]:
+        result=subprocess.run(args+["--pack",str(root/("hud-retired-"+name))],cwd=root,capture_output=True,text=True,timeout=40)
+        assert result.returncode==1 and expected in result.stderr,result.stderr
+    assert before=={p:(p.read_bytes(),p.stat().st_mtime_ns) for p in profiles.iterdir()}
+    assert not list(preferences.iterdir())
+    print("App login startup/close and retired header API rejection passed")
 
 
 if __name__ == "__main__":
@@ -108,3 +83,5 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        if "--app" in sys.argv:
+            app_checks(str(Path(sys.argv[sys.argv.index("--app")+1]).resolve()),Path(temp),data,base)

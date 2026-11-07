@@ -20,7 +20,7 @@ def behavior_pack(root, target, feature, exports, source):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.desktop"
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.74.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.75.0"}
     manifest["behaviors"] = {
         "flow": {
             "script": "scripts/flow.lua",
@@ -129,15 +129,7 @@ def fixtures(root, base):
     manifest["id"] = "org.example.clock"
     manifest["behaviors"]["flow"]["exports"]["advance"]["result"] = "integer"
     write_json(root / "desktop-clock-count/manifest.json", manifest)
-    manifest = behavior_pack(
-        root / "desktop-header-count",
-        "org.hackerelite.base:desktop.header",
-        "desktop-header-v1",
-        {"select": ["integer"], "resume": [], "logoff": []},
-        "local n=0; return {select=function() n=n+1; host.set_speed(n); return nil end,resume=function() host.set_speed(1); return nil end,logoff=function() host.request_logoff(); return nil end}",
-    )
-    manifest["id"] = "org.example.header"
-    write_json(root / "desktop-header-count/manifest.json", manifest)
+
 
 
 if __name__ == "__main__":

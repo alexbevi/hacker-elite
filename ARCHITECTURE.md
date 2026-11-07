@@ -14,10 +14,10 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1c9 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d1 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
-explanation, connection, initial loading and boot under base 0.74.0/runtime v74;
-25 behaviors remain.
+explanation, connection, initial loading, boot and the Desktop header under
+base 0.75.0/runtime v75; 24 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -41,6 +41,13 @@ completion saves and Desktop preparation. First download text/tooltips preflight
 before candidate publication, while later captions remain transactional at their
 phase. This preserves failure isolation without an unused script activation path.
 [Evidence](docs/evidence/cpp-gateway-boot.md) records the native order and checks.
+
+L1d1 removes the header VM and routing hosts. HudHeader owns speed-button,
+pause/resume and logoff intent; simulation timing and checked session logoff
+keep their separate owners. Catalog-only translations retain the fixed behavior.
+Pause text prepares before speed zero commits, and weak callbacks keep shared
+modal/control ownership scoped. [Evidence](docs/evidence/cpp-hud-header.md)
+records native input/state contracts and the retained rendering boundary.
 
 ## Implementation history
 

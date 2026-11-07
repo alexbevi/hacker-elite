@@ -495,11 +495,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Canceling desktop preparation changed saved state");
     }
     {
-        auto [shared, profiles] = sharedData("header-count");
+        auto [shared, profiles] = sharedData();
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         enter(frontend);
         desktopClick(frontend, "hud_speed 2", 1120);
-        require(frontend.session()->speed == 1, "Shared pointer event invoked the selected header more than once");
+        require(frontend.session()->speed==2,"Desktop did not route speed selection to its C++ header");
+        desktopClick(frontend,"hud_speed 0",1121);
+        require(frontend.session()->speed==0 && frontend.desktop()->messages().visible(),"Desktop did not route pause to its shared dialog");
+        desktopClick(frontend,"msgbox_close",1122);
+        require(frontend.session()->speed==1 && !frontend.desktop()->messages().visible(),"Desktop pause did not resume through its shared input owner");
     }
     {
         auto [shared, profiles] = sharedData("clock-count");

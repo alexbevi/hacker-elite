@@ -4,23 +4,10 @@
 #include <algorithm>
 #include <tuple>
 #include <utility>
-#include <variant>
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:desktop.header";
 constexpr SDL_Rect dateBounds{20, 3, 147, 15}, locationBounds{170, 3, 90, 15};
-struct Speed {
-    unsigned value;
-};
-struct Pause {
-    CatalogSelection title, body;
-};
-struct HeaderMessage {
-    CatalogSelection title, body;
-};
-struct Logoff {};
-using Effect = std::variant<Speed, Pause, HeaderMessage, Logoff>;
 void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
@@ -36,14 +23,13 @@ struct HudHeader::State {
     std::string locale;
     bool reference;
     ScriptCancellation cancellation;
-    std::unique_ptr<BehaviorInstance> instance;
+    enum class Action { Select, Resume, Logoff };
     std::vector<std::shared_ptr<Button>> controls;
     std::array<std::array<Image, 3>, 5> images;
     std::weak_ptr<Button> ownedDialog;
     std::optional<RemoteText> date, location;
-    std::optional<Effect> staged;
     std::optional<std::string> error;
-    std::string operation;
+    bool dispatching = false;
     std::uint32_t now = 0, lastDate = 0;
     std::string lastLocation;
     unsigned speed = 0;
@@ -102,86 +88,64 @@ struct HudHeader::State {
         if (auto button = buttons->get("hud_location"))
             button->caption = location->text;
     }
-    void stage(Effect effect) {
-        if (staged)
-            throw std::runtime_error("HUD accepts one effect per invocation");
-        staged = std::move(effect);
-    }
-    void invoke(std::string_view name, std::span<const ScriptValue> args, const std::weak_ptr<State> &weak) {
+    void act(Action action, const std::weak_ptr<State> &weak, unsigned value = 1) {
         if (stopped() || failed || !session->state())
             return;
-        if (messages->visible() && name != "resume")
+        if (messages->visible() && action != Action::Resume)
             return;
-        if (!operation.empty())
+        if (dispatching)
             throw std::logic_error("HUD callback is already running");
-        operation = name;
-        struct Invocation {
+        dispatching = true;
+        struct Dispatch {
             State &state;
-            explicit Invocation(State &value) : state(value) {}
-            Invocation(const Invocation &) = delete;
-            Invocation &operator=(const Invocation &) = delete;
-            ~Invocation() {
-                state.operation.clear();
-                state.staged.reset();
-            }
-        } call(*this);
+            explicit Dispatch(State &value) : state(value) {}
+            Dispatch(const Dispatch &) = delete;
+            Dispatch &operator=(const Dispatch &) = delete;
+            ~Dispatch() { state.dispatching = false; }
+        } dispatch(*this);
         try {
-            instance->invoke(name, args, cancellation);
-            if (stopped() || !staged)
+            if (action == Action::Logoff) {
+                logoff = true;
                 return;
-            if (const auto *change = std::get_if<Speed>(&*staged)) {
-                if (name == "resume")
-                    closeOwned();
-                session->state()->speed = change->value;
-                speed = change->value;
-            } else if (const auto *pause = std::get_if<Pause>(&*staged)) {
+            }
+            if (action == Action::Resume) {
+                closeOwned();
+                value = 1;
+            } else if (value == 0) {
+                auto title = content->catalogs().lookup(locale, "org.hackerelite.base:hud.pause.title");
+                auto body = content->catalogs().lookup(locale, "org.hackerelite.base:hud.pause.body");
                 auto resume = [weak] {
                     if (auto state = weak.lock())
-                        state->invoke("resume", {}, weak);
+                        state->act(Action::Resume,weak);
                 };
-                if (!messages->show(pause->title, pause->body, now, resume))
+                if (stopped() || !messages->show(title,body,now,resume))
                     return;
                 ownedDialog = buttons->get("msgbox_title");
                 try {
-                    buttons->get("msgbox_title")->on(PointerAction::Up, [resume](Button &) { resume(); });
+                    buttons->get("msgbox_title")->on(PointerAction::Up,[resume](Button &) { resume(); });
                 } catch (...) {
                     closeOwned();
                     throw;
                 }
-                session->state()->speed = 0;
-                speed = 0;
-            } else if (const auto *message = std::get_if<HeaderMessage>(&*staged)) {
-                if (messages->show(message->title, message->body, now))
-                    ownedDialog = buttons->get("msgbox_title");
-            } else
-                logoff = true;
+            }
+            session->state()->speed = value;
+            speed = value;
         } catch (const std::exception &failure) {
-            instance->cancel();
             if (stopped())
                 return;
             failed = true;
             error = failure.what();
             closeOwned();
             if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                               content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
+                               content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"),now))
                 ownedDialog = buttons->get("msgbox_title");
         }
     }
+
 };
 HudHeader::HudHeader(const IcuData &data, const ContentSet &content, std::string locale, const FontSet &fonts,
                      ButtonManager &buttons, MessageBox &messages, GameSession &session, const SessionState &initial,
                      const Resources &resources, bool force, ScriptCancellation cancellation) {
-    const auto selected = content.behavior(behavior);
-    if (!selected.requirements.contains("desktop-header-v1") || selected.declaration.exports.size() != 3)
-        throw std::runtime_error("HUD requires desktop-header-v1 and select/resume/logoff");
-    for (const auto name : {"select", "resume", "logoff"}) {
-        const auto found = selected.declaration.exports.find(name);
-        const std::vector<ScriptKind> arguments =
-            std::string_view(name) == "select" ? std::vector{ScriptKind::Integer} : std::vector<ScriptKind>{};
-        if (found == selected.declaration.exports.end() || found->second.arguments != arguments ||
-            found->second.result != ScriptKind::Nil)
-            throw std::runtime_error("HUD requires select(integer), resume() and logoff(), returning nil");
-    }
     for (const auto id : {"hud_mainmenu", "hud_topleftclick", "hud_date", "hud_location", "hud_speed 0", "hud_speed 1",
                           "hud_speed 2", "hud_speed 3"})
         if (buttons.get(id))
@@ -199,61 +163,6 @@ HudHeader::HudHeader(const IcuData &data, const ContentSet &content, std::string
         }
     _state->refresh(initial);
     const std::weak_ptr<State> weak = _state;
-    const auto owner = [weak] {
-        auto state = weak.lock();
-        if (!state || state->stopped() || state->operation.empty())
-            throw std::runtime_error("HUD hosts require an active invocation");
-        return state;
-    };
-    _state->instance = content.activate(
-        behavior,
-        {{"set_speed",
-          {ScriptKind::Integer},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue> args) -> ScriptValue {
-              auto state = owner();
-              if (state->operation == "logoff")
-                  throw std::runtime_error("set_speed requires select/resume");
-              const auto value = std::get<std::int64_t>(args[0]);
-              if (value < 0 || value > 4)
-                  throw std::runtime_error("HUD speed exceeds 0..4");
-              state->stage(Speed{static_cast<unsigned>(value)});
-              return {};
-          }},
-         {"pause",
-          {ScriptKind::String, ScriptKind::String},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue> args) -> ScriptValue {
-              auto state = owner();
-              if (state->operation != "select")
-                  throw std::runtime_error("pause requires select");
-              state->stage(Pause{state->content->lookup(behavior, state->locale, std::get<std::string>(args[0])),
-                                 state->content->lookup(behavior, state->locale, std::get<std::string>(args[1]))});
-              return {};
-          }},
-         {"show_message",
-          {ScriptKind::String, ScriptKind::String},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue> args) -> ScriptValue {
-              auto state = owner();
-              if (state->operation == "resume")
-                  throw std::runtime_error("resume accepts speed or suppression");
-              state->stage(
-                  HeaderMessage{state->content->lookup(behavior, state->locale, std::get<std::string>(args[0])),
-                                state->content->lookup(behavior, state->locale, std::get<std::string>(args[1]))});
-              return {};
-          }},
-         {"request_logoff",
-          {},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue>) -> ScriptValue {
-              auto state = owner();
-              if (state->operation != "logoff")
-                  throw std::runtime_error("request_logoff requires logoff");
-              state->stage(Logoff{});
-              return {};
-          }}},
-        _state->cancellation);
     const auto add = [&](std::string id, SDL_Rect bounds, std::string key) {
         const auto tip = content.catalogs().lookup(locale, "org.hackerelite.base:hud." + key).message.text;
         buttons.validateTooltip(tip);
@@ -267,7 +176,7 @@ HudHeader::HudHeader(const IcuData &data, const ContentSet &content, std::string
                            "logoff.tooltip");
         control->on(PointerAction::Up, [weak](Button &) {
             if (auto state = weak.lock())
-                state->invoke("logoff", {}, weak);
+                state->act(State::Action::Logoff,weak);
         });
     }
     for (const auto &[id, bounds, key] : std::array{std::tuple{"hud_date", dateBounds, "date.tooltip"},
@@ -281,8 +190,7 @@ HudHeader::HudHeader(const IcuData &data, const ContentSet &content, std::string
                            std::string("speed.") + std::array{"paused", "normal", "fast", "veryfast"}[i] + ".tooltip");
         control->on(PointerAction::Up, [weak, i](Button &) {
             if (auto state = weak.lock()) {
-                const std::array<ScriptValue, 1> args{std::int64_t(i)};
-                state->invoke("select", args, weak);
+                state->act(State::Action::Select,weak,i);
             }
         });
     }
@@ -293,8 +201,6 @@ HudHeader::~HudHeader() { cancel(); }
 void HudHeader::cancel() {
     _state->cancelled = true;
     _state->logoff = false;
-    if (_state->instance)
-        _state->instance->cancel();
     _state->closeOwned();
     for (const auto &control : _state->controls)
         _state->buttons->remove(control);
@@ -315,7 +221,6 @@ void HudHeader::update(std::uint32_t now) {
 }
 bool HudHeader::takeLogoffRequest() { return std::exchange(_state->logoff, false) && !_state->stopped(); }
 std::optional<std::string> HudHeader::takeError() { return std::exchange(_state->error, {}); }
-const std::string &HudHeader::provider() const { return _state->instance->provider(); }
 HudHeader::LocationPresentation HudHeader::prepareLocation(const SessionState &model) const {
     if (_state->stopped() || _state->failed || model.route.empty())
         throw std::runtime_error("HUD location is unavailable");

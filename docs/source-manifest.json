@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "154029135f329b838bf038265cdeaf1f9894bd19779992006a78d5da5c4ddf6e",
+    "sha256": "9c113d1de668c40a5c8bbb01a8e0ccd89b159e2695457394bc0d3e40ce56667a",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -933,7 +933,8 @@
       "Added standalone L1c6 C++ immediate gateway explanation, retained Done/Return and checked connection ownership mapping",
       "Added standalone L1c7 C++ gateway connection scene/digit/caption/cue ownership and UI API retirement mapping",
       "Added standalone L1c8 C++ initial-loading scene/digit/caption/cue ownership, removal of the remaining LoadingSequence VM and five UI features",
-      "Added standalone L1c9 C++ gateway boot download/package/check/cue ownership, first-frame preparation and UI API retirement mapping"
+      "Added standalone L1c9 C++ gateway boot download/package/check/cue ownership, first-frame preparation and UI API retirement mapping",
+      "Added standalone L1d1 C++ Desktop header speed/pause/resume/logoff ownership and UX API retirement mapping"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

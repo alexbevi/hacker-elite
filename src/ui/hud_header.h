@@ -24,7 +24,6 @@ public:
     void cancel();
     bool takeLogoffRequest();
     std::optional<std::string> takeError();
-    const std::string &provider() const;
 
 private:
     friend class Desktop;

@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.74.0/runtime v74 still implements the remaining UX replacements below.
+Base 0.75.0/runtime v75 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,29 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1d1 C++ Desktop header
+
+desktop.header and desktop-header-v1 are retired. HudHeader owns visible speed
+selection, pause/resume and logoff intent in C++. Pause opens the fixed
+hud.pause.title/body catalogs before committing speed zero; both title and Close
+resume at one. Visible speed controls select 0..3 without resetting the clock.
+Stored speed four remains valid state with no selected visible icon. Shared
+modal ownership blocks header actions while another dialog is open.
+
+Date/calendar formatting, route-address display, images and rendering keep their
+existing C++ owners. The header never advances game time, saves, disconnects or
+plays logoff audio; those remain with the clock/session/Desktop consumers. Catalog
+contributions translate captions/tooltips without changing input behavior.
+Preparation/late text errors preserve ownership and accepted speed. Cancellation
+removes only owned controls/dialogs and emits no later intent.
+
+Base 0.75.0/runtime v75 leave 24 behaviors/modules. v74 sessions reject unchanged
+without conversion or a wire/schema change; catalog-only contributions retain
+current identity. No game rule or provider state is added.
+[Evidence](evidence/cpp-hud-header.md) records native/source reads, checks and
+limits. M11a1 below describes the historical UI API, which no longer authorizes
+header replacements.
 
 ## L1c9 C++ gateway boot
 

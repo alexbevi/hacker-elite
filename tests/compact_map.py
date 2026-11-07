@@ -48,7 +48,7 @@ def fixtures(root, base):
         manifest["id"] = "org.example.map"
         if name != "feature":
             manifest["requires"].append("desktop-compact-map-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.74.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.75.0"}
         manifest["behaviors"] = {
             "map": {
                 "script": "scripts/flow.lua",

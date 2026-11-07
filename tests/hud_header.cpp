@@ -162,61 +162,57 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(buttons.get("msgbox_title") == title && buttons.contains(unrelated) && !buttons.get("hud_speed 0"),
                 "HUD cancellation removed unrelated controls/modal");
     }
-    for (const auto variant :
-         {"silent", "speed4", "negative", "large", "after", "duplicate", "wrong", "budget", "scope", "custom"}) {
-        auto shared = sharedData(variant, "en-xa");
+    {
+        auto shared = sharedData({}, "en-xa");
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en-xa", 768, false);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en-xa", 1024,
-                            768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en-xa",
+                            1024, 768);
         HudHeader header(shared->data, *shared->content, "en-xa", shared->assets->fonts, buttons, messages, session,
                          *session.state(), *shared->resources, true);
+        require(buttons.get("hud_date")->caption.starts_with("[") &&
+                    buttons.get("hud_date")->caption.ends_with("]") &&
+                    buttons.get("hud_speed 2")->tooltip.starts_with("⟦"),
+                "Pseudo date/tooltips bypassed catalog presentation");
         HudHeaderView view(*renderer, shared->assets->fonts, shared->assets->theme, header);
-        const auto files = snapshot(root / "active");
-        click(header, buttons, "hud_speed 3", 100);
-        if (std::string_view(variant) == "silent")
-            require(session.state()->speed == 1 && !messages.visible() && !header.takeError(),
-                    "Silent custom action fell back");
-        else if (std::string_view(variant) == "speed4")
-            require(session.state()->speed == 4 && !messages.visible(), "Custom speed-four action was bypassed");
-        else if (std::string_view(variant) == "custom") {
-            messages.update(20000);
-            require(session.state()->speed == 0 && messages.text() == "En attente",
-                    "Custom pause text/policy was bypassed");
-            click(header, buttons, "msgbox_close", 20001);
-            require(session.state()->speed == 2, "Custom resume was replaced by default");
-            click(header, buttons, "hud_mainmenu", 20002);
-            messages.update(40000);
-            require(!header.takeLogoffRequest() && messages.text() == "En attente",
-                    "Custom deferred logoff was bypassed");
-            messages.close();
-            click(header, buttons, "hud_mainmenu", 40001);
-            require(header.takeLogoffRequest(), "Custom second logoff did not issue intent");
-        } else {
-            require(session.state()->speed == 1 && header.takeError() && !header.takeError(),
-                    "Bad provider published staged speed or lost error");
-            messages.close();
-            click(header, buttons, "hud_speed 2", 200);
-            require(session.state()->speed == 1 && !messages.visible(), "Failed provider retried or fell back");
-        }
         view.draw(header);
         check(SDL_RenderPresent(renderer.get()));
-        require(snapshot(root / "active") == files, "Custom header wrote storage");
+        click(header, buttons, "hud_speed 2", 100);
+        require(session.state()->speed == 2, "Pseudo text changed fixed header input");
     }
-    for (const auto variant : {"module", "feature"}) {
-        auto shared = sharedData(variant);
-        GameSession session;
-        prepare(*shared, session);
-        ButtonManager buttons;
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        auto existing = buttons.add("unrelated", {0, 0, 1, 1});
-        rejects([&] {
-            HudHeader header(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
-                             *session.state(), *shared->resources);
-        });
-        require(buttons.drawing().size() == 1 && buttons.contains(existing), "Failed preparation leaked HUD controls");
+    for (const auto variant : {"french","bad-title","bad-body"}) {
+        const bool french=std::string_view(variant)=="french";
+        const auto locale=french?"fr":"en";
+        auto shared=sharedData(variant,locale);
+        const auto defaults=ContentSet::load({base},&shared->data);
+        require(shared->content->sha256()==defaults.sha256(),"Header catalogs changed gameplay identity");
+        if (french) fs::remove_all(root/"hud-french");
+        GameSession session;prepare(*shared,session);
+        ButtonManager buttons;MessageBox messages(shared->data,buttons,shared->assets->fonts,shared->content->catalogs(),locale,1024,768);
+        HudHeader header(shared->data,*shared->content,locale,shared->assets->fonts,buttons,messages,session,*session.state(),*shared->resources);
+        HudHeaderView view(*renderer,shared->assets->fonts,shared->assets->theme,header);
+        const auto files=snapshot(root/"active");
+        click(header,buttons,"hud_speed 3",100);require(session.state()->speed==3,"Fixed header selection changed with catalogs");
+        click(header,buttons,"hud_speed 0",101);
+        if (french) {
+            messages.update(10000);
+            require(session.state()->speed==0 && messages.text()=="En attente","French pause caption failed");
+            click(header,buttons,"msgbox_close",10001);require(session.state()->speed==1 && !messages.visible(),"Translated pause changed resume speed");
+            click(header,buttons,"hud_mainmenu",10002);require(header.takeLogoffRequest(),"Translated header changed logoff intent");
+            click(header,buttons,"hud_speed 0",10003);header.cancel();
+            require(!messages.visible() && session.state()->speed==0,"Cancellation retained its modal or resumed time");
+        } else {
+            require(session.state()->speed==3 && messages.visible() && header.takeError() && !header.takeError(),"Failed pause changed speed or lost feedback");
+            messages.close();click(header,buttons,"hud_speed 1",102);
+            require(session.state()->speed==3 && !messages.visible(),"Failed controller retried or replaced accepted state");
+        }
+        view.draw(header);check(SDL_RenderPresent(renderer.get()));
+        require(snapshot(root/"active")==files,"Header action wrote storage");
+    }
+    for (const auto variant : {"retired-feature","retired-target"}) {
+        rejects([&] { auto ignored=sharedData(variant); });
     }
     {
         auto shared = sharedData();
@@ -240,6 +236,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         });
         require(buttons.drawing().empty(), "Late image failure registered partial HUD controls");
         fs::rename(parked, image);
+        session.state()->speed=4;
+        {
+            HudHeader hidden(shared->data,*shared->content,"en",shared->assets->fonts,buttons,messages,session,*session.state(),*shared->resources);
+            HudHeaderView view(*renderer,shared->assets->fonts,shared->assets->theme,hidden);view.draw(hidden);
+            const SDL_Rect area{264,4,1,1};std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixel(SDL_RenderReadPixels(renderer.get(),&area),SDL_DestroySurface);check(bool(pixel));
+            Uint8 r,g,b,a;check(SDL_ReadSurfacePixel(pixel.get(),0,0,&r,&g,&b,&a));require(r==220 && g==0 && b==0 && session.state()->speed==4 && !messages.visible(),"Stored speed four selected a visible icon or changed state");
+        }
         session.state()->speed = 0;
         auto token = std::make_shared<std::atomic_bool>(false);
         HudHeader h(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
@@ -257,7 +260,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
-    std::cout << "HUD header default/custom controls, pause, rendering and ownership passed\n";
+    std::cout << "C++ HUD header controls, pause, catalogs, rendering and ownership passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {
