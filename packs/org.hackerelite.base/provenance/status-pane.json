@@ -1,17 +1,6 @@
 {
-  "behavior": "org.hackerelite.base:desktop.status",
-  "script": "scripts/desktop_status.lua",
-  "features": [
-    "desktop-status-v1",
-    "desktop-local-v1"
-  ],
-  "base_version": "0.51.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v51",
-  "exports": {
-    "start": "() -> nil",
-    "activate": "(string action) -> nil"
-  },
-  "state_schema": null,
+  "base_version": "0.84.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v84",
   "native": {
     "create": "StatusInterface::Create 0x0807ed80",
     "update": "StatusInterface::Update 0x0807ebe0",
@@ -26,8 +15,8 @@
   },
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
-  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-06-status-pane.json",
-  "evidence": "docs/evidence/status-pane.md",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-07-cpp-status-pane.json",
+  "evidence": "docs/evidence/cpp-status-pane.md",
   "catalog_ids": [
     "org.hackerelite.base:desktop.status.title",
     "org.hackerelite.base:desktop.status.close.tooltip",
@@ -236,9 +225,27 @@
     }
   ],
   "adapters": [
-    "Existing saved indices are read once on entry. Default Lua owns native label bounds and grade; custom providers may define presentation for the source model's wider integer range.",
+    "Saved indices are read once on entry. C++ maps native display ranges and grade; wider source-model integers remain valid state but unsupported by this pane.",
     "Source-model legal status is initially None, with no criminal records, awards or rating progression implemented. Native convictions and sixteen award branches remain deferred.",
     "English reveal duration is 50 ms per native byte with stored-float truncation; Unicode uses complete graphemes with the same rate.",
     "Shared reveal/text mechanisms prepare every changed prefix before publication. No transient status state is saved."
-  ]
+  ],
+  "component": "StatusPane C++",
+  "retired": {
+    "behavior": "org.hackerelite.base:desktop.status",
+    "script": "scripts/desktop_status.lua",
+    "exports": {
+      "start": "() -> nil",
+      "activate": "(string action) -> nil"
+    },
+    "state_schema": null,
+    "feature": "desktop-status-v1",
+    "hosts": [
+      "present",
+      "value",
+      "text",
+      "caption",
+      "request_close"
+    ]
+  }
 }

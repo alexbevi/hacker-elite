@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Check selected status labels, reveals and Desktop lifetime with authored data."""
+"""Check C++ status inspection and local-pane replacement with authored data."""
+
 import copy
 import json
 import subprocess
@@ -7,7 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from catalog_fixture import message, write_json
+from catalog_fixture import write_json
 from catalog_selection_fixture import translation_fixture
 from desktop_connection import fixtures as connection_fixtures
 from gameplay_pack_fixture import gameplay_pack
@@ -19,62 +20,75 @@ def fixtures(root, base):
     connection_fixtures(root, base)
     write_gateway_catalog(root)
     layout_images(root)
-    manifest = json.loads((base / "manifest.json").read_text())
-    original = (base / "scripts/desktop_status.lua").read_text()
-    marker = "        return nil\n    end,\n    activate"
-    cases = {
-        "start-after": original.replace(marker, '        error("discard status")\n    end,\n    activate'),
-        "start-wrong": original.replace(marker, "        return true\n    end,\n    activate"),
-        "start-silent": "return {start=function() return nil end,activate=function(action) return nil end}",
-        "start-budget": original.replace(marker, "        while true do end\n    end,\n    activate"),
-        "scope": "local value=host.value('uplink-rating')\n" + original,
-        "missing": original.replace('prefix .. "none"', '"org.example.status:missing"'),
-        "bad-field": original.replace('"uplink-rating"', '"unsupported"'),
-        "bad-slot": original.replace('host.caption("legal"', 'host.caption("unsupported"'),
-        "bad-rate": original.replace(', "", 50)', ', "", 0)'),
-        "overflow": original.replace(', "", 50)', ', "", 2147483647)'),
-        "duplicate": original.replace(marker, '        host.caption("legal",prefix.."none",0,"",50); return nil\n    end,\n    activate'),
-        "unused": original.replace('"neuromancer", prefix .. "neuromancer", 0,', '"neuromancer", prefix .. "neuromancer", 1,'),
-        "action-after": original.replace('host.request_close()', 'host.request_close(); error("discard close")'),
-        "action-wrong": original.replace('host.request_close()', 'host.request_close(); return true'),
-        "action-budget": original.replace('host.request_close()', 'host.request_close(); while true do end'),
-        "silent": original.replace('host.request_close()', '-- Suppress close.\n'),
-        "custom": original.replace('prefix .. "title"', '"org.example.status:title"').replace('17 - u,', '99,'),
-        "feature": original,
-        "requires": original,
-    }
-    for name, source in cases.items():
+    base_messages = json.loads((base / "locales/en.json").read_text())["messages"]
+    for name, entries in [
+        ("translation", {"desktop.status.title": "Agent e\u0301",
+                         "desktop.status.rating.uplink.registered": "Élite e\u0301"}),
+        ("bad-title", {"desktop.status.title": "\U0010ffff"}),
+        ("bad-tooltip", {"desktop.status.close.tooltip": "\U0010ffff"}),
+        ("bad-template", {"desktop.status.uplink": "\U0010ffff {grade} {rating}"}),
+        ("bad-rating", {"desktop.status.rating.uplink.registered": "\U0010ffff"}),
+        ("bad-legal", {"desktop.status.none": "\U0010ffff"}),
+    ]:
+        messages = {key: copy.deepcopy(base_messages[key]) for key in entries}
+        for key, value in entries.items():
+            messages[key]["text"] = value
         directory = root / ("status-" + name)
-        model = gameplay_pack(directory)
-        model["id"] = "org.example.status"
-        model["dependencies"] = {"org.hackerelite.base": "0.83.0"}
-        model["requires"] += ["messageformat-v1", "desktop-status-v1"]
-        if name == "feature":
-            model["requires"].remove("desktop-status-v1")
-        if name == "requires":
-            model["requires"].remove("messageformat-v1")
-        declaration = copy.deepcopy(manifest["behaviors"]["desktop.status"])
-        declaration["script"] = "scripts/flow.lua"
-        model["behaviors"] = {"flow": declaration}
-        model["replacements"] = {"org.hackerelite.base:desktop.status": "flow"}
-        (directory / "scripts/flow.lua").write_text(source)
-        write_json(directory / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {"title": message("AGENT")}})
-        write_json(directory / "manifest.json", model)
-    directory = root / "status-translation"
-    key = "desktop.status.rating.uplink.registered"
-    model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
-                                   messages={key: message("Élite e\u0301", "Synthetic combining rating label")}, replaces=[key])
-    model["dependencies"]["org.hackerelite.base"] = "0.83.0"
-    write_json(directory / "manifest.json", model)
+        pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
+                                       messages=messages, replaces=list(entries))
+        pack["requires"].append("messageformat-v1")
+        pack["dependencies"]["org.hackerelite.base"] = "0.84.0"
+        write_json(directory / "manifest.json", pack)
+    for name, feature in [("feature", "desktop-status-v1"), ("target", None)]:
+        directory = root / ("status-retired-" + name)
+        pack = gameplay_pack(directory)
+        pack["dependencies"] = {"org.hackerelite.base": "0.84.0"}
+        if feature:
+            pack["requires"].append(feature)
+        pack["behaviors"] = {"old.status": {
+            "script": "scripts/status.lua", "state_schema": None,
+            "exports": {
+                "start": {"function": "start", "arguments": [], "result": "nil"},
+                "activate": {"function": "activate", "arguments": ["string"], "result": "nil"},
+            },
+        }}
+        pack["replacements"] = {"org.hackerelite.base:desktop.status": "old.status"}
+        write_json(directory / "manifest.json", pack)
+        (directory / "scripts/status.lua").write_text(
+            "return {start=function() return nil end, activate=function() return nil end}", encoding="utf-8")
+
+
+def app_checks(app, root, data, base):
+    profiles = root / "active"
+    before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}
+    preferences = root / "status-app-preferences"
+    preferences.mkdir()
+    args = [app, "--smoke-test", "--login", "macos", str(root), data, base,
+            "--startup", "login", "--profiles", str(profiles), "--preferences", str(preferences),
+            "--fallback", str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")]
+    result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=40)
+    assert result.returncode == 0 and not result.stderr, result.stderr
+    for name, expected in [("feature", "desktop-status-v1"), ("target", "desktop.status")]:
+        result = subprocess.run(args + ["--pack", str(root / ("status-retired-" + name))],
+                                cwd=root, capture_output=True, text=True, timeout=40)
+        assert result.returncode == 1 and expected in result.stderr, result.stderr
+    assert before == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}
+    assert not list(preferences.iterdir())
+    print("App login startup/close and retired status API rejection passed")
 
 
 if __name__ == "__main__":
     contract, data, base = (str(Path(a).resolve()) for a in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="hacker élite status ") as directory:
         fixtures(Path(directory), Path(base))
-        result = subprocess.run([contract, directory, data, base, str(Path(__file__).parent / "fixtures/calendar-fallback.ttf")],
-                                cwd=directory, capture_output=True, text=True, timeout=280, check=False)
+        result = subprocess.run(
+            [contract, directory, data, base, str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")],
+            cwd=directory, capture_output=True, encoding="utf-8", timeout=280, check=False,
+        )
         assert "status-private-key" not in result.stdout + result.stderr
         print(result.stdout, end="")
         print(result.stderr, end="", file=sys.stderr)
-        sys.exit(result.returncode)
+        if result.returncode:
+            sys.exit(result.returncode)
+        if "--app" in sys.argv:
+            app_checks(str(Path(sys.argv[sys.argv.index("--app") + 1]).resolve()), Path(directory), data, base)

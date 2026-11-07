@@ -7301,3 +7301,15 @@ source model, wider refresh comparison and source pixel adapters remain qualifie
 native task targeting and other file types stay unsupported. The memory Lua API
 retires under base 0.83.0/runtime v83. [Evidence](docs/evidence/cpp-memory-pane.md)
 records anchors, mappings and checks; this is no native execution/game-rule result.
+
+### Standalone L1d10 Status pane ownership
+
+Fresh exact Linux-program reads on 2026-11-07 confirm Status creation/no-op update,
+heading/title/toolbar callbacks, both rating tables/getters, all 28 labels and
+caption overloads. StatusPane now owns stored-index label mapping, grade 17-index,
+legal None, fixed reveal and Close in C++. All 35 catalog IDs remain; native
+Veteren/TERMINAL spellings and source record/award gaps stay explicit. Desktop
+keeps navigation/map/sibling publication. The status Lua API retires under base
+0.84.0/runtime v84. [Evidence](docs/evidence/cpp-status-pane.md) records mappings,
+checks and retained rendering/clock adapters. No rating progression or native
+execution is added.

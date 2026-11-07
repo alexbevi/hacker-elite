@@ -63,7 +63,7 @@ def fixtures(root, base):
         folder = root / ("bank-" + name)
         m = gameplay_pack(folder)
         m["id"] = "org.example.bank"
-        m["dependencies"] = {"org.hackerelite.base": "0.83.0"}
+        m["dependencies"] = {"org.hackerelite.base": "0.84.0"}
         if is_nav:
             m["requires"] += [
                 "desktop-navigation-v1",

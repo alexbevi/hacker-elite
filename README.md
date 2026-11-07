@@ -8,10 +8,10 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.83.0/v83 runtime runs login help, navigation, profile UI,
+The current base 0.84.0/v84 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot and the Desktop header/toolbar/notifications
-and both maps plus the Desktop dialler, gateway layout and Hardware/Memory panes
+and both maps plus the Desktop dialler, gateway layout and Hardware/Memory/Status panes
 in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
@@ -2194,18 +2194,20 @@ See the [current contract](docs/CONTENT_PACKS.md#l1d9-c-memory-pane),
 
 ## Inspect agent status
 
-The Status toolbar button opens ratings, grade and the source model's initial
-legal status. Rating labels and templates are localizable; selected desktop.status
-Lua owns label mapping, grade and reveal rates. The pane snapshots on entry, so
-reopen it to read changed ratings. Captions continue revealing during game pause.
-Title or repeated toolbar selection closes it without retiring sibling views.
-Criminal records, awards and rating progression remain unimplemented.
+The Status toolbar button opens stored ratings, grade and the source model's
+initial legal status. C++ owns the label mapping, grade presentation, 50-ms reveal
+and Close. Labels and templates remain localizable. The pane snapshots on entry;
+reopen to read changed ratings. Captions continue during game pause. Title or
+repeated toolbar selection closes without retiring sibling views. Unsupported
+rating indices fail before replacing the accepted pane. Criminal records, awards
+and rating progression remain unimplemented.
 
-Run `ctest --preset dev --output-on-failure -R '^(status-contract|desktop-contract|hardware-contract)$'`
-for authored checks. Base 0.51.0/runtime v51 change gameplay identity without new
-saved fields; v50 sessions require their previous content/runtime. See
-[status evidence](docs/evidence/status-pane.md) and its
-[pack API](docs/CONTENT_PACKS.md#implemented-m12b-status-inspection).
+Run `ctest --preset dev --output-on-failure -R '^(status-contract|desktop-contract|hardware-contract)$'`.
+Authored fixtures need no retail assets. The status driver accepts `--app` with a
+built/installed executable for startup/close and retired-API rejection. Base
+0.84.0/runtime v84 retires the status Lua API; v83 sessions reject unchanged.
+Catalog-only changes preserve current identity. See the [current contract](docs/CONTENT_PACKS.md#l1d10-c-status-pane),
+[evidence](docs/evidence/cpp-status-pane.md) and [PROGRESS](PROGRESS.md).
 
 ## Browse installed software
 

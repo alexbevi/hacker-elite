@@ -236,11 +236,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     desktop.messages().visible() && desktop.takeError(),
                 "Unsupported rating replaced the accepted pane");
     }
-    for (const auto name : {"start-after", "start-wrong", "start-silent", "start-budget", "scope", "missing",
-                            "bad-field", "bad-slot", "bad-rate", "overflow", "duplicate", "unused", "feature"}) {
+    for (const auto name : {"bad-title", "bad-tooltip", "bad-template", "bad-rating", "bad-legal"}) {
         auto shared = sharedData(name);
         GameSession session;
         prepare(*shared, session);
+        session.state()->uplinkRating = 1;
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         desktop.start(0);
         consumeDesktopArrivalSounds(desktop);
@@ -251,49 +251,39 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "hud_status", 1002);
         require(desktop.buttons().get("finance_title") == old && !desktop.buttons().get("status_title") &&
                     desktop.messages().visible() && desktop.takeError() && desktop.takeSoundCommands().empty(),
-                "Invalid status provider published a partial pane or retired its predecessor");
+                "Status text preparation published a partial pane or retired its predecessor");
         desktop.update(10000);
-        require(!desktop.takeError(), "Failed status start retried");
-    }
-    for (const auto name : {"action-after", "action-wrong", "action-budget", "silent", "custom"}) {
-        auto shared = sharedData(name);
-        GameSession session;
-        prepare(*shared, session);
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-        open(desktop);
-        desktop.update(6001);
-        const auto title = desktop.buttons().get("status_title");
-        if (name == std::string_view("custom")) {
-            require(title->caption == "AGENT" && caption(desktop, "status_uplinkrating").starts_with("GRADE 99 "),
-                    "Custom status provider fell back");
-            click(desktop, "status_title", 6002);
-            require(!desktop.buttons().get("status_title"), "Custom close was not delivered");
-        } else {
-            click(desktop, "status_title", 6002);
-            require(desktop.buttons().get("status_title") == title && desktop.takeSoundCommands().empty(),
-                    "Failed/suppressed close published retirement or sound");
-            require(desktop.messages().visible() == (name != std::string_view("silent")),
-                    "Wrong selected close outcome");
-        }
+        require(!desktop.takeError(), "Failed status preparation retried");
     }
     {
         auto shared = sharedData("translation");
         auto plain = ContentSet::load({base}, &shared->data);
         require(plain.sha256() == shared->content->sha256(), "Status translation changed gameplay identity");
+        const auto catalog = root / "status-translation/locales/en.json";
+        const auto original = Detail::readFile(catalog, 65536);
+        {
+            std::ofstream changed(catalog);
+            changed << "changed after content load";
+        }
         GameSession session;
         prepare(*shared, session);
         session.state()->uplinkRating = 1;
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
+        require(caption(desktop, "status_title") == "Agent e\u0301", "Status ignored translated title");
         for (std::uint32_t now = 1001; now < 3000; now += 31) {
             desktop.update(now);
-            TextBuffer valid(shared->data, caption(desktop, "status_uplinkrating"));
+            const auto text = caption(desktop, "status_uplinkrating");
+            TextBuffer valid(shared->data, text);
+            require(!text.ends_with(" e"), "Status split a combining grapheme");
             frame(desktop);
         }
         desktop.update(6001);
         require(caption(desktop, "status_uplinkrating") == "GRADE 16 UPLINK AGENT\nRating: Élite e\u0301" &&
                     !desktop.takeError(),
-                "Translated status label failed");
+                "Translated status label failed from frozen catalogs");
+        std::ofstream restored(catalog, std::ios::binary);
+        restored.write(reinterpret_cast<const char *>(original.data()), static_cast<std::streamsize>(original.size()));
     }
     {
         auto shared = sharedData();
@@ -328,6 +318,34 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         {
+            StatusPane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session, 0);
+            buttons.activate("status_title");
+            buttons.activate("status_title");
+            require(pane.takeCloseRequest() && !pane.takeCloseRequest(), "Status Close was not one-shot");
+            require(messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
+                                  shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 0),
+                    "Cannot show status modal");
+            buttons.activate("status_title");
+            require(!pane.takeCloseRequest(), "Shared modal leaked a status intent");
+            messages.close();
+            pane.update(250);
+            const auto old = buttons.get("status_uplinkrating")->caption;
+            buttons.remove("status_neuromancerrating");
+            const auto replacement = buttons.add("status_neuromancerrating", {0, 0, 1, 1});
+            buttons.activate("status_title");
+            require(pane.takeError() && messages.visible() && !pane.takeCloseRequest(),
+                    "Status ownership loss did not stop its action");
+            messages.close();
+            pane.update(10000);
+            buttons.activate("status_title");
+            require(!pane.takeError() && !pane.takeCloseRequest() && !messages.visible() &&
+                        buttons.get("status_uplinkrating")->caption == old,
+                    "Failed status retried or published captions/Close");
+            pane.cancel();
+            require(buttons.contains(replacement), "Status cancelled a foreign replacement");
+            buttons.remove(replacement);
+        }
+        {
             StatusPane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session, 0,
                             false, token);
             buttons.remove("status_title");
@@ -341,15 +359,18 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         }
         require(buttons.drawing().size() == 1 && buttons.contains(foreign), "Status teardown retained controls");
     }
-    try {
-        auto shared = sharedData("requires");
-        throw std::logic_error("Status feature accepted without formatter");
-    } catch (const std::runtime_error &why) {
-        require(std::string_view(why.what()).find("requires behaviors-v1 and messageformat-v1") !=
-                    std::string_view::npos,
-                "Unexpected status requirement error");
+    for (const auto name : {"feature", "target"}) {
+        try {
+            auto shared = sharedData(std::string("retired-") + name);
+            throw std::logic_error("Retired status API accepted");
+        } catch (const std::runtime_error &why) {
+            const auto expected = name == std::string_view("feature") ? "desktop-status-v1" : "desktop.status";
+            require(std::string_view(why.what()).find(expected) != std::string_view::npos,
+                    "Unexpected retired status API rejection");
+        }
     }
-    std::cout << "Renderer: " << SDL_GetRendererName(renderer.get()) << "\nStatus contracts passed\n";
+    std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "\nRenderer: " << SDL_GetRendererName(renderer.get())
+              << "\nStatus contracts passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

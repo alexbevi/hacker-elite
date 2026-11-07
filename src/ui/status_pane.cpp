@@ -27,14 +27,42 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:desktop.status";
+constexpr std::array<std::string_view, 17> uplinkLabels{
+    "rating.uplink.unregistered",
+    "rating.uplink.registered",
+    "rating.uplink.beginner",
+    "rating.uplink.novice",
+    "rating.uplink.confident",
+    "rating.uplink.intermediate",
+    "rating.uplink.skilled",
+    "rating.uplink.experienced",
+    "rating.uplink.knowledgeable",
+    "rating.uplink.uber_skilled",
+    "rating.uplink.professional",
+    "rating.uplink.elite",
+    "rating.uplink.mage",
+    "rating.uplink.expert",
+    "rating.uplink.veteran",
+    "rating.uplink.techno_mage",
+    "rating.uplink.terminal"};
+constexpr std::array<std::string_view, 11> neuromancerLabels{
+    "rating.neuromancer.morally_bankrupt",
+    "rating.neuromancer.sociopathic",
+    "rating.neuromancer.indiscriminate",
+    "rating.neuromancer.notorious",
+    "rating.neuromancer.untrustworthy",
+    "rating.neuromancer.neutral",
+    "rating.neuromancer.aggressive",
+    "rating.neuromancer.single_minded",
+    "rating.neuromancer.activist",
+    "rating.neuromancer.anarchic",
+    "rating.neuromancer.revolutionary"};
 constexpr SDL_Rect panel{725, 187, 296, 480}, title{728, 190, 289, 15}, ratings{778, 227, 80, 20},
     uplink{728, 257, 291, 30}, neuromancer{728, 307, 291, 30}, criminal{778, 377, 80, 20}, legal{733, 407, 281, 60};
 constexpr std::array ids{"localint_background",      "status_title",      "status_ratingstitle", "status_uplinkrating",
                          "status_neuromancerrating", "status_legaltitle", "status_legal"};
 constexpr std::array bounds{panel, title, ratings, uplink, neuromancer, criminal, legal};
 constexpr std::array<unsigned, 3> captionControls{3, 4, 6};
-constexpr std::array<std::string_view, 3> slots{"uplink", "neuromancer", "legal"};
 using Style = RemoteTextStyle;
 void check(bool ok) {
     if (!ok)
@@ -66,12 +94,10 @@ struct StatusPane::State {
     std::weak_ptr<State> self;
     std::array<std::shared_ptr<Button>, 7> controls;
     std::weak_ptr<Button> dialog;
-    std::unique_ptr<BehaviorInstance> instance;
     std::unique_ptr<Page> page;
-    bool request = false, stagedRequest = false;
+    bool request = false;
     std::optional<std::string> error;
     std::uint32_t now;
-    enum class Call { None, Start, Activate } call = Call::None;
     bool cancelled = false, failed = false;
     State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m, GameSession &s,
           std::string language, std::uint32_t time, bool localized, ScriptCancellation token)
@@ -97,40 +123,27 @@ struct StatusPane::State {
     void cancel() {
         cancelled = true;
         request = false;
-        stagedRequest = false;
         stopCaptions();
-        if (instance)
-            instance->cancel();
         if (auto owned = dialog.lock(); owned && buttons->contains(owned))
             messages->close();
         dialog.reset();
         for (const auto &control : controls)
             buttons->remove(control);
     }
-    void guard(Call required) const {
-        if (!live() || failed || call != required)
-            throw std::runtime_error("Status host requires its active exported call");
+    CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
+        const auto id = "org.hackerelite.base:desktop.status." + std::string(key);
+        return arguments.empty() ? content->catalogs().lookup(locale, id)
+                                 : content->catalogs().format(locale, id, arguments);
     }
-    CatalogSelection lookup(std::string_view id) const { return content->lookup(behavior, locale, id); }
     RemoteText prepare(const CatalogSelection &value, Style style, SDL_Rect region) const {
         return prepareRemoteText(*data, *fonts, value, style, region, reference);
     }
-    std::size_t slot(std::string_view name) const {
-        const auto found = std::find(slots.begin(), slots.end(), name);
-        if (found == slots.end())
-            throw std::runtime_error("Unknown status caption slot");
-        return static_cast<std::size_t>(found - slots.begin());
-    }
-    void caption(std::size_t index, CatalogSelection target, std::int64_t rate) {
-        guard(Call::Start);
-        if (!page || page->captions[index])
-            throw std::runtime_error("Status requires presentation and one caption per slot");
+    void caption(std::size_t index, CatalogSelection target) {
+        const auto count = TextBuffer(*data, target.message.text).graphemes();
         constexpr auto maximum = std::numeric_limits<std::int32_t>::max();
-        if (rate <= 0 || rate > maximum)
-            throw std::runtime_error("Status caption requires a positive rate below 2^31 ms");
-        const auto duration = static_cast<std::int64_t>(TextBuffer(*data, target.message.text).graphemes()) * rate;
-        if (duration > maximum)
+        if (count > maximum / 50)
             throw std::runtime_error("Status caption duration exceeds 2^31 ms");
+        const auto duration = static_cast<std::uint32_t>(count * 50);
         const auto region = bounds[captionControls[index]];
         prepare(target, Style::LocalText, region);
         auto reveal = std::make_unique<CaptionReveal>(*data);
@@ -143,38 +156,20 @@ struct StatusPane::State {
         if (failed)
             return;
         failed = true;
-        instance->cancel();
         request = false;
-        stagedRequest = false;
         stopCaptions();
         error = why.what();
         if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
             dialog = buttons->get("msgbox_title");
     }
-    void activate(std::string_view action) {
+    void close() {
         if (!live() || failed || request || messages->visible())
             return;
-        if (call != Call::None)
-            throw std::logic_error("Status invocation is already active");
-        call = Call::Activate;
-        stagedRequest = false;
-        struct Invocation {
-            State &s;
-            explicit Invocation(State &value) : s(value) {}
-            Invocation(const Invocation &) = delete;
-            ~Invocation() {
-                s.call = Call::None;
-                s.stagedRequest = false;
-            }
-        } invocation(*this);
         try {
             if (!registered())
                 throw std::runtime_error("Status registrations changed");
-            const std::array<ScriptValue, 1> args{std::string(action)};
-            instance->invoke("activate", args, cancellation);
-            if (live())
-                request = stagedRequest;
+            request = true;
         } catch (const std::exception &why) {
             failure(why);
         }
@@ -185,107 +180,28 @@ StatusPane::StatusPane(const IcuData &data, const ContentSet &content, std::stri
                        bool localized, ScriptCancellation cancellation) {
     if (!session.state() || !session.state()->bootComplete)
         throw std::runtime_error("Status requires a live booted session");
-    const auto selected = content.behavior(behavior);
-    if (!selected.requirements.contains("desktop-status-v1") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != 2)
-        throw std::runtime_error("Status requires desktop-status-v1 and transient start/activate exports");
-    for (const auto name : {"start", "activate"}) {
-        const auto found = selected.declaration.exports.find(name);
-        const auto arguments =
-            name == std::string_view("start") ? std::vector<ScriptKind>{} : std::vector{ScriptKind::String};
-        if (found == selected.declaration.exports.end() || found->second.arguments != arguments ||
-            found->second.result != ScriptKind::Nil)
-            throw std::runtime_error("Status requires start()/activate(string) -> nil");
-    }
+    if (session.state()->uplinkRating >= uplinkLabels.size() ||
+        session.state()->neuromancerRating >= neuromancerLabels.size())
+        throw std::runtime_error("Unsupported agent rating");
     _state = std::make_shared<State>(data, content, fonts, buttons, messages, session, std::move(locale), now,
                                      localized, std::move(cancellation));
     auto &s = *_state;
     s.self = _state;
-    const auto owner = [weak = s.self] {
-        auto s = weak.lock();
-        if (!s || !s->live())
-            throw std::runtime_error("Status owner is inactive");
-        return s;
-    };
-    std::vector<ScriptHostFunction> hosts{
-        {"present", std::vector<ScriptKind>(4, ScriptKind::String), ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             if (s->page)
-                 throw std::runtime_error("Status presentation already supplied");
-             auto page = std::make_unique<Page>();
-             const auto value = [&](unsigned i) { return s->lookup(std::get<std::string>(args[i])); };
-             page->title = s->prepare(value(0), Style::Button, title);
-             page->closeTooltip = value(1).message.text;
-             page->ratings =
-                 s->prepare(value(2), Style::MiniTitle, {ratings.x, ratings.y, 1024 - ratings.x, ratings.h});
-             page->criminal =
-                 s->prepare(value(3), Style::MiniTitle, {criminal.x, criminal.y, 1024 - criminal.x, criminal.h});
-             s->buttons->validateTooltip(page->closeTooltip);
-             s->page = std::move(page);
-             return {};
-         }},
-        {"value",
-         {ScriptKind::String},
-         ScriptKind::Integer,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             const auto &field = std::get<std::string>(args[0]);
-             if (field == "uplink-rating")
-                 return std::int64_t(s->uplinkRating);
-             if (field == "neuromancer-rating")
-                 return std::int64_t(s->neuromancerRating);
-             throw std::runtime_error("Unknown status field");
-         }},
-        {"text",
-         {ScriptKind::String},
-         ScriptKind::String,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             return s->lookup(std::get<std::string>(args[0])).message.text;
-         }},
-        {"caption",
-         {ScriptKind::String, ScriptKind::String, ScriptKind::Integer, ScriptKind::String, ScriptKind::Integer},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             const auto index = s->slot(std::get<std::string>(args[0]));
-             const auto &id = std::get<std::string>(args[1]);
-             const auto grade = std::get<std::int64_t>(args[2]);
-             const auto &rating = std::get<std::string>(args[3]);
-             if ((index != 0 && grade != 0) || (index == 2 && !rating.empty()))
-                 throw std::runtime_error("Status caption has unused arguments");
-             auto target = index == 0
-                               ? s->content->format(behavior, s->locale, id, {{"grade", grade}, {"rating", rating}})
-                           : index == 1 ? s->content->format(behavior, s->locale, id, {{"rating", rating}})
-                                        : s->lookup(id);
-             s->caption(index, std::move(target), std::get<std::int64_t>(args[4]));
-             return {};
-         }},
-        {"request_close", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Activate);
-             if (s->stagedRequest)
-                 throw std::runtime_error("Status accepts one close request");
-             s->stagedRequest = true;
-             return {};
-         }}};
-    s.instance = content.activate(behavior, std::move(hosts), s.cancellation);
-    s.call = State::Call::Start;
-    try {
-        s.instance->invoke("start", {}, s.cancellation);
-    } catch (...) {
-        s.instance->cancel();
-        s.call = State::Call::None;
-        throw;
-    }
-    s.call = State::Call::None;
-    if (!s.live() || !s.page || std::ranges::any_of(s.page->captions, [](const auto &caption) { return !caption; }))
-        throw std::runtime_error("Status start requires a complete pane");
+    s.page = std::make_unique<Page>();
+    auto &page = *s.page;
+    page.title = s.prepare(s.catalog("title"), Style::Button, title);
+    page.closeTooltip = s.catalog("close.tooltip").message.text;
+    page.ratings = s.prepare(s.catalog("heading.ratings"), Style::MiniTitle,
+                             {ratings.x, ratings.y, 1024 - ratings.x, ratings.h});
+    page.criminal = s.prepare(s.catalog("heading.criminal"), Style::MiniTitle,
+                              {criminal.x, criminal.y, 1024 - criminal.x, criminal.h});
+    buttons.validateTooltip(page.closeTooltip);
+    s.caption(0, s.catalog("uplink", {{"grade", std::int64_t(17 - s.uplinkRating)},
+                                     {"rating", s.catalog(uplinkLabels[s.uplinkRating]).message.text}}));
+    s.caption(1, s.catalog("neuromancer", {{"rating", s.catalog(neuromancerLabels[s.neuromancerRating]).message.text}}));
+    s.caption(2, s.catalog("none"));
+    if (!s.live())
+        throw std::runtime_error("Status was cancelled during preparation");
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
     for (const auto id : ids)
         if (buttons.get(id))
@@ -302,7 +218,7 @@ StatusPane::StatusPane(const IcuData &data, const ContentSet &content, std::stri
     s.controls[5]->caption = s.page->criminal.text;
     s.controls[1]->on(PointerAction::Up, [weak = s.self](Button &) {
         if (auto s = weak.lock())
-            s->activate("close");
+            s->close();
     });
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }

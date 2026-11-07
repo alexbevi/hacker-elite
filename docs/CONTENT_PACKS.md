@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.83.0/runtime v83 still implements the remaining UX replacements below.
+Base 0.84.0/runtime v84 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,37 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1d10 C++ Status pane
+
+StatusPane owns the stored-rating label mapping, displayed grade, legal adapter,
+50-ms reveal and Close intent in C++. It snapshots the two saved indices on entry;
+reopen to see changes. Uplink indices 0..16 map to 17 labels and grade 17-index;
+Neuromancer indices 0..10 map to eleven labels. Other indices fail before replacing
+the current pane. The session model's wider validated integer range is unchanged.
+Rating progression is a separate game rule and is not implemented here.
+
+All 35 catalog IDs remain, including native Veteren and TERMINAL spellings.
+Frozen base-qualified catalogs retain labels and typed templates. Full targets,
+glyphs and tooltips prepare before controls register; changed prefixes prepare
+together before publication. Captions follow UI time while gameplay is paused,
+using the existing stored-float/grapheme mechanism. Close checks publication,
+registration, shared modals and pending intent. Failure freezes accepted captions,
+discards Close and reports once; cancellation removes owned controls/dialogs.
+
+The source model still has no conviction records or award flags: the pane shows
+initial legal None and no awards. No fake record or award host is added. Desktop
+retains navigation, pane/map/layout/remote/dialler ownership and close audio.
+Transient reveal/view state is unsaved.
+
+desktop.status, scripts/desktop_status.lua, desktop-status-v1, exports start/
+activate and hosts present/value/text/caption/request_close retire under base
+0.84.0/runtime v84. Fifteen modules remain: four game rules/data, nine pending C++
+controllers/services and two mixed cases. v83 sessions reject unchanged without
+conversion or save wire/schema changes. Catalog-only changes preserve current
+identity. No game rule, provider state, formatter style or catalog key is added.
+M12b below records the historical API. [Evidence](evidence/cpp-status-pane.md)
+records fresh native recovery, all 28 label comparisons and retained adapters.
 
 ## L1d9 C++ Memory pane
 
@@ -5229,6 +5260,8 @@ previous content/runtime. Translation-only changes retain identity. See
 [provenance](../packs/org.hackerelite.base/provenance/memory-pane.json).
 
 ## Implemented M12b status inspection
+
+Historical API, retired by [L1d10](#l1d10-c-status-pane).
 
 Base 0.51.0/runtime org.hackerelite.lua-5.5.1.v51 add selected
 `org.hackerelite.base:desktop.status`. Replacements declare desktop-status-v1,

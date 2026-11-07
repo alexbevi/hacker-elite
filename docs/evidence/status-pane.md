@@ -1,5 +1,8 @@
 # Agent status inspection
 
+Historical M12b API. [L1d10](cpp-status-pane.md) replaces the Lua controller
+with C++ and preserves the native/source contracts below.
+
 M12b migrates the source's read-only status snapshot through a selected provider.
 [Source comparison](../source-revisions/2026-11-06-status-pane.json) records the
 status/local/Desktop, caption service and session inputs. Later mail, mission,

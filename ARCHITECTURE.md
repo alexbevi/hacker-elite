@@ -14,11 +14,11 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d9 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d10 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
-notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory panes
-under base 0.83.0/runtime v83; 16 behaviors remain.
+notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
+panes under base 0.84.0/runtime v84; 15 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -107,6 +107,14 @@ retain failure isolation. Frozen catalogs, shared controls, paused scrolling and
 retained Desktop view state keep their owners. The source model uses empty/program
 palettes only; native task targeting and other file types stay unsupported.
 [Evidence](docs/evidence/cpp-memory-pane.md) records native reads and adapter limits.
+
+L1d10 removes the status VM and presentation/query/action hosts. StatusPane owns
+stored-index label/grade presentation, legal None, 50-ms reveal and Close in C++.
+The 28 native labels retain their catalog IDs and exact English; wider indices
+fail before publication. Frozen catalogs, full-target preparation, prefix rollback
+and scoped lifetime keep their mechanisms. Desktop retains navigation and sibling
+handoff; conviction/award state and rating progression remain separate gaps.
+[Evidence](docs/evidence/cpp-status-pane.md) records fresh table/function recovery.
 
 ## Implementation history
 

@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v83 runtime still has the remaining legacy UI providers inventoried below.
+v84 runtime still has the remaining legacy UI providers inventoried below.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.83.0, runtime contract org.hackerelite.lua-5.5.1.v83.
+The current base is 0.84.0, runtime contract org.hackerelite.lua-5.5.1.v84.
 Its resolved gameplay SHA-256 is
-`ade6ec0714c4629c46c0132f099c2e176f49a6292c2a2c095924c15c1f446bd9`.
+`ba84dda4197ab96982a8ebeb111f7ff207f12f85fd89a378983197887c496906`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -55,12 +55,12 @@ not imported as a ScummVM compatibility layer.
 
 The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
 marked four game rules/data providers, 37 C++ controllers/services and two mixed
-controllers at L0. L1a through L1d9 retire twenty-seven UI providers, leaving four game
-rules/data providers, 10 pending C++ controllers/services and two mixed cases.
+controllers at L0. L1a through L1d10 retire twenty-eight UI providers, leaving four game
+rules/data providers, 9 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are 16 declared rules and
-16 Lua files. Each listed host calls ContentSet::activate for the target; that
+All IDs here have prefix org.hackerelite.base:. There are 15 declared rules and
+15 Lua files. Each listed host calls ContentSet::activate for the target; that
 method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -84,7 +84,6 @@ a successful synthetic run does not establish native executable parity.
 | [desktop.finance](../packs/org.hackerelite.base/scripts/desktop_finance.lua) | [finance_pane.cpp](../src/ui/finance_pane.cpp) | [finance-contract](../tests/finance.py), [evidence](evidence/finance.md) |
 | [desktop.bank-menu](../packs/org.hackerelite.base/scripts/bank_menu.lua) | [bank_menu.cpp](../src/ui/bank_menu.cpp) | [bank-contract](../tests/bank.py), [evidence](evidence/bank-menu.md) |
 | [desktop.bank-account](../packs/org.hackerelite.base/scripts/bank_account.lua) | [bank_account.cpp](../src/ui/bank_account.cpp) | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-account.md) |
-| [desktop.status](../packs/org.hackerelite.base/scripts/desktop_status.lua) | [status_pane.cpp](../src/ui/status_pane.cpp) | [status-contract](../tests/status.py), [evidence](evidence/status-pane.md) |
 | [desktop.software](../packs/org.hackerelite.base/scripts/desktop_software.lua) | [software_launcher.cpp](../src/ui/software_launcher.cpp) | [software-launcher-contract](../tests/software_launcher.py), [evidence](evidence/software-launcher.md) |
 | [desktop.mail](../packs/org.hackerelite.base/scripts/desktop_mail.lua) | [mail_reader.cpp](../src/ui/mail_reader.cpp) | [mail-reader-contract](../tests/mail_reader.py), [evidence](evidence/mail-reader.md) |
 | [desktop.compose](../packs/org.hackerelite.base/scripts/desktop_compose.lua) | [mail_composer.cpp](../src/ui/mail_composer.cpp) | [mail-files-contract](../tests/mail_files.py), [evidence](evidence/mail-files.md) |
@@ -579,3 +578,13 @@ The behavior/module/flag and twelve hosts retire under base 0.83.0/runtime v83,
 leaving 16 modules. v82 records reject unchanged; no save schema/wire conversion,
 new formatter style or recurring game rule is added. [Evidence](evidence/cpp-memory-pane.md)
 and [PROGRESS](../PROGRESS.md) record checks and native/source adapter limits.
+
+## L1d10 C++ Status pane
+
+StatusPane now owns stored label/grade presentation, legal None, UI-time reveal
+and Close. Frozen catalogs, full-target/prefix preparation and scoped ownership
+retain failure isolation. Desktop keeps navigation and sibling/map handoff.
+The behavior/module/flag and five hosts retire under base 0.84.0/runtime v84,
+leaving 15 modules. v83 records reject unchanged; no save schema/wire conversion,
+new formatter style or recurring game rule is added. [Evidence](evidence/cpp-status-pane.md)
+and [PROGRESS](../PROGRESS.md) record native label comparisons, checks and limits.
