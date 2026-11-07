@@ -14,9 +14,9 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1c5 retire help, Exit, navigation,
-profile UI, startup, public-server pages, registration and gateway selection under
-base 0.70.0/runtime v70; 29 behaviors remain.
+mixed rules that must be split. L1a through L1c6 retire help, Exit, navigation,
+profile UI, startup, public-server pages, registration, gateway selection and
+explanation under base 0.71.0/runtime v71; 28 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -4350,3 +4350,27 @@ request_gateway/show_message hosts are retired. Base 0.70.0/runtime v70 leave
 29 behaviors/modules. v69 identities reject unchanged without conversion or
 schema/wire changes. [Evidence](docs/evidence/cpp-gateway-selection.md) records
 native/source checks, coordinate-provider errors and verification limits.
+
+
+## L1c6 C++ gateway explanation
+
+GatewayExplanation prepares five fixed base-qualified gateway.explanation.*
+catalogs, immediate body text and required public-server art before publishing
+controls. Its view uploads the accepted image before Frontend replaces the locked
+map. Existing geometry, opaque drawing, 0.85 alpha and Unicode layout remain.
+There is no UI behavior/VM, caption timer or optional/suppressed presentation.
+
+Done and matching-window Enter/keypad Enter invoke the retained control callback;
+Escape stays unbound. Weak callbacks publish connection/Return intent. Cancellation
+drops pending intent and controls. Preparation failure leaves common feedback and
+Return; Frontend retains the map/checkpoint for Yes retry or No return. Failed
+connection preparation retains the accepted explanation and saved choice for retry.
+Only the connection consumer owns later assets, timers, audio and completion.
+The 300-credit description creates no financial operation or game-state change.
+
+The explanation behavior, gateway-explanation-v1 and present/request_connection/
+show_message hosts are retired. Catalog contributions translate the fixed page
+without changing art, actions or gameplay identity. Base 0.71.0/runtime v71 leave
+28 modules; v70 identities reject unchanged without conversion or schema/wire
+changes. [Evidence](docs/evidence/cpp-gateway-explanation.md) records fresh native/
+source checks, text identity, ownership and verification limits.

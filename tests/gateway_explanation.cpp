@@ -23,8 +23,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite gateway explanation",1024,768,0),SDL_DestroyWindow);check(bool(window));
     std::unique_ptr<SDL_Renderer,decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(),nullptr),SDL_DestroyRenderer);check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(),1024,768,SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    const auto page=[&](const ContentSet &content,std::string locale,const Resources *resources,ScriptCancellation cancellation={}) {
-        return std::make_unique<GatewayExplanation>(shared->data,content,std::move(locale),shared->assets->fonts,false,resources,100,std::move(cancellation));
+    const auto page=[&](const ContentSet &content,std::string locale,const Resources *resources) {
+        return std::make_unique<GatewayExplanation>(shared->data,content,std::move(locale),shared->assets->fonts,false,resources,100);
     };
     const auto key=[&](GatewayExplanation &screen,SDL_Keycode code,SDL_WindowID id=0) {
         SDL_Event event{};event.type=SDL_EVENT_KEY_DOWN;event.key.windowID=id?id:SDL_GetWindowID(window.get());event.key.key=code;screen.event(*renderer,event,101);
@@ -58,33 +58,44 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         // Accepted CPU/image uploads survive removal of their loose source file.
         const auto image=root/"graphics/start/publicaccessserver.tif",parked=root/"parked-server.tif";fs::rename(image,parked);view.draw(*screen);check(SDL_RenderPresent(renderer.get()));fs::rename(parked,image);
     }
-    for(const auto variant:{"custom","silent","failed-action","wrong-result","duplicate-effect","re-present","failed-start","duplicate-page","foreign","layout","glyph","wrong-type","loop","start-request"}) {
-        const auto content=ContentSet::load({base,root/("explanation-"+std::string(variant))},&shared->data);
-        auto screen=page(content,"fr",nullptr);
-        if(std::string_view(variant)=="custom") {
-            fs::remove_all(root/"explanation-custom/scripts");
-            require(screen->buttons.get("gateway_maintitle")->caption=="Page FR" && screen->text()=="A\u0301V" && !screen->buttons.get("start_target"),"Custom French/no-art presentation failed");
-            key(*screen,SDLK_RETURN);screen->update(10000);require(!screen->takeConnectionRequest() && screen->messages.text()=="Reply","Custom message fell through to default connection");
-            screen->messages.close();key(*screen,SDLK_RETURN);require(screen->takeConnectionRequest() && !screen->takeError(),"Frozen provider source/VM state did not survive");
-        }else if(std::string_view(variant)=="silent") {
-            key(*screen,SDLK_RETURN);require(!screen->takeConnectionRequest() && screen->text().empty() && !screen->buttons.get("gateway_done") && !screen->takeError(),"Suppression loaded assets or called default behavior");
-        }else if(std::string_view(variant)=="failed-action" || std::string_view(variant)=="wrong-result" || std::string_view(variant)=="duplicate-effect" || std::string_view(variant)=="re-present") {
-            const auto accepted=screen->buttons.get("gateway_explanation");key(*screen,SDLK_RETURN);
-            require(screen->takeError().has_value() && !screen->takeConnectionRequest() && screen->buttons.get("gateway_explanation")==accepted && screen->messages.visible(),"Failed activate committed effects or erased accepted page");
-        }else require(screen->takeError().has_value() && !screen->buttons.get("gateway_done") && !screen->buttons.get("start_target"),"Failed start published partial explanation");
+    {
+        const auto content=ContentSet::load({base,root/"explanation-translation"},&shared->data);
+        require(content.sha256()==defaults.sha256(),"Explanation translation changed gameplay identity");
+        auto screen=page(content,"fr",shared->resources.get());
+        require(!screen->takeError() && screen->buttons.get("gateway_maintitle")->caption=="Page FR"
+            && screen->text()=="A\u0301V" && screen->buttons.get("gateway_done")->caption=="Continuer"
+            && screen->buttons.get("gateway_done")->tooltip=="Connexion" && screen->buttons.get("start_target") && !screen->animating(),
+            "Translation bypassed fixed immediate presentation or removed server art");
+        key(*screen,SDLK_RETURN);require(screen->takeConnectionRequest(),"Translation changed C++ Done intent");
         GatewayExplanationView view(*renderer,shared->assets->fonts,shared->assets->theme,*screen);view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
-        screen->buttons.activate("onboarding_return");require(screen->takeReturnRequest(),"Failure disabled engine Return");
     }
-    for(const auto variant:{"module","missing-feature"}) {
-        const auto content=ContentSet::load({base,root/("explanation-"+std::string(variant))},&shared->data);bool rejected=false;
-        try{auto screen=page(content,"en",nullptr);}catch(const std::exception &){rejected=true;}require(rejected,"Invalid explanation provider initialized");
+    for(const auto variant:{"layout","glyph","tooltip-glyph","missing-base"}) {
+        const auto path=root/(std::string("explanation-")+variant);
+        const auto content=ContentSet::load(std::string_view(variant)=="missing-base"
+            ? std::vector<fs::path>{path} : std::vector<fs::path>{base,path},&shared->data);
+        auto screen=page(content,"fr",shared->resources.get());
+        require(screen->takeError() && !screen->buttons.get("gateway_done") && !screen->buttons.get("gateway_explanation")
+            && !screen->buttons.get("start_target") && screen->messages.visible(),"Failed preparation published a partial explanation or lost feedback");
+        key(*screen,SDLK_RETURN);require(!screen->takeConnectionRequest(),"Failed page accepted Done");
+        GatewayExplanationView view(*renderer,shared->assets->fonts,shared->assets->theme,*screen);view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
+        screen->buttons.activate("onboarding_return");require(screen->takeReturnRequest(),"Text failure disabled Return");
+    }
+    for(const auto variant:{"feature","target"}) {
+        bool rejected=false;
+        try{ContentSet::load({base,root/(std::string("explanation-retired-")+variant)},&shared->data);}catch(const std::exception &failure){
+            rejected=std::string_view(failure.what()).find(std::string_view(variant)=="feature"?"gateway-explanation-v1":"onboarding.gateway-explanation")!=std::string_view::npos;
+        }
+        require(rejected,"Retired gateway explanation API was accepted");
     }
     {
-        auto token=std::make_shared<std::atomic_bool>(false);auto screen=page(defaults,"en-xa",shared->resources.get(),token);
+        auto screen=page(defaults,"en-xa",shared->resources.get());
         require(!screen->takeError() && screen->text().starts_with("\xe2\x9f\xa6"),"Pseudo explanation failed layout");
         GatewayExplanationView view(*renderer,shared->assets->fonts,shared->assets->theme,*screen);view.draw(*screen);check(SDL_RenderPresent(renderer.get()));
-        key(*screen,SDLK_RETURN);token->store(true);screen->update(10000);require(!screen->takeConnectionRequest() && !screen->animating(),"Cancellation delivered a pending intent");screen->cancel();require(!screen->buttons.get("gateway_done"),"Cancellation retained controls");
-        auto missing=page(defaults,"en",nullptr);require(missing->takeError().has_value() && !missing->buttons.get("gateway_done"),"Default explanation bypassed resource validation");
+        key(*screen,SDLK_RETURN);screen->cancel();screen->update(10000);
+        require(!screen->takeConnectionRequest() && !screen->animating() && !screen->buttons.get("gateway_done"),"Cancellation retained intent or controls");
+        auto missing=page(defaults,"en",nullptr);
+        require(missing->takeError() && !missing->buttons.get("gateway_done") && !missing->buttons.get("start_target"),"Explanation bypassed resource validation");
+        missing->buttons.activate("onboarding_return");require(missing->takeReturnRequest(),"Resource failure disabled Return");
     }
     const auto click=[&](Frontend &frontend,SDL_Rect bounds,std::uint32_t now) {
         SDL_Event event{};event.type=SDL_EVENT_MOUSE_BUTTON_UP;event.button.windowID=SDL_GetWindowID(window.get());event.button.button=SDL_BUTTON_LEFT;
@@ -108,21 +119,28 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         std::weak_ptr<Button> oldMap=frontend.gateway()->buttons.get("nearestgateway_largemap");
         click(frontend,frontend.gateway()->buttons.get("msgbox_yes")->bounds,1107);
         require(frontend.explanation() && !frontend.gateway() && oldMap.expired() && Detail::readFile(root/"active/Draft.usr",256*1024)==bytes,"Retry rewrote the checkpoint or failed to replace map ownership");
-        click(frontend,frontend.explanation()->buttons.get("gateway_done")->bounds,1108);
+        const auto done=frontend.explanation()->buttons.get("gateway_done");
+        const auto gateway=root/"graphics/start/gateway.tif",parkedGateway=root/"parked-gateway.tif";fs::rename(gateway,parkedGateway);
+        click(frontend,done->bounds,1108);
+        require(frontend.explanation() && !frontend.connection() && frontend.explanation()->buttons.get("gateway_done")==done
+            && frontend.explanation()->messages.visible() && Detail::readFile(root/"active/Draft.usr",256*1024)==bytes,
+            "Failed connection preparation discarded explanation or changed the checkpoint");
+        fs::rename(parkedGateway,gateway);click(frontend,frontend.explanation()->buttons.get("msgbox_close")->bounds,1109);
+        click(frontend,done->bounds,1110);
         require(frontend.connection() && !frontend.explanation() && frontend.connection()->text().empty()
             && frontend.onboardingProfile()->stage==OnboardingProfile::Stage::GatewaySelected && !fs::exists(root/"active/Draft.tmp"),"Connection handoff fabricated completion or initial status");
-        click(frontend,frontend.connection()->buttons.get("onboarding_return")->bounds,1110);
+        click(frontend,frontend.connection()->buttons.get("onboarding_return")->bounds,1112);
         require(frontend.login() && !frontend.explanation() && !frontend.onboardingProfile() && !frontend.registrationDraft() && Detail::readFile(root/"active/Draft.usr",256*1024)==bytes,"Return lost the record or retained live onboarding");fs::remove(root/"active/Draft.usr");
     }
     {
-        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff",root/"explanation-missing-feature"},&shared->data));
+        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff",root/"explanation-failed-start"},&shared->data));
         Frontend frontend(*window,*renderer,*shared,0);reachMap(frontend);click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds,1106);
-        require(frontend.gateway() && !frontend.explanation() && frontend.onboardingProfile(),"Invalid provider fell back to default or discarded checkpoint");
+        require(frontend.gateway() && !frontend.explanation() && frontend.onboardingProfile(),"Invalid page discarded checkpoint or replaced map");
         click(frontend,frontend.gateway()->buttons.get("msgbox_no")->bounds,1107);require(frontend.login() && !frontend.onboardingProfile(),"Declining destination retry did not return to login");fs::remove(root/"active/Draft.usr");
     }
     require(Detail::readFile(root/"active/Agent.usr",1024)==original && shared->profiles->list().entries.size()==1,"Explanation changed unrelated profile bytes");
     std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n';
-    std::cout<<"Gateway explanation, selected providers, retry and checkpoint ownership passed\n";
+    std::cout<<"C++ explanation catalogs, input, artwork, retry and checkpoint ownership passed\n";
 }
 }
 int main(int argc,char **argv) {

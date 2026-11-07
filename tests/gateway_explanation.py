@@ -1,80 +1,79 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import argparse
 import hashlib
+import os
+import shutil
 import json
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
 from catalog_fixture import write_json
 from gateway_selection import fixtures as gateway_fixtures
-from public_server_about import pack
-
-PRESENT = 'host.present("org.example.about:title","org.example.about:subtitle","org.example.about:body","org.example.about:ok","org.example.about:tip",false)'
-
+from gameplay_pack_fixture import gameplay_pack
+from registration import translation
 
 def fixtures(root, base):
     gateway_fixtures(root, base)
-    variants = {
-        "custom": "local n=0; return {start=function() "
-        + PRESENT
-        + '; return nil end,activate=function() n=n+1; if n==1 then host.show_message("org.example.about:title","org.example.about:reply") else host.request_connection() end; return nil end}',
-        "silent": "return {start=function() return nil end,activate=function() return nil end}",
-        "failed-action": "return {start=function() "
-        + PRESENT
-        + '; return nil end,activate=function() host.request_connection(); error("discard") end}',
-        "wrong-result": "return {start=function() "
-        + PRESENT
-        + "; return nil end,activate=function() host.request_connection(); return true end}",
-        "duplicate-effect": "return {start=function() "
-        + PRESENT
-        + "; return nil end,activate=function() host.request_connection(); host.request_connection(); return nil end}",
-        "re-present": "return {start=function() "
-        + PRESENT
-        + "; return nil end,activate=function() "
-        + PRESENT
-        + "; return nil end}",
-        "module": PRESENT
-        + "; return {start=function() return nil end,activate=function() return nil end}",
-        "missing-feature": "return {start=function() return nil end,activate=function() return nil end}",
-    }
-    for name, code in {
-        "failed-start": PRESENT + '; error("discard")',
-        "duplicate-page": PRESENT + "; " + PRESENT,
-        "foreign": PRESENT.replace("org.example.about:body", "org.unowned:body"),
-        "layout": PRESENT.replace("org.example.about:body", "org.example.about:long"),
-        "glyph": PRESENT.replace("org.example.about:body", "org.example.about:glyph"),
-        "wrong-type": PRESENT.replace(",false)", ',"false")'),
-        "loop": "while true do end",
-        "start-request": "host.request_connection()",
+    translation(root / "explanation-translation", {
+        "gateway.explanation.title": "Page FR", "gateway.explanation.subtitle": "Votre passerelle",
+        "gateway.explanation.body": "A\u0301V", "gateway.explanation.done": "Continuer",
+        "gateway.explanation.done-tooltip": "Connexion",
+    })
+    for name, entries in {
+        "layout": {"gateway.explanation.body": "X" * 5000},
+        "glyph": {"gateway.explanation.body": "\U0010ffff"},
+        "tooltip-glyph": {"gateway.explanation.done-tooltip": "\U0010ffff"},
     }.items():
-        variants[name] = (
-            "return {start=function() "
-            + code
-            + "; return nil end,activate=function() return nil end}"
-        )
-    for name, source in variants.items():
-        target = root / ("explanation-" + name)
-        # Reuse its metadata, but fail after staging the page in this contract.
-        if target.exists():
-            assert name == "failed-start"
-            (target / "scripts/page.lua").write_text(source, encoding="utf-8")
-            continue
-        pack(target, source)
-        path = target / "manifest.json"
-        manifest = json.loads(path.read_text())
-        manifest["requires"] = ["catalogs-v1", "messageformat-v1", "behaviors-v1"]
-        if name != "missing-feature":
+        translation(root / ("explanation-" + name), entries)
+    shutil.copytree(base, root / "explanation-missing-base")
+    for path in (root / "explanation-missing-base/locales").glob("*.json"):
+        catalog = json.loads(path.read_text())
+        catalog["messages"].pop("gateway.explanation.done", None)
+        write_json(path, catalog)
+    for variant in ("feature", "target"):
+        target = root / ("explanation-retired-" + variant)
+        manifest = gameplay_pack(target)
+        manifest["id"] = "org.example.explanation"
+        manifest["dependencies"] = {"org.hackerelite.base": "0.71.0"}
+        if variant == "feature":
             manifest["requires"].append("gateway-explanation-v1")
-        manifest["replacements"] = {
-            "org.hackerelite.base:onboarding.gateway-explanation": "page"
-        }
-        write_json(path, manifest)
+        manifest["behaviors"] = {"old.page": {
+            "script": "scripts/flow.lua", "state_schema": None,
+            "exports": {name: {"function": name, "arguments": [], "result": "nil"} for name in ("start", "activate")},
+        }}
+        manifest["replacements"] = {"org.hackerelite.base:onboarding.gateway-explanation": "old.page"}
+        write_json(target / "manifest.json", manifest)
+        (target / "scripts/flow.lua").write_text('return {start=function() return nil end,activate=function() return nil end}', encoding="utf-8")
+
+
+def app_checks(app, root, data, base, env, timeout=40):
+    preferences = root / "explanation-app-preferences"
+    preferences.mkdir()
+    args = [str(Path(app).resolve()), "--smoke-test", "--login", "macos", str(root), data, base,
+            "--startup", "login", "--profiles", str(root / "active"), "--preferences", str(preferences),
+            "--fallback", str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf")]
+    before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / "active").iterdir()}
+    result = subprocess.run(args, cwd=root, env=env, capture_output=True, encoding="utf-8", timeout=timeout, check=False)
+    assert result.returncode == 0 and result.stderr == "", result.stderr
+    for variant, expected in [("feature", "gateway-explanation-v1"), ("target", "onboarding.gateway-explanation")]:
+        result = subprocess.run(args + ["--pack", str(root / f"explanation-retired-{variant}")],
+                                cwd=root, env=env, capture_output=True, encoding="utf-8", timeout=timeout, check=False)
+        assert result.returncode == 1 and expected in result.stderr, result.stderr
+    assert before == {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in (root / "active").iterdir()}
+    print("Explanation app startup and retired API checks passed")
 
 
 if __name__ == "__main__":
-    contract, data, base = [str(Path(value).resolve()) for value in sys.argv[1:4]]
+    parser = argparse.ArgumentParser(description="Check C++ gateway explanation and optional app startup.")
+    parser.add_argument("contract", type=Path)
+    parser.add_argument("data", type=Path)
+    parser.add_argument("base", type=Path)
+    parser.add_argument("--native", action="store_true")
+    parser.add_argument("--app", type=Path)
+    args = parser.parse_args()
+    contract, data, base = [str(path.resolve()) for path in (args.contract, args.data, args.base)]
     body = json.loads((Path(base) / "locales/en.json").read_text())["messages"][
         "gateway.explanation.body"
     ]["text"]
@@ -87,6 +86,10 @@ if __name__ == "__main__":
     ) as temp:
         root = Path(temp)
         fixtures(root, Path(base))
+        env = os.environ.copy()
+        if args.native:
+            env.pop("SDL_VIDEO_DRIVER", None)
+            env.pop("SDL_RENDER_DRIVER", None)
         subprocess.run(
             [
                 contract,
@@ -96,6 +99,10 @@ if __name__ == "__main__":
                 str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf"),
             ],
             cwd=root,
+            env=env,
             timeout=120,
             check=True,
         )
+
+        if args.app:
+            app_checks(str(args.app), root, data, base, env)

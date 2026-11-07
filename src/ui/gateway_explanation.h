@@ -11,10 +11,10 @@
 namespace HackerElite {
 class GatewayExplanation {
 public:
-    // Owner thread. Content, fonts and resources outlive this scoped page.
+    // Owner thread. Content, fonts and resources outlive this page.
     GatewayExplanation(const IcuData &data, const ContentSet &content, std::string locale,
         const FontSet &fonts, bool forceLocalized, const Resources *resources,
-        std::uint32_t now, ScriptCancellation cancellation = {});
+        std::uint32_t now);
     ~GatewayExplanation();
     GatewayExplanation(const GatewayExplanation &) = delete;
     GatewayExplanation &operator=(const GatewayExplanation &) = delete;
@@ -25,7 +25,6 @@ public:
     bool takeReturnRequest();
     bool takeConnectionRequest();
     std::optional<std::string> takeError();
-    const std::string &provider() const;
     const std::string &text() const;
     ButtonManager buttons;
     MessageBox messages;

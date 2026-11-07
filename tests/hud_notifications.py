@@ -53,7 +53,7 @@ def fixtures(root, base):
         manifest["id"] = "org.example.notifications"
         if name != "feature":
             manifest["requires"] += ["desktop-notifications-v1", "desktop-notifications-sounds-v1"]
-        manifest["dependencies"] = {"org.hackerelite.base": "0.70.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.71.0"}
         manifest["behaviors"] = {
             "notifications": {
                 "script": "scripts/flow.lua",

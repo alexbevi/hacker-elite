@@ -7074,3 +7074,23 @@ texture preparation, writes a checkpoint before committing selection and keeps
 failed writes/destinations retryable. No native VLocation mutation moves into the
 UI owner. [Evidence](docs/evidence/cpp-gateway-selection.md) records native/source
 identity, extensions and checks. No source implementation or saved schema imported.
+
+
+### Standalone L1c6: C++ gateway explanation
+
+Base 0.71.0/runtime v71 retire onboarding.gateway-explanation and its three hosts.
+GatewayExplanation owns five fixed catalogs, immediate text/server art and retained
+Done/Return intent. Fresh generator 0x08161640 and Create 0x08097a80 reads confirm
+page 5/type-2 passive text and type-8 Done. All five English catalog strings match;
+the body remains 601 ASCII bytes, concatenated around descriptive rent 300.
+ReturnKeyPressed 0x080985d0 calls retained MouseUp; EscapeKeyPressed 0x08098380
+has no route without its configured widget. ScriptButtonClick 0x08098820 runs
+Script34 0x0805f940 before page 6; its connection visuals/timers remain with the
+separate connection consumer.
+
+All page inputs and the server image prepare before controls/model/view replace
+the map. Failure retains saved choice and retry/Return. Failed connection
+preparation keeps the accepted explanation and checkpoint; cancellation drops
+pending intent. No new financial operation, world mutation or completion write.
+[Evidence](docs/evidence/cpp-gateway-explanation.md) records source/native identity,
+catalog bytes, extensions and checks. No source implementation or schema imported.

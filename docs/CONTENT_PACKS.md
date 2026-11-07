@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.70.0/runtime v70 still implements the remaining UX replacements below.
+Base 0.71.0/runtime v71 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,29 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1c6 C++ gateway explanation
+
+onboarding.gateway-explanation and gateway-explanation-v1 are retired.
+GatewayExplanation uses five fixed base-qualified gateway.explanation catalogs
+and C++ Done/Return intent. Text is immediate; no caption timer is introduced.
+Server art is required and uses the existing fixed resource/geometry/alpha path.
+Page text/tooltips and artwork prepare before controls publish, and the texture
+uploads before replacing the locked map.
+
+The present/request_connection/show_message hosts are removed. Catalog
+contributions translate title/subtitle/body/Done/tooltip without omitting art,
+suppressing the page or substituting navigation. Matching-window Enter/keypad
+Enter still invokes the retained Done callback. Escape stays unbound. Preparation
+failure keeps feedback/Return and the saved map/checkpoint; connection failure
+keeps the accepted page for retry. Cancellation drops controls and pending intent.
+Later scene assets, timing/audio and checked completion remain with the connection
+consumer. The rent description performs no charge or game-state mutation.
+
+Base 0.71.0/runtime v71 leave 28 behaviors/modules. v70 identities reject unchanged
+without conversion or schema/wire changes. No distribution example existed.
+[Evidence](evidence/cpp-gateway-explanation.md) records native/source and catalog
+checks. M8b6 below describes the historical provider API.
 
 ## L1c5 C++ gateway selection
 

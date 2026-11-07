@@ -1,5 +1,8 @@
 # Gateway explanation
 
+L1c6 retires this historical provider API. [C++ gateway explanation](cpp-gateway-explanation.md)
+records current ownership, catalogs and checked handoff.
+
 M8b6 opens the selected explanation after successful gateway publication. Done
 or Enter requests the connection sequence implemented in [M8b7a](gateway-connection.md). No connected checkpoint,
 financial operation, world mutation or audio is created by this page.

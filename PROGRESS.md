@@ -8656,3 +8656,69 @@ The broader plan stays active.
 
 Next: **L1c6 onboarding.gateway-explanation**, preserving immediate text,
 Done/Return and checked connection preparation in C++.
+
+
+### L1c6 C++ gateway explanation, complete locally, 2026-11-07
+
+Acceptance: the fixed explanation text/server art and retained Done/Return run
+in C++ without a UI provider, preserving saved-choice ownership and checked
+connection preparation/retry. Game initialization and connection choreography
+retain their existing owners.
+
+Implementation retires onboarding.gateway-explanation, gateway-explanation-v1
+and its three hosts under base 0.71.0/runtime v71. Catalog contributions retain
+translation support and gameplay identity. Preparation errors leave feedback and
+Return without partial controls. Frontend retains the map/checkpoint for retry,
+or the accepted explanation when connection preparation fails. Cancellation drops
+controls and pending intent.
+
+[Evidence](docs/evidence/cpp-gateway-explanation.md) records fresh exact-program
+Ghidra checks, the five native strings and 601-byte body hash, source provenance
+and ownership. No source implementation is imported. The read-only source remains
+clean with its captured hashes unchanged. The v70 installed writer/reader created
+and reloaded a separate generation-1 session for the compatibility check.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- The 41-target Debug build command recorded for L1c5 above passes again for v71.
+  It includes every installed binary and the native executables used by the
+  selected 34 CTests. Unrelated test executables are outside this local build.
+- The same 34-test CTest selection recorded for L1c5 passes in 883.15 seconds.
+  It covers onboarding/routing, connection/boot, catalogs/providers, configured
+  input and profile/session publication/compatibility. This is not the full
+  139-test suite.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/gateway_explanation.py build/dev/gateway-explanation-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes the explanation contract and three app checks at normal 120/40-second
+  deadlines. Default/French/pseudo text, required art, retained keyboard callback,
+  cancellation, atomic failure, saved-choice retention and connection retry pass.
+  App startup/rejected APIs leave isolated profile bytes and mtimes unchanged.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/gateway_explanation.py build/dev/gateway-explanation-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --native`
+  passes the same contract with Cocoa/Metal at the normal 120-second deadline.
+  Two explanation errors and one connection error are expected negative cases.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1c6 install'`.
+  All 95 source pack/example files and five added license/provenance inputs match
+  the installation. Retired gateway-selection/explanation modules are absent.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/gateway_explanation.py build/dev/gateway-explanation-contract '/tmp/hacker élite L1c6 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1c6 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker élite L1c6 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes the contract and app checks at normal deadlines using installed inputs.
+- The retained v70 writer/reader creates and reloads an independent generation-1
+  session. The current v71 reader rejects it with
+  `Session storage: record (gameplay-mismatch)` while all 100 fixture hashes and
+  nanosecond mtimes stay unchanged. No converter, initialization or rewrite.
+- Python/JSON/embedded CI Python syntax, local Markdown file links, immutable
+  source inventory/current architecture hash and diff whitespace checks pass.
+  The other 46 test files change only exact base dependencies.
+
+Source and installed selection probes report runtime v71 and the same 28-provider
+selection without the fifteen retired UI targets. Current gameplay SHA-256:
+`38dbc6de787d55f2e76933242b5bed40a197e335f15e784bb825430f0292213f`.
+Catalog-only changes remain compatible with this selection. v70 records need
+their preceding runtime/content.
+
+These checks use synthetic assets. Linux/GCC, Windows/MSVC and hosted full CI
+are configured, not executed for v71 here. Native interactive/full-retail journeys,
+physical input/audio, complete localized journeys and recurring custom gameplay/
+save/reload remain open. The broader plan stays active.
+
+Next: **L1c7 gateway connection choreography**, preserving phase/timing,
+dialler/audio, cancellation and checked completion in bounded slices.

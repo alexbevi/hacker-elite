@@ -380,23 +380,21 @@ void Frontend::consumeGateway(std::uint32_t now) {
     }
 }
 void Frontend::enterExplanation(std::uint32_t now) {
-    std::string provider="org.hackerelite.base:onboarding.gateway-explanation";
     try {
         if (!_onboardingProfile || _onboardingProfile->stage!=OnboardingProfile::Stage::GatewaySelected || !_onboardingProfile->identity)
             throw std::logic_error("Gateway explanation requires a published checkpoint");
-        provider=_shared->content->behavior(provider).provider;
         auto next=std::make_unique<GatewayExplanation>(_shared->data,*_shared->content,_shared->locale,_shared->assets->fonts,
             _shared->localized,_shared->resources.get(),now);
-        if(next->takeError())throw std::runtime_error("Selected gateway explanation failed");
+        if(next->takeError())throw std::runtime_error("Gateway explanation preparation failed");
         auto view=std::make_unique<GatewayExplanationView>(*_renderer,_shared->assets->fonts,_shared->assets->theme,*next);
         _gatewayView.reset(); _gateway.reset(); _explanation=std::move(next); _explanationView=std::move(view);
     } catch(const std::exception &) {
-        _failed=true;std::fprintf(stderr,"Hacker Elite: Gateway explanation provider '%s' could not initialize\n",provider.c_str());
+        _failed=true;std::fputs("Hacker Elite: Gateway explanation could not initialize\n",stderr);
         _gateway->reportExplanationFailure(now);
     }
 }
 void Frontend::consumeExplanation(std::uint32_t now) {
-    if(_explanation->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: Gateway explanation provider '%s' failed\n",_explanation->provider().c_str());}
+    if(_explanation->takeError()){_failed=true;std::fputs("Hacker Elite: Gateway explanation failed\n",stderr);}
     if(_explanation->takeReturnRequest()){enterLogin(now);return;}
     if(_explanation->takeConnectionRequest())enterConnection(now);
 }

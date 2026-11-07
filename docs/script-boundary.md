@@ -23,19 +23,19 @@ range, reference, lifetime and supported-operation checks remain in C++.
 
 ## Current inventory at 411a0b7
 
-L1a through L1c5 retire help, Exit, navigation, profile UI, startup, public-server
-pages, registration and gateway selection under base 0.70.0/runtime v70.
-The manifest has 29 behaviors: four game rules/data providers, 23 pending C++ controllers/services
+L1a through L1c6 retire help, Exit, navigation, profile UI, startup, public-server
+pages, registration, gateway selection and explanation under base 0.71.0/runtime v71.
+The manifest has 28 behaviors: four game rules/data providers, 22 pending C++ controllers/services
 and two mixed cases. The table
 below remains the L0 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,
-PublicServerMembership, RegistrationScreen and NearestGateway are C++ owners. [Help](evidence/cpp-login-help.md), [Exit](evidence/cpp-login-exit.md),
+PublicServerMembership, RegistrationScreen, NearestGateway and GatewayExplanation are C++ owners. [Help](evidence/cpp-login-help.md), [Exit](evidence/cpp-login-exit.md),
 [navigation](evidence/cpp-login-navigation.md), [roster](evidence/cpp-login-roster.md),
 [retirement](evidence/cpp-login-retirement.md), [loading](evidence/cpp-login-loading.md),
 [startup](evidence/cpp-startup-routing.md), [About](evidence/cpp-public-server-about.md),
 [menu](evidence/cpp-public-server-menu.md), [membership](evidence/cpp-public-server-membership.md),
-[registration](evidence/cpp-registration.md) and [gateway selection](evidence/cpp-gateway-selection.md)
-record their current checks.
+[registration](evidence/cpp-registration.md), [gateway selection](evidence/cpp-gateway-selection.md)
+and [gateway explanation](evidence/cpp-gateway-explanation.md) record their current checks.
 
 At L0 the base manifest declared 43 behaviors with null state schemas. Reading
 those 43 Lua modules and their C++ binding owners identified four game rules/data
@@ -187,7 +187,7 @@ or a successful C++ UI migration.
 
 ## Next slice
 
-L1c5 gateway selection is complete locally. L1c6 moves gateway explanation into
-C++, preserving immediate text, Done/Return and checked connection preparation.
-Game initialization and storage retain their owners. See
-[the plan](../PLAN.md#lua-ownership-correction).
+L1c6 gateway explanation is complete locally. L1c7 moves
+connection choreography into C++ in bounded slices, preserving phase/timing,
+dialler/audio, cancellation and checked completion. Game initialization and
+storage retain their owners. See [the plan](../PLAN.md#lua-ownership-correction).

@@ -10,14 +10,13 @@ from pathlib import Path
 
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
-from public_server_about import pack
 from registration import fixtures as registration_fixtures, translation
 
 def coordinate_pack(root, source, schema=None):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.gateway-coordinates"
     manifest["requires"].append("gateway-locations-v1")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.70.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.71.0"}
     manifest["behaviors"] = {"coordinates": {
         "script": "scripts/flow.lua", "state_schema": schema,
         "exports": {"coordinate": {"function": "coordinate", "arguments": ["integer", "boolean", "string"], "result": "integer"}},
@@ -80,7 +79,7 @@ def fixtures(root, base):
     for variant in ("feature", "target"):
         target = root / ("gateway-retired-" + variant)
         manifest = gameplay_pack(target)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.70.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.71.0"}
         if variant == "feature":
             manifest["requires"].append("gateway-selection-v1")
         manifest["behaviors"] = {"old.map": {"script": "scripts/flow.lua", "state_schema": None, "exports": {
@@ -90,13 +89,7 @@ def fixtures(root, base):
         manifest["replacements"] = {"org.hackerelite.base:onboarding.gateway-selection": "old.map"}
         write_json(target / "manifest.json", manifest)
         (target / "scripts/flow.lua").write_text('return {start=function() return nil end,activate=function(i) return nil end}')
-    target = root / "explanation-failed-start"
-    pack(target, 'return {start=function() error("unavailable") end,activate=function() return nil end}')
-    path = target / "manifest.json"
-    manifest = json.loads(path.read_text())
-    manifest["requires"] = ["catalogs-v1", "messageformat-v1", "behaviors-v1", "gateway-explanation-v1"]
-    manifest["replacements"] = {"org.hackerelite.base:onboarding.gateway-explanation": "page"}
-    write_json(path, manifest)
+    translation(root / "explanation-failed-start", {"gateway.explanation.body": "\U0010ffff"}, "en")
 
 
 def app_checks(app, root, data, base, env, timeout=40):
