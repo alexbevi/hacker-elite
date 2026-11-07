@@ -1,13 +1,13 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.61.0` contains recovered game rules, catalogs
+`org.hackerelite.base` version `0.62.0` contains recovered game rules, catalogs
 and the remaining legacy UX providers. C++ now owns login help's trigger,
 qualified catalog lookup and fixed 50-ms-per-grapheme cadence. Its Lua behavior
 and `login-help-v1` host are retired. [Provenance](provenance/login-help.json)
 retains the native mapping and identifies the C++ owner. Catalog-only help
 translations remain supported without changing gameplay identity.
 
-Runtime contract v61 changes the resolved gameplay identity; preceding v60
+Runtime contract v62 changes the resolved gameplay identity; preceding v61
 profiles/sessions reject unchanged. Remaining UX providers below retain their
 versioned implementation history and will move to C++ under the ownership plan.
 
@@ -24,13 +24,11 @@ unavailable. [Navigation provenance](provenance/login-navigation.json) retains
 the native mappings and identifies the existing destination consumers. Catalogs
 own labels and feedback; game initialization remains a selected Lua rule.
 
-`scripts/login_select_agent.lua` requests Name, PASSWORD and 50-ms field reveal
-through `login-roster-v1` and `select(string) -> nil`. The host stages a field pair
-or scoped plain message until successful return. M7a2b introduced runtime contract
-v5 for that surface; Code and paths are not exposed to Lua.
-[Roster provenance](provenance/login-roster.json) records native row/selection
-and text-button anchors. Authored `ui.roster.failed.title`/`.body` report scan or
-text-preparation failure without names. Selection reads no profile contents.
+C++ LoginRoster owns live row-caption selection and the fixed masked Code filler
+at the existing 50-ms-per-grapheme pace. The login.select-agent behavior,
+login-roster-v1 host and example are retired. [Roster provenance](provenance/login-roster.json)
+records the native mapping. Labels, tooltip and feedback remain in catalogs;
+selection reads no profile contents and preserves guarded animation/refresh.
 
 `scripts/login_retire_agent.lua` owns prompt membership/255-byte budget,
 confirmation/rejection IDs, empty Yes skip and retire-before-refresh requests.

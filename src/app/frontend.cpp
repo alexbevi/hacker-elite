@@ -769,7 +769,7 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     }
     _login->input.event(event);
     if (_login->roster.takeError()) {
-        _failed = true; std::fprintf(stderr, "Hacker Elite: Roster unavailable for provider '%s'\n", _login->roster.provider().c_str());
+        _failed = true; std::fputs("Hacker Elite: Roster unavailable\n", stderr);
     }
     if (_login->retirement.takeError()) {
         _failed = true; std::fprintf(stderr, "Hacker Elite: Retirement provider '%s' failed\n", _login->retirement.provider().c_str());

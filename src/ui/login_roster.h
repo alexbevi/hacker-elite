@@ -2,7 +2,6 @@
 
 #pragma once
 
-#include "content/content_set.h"
 #include "profiles/profile_directory.h"
 #include "ui/login_input.h"
 
@@ -10,20 +9,19 @@ namespace HackerElite {
 
 class LoginRoster {
 public:
-    // Owner thread. Fonts, content, controls, messages and input outlive this owner.
-    LoginRoster(const IcuData &data, const FontSet &fonts, const ContentSet &content, std::string locale,
+    // Owner thread. Fonts, controls, messages and input outlive this owner.
+    LoginRoster(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs, std::string locale,
                 ButtonManager &buttons, MessageBox &messages, LoginInput &input, ProfileListing listing,
-                bool referenceEnglish, ScriptCancellation cancellation = {});
+                bool referenceEnglish);
     ~LoginRoster();
     LoginRoster(const LoginRoster &) = delete;
     LoginRoster &operator=(const LoginRoster &) = delete;
     // Failure clears rows and reports fixed catalog feedback; no partial snapshot.
-    // Refresh keeps the selected VM and any previously accepted field animation.
+    // Refresh keeps any previously accepted field animation.
     bool refresh(ProfileListing listing);
     void cancel();
-    // Detail may contain a name echoed by Lua; automatic logs must use provider identity only.
+    // Diagnostics stay out of automatic logs and visible feedback.
     std::optional<std::string> takeError();
-    const std::string &provider() const;
     bool animating() const;
 
 private:

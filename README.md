@@ -8,10 +8,11 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.61.0/v61 runtime has moved login help, Exit and navigation
-into C++; remaining Lua UI replacements are being retired. Required gameplay acceptance is a
-custom recurring rule whose consequences survive save/reload deterministically
-and appear through the existing C++ UI without modification.
+The current base 0.62.0/v62 runtime has moved login help, Exit, navigation and
+roster selection into C++; remaining Lua UI replacements are being retired.
+Required gameplay acceptance is a custom recurring rule whose consequences
+survive save/reload deterministically and appear through the existing C++ UI
+without modification.
 
 The runtime supports login/roster operations, New User onboarding/boot,
 engine-created checkpoint/session restoration, Desktop navigation/inspection and
@@ -448,10 +449,10 @@ Without that option, rows are empty; no default directory is scanned or created.
 Selection reads only the current row caption and animates Name/PASSWORD at the
 default 50-ms pace. Names must be valid UTF-8 with configured glyph coverage;
 otherwise the roster shows fixed feedback. Legacy conversion remains pending.
-Add `--fallback /path/to/font.ttf` explicitly where needed. To replace the rule,
-append `--pack out/dev/share/hacker-elite/examples/packs/org.example.roster`.
-Its first selection shows its own message; dismiss and select again for a CUSTOM
-Code at 30 ms. `--locale fr` selects the example's French text.
+Add `--fallback /path/to/font.ttf` explicitly where needed. C++ owns selection,
+field targets and pace. The roster Lua API and example are retired; catalogs
+retain labels, tooltips and feedback. [Current evidence](docs/evidence/cpp-login-roster.md)
+records lookup, masking and callback lifetime.
 
 Run `ctest --preset dev -R '^login-roster-(contract|window)$'` for focused checks,
 or use the host window/renderer with synthetic resources:

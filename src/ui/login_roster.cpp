@@ -5,14 +5,13 @@
 
 #include <algorithm>
 #include <limits>
-#include <variant>
+#include <utility>
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:login.select-agent";
+// Preserve the native eight-character filler for the masked Code field.
+constexpr auto codePlaceholder = "PASSWORD";
 using RosterMessage = std::pair<CatalogSelection, CatalogSelection>;
-struct Fields { std::string name, code; std::int64_t pace; };
-using Effect = std::variant<Fields, RosterMessage>;
 void check(bool value) { if (!value) throw std::runtime_error(SDL_GetError()); }
 }
 
@@ -25,11 +24,11 @@ struct LoginRoster::State {
         std::vector<std::string> lines;
         std::optional<TextBox> shaped;
     };
-    State(const IcuData &runtime, const FontSet &faces, const ContentSet &selection, std::string language,
-          ButtonManager &controls, MessageBox &dialogs, LoginInput &editor, bool reference, ScriptCancellation token)
-        : data(runtime), fonts(&faces), content(&selection), locale(std::move(language)), buttons(&controls),
-          messages(&dialogs), input(&editor), referenceEnglish(reference), cancellation(std::move(token)) {
-        const auto text = [&](const char *id) { return selection.catalogs().lookup(locale, std::string("org.hackerelite.base:") + id); };
+    State(const IcuData &runtime, const FontSet &faces, const CatalogSet &catalogs, std::string language,
+          ButtonManager &controls, MessageBox &dialogs, LoginInput &editor, bool reference)
+        : data(runtime), fonts(&faces), locale(std::move(language)), buttons(&controls),
+          messages(&dialogs), input(&editor), referenceEnglish(reference) {
+        const auto text = [&](const char *id) { return catalogs.lookup(locale, std::string("org.hackerelite.base:") + id); };
         failure = {text("ui.action.failed.title"), text("ui.action.failed.body")};
         rosterFailure = {text("ui.roster.failed.title"), text("ui.roster.failed.body")};
         tooltip = text("login.roster.agent-tooltip").message.text;
@@ -39,20 +38,16 @@ struct LoginRoster::State {
     State &operator=(const State &) = delete;
     IcuData data;
     const FontSet *fonts;
-    const ContentSet *content;
     std::string locale, tooltip;
     ButtonManager *buttons;
     MessageBox *messages;
     LoginInput *input;
     bool referenceEnglish;
-    ScriptCancellation cancellation;
     RosterMessage failure, rosterFailure;
-    std::unique_ptr<BehaviorInstance> instance;
     std::unique_ptr<FieldCaptions> animation;
     std::vector<Row> rows;
-    std::optional<Effect> staged;
     std::optional<std::string> error;
-    bool invoking = false, cancelled = false, failed = false;
+    bool cancelled = false, failed = false;
 
     void clearRows() {
         for (const auto &row : rows) buttons->remove(row.button);
@@ -76,71 +71,23 @@ struct LoginRoster::State {
         }
         row.preparedFor = std::move(text); row.legacy = legacy; row.lines = std::move(lines); row.shaped = std::move(shaped);
     }
-    void stage(Effect effect) {
-        if (!invoking || cancelled) throw std::runtime_error("login-roster-v1 requires an active select call");
-        if (staged) throw std::runtime_error("login-roster-v1 accepts at most one request per select");
-        staged = std::move(effect);
-    }
     void select(Row &row) {
         if (cancelled || failed || !buttons->contains(row.button)) return;
-        if (invoking) throw std::logic_error("Roster selection is already running");
-        staged.reset(); invoking = true;
-        struct Invocation {
-            State *state;
-            explicit Invocation(State &value) : state(&value) {}
-            Invocation(const Invocation &) = delete;
-            Invocation &operator=(const Invocation &) = delete;
-            ~Invocation() { state->invoking = false; state->staged.reset(); }
-        } invocation(*this);
         try {
             const TextBuffer valid(data, row.button->caption);
-            const std::array<ScriptValue, 1> arguments{row.button->caption};
-            instance->invoke("select", arguments, cancellation);
-            if (cancelled || (cancellation && cancellation->load()) || !staged) return;
-            if (const auto *fields = std::get_if<Fields>(&*staged))
-                animation = input->animateFields(fields->name, fields->code, fields->pace, static_cast<std::uint32_t>(SDL_GetTicks()));
-            else {
-                const auto &message = std::get<RosterMessage>(*staged);
-                if (!messages->show(message.first, message.second, static_cast<std::uint32_t>(SDL_GetTicks())))
-                    throw std::runtime_error("Roster message box is already visible");
-            }
+            animation = input->animateFields(row.button->caption, codePlaceholder, 50,
+                                              static_cast<std::uint32_t>(SDL_GetTicks()));
         } catch (const std::exception &diagnostic) {
-            instance->cancel();
-            if (cancelled || (cancellation && cancellation->load())) return;
             failed = true; error = diagnostic.what();
             messages->show(failure.first, failure.second, static_cast<std::uint32_t>(SDL_GetTicks()));
         }
     }
 };
 
-LoginRoster::LoginRoster(const IcuData &data, const FontSet &fonts, const ContentSet &content, std::string locale,
+LoginRoster::LoginRoster(const IcuData &data, const FontSet &fonts, const CatalogSet &catalogs, std::string locale,
                          ButtonManager &buttons, MessageBox &messages, LoginInput &input, ProfileListing listing,
-                         bool referenceEnglish, ScriptCancellation cancellation) {
-    const auto selected = content.behavior(behavior);
-    const auto operation = selected.declaration.exports.find("select");
-    if (!selected.requirements.contains("login-roster-v1") || selected.declaration.exports.size() != 1
-        || operation == selected.declaration.exports.end() || operation->second.arguments != std::vector{ScriptKind::String}
-        || operation->second.result != ScriptKind::Nil)
-        throw std::runtime_error("Roster provider '" + selected.provider + "' requires login-roster-v1 and exactly select(string) -> nil");
-    _state = std::make_shared<State>(data, fonts, content, std::move(locale), buttons, messages, input, referenceEnglish, std::move(cancellation));
-    const std::weak_ptr<State> weak = _state;
-    std::vector<ScriptHostFunction> host{
-        {"animate_fields", {ScriptKind::String, ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
-            [weak](std::span<const ScriptValue> values) -> ScriptValue {
-                const auto state = weak.lock();
-                if (!state) throw std::runtime_error("Roster owner is no longer active");
-                state->stage(Fields{std::get<std::string>(values[0]), std::get<std::string>(values[1]), std::get<std::int64_t>(values[2])}); return {};
-            }},
-        {"show_message", {ScriptKind::String, ScriptKind::String}, ScriptKind::Nil,
-            [weak](std::span<const ScriptValue> values) -> ScriptValue {
-                const auto state = weak.lock();
-                if (!state) throw std::runtime_error("Roster owner is no longer active");
-                auto title = state->content->lookup(behavior, state->locale, std::get<std::string>(values[0]));
-                auto body = state->content->lookup(behavior, state->locale, std::get<std::string>(values[1]));
-                state->stage(RosterMessage{std::move(title), std::move(body)}); return {};
-            }}
-    };
-    _state->instance = content.activate(behavior, std::move(host), _state->cancellation);
+                         bool referenceEnglish) {
+    _state = std::make_shared<State>(data, fonts, catalogs, std::move(locale), buttons, messages, input, referenceEnglish);
     refresh(std::move(listing));
 }
 LoginRoster::~LoginRoster() { cancel(); }
@@ -181,10 +128,8 @@ bool LoginRoster::refresh(ProfileListing listing) {
 }
 void LoginRoster::cancel() {
     _state->cancelled = true; _state->animation.reset(); _state->clearRows();
-    if (_state->instance) _state->instance->cancel();
 }
 std::optional<std::string> LoginRoster::takeError() { return std::exchange(_state->error, {}); }
-const std::string &LoginRoster::provider() const { return _state->instance->provider(); }
 bool LoginRoster::animating() const { return _state->animation && _state->animation->active(); }
 
 LoginRosterView::LoginRosterView(SDL_Renderer &renderer, const FontSet &fonts, const Theme &theme)

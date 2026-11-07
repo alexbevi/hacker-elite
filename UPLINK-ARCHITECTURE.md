@@ -6890,3 +6890,22 @@ music and selected game initialization retain their own state/timing contracts;
 Options is explicitly unavailable. [Evidence](docs/evidence/cpp-login-navigation.md)
 records native identity, API/fixture retirement, compatibility and checks. No
 new ScummVM code or save schema is imported; the source checkout stays read-only.
+
+
+### Standalone L1b3: C++ roster selection
+
+Base 0.62.0/runtime v62 retire login.select-agent and login-roster-v1. LoginRoster
+now selects the current row caption in C++ and uses the existing guarded field
+animation at 50 ms per grapheme. Fresh exact-program reads confirm
+CreateExistingGames 0x080eb560, UserNameClick 0x080ea9a0, textbutton_draw 0x080554b0,
+CodeButtonDraw 0x080eabc0 and the default EclRegisterCaptionChange 0x08178780.
+Native Code masks PASSWORD byte-for-byte; its fixed eight-character C++ filler
+is neither visible prose nor authentication. Unicode animation/masking retain
+the existing grapheme adapter.
+
+Rows, validation, refresh, cancellation and catalog feedback retain their owners.
+Selection reads no profile contents. Failed selection preserves an earlier
+accepted animation; automatic logs/feedback expose no private names or technical
+detail. [Evidence](docs/evidence/cpp-login-roster.md) records native/source identity,
+API/example retirement, compatibility and checks. No new ScummVM code or save
+schema is imported; the source checkout remains read-only.

@@ -7,80 +7,27 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from catalog_fixture import message, write_json
+from catalog_fixture import catalog_fixture, write_json
+from gameplay_pack_fixture import gameplay_pack
 from login_fixture import login_dataset
 from login_text_fixture import quiet_help
 
 FIXTURES = Path(__file__).parent / "fixtures"
-CUSTOM = """local shown=false; return {select=function(name)
- if shown then host.animate_fields(name .. "-custom", "CUSTOM", 30)
- else host.show_message("org.example.roster:title","org.example.roster:body"); shown=true end
- return nil end}"""
-VARIANTS = {
-    "custom": CUSTOM,
-    "silent": "return {select=function(name) return nil end}",
-    "after-fields": 'return {select=function(name) host.animate_fields(name,"X",50); error("after fields") end}',
-    "after-message": 'return {select=function(name) host.show_message("org.example.roster:title","org.example.roster:body"); error("after message") end}',
-    "duplicate": 'return {select=function(name) host.animate_fields(name,"X",50); host.animate_fields(name,"Y",50); return nil end}',
-    "wrong-result": 'return {select=function(name) host.animate_fields(name,"X",50); return true end}',
-    "bad-field": 'return {select=function(name) host.animate_fields(name,"bad\\n",50); return nil end}',
-    "bad-pace": 'return {select=function(name) host.animate_fields(name,"X",-1); return nil end}',
-    "foreign": 'return {select=function(name) host.show_message("org.example.other:title","org.example.other:body"); return nil end}',
-    "loop": 'return {select=function(name) host.animate_fields(name,"X",50); while true do end end}',
-    "module": 'host.animate_fields("name","X",50); return {select=function(name) return nil end}',
-    "missing-feature": "return {select=function(name) return nil end}",
-    "echo": "return {select=function(name) error(name) end}",
-    "retained": 'local n=0; return {select=function(name) n=n+1; if n==1 then host.animate_fields(name,"CUSTOM",50) elseif n==3 then host.animate_fields("bad","bad",50); error("later call") end; return nil end}',
-}
 
 
-def custom(root, source, feature=True):
-    (root / "scripts").mkdir(parents=True)
-    (root / "locales").mkdir()
-    (root / "scripts/select.lua").write_text(source, encoding="utf-8")
-    write_json(
-        root / "manifest.json",
-        {
-            "format_version": 1,
-            "requires": ["catalogs-v1", "behaviors-v1"]
-            + (["login-roster-v1"] if feature else []),
-            "id": "org.example.roster",
-            "version": "1.0.0",
-            "title": "Original roster fixture",
-            "default_locale": "en",
-            "catalogs": {"en": "locales/en.json"},
-            "dependencies": {"org.hackerelite.base": "0.61.0"},
-            "script_api": 1,
-            "lua": "5.5",
-            "behaviors": {
-                "selection": {
-                    "script": "scripts/select.lua",
-                    "exports": {
-                        "select": {
-                            "function": "select",
-                            "arguments": ["string"],
-                            "result": "nil",
-                        }
-                    },
-                    "state_schema": None,
-                }
-            },
-            "replacements": {"org.hackerelite.base:login.select-agent": "selection"},
-            "provenance": {
-                "author": "Hacker Elite contributors",
-                "source": "Original test",
-                "license": "GPL-3.0-or-later",
-            },
-        },
-    )
-    write_json(
-        root / "locales/en.json",
-        {
-            "format_version": 1,
-            "locale": "en",
-            "messages": {"title": message("A\u0301V"), "body": message("A\u0301V")},
-        },
-    )
+def retired_roster(root, feature=False):
+    manifest = gameplay_pack(root)
+    manifest["id"] = "org.example.roster"
+    manifest["dependencies"] = {"org.hackerelite.base": "0.62.0"}
+    if feature:
+        manifest["requires"].append("login-roster-v1")
+    manifest["behaviors"] = {"old.selection": {
+        "script": "scripts/flow.lua", "state_schema": None,
+        "exports": {"select": {"function": "select", "arguments": ["string"], "result": "nil"}},
+    }}
+    manifest["replacements"] = {"org.hackerelite.base:login.select-agent": "old.selection"}
+    (root / "scripts/flow.lua").write_text("return {select=function() return nil end}", encoding="utf-8")
+    write_json(root / "manifest.json", manifest)
 
 
 class RosterWindow(unittest.TestCase):
@@ -93,14 +40,14 @@ class RosterWindow(unittest.TestCase):
         self.active.mkdir()
         (self.active / "Agent.usr").write_bytes(b"opaque original profile\x00\xff")
         quiet_help(self.root / "quiet")
+        (self.root / "retired").mkdir()
+        (self.root / "preferences").mkdir()
 
-    def invoke(
-        self, source=None, directory=None, extra=(), mode="--login", locale="en"
-    ):
-        enabled = []
-        if source is not None:
-            custom(self.root / "custom", source)
-            enabled = ["--pack", str(self.root / "custom")]
+    def invoke(self, directory=None, extra=(), mode="--login", locale="en"):
+        env = os.environ.copy()
+        if NATIVE:
+            env.pop("SDL_VIDEO_DRIVER", None)
+            env.pop("SDL_RENDER_DRIVER", None)
         return subprocess.run(
             [
                 APP,
@@ -117,12 +64,13 @@ class RosterWindow(unittest.TestCase):
                 *(["--startup", "login"] if mode == "--login" else []),
                 "--profiles",
                 str(directory if directory is not None else self.active),
-                *enabled,
+                *(["--retired-profiles", str(self.root / "retired"), "--preferences", str(self.root / "preferences")] if mode == "--login" else []),
                 "--locale",
                 locale,
                 *extra,
             ],
             cwd=self.root,
+            env=env,
             check=False,
             capture_output=True,
             encoding="utf-8",
@@ -137,21 +85,22 @@ class RosterWindow(unittest.TestCase):
         self.assertEqual((self.active / "Agent.usr").read_bytes(), before)
         self.assertEqual([path.name for path in self.active.iterdir()], ["Agent.usr"])
 
-    def test_custom_message_selection_presents_and_closes(self):
-        result = self.invoke(CUSTOM)
-        self.assertEqual(result.returncode, 0, result.stderr)
+    def test_retired_feature_and_target_reject(self):
+        for name, feature, expected in [("feature", True, "login-roster-v1"), ("target", False, "login.select-agent")]:
+            path = self.root / name
+            retired_roster(path, feature)
+            result = self.invoke(extra=("--pack", str(path)))
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(expected, result.stderr)
 
-    def test_custom_suppression_does_not_require_default_animation(self):
-        result = self.invoke(VARIANTS["silent"])
-        self.assertEqual(result.returncode, 0, result.stderr)
-
-    def test_error_echo_is_not_logged_or_used_as_feedback(self):
-        (self.active / "Agent.usr").rename(self.active / "roster-secret.usr")
-        result = self.invoke(VARIANTS["echo"])
+    def test_unrenderable_name_is_not_logged(self):
+        private = self.active / "roster-secret\ue000.usr"
+        (self.active / "Agent.usr").rename(private)
+        result = self.invoke()
         self.assertEqual(result.returncode, 1)
-        self.assertIn("org.example.roster:selection", result.stderr)
+        self.assertIn("Roster unavailable", result.stderr)
         self.assertNotIn("roster-secret", result.stderr)
-        self.assertEqual(result.stderr.count("Hacker Elite:"), 1)
+        self.assertEqual(private.read_bytes(), b"opaque original profile\x00\xff")
 
     def test_missing_directory_has_pseudo_locale_feedback(self):
         result = self.invoke(directory=self.root / "absent", locale="en-xa")
@@ -172,6 +121,7 @@ class RosterWindow(unittest.TestCase):
 
 if __name__ == "__main__":
     APP, DATA, BASE = (str(Path(value).resolve()) for value in sys.argv[1:4])
+    NATIVE = "--native" in sys.argv[4:]
     if "--contract" in sys.argv[4:]:
         binary = str(Path(sys.argv[sys.argv.index("--contract") + 1]).resolve())
         with tempfile.TemporaryDirectory(
@@ -179,8 +129,11 @@ if __name__ == "__main__":
         ) as temporary:
             root = Path(temporary)
             login_dataset(root, (FIXTURES / "pseudo-primary.ttf").read_bytes())
-            for name, source in VARIANTS.items():
-                custom(root / name, source, name != "missing-feature")
+            missing = root / "missing-catalogs"
+            missing.mkdir()
+            catalog_fixture(missing)
+            retired_roster(root / "retired-feature", True)
+            retired_roster(root / "retired-target")
             env = os.environ.copy()
             if "--native" in sys.argv:
                 env.pop("SDL_VIDEO_DRIVER", None)

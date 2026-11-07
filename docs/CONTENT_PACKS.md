@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.61.0/runtime v61 still implements the remaining UX replacements below.
+Base 0.62.0/runtime v62 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,30 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1b3 C++ roster selection
+
+`login.select-agent` and `login-roster-v1` are retired. LoginRoster uses the live
+row caption as Name and the native PASSWORD filler for Code, through the existing
+50-ms-per-grapheme guarded animation. Code renders as asterisks; the fixed filler
+preserves the native mask length. It is not a credential or visible prose.
+Selection does not read/decode a profile or authenticate. Labels, tooltip and
+fixed feedback still resolve through base-qualified catalog IDs.
+
+Packs can no longer suppress selection, replace Name/Code/pace or insert a roster
+message. The animate_fields/show_message VM hosts are gone with their roster
+context. The separate C++ animation mechanism remains. The roster
+example and its install-only license rule are removed; old feature requirements
+and replacements of the missing target reject explicitly.
+
+Row ordering/rendering, validation and refresh remain C++. Refresh keeps an
+accepted animation; a failed selection preserves it and reports fixed feedback.
+Owner cancellation/destruction stops animation and removes only owned rows.
+Catalog-only changes preserve gameplay identity. Base 0.62.0/runtime v62 version
+the removal and 37 remaining behaviors/modules. v61 records reject unchanged;
+no converter or saved schema/wire change is introduced.
+[Evidence](evidence/cpp-login-roster.md) records native mapping and actual checks.
+M7a2b below describes the historical API.
 
 ## L1b2 C++ login navigation
 
@@ -1316,7 +1340,7 @@ Base `0.5.0` adds `org.hackerelite.base:login.select-agent`. Providers require
 `select(name: string) -> nil`. The base declaration has null state schema; schemas
 remain identity metadata, with no persistence transport yet. A replacement declares its
 own behavior and maps this qualified base ID through `replacements`, as in the
-[English/French example](../examples/packs/org.example.roster/README.md). Current
+[retired English/French example](evidence/login-roster.md). Current
 examples depend exactly on base `0.21.0`; update older exact dependencies explicitly.
 M7a2b introduced runtime tag v5; M7b2 below advances it to v6, with unchanged
 Lua/numeric patches and script API. New features, declarations/scripts and runtime tag affect

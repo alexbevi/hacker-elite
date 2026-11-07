@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "content/content_set.h"
 #include "profiles/profile_retirement.h"
 #include "ui/login_roster.h"
 

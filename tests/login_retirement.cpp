@@ -47,7 +47,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     LoginInput input(*window, *renderer, data, assets.fonts, buttons, controls.messages, content.catalogs(), assets.theme, "en", true);
     const auto active = root / "active", retired = root / "retired";
     const ProfileDirectory profiles(active); const ProfileRetirement storage(active, retired);
-    LoginRoster roster(data, assets.fonts, content, "en", buttons, controls.messages, input, profiles.list(), true);
+    LoginRoster roster(data, assets.fonts, content.catalogs(), "en", buttons, controls.messages, input, profiles.list(), true);
     CatalogLoginPreview view(*renderer, assets, scene); LoginRosterView rows(*renderer, assets.fonts, assets.theme); MessageBoxView boxes(*renderer, assets.fonts, assets.theme);
     const auto make = [&](const ContentSet &selected, ScriptCancellation token = {}) {
         return std::make_unique<LoginRetirement>(data, selected, "en", buttons, controls.messages, roster, &profiles, &storage, std::move(token));
@@ -169,7 +169,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         LoginControls localControls(data, assets.fonts, localizedContent.catalogs(), language, localScene);
         LoginInput localInput(*window, *renderer, data, assets.fonts, localControls.buttons, localControls.messages,
             localizedContent.catalogs(), assets.theme, language, false);
-        LoginRoster localRows(data, assets.fonts, localizedContent, language, localControls.buttons, localControls.messages,
+        LoginRoster localRows(data, assets.fonts, localizedContent.catalogs(), language, localControls.buttons, localControls.messages,
             localInput, profiles.list(), false);
         LoginRetirement localFlow(data, localizedContent, language, localControls.buttons, localControls.messages, localRows, &profiles, &storage);
         localInput.replace("userid_name", "Agent"); release(localInput, *renderer, localControls.buttons.get("retireagent"));

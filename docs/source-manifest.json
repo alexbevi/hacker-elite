@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "7692cefbf4f9e6ba792fca289518549270b18d83ce6be3fbf29ca6ccd7e973ec",
+    "sha256": "691d2aaafb60bd55cc40670edf70f576aed49c0f23aee0252a80e6aa743cb904",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -920,7 +920,8 @@
       "Added standalone M14b2 native/installed retail login execution, scoped RGB/color-packing comparison and readable pseudo-locale results without changing runtime/content; docs/evidence/retail-login.md.",
       "Added standalone L1a C++ login-help ownership, native trigger/cadence/teardown recheck and retirement of its UX Lua API under base/runtime v59; docs/evidence/cpp-login-help.md.",
       "Added standalone L1b1 C++ login Exit, native immediate-close recheck and retirement of its UX Lua API/reminder example under base/runtime v60; docs/evidence/cpp-login-exit.md.",
-      "Added standalone L1b2 C++ login navigation, native Name/Return/tooltip routing recheck and retirement of three UX Lua providers under base/runtime v61; docs/evidence/cpp-login-navigation.md."
+      "Added standalone L1b2 C++ login navigation, native Name/Return/tooltip routing recheck and retirement of three UX Lua providers under base/runtime v61; docs/evidence/cpp-login-navigation.md.",
+      "Added standalone L1b3 C++ roster selection, masked filler and API/example retirement mapping"
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

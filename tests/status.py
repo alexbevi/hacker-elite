@@ -47,7 +47,7 @@ def fixtures(root, base):
         directory = root / ("status-" + name)
         model = gameplay_pack(directory)
         model["id"] = "org.example.status"
-        model["dependencies"] = {"org.hackerelite.base": "0.61.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.62.0"}
         model["requires"] += ["messageformat-v1", "desktop-status-v1"]
         if name == "feature":
             model["requires"].remove("desktop-status-v1")
@@ -64,7 +64,7 @@ def fixtures(root, base):
     key = "desktop.status.rating.uplink.registered"
     model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                    messages={key: message("Élite e\u0301", "Synthetic combining rating label")}, replaces=[key])
-    model["dependencies"]["org.hackerelite.base"] = "0.61.0"
+    model["dependencies"]["org.hackerelite.base"] = "0.62.0"
     write_json(directory / "manifest.json", model)
 
 

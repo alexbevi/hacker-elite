@@ -30,7 +30,8 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L1a, complete locally | LoginHelp/CatalogLogin/CaptionReveal own help in C++; native cadence, catalog selection, cancellation and preparation failures are checked. The behavior/host and example Lua are retired under base 0.59.0/runtime v59; prior sessions reject unchanged. |
 | L1b1, complete locally | C++ LoginExit owns immediate icon/label close and weak callback lifetime. Retire its UX host, reminder example and script-error path under base 0.60.0/runtime v60. Keep session save-before-exit unchanged. |
 | L1b2, complete locally | C++ LoginActions owns Name-only Proceed, New User and explicit unavailable Options; retire three navigation providers/hosts under base 0.61.0/runtime v61. Loading/onboarding/game initialization keep their owners. |
-| L1b3, next | Move login.select-agent roster selection into C++, preserving row/Name lookup, field animation, password masking, cancellation and feedback. Then retire remaining profile/startup UX providers in narrow slices. |
+| L1b3, complete locally | C++ roster selection retains live-caption lookup, guarded fields, masking, refresh and feedback. Retire its behavior/host/example under base 0.62.0/runtime v62. |
+| L1b4, next | Move login.retire-agent into C++, preserving confirmation, current-Name reread, checked storage and roster refresh. Then retire remaining load-feedback/startup UX providers in narrow slices. |
 | L1c | Move public pages, loading/gateway connection and boot choreography into their C++ owners, one independently reviewable controller at a time. Preserve checked session publication and native timing/audio/cancellation. |
 | L1d | Retire Desktop navigation/controls/panes/mail and UI audio Lua providers in bounded slices. C++ dispatches player intent, presents game state and captures drafts. UI-only changes must not become new game-rule APIs. |
 | L2a | Split desktop.bank-account: keep displayed loan-rate thresholds in a selected bank.loan-terms game rule; move the pane/polling to C++. Share game-owned rule evaluation with future consumers, without implementing unproven charges. |
@@ -47,7 +48,7 @@ and install/docs together. Reject old identities unchanged unless a tested
 converter exists. Preserve UI catalog IDs and translation resolution independently
 of retired behavior authority. Do not keep a second active controller.
 
-L1b3 starts with roster selection. The next runtime-only check remains M14b5
+L1b4 starts with retirement. The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,
 hosted CI, physical/IME and audible gates remain open.

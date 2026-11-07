@@ -1,5 +1,8 @@
 # Ordered roster and selected agent rule
 
+L1b3 retires this historical UI API and example. [C++ roster selection](cpp-login-roster.md)
+records the current owner, fixed masked filler, catalogs and compatibility.
+
 M7a2b connects read-only discovery to live rows and a selected Lua rule. Profiles
 remain opaque. Loading/retirement are later M7 work; clicking a row only requests
 Name/Code caption animation or a custom message.
@@ -66,7 +69,7 @@ or complete language coverage.
 
 Base `0.5.0` adds `org.hackerelite.base:login.select-agent`, required feature
 `login-roster-v1`, export `select(name: string) -> nil` and null state schema.
-The [base rule](../../packs/org.hackerelite.base/scripts/login_select_agent.lua)
+The former `scripts/login_select_agent.lua` rule
 requests Name, PASSWORD and 50 ms per grapheme. These choices live in Lua.
 Native ASCII still uses byte-equivalent pacing; Unicode is a grapheme extension.
 A single game-owned instance is created through ContentSet even for an empty
@@ -92,7 +95,7 @@ error can echo Name. `takeError` transfers that owned detail once to an explicit
 caller. Existing boxes are preserved. Interactive runtime failures leave login
 usable; smoke reports status 1 after its ordinary close lifecycle.
 
-The installed English/French [example](../../examples/packs/org.example.roster/README.md)
+The installed English/French example, retired in L1b3,
 shows its own message first, then requests a CUSTOM Code and 30-ms pace after
 another selection. Its counter is transient and survives a row refresh. It has
 no retail assets or persistent schema. Existing help/Exit examples and fixtures

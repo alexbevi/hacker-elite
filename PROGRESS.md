@@ -7936,3 +7936,77 @@ custom-gameplay/save/reload requirement remain open. The broader plan stays acti
 
 Next: **L1b3 login.select-agent**, moving roster selection into C++ while
 preserving row/Name lookup, field animation, masking, cancellation and feedback.
+
+## L1b3 C++ roster selection, 2026-11-06
+
+LoginRoster now takes CatalogSet and owns current-row-caption selection in C++.
+Name and the fixed masked PASSWORD filler use the existing guarded animation at
+50 ms per grapheme. Selection reads no profile contents and does not authenticate.
+Rows, geometry, rendering, Unicode validation, tooltip and fixed catalog feedback
+retain their existing owners. Refresh preserves an accepted animation. Invalid
+selection preserves it too, disables later selection and reports fixed feedback.
+Cancel/destruction stops animation and removes only owned rows.
+
+Retired login.select-agent, login-roster-v1, its animate_fields/show_message VM
+hosts, Lua module and custom roster example, including its install-only license
+rule. Frontend logs a fixed roster failure without provider/name/detail. Retained
+C++ row/input/frame contracts now directly check selection, refresh, invalid
+caption, lifetime and cancellation; interception fixtures are removed. Retirement
+still uses its own selected provider and includes ContentSet explicitly. The 41
+other test fixture files change only their exact base dependency; the two remaining
+example manifests also follow the new base version.
+
+Base 0.62.0/runtime v62 version the removal; 37 behaviors/modules remain. No saved
+schema/wire change, converter or new game policy is introduced.
+[Evidence](docs/evidence/cpp-login-roster.md) records fresh exact-program Ghidra
+row/selection/drawing/masking/default-cadence reads. PASSWORD is masked filler,
+not visible prose; catalogs retain player-visible text. Original source HEAD/
+status and all 153 captured hashes remain unchanged. The source comparison and
+architecture-import hash are updated without replacing the original inventory.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- Disconnected configure passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON`.
+  Full Debug build passes:
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 cmake --build --preset dev`.
+- `caffeinate -i uv run --no-project --with cmake==3.28.4 ctest --preset dev --output-on-failure -R '^(login-(actions|screen|help|exit|loading|retirement|roster|restore)-(contract|window)|initial-loading-(contract|window)|field-captions-contract|configured-input-contract|session-(exit|opening|record|storage)-(contract|probe)|startup-routing-contract|behavior-selection|catalog-selection|gameplay-pack-probe|message-contract|base-catalog-probe)$'`
+  passes 30/30 in 330.51 seconds. These are focused login/loading/input,
+  provider/catalog and session regressions, not a full 139-test run.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/login_roster.py build/dev/hacker-elite.app/Contents/MacOS/hacker-elite build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --contract build/dev/login-roster-contract --native`
+  passes with Cocoa/Metal, including synthetic Unicode/RTL rendering, queued
+  selection, masking, refresh, failure, cancellation and retired API rejection.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1b3 install'`.
+  All 115 installed pack/example files match their source inputs and added
+  licenses/provenance. The roster module/example are absent. A fresh prefix
+  avoids obsolete files that CMake does not prune from older installations.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/login_roster.py '/tmp/hacker élite L1b3 install/hacker-elite.app/Contents/MacOS/hacker-elite' '/tmp/hacker élite L1b3 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1b3 install/share/hacker-elite/packs/org.hackerelite.base'`
+  passes all six application tests. The first privacy fixture used U+10FFFF,
+  which macOS rejected during filename setup; the final U+E000 fixture reaches
+  application glyph rejection and verifies that private names are not logged.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/login_retirement.py '/tmp/hacker élite L1b3 install/hacker-elite.app/Contents/MacOS/hacker-elite' '/tmp/hacker élite L1b3 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1b3 install/share/hacker-elite/packs/org.hackerelite.base' --contract build/dev/login-retirement-contract`
+  passes default/custom retirement, current-Name, guarded storage, refresh,
+  formatting and lifetime checks with installed inputs.
+- The retained v61 installed writer/reader creates and reloads an independent
+  synthetic generation-1 session. v62 rejects it with
+  `Session storage: record (gameplay-mismatch)`. All 105 fixture file hashes and
+  nanosecond mtimes are unchanged; no fallback initialization or rewrite occurs.
+- Python/content/provenance and CI Python syntax, local Markdown links,
+  immutable source inventory/current architecture hash and complete/staged diff
+  checks pass.
+
+`build/dev/hacker-elite-pack-probe --selection packs/org.hackerelite.base --icu build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat`
+reports 37 providers without the six retired help/Exit/navigation/roster targets.
+Current gameplay SHA-256:
+`e36ee24acd646e79f905d9fba7dd25b1163ea84f4effd9d866f3ebddef134ff7`.
+v61 records require their earlier runtime/content. Catalog-only changes remain
+compatible with the new selection.
+
+Checks use synthetic assets. Linux/GCC, Windows/MSVC and hosted CI include the
+updated installed-content assertions but are not executed for v62 here. Native
+interactive/full-retail/localized journeys, physical input/audio and recurring
+custom-gameplay/save/reload acceptance remain open. The broader plan stays active.
+
+Next: **L1b4 login.retire-agent**, moving confirmation, current-Name reread,
+checked storage and roster refresh into C++ before retiring its UX API/example.

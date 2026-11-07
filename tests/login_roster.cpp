@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "content/content_set.h"
 #include "ui/login_controls.h"
 #include "ui/login_roster.h"
 #include "resources/detail.h"
@@ -52,11 +53,6 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     LoginAssets assets(resources, {Detail::readFile(fallback, Detail::maxResourceBytes),
         Detail::readFile(fallback.parent_path() / "fallback.ttf", Detail::maxResourceBytes)});
     const auto content = ContentSet::load({base}, &data);
-    std::string observedName, observedCode; std::int64_t pace = -1;
-    auto policy = content.activate("org.hackerelite.base:login.select-agent", {{"animate_fields", {ScriptKind::String, ScriptKind::String, ScriptKind::Integer}, ScriptKind::Nil,
-        [&](std::span<const ScriptValue> args) -> ScriptValue { observedName = std::get<std::string>(args[0]); observedCode = std::get<std::string>(args[1]); pace = std::get<std::int64_t>(args[2]); return {}; }}});
-    const std::array<ScriptValue, 1> arguments{std::string("Agent")}; policy->invoke("select", arguments);
-    require(observedName == "Agent" && observedCode == "PASSWORD" && pace == 50, "Base rule lost its recovered Name/PASSWORD/pace policy");
     const CatalogLogin scene(data, content.catalogs(), "en", assets.fonts);
     LoginControls controls(data, assets.fonts, content.catalogs(), "en", scene); auto &buttons = controls.buttons;
     const SdlLifetime sdl; check(SDL_Init(SDL_INIT_VIDEO));
@@ -65,11 +61,11 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     LoginInput input(*window, *renderer, data, assets.fonts, buttons, controls.messages, content.catalogs(), assets.theme, "en", true);
     CatalogLoginPreview view(*renderer, assets, scene); LoginRosterView rows(*renderer, assets.fonts, assets.theme); MessageBoxView messages(*renderer, assets.fonts, assets.theme);
     view.draw(&buttons); input.draw(100); auto empty = frame(*renderer);
-    auto make = [&](const ContentSet &selected, ProfileListing entries, ScriptCancellation cancellation = {}) {
-        return std::make_unique<LoginRoster>(data, assets.fonts, selected, "en", buttons, controls.messages, input, std::move(entries), true, std::move(cancellation));
+    auto make = [&](const CatalogSet &selected, ProfileListing entries) {
+        return std::make_unique<LoginRoster>(data, assets.fonts, selected, "en", buttons, controls.messages, input, std::move(entries), true);
     };
-    auto roster = make(content, listing({"Z", "", "Dup", "Dup", "A\u0301V"}));
-    require(roster->provider() == "org.hackerelite.base:login.select-agent" && !roster->takeError(), "Base selection bypassed ContentSet");
+    auto roster = make(content.catalogs(), listing({"Z", "", "Dup", "Dup", "A\u0301V"}));
+    require(!roster->takeError(), "C++ roster preparation failed");
     for (int i = 0; i < 5; ++i) {
         const auto button = buttons.get("username " + std::to_string(i));
         require(button && button->bounds.x == 56 && button->bounds.y == 480 + i * 18 && button->bounds.w == 272 && button->bounds.h == 15, "Roster geometry/order changed");
@@ -114,68 +110,56 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED));
     roster->refresh(listing({"Z", "", "Dup", "Dup", "A\u0301V"}));
     auto original = buttons.get("username 0");
-    for (const auto directory : {"module", "missing-feature"}) {
-        const auto selected = ContentSet::load({base, root / directory}, &data);
-        rejects([&] { make(selected, listing({"new"})); }, directory == std::string_view("module") ? "exported invocation" : "login-roster-v1");
-        require(buttons.get("username 0") == original, "Failed provider construction replaced live rows");
-    }
+    const auto missingCatalogs = CatalogSet::load({root / "missing-catalogs"}, &data);
+    rejects([&] { make(missingCatalogs, listing({"new"})); }, "no owned namespace");
+    require(buttons.get("username 0") == original, "Failed catalog preparation replaced live rows");
+    for (const auto directory : {"retired-feature", "retired-target"})
+        rejects([&] { ContentSet::load({base, root / directory}, &data); },
+                directory == std::string_view("retired-feature") ? "login-roster-v1" : "login.select-agent");
     require(!roster->refresh({{}, std::make_error_code(std::errc::permission_denied)}) && !buttons.get("username 0") && controls.messages.visible() && roster->takeError(), "Scan error was presented as an empty successful roster");
     controls.messages.close();
     auto invalid = listing({"valid", "bad"}); invalid.entries[1].name = "\xff";
     require(!roster->refresh(std::move(invalid)) && !buttons.get("username 0") && controls.messages.visible(), "Invalid UTF-8 was silently renamed/omitted or left partial rows"); controls.messages.close(); roster->takeError();
     require(!roster->refresh(listing({"valid", "\U0010ffff"})) && !buttons.get("username 0") && controls.messages.visible(), "Missing glyph was silently replaced/omitted or left partial rows"); controls.messages.close(); roster->takeError();
     require(roster->refresh(listing({"fresh"})) && buttons.get("username 0")->caption == "fresh" && !buttons.get("username 1"), "Refresh kept historical registrations");
-    auto cancellation = std::make_shared<std::atomic_bool>(true);
-    rejects([&] { make(content, listing({"cancelled"}), cancellation); }, "cancelled");
-    require(buttons.get("username 0")->caption == "fresh", "Pre-cancelled context replaced rows");
-
-    const auto silent = ContentSet::load({base, root / "silent"}, &data);
-    auto quiet = make(silent, listing({"Agent"})); roster.reset();
-    input.replace("userid_name", "unchanged"); buttons.activate("username 0"); finish(input);
-    require(buttons.get("userid_name")->caption == "unchanged" && !quiet->animating(), "Custom suppression fell back to base");
-    const auto custom = ContentSet::load({base, root / "custom"}, &data); std::filesystem::remove_all(root / "custom/scripts");
-    roster = make(custom, listing({"Agent"})); quiet.reset();
-    buttons.activate("username 0"); controls.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 10000);
-    require(controls.messages.text() == "A\u0301V" && !roster->animating(), "Custom selection message bypassed its scoped catalog"); draw(); controls.messages.close();
-    roster->refresh(listing({"Next"})); buttons.activate("username 0"); finish(input);
-    require(buttons.get("userid_name")->caption == "Next-custom" && buttons.get("userid_code")->caption == "CUSTOM", "Refresh lost selected Lua state/custom policy");
-    for (const auto &[directory, diagnostic] : std::vector<std::pair<std::string, std::string>>{
-        {"after-fields", "after fields"}, {"after-message", "after message"}, {"duplicate", "at most one"}, {"wrong-result", "result"},
-        {"bad-field", "control"}, {"bad-pace", "pace"}, {"foreign", "undeclared catalog namespace"}, {"loop", "instruction"}}) {
-        const auto selected = ContentSet::load({base, root / directory}, &data); auto next = make(selected, listing({"Agent"})); roster.reset(); roster = std::move(next);
-        input.replace("userid_name", "before"); input.replace("userid_code", "before"); buttons.activate("username 0"); auto error = roster->takeError(); finish(input);
-        require(error && error->find(diagnostic) != std::string::npos && !roster->animating() && buttons.get("userid_name")->caption == "before" && buttons.get("userid_code")->caption == "before", "Failed selection published fields/lost its diagnostic");
-        require(controls.messages.visible() && buttons.get("msgbox_title")->caption == "Action failed", "Script failure used selected text/diagnostic as engine feedback");
-        controls.messages.close(); buttons.activate("username 0");
-        require(!roster->takeError() && !controls.messages.visible(), "Failed provider reactivated or fell back");
-    }
-    const auto retained = ContentSet::load({base, root / "retained"}, &data);
-    auto next = make(retained, listing({"Agent", "Second"})); roster.reset(); roster = std::move(next);
-    buttons.activate("username 0"); buttons.activate("username 1");
-    require(roster->animating() && !roster->takeError(), "Suppression erased an earlier committed animation");
-    buttons.activate("username 1"); const auto laterError = roster->takeError(); finish(input);
-    require(laterError && laterError->find("later call") != std::string::npos
-            && buttons.get("userid_name")->caption == "Agent" && buttons.get("userid_code")->caption == "CUSTOM", "Failed call erased/replaced an earlier committed animation");
-    controls.messages.close();
-    next = make(content, listing({"Agent"})); roster.reset(); roster = std::move(next);
+    auto replacement = make(content.catalogs(), listing({"Agent", "Second"}));
+    const auto replacementRow = buttons.get("username 0"); roster.reset(); roster = std::move(replacement);
+    require(buttons.get("username 0") == replacementRow, "Stale owner removed replacement rows");
+    input.replace("userid_name", "before");
+    buttons.activate("username 0");
+    require(roster->refresh(listing({"Fresh"})) && roster->animating(), "Refresh cancelled an accepted field animation");
+    buttons.get("username 0")->caption = "bad\n";
+    buttons.activate("username 0"); const auto laterError = roster->takeError(); finish(input);
+    require(laterError && buttons.get("userid_name")->caption == "Agent" && buttons.get("userid_code")->caption == "PASSWORD",
+            "Failed selection replaced an earlier accepted animation");
+    require(controls.messages.visible() && buttons.get("msgbox_title")->caption == "Action failed", "Invalid selection lost fixed feedback");
+    controls.messages.close(); buttons.get("username 0")->caption = "Fresh"; buttons.activate("username 0");
+    require(!roster->takeError() && !roster->animating() && !controls.messages.visible(), "Failed selection reactivated");
+    replacement = make(content.catalogs(), listing({"Agent"})); roster.reset(); roster = std::move(replacement);
+    buttons.get("username 0")->caption = "Current";
+    buttons.activate("username 0"); finish(input);
+    require(buttons.get("userid_name")->caption == "Current", "Selection used the old listing name instead of the live caption");
     buttons.activate("username 0"); require(roster->animating(), "Default guard was not retained");
-    const auto saved = buttons.get("userid_name")->caption; roster.reset(); finish(input);
-    require(buttons.get("userid_name")->caption == saved && !buttons.get("username 0"), "Owner teardown left animation/rows active");
-    cancellation->store(false); roster = make(content, listing({"Agent"}), cancellation); cancellation->store(true);
-    buttons.activate("username 0"); require(!roster->takeError() && !roster->animating() && !controls.messages.visible(), "Runtime cancellation published UI/error work"); roster.reset();
+    const auto saved = buttons.get("userid_name")->caption; roster->cancel(); finish(input);
+    require(buttons.get("userid_name")->caption == saved && !buttons.get("username 0"), "Cancellation left animation/rows active");
+    require(!roster->refresh(listing({"Cancelled"})), "Cancelled roster refreshed");
+    roster.reset();
+    roster = make(content.catalogs(), listing({"Agent"})); buttons.activate("username 0");
+    const auto beforeDestroy = buttons.get("userid_name")->caption; roster.reset(); finish(input);
+    require(buttons.get("userid_name")->caption == beforeDestroy && !buttons.get("username 0"), "Destruction left field animation active");
 
     const CatalogLogin pseudo(data, content.catalogs(), "en-xa", assets.fonts);
     LoginControls localized(data, assets.fonts, content.catalogs(), "en-xa", pseudo);
     LoginInput localInput(*window, *renderer, data, assets.fonts, localized.buttons, localized.messages, content.catalogs(), assets.theme, "en-xa", false);
     CatalogLoginPreview localView(*renderer, assets, pseudo); localView.draw(&localized.buttons); auto before = frame(*renderer);
-    LoginRoster localRoster(data, assets.fonts, content, "en-xa", localized.buttons, localized.messages, localInput, listing({"A\u0301V", "\u0628\u0628\u0628"}), false);
+    LoginRoster localRoster(data, assets.fonts, content.catalogs(), "en-xa", localized.buttons, localized.messages, localInput, listing({"A\u0301V", "\u0628\u0628\u0628"}), false);
     if (auto error = localRoster.takeError()) throw std::runtime_error("Localized roster preparation: " + *error);
     localView.draw(&localized.buttons); rows.draw(localRoster); auto after = frame(*renderer);
     require(!same(*before, *after, {296, 498, 32, 15}), "RTL row was not placed at its start edge");
     release(localInput, *renderer, localized.buttons.get("username 1")->bounds); finish(localInput);
     require(localized.buttons.get("userid_name")->caption == "\u0628\u0628\u0628", "Localized row name was normalized/transliterated");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
-    std::cout << "Ordered roster, selected Lua/strings, guarded fields, refresh and failure contracts passed\n";
+    std::cout << "C++ roster, live-caption selection, guarded fields, refresh and failure contracts passed\n";
 }
 }
 int main(int argc, char *argv[]) {

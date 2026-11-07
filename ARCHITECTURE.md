@@ -14,9 +14,10 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a/L1b1/L1b2 retire help, Exit and login
-navigation under base 0.61.0/runtime v61; 38 behaviors remain. Historical sections
-below describe their landed contracts, not permission to extend the legacy UI scripting surface.
+mixed rules that must be split. L1a/L1b1/L1b2/L1b3 retire help, Exit, navigation
+and roster selection under base 0.62.0/runtime v62; 37 behaviors remain.
+Historical sections below describe their landed contracts, not permission to
+extend the legacy UI scripting surface.
 
 Acceptance now also requires a native-backed recurring game rule whose custom
 Lua replacement changes persisted game consequences deterministically across
@@ -4137,3 +4138,20 @@ message interception. Catalog IDs remain independent of behavior selection.
 Base 0.61.0/runtime v61 version the removal; v60 records reject unchanged without
 a converter or schema change. [Evidence](docs/evidence/cpp-login-navigation.md)
 records native mappings, changed fixtures and checks.
+
+## L1b3 C++ roster selection
+
+LoginRoster now takes CatalogSet and selects the live row caption directly in
+C++. It uses the existing guarded two-field animation with a 50-ms-per-grapheme
+adapter and native PASSWORD filler. The Code field masks that fixed eight-byte
+value; it is neither displayed prose nor authentication. Labels, tooltip and
+failure feedback remain in catalogs.
+
+Row order/geometry, rendering, owned filename/display-name separation, refresh,
+validation and weak callback identity are unchanged. A failed selection retains
+an earlier accepted animation, disables later selection and shows fixed feedback.
+Refresh retains accepted animation; cancellation/destruction stops it and removes
+only owned controls. The Lua behavior/host, provider diagnostic and custom roster
+example are removed. Base 0.62.0/runtime v62 record 37 remaining behaviors; v61
+identities reject unchanged, without a converter or schema change.
+[Evidence](docs/evidence/cpp-login-roster.md) records native anchors and checks.
