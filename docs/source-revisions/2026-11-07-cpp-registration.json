@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-07",
+  "scope": "L1c4 C++ registration form/validation/draft; no source implementation imported",
+  "source_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/registration.cpp",
+      "sha256": "ab9c81acbcba012788ca53516eb6d7e04af61b6085f97d10af56d4ad6624724c",
+      "unchanged_since_registration_recovery": true
+    },
+    {
+      "path": "engines/uplink/profiles.cpp",
+      "sha256": "f7ef0f20dcc1b48bc491d11c4558ba443a2a8c35be5d2750280652430dde52bc",
+      "unchanged_since_registration_recovery": true
+    },
+    {
+      "path": "engines/uplink/profiles.h",
+      "sha256": "1b3733a3cc94d07b8053c17f9ae813843a900f274050767502b73f7440e15735",
+      "unchanged_since_registration_recovery": true
+    },
+    {
+      "path": "engines/uplink/main_menu.cpp",
+      "sha256": "e3789bd5711c153534e0245dd720ea809639810589bd0a8e78aa191a1007c2d5",
+      "unchanged_since_registration_recovery": true
+    },
+    {
+      "path": "engines/uplink/menu_controller.cpp",
+      "sha256": "f0d4fd7002366e8601bff6b929f40792d8b6dc6ddad6fffcf1510aff25b28108",
+      "unchanged_since_registration_recovery": true
+    }
+  ],
+  "native": "Exact /Linux/uplink.bin.x86 generator/DialogScreen Create/Return/ScriptButtonClick/Script33 re-read. Stack-copy disassembly verifies 63/32/32-byte bounds; 22 native form/validation strings compared byte for byte. No annotation or mutation.",
+  "adopted": "C++ fixed catalogs/form, first-error validation and checked owned draft. Retain Unicode prefix/placeholder extensions, read-only profile preflight, configured input, cancellation and checked gateway handoff."
+}

@@ -13,7 +13,7 @@ public:
     // Main thread. Window/renderer, content, fonts and optional profile directory
     // outlive this screen. Acceptance stages a draft; it does not write a profile.
     RegistrationScreen(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared,
-        bool alreadyRegistered, std::uint32_t now, ScriptCancellation cancellation = {});
+        bool alreadyRegistered, std::uint32_t now);
     ~RegistrationScreen();
     RegistrationScreen(const RegistrationScreen &) = delete;
     RegistrationScreen &operator=(const RegistrationScreen &) = delete;
@@ -25,7 +25,6 @@ public:
     bool takeReturnRequest();
     std::optional<AgentRegistration> takeRegistration();
     std::optional<std::string> takeError();
-    const std::string &provider() const;
     LoginInput *input() const { return _input.get(); }
     ButtonManager buttons;
     MessageBox messages;

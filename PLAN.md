@@ -37,7 +37,8 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L1c1, complete locally | C++ About owns fixed catalog IDs, layout, 2000-ms reveal and menu intent for onboarding/Desktop. Retire its provider/hosts under base 0.66.0/runtime v66; preserve shared control/dialog ownership. |
 | L1c2, complete locally | C++ menu owns fixed catalogs, 500/1000-ms movement and About/Membership intents. Retire its provider/hosts under base 0.67.0/runtime v67; preserve shared images, rollback and embedded ownership. |
 | L1c3, complete locally | C++ membership owns immediate catalogs and Cancel/Continue, retained keyboard activation and registration intent. Retire its provider/hosts under base 0.68.0/runtime v68; preserve cached menu return, rollback and embedded ownership. |
-| L1c4, next | Move onboarding.registration into C++, preserving fields, validation feedback, draft/cancellation and checked onboarding handoff. |
+| L1c4, complete locally | C++ registration owns fixed catalogs/form, native-order bounded validation and one owned draft per visit. Retire its provider/hosts under base 0.69.0/runtime v69; preserve configured input, preflight, cancellation and checked gateway handoff. |
+| L1c5, next | Move onboarding.gateway-selection into C++, preserving map assets/variant, markers, the separate world-coordinate provider and checked profile publication. |
 | L1c | Move public pages, loading/gateway connection and boot choreography into their C++ owners, one independently reviewable controller at a time. Preserve checked session publication and native timing/audio/cancellation. |
 | L1d | Retire Desktop navigation/controls/panes/mail and UI audio Lua providers in bounded slices. C++ dispatches player intent, presents game state and captures drafts. UI-only changes must not become new game-rule APIs. |
 | L2a | Split desktop.bank-account: keep displayed loan-rate thresholds in a selected bank.loan-terms game rule; move the pane/polling to C++. Share game-owned rule evaluation with future consumers, without implementing unproven charges. |
@@ -54,7 +55,7 @@ and install/docs together. Reject old identities unchanged unless a tested
 converter exists. Preserve UI catalog IDs and translation resolution independently
 of retired behavior authority. Do not keep a second active controller.
 
-L1c4 starts with the registration form. The next runtime-only check remains M14b5
+L1c5 starts with gateway selection. The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,
 hosted CI, physical/IME and audible gates remain open.

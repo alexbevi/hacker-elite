@@ -1,13 +1,4 @@
 {
-  "behavior": "org.hackerelite.base:onboarding.registration",
-  "script": "scripts/registration.lua",
-  "feature": "registration-v1",
-  "exports": [
-    "start() -> nil",
-    "submit(name: string, password: string, confirmation: string) -> nil"
-  ],
-  "base_version": "0.14.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v14",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -36,7 +27,7 @@
     "registration.name.label": "Native name field label.",
     "registration.name.tooltip": "Native name label tooltip.",
     "registration.name.input-tooltip": "Native name input tooltip.",
-    "registration.name.placeholder": "Native initial name value; default Lua also compares its selected translation.",
+    "registration.name.placeholder": "Native initial name value; C++ compares its selected translation after the same grapheme-safe byte bound.",
     "registration.password.label": "Native password label.",
     "registration.password.tooltip": "Native password label tooltip.",
     "registration.password.input-tooltip": "Native password input tooltip.",
@@ -56,12 +47,38 @@
     "registration.error.invalid-name": "Source-engine storage extension; portable flat-name validation also rejects device aliases and trailing spaces.",
     "registration.error.io": "Source-engine storage extension; also used without an explicit profiles directory.",
     "registration.error.duplicate": "Source-engine read-only name preflight extension.",
-    "registration.gateway.unavailable": "Authored pending destination feedback; no profile or world has been created."
+    "registration.gateway.unavailable": "Historical authored pending feedback; current gateway failure feedback belongs to its consumer."
   },
+  "owner": "C++ RegistrationScreen",
+  "source": "src/app/registration_screen.cpp",
+  "verified_date": "2026-11-07",
+  "retired_through_base_0_68_0": {
+    "behavior": "org.hackerelite.base:onboarding.registration",
+    "script": "scripts/registration.lua",
+    "feature": "registration-v1",
+    "exports": [
+      "start() -> nil",
+      "submit(name: string, password: string, confirmation: string) -> nil"
+    ],
+    "base_version": "0.14.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v14",
+    "differences": [
+      "UTF-8 whole-grapheme prefixes and selected localized placeholder comparison.",
+      "Source-owned accepted draft instead of native world mutations; one acceptance also guards the literal NEWAGENT.",
+      "Source-derived read-only name availability with portable device and trailing-space guards; explicit standalone directory without target prefix.",
+      "Engine Return discards draft; gateway selection, profile writing and financial/mail/mission generation remain pending."
+    ],
+    "catalog_notes": {
+      "registration.name.placeholder": "Native initial name value; default Lua also compares its selected translation.",
+      "registration.gateway.unavailable": "Authored pending destination feedback; no profile or world has been created."
+    }
+  },
+  "current_contract": "Fixed form/catalogs and C++ native-order validation after grapheme-safe 63/32/32-byte prefixes. Read-only profile preflight, one owned draft per visit, retained input/Return on failure and checked Frontend gateway handoff. No VM or custom UI submission.",
   "differences": [
-    "UTF-8 whole-grapheme prefixes and selected localized placeholder comparison.",
-    "Source-owned accepted draft instead of native world mutations; one acceptance also guards the literal NEWAGENT.",
-    "Source-derived read-only name availability with portable device and trailing-space guards; explicit standalone directory without target prefix.",
-    "Engine Return discards draft; gateway selection, profile writing and financial/mail/mission generation remain pending."
+    "Unicode whole-grapheme prefixes and selected localized placeholder comparison.",
+    "Owned draft instead of native Script33 world mutations/access-code generation; one acceptance also guards literal NEWAGENT.",
+    "Source-derived read-only profile preflight with portable device/trailing-space guards; explicit directory without target prefix.",
+    "Return/shutdown discard pending drafts. Later onboarding/game-rule owners retain storage and world initialization.",
+    "Synthetic checks do not prove native interactive, other-platform or full-retail parity."
   ]
 }

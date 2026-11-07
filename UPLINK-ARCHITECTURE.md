@@ -7032,3 +7032,26 @@ Return-to-login extension remain. No public page needs a script-event timestamp.
 [Evidence](docs/evidence/cpp-public-server-membership.md) records fresh native/
 source identity, API retirement and checks. No source implementation or save
 schema is imported; the ScummVM checkout stays read-only.
+
+### Standalone L1c4: C++ registration
+
+Base 0.69.0/runtime v69 retire onboarding.registration and registration-v1.
+RegistrationScreen prepares fixed catalogs/form controls, snapshots bounded
+fields, validates in native first-error order and publishes one owned draft in
+C++. Fresh reads confirm generator 0x08161640, DialogScreenInterface::Create
+0x08097a80, ReturnKeyPressed 0x080985d0, ScriptButtonClick 0x08098820 and
+ScriptLibrary::Script33 0x08060ea0. Stack-copy/termination disassembly confirms
+63/32/32-byte bounds before validation. All 22 native form/validation strings
+match the English catalog. Access-code generation and native world mutations
+remain outside this form's owned-draft boundary.
+
+Whole-grapheme UTF-8 bounds, selected localized placeholder comparison, portable/
+read-only preflight and one-accept NEWAGENT guard retain their extensions.
+Configured LoginInput retains editing/masking/IME/keyboard Done and drawing.
+Expected errors preserve the editor; unexpected form/feedback failures keep
+common feedback/Return and accepted controls/data. Frontend keeps membership
+until the screen/editor prepares and owns checked gateway preparation/retry;
+later onboarding owns profile publication. Return/shutdown discard pending drafts.
+[Evidence](docs/evidence/cpp-registration.md) records native/source identity,
+retired hosts and checks. No source implementation or saved schema is imported;
+the ScummVM checkout stays read-only.

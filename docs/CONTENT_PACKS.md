@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.68.0/runtime v68 still implements the remaining UX replacements below.
+Base 0.69.0/runtime v69 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,29 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1c4 C++ registration
+
+`onboarding.registration` and `registration-v1` are retired. RegistrationScreen
+uses fixed base-qualified registration.* catalogs and C++ form/submission logic.
+Configured input still owns editing, masking, IME and keyboard Done. C++ bounds
+the three submitted values at 63/32/32 bytes without splitting graphemes or
+rewriting fields. It compares the equally bounded selected placeholder and keeps
+the native first-error order before portable/read-only profile preflight.
+
+The text/present/field/prefix/already_registered/check_name/accept/show_message
+hosts are removed. Catalog contributions retain form/feedback translation and
+gameplay identity, including the localized placeholder. They cannot suppress the
+form, change validation limits/order or substitute an accepted draft. One accepted
+draft per visit also guards literal NEWAGENT. Return/cancellation drops pending
+intents; unexpected failures preserve fields and common feedback/Return.
+
+Frontend keeps checked membership/gateway preparation, retry and later profile
+publication. No profile write or native Script33 world mutation moves into this
+UI owner. No distribution example existed. Base 0.69.0/runtime v69 leave
+30 behaviors/modules. v68 identities reject unchanged without conversion or
+saved schema/wire changes. [Evidence](evidence/cpp-registration.md) records mapping,
+extensions and checks. M8b4b below describes the historical provider API.
 
 ## L1c3 C++ public-server membership
 

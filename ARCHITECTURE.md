@@ -14,9 +14,9 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1c3 retire help, Exit, navigation,
-profile UI, startup and public-server pages under base 0.68.0/runtime v68;
-31 behaviors remain.
+mixed rules that must be split. L1a through L1c4 retire help, Exit, navigation,
+profile UI, startup, public-server pages and registration under base 0.69.0/runtime
+v69; 30 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -4300,3 +4300,30 @@ translation without replacing UI actions or presentation. Base 0.68.0/runtime v6
 leave 31 behaviors/modules; v67 identities reject unchanged without conversion
 or saved schema/wire changes. [Evidence](docs/evidence/cpp-public-server-membership.md)
 records fresh native/source checks, retained keyboard/lifetime contracts and limits.
+
+## L1c4 C++ registration form and draft
+
+RegistrationScreen now owns fixed catalog lookup, form preparation and submission
+without a VM. It borrows catalogs/fonts/ICU and the explicit profile directory
+through CatalogLoginData. Page/field/tooltip preparation completes before form
+controls publish; configured LoginInput retains editing, masking, IME, keyboard
+Done, field drawing and cancellation. Frontend retains membership until the
+complete screen/editor prepares.
+
+C++ snapshots fields and applies 63/32/32-byte whole-grapheme prefixes without
+rewriting displayed values. First-error order stays registered, localized
+placeholder, forbidden characters, exact-case reserved names, empty password,
+mismatch, then portable/read-only directory preflight. Strict UTF-8, fresh
+integrity preflight and one acceptance per visit also guard literal NEWAGENT.
+Acceptance publishes an owned draft, not a profile or native world mutation.
+Frontend retains checked gateway preparation/retry and later profile publication.
+Return/shutdown discard drafts; unexpected preparation/feedback failure keeps
+common feedback/Return and accepted fields without diagnostic input logging.
+
+The registration behavior, registration-v1 and text/present/field/prefix/
+already_registered/check_name/accept/show_message hosts are retired. Catalog
+contributions retain translation and localized placeholder comparison without
+replacing validation or acceptance. Base 0.69.0/runtime v69 leave 30 modules;
+v68 identities reject unchanged without conversion or saved schema/wire changes.
+[Evidence](docs/evidence/cpp-registration.md) records fresh native/source checks,
+extensions, retained contracts and acceptance limits.

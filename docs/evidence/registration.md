@@ -1,5 +1,8 @@
 # Registration form and draft submission
 
+L1c4 retires this historical provider API. [C++ registration ownership](cpp-registration.md)
+records the current controller, validation, catalogs and compatibility.
+
 M8b4b connects membership Continue to the live Name/password/confirmation form.
 Done and Enter dispatch the selected registration provider. Acceptance transfers
 an owned draft to Frontend; gateway selection remains pending. No profile, world,
@@ -61,7 +64,7 @@ Each successful submit publishes at most one message or draft after explicit
 nil. A failed call cancels its VM and preserves fields and prior accepted data;
 engine Return stays available. Owner cancellation drops pending drafts.
 
-Default [registration.lua](../../packs/org.hackerelite.base/scripts/registration.lua)
+The historical default registration.lua
 owns limits, validation order, selected placeholder comparison and feedback IDs.
 The [pack contract](../CONTENT_PACKS.md#implemented-m8b4b-registration) defines the
 public host surface. Custom replacements use the same preparation and integrity

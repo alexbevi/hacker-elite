@@ -312,20 +312,18 @@ void Frontend::consumeMembership(std::uint32_t now) {
     }
 }
 void Frontend::enterRegistration(std::uint32_t now) {
-    std::string provider="org.hackerelite.base:onboarding.registration";
     try {
-        provider=_shared->content->behavior(provider).provider;
         auto next=std::make_unique<RegistrationScreen>(*_window,*_renderer,*_shared,bool(_registrationDraft),now);
-        if(next->takeError())throw std::runtime_error("Selected registration start failed");
+        if(next->takeError())throw std::runtime_error("Registration preparation failed");
         _membershipView.reset(); _membership.reset(); _registration=std::move(next);
     } catch(const std::exception &) {
-        _failed=true;std::fprintf(stderr,"Hacker Elite: Registration provider '%s' could not initialize\n",provider.c_str());
+        _failed=true;std::fputs("Hacker Elite: Registration form could not initialize\n",stderr);
         activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
     }
 }
 void Frontend::consumeRegistration(std::uint32_t now) {
-    if(_registration->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: Registration provider '%s' failed\n",_registration->provider().c_str());}
+    if(_registration->takeError()){_failed=true;std::fputs("Hacker Elite: Registration form failed\n",stderr);}
     if(_registration->takeReturnRequest()){enterLogin(now);return;}
     if(auto draft=_registration->takeRegistration()) {
         _registrationDraft=std::move(draft); _gatewayPending=true; enterGateway(now); return;

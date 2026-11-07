@@ -8475,3 +8475,85 @@ gameplay/save/reload acceptance remain open. The broader plan stays active.
 
 Next: **L1c4 onboarding.registration**, moving fields, validation feedback,
 draft/cancellation and checked onboarding handoff into C++.
+
+## L1c4 C++ registration, 2026-11-07
+
+RegistrationScreen now owns fixed form/catalog preparation and C++ submission
+without a provider/VM. Configured LoginInput retains editing, masking, IME,
+keyboard Done, drawing and teardown. The form prepares page/fields/tooltips before
+controls publish; Frontend retains membership until the screen/editor prepares.
+
+C++ snapshots fields and applies whole-grapheme 63/32/32-byte prefixes without
+rewriting displayed values. Native first-error order remains registered,
+localized placeholder, forbidden characters, exact-case reserved names, empty
+password, mismatch, then read-only/portable directory preflight. Fresh integrity
+preflight and one-accept protection also guard literal NEWAGENT. Expected errors
+retain editing; unexpected text/feedback failure preserves common feedback/Return
+and accepted controls/data. An accepted draft passes to Frontend's existing
+checked gateway preparation/retry and later profile publication. Return/shutdown
+discard drafts. No native world mutation moves into C++ and no input is logged.
+
+Retired onboarding.registration, registration-v1 and its eight hosts; removed the
+module and custom UI/acceptance fixtures. Catalog/feedback failures, retired API,
+Unicode placeholder and actual handoff checks replace them. No distribution
+example existed. Base 0.69.0/runtime v69 leave 30 behaviors/modules. Saved schema/
+wire formats stay fixed without conversion. [Evidence](docs/evidence/cpp-registration.md)
+records fresh generator/Create/Return/ScriptButtonClick/Script33 reads, stack-copy
+bounds and byte equality for 22 native form/validation strings. Source HEAD/status
+and all 153 captured hashes remain unchanged. No source implementation imported.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- Disconnected configure passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON`.
+  Full Debug build passes:
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 cmake --build --preset dev`.
+  `cmake --build --preset dev --target registration-contract` also passes after
+  adding the localized-placeholder boundary case.
+- All 47 focused CTests pass in 301.39 seconds. Exact command:
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(registration-contract|onboarding(-profile|-write)?-probe|new-agent-preflight-probe|public-server-(about|menu|membership)-(contract|window)|gateway-(selection|explanation|connection)-contract|desktop-(connection|quick-link)-contract|bank(-account)?-contract|login-(actions|screen|help|exit|loading|retirement|roster|restore)-(contract|window)|preferences-contract|audio-preferences-contract|initial-loading-(contract|window)|field-captions-contract|configured-input-contract|session-(exit|opening|record|storage)-(contract|probe)|startup-routing-contract|behavior-selection|catalog-selection|gameplay-pack-probe|message-contract|base-catalog-probe)$'`.
+  The selector matches 47 configured tests, including onboarding-profile-probe;
+  the unmatched preflight/onboarding alternatives select no additional tests.
+  This is focused onboarding/Desktop/bank, input, catalog/provider and session
+  coverage, not the full 139-test suite.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/registration.py build/dev/registration-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite --native`
+  passes on Cocoa/Metal. Native-order validation/bounds, visible input, preflight/
+  aliases/reservations, one acceptance, cancellation and pseudo layout pass.
+  French contributions preserve gameplay identity and C++ acceptance. A translated
+  placeholder ending in a grapheme across the byte limit compares its equally
+  bounded value. Preparation/feedback failures preserve fields/Return or reject
+  before form controls publish. Real events reach gateway selection and a
+  disposable readable checkpoint. Four form-initialization logs are expected
+  negative candidates. The optional app checks default login and retired feature/
+  target rejection with isolated preferences and unchanged profile bytes/mtimes.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1c4 install'`.
+  All 102 installed pack/example files match source inputs and added license/
+  provenance files. Registration's module is absent. A fresh prefix avoids
+  obsolete files that CMake does not prune from older installations.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/registration.py build/dev/registration-contract '/tmp/hacker élite L1c4 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1c4 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker élite L1c4 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes the same contract and three app startup checks with installed inputs.
+  Only disposable fixtures/settings/profiles are used. CI now asserts the removed
+  module is absent and invokes these installed-app checks.
+- The retained v68 installed writer/reader creates and reloads an independent
+  generation-1 synthetic session. v69 with current content rejects it with
+  `Session storage: record (gameplay-mismatch)` while all 102 fixture file hashes
+  and nanosecond mtimes remain unchanged. No fallback initialization or rewrite.
+- Python/content/provenance and CI Python syntax, local Markdown links, immutable
+  source inventory/current architecture hash and complete/staged diff checks pass.
+  The other 46 test files change only exact base dependencies.
+
+`build/dev/hacker-elite-pack-probe --selection packs/org.hackerelite.base --icu build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat`
+reports 30 providers without the thirteen retired UI targets. Current gameplay SHA-256:
+`e6acfb8364fdd594835da6ca03d6de1084e6886462b3e2271767bd354e00f7a8`.
+v68 records require their earlier runtime/content. Catalog-only changes remain
+compatible with the new selection.
+
+Checks use synthetic assets. Linux/GCC, Windows/MSVC and hosted CI include the
+installed checks but are not executed for v69 here. Native interactive/full-retail/
+localized journeys, physical input/IME/audio and recurring custom gameplay/save/
+reload acceptance remain open. The broader plan stays active.
+
+Next: **L1c5 onboarding.gateway-selection**, moving map controls/selection into
+C++ while preserving map assets/variant, markers, the separate world-coordinate
+provider and checked profile publication.
