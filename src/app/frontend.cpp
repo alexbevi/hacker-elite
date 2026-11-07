@@ -73,7 +73,7 @@ void Frontend::chooseStartup(std::uint32_t now) {
                 throw std::runtime_error("Startup roster scan failed");
             count = listing.entries.size();
         }
-        const bool first = chooseFirstTime(*_shared->content, saved, count);
+        const bool first = chooseFirstTime(saved, count);
         _startupNotice = false;
         if (first)
             enterLoading(now);
@@ -110,17 +110,12 @@ void Frontend::persistPreference(StartupTransition transition) {
         return;
     _startupNotice = false;
     _retryStartup = false;
-    _pendingPreferenceEvent = transition;
-    _pendingPreferenceValue.reset();
+    _pendingPreferenceValue = firstTimeAfter(transition);
     _retryPreference = false;
     retryPreference();
 }
 void Frontend::retryPreference() {
     try {
-        if (_pendingPreferenceEvent) {
-            _pendingPreferenceValue = firstTimeAfter(*_shared->content, *_pendingPreferenceEvent);
-            _pendingPreferenceEvent.reset();
-        }
         if (_pendingPreferenceValue.has_value()) {
             const auto result = _shared->preferences->setFirstTime(*_pendingPreferenceValue);
             if (result.cleanup)

@@ -8,8 +8,8 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.64.0/v64 runtime runs login help, navigation and profile UI
-in C++; remaining Lua UI replacements are being retired.
+The current base 0.65.0/v65 runtime runs login help, navigation, profile UI and
+startup routing in C++; remaining Lua UI replacements are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.
@@ -1442,17 +1442,18 @@ supply `--preferences`, later navigation still updates that record. Live login
 without `--profiles` remains a storage-free developer view.
 
 Successful New User, Return, resume, gateway/session completion and logoff update
-the flag through selected Lua and checked storage. Failed settings writes keep the
+the flag through C++ and checked storage. Failed settings writes keep the
 current screen/game and offer Yes to retry settings only. No continues with the
-older saved flag. Startup read/rule errors offer a separate explicit retry from
+older saved flag. Startup settings/roster errors offer a separate explicit retry from
 login. Native options files and older patch conversions are unsupported.
 
 Run `ctest --preset dev -R '^startup-routing-contract$|^preferences-contract$'` for
-restart, base/custom rules, failure/retry and application checks with synthetic
-assets and disposable profiles/settings. Base 0.31.0/runtime v31 reject preceding
-v30 gameplay records unchanged; preference format v1 is unchanged. See
-[evidence](docs/evidence/startup-routing.md) and
-[pack authoring](docs/CONTENT_PACKS.md#implemented-m8c2-startup-routing).
+restart, C++ routing, failure/retry and application checks with synthetic assets
+and disposable profiles/settings. Base 0.65.0/runtime v65 reject v64 gameplay
+identities unchanged; preference format v1 is unchanged. Packs can translate
+feedback but cannot replace startup choice or transition flags. See
+[current evidence](docs/evidence/cpp-startup-routing.md) and
+[pack ownership](docs/CONTENT_PACKS.md#l1b6-c-startup-routing).
 
 ## Save and quit
 

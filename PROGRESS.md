@@ -8167,3 +8167,79 @@ gameplay/save/reload acceptance remain open. The broader plan stays active.
 
 Next: **L1b6 onboarding.startup**, moving first-time preference and roster/default
 routing into C++ while preserving settings failures and explicit retry.
+
+## L1b6 C++ startup routing, 2026-11-06
+
+Startup choice and transition flags now use C++ startup_policy functions without
+ContentSet or a VM. A saved flag wins; absence requires a fresh roster count.
+Both/neither observations and unknown transition enums reject. Roster emptiness
+uses size_t without the retired Lua integer-range conversion. New User sets true;
+return/resume/connected/booted/logoff clear false. Source-engine clear points
+remain documented adapters to the proven native Script42 boundary.
+
+Frontend still reads checked settings, prepares/publishes destinations and then
+writes preferences. Failed writes retain the computed bool for settings-only
+retry while keeping the same screen/world. Removed the pending policy-event slot
+and script-error reevaluation path. Read/roster failure still retains login with
+explicit Yes/No retry. Newer transitions supersede pending settings; destination
+failure leaves settings unchanged. Audio settings and quit/save guards retain
+their owners. English/pseudo startup failure text now names settings/roster;
+catalog IDs are stable and no private data is interpolated.
+
+Retired onboarding.startup, onboarding-startup-v1 and custom inversion/error
+fixtures. No host grants or distribution example existed. A real settings-read
+failure now checks No dismissal without retry/defaulting/writes. The separate
+loading-provider failure fixture still checks destination rollback. Base
+0.65.0/runtime v65 leave 34 behaviors/modules. Preferences v1 and checkpoint/
+session wire formats stay fixed; there is no converter or new gameplay rule.
+[Evidence](docs/evidence/cpp-startup-routing.md) records fresh exact-program
+Ghidra default-options/menu/New User/Script42 reads. Source HEAD/status and all
+153 captured hashes remain unchanged; no source implementation is imported and
+the original inventory remains intact.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- Disconnected configure passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON`.
+  Full Debug build passes:
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 cmake --build --preset dev`.
+- `caffeinate -i uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(login-(actions|screen|help|exit|loading|retirement|roster|restore)-(contract|window)|preferences-contract|audio-preferences-contract|profile-retirement-contract|initial-loading-(contract|window)|field-captions-contract|configured-input-contract|session-(exit|opening|record|storage)-(contract|probe)|startup-routing-contract|behavior-selection|catalog-selection|gameplay-pack-probe|message-contract|base-catalog-probe)$'`
+  passes 33/33 in 195.56 seconds. These are focused preference/audio, startup,
+  login/loading/input, provider/catalog and session checks, not the full 139-test suite.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/startup_routing.py build/dev/startup-routing-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes with Cocoa/Metal. Default choices/flags, malformed observations/enums,
+  retired APIs, saved-flag precedence, preference/roster failures, No/Yes retry,
+  destination failure, write retry/supersession and contained glyph failure pass.
+  UI-generated selected/completed records restore in a fresh process without a
+  world mask or agent/session rewrites. Settings-only retry preserves the world
+  and UI owner. CLI startup persists true; explicit login leaves settings intact.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1b6 install'`.
+  All 106 installed pack/example files match inputs and added license/provenance
+  files. The startup module is absent. A fresh prefix avoids obsolete files that
+  CMake does not prune from older installations.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/startup_routing.py build/dev/startup-routing-contract '/tmp/hacker élite L1b6 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1b6 install/share/hacker-elite/packs/org.hackerelite.base' '/tmp/hacker élite L1b6 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes the same startup/restart/preferences contracts with installed inputs and
+  application under dummy/software. Only disposable profiles/settings are used.
+- The retained v64 installed writer/reader creates and reloads an independent
+  generation-1 synthetic session. v65 rejects it with
+  `Session storage: record (gameplay-mismatch)` while all 106 fixture file hashes
+  and nanosecond mtimes remain unchanged. No fallback initialization or rewrite.
+- Python/content/provenance and CI Python syntax, local Markdown links,
+  immutable source inventory/current architecture hash and complete/staged diff
+  checks pass. The other 43 test files change only exact base dependencies.
+
+`build/dev/hacker-elite-pack-probe --selection packs/org.hackerelite.base --icu build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat`
+reports 34 providers without the nine retired help/Exit/navigation/profile/startup
+targets. Current gameplay SHA-256:
+`77301a291bc5c57ac98fe637dc439767d215934fa4cab7057b108922164774db`.
+v64 records require their earlier runtime/content. Catalog-only changes remain
+compatible with the new selection.
+
+Checks use synthetic assets. Linux/GCC, Windows/MSVC and hosted CI include the
+installed-module assertion but are not executed for v65 here. Native interactive/
+full-retail/localized journeys, physical input/audio and recurring custom
+gameplay/save/reload acceptance remain open. The broader plan stays active.
+
+Next: **L1c1 onboarding.public-server-about**, moving the page into C++ while
+preserving catalog text/layout, caption timing, transition and cancellation.

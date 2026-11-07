@@ -28,7 +28,6 @@
     "desktop-links-v1",
     "desktop-navigation-v1",
     "session-autosave-v1",
-    "onboarding-startup-v1",
     "menu-music-v1",
     "ui-click-v1",
     "initial-loading-sounds-v1",
@@ -61,7 +60,7 @@
     "desktop-notifications-sounds-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.64.0",
+  "version": "0.65.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -449,27 +448,6 @@
           "function": "due",
           "arguments": [
             "integer"
-          ],
-          "result": "boolean"
-        }
-      },
-      "state_schema": null
-    },
-    "onboarding.startup": {
-      "script": "scripts/onboarding_startup.lua",
-      "exports": {
-        "choose": {
-          "function": "choose",
-          "arguments": [
-            "integer",
-            "integer"
-          ],
-          "result": "boolean"
-        },
-        "after": {
-          "function": "after",
-          "arguments": [
-            "string"
           ],
           "result": "boolean"
         }

@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <limits>
 
 namespace {
 using namespace HackerElite;
@@ -19,13 +20,14 @@ void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
 }
-template <class F> void rejects(F f) {
+template <class F> void rejects(F f, std::string_view expected = {}) {
     try {
         f();
-    } catch (const std::exception &) {
+    } catch (const std::exception &error) {
+        if (!expected.empty() && std::string_view(error.what()).find(expected) == std::string_view::npos) throw;
         return;
     }
-    throw std::runtime_error("Expected selected startup rejection");
+    throw std::runtime_error("Expected startup rejection");
 }
 std::string utf8(const fs::path &p) {
     const auto s = p.u8string();
@@ -148,35 +150,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         return;
     }
     {
-        const IcuData runtime(data);
-        const auto content = ContentSet::load({base}, &runtime);
-        require(chooseFirstTime(content, {}, 0) && !chooseFirstTime(content, {}, 1) &&
-                    chooseFirstTime(content, true, {}) && !chooseFirstTime(content, false, {}),
-                "Native startup flag/roster rule changed");
+        require(chooseFirstTime({}, 0) && !chooseFirstTime({}, 1) &&
+                    chooseFirstTime(true, {}) && !chooseFirstTime(false, {}),
+                "Native startup flag/roster choice changed");
+        require(!chooseFirstTime({}, std::numeric_limits<std::size_t>::max()), "Roster emptiness depends on VM integer range");
         for (const auto event :
              {StartupTransition::NewUser, StartupTransition::ReturnToLogin, StartupTransition::Resume,
               StartupTransition::GatewayConnected, StartupTransition::GatewayBooted, StartupTransition::Logoff})
-            require(firstTimeAfter(content, event) == (event == StartupTransition::NewUser),
-                    "Default transition flag changed");
-        rejects([&] { chooseFirstTime(content, {}, {}); });
-        rejects([&] { chooseFirstTime(content, true, 1); });
-        rejects([&] { chooseFirstTime(content, true, {}, std::make_shared<std::atomic_bool>(true)); });
-        rejects([&] { firstTimeAfter(content, StartupTransition::NewUser, std::make_shared<std::atomic_bool>(true)); });
+            require(firstTimeAfter(event) == (event == StartupTransition::NewUser), "Transition flag changed");
+        rejects([&] { chooseFirstTime({}, {}); });
+        rejects([&] { chooseFirstTime(true, 1); });
+        rejects([&] { firstTimeAfter(static_cast<StartupTransition>(-1)); });
+        const IcuData runtime(data);
+        for (const auto name : {"retired-feature", "retired-target"})
+            rejects([&] { ContentSet::load({base, root / name}, &runtime); },
+                    std::string_view(name) == "retired-feature" ? "onboarding-startup-v1" : "onboarding.startup");
     }
-    for (const auto name : {"wrong", "error", "budget", "host", "feature", "state"}) {
-        auto f = fixture(false, name);
-        rejects([&] { chooseFirstTime(*f.shared->content, {}, 0); });
-        Frontend frontend(*window, *renderer, *f.shared, 0);
-        require(frontend.login() && !frontend.loading() && frontend.failed() && fs::is_empty(f.config),
-                "Failed provider fell back or wrote settings");
-        frontend.update(10000);
-        require(frontend.login()->controls.messages.visible(), "Missing startup retry feedback");
-        click(frontend, frontend.login()->controls.buttons, "msgbox_no", 10001);
-        frontend.update(10002);
-        require(frontend.login() && !frontend.login()->controls.messages.visible() && fs::is_empty(f.config),
-                "Startup dismissal retried or defaulted");
-    }
-    rejects([&] { fixture(false, "signature"); });
     {
         auto f = fixture();
         {
@@ -210,13 +199,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Roster bootstrap changed opaque profile or chose first-time");
     }
     {
-        auto f = fixture(false, "invert");
-        f.shared->preferences->setFirstTime(false);
+        auto f = fixture();
+        std::ofstream(f.config / "preferences.json") << "invalid-settings";
+        const auto before = snapshot(f.config);
         Frontend frontend(*window, *renderer, *f.shared, 0);
-        require(frontend.loading() && f.shared->preferences->firstTime() == false,
-                "Custom startup/transition did not replace defaults");
-        click(frontend, frontend.loading()->buttons, "onboarding_return", 100);
-        require(frontend.login() && f.shared->preferences->firstTime() == true, "Custom return flag was bypassed");
+        frontend.update(10000);
+        require(frontend.login()->controls.messages.visible(), "Missing startup retry feedback");
+        click(frontend, frontend.login()->controls.buttons, "msgbox_no", 10001);
+        frontend.update(10002); frontend.update(20000);
+        require(frontend.login() && !frontend.loading() && !frontend.login()->controls.messages.visible()
+            && snapshot(f.config) == before, "Startup dismissal retried, defaulted or rewrote settings");
     }
     {
         auto f = fixture();
@@ -292,13 +284,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Feedback presentation failure disabled return or retried the old transition");
     }
     {
-        auto f = fixture(true, "after-error");
-        Frontend frontend(*window, *renderer, *f.shared, 0);
-        click(frontend, frontend.login()->controls.buttons, "newgame", 100);
-        require(frontend.loading() && frontend.failed() && fs::is_empty(f.config),
-                "Transition rule error ran a default flag rule");
-    }
-    {
         auto f = fixture(false, "loading-failed");
         Frontend frontend(*window, *renderer, *f.shared, 0);
         require(frontend.login() && frontend.failed() && fs::is_empty(f.config),
@@ -367,7 +352,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
-    std::cout << "Selected startup, restart/override, transition flags and retained preference retry passed\n";
+    std::cout << "C++ startup, restart/override, transition flags and retained preference retry passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

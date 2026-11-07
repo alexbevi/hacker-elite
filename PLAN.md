@@ -33,7 +33,8 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L1b3, complete locally | C++ roster selection retains live-caption lookup, guarded fields, masking, refresh and feedback. Retire its behavior/host/example under base 0.62.0/runtime v62. |
 | L1b4, complete locally | C++ retirement retains bounded prompt membership, confirmation, current-Name reread, checked storage and roster refresh. Retire its behavior/hosts/example under base 0.63.0/runtime v63. |
 | L1b5, complete locally | C++ load feedback/restore intent keeps checked reads, compatibility, modal ownership, destination preparation/retry and cancellation. Retire feedback/restore hosts under base 0.64.0/runtime v64. |
-| L1b6, next | Move onboarding.startup routing into C++, preserving first-time preference, roster/default routing, settings failure and retry. |
+| L1b6, complete locally | C++ startup choice/transition flags preserve native/source routing, checked preferences, published owners and settings-only retry. Retire the provider/capability under base 0.65.0/runtime v65. |
+| L1c1, next | Move onboarding.public-server-about into C++, preserving page text/layout, caption timing, transition and cancellation. |
 | L1c | Move public pages, loading/gateway connection and boot choreography into their C++ owners, one independently reviewable controller at a time. Preserve checked session publication and native timing/audio/cancellation. |
 | L1d | Retire Desktop navigation/controls/panes/mail and UI audio Lua providers in bounded slices. C++ dispatches player intent, presents game state and captures drafts. UI-only changes must not become new game-rule APIs. |
 | L2a | Split desktop.bank-account: keep displayed loan-rate thresholds in a selected bank.loan-terms game rule; move the pane/polling to C++. Share game-owned rule evaluation with future consumers, without implementing unproven charges. |
@@ -50,7 +51,7 @@ and install/docs together. Reject old identities unchanged unless a tested
 converter exists. Preserve UI catalog IDs and translation resolution independently
 of retired behavior authority. Do not keep a second active controller.
 
-L1b6 starts with startup routing. The next runtime-only check remains M14b5
+L1c1 starts with the public-server About page. The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,
 hosted CI, physical/IME and audible gates remain open.

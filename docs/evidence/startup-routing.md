@@ -1,5 +1,9 @@
 # Selected first-time startup
 
+L1b6 retires this historical startup API. [C++ startup routing](cpp-startup-routing.md)
+records the current owner, settings-only retry and compatibility.
+
+
 M8c2 connects the checked preference store to live startup and successful screen
 transitions. Recovered policy is selected Lua; directory selection, checked I/O,
 UI ownership and settings-only retry remain C++.

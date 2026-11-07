@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v64 runtime still has the remaining legacy UI providers inventoried below.
+v65 runtime still has the remaining legacy UI providers inventoried below.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.64.0, runtime contract org.hackerelite.lua-5.5.1.v64.
+The current base is 0.65.0, runtime contract org.hackerelite.lua-5.5.1.v65.
 Its resolved gameplay SHA-256 is
-`cc2a2ab7c8a885141409df85aaaab7cf261f0529812970546f0d61eac740168f`.
+`77301a291bc5c57ac98fe637dc439767d215934fa4cab7057b108922164774db`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -55,12 +55,12 @@ not imported as a ScummVM compatibility layer.
 
 The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
 marked four game rules/data providers, 37 C++ controllers/services and two mixed
-controllers at L0. L1a through L1b5 retire eight UI providers, leaving four game
-rules/data providers, 29 pending C++ controllers/services and two mixed cases.
+controllers at L0. L1a through L1b6 retire nine UI providers, leaving four game
+rules/data providers, 28 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are 35 declared rules and
-35 Lua files. Each listed host calls ContentSet::activate for the target; that
+All IDs here have prefix org.hackerelite.base:. There are 34 declared rules and
+34 Lua files. Each listed host calls ContentSet::activate for the target; that
 method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -92,7 +92,6 @@ a successful synthetic run does not establish native executable parity.
 | [desktop.links](../packs/org.hackerelite.base/scripts/desktop_links.lua) | [links.cpp](../src/ui/links.cpp) | [links-contract](../tests/links.py), [evidence](evidence/links-filter.md) |
 | [desktop.navigation](../packs/org.hackerelite.base/scripts/desktop_navigation.lua) | [desktop.cpp](../src/app/desktop.cpp) | [desktop-contract](../tests/desktop.py), [evidence](evidence/desktop.md) |
 | [session.autosave](../packs/org.hackerelite.base/scripts/session_autosave.lua) | [session_autosave.cpp](../src/game/session_autosave.cpp) | [session-autosave-contract](../tests/session_autosave.py), [evidence](evidence/session-autosave.md) |
-| [onboarding.startup](../packs/org.hackerelite.base/scripts/onboarding_startup.lua) | [startup_policy.cpp](../src/app/startup_policy.cpp) | [startup-routing-contract](../tests/startup_routing.py), [evidence](evidence/startup-routing.md) |
 | [menu.music](../packs/org.hackerelite.base/scripts/menu_music.lua) | [menu_music.cpp](../src/audio/menu_music.cpp) | [menu-music-contract](../tests/menu_music.py), [evidence](evidence/menu-music.md) |
 | [ui.click](../packs/org.hackerelite.base/scripts/click_sound.lua) | [click_sound.cpp](../src/audio/click_sound.cpp) | [click-sound-contract](../tests/click_sound.py), [evidence](evidence/click-sound.md) |
 | [desktop.expanded-map](../packs/org.hackerelite.base/scripts/desktop_expanded_map.lua) | [expanded_map.cpp](../src/ui/expanded_map.cpp) | [expanded-map-contract](../tests/expanded_map.py), [evidence](evidence/expanded-map.md) |
@@ -394,6 +393,16 @@ VM, show_message/request_restore and both capability tags are retired under base
 0.64.0/runtime v64, leaving 35 behaviors/modules. v63 identities reject unchanged
 without conversion. Catalog-only feedback remains gameplay-compatible. PROGRESS
 records exact checks; native/platform and recurring-gameplay gates remain open.
+
+## L1b6 C++ startup routing
+
+[The startup record](evidence/cpp-startup-routing.md) maps saved-flag/roster choice
+and first-time transitions to C++. Frontend retains post-publication checked
+preferences, settings-only retry and screen/world ownership. The host-free startup
+VM and capability are retired under base 0.65.0/runtime v65, leaving 34 behaviors/
+modules. v64 identities reject unchanged without conversion; preferences v1 and
+session/checkpoint wire formats stay fixed. Catalog IDs remain stable. PROGRESS
+records checks; native/platform and recurring-gameplay acceptance remain open.
 
 ## Updating this record
 

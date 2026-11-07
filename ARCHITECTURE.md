@@ -14,8 +14,8 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1b5 retire help, Exit, navigation
-and profile UI under base 0.64.0/runtime v64; 35 behaviors remain.
+mixed rules that must be split. L1a through L1b6 retire help, Exit, navigation,
+profile UI and startup routing under base 0.65.0/runtime v65; 34 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -4200,3 +4200,28 @@ and login-restore-v1 are retired. Base 0.64.0/runtime v64 record 35 remaining
 behaviors/modules; v63 identities reject unchanged without conversion or a saved
 schema/wire change. [Evidence](docs/evidence/cpp-login-loading.md) records native
 anchors, retained regressions, catalog-only behavior and compatibility checks.
+
+
+## L1b6 C++ startup routing
+
+Startup choice and transition flags now use pure C++ startup_policy functions
+without ContentSet or a VM. A saved flag wins; only its absence needs a fresh
+roster count. Supplying both or neither is invalid. Roster emptiness uses size_t,
+without the former Lua integer conversion. New User sets first-time; explicit
+return, resume, gateway connection/boot and logoff clear it. The extra source-
+engine clear points remain documented adapters to the native Script42 boundary.
+
+Frontend still prepares destinations before publication and writes settings
+after success. A failed settings write retains the destination and computed bool
+for explicit settings-only retry. The pending script-event slot and policy-error
+reevaluation path are removed. Read/roster failure retains login and explicit
+Yes/No retry; destination failure leaves settings unchanged. Preferences v1,
+audio settings, storage ownership and quit/session-save guards are unchanged.
+Startup failure text now names settings/roster rather than a selected rule.
+
+The startup behavior/capability and custom inversion/error fixtures are retired;
+there were no host grants or distribution example. Catalog IDs remain stable.
+Base 0.65.0/runtime v65 record 34 remaining behaviors/modules; v64 identities
+reject unchanged without conversion or a saved schema/wire change.
+[Evidence](docs/evidence/cpp-startup-routing.md) records native/source mapping,
+retained restart/write-failure checks and remaining acceptance limits.

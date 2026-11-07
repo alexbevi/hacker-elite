@@ -20,7 +20,7 @@ def fixtures(root, base):
         target = root / ("restore-" + name)
         manifest = gameplay_pack(target)
         manifest["id"] = "org.example.restore-clock"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.64.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.65.0"}
         manifest["requires"].append("session-clock-v1")
         manifest["behaviors"] = {"clock": {"script": "scripts/flow.lua", "state_schema": schema,
             "exports": {"advance": {"function": "advance", "arguments": ["integer", "integer"], "result": "integer"}}}}

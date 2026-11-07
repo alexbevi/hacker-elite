@@ -1,13 +1,13 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.64.0` contains recovered game rules, catalogs
+`org.hackerelite.base` version `0.65.0` contains recovered game rules, catalogs
 and the remaining legacy UX providers. C++ now owns login help's trigger,
 qualified catalog lookup and fixed 50-ms-per-grapheme cadence. Its Lua behavior
 and `login-help-v1` host are retired. [Provenance](provenance/login-help.json)
 retains the native mapping and identifies the C++ owner. Catalog-only help
 translations remain supported without changing gameplay identity.
 
-Runtime contract v64 changes the resolved gameplay identity; preceding v63
+Runtime contract v65 changes the resolved gameplay identity; preceding v64
 profiles/sessions reject unchanged. Remaining UX providers below retain their
 versioned implementation history and will move to C++ under the ownership plan.
 
@@ -43,6 +43,11 @@ an owned compatible restore candidate. Its Lua behavior and feedback/restore
 hosts are retired. Catalog contributions cannot suppress or redirect restoration.
 [Load provenance](provenance/login-restore.json) records the current owner;
 Frontend keeps checked destination preparation, publication and retry.
+
+C++ startup_policy owns saved-flag/roster choice and first-time transition flags.
+The onboarding.startup behavior and onboarding-startup-v1 capability are retired.
+[Startup provenance](provenance/onboarding-startup.json) records native/source
+boundaries. Frontend retains checked settings, explicit retry and catalog feedback.
 
 The English catalog has 23 messages recovered from the Linux retail login,
 retirement dialogs and shared message-box responses. Those also appear in the

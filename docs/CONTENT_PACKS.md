@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.64.0/runtime v64 still implements the remaining UX replacements below.
+Base 0.65.0/runtime v65 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,29 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1b6 C++ startup routing
+
+`onboarding.startup` and `onboarding-startup-v1` are retired. C++ startup_policy
+chooses saved flag or observed roster emptiness and maps known transitions to a
+flag. New User sets true; return/resume/connection/boot/logoff clear false.
+Frontend retains explicit directory selection, checked settings, destination
+publication and Yes/No retry. No policy context or host grant remains.
+
+Packs cannot invert startup, override transition flags or insert policy errors.
+Catalog contributions can translate preferences.startup.failed/update.failed;
+IDs remain stable and gameplay identity stays independent of text. Startup
+failure text now refers to settings or the roster. Native/source differences
+and absent-version/retail-options limitations remain explicit.
+
+Settings-only retry retains a computed bool, not an event to reevaluate. A newer
+transition supersedes it. Settings failure preserves published screen/world
+owners; read/roster failure retains login and explicit retry. No path or private
+input is interpolated into feedback. Preferences v1 and session/checkpoint
+formats are unchanged. Base 0.65.0/runtime v65 leave 34 behaviors/modules; v64
+identities reject unchanged without conversion. No distribution example existed.
+[Evidence](evidence/cpp-startup-routing.md) records mapping, checks and limits.
+M8c2 below describes the historical provider API.
 
 ## L1b5 C++ load feedback and restore intent
 

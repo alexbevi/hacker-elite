@@ -99,7 +99,6 @@ private:
     bool _audioPreferencesReady = false;
     bool _musicRequest = true;
     GameSession _session;
-    std::optional<StartupTransition> _pendingPreferenceEvent;
     std::optional<bool> _pendingPreferenceValue;
     bool _preferenceNotice = false, _startupNotice = false, _retryPreference = false, _retryStartup = false;
     std::optional<std::string_view> _autosaveNotice;

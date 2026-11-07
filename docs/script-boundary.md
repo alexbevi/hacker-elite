@@ -23,14 +23,14 @@ range, reference, lifetime and supported-operation checks remain in C++.
 
 ## Current inventory at 411a0b7
 
-L1a through L1b5 retire help, Exit, navigation and profile UI under base
-0.64.0/runtime v64. The current manifest has 35 behaviors: four game rules/data
-providers, 29 pending C++ controllers/services and two mixed cases. The table
+L1a through L1b6 retire help, Exit, navigation, profile UI and startup under base
+0.65.0/runtime v65. The current manifest has 34 behaviors: four game rules/data
+providers, 28 pending C++ controllers/services and two mixed cases. The table
 below remains the L0 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
-LoginRetirement and LoginLoading are C++ owners. [Help](evidence/cpp-login-help.md), [Exit](evidence/cpp-login-exit.md),
+LoginRetirement, LoginLoading and startup_policy are C++ owners. [Help](evidence/cpp-login-help.md), [Exit](evidence/cpp-login-exit.md),
 [navigation](evidence/cpp-login-navigation.md), [roster](evidence/cpp-login-roster.md),
-[retirement](evidence/cpp-login-retirement.md) and [loading](evidence/cpp-login-loading.md)
-record their current checks.
+[retirement](evidence/cpp-login-retirement.md), [loading](evidence/cpp-login-loading.md)
+and [startup](evidence/cpp-startup-routing.md) record their current checks.
 
 At L0 the base manifest declared 43 behaviors with null state schemas. Reading
 those 43 Lua modules and their C++ binding owners identified four game rules/data
@@ -182,7 +182,7 @@ or a successful C++ UI migration.
 
 ## Next slice
 
-L1b5 load feedback/restoration intent is complete locally. L1b6 moves
-onboarding.startup routing into C++, preserving preferences, roster/default
-routing, settings failure and retry. Game initialization and storage retain
-their owners. See [the plan](../PLAN.md#lua-ownership-correction).
+L1b6 startup routing is complete locally. L1c1 moves the public-server About
+page into C++, preserving catalogs, layout/captions, transition and cancellation.
+Game initialization and storage retain their owners. See
+[the plan](../PLAN.md#lua-ownership-correction).

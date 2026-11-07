@@ -179,6 +179,7 @@ jobs:
           onboarding_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "onboarding_profile.py"
           subprocess.run([sys.executable, str(onboarding_checks), str(profile_probe)], check=True, timeout=90)
           assert not (base_pack / "scripts" / "login_load_feedback.lua").exists()
+          assert not (base_pack / "scripts" / "onboarding_startup.lua").exists()
           loading_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "login_loading.py"
           subprocess.run([sys.executable, str(loading_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)
           intro_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "initial_loading.py"

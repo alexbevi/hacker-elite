@@ -1334,7 +1334,7 @@
     },
     "preferences.startup.failed": {
       "format": "plain",
-      "text": "Application settings or the selected startup rule could not be read. Retry? Choose No to stay at login without changing those settings.",
+      "text": "Application settings or the agent roster could not be read. Retry? Choose No to stay at login without changing those settings.",
       "context": "Authored application preference/startup failure. Yes requests one explicit retry; No retains the current destination without silently changing saved settings."
     },
     "preferences.update.failed": {

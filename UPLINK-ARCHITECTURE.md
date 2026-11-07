@@ -6949,3 +6949,23 @@ Legacy/mismatched identities and required provider state reject unchanged, witho
 conversion or regeneration. [Evidence](docs/evidence/cpp-login-loading.md) records
 native/source identity, retained contracts, API retirement and checks. No source
 implementation or save schema is imported; the ScummVM checkout stays read-only.
+
+
+### Standalone L1b6: C++ startup routing
+
+Base 0.65.0/runtime v65 retire onboarding.startup and onboarding-startup-v1.
+Startup choice and transition flags now use C++ without ContentSet or a VM.
+Fresh exact-program reads confirm CreateDefaultOptions 0x080fb980, Run_MainMenu
+0x080fda70, NewGameClick 0x080ec110 and Script42 0x0805fd80. Only an absent flag
+uses roster emptiness; current-version saved selection routes directly. New User
+sets true and native boot handoff clears false. Existing return/resume/connected/
+logoff clear points remain source-engine adapters rather than new native claims.
+
+Frontend retains checked preference reads/writes, post-publication settings-only
+retry, newer-transition supersession and published screen/world ownership. The
+pending policy-event slot is removed; retry retains a computed bool. Startup
+failure catalogs now name settings/roster while preserving IDs. Preferences v1
+and checkpoint/session formats are unchanged. [Evidence](docs/evidence/cpp-startup-routing.md)
+records native/source identity, API retirement, checks and limits. No native
+options/patch converter or source implementation is imported; the ScummVM
+checkout stays read-only.

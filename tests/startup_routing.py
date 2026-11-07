@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
 from desktop import behavior_pack
 from desktop import fixtures as desktop_fixtures
 
@@ -20,38 +21,18 @@ def fixtures(root, base):
     catalog["messages"]["preferences.update.failed"]["text"] = "\U0010ffff"
     write_json(catalog_path, catalog)
 
-    for name, choose, after in [
-        ("invert", "return saved~=1", 'return event~="new-user"'),
-        ("wrong", "return 1", "return false"),
-        ("error", 'error("private-startup-rule")', "return false"),
-        ("after-error", "return false", 'error("private-startup-rule")'),
-        ("budget", "while true do end", "return false"),
-        ("host", "host.read_file()", "return false"),
-        ("feature", "return true", "return false"),
-        ("signature", "return true", "return false"),
-        ("state", "return true", "return false"),
-    ]:
-        pack = root / ("startup-" + name)
-        manifest = behavior_pack(
-            pack,
-            "org.hackerelite.base:onboarding.startup",
-            "onboarding-startup-v1",
-            {"choose": ["integer", "integer"], "after": ["string"]},
-            "return {choose=function(saved,count) "
-            + choose
-            + " end,after=function(event) "
-            + after
-            + " end}",
-        )
+    for name, feature in [("retired-feature", True), ("retired-target", False)]:
+        pack = root / name
+        manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.startup"
-        for export in manifest["behaviors"]["flow"]["exports"].values():
-            export["result"] = "boolean"
-        if name == "feature":
-            manifest["requires"].remove("onboarding-startup-v1")
-        if name == "signature":
-            manifest["behaviors"]["flow"]["exports"]["choose"]["arguments"] = []
-        if name == "state":
-            manifest["behaviors"]["flow"]["state_schema"] = 1
+        manifest["dependencies"] = {"org.hackerelite.base": "0.65.0"}
+        if feature:
+            manifest["requires"].append("onboarding-startup-v1")
+        manifest["behaviors"] = {"old.startup": {"script": "scripts/flow.lua", "state_schema": None,
+            "exports": {"choose": {"function": "choose", "arguments": ["integer", "integer"], "result": "boolean"},
+                        "after": {"function": "after", "arguments": ["string"], "result": "boolean"}}}}
+        manifest["replacements"] = {"org.hackerelite.base:onboarding.startup": "old.startup"}
+        (pack / "scripts/flow.lua").write_text("return {choose=function() return true end,after=function() return false end}", encoding="utf-8")
         write_json(pack / "manifest.json", manifest)
 
     behavior_pack(

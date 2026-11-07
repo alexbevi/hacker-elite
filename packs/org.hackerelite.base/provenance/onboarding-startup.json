@@ -1,10 +1,5 @@
 {
-  "scope": "M8c2 first-time startup and post-publication preference updates",
-  "base_version": "0.31.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v31",
-  "behavior": "org.hackerelite.base:onboarding.startup",
-  "feature": "onboarding-startup-v1",
-  "new_hosts": [],
+  "scope": "L1b6 C++ first-time startup and post-publication preference updates",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -14,17 +9,28 @@
     "ScriptLibrary::Script42": "0x0805fd80: clear after local HUD creation"
   },
   "source": "menu_controller.cpp/menu_controller.h at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; source adds explicit Return/resume/connected/logoff clear boundaries",
-  "policy": "Fresh host-free choose(saved,count)->boolean and after(event)->boolean contexts; default native/source rule, custom replacements explicit; no default fallback",
   "mechanism": "C++ checked application storage and post-publication settings-only retry; no cross-file rollback",
   "catalog_ids": [
     "preferences.startup.failed",
     "preferences.update.failed"
   ],
   "text_origin": "Authored feedback and en-xa, not native strings",
-  "compatibility": "v31 gameplay changes reject preceding v30 records unchanged; preference/session wire formats remain fixed",
   "limits": [
     "No native options import/version/patch conversion",
     "No atomic preferences/session transaction or cross-process writer lock",
     "Platform default path compilation is distinct from isolated installed-path execution"
-  ]
+  ],
+  "retired_through_base_0_64_0": {
+    "base_version": "0.31.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v31",
+    "behavior": "org.hackerelite.base:onboarding.startup",
+    "feature": "onboarding-startup-v1",
+    "new_hosts": [],
+    "policy": "Fresh host-free choose(saved,count)->boolean and after(event)->boolean contexts; default native/source rule, custom replacements explicit; no default fallback",
+    "compatibility": "v31 gameplay changes reject preceding v30 records unchanged; preference/session wire formats remain fixed"
+  },
+  "owner": "C++ startup_policy and Frontend",
+  "verified_date": "2026-11-06",
+  "policy": "C++ saved flag or observed roster emptiness selects startup. New User sets first-time; return/resume/connected/booted/logoff clear it. No content selection, VM context, cancellation token or policy-error retry.",
+  "compatibility": "Base 0.65.0/runtime v65 retire the UX provider; v64 gameplay identities reject unchanged without conversion. Preference v1 and checkpoint/session wire formats stay fixed."
 }
