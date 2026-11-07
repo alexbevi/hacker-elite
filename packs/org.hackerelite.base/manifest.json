@@ -31,7 +31,7 @@
     "desktop-compose-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.84.0",
+  "version": "0.85.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -277,55 +277,6 @@
         }
       },
       "state_schema": null
-    },
-    "desktop.software": {
-      "script": "scripts/desktop_software.lua",
-      "state_schema": null,
-      "exports": {
-        "start": {
-          "function": "start",
-          "arguments": [],
-          "result": "nil"
-        },
-        "browse": {
-          "function": "browse",
-          "arguments": [
-            "string",
-            "integer",
-            "string"
-          ],
-          "result": "nil"
-        },
-        "advance": {
-          "function": "advance",
-          "arguments": [
-            "integer",
-            "boolean",
-            "string"
-          ],
-          "result": "nil"
-        },
-        "activate": {
-          "function": "activate",
-          "arguments": [
-            "string",
-            "number"
-          ],
-          "result": "nil"
-        },
-        "dismiss": {
-          "function": "dismiss",
-          "arguments": [
-            "string"
-          ],
-          "result": "nil"
-        }
-      },
-      "limits": {
-        "heap_bytes": 8388608,
-        "instructions": 1000000,
-        "host_calls": 4096
-      }
     },
     "desktop.mail": {
       "script": "scripts/desktop_mail.lua",

@@ -8,11 +8,11 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.84.0/v84 runtime runs login help, navigation, profile UI,
+The current base 0.85.0/v85 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
-connection, initial loading, boot and the Desktop header/toolbar/notifications
-and both maps plus the Desktop dialler, gateway layout and Hardware/Memory/Status panes
-in C++.
+connection, initial loading, boot, the Desktop header/toolbar/notifications, both
+maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes and Software
+launcher in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -2211,24 +2211,25 @@ Catalog-only changes preserve current identity. See the [current contract](docs/
 
 ## Browse installed software
 
-The Software toolbar button toggles a separate launcher. Hover a category to
-browse installed programs; a program with multiple copies opens its version
-menu after more than one second. Program grouping and hover policy live in the
-selected desktop.software Lua provider. Labels and version text are localizable;
-translation does not change selection identity.
+The Software toolbar button toggles a separate launcher. C++ owns category/version
+menus, grouping, hover timing, motion and menu cues. Hover a category to browse
+programs; strictly after one second on the retained program, multiple copies open
+a version menu. Labels and version text remain localizable without changing
+selection identity. Blank left release or the toolbar closes the launcher
+independently of other views. Failed preparation preserves the accepted menu.
 
-The default adapter covers File_Copier, File_Deleter and Tutorial. Unknown titles
-report missing catalogue support before a partial menu appears. Selecting an
-installed matching version reports Software unavailable; task execution and
-purchases remain unimplemented. Blank left release or the toolbar closes the
-menu independently of other views.
+The temporary metadata adapter covers File_Copier, File_Deleter and Tutorial.
+Unknown titles report missing catalogue support before a partial menu appears.
+A matching installed version closes with Software unavailable; removed/unmatched
+versions close silently. Tasks and purchases remain unimplemented. Native
+catalogue recovery needs a separate pack-data/model contract.
 
-Run `ctest --preset dev --output-on-failure -R '^(software-launcher-contract|desktop-contract|login-pointer-contract)$'`
-for authored checks. Base 0.52.0/runtime v52 change gameplay identity without new
-saved fields; v51 sessions need their previous runtime/content. See
-[launcher evidence](docs/evidence/software-launcher.md),
-[input evidence](docs/evidence/launcher-input.md) and
-[pack API](docs/CONTENT_PACKS.md#implemented-m12c2-software-launcher).
+Run `ctest --preset dev --output-on-failure -R '^(software-launcher-contract|desktop-contract|login-pointer-contract)$'`.
+Authored fixtures need no retail assets. The launcher driver accepts `--app` with
+a built/installed executable for startup/close and retired-API rejection. Base
+0.85.0/runtime v85 retires the software Lua API; v84 sessions reject unchanged.
+Catalog-only changes preserve current identity. See the [current contract](docs/CONTENT_PACKS.md#l1d11-c-software-launcher),
+[evidence](docs/evidence/cpp-software-launcher.md) and [PROGRESS](PROGRESS.md).
 
 ## Read mail
 

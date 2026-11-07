@@ -53,7 +53,8 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L1d8, complete locally | C++ HardwarePane owns totals/caps, ordered inventory captions, reveal and Close/View Gateway intents. Retire its VM/flag under base 0.82.0/runtime v82; retain catalogs, preparation/publication, ownership and separate Desktop handoff. |
 | L1d9, complete locally | C++ MemoryPane owns slot grouping, captions, hover and Close. Retire its VM/flag under base 0.83.0/runtime v83; retain catalogs, scroll/refresh rollback, paused input, retained view state and separate Desktop handoff. |
 | L1d10, complete locally | C++ StatusPane owns stored label/grade presentation, legal adapter, reveal and Close. Retire its VM/flag under base 0.84.0/runtime v84; retain catalogs, snapshots, preparation/publication, lifetime and separate Desktop handoff. |
-| L1d11, next | Move desktop.software into C++ ownership, preserving category/version menus, hover timing, metadata adaptation, localization, shared controls and failure isolation. Keep task execution, purchases and world rules separate. |
+| L1d11, complete locally | C++ SoftwareLauncher owns category/version menus, grouping, hover/motion/cues and fixed selection/dismissal. Retire its VM/launcher hosts under base 0.85.0/runtime v85; retain catalogs, staged publication, canonical selection and lifetime. Keep the three-title metadata adapter temporary. |
+| L1d12, next | Move desktop.mail into C++ ownership, preserving reader formatting/reveal/scrolling, selected-message identity, Delete/Reply intents, localization and failure isolation. Keep delivery and world mail rules separate. |
 | L1c | Move public pages, loading/gateway connection and boot choreography into their C++ owners, one independently reviewable controller at a time. Preserve checked session publication and native timing/audio/cancellation. |
 | L1d | Retire Desktop navigation/controls/panes/mail and UI audio Lua providers in bounded slices. C++ dispatches player intent, presents game state and captures drafts. UI-only changes must not become new game-rule APIs. |
 | L2a | Split desktop.bank-account: keep displayed loan-rate thresholds in a selected bank.loan-terms game rule; move the pane/polling to C++. Share game-owned rule evaluation with future consumers, without implementing unproven charges. |
@@ -72,8 +73,8 @@ of retired behavior authority. Do not keep a second active controller.
 
 L1c8 and L1c9 complete loading/boot ownership. L1d1 completes the Desktop header;
 L1d2 through L1d6 complete toolbar/notifications/both maps and the Desktop dialler.
-L1d7 through L1d10 complete gateway layout, Hardware, Memory and Status; L1d11
-continues with the Software launcher.
+L1d7 through L1d11 complete gateway layout, Hardware, Memory, Status and the Software
+launcher; L1d12 continues with the mail reader.
 The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,

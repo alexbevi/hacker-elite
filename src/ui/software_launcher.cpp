@@ -20,21 +20,37 @@
  */
 
 #include "ui/software_launcher.h"
-#include "audio/resource_key.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
 #include <map>
+#include <set>
 #include <utility>
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:desktop.software";
-using Kind = ScriptKind;
+enum class Operation { Start, Browse, Advance, Activate, Dismiss };
+struct ProgramDescription {
+    std::string_view identity, label;
+    int category;
+};
+// Temporary adapter for the source model's three starting identities. Native
+// catalogue recovery needs a separate content-data and session-model contract.
+constexpr std::array programDescriptions{
+    ProgramDescription{"File_Copier", "program.file_copier", 1},
+    ProgramDescription{"File_Deleter", "program.file_deleter", 1},
+    ProgramDescription{"Tutorial", "program.tutorial", 10}};
+constexpr std::array<int, 7> categoryKeys{1, 2, 3, 4, 5, 6, 10};
+constexpr std::array<std::string_view, 7> categoryNames{"files", "drivers", "security", "crackers", "bypassers", "lan", "other"};
+const ProgramDescription *describe(std::string_view identity) {
+    const auto found = std::ranges::find(programDescriptions, identity, &ProgramDescription::identity);
+    return found == programDescriptions.end() ? nullptr : &*found;
+}
 enum class MenuKind { Category, Program, Version };
 struct Row {
     std::int64_t key = 0;
-    std::string identity, tooltip, mode;
+    std::string identity, tooltip;
+    bool pressable = false;
     float version = 0, selection = 0;
     RemoteText label;
     std::optional<RemoteText> suffix;
@@ -106,7 +122,6 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
     std::uint64_t revision;
     bool reference, cancelled = false, failed = false;
     ScriptCancellation cancellation;
-    std::unique_ptr<BehaviorInstance> instance;
     ButtonBackgrounds backgrounds;
     RemoteTextPainter text;
     Message canonicalVersion;
@@ -116,7 +131,7 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
     SoundCommandQueue sounds;
     std::optional<std::string> error;
     std::weak_ptr<Button> dialog;
-    std::string call, browseKind;
+    std::set<int> available;
     std::int64_t selectedCategory = 0;
     int currentProgram = -1;
     bool watching = false;
@@ -168,31 +183,24 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
         cancelled = true;
         close();
         sounds.clear();
-        if (instance)
-            instance->cancel();
         if (auto owned = dialog.lock(); owned && buttons->contains(owned))
             messages->close();
         dialog.reset();
     }
-    void guard(std::string_view required = {}) const {
-        if (!live() || failed || !staged || (!required.empty() && call != required))
-            throw std::runtime_error("Software host requires its active exported call");
+    CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
+        const auto name = "org.hackerelite.base:desktop.software." + std::string(key);
+        return arguments.empty() ? content->catalogs().lookup(locale, name)
+                                 : content->catalogs().format(locale, name, arguments);
     }
-    const SessionSoftware &item(std::int64_t index) const {
-        guard();
-        if (index < 0 || static_cast<std::uint64_t>(index) >= items.size())
-            throw std::runtime_error("Software snapshot index is out of range");
-        return items[static_cast<std::size_t>(index)];
-    }
-    CatalogSelection lookup(std::string_view name) const { return content->lookup(behavior, locale, name); }
     RemoteText prepare(CatalogSelection value, RemoteTextStyle style, SDL_Rect rect) const {
         return prepareRemoteText(*data, *fonts, value, style, rect, reference);
     }
     void fail(const std::exception &why) {
+        if (failed)
+            return;
         failed = true;
         watching = false;
         sounds.discardStaged();
-        instance->cancel();
         error = why.what();
         if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
@@ -220,11 +228,11 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
         buttons->validateTooltip(row.tooltip);
         // Text is prepared at the anchor and translated with the moving control.
         const int x = row.origin.x, y = row.origin.y;
-        row.label = prepare(lookup(labelId),
+        row.label = prepare(catalog(labelId),
                             menu.kind == MenuKind::Category ? RemoteTextStyle::Button : RemoteTextStyle::SoftwareLabel,
                             menu.kind == MenuKind::Category ? row.origin : SDL_Rect{x + 5, y, row.origin.w - 35, 15});
         if (!versionId.empty()) {
-            const auto value = content->format(behavior, locale, versionId, {{"version", double(row.version)}});
+            const auto value = catalog(versionId, {{"version", double(row.version)}});
             row.suffix = prepare(value, RemoteTextStyle::SoftwareLabel, {x + row.origin.w - 30, y, 30, 15});
         }
         menu.rows.push_back(std::move(row));
@@ -254,7 +262,7 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
             const std::weak_ptr<Button> control = row.control;
             if (kind == MenuKind::Category) {
                 row.control->on(PointerAction::Up, {});
-                if (row.mode != "click")
+                if (!row.pressable)
                     row.control->on(PointerAction::Down, {});
             } else
                 row.control->on(PointerAction::Up, [weak, kind, key, control](Button &) {
@@ -278,12 +286,11 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
             versions = std::move(menu.rows);
         replacement.commit(ButtonManager::Replacement::Interaction::Retain);
     }
-    void invoke(std::string operation, std::span<const ScriptValue> args) {
+    template <typename Prepare> void apply(Operation operation, Prepare prepare) {
         if (!live() || failed)
             return;
         if (staged)
             throw std::logic_error("Software invocation is already active");
-        call = std::move(operation);
         staged.emplace();
         sounds.discardStaged();
         struct Invocation {
@@ -292,7 +299,6 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
             Invocation(const Invocation &) = delete;
             ~Invocation() {
                 s.staged.reset();
-                s.call.clear();
                 s.items.clear();
                 s.sounds.discardStaged();
             }
@@ -303,12 +309,12 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
             session->state()->validate(*content);
             items = session->state()->gateway.software;
             std::ranges::sort(items, {}, &SessionSoftware::slot);
-            instance->invoke(call, args, cancellation);
+            prepare();
             if (!live()) {
                 cancel();
                 return;
             }
-            if (call == "start" && (!staged->menu || staged->menu->rows.empty()) && !staged->notice)
+            if (operation == Operation::Start && (!staged->menu || staged->menu->rows.empty()) && !staged->notice)
                 throw std::runtime_error("Software start requires categories or a notice");
             if (staged->close && (staged->menu || staged->anchor || staged->category))
                 throw std::runtime_error("Software close conflicts with presentation");
@@ -337,30 +343,125 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
                 close();
             sounds.publish();
         } catch (const std::exception &why) {
-            if (call == "start")
+            if (operation == Operation::Start)
                 throw;
             fail(why);
         }
     }
+    void entries(std::span<const std::size_t> indices) {
+        const auto step = indices.empty() ? 500 : 500 / indices.size();
+        for (std::size_t rowIndex = 0; rowIndex < indices.size(); ++rowIndex) {
+            const auto &item = items.at(indices[rowIndex]);
+            const auto *description = describe(item.title);
+            if (!description)
+                throw std::runtime_error("Software catalogue metadata is unavailable");
+            Row row{};
+            row.identity = item.title;
+            row.version = item.version;
+            row.selection = displayedVersion(canonicalVersion, item.version);
+            row.tooltip = catalog("run.tooltip").message.text;
+            appendRow(std::move(row), static_cast<std::int64_t>(rowIndex * step), description->label, "version");
+        }
+        sounds.stage(PlaySound{"sounds/softwaremenu.wav", 1});
+    }
+    void start() {
+        for (const auto &item : items) {
+            const auto *description = describe(item.title);
+            if (!description) {
+                staged->notice = Notice{catalog("catalogue.unavailable.title"),
+                                        catalog("catalogue.unavailable.body", {{"program", item.title}})};
+                return;
+            }
+            available.insert(description->category);
+        }
+        staged->menu = Menu{MenuKind::Category, {}};
+        for (std::size_t index = 0; index < categoryKeys.size(); ++index) {
+            Row row{};
+            row.key = categoryKeys[index];
+            row.pressable = available.contains(categoryKeys[index]) && row.key != 1;
+            const auto label = "category." + std::string(categoryNames[index]);
+            row.tooltip = catalog(label + ".tooltip").message.text;
+            appendRow(std::move(row), static_cast<std::int64_t>((6 - index) * 83), label);
+        }
+        sounds.stage(PlaySound{"sounds/softwaremenu.wav", 1});
+    }
     void browse(MenuKind kind, std::int64_t key, const std::shared_ptr<Button> &control) {
         if (!live() || failed || messages->visible() || !buttons->contains(control))
             return;
-        browseKind = kind == MenuKind::Category ? "category" : "program";
         anchor = control->bounds;
-        const auto title =
-            kind == MenuKind::Program ? programs.at(static_cast<std::size_t>(key)).identity : std::string{};
-        const std::array<ScriptValue, 3> args{browseKind, key, title};
-        invoke("browse", args);
+        apply(Operation::Browse, [&] {
+            if (kind == MenuKind::Category) {
+                const bool present = available.contains(static_cast<int>(key));
+                if (!present || selectedCategory != key || programs.empty()) {
+                    staged->menu = Menu{MenuKind::Program, {}};
+                    std::vector<std::size_t> chosen;
+                    std::map<std::string, std::size_t> positions;
+                    for (std::size_t i = 0; i < items.size(); ++i) {
+                        const auto &item = items[i];
+                        const auto *description = describe(item.title);
+                        if (!present || !description || description->category != key)
+                            continue;
+                        const auto [position, added] = positions.emplace(item.title, chosen.size());
+                        if (added)
+                            chosen.push_back(i);
+                        else if (item.version > items[chosen[position->second]].version)
+                            chosen[position->second] = i;
+                    }
+                    if (present) {
+                        entries(chosen);
+                        staged->category = key;
+                    } else
+                        staged->category = programs.empty() ? selectedCategory : 0;
+                }
+                staged->anchor = Anchor{-1, false};
+            } else if (currentProgram != key) {
+                staged->menu = Menu{MenuKind::Version, {}};
+                staged->anchor = Anchor{static_cast<int>(key), true};
+            }
+        });
         if (!failed && live() && buttons->contains(control))
             buttons->hover(control, now);
+    }
+    void advance() {
+        apply(Operation::Advance, [&] {
+            if (now - watchStarted <= 1000)
+                return;
+            staged->anchor = Anchor{currentProgram, false};
+            const auto &row = programs.at(static_cast<std::size_t>(currentProgram));
+            if (buttons->getCurrentButton() != row.control)
+                return;
+            std::vector<std::size_t> copies;
+            for (std::size_t i = 0; i < items.size(); ++i)
+                if (items[i].title == row.identity)
+                    copies.push_back(i);
+            if (copies.size() > 1) {
+                staged->menu = Menu{MenuKind::Version, {}};
+                entries(copies);
+            }
+        });
     }
     void activate(MenuKind kind, std::int64_t key, const std::shared_ptr<Button> &control) {
         if (!live() || failed || messages->visible() || !buttons->contains(control))
             return;
         const auto &row = (kind == MenuKind::Program ? programs : versions).at(static_cast<std::size_t>(key));
-        const std::array<ScriptValue, 2> args{row.identity, double(row.selection)};
-        invoke("activate", args);
+        apply(Operation::Activate, [&] {
+            const auto matching = [&](const auto &item) {
+                return item.title == row.identity && item.version == row.selection;
+            };
+            if (std::ranges::any_of(items, matching)) {
+                if (!std::ranges::any_of(session->state()->gateway.software, matching))
+                    throw std::runtime_error("Software launch no longer matches installed inventory");
+                const auto *description = describe(row.identity);
+                if (!description)
+                    throw std::runtime_error("Software catalogue metadata is unavailable");
+                staged->notice = Notice{catalog("unavailable.title"),
+                                        catalog("unavailable.body", {{"program", catalog(description->label).message.text},
+                                                                      {"version", double(row.selection)}})};
+            }
+            staged->close = true;
+        });
     }
+    void dismiss() { apply(Operation::Dismiss, [&] { staged->close = true; }); }
 };
 
 SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
@@ -371,186 +472,9 @@ SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, const IcuData &data, 
         throw std::runtime_error("Software requires a booted session");
     if (!SDL_GetRenderWindow(&renderer))
         throw std::invalid_argument("Software requires a window renderer");
-    const auto selected = content.behavior(behavior);
-    const std::map<std::string, std::vector<Kind>> exports{{"start", {}},
-                                                           {"browse", {Kind::String, Kind::Integer, Kind::String}},
-                                                           {"advance", {Kind::Integer, Kind::Boolean, Kind::String}},
-                                                           {"activate", {Kind::String, Kind::Number}},
-                                                           {"dismiss", {Kind::String}}};
-    if (!selected.requirements.contains("desktop-software-v1") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != exports.size())
-        throw std::runtime_error("Software requires desktop-software-v1 and transient exports");
-    for (const auto &[name, arguments] : exports) {
-        const auto op = selected.declaration.exports.find(name);
-        if (op == selected.declaration.exports.end() || op->second.arguments != arguments ||
-            op->second.result != Kind::Nil)
-            throw std::runtime_error("Invalid software export signature");
-    }
     _state = std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, buttons, messages,
                                      session, now, localized, std::move(cancellation));
-    const auto owner = [weak = std::weak_ptr<State>(_state)] {
-        auto s = weak.lock();
-        if (!s)
-            throw std::runtime_error("Software owner is inactive");
-        s->guard();
-        return s;
-    };
-    std::vector<ScriptHostFunction> hosts{
-        {"count",
-         {},
-         Kind::Integer,
-         [owner](std::span<const ScriptValue>) -> ScriptValue { return std::int64_t(owner()->items.size()); }},
-        {"title",
-         {Kind::Integer},
-         Kind::String,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             return s->item(std::get<std::int64_t>(a[0])).title;
-         }},
-        {"version",
-         {Kind::Integer},
-         Kind::Number,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             return double(s->item(std::get<std::int64_t>(a[0])).version);
-         }},
-        {"menu",
-         {Kind::String},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             const auto &kind = std::get<std::string>(a[0]);
-             if (s->staged->menu || s->staged->notice || s->staged->close)
-                 throw std::runtime_error("Software accepts one menu per call");
-             MenuKind type;
-             if (kind == "category" && s->call == "start")
-                 type = MenuKind::Category;
-             else if (kind == "program" && s->call == "browse" && s->browseKind == "category")
-                 type = MenuKind::Program;
-             else if (kind == "version" &&
-                      (s->call == "advance" || (s->call == "browse" && s->browseKind == "program")))
-                 type = MenuKind::Version;
-             else
-                 throw std::runtime_error("Software menu is invalid in this phase");
-             s->staged->menu = Menu{type, {}};
-             return {};
-         }},
-        {"category",
-         {Kind::Integer, Kind::String, Kind::String, Kind::String, Kind::Integer},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->guard("start");
-             const auto key = std::get<std::int64_t>(a[0]);
-             const auto &mode = std::get<std::string>(a[3]);
-             if (!s->staged->menu || s->staged->menu->kind != MenuKind::Category || key < 1 || key > 65535 ||
-                 (mode != "no-press" && mode != "click"))
-                 throw std::runtime_error("Invalid software category");
-             Row row{};
-             row.key = key;
-             row.mode = mode;
-             row.tooltip = s->lookup(std::get<std::string>(a[2])).message.text;
-             s->appendRow(std::move(row), std::get<std::int64_t>(a[4]), std::get<std::string>(a[1]));
-             return {};
-         }},
-        {"entry",
-         {Kind::Integer, Kind::String, Kind::String, Kind::String, Kind::Integer},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             if (!s->staged->menu || s->staged->menu->kind == MenuKind::Category)
-                 throw std::runtime_error("Software entry requires a staged program/version menu");
-             const auto &item = s->item(std::get<std::int64_t>(a[0]));
-             Row row{};
-             row.identity = item.title;
-             row.version = item.version;
-             row.selection = displayedVersion(s->canonicalVersion, item.version);
-             row.tooltip = s->lookup(std::get<std::string>(a[3])).message.text;
-             s->appendRow(std::move(row), std::get<std::int64_t>(a[4]), std::get<std::string>(a[1]),
-                          std::get<std::string>(a[2]));
-             return {};
-         }},
-        {"select_category",
-         {Kind::Integer},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->guard("browse");
-             const auto key = std::get<std::int64_t>(a[0]);
-             if (s->browseKind != "category" || !s->staged->menu || s->staged->menu->kind != MenuKind::Program ||
-                 s->staged->category ||
-                 (key != 0 && !std::ranges::any_of(s->categories, [&](const auto &row) { return row.key == key; })))
-                 throw std::runtime_error("Invalid software category selection");
-             s->staged->category = key;
-             return {};
-         }},
-        {"anchor",
-         {Kind::Integer, Kind::Boolean},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             const auto row = std::get<std::int64_t>(a[0]);
-             const auto watch = std::get<bool>(a[1]);
-             if ((s->call != "browse" && s->call != "advance") || s->staged->anchor || row < -1 ||
-                 row >= static_cast<std::int64_t>(s->programs.size()) || (row == -1 && watch))
-                 throw std::runtime_error("Invalid software anchor");
-             s->staged->anchor = Anchor{static_cast<int>(row), watch};
-             return {};
-         }},
-        {"close",
-         {},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto s = owner();
-             if ((s->call != "dismiss" && s->call != "activate") || s->staged->close || s->staged->notice)
-                 throw std::runtime_error("Invalid software close");
-             s->staged->close = true;
-             return {};
-         }},
-        {"notice",
-         {Kind::String, Kind::String, Kind::String},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->guard("start");
-             if (s->staged->menu || s->staged->notice)
-                 throw std::runtime_error("Software notice conflicts with presentation");
-             s->staged->notice = Notice{s->lookup(std::get<std::string>(a[0])),
-                                        s->content->format(behavior, s->locale, std::get<std::string>(a[1]),
-                                                           {{"program", std::get<std::string>(a[2])}})};
-             return {};
-         }},
-        {"unavailable",
-         {Kind::String, Kind::Number, Kind::String, Kind::String, Kind::String},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->guard("activate");
-             const auto &title = std::get<std::string>(a[0]);
-             const auto version = std::get<double>(a[1]);
-             if (s->staged->close || s->staged->notice ||
-                 !std::ranges::any_of(s->session->state()->gateway.software, [&](const auto &item) {
-                     return item.title == title && double(item.version) == version;
-                 }))
-                 throw std::runtime_error("Software launch no longer matches installed inventory");
-             const auto label = s->lookup(std::get<std::string>(a[2])).message.text;
-             s->staged->notice = Notice{s->lookup(std::get<std::string>(a[3])),
-                                        s->content->format(behavior, s->locale, std::get<std::string>(a[4]),
-                                                           {{"program", label}, {"version", version}})};
-             s->staged->close = true;
-             return {};
-         }},
-        {"play_sound", {Kind::String, Kind::Number}, Kind::Nil, [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             const auto gain = std::get<double>(a[1]);
-             if (!s->staged->menu || !std::isfinite(gain) || gain < 0 || gain > 1)
-                 throw std::runtime_error("Software sound requires a staged menu and gain 0..1");
-             s->sounds.stage(
-                 PlaySound{Detail::audioResourceKey(std::get<std::string>(a[0])), static_cast<float>(gain)});
-             return {};
-         }}};
-    _state->instance = content.activate(behavior, std::move(hosts), _state->cancellation);
-    _state->invoke("start", {});
+    _state->apply(Operation::Start, [&] { _state->start(); });
 }
 SoftwareLauncher::~SoftwareLauncher() = default;
 void SoftwareLauncher::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
@@ -570,8 +494,7 @@ void SoftwareLauncher::event(const SDL_Event &source, std::uint32_t now) {
         y > std::numeric_limits<int>::max())
         throw std::runtime_error("Software pointer exceeds logical range");
     if (x < 0 || y < 0 || x >= 1024 || y >= 768 || !s.buttons->findAt({static_cast<int>(x), static_cast<int>(y)})) {
-        const std::array<ScriptValue, 1> args{std::string("blank")};
-        s.invoke("dismiss", args);
+        s.dismiss();
     }
 }
 void SoftwareLauncher::update(std::uint32_t now) {
@@ -602,9 +525,7 @@ void SoftwareLauncher::update(std::uint32_t now) {
         if (s.watching && s.session->state()->speed && now - s.watchStarted < 0x80000000u) {
             const auto &row = s.programs.at(static_cast<std::size_t>(s.currentProgram));
             s.anchor = row.control->bounds;
-            const std::array<ScriptValue, 3> args{std::int64_t(now - s.watchStarted),
-                                                  s.buttons->getCurrentButton() == row.control, row.identity};
-            s.invoke("advance", args);
+            s.advance();
         }
     } catch (const std::exception &why) {
         if (!s.failed)

@@ -74,7 +74,7 @@ def fixtures(root, base):
         manifest["id"] = "org.example.links"
         if name != "feature":
             manifest["requires"] += ["desktop-links-v1", "desktop-links-filter-v1"]
-        manifest["dependencies"] = {"org.hackerelite.base": "0.84.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.85.0"}
         manifest["behaviors"] = {
             "links": {
                 "script": "scripts/flow.lua",
@@ -132,7 +132,7 @@ def fixtures(root, base):
         messages={key: message("A\u0301" * 100)},
         replaces=[key],
     )
-    manifest["dependencies"]["org.hackerelite.base"] = "0.84.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.85.0"
     write_json(target / "manifest.json", manifest)
 
     target = root / "links-full-names"
@@ -143,7 +143,7 @@ def fixtures(root, base):
         messages={key: message("X" * 70 + "Needle")},
         replaces=[key],
     )
-    manifest["dependencies"]["org.hackerelite.base"] = "0.84.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.85.0"
     write_json(target / "manifest.json", manifest)
 
 

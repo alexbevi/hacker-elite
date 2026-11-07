@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.84.0/runtime v84 still implements the remaining UX replacements below.
+Base 0.85.0/runtime v85 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,43 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1d11 C++ Software launcher
+
+SoftwareLauncher owns seven categories, grouping/highest-version selection,
+version copies, fan motion, retained anchors, strict >1000-ms one-shot hover and
+menu cues in C++. First title order and first copy on equal versions remain;
+version rows keep every matching copy. Category availability freezes on entry,
+while later scans read fresh validated inventory. Empty available categories retain
+their selection/cue behavior; unavailable hover clears visible submenus without
+inventing a new selection. Motion uses UI time; the deadline follows the source
+HUD pause gate.
+
+All 23 catalog IDs remain. Frozen base-qualified labels/tooltips/version and
+notice patterns prepare before publication. Menu/anchor/category/notice/close and
+bounded cues still commit together after preparation and live ownership checks.
+Failure keeps accepted rows, stops motion/deadline, discards staged cues and
+reports once. Shared modals, blank-release observation, foreign controls and
+cancellation retain their mechanisms. Desktop keeps navigation and sibling order.
+
+The three starting identities File_Copier/File_Deleter/Tutorial still use a
+limited metadata adapter. It is now explicit temporary C++ data, not an arbitrary
+catalogue or a modding API. Native catalogue recovery must define base-pack-owned
+metadata and its session-model contract separately. Slot-order scans remain a
+source adapter for native sparse file-array order. Canonical one-decimal float
+selection remains independent of translated labels. A live matching selection
+closes with Software unavailable; absent/unmatched copies close silently. No task,
+purchase, inventory mutation, save or runsoftware.wav is fabricated.
+
+desktop.software, scripts/desktop_software.lua, five exports
+and twelve hosts retire under base 0.85.0/runtime v85. The shared
+desktop-software-v1 flag still gates the two legacy Desktop navigation hosts; it
+grants no launcher API. Fourteen modules remain: four game rules/data, eight
+pending C++ controllers/services and two mixed cases.
+v84 sessions reject unchanged without conversion or save wire/schema changes.
+Catalog-only changes preserve current identity. No game rule, provider state,
+formatter style or catalog key is added. M12c2 below records the historical API.
+[Evidence](evidence/cpp-software-launcher.md) records fresh native reads and limits.
 
 ## L1d10 C++ Status pane
 
@@ -5340,6 +5377,9 @@ identity remain fixed. M12c2 will define the selected category/program/version
 policy and task-launch boundary from [native evidence](evidence/launcher-input.md).
 
 ## Implemented M12c2 software launcher
+
+Historical launcher provider, retired by [L1d11](#l1d11-c-software-launcher).
+The Desktop navigation hosts remain pending retirement.
 
 Base 0.52.0/runtime org.hackerelite.lua-5.5.1.v52 add selected
 `org.hackerelite.base:desktop.software`. Replacements use API 1, Lua 5.5, exact

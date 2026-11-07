@@ -1,57 +1,10 @@
 {
-  "behavior": "org.hackerelite.base:desktop.software",
-  "script": "scripts/desktop_software.lua",
-  "features": [
-    "desktop-software-v1",
-    "messageformat-v1"
-  ],
-  "base_version": "0.52.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v52",
-  "exports": {
-    "start": {
-      "function": "start",
-      "arguments": [],
-      "result": "nil"
-    },
-    "browse": {
-      "function": "browse",
-      "arguments": [
-        "string",
-        "integer",
-        "string"
-      ],
-      "result": "nil"
-    },
-    "advance": {
-      "function": "advance",
-      "arguments": [
-        "integer",
-        "boolean",
-        "string"
-      ],
-      "result": "nil"
-    },
-    "activate": {
-      "function": "activate",
-      "arguments": [
-        "string",
-        "number"
-      ],
-      "result": "nil"
-    },
-    "dismiss": {
-      "function": "dismiss",
-      "arguments": [
-        "string"
-      ],
-      "result": "nil"
-    }
-  },
-  "state_schema": null,
+  "base_version": "0.85.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v85",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
-  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-06-software-launcher.json",
-  "evidence": "docs/evidence/software-launcher.md",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-07-cpp-software-launcher.json",
+  "evidence": "docs/evidence/cpp-software-launcher.md",
   "native": {
     "toggle": "HUDInterface::SoftwareClick 0x0806c780 / SWInterface::ToggleSoftwareMenu 0x08080760",
     "programs": "SWInterface::ToggleSubMenu 0x08080000",
@@ -89,10 +42,79 @@
     "org.hackerelite.base:desktop.software.catalogue.unavailable.body"
   ],
   "adapters": [
-    "The source model lacks arbitrary catalogue categories. Default Lua maps only File_Copier, File_Deleter and Tutorial; unknown titles report catalogue unavailable before publication. Custom providers may map other saved identities.",
+    "Temporary C++ metadata maps only File_Copier, File_Deleter and Tutorial. Unknown titles report catalogue unavailable before initial publication. Native catalogue recovery must define pack-owned metadata and its session-model contract separately.",
     "Native ASCII one-decimal float selection stays independent of translated labels/version text through engine-owned fixed-English ICU formatting and float normalization. Shaped text must fit title/version regions.",
     "Source HUD pause gating is retained while shared UI motion continues. Menu WAVs use existing lazy loading/cache instead of a new startup preload.",
     "No task subsystem is migrated. Exact live matches close/report the source unavailable notice; removed or unmatched rounded versions close silently. No run cue, inventory mutation or save occurs.",
-    "While open, default Lua preserves native empty-available-menu selection and unconditional cues, correcting the source early-return behavior. Retirement starts fresh view/provider state as in the source adapter; native static empty-selection retention across reopen is not adopted."
-  ]
+    "While open, C++ preserves native empty-available-menu selection and unconditional cues, correcting the source early-return behavior. Reopening starts fresh view state as in the source adapter; native static empty-selection retention across reopen is not adopted."
+  ],
+  "component": "SoftwareLauncher C++",
+  "retired": {
+    "behavior": "org.hackerelite.base:desktop.software",
+    "script": "scripts/desktop_software.lua",
+    "exports": {
+      "start": {
+        "function": "start",
+        "arguments": [],
+        "result": "nil"
+      },
+      "browse": {
+        "function": "browse",
+        "arguments": [
+          "string",
+          "integer",
+          "string"
+        ],
+        "result": "nil"
+      },
+      "advance": {
+        "function": "advance",
+        "arguments": [
+          "integer",
+          "boolean",
+          "string"
+        ],
+        "result": "nil"
+      },
+      "activate": {
+        "function": "activate",
+        "arguments": [
+          "string",
+          "number"
+        ],
+        "result": "nil"
+      },
+      "dismiss": {
+        "function": "dismiss",
+        "arguments": [
+          "string"
+        ],
+        "result": "nil"
+      }
+    },
+    "state_schema": null,
+    "hosts": [
+      "count",
+      "title",
+      "version",
+      "menu",
+      "category",
+      "entry",
+      "select_category",
+      "anchor",
+      "close",
+      "notice",
+      "unavailable",
+      "play_sound"
+    ]
+  },
+  "retained_navigation_feature": {
+    "feature": "desktop-software-v1",
+    "behavior": "desktop.navigation",
+    "hosts": [
+      "software_open",
+      "set_software"
+    ],
+    "scope": "Legacy Desktop toggle only; no launcher behavior or hosts."
+  }
 }

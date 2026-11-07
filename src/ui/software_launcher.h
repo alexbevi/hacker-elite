@@ -20,7 +20,7 @@ public:
     void setEventTime(std::uint32_t now) noexcept;
     // Observe blank release only. Desktop still dispatches shared input once.
     void event(const SDL_Event &event, std::uint32_t now);
-    // Motion follows UI time; the selected version-menu rule pauses with the session.
+    // Motion follows UI time; the version-menu deadline pauses with the session.
     void update(std::uint32_t now);
     void draw();
     void raise();

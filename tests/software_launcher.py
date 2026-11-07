@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Exercise the selected software launcher with authored resources and packs."""
+"""Check C++ software menus, deadlines and publication with authored data."""
+
 import copy
 import json
 import subprocess
@@ -7,7 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from catalog_fixture import message, write_json
+from catalog_fixture import write_json
 from catalog_selection_fixture import translation_fixture
 from desktop_connection import fixtures as connection_fixtures
 from gameplay_pack_fixture import gameplay_pack
@@ -26,69 +27,78 @@ def fixtures(root, base):
         "ButtonHighlightedA 0.6 0.2 0.1\nButtonHighlightedB 0.8 0.3 0.2\n"
         "ButtonClickedA 0.2 0.8 0.3\nButtonClickedB 0.1 0.7 0.2\n"
     )
-    manifest = json.loads((base / "manifest.json").read_text())
-    original = (base / "scripts/desktop_software.lua").read_text()
-    start_marker = "        sound()\n        return nil"
-    action = 'host.unavailable(title, version, programs[title].label, prefix .. "unavailable.title", prefix .. "unavailable.body")'
-    cases = {
-        "start-after": original.replace(start_marker, '        sound(); error("discard start")'),
-        "start-wrong": original.replace(start_marker, "        sound(); return true"),
-        "start-budget": original.replace(start_marker, "        sound(); while true do end"),
-        "scope": "local invalid = host.count()\n" + original,
-        "feature": original,
-        "requires": original,
-        "long-label": original.replace('prefix .. "program.file_copier"', '"org.example.software:title"'),
-        "missing": original.replace('prefix .. "category." .. value[2],', '"org.example.software:missing",'),
-        "browse-after": original.replace("entries(chosen)", 'entries(chosen); error("discard browse")'),
-        "browse-budget": original.replace("entries(chosen)", "entries(chosen); while true do end"),
-        "bad-index": original.replace('host.entry(index,', 'host.entry(999,'),
-        "bad-duration": original.replace("(row - 1) * step)", "-1)"),
-        "duplicate": original.replace('host.menu("program")', 'host.menu("program"); host.menu("program")'),
-        "select-missing": original.replace("host.select_category(category)", ""),
-        "select-invalid": original.replace("host.select_category(category)", "host.select_category(999)"),
-        "anchor-missing": original.replace("host.anchor(-1, false)", ""),
-        "bad-phase": original.replace('host.menu("program")', 'host.notice(prefix.."unavailable.title",prefix.."catalogue.unavailable.body","bad")'),
-        "activate-after": original.replace(action, action + '; error("discard selection")'),
-        "activate-wrong": original.replace(action + "\n                return nil", action + "\n                return true"),
-        "advance-after": original.replace('entries(copies) end', 'entries(copies); error("discard versions") end'),
-        "advance-budget": original.replace('entries(copies) end', 'entries(copies); while true do end end'),
-        "suppress": original.replace(action, "-- Suppress selection."),
-        "custom": original.replace('File_Copier = {category = 1, label = prefix .. "program.file_copier"}', 'File_Copier = {category = 2, label = "org.example.software:title"}'),
-    }
-    # Supply valid exports while deliberately withholding the required start effect.
-    cases["start-silent"] = original[:original.index("return {\n    start")] + "return {start=function() return nil end, browse=function(a,b,c) return nil end, advance=function(a,b,c) return nil end, activate=function(a,b) return nil end, dismiss=function(a) return nil end}"
-    for name, source in cases.items():
+    base_messages = json.loads((base / "locales/en.json").read_text())["messages"]
+    for name, entries in [
+        ("translation", {"desktop.software.program.file_copier": "Copieur e\u0301"}),
+        ("bad-category", {"desktop.software.category.files": "\U0010ffff"}),
+        ("bad-tooltip", {"desktop.software.category.files.tooltip": "\U0010ffff"}),
+        ("bad-label", {"desktop.software.program.file_copier": "X" * 1024}),
+        ("bad-version", {"desktop.software.version": "\U0010ffff {version}"}),
+        ("bad-version-row", {"desktop.software.version":
+                             "{version,plural,=1 {\U0010ffff} other { v{version,number,::.0 rounding-mode-half-even group-off}}}"}),
+        ("bad-notice-title", {"desktop.software.unavailable.title": "\U0010ffff"}),
+        ("bad-notice-body", {"desktop.software.unavailable.body": "\U0010ffff {program} {version}"}),
+    ]:
+        messages = {key: copy.deepcopy(base_messages[key]) for key in entries}
+        for key, value in entries.items():
+            messages[key]["text"] = value
         directory = root / ("software-" + name)
-        model = gameplay_pack(directory)
-        model["id"] = "org.example.software"
-        model["dependencies"] = {"org.hackerelite.base": "0.84.0"}
-        model["requires"] += ["messageformat-v1", "desktop-software-v1"]
-        if name == "feature":
-            model["requires"].remove("desktop-software-v1")
-        if name == "requires":
-            model["requires"].remove("messageformat-v1")
-        declaration = copy.deepcopy(manifest["behaviors"]["desktop.software"])
-        declaration["script"] = "scripts/flow.lua"
-        model["behaviors"] = {"flow": declaration}
-        model["replacements"] = {"org.hackerelite.base:desktop.software": "flow"}
-        (directory / "scripts/flow.lua").write_text(source)
-        write_json(directory / "locales/en.json", {"format_version": 1, "locale": "en", "messages": {"title": message("X" * 1024 if name == "long-label" else "COPIEUR")}})
-        write_json(directory / "manifest.json", model)
-    directory = root / "software-translation"
-    model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
-                                   messages={"desktop.software.program.file_copier": message("Copieur e\u0301")},
-                                   replaces=["desktop.software.program.file_copier"])
-    model["dependencies"]["org.hackerelite.base"] = "0.84.0"
-    write_json(directory / "manifest.json", model)
+        pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
+                                       messages=messages, replaces=list(entries))
+        pack["requires"].append("messageformat-v1")
+        pack["dependencies"]["org.hackerelite.base"] = "0.85.0"
+        write_json(directory / "manifest.json", pack)
+    for name, feature in [("feature", "desktop-software-v1"), ("target", None)]:
+        directory = root / ("software-retired-" + name)
+        pack = gameplay_pack(directory)
+        pack["dependencies"] = {"org.hackerelite.base": "0.85.0"}
+        if feature:
+            pack["requires"] += [feature, "messageformat-v1"]
+        signatures = {"start": [], "browse": ["string", "integer", "string"],
+                      "advance": ["integer", "boolean", "string"], "activate": ["string", "number"],
+                      "dismiss": ["string"]}
+        pack["behaviors"] = {"old.software": {
+            "script": "scripts/software.lua", "state_schema": None,
+            "exports": {name: {"function": name, "arguments": arguments, "result": "nil"}
+                        for name, arguments in signatures.items()},
+        }}
+        pack["replacements"] = {"org.hackerelite.base:desktop.software": "old.software"}
+        write_json(directory / "manifest.json", pack)
+        (directory / "scripts/software.lua").write_text(
+            "return {start=function() end, browse=function() end, advance=function() end, activate=function() end, dismiss=function() end}", encoding="utf-8")
+
+
+def app_checks(app, root, data, base):
+    profiles = root / "active"
+    before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}
+    preferences = root / "software-app-preferences"
+    preferences.mkdir()
+    args = [app, "--smoke-test", "--login", "macos", str(root), data, base,
+            "--startup", "login", "--profiles", str(profiles), "--preferences", str(preferences),
+            "--fallback", str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")]
+    result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=40)
+    assert result.returncode == 0 and not result.stderr, result.stderr
+    for name, expected in [("feature", "desktop.software"), ("target", "desktop.software")]:
+        result = subprocess.run(args + ["--pack", str(root / ("software-retired-" + name))],
+                                cwd=root, capture_output=True, text=True, timeout=40)
+        assert result.returncode == 1 and expected in result.stderr, result.stderr
+    assert before == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}
+    assert not list(preferences.iterdir())
+    print("App login startup/close and retired software API rejection passed")
 
 
 if __name__ == "__main__":
     contract, data, base = (str(Path(a).resolve()) for a in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="hacker élite software ") as directory:
         fixtures(Path(directory), Path(base))
-        result = subprocess.run([contract, directory, data, base, str(Path(__file__).parent / "fixtures/calendar-fallback.ttf")],
-                                cwd=directory, capture_output=True, text=True, timeout=280, check=False)
+        result = subprocess.run(
+            [contract, directory, data, base, str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")],
+            cwd=directory, capture_output=True, encoding="utf-8", timeout=280, check=False,
+        )
         assert "software-private-key" not in result.stdout + result.stderr
         print(result.stdout, end="")
         print(result.stderr, end="", file=sys.stderr)
-        sys.exit(result.returncode)
+        if result.returncode:
+            sys.exit(result.returncode)
+        if "--app" in sys.argv:
+            app_checks(str(Path(sys.argv[sys.argv.index("--app") + 1]).resolve()), Path(directory), data, base)

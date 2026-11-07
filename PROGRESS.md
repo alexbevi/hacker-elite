@@ -9794,3 +9794,81 @@ Next: **L1d11 Software launcher**, moving desktop.software into C++ while
 preserving category/version menus, hover timing, metadata adaptation, localization,
 shared controls and failure isolation. Task execution, purchases and world rules
 stay separate.
+
+### L1d11 C++ Software launcher, complete locally, 2026-11-07
+
+SoftwareLauncher owns category/version menus, grouping, strict one-shot hover,
+fan motion, menu cues and fixed selection/dismissal in C++. Availability freezes
+on entry; subsequent scans copy fresh validated inventory in slot order. First
+title order, highest version/first tie, duplicate version copies, empty available
+menu selection/cues and same-category hover retain their native branches. Frozen
+catalogs, canonical float selection, staged publication and scoped control/dialog
+ownership retain their mechanisms. Real preparation failures preserve accepted
+rows, discard staged cues and stop motion/deadlines after one error. Motion
+continues while the source HUD pause gate suspends the version deadline.
+
+Retired desktop.software, desktop_software.lua, five exports and twelve launcher
+hosts under base 0.85.0/runtime org.hackerelite.lua-5.5.1.v85. The shared
+desktop-software-v1 flag remains for Desktop navigation's software_open and
+set_software hosts; removing it would break toggling. Fourteen modules remain:
+four game rules/data, eight pending C++ controllers/services and two mixed cases.
+v84 saves reject unchanged. Catalog-only changes retain gameplay identity;
+no save wire/schema conversion, game rule or provider state is added.
+
+The three-title metadata mapping remains temporary C++ adaptation. Native
+catalogue recovery must establish base-pack-owned metadata and a session-model
+contract separately. Sparse native file-array order remains a qualified slot-order
+adapter. Tasks, purchases, world mutation and runsoftware.wav remain unsupported.
+[Evidence](docs/evidence/cpp-software-launcher.md) records fresh exact-program
+category/program/version, availability/visibility, highlight/update, drawing,
+selection, HUD toggle and starting-software/Data reads. No Ghidra mutation or
+native execution was performed. The read-only source remains clean at
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; all 153 captured hashes and twelve compared
+inputs match. No source implementation was imported; notices remain.
+
+Checks on x86_64 macOS 26.7.1, AppleClang 21.0.0, CMake 3.28.4:
+
+- The 63-target Debug build passes without compiler warnings and includes all
+  installed binaries plus the Software launcher contract.
+
+```sh
+caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target base-catalog-contract behavior-lifecycle catalog-format-lifecycle catalog-selection-lifecycle configured-input-contract desktop-contract field-captions-contract gateway-boot-contract gateway-connection-contract gateway-explanation-contract gateway-selection-contract gateway-sounds-contract hacker-elite hacker-elite-audio-probe hacker-elite-catalog-probe hacker-elite-date-probe hacker-elite-font-probe hacker-elite-menu-music-probe hacker-elite-message-probe hacker-elite-music-probe hacker-elite-pack-probe hacker-elite-preferences-probe hacker-elite-probe hacker-elite-profile-probe hacker-elite-script-probe hacker-elite-session-probe hacker-elite-session-storage-probe hacker-elite-shape-probe hacker-elite-sound-probe hacker-elite-text-probe initial-loading-contract loading-sounds-contract login-loading-contract login-restore-contract notification-sounds-contract onboarding-profile-contract public-server-about-contract public-server-membership-contract public-server-menu-contract registration-contract session-autosave-contract session-creation-contract session-exit-contract session-opening-contract session-record-contract session-startup-contract session-storage-contract startup-routing-contract hud-header-contract hud-toolbar-contract hud-notifications-contract compact-map-contract map-handoff-contract gateway-layout-contract expanded-map-contract desktop-dialler-contract desktop-connection-contract bank-contract finance-contract hardware-contract memory-contract status-contract software-launcher-contract --parallel 2
+```
+
+- All 61 focused CTest checks pass in 565.71 seconds, including the launcher,
+  Status/Memory/Hardware/layout, maps/connections, bank/finance, HUD/Desktop,
+  onboarding, catalogs and session/storage/compatibility. This is not the full
+  139-test suite.
+
+```sh
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(gateway-(selection|explanation|connection|boot)-contract|registration-contract|public-server-(about|menu|membership)-(contract|window)|onboarding-profile-(contract|probe)|session-(creation|record|storage|opening)-(contract|probe)|behavior-(selection|lifecycle)|gameplay-pack-probe|catalog-(selection|format)|base-catalog-(contract|probe)|configured-input-contract|field-captions-contract|login-(loading|restore)-contract|session-exit-contract|startup-routing-contract|initial-loading-(contract|window)|login-loading-window|gateway-sounds-contract|loading-sounds-contract|session-startup-contract|session-autosave-contract|desktop-contract|notification-sounds-contract|hud-header-contract|hud-toolbar-contract|hud-notifications-contract|compact-map-contract|map-handoff-contract|gateway-layout-contract|expanded-map-contract|route-edit-contract|desktop-disconnect-contract|desktop-dialler-contract|desktop-connection-contract|desktop-quick-link-contract|bank-contract|finance-contract|hardware-contract|memory-contract|status-contract|software-launcher-contract)$'
+```
+
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/software_launcher.py build/dev/software-launcher-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes component contracts and three app launches: login startup/close and
+  retired-target rejection with/without the legacy navigation flag. Disposable
+  profile bytes/mtimes and empty preferences remain unchanged.
+- `env -u SDL_VIDEO_DRIVER -u SDL_RENDER_DRIVER SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/software_launcher.py build/dev/software-launcher-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes with Cocoa/Metal. The driver retains 280 seconds; no deadlines change.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1d11 install'`
+  passes. All 81 pack/example inputs and five added license/provenance files match
+  source bytes. desktop_software.lua is absent. Source/installed selections agree
+  on v85, 14 providers and SHA-256
+  `8d3ea189bdc48594e2ff23a80dabcd66206038fc4b0c3b175c852fe21209a0a5`.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/software_launcher.py build/dev/software-launcher-contract '/tmp/hacker élite L1d11 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1d11 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker élite L1d11 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes installed-content/app checks, using the built contract executable.
+- A retained v84 installation creates and reloads an independent generation-1
+  session. v85 rejects it with `Session storage: record (gameplay-mismatch)` and
+  preserves all 86 file hashes and nanosecond mtimes.
+- Python/JSON and embedded CI Python syntax, CI YAML, local Markdown links,
+  14-entry registry, immutable source inventory/current architecture hash and diff
+  checks pass. Fifty files change only exact dependency/runtime versions. CI adds
+  installed-app rejection and retired-module absence; hosted jobs were not run.
+
+Synthetic checks do not establish native interactive/full-retail, full GL/font/
+all-resolution, physical input/IME, audible or whole-language parity. Linux/GCC
+and Windows/MSVC were not tested for v85. Recurring custom gameplay/save/reload
+acceptance remains open; the broader plan stays active.
+
+Next: **L1d12 Mail reader**, moving desktop.mail presentation/reveal/scrolling and
+Delete/Reply intents to C++. Delivery and world mail rules stay separate.

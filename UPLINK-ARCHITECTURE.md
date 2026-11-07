@@ -7313,3 +7313,15 @@ keeps navigation/map/sibling publication. The status Lua API retires under base
 0.84.0/runtime v84. [Evidence](docs/evidence/cpp-status-pane.md) records mappings,
 checks and retained rendering/clock adapters. No rating progression or native
 execution is added.
+
+### Standalone L1d11 Software launcher ownership
+
+Fresh exact Linux-program reads on 2026-11-07 confirm software category/program/
+version menus, grouping/visibility, hover/update, drawing, selection and starting
+Data fields. SoftwareLauncher now owns menu policy, strict one-shot >1000-ms hover,
+fan motion, cues and selection/dismissal in C++. Frozen catalogs and existing
+staged publication preserve failure isolation. The three-title metadata adapter
+and source slot ordering remain qualified; native catalogue data needs a separate
+base-pack/model contract. No task, purchase or run cue is fabricated. The software
+Lua API retires under base 0.85.0/runtime v85. [Evidence](docs/evidence/cpp-software-launcher.md)
+records mappings, checks and remaining native/render/clock limits.

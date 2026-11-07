@@ -1,5 +1,8 @@
 # Installed-software launcher
 
+Historical M12c2 API. [L1d11](cpp-software-launcher.md) replaces the Lua controller
+with C++ and preserves the native/source contracts below.
+
 M12c2 migrates the launcher through selected org.hackerelite.base:desktop.software.
 It belongs to Desktop's HUD, independently of local panes, remote pages, map,
 layout and pending dialler. Task execution remains an explicit unavailable result.

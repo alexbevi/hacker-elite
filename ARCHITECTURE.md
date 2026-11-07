@@ -14,11 +14,11 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d10 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d11 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
-panes under base 0.84.0/runtime v84; 15 behaviors remain.
+panes plus the Software launcher under base 0.85.0/runtime v85; 14 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -115,6 +115,15 @@ fail before publication. Frozen catalogs, full-target preparation, prefix rollba
 and scoped lifetime keep their mechanisms. Desktop retains navigation and sibling
 handoff; conviction/award state and rating progression remain separate gaps.
 [Evidence](docs/evidence/cpp-status-pane.md) records fresh table/function recovery.
+
+L1d11 removes the software-launcher VM and its twelve hosts. SoftwareLauncher
+owns grouping, category/version menus, strict hover deadline, motion and cues in
+C++. The shared desktop-software-v1 flag still gates legacy Desktop toggling.
+Shared staged publication, canonical selection, catalogs, ownership and
+failure isolation retain their contracts. The three-title metadata adapter is
+temporary; native catalogue recovery needs pack-owned data and a session-model
+contract. Task execution and purchases remain unsupported. [Evidence](docs/evidence/cpp-software-launcher.md)
+records native reads, empty-menu behavior and retained ordering/clock adapters.
 
 ## Implementation history
 

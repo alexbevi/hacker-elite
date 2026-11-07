@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "f90a44bcbfb2ca0ff47e00247df0cc5a680475a5dc9de6a1303c98b504f21e1a",
+    "sha256": "496974e91c53a1c28229172a5da1916121ac6660db4ae4789b595e6442ec1d8c",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
