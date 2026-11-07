@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.60.0/runtime v60 still implements the remaining UX replacements below.
+Base 0.61.0/runtime v61 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,30 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1b2 C++ login navigation
+
+`login.proceed`, `login.new-user`, `login.options` and `login-navigation-v1` are
+retired. LoginActions now creates C++ navigation requests directly. Proceed
+snapshots valid full UTF-8 Name and ignores Code. Return shares that path, including
+under an open message box. New User clears the tooltip before its request;
+Options leaves fields/tooltip unchanged and gets existing unavailable feedback.
+One pending slot owns Name; taking/cancelling clears it and newer requests replace
+it. Invalid Name preserves an earlier request, disables only Proceed and shows
+fixed common failure text. Technical detail is never interpolated into feedback.
+
+The old request_load/request_new_user/request_options/show_message hosts and
+navigation VM contexts are removed. Packs cannot suppress, redirect or rewrite
+these UI requests. Base-qualified labels and ui.action feedback continue through
+normal CatalogSet selection; catalog-only changes preserve gameplay identity.
+Legacy capability requirements or replacements of any removed target reject
+explicitly. Loading, onboarding/music and game initialization retain their own
+current owners; this slice does not change a game rule or add a default fallback.
+
+Base 0.61.0/runtime v61 record the reduced API and 38 remaining behaviors/modules.
+v60 checkpoints/sessions reject unchanged; there is no converter or save-wire/
+schema change. [Evidence](evidence/cpp-login-navigation.md) records native anchors,
+UTF-8 adaptation, lifecycle checks and limits. M6c2b below is historical.
 
 ## L1b1 C++ login Exit
 

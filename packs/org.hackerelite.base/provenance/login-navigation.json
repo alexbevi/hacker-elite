@@ -1,7 +1,4 @@
 {
-  "feature": "login-navigation-v1",
-  "base_version": "0.4.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v4",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "native": {
@@ -11,14 +8,21 @@
     "new_user": "LoginInterface::NewGameClick 0x080ec110",
     "options": "LoginInterface::OptionsClick 0x080eaf00"
   },
-  "behaviors": {
-    "login.proceed": "scripts/login_proceed.lua",
-    "login.new-user": "scripts/login_new_user.lua",
-    "login.options": "scripts/login_options.lua"
-  },
-  "adaptation": "Authored Lua destination requests; C++ owns Name snapshots, validated effects and event-loop consumption. Full UTF-8 Name replaces the native 255-byte assertion. No Code is exposed.",
-  "temporary_feedback": "Authored ui.action.unavailable.title and per-destination .body entries. Not native wording.",
-  "limits": "Profile/retirement, onboarding state/timers, Options screen and music remain later work. No saved schema.",
+  "adaptation": "C++ owns Name-only Proceed, New User tooltip clear and Options requests through one pending slot. Full validated UTF-8 Name replaces the native 255-byte assertion; Code is ignored. Catalog-only error/unavailable feedback remains independent of Lua providers.",
+  "temporary_feedback": "Authored ui.action.unavailable.title and ui.action.options-unavailable.body for Options; ui.action.failed.title/body for validation failure. Not native wording.",
+  "limits": "Options remains explicitly unavailable. Existing loading/onboarding/music consumers keep their own timing/state contracts. Native evidence is Linux retail; synthetic checks do not establish full native or other-platform parity. No save-wire/schema change.",
   "source_revision": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
-  "verified_date": "2026-11-03"
+  "verified_date": "2026-11-06",
+  "owner": "C++ LoginActions",
+  "source": "src/ui/login_actions.cpp",
+  "retired_through_base_0_60_0": {
+    "feature": "login-navigation-v1",
+    "base_version": "0.4.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v4",
+    "behaviors": {
+      "login.proceed": "scripts/login_proceed.lua",
+      "login.new-user": "scripts/login_new_user.lua",
+      "login.options": "scripts/login_options.lua"
+    }
+  }
 }

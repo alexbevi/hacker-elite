@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "content/content_set.h"
 #include "ui/login_controls.h"
 #include "ui/login_actions.h"
 #include "ui/login_input.h"
@@ -34,7 +35,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     LoginControls controls(data, assets.fonts, defaults.catalogs(), "en", scene); auto &buttons = controls.buttons;
     auto name = buttons.get("userid_name"), code = buttons.get("userid_code");
     {
-        LoginActions actions(data, defaults, "en", buttons, controls.messages);
+        LoginActions actions(data, defaults.catalogs(), "en", buttons, controls.messages);
         name->caption = "A\u0301gent"; code->caption = std::string(1, '\xff');
         buttons.activate("userid_proceed"); name->caption = "later";
         auto request = actions.takeRequest();
@@ -58,55 +59,41 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         require(!actions.takeRequest(), "Cancellation preserved/published navigation");
     }
     buttons.activate("options");
-    const auto silent = ContentSet::load({base, root / "silent"}, &data);
-    auto old = std::make_unique<LoginActions>(data, silent, "en", buttons, controls.messages);
-    buttons.activate("userid_proceed"); require(!old->takeRequest(), "Custom suppression fell back to base");
-    for (const auto directory : {"module", "late-module", "missing-feature"}) {
-        const auto content = ContentSet::load({base, root / directory}, &data);
-        rejects([&] { LoginActions invalid(data, content, "en", buttons, controls.messages); }, directory == std::string_view("missing-feature") ? "login-navigation-v1" : "exported invocation");
-        buttons.activate("options"); require(old->takeRequest().has_value(), "Failed construction changed live callbacks");
-    }
-    LoginActions current(data, defaults, "en", buttons, controls.messages); old.reset();
+    auto old = std::make_unique<LoginActions>(data, defaults.catalogs(), "en", buttons, controls.messages);
+    const auto missingCatalogs = CatalogSet::load({root / "missing-catalogs"}, &data);
+    rejects([&] { LoginActions invalid(data, missingCatalogs, "en", buttons, controls.messages); }, "no owned namespace");
+    buttons.activate("options");
+    require(take(*old).destination == LoginDestination::Options, "Failed catalog preparation replaced existing callbacks");
+    LoginActions current(data, defaults.catalogs(), "en", buttons, controls.messages); old.reset();
     buttons.activate("options"); require(current.takeRequest().has_value(), "Old teardown removed newer callbacks"); current.cancel();
-    for (const auto &[directory, diagnostic] : std::vector<std::pair<std::string, std::string>>{
-        {"after-load", "after load"}, {"after-message", "after message"}, {"wrong-result", "result"},
-        {"duplicate", "at most one"}, {"foreign", "undeclared catalog namespace"},
-        {"nul", "NUL"}, {"utf8", "UTF-8"}, {"loop", "instruction"}, {"wrong-host", "request_load"}}) {
-        const auto content = ContentSet::load({base, root / directory}, &data);
-        LoginActions actions(data, content, "en", buttons, controls.messages);
-        const auto id = directory == "wrong-host" ? "options" : "userid_proceed";
-        buttons.activate(id); auto error = actions.takeError();
-        require(!actions.takeRequest() && error && error->detail.find(diagnostic) != std::string::npos && error->provider.starts_with("org.example.navigation:") && controls.messages.visible(), "Failed action published navigation or lost its feedback");
-        require(!actions.takeError(), "Action diagnostic was logged twice");
-        if (directory == "after-load") {
-            buttons.activate("options");
-            require(take(actions).destination == LoginDestination::Options, "One failed provider disabled unrelated actions");
-        }
-        controls.messages.close(); buttons.activate(id);
-        require(!actions.takeRequest() && !actions.takeError() && !controls.messages.visible(), "Failed context reactivated/fell back");
+    for (const auto &[invalid, diagnostic] : std::vector<std::pair<std::string, std::string>>{
+        {std::string("a\0b", 3), "NUL"}, {std::string(1, '\xff'), "UTF-8"}}) {
+        LoginActions actions(data, defaults.catalogs(), "en", buttons, controls.messages);
+        buttons.activate("options"); name->caption = invalid;
+        buttons.activate("userid_proceed");
+        const auto error = actions.takeError();
+        require(error && error->destination == LoginDestination::Load && error->detail.find(diagnostic) != std::string::npos
+                && controls.messages.visible(), "Invalid Name lost its validation feedback");
+        require(take(actions).destination == LoginDestination::Options && !actions.takeError(), "Invalid Name replaced an accepted request or repeated its error");
+        controls.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 10000);
+        require(controls.messages.text() == defaults.catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body").message.text,
+                "Validation diagnostic reached visible text");
+        controls.messages.close(); name->caption = "Agent";
+        buttons.activate("userid_proceed");
+        require(!actions.takeRequest() && !actions.takeError() && !controls.messages.visible(), "Failed Proceed reactivated");
+        name->caption = invalid;
+        buttons.activate("newgame");
+        require(take(actions).destination == LoginDestination::NewUser, "New User read invalid Name or was disabled by Proceed");
     }
-    {
-        const auto content = ContentSet::load({base, root / "new-error"}, &data);
-        LoginActions actions(data, content, "en", buttons, controls.messages);
-        buttons.requestTooltip("keep", 0); buttons.activate("newgame");
-        require(!actions.takeRequest() && buttons.tooltip() == "keep" && actions.takeError(), "Failed New User published a tooltip effect");
-        controls.messages.close();
-    }
-    auto cancellation = std::make_shared<std::atomic_bool>(true);
-    rejects([&] { LoginActions invalid(data, defaults, "en", buttons, controls.messages, cancellation); }, "cancelled");
-    cancellation->store(false);
-    {
-        LoginActions actions(data, defaults, "en", buttons, controls.messages, cancellation); cancellation->store(true);
-        buttons.activate("userid_proceed"); require(!actions.takeRequest() && !actions.takeError() && !controls.messages.visible(), "Cancellation showed failure/published navigation");
-    }
+    for (const auto directory : {"retired-feature", "retired-proceed", "retired-new-user", "retired-options"})
+        rejects([&] { ContentSet::load({base, root / directory}, &data); },
+                directory == std::string_view("retired-feature") ? "login-navigation-v1" : "org.hackerelite.base:login.");
     const SdlLifetime sdl; check(SDL_Init(SDL_INIT_VIDEO));
     name->caption.clear(); code->caption.clear();
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Hacker Elite login actions", 1024, 768, 0), SDL_DestroyWindow); check(bool(window));
     std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer); check(bool(renderer));
     LoginInput input(*window, *renderer, data, assets.fonts, buttons, controls.messages, defaults.catalogs(), assets.theme, "en", true);
-    const auto custom = ContentSet::load({base, root / "custom"}, &data);
-    std::filesystem::remove_all(root / "custom/scripts");
-    LoginActions actions(data, custom, "en", buttons, controls.messages);
+    LoginActions actions(data, defaults.catalogs(), "en", buttons, controls.messages);
     const auto bounds = buttons.get("options")->bounds;
     SDL_Event release{}; release.type = SDL_EVENT_MOUSE_BUTTON_UP;
     release.button.windowID = SDL_GetWindowID(window.get()); release.button.button = SDL_BUTTON_LEFT;
@@ -114,7 +101,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
                                        &release.button.x, &release.button.y));
     check(SDL_PushEvent(&release)); bool delivered = false;
     while (SDL_PollEvent(&release)) if (release.type == SDL_EVENT_MOUSE_BUTTON_UP) { input.event(release); delivered = true; }
-    require(delivered && take(actions).destination == LoginDestination::Options, "Queued SDL release bypassed the bound Options rule");
+    require(delivered && take(actions).destination == LoginDestination::Options, "Queued SDL release bypassed C++ Options");
     require(input.replace("userid_name", ""), "Could not clear Name");
     SDL_Event key{}; key.type = SDL_EVENT_KEY_DOWN; key.key.windowID = SDL_GetWindowID(window.get()); key.key.key = SDLK_RETURN;
     const auto enter = [&] {
@@ -122,12 +109,13 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         while (SDL_PollEvent(&queued)) if (queued.type == SDL_EVENT_KEY_DOWN) { input.event(queued); delivered = true; }
         require(delivered, "Queued Return did not reach the input owner");
     };
-    enter(); require(!actions.takeRequest() && controls.messages.visible(), "Return bypassed selected custom Proceed");
-    controls.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 10000);
-    require(controls.messages.text() == "A\u0301V", "Custom message bypassed scoped text");
+    actions.reportUnavailable({LoginDestination::Options, ""}, 0);
+    enter(); auto empty = actions.takeRequest();
+    require(empty && empty->destination == LoginDestination::Load && empty->username.empty() && controls.messages.visible(),
+            "Return was blocked by a message box or rejected empty Name");
     require(input.replace("userid_name", "Agent"), "Could not replace Name");
     enter(); auto request = actions.takeRequest();
-    require(request && request->username == "Agent-custom", "Return was blocked by the message box or lost custom Name policy");
+    require(request && request->username == "Agent", "Return changed the Name snapshot");
     controls.messages.close();
     rejects([&] { actions.reportUnavailable(*request, 0); }, "profile loading consumer");
     actions.reportUnavailable({LoginDestination::Options, ""}, static_cast<std::uint32_t>(SDL_GetTicks()));
@@ -139,7 +127,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
     // Authored temporary feedback must also fit the localized rendering path.
     const CatalogLogin pseudo(data, defaults.catalogs(), "en-xa", assets.fonts);
     LoginControls localized(data, assets.fonts, defaults.catalogs(), "en-xa", pseudo);
-    LoginActions pseudoActions(data, defaults, "en-xa", localized.buttons, localized.messages);
+    LoginActions pseudoActions(data, defaults.catalogs(), "en-xa", localized.buttons, localized.messages);
     CatalogLoginPreview pseudoView(*renderer, assets, pseudo);
     for (const auto destination : {LoginDestination::Options}) {
         pseudoActions.reportUnavailable({destination, ""}, static_cast<std::uint32_t>(SDL_GetTicks()));
@@ -147,7 +135,7 @@ void run(const std::filesystem::path &root, const IcuData &data, const std::file
         pseudoView.draw(&localized.buttons); messages.draw(localized.messages); check(SDL_RenderPresent(renderer.get())); localized.messages.close();
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
-    std::cout << "Selected navigation, owned Name, staging, Return, cancellation and unavailable feedback passed\n";
+    std::cout << "C++ navigation, owned Name, validation, Return, cancellation and unavailable feedback passed\n";
 }
 }
 int main(int argc, char *argv[]) {

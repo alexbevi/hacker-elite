@@ -120,7 +120,7 @@ remain open.
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0, L1a help and L1b1 Exit complete locally. Remaining L1 controllers, L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1b2 starts with LoginActions navigation |
+| Lua/gameplay ownership correction | L0 and L1a/L1b1/L1b2 help/Exit/navigation complete locally. Remaining L1 controllers, L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1b3 starts with roster selection |
 
 ## M0, 2026-11-01
 
@@ -7858,3 +7858,81 @@ gameplay/save/reload remain separate gates. The broader plan stays active.
 
 Next: **L1b2 LoginActions navigation**, moving Name-only Proceed, New User and
 explicit unavailable Options into C++ while preserving selected game initialization.
+
+
+## L1b2 C++ login navigation, 2026-11-06
+
+LoginActions now takes CatalogSet and owns Proceed, New User and Options requests
+in C++. Proceed snapshots valid full UTF-8 Name and ignores Code; Return shares
+that binding under a message box. New User clears tooltip; Options leaves fields/
+tooltip unchanged and remains explicitly unavailable. Pending-slot replacement,
+consumption, cancellation, weak callbacks and prior-owner retention stay intact.
+Invalid Name preserves an earlier request, disables only Proceed and gets fixed
+catalog feedback. Frontend logs no entered text or technical error detail.
+
+Retired login.proceed/login.new-user/login.options, login-navigation-v1 and their
+request/message VM hosts. Removed only their interception fixtures, including the
+two initial-loading cases that suppressed or failed New User before entry.
+Default entry/timing and loading-provider failure rollback remain checked.
+Field-caption/loading callers now pass catalogs; the caption harness explicitly
+includes ContentSet after losing its former transitive include. Other fixture/
+example changes are exact base dependency updates. Shared catalog IDs, loading,
+onboarding/music and selected game initialization retain their owners.
+
+Base 0.61.0/runtime v61 version the removal; 38 behaviors/modules remain. No save
+wire/schema change, converter or new game policy is introduced.
+[Evidence](docs/evidence/cpp-login-navigation.md) records fresh exact-program
+Ghidra Create/Return/Proceed/NewGame/Options reads, UTF-8 adaptation and source
+mapping. The original navigation reference inputs, source HEAD/status and all
+153 captured hashes remain unchanged. No source implementation is imported.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- Disconnected configure passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON`.
+  Full final Debug build passes:
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 cmake --build --preset dev`.
+  The initial missing ContentSet include in field-captions-contract is resolved.
+- `caffeinate -i uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(login-(actions|screen|help|exit|loading|retirement|roster|restore)-(contract|window)|initial-loading-(contract|window)|field-captions-contract|configured-input-contract|session-(exit|opening|record|storage)-(contract|probe)|startup-routing-contract|behavior-selection|catalog-selection|gameplay-pack-probe|message-contract|base-catalog-probe)$'`
+  passes 30/30 in 194.34 seconds. These are focused login/field-input/loading,
+  provider/catalog and session regression checks, not a full 139-test run.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/login_actions.py build/dev/login-actions-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --native`
+  passes with Cocoa/Metal. It checks owned full/empty/Unicode Name, ignored Code,
+  pending/error behavior, weak lifetime, catalog-preparation failure, invalid
+  UTF-8/NUL and queued mouse/Return under a box. English/pseudo Options feedback
+  renders; the retired capability and all three replacement targets reject.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1b2 install'`.
+  All 122 installed pack/example files match CMake inputs, including added
+  licenses/provenance. The three retired navigation modules are absent. A fresh
+  prefix avoids obsolete files that CMake does not prune from older installs.
+- `SDL_AUDIO_DRIVER=dummy SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software caffeinate -i python3 tests/login_actions.py build/dev/login-actions-contract '/tmp/hacker élite L1b2 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1b2 install/share/hacker-elite/packs/org.hackerelite.base'`
+  passes the navigation contract with installed inputs.
+- `SDL_AUDIO_DRIVER=dummy SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software caffeinate -i python3 tests/initial_loading.py '/tmp/hacker élite L1b2 install/hacker-elite.app/Contents/MacOS/hacker-elite' '/tmp/hacker élite L1b2 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1b2 install/share/hacker-elite/packs/org.hackerelite.base' --contract build/dev/initial-loading-contract`
+  passes default Frontend New User/loading/timing and failure rollback with
+  installed inputs. The three expected loading-provider initialization errors
+  belong to its negative cases. No navigation-suppression provider remains.
+- `SDL_AUDIO_DRIVER=dummy SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software caffeinate -i python3 tests/login_exit.py '/tmp/hacker élite L1b2 install/hacker-elite.app/Contents/MacOS/hacker-elite' '/tmp/hacker élite L1b2 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1b2 install/share/hacker-elite/packs/org.hackerelite.base'`
+  passes all three installed-app startup/close, localization and retired-Exit
+  checks through the new LoginScreen constructor.
+- A retained installed v60 writer/reader creates and reloads a generation-1
+  session from independent checkpoint/mask fixtures. The v61 storage probe rejects
+  it with `Session storage: record (gameplay-mismatch)`. Every file byte and
+  nanosecond mtime remains unchanged; no fallback initialization occurs.
+- Python/content/provenance and CI Python syntax, local Markdown links, immutable
+  source inventory/current architecture hash and complete/staged diff checks pass.
+
+`build/dev/hacker-elite-pack-probe --selection packs/org.hackerelite.base --icu build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat`
+reports 38 providers, without the five retired help/Exit/navigation targets.
+Current gameplay SHA-256:
+`b76bea1c266a2f22780c5573ef162ca19cc9a518342eed774630919bc6a4ab62`.
+v60 records require their earlier runtime/content. Catalog-only changes remain
+compatible with the new selection.
+
+Checks use synthetic assets. Linux/GCC, Windows/MSVC and hosted CI are configured
+with the installed-module assertions but are not executed for v61 here. Native
+interactive/full-retail/localized journeys, physical input/audio and the recurring
+custom-gameplay/save/reload requirement remain open. The broader plan stays active.
+
+Next: **L1b3 login.select-agent**, moving roster selection into C++ while
+preserving row/Name lookup, field animation, masking, cancellation and feedback.

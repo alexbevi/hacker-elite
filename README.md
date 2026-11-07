@@ -8,8 +8,8 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.60.0/v60 runtime has moved login help and Exit to C++; remaining Lua UI
-replacements are being retired. Required gameplay acceptance is a
+The current base 0.61.0/v61 runtime has moved login help, Exit and navigation
+into C++; remaining Lua UI replacements are being retired. Required gameplay acceptance is a
 custom recurring rule whose consequences survive save/reload deterministically
 and appear through the existing C++ UI without modification.
 
@@ -87,14 +87,14 @@ label and tooltip. Run `ctest --preset dev -R '^login-exit-(contract|window)$'`.
 [Current evidence](docs/evidence/cpp-login-exit.md) records native mapping,
 cancellation and lifecycle checks. Session save-before-exit remains separate.
 
-Proceed, New User and Options now issue selected-provider navigation requests.
-Proceed and Return snapshot Name, without passing Code. Proceed validates records
-in explicit profile storage and reports selected load feedback. New User opens the
-initial loading view; Proceed can resume compatible checkpoints as described below.
-Options remains unavailable. Custom rules can suppress a request, change the
-requested Name or show their own scoped catalog message. See the
-[pack contract](docs/CONTENT_PACKS.md#implemented-m6c2b-navigation-requests).
-Run `ctest --preset dev -R '^login-actions-contract$'` for focused checks.
+C++ owns Proceed, New User and Options navigation. Proceed and Return snapshot
+validated UTF-8 Name, without reading Code; loading validates profiles in explicit
+storage. New User clears the tooltip and enters initial loading. Options remains
+explicitly unavailable. Catalogs own labels and feedback; packs cannot intercept
+these requests, rewrite Name or insert messages. See the
+[current contract](docs/CONTENT_PACKS.md#l1b2-cpp-login-navigation) and
+[evidence](docs/evidence/cpp-login-navigation.md). Run
+`ctest --preset dev -R '^login-actions-contract$'` for focused checks.
 
 Roster selection uses guarded Name/Code caption animation.
 Run `ctest --preset dev -R '^field-captions-contract$'` for native timing, live

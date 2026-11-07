@@ -2,7 +2,6 @@
 
 #pragma once
 
-#include "content/content_set.h"
 #include "ui/message_box.h"
 
 namespace HackerElite {
@@ -13,21 +12,21 @@ struct LoginRequest {
     std::string username;
 };
 struct LoginActionError {
-    std::string provider;
+    LoginDestination destination;
     std::string detail;
 };
 
 class LoginActions {
 public:
-    // Owner thread. Content, controls and messages outlive this adapter.
-    LoginActions(const IcuData &data, const ContentSet &content, std::string locale,
-                 ButtonManager &buttons, MessageBox &messages, ScriptCancellation cancellation = {});
+    // Owner thread. Controls/messages outlive this adapter; selected text is copied.
+    LoginActions(const IcuData &data, const CatalogSet &catalogs, std::string_view locale,
+                 ButtonManager &buttons, MessageBox &messages);
     ~LoginActions();
     LoginActions(const LoginActions &) = delete;
     LoginActions &operator=(const LoginActions &) = delete;
     // Owns its Name snapshot. Taking clears the single pending slot.
     std::optional<LoginRequest> takeRequest();
-    // Script diagnostics can contain Name. Keep detail out of automatic logs/UI.
+    // Validation diagnostics stay out of automatic logs/UI.
     std::optional<LoginActionError> takeError();
     // Temporary Options feedback. Load/New User use their frontend consumers.
     void reportUnavailable(const LoginRequest &request, std::uint32_t now);

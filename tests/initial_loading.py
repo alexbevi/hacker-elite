@@ -7,7 +7,6 @@ import unittest
 from pathlib import Path
 
 from catalog_fixture import message, write_json
-from login_actions import custom as navigation
 from login_fixture import login_dataset
 from login_text_fixture import quiet_help
 from public_server_menu_fixture import menu_images
@@ -74,7 +73,7 @@ def custom(root, source, feature=True, scene=False, dialler=False, sounds=False)
             "title": "Original initial-loading fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-            "dependencies": {"org.hackerelite.base": "0.60.0"},
+            "dependencies": {"org.hackerelite.base": "0.61.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {
@@ -242,16 +241,7 @@ def fixtures(root):
             'local number = "234.773.0.666"', 'local number = "' + number + '"'
         )
         custom(root / name, source, dialler=True, sounds=True)
-    navigation(
-        root / "skip",
-        "return {activate=function() return nil end}",
-        behavior="new-user",
-    )
-    navigation(
-        root / "failed-request",
-        'return {activate=function() host.request_new_user(); error("after request") end}',
-        behavior="new-user",
-    )
+
 
 
 class IntroWindow(unittest.TestCase):

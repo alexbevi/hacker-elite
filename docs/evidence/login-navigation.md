@@ -1,5 +1,8 @@
 # Selected login navigation requests
 
+L1b2 retires this historical UI API. [C++ login navigation](cpp-login-navigation.md)
+records the current controller, catalog mapping and compatibility boundary.
+
 M6c2b binds Proceed, New User and Options through selected content providers.
 These are request contracts. Profile loading, onboarding and Options screens
 remain explicit destination work; the application currently reports them as

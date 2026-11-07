@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v60 runtime still has the remaining legacy UI providers inventoried below.
+v61 runtime still has the remaining legacy UI providers inventoried below.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.60.0, runtime contract org.hackerelite.lua-5.5.1.v60.
+The current base is 0.61.0, runtime contract org.hackerelite.lua-5.5.1.v61.
 Its resolved gameplay SHA-256 is
-`23aac3bba6926da4261b8e2c9c050d7d7cebab0681e2fdad4e6d9dbb65c56ee6`.
+`b76bea1c266a2f22780c5573ef162ca19cc9a518342eed774630919bc6a4ab62`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -55,12 +55,13 @@ not imported as a ScummVM compatibility layer.
 
 The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
 marked four game rules/data providers, 37 C++ controllers/services and two mixed
-controllers at L0. L1a/L1b1 retire login.help and login.exit, leaving four game
-rules/data providers, 35 pending C++ controllers/services and two mixed cases.
+controllers at L0. L1a/L1b1/L1b2 retire help, Exit and three login navigation
+providers, leaving four game rules/data providers, 32 pending C++ controllers/
+services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are 41 declared rules and
-41 Lua files. Each listed host calls ContentSet::activate for the target; that
+All IDs here have prefix org.hackerelite.base:. There are 38 declared rules and
+38 Lua files. Each listed host calls ContentSet::activate for the target; that
 method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -72,9 +73,6 @@ a successful synthetic run does not establish native executable parity.
 
 | Behavior and Lua source | C++ host owner | Focused contract and recovery |
 | --- | --- | --- |
-| [login.proceed](../packs/org.hackerelite.base/scripts/login_proceed.lua) | [login_actions.cpp](../src/ui/login_actions.cpp) | [login-actions-contract](../tests/login_actions.py), [evidence](evidence/login-navigation.md) |
-| [login.new-user](../packs/org.hackerelite.base/scripts/login_new_user.lua) | [login_actions.cpp](../src/ui/login_actions.cpp) | [login-actions-contract](../tests/login_actions.py), [evidence](evidence/login-navigation.md) |
-| [login.options](../packs/org.hackerelite.base/scripts/login_options.lua) | [login_actions.cpp](../src/ui/login_actions.cpp) | [login-actions-contract](../tests/login_actions.py), [evidence](evidence/login-navigation.md) |
 | [login.select-agent](../packs/org.hackerelite.base/scripts/login_select_agent.lua) | [login_roster.cpp](../src/ui/login_roster.cpp) | [login-roster-contract](../tests/login_roster.py), [evidence](evidence/login-roster.md) |
 | [login.retire-agent](../packs/org.hackerelite.base/scripts/login_retire_agent.lua) | [login_retirement.cpp](../src/ui/login_retirement.cpp) | [login-retirement-contract](../tests/login_retirement.py), [evidence](evidence/login-retirement.md) |
 | [login.load-feedback](../packs/org.hackerelite.base/scripts/login_load_feedback.lua) | [login_loading.cpp](../src/ui/login_loading.cpp) | [login-loading-contract](../tests/login_loading.py), [evidence](evidence/login-restore.md) |
@@ -359,6 +357,17 @@ A retained installed v59 writer/reader creates and loads a generation-1 session;
 v60 rejects it as gameplay-mismatch without changing bytes or mtimes. No
 converter is supplied. PROGRESS records current checks and their platform scope;
 this slice does not close remaining UX or recurring-gameplay acceptance.
+
+## L1b2 C++ login navigation
+
+[The navigation record](evidence/cpp-login-navigation.md) maps Proceed/Return,
+New User and Options to C++ LoginActions. It preserves Name-only snapshots,
+validation, pending-slot/callback lifetime and catalog feedback. Loading,
+onboarding/music and selected game initialization retain their own consumers.
+Three Lua behaviors/hosts and their interception fixtures are retired under
+base 0.61.0/runtime v61, leaving 38 behaviors/modules. v60 saved identities reject
+unchanged without conversion. PROGRESS records exact checks and platform scope;
+other UX migrations and recurring-gameplay acceptance remain open.
 
 ## Updating this record
 

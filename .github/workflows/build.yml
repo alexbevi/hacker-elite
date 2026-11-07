@@ -165,6 +165,8 @@ jobs:
           assert not tuple(help_example.rglob("*.lua"))
           subprocess.run([sys.executable, str(help_checks), str(executable), str(icu_data), str(base_pack), "--example", str(help_example)], check=True, timeout=180)
           assert not (base_pack / "scripts" / "login_exit.lua").exists()
+          for script in ("login_proceed.lua", "login_new_user.lua", "login_options.lua"):
+              assert not (base_pack / "scripts" / script).exists()
           assert not (Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.exit").exists()
           roster_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "login_roster.py"
           subprocess.run([sys.executable, str(roster_checks), str(executable), str(icu_data), str(base_pack)], check=True, timeout=180)

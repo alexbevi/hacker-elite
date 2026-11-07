@@ -23,11 +23,12 @@ range, reference, lifetime and supported-operation checks remain in C++.
 
 ## Current inventory at 411a0b7
 
-L1a/L1b1 remove login.help and login.exit from this baseline under base
-0.60.0/runtime v60. The current manifest has 41 behaviors: four game rules/data
-providers, 35 pending C++ controllers/services and two mixed cases. The table
-below remains the L0 snapshot; LoginHelp and LoginExit are completed C++ owners.
-[Help evidence](evidence/cpp-login-help.md) and [Exit evidence](evidence/cpp-login-exit.md).
+L1a/L1b1/L1b2 retire help, Exit and three navigation providers under base
+0.61.0/runtime v61. The current manifest has 38 behaviors: four game rules/data
+providers, 32 pending C++ controllers/services and two mixed cases. The table
+below remains the L0 snapshot; LoginHelp, LoginExit and LoginActions are C++
+owners. [Help](evidence/cpp-login-help.md), [Exit](evidence/cpp-login-exit.md) and
+[navigation](evidence/cpp-login-navigation.md) record their current checks.
 
 At L0 the base manifest declared 43 behaviors with null state schemas. Reading
 those 43 Lua modules and their C++ binding owners identified four game rules/data
@@ -179,9 +180,8 @@ or a successful C++ UI migration.
 
 ## Next slice
 
-L0, L1a help and L1b1 Exit are complete locally. L1b2 starts with the three
-login-navigation providers in LoginActions, preserving Name-only Proceed,
-New User and explicit Options-unavailable behavior while retiring their UX API
-and updating fixtures/compatibility. Other controllers remain separate slices.
-The remaining groups and gameplay acceptance are in
-[the plan](../PLAN.md#lua-ownership-correction).
+L1b2 navigation is complete locally. L1b3 moves login.select-agent roster
+selection into C++, preserving row/name lookup, field animation, password
+masking, cancellation and error feedback. Storage validation and selected game
+initialization retain their current owners. The remaining groups and gameplay
+acceptance are in [the plan](../PLAN.md#lua-ownership-correction).

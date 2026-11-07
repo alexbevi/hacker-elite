@@ -6873,3 +6873,20 @@ event; RAII releases owners. Session save-before-exit remains unchanged.
 API/example retirement and compatibility. Label/tooltip catalog IDs remain;
 old gameplay identities reject unchanged without conversion. The ScummVM source
 checkout remains read-only, with no new implementation imported.
+
+### Standalone L1b2: C++ login navigation
+
+Base 0.61.0/runtime v61 retire login.proceed, login.new-user, login.options and
+login-navigation-v1. LoginActions now owns Name-only Proceed/Return, tooltip-clear
+New User and Options requests in C++. Fresh reads confirm Create 0x080eb6f0,
+ReturnKeyPressed 0x080eb0a0, ProceedClick 0x080eaf30, NewGameClick 0x080ec110 and
+OptionsClick 0x080eaf00. Native Proceed copies Name before replacement and ignores
+Code; New User clears tooltip before routing; Options reads no fields.
+
+The existing full validated UTF-8 Name adapter replaces the native 255-byte
+assertion. One pending request, per-action validation failure, copied catalog
+feedback and weak cancellation/destruction remain. Frontend loading/onboarding/
+music and selected game initialization retain their own state/timing contracts;
+Options is explicitly unavailable. [Evidence](docs/evidence/cpp-login-navigation.md)
+records native identity, API/fixture retirement, compatibility and checks. No
+new ScummVM code or save schema is imported; the source checkout stays read-only.

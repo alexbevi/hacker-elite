@@ -44,7 +44,7 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
     CatalogLoginPreview view(*renderer, assets, scene); MessageBoxView dialogView(*renderer, assets.fonts, assets.theme);
     const auto draw = [&] { reveal(); view.draw(&buttons); input.draw(SDL_GetTicks() / 1000); dialogView.draw(messages); check(SDL_RenderPresent(renderer.get())); };
     {
-        LoginActions actions(data, defaults, "en", buttons, messages);
+        LoginActions actions(data, defaults.catalogs(), "en", buttons, messages);
         LoginLoading loading(defaults, "en", buttons, messages, &profiles);
         put("selected"); name->caption = "Agent"; code->caption = std::string(1, '\xff');
         SDL_Event key{}; key.type = SDL_EVENT_KEY_DOWN; key.key.windowID = SDL_GetWindowID(window.get()); key.key.key = SDLK_RETURN;

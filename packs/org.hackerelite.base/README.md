@@ -1,13 +1,13 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.60.0` contains recovered game rules, catalogs
+`org.hackerelite.base` version `0.61.0` contains recovered game rules, catalogs
 and the remaining legacy UX providers. C++ now owns login help's trigger,
 qualified catalog lookup and fixed 50-ms-per-grapheme cadence. Its Lua behavior
 and `login-help-v1` host are retired. [Provenance](provenance/login-help.json)
 retains the native mapping and identifies the C++ owner. Catalog-only help
 translations remain supported without changing gameplay identity.
 
-Runtime contract v60 changes the resolved gameplay identity; preceding v59
+Runtime contract v61 changes the resolved gameplay identity; preceding v60
 profiles/sessions reject unchanged. Remaining UX providers below retain their
 versioned implementation history and will move to C++ under the ownership plan.
 
@@ -17,12 +17,12 @@ retains the native callback and C++ mapping. Catalogs still own its label and
 tooltip; packs cannot suppress close or install a reminder. Other controllers
 continue to use the shared authored action-failure strings.
 
-The three navigation scripts request loading Name, New User or Options through
-`login-navigation-v1`. Runtime contract v4 marks these scoped hosts. Code is not
-exposed. [Navigation provenance](provenance/login-navigation.json) records the
-native callbacks; destination work remains pending, with authored unavailable
-feedback until real consumers migrate. No profile, timer or first-time state is
-fabricated by these requests.
+C++ LoginActions owns Proceed, New User and Options requests. The three Lua
+behaviors and login-navigation-v1 host are retired. Name-only Proceed preserves
+validated UTF-8 snapshots, New User clears the tooltip and Options remains
+unavailable. [Navigation provenance](provenance/login-navigation.json) retains
+the native mappings and identifies the existing destination consumers. Catalogs
+own labels and feedback; game initialization remains a selected Lua rule.
 
 `scripts/login_select_agent.lua` requests Name, PASSWORD and 50-ms field reveal
 through `login-roster-v1` and `select(string) -> nil`. The host stages a field pair

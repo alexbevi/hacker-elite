@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-06",
+  "scope": "L1b2 C++ login navigation; no new source code imported",
+  "source_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/login.cpp",
+      "sha256": "0ce50d0f3155d5a6acaf05b6fc093c88eda1c0e7beb357bd0c3b3998795f5d94",
+      "unchanged_since_navigation_recovery": true
+    },
+    {
+      "path": "engines/uplink/main_menu.h",
+      "sha256": "f6de56ca83ea47a2ffd7782f315f1f2728624a6080e752f63c387cf05dd78b05",
+      "unchanged_since_navigation_recovery": true
+    },
+    {
+      "path": "engines/uplink/main_menu.cpp",
+      "sha256": "e3789bd5711c153534e0245dd720ea809639810589bd0a8e78aa191a1007c2d5",
+      "unchanged_since_navigation_recovery": true
+    },
+    {
+      "path": "engines/uplink/menu_controller.cpp",
+      "sha256": "f0d4fd7002366e8601bff6b929f40792d8b6dc6ddad6fffcf1510aff25b28108",
+      "unchanged_since_navigation_recovery": true
+    }
+  ],
+  "native": "Exact /Linux/uplink.bin.x86 Create/ReturnKeyPressed/ProceedClick/NewGameClick/OptionsClick re-read; no annotations or mutation",
+  "adopted": "Existing LoginActions now owns the three UI requests. Retain UTF-8 Name snapshots, validation/feedback, weak callbacks, destination consumers and selected game initialization."
+}

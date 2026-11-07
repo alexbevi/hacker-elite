@@ -778,8 +778,8 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
         _failed = true; std::fprintf(stderr, "Hacker Elite: Retirement storage failed for provider '%s' (stage %u, error %d)\n",
             _login->retirement.provider().c_str(), static_cast<unsigned>(result->stage), result->error.value());
     }
-    if (auto error = _login->actions.takeError()) {
-        _failed = true; std::fprintf(stderr, "Hacker Elite: Login navigation provider '%s' failed\n", error->provider.c_str());
+    if (_login->actions.takeError()) {
+        _failed = true; std::fputs("Hacker Elite: Login navigation failed\n", stderr);
     }
     if (auto request = _login->actions.takeRequest()) {
         if (request->destination == LoginDestination::NewUser) { enterLoading(now); return; }

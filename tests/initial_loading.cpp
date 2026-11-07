@@ -306,7 +306,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(rejected, "Invalid loading provider initialized");
     }
     // Share ICU while preparing candidate content/assets beside an active screen.
-    for (const auto variant : {"module", "missing-feature", "after-wait", "skip", "failed-request"}) {
+    for (const auto variant : {"module", "missing-feature", "after-wait"}) {
         Resources resources; resources.load(root, ResourceVariant::MacOS);
         auto assets = std::make_unique<LoginAssets>(resources, std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback, Detail::maxResourceBytes)});
         assets->loadPointerImages(resources);
@@ -319,8 +319,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         focusName(menu);
         require(menu.login()->input.replace("userid_name", "Retained"), "Could not set field before failed/suppressed entry");
         release(menu, menu.login()->controls.buttons.get("newgame")->bounds, 100);
-        require(menu.login() && !menu.loading() && originalName->caption == "Retained" && SDL_TextInputActive(window.get()), "Failed/suppressed entry discarded login/input");
-        require(std::string_view(variant) == "skip" ? !menu.failed() : menu.failed(), "Provider failure and intentional suppression were confused");
+        require(menu.login() && !menu.loading() && originalName->caption == "Retained" && SDL_TextInputActive(window.get()), "Failed loading entry discarded login/input");
+        require(menu.failed(), "Loading provider failure was not reported");
     }
     {
         LoadingSequence screen(startup->data, defaults, "en-xa", startup->assets->fonts, false, 0, {}, startup->resources.get(), startup->resourceVariant);

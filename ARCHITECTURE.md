@@ -14,8 +14,8 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a/L1b1 retire login help and Exit under
-base 0.60.0/runtime v60; 41 legacy/game behaviors remain. Historical sections
+mixed rules that must be split. L1a/L1b1/L1b2 retire help, Exit and login
+navigation under base 0.61.0/runtime v61; 38 behaviors remain. Historical sections
 below describe their landed contracts, not permission to extend the legacy UI scripting surface.
 
 Acceptance now also requires a native-backed recurring game rule whose custom
@@ -4118,3 +4118,22 @@ label/tooltip catalog IDs remain. Base 0.60.0/runtime v60 version the removal;
 v59 checkpoints/sessions reject unchanged without conversion. There are 41
 remaining behaviors. [Evidence](docs/evidence/cpp-login-exit.md) records native
 anchors, callback/lifecycle checks, distribution and compatibility scope.
+
+## L1b2 C++ login navigation
+
+LoginActions now takes CatalogSet rather than ContentSet. It copies base UI
+feedback, binds existing controls and owns one pending LoginRequest. Proceed
+snapshots full validated UTF-8 Name and ignores Code; Return uses the same bound
+control even with a message open. New User clears the tooltip; Options reads no
+fields and remains explicitly unavailable. Existing loading, onboarding/music
+and checked state publication retain their owners and timing.
+
+Validation failure preserves an earlier request, disables only that action and
+uses fixed catalog feedback. Its one-shot technical detail stays out of logs/UI.
+Constructor text preparation precedes callback publication; weak callbacks and
+cancel/destruction retain their lifetime contract. Three Lua behaviors and the
+login-navigation-v1 host are removed, including suppression/Name rewriting and
+message interception. Catalog IDs remain independent of behavior selection.
+Base 0.61.0/runtime v61 version the removal; v60 records reject unchanged without
+a converter or schema change. [Evidence](docs/evidence/cpp-login-navigation.md)
+records native mappings, changed fixtures and checks.
