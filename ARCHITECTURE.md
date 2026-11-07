@@ -14,11 +14,11 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d8 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d9 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
-notifications, both maps, Desktop dialler, gateway layout and Hardware pane under
-base 0.82.0/runtime v82; 17 behaviors remain.
+notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory panes
+under base 0.83.0/runtime v83; 16 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -99,6 +99,14 @@ transactional caption publication and scoped cancellation retain their contracts
 Desktop keeps metadata, navigation and pane/map handoff; hardware/world rules stay
 separate. [Evidence](docs/evidence/cpp-hardware-pane.md) records native recovery,
 the retained source-model adapter and checks.
+
+L1d9 removes the memory VM and query/presentation/action hosts. MemoryPane owns
+slot/group lookup, first/last outlines, numeric/file captions, hover and Close in
+C++. Full-page preparation and transactional snapshot/offset/thumb publication
+retain failure isolation. Frozen catalogs, shared controls, paused scrolling and
+retained Desktop view state keep their owners. The source model uses empty/program
+palettes only; native task targeting and other file types stay unsupported.
+[Evidence](docs/evidence/cpp-memory-pane.md) records native reads and adapter limits.
 
 ## Implementation history
 

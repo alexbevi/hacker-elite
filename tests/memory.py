@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Check selected memory presentation and live local-pane ownership with authored inputs."""
+"""Check C++ memory inspection, scrolling and local-pane replacement with authored data."""
+
 import copy
 import json
 import subprocess
@@ -21,61 +22,77 @@ def fixtures(root, base):
     write_gateway_catalog(root)
     layout_images(root)
     scroll_images(root)
-    manifest = json.loads((base / "manifest.json").read_text())
-    original = (base / "scripts/desktop_memory.lua").read_text()
-    cases = {
-        "silent-start": "return {start=function() return nil end,refresh=function() return nil end,activate=function(a,r) return nil end}",
-        "start-after": original.replace("        refresh()\n", '        refresh(); error("discard rows")\n'),
-        "start-wrong": original.replace("        refresh()\n        return nil", "        refresh()\n        return true"),
-        "start-budget": original.replace("        refresh()\n", "        while true do end\n"),
-        "scope": "local x=host.value('capacity')\n" + original,
-        "missing": original.replace('prefix .. "capacity"', '"org.example.memory:missing"'),
-        "duplicate": original.replace('host.capacity(prefix .. "capacity", capacity)', 'host.capacity(prefix .. "capacity", capacity); host.capacity(prefix .. "capacity", capacity)'),
-        "bad-index": original.replace('host.row(row, group', 'host.row(0, group'),
-        "bad-group": original.replace('"program", group,', '"program", 257,'),
-        "refresh-after": original.replace('refresh = function() refresh(); return nil end', 'refresh = function() refresh(); error("discard refresh") end'),
-        "action-after": original.replace('host.highlight(file_at(host.value("offset") + row - 1))', 'host.highlight(1); error("discard hover")'),
-        "close-after": original.replace('host.request_close()', 'host.request_close(); error("discard close")'),
-        "close-wrong": original.replace('host.request_close()', 'host.request_close(); return true'),
-        "silent": original.replace('host.request_close()', '-- Suppress close.\n'),
-        "no-label": original.replace('                host.label(row, prefix .. "file", files[group].title, prefix .. "version", files[group].version)\n', ''),
-        "custom": original.replace('group == 0 and "empty" or "program"', '"data"'),
-        "feature": original,
-        "requires": original,
-    }
-    for name, source in cases.items():
+    base_messages = json.loads((base / "locales/en.json").read_text())["messages"]
+    for name, entries in [
+        ("translation", {"desktop.memory.title": "Mémoire e\u0301",
+                         "desktop.memory.capacity": "Capacité {memory,number,::precision-integer group-off}"}),
+        ("no-label", {"desktop.memory.file": "{title,select,other {}}",
+                      "desktop.memory.version": "{version,plural,other {}}"}),
+        ("bad-title", {"desktop.memory.title": "\U0010ffff"}),
+        ("bad-tooltip", {"desktop.memory.scroll.track": "\U0010ffff"}),
+        ("bad-capacity", {"desktop.memory.capacity": "\U0010ffff {memory}"}),
+        ("bad-slot", {"desktop.memory.slot": "\U0010ffff {slot}"}),
+    ]:
+        messages = {key: copy.deepcopy(base_messages[key]) for key in entries}
+        for key, value in entries.items():
+            messages[key]["text"] = value
         directory = root / ("memory-" + name)
-        model = gameplay_pack(directory)
-        model["id"] = "org.example.memory"
-        model["dependencies"] = {"org.hackerelite.base": "0.82.0"}
-        model["requires"] += ["messageformat-v1", "desktop-memory-v1"]
-        if name == "feature":
-            model["requires"].remove("desktop-memory-v1")
-        if name == "requires":
-            model["requires"].remove("messageformat-v1")
-        declaration = copy.deepcopy(manifest["behaviors"]["desktop.memory"])
-        declaration["script"] = "scripts/flow.lua"
-        model["behaviors"] = {"flow": declaration}
-        model["replacements"] = {"org.hackerelite.base:desktop.memory": "flow"}
-        (directory / "scripts/flow.lua").write_text(source)
-        write_json(directory / "manifest.json", model)
-    directory = root / "memory-translation"
-    model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en", messages={
-        "desktop.memory.title": {"format": "plain", "text": "Mémoire e\u0301", "context": "Synthetic combining title"},
-        "desktop.memory.capacity": {"format": "icu-mf1", "text": "Capacité {memory,number,::precision-integer group-off}", "arguments": {"memory": "integer"}, "context": "Synthetic capacity"},
-    }, replaces=["desktop.memory.title", "desktop.memory.capacity"])
-    model["requires"].append("messageformat-v1")
-    model["dependencies"]["org.hackerelite.base"] = "0.82.0"
-    write_json(directory / "manifest.json", model)
+        pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
+                                       messages=messages, replaces=list(entries))
+        pack["requires"].append("messageformat-v1")
+        pack["dependencies"]["org.hackerelite.base"] = "0.83.0"
+        write_json(directory / "manifest.json", pack)
+    for name, feature in [("feature", "desktop-memory-v1"), ("target", None)]:
+        directory = root / ("memory-retired-" + name)
+        pack = gameplay_pack(directory)
+        pack["dependencies"] = {"org.hackerelite.base": "0.83.0"}
+        if feature:
+            pack["requires"].append(feature)
+        pack["behaviors"] = {"old.memory": {
+            "script": "scripts/memory.lua", "state_schema": None,
+            "exports": {
+                "start": {"function": "start", "arguments": [], "result": "nil"},
+                "refresh": {"function": "refresh", "arguments": [], "result": "nil"},
+                "activate": {"function": "activate", "arguments": ["string", "integer"], "result": "nil"},
+            },
+        }}
+        pack["replacements"] = {"org.hackerelite.base:desktop.memory": "old.memory"}
+        write_json(directory / "manifest.json", pack)
+        (directory / "scripts/memory.lua").write_text(
+            "return {start=function() end, refresh=function() end, activate=function() end}", encoding="utf-8")
+
+
+def app_checks(app, root, data, base):
+    profiles = root / "active"
+    before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}
+    preferences = root / "memory-app-preferences"
+    preferences.mkdir()
+    args = [app, "--smoke-test", "--login", "macos", str(root), data, base,
+            "--startup", "login", "--profiles", str(profiles), "--preferences", str(preferences),
+            "--fallback", str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")]
+    result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=40)
+    assert result.returncode == 0 and not result.stderr, result.stderr
+    for name, expected in [("feature", "desktop-memory-v1"), ("target", "desktop.memory")]:
+        result = subprocess.run(args + ["--pack", str(root / ("memory-retired-" + name))],
+                                cwd=root, capture_output=True, text=True, timeout=40)
+        assert result.returncode == 1 and expected in result.stderr, result.stderr
+    assert before == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.iterdir()}
+    assert not list(preferences.iterdir())
+    print("App login startup/close and retired memory API rejection passed")
 
 
 if __name__ == "__main__":
     contract, data, base = (str(Path(a).resolve()) for a in sys.argv[1:4])
     with tempfile.TemporaryDirectory(prefix="hacker élite memory ") as directory:
         fixtures(Path(directory), Path(base))
-        result = subprocess.run([contract, directory, data, base, str(Path(__file__).parent / "fixtures/calendar-fallback.ttf")],
-                                cwd=directory, capture_output=True, text=True, timeout=280, check=False)
+        result = subprocess.run(
+            [contract, directory, data, base, str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")],
+            cwd=directory, capture_output=True, encoding="utf-8", timeout=280, check=False,
+        )
         assert "memory-private-key" not in result.stdout + result.stderr
         print(result.stdout, end="")
         print(result.stderr, end="", file=sys.stderr)
-        sys.exit(result.returncode)
+        if result.returncode:
+            sys.exit(result.returncode)
+        if "--app" in sys.argv:
+            app_checks(str(Path(sys.argv[sys.argv.index("--app") + 1]).resolve()), Path(directory), data, base)

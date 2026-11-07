@@ -26,7 +26,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:desktop.memory";
 constexpr int rowCount = 48;
 constexpr SDL_Rect panel{725, 187, 296, 533}, titleBounds{728, 190, 289, 15}, capacityBounds{728, 210, 289, 15};
 SDL_Rect rowBounds(int index) { return {733, 237 + index * 10, 264, 10}; }
@@ -36,7 +35,7 @@ void check(bool ok) {
 }
 struct Row {
     int palette = -1, group = 0;
-    bool first = false, last = false, supplied = false;
+    bool first = false, last = false;
     std::optional<RemoteText> number, label, version, notice;
 };
 struct Page {
@@ -63,37 +62,34 @@ struct MemoryPane::State {
     std::uint64_t revision;
     bool reference;
     MemoryViewState view;
-    int queryOffset;
     ScriptCancellation cancellation;
     std::weak_ptr<State> self;
-    std::unique_ptr<BehaviorInstance> instance;
     std::unique_ptr<ScrollBar> scroll;
     std::unique_ptr<ScrollBarView> scrollView;
     std::vector<std::shared_ptr<Button>> controls;
     std::optional<RemoteText> title;
     ScrollBarText scrollText;
     std::string closeTooltip;
-    Page page, staged;
+    Page page;
     ButtonBackgrounds backgrounds;
     RemoteTextPainter painter;
-    std::array<std::array<std::unique_ptr<ImageTexture>, 2>, 4> bars;
+    std::array<std::array<std::unique_ptr<ImageTexture>, 2>, 2> bars;
     std::unique_ptr<ImageTexture> white;
     Rgb border;
     std::weak_ptr<Button> dialog;
     std::optional<std::string> error;
     std::uint32_t now;
-    enum class Call { None, Start, Refresh, Activate } call = Call::None;
-    std::optional<int> highlight;
-    bool stagedClose = false, requested = false, failed = false, cancelled = false, publishing = false;
+    bool requested = false, failed = false, cancelled = false, publishing = false;
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, const FontSet &f, const Theme &t, ButtonManager &b,
           MessageBox &m, GameSession &s, std::string language, MemoryViewState initial, std::uint32_t time, bool force,
           ScriptCancellation token)
         : renderer(&r), data(d), content(&c), fonts(&f), buttons(&b), messages(&m), session(&s),
           snapshot(s.state()->gateway), locale(std::move(language)), agent(s.state()->profile.registration.name),
           revision(s.revision()), reference(!force && locale == "en"), view(initial),
-          queryOffset(std::clamp(initial.offset, 0, std::max(0, int(snapshot.memory) - rowCount))),
           cancellation(std::move(token)), backgrounds(r, t), painter(r, f, t), border(t.color("PanelBorder").rgb()),
-          now(time) {}
+          now(time) {
+        view.offset = std::clamp(view.offset, 0, std::max(0, int(snapshot.memory) - rowCount));
+    }
     ~State() { cancel(); }
     bool live() const {
         const auto *s = session->state();
@@ -108,8 +104,6 @@ struct MemoryPane::State {
     void cancel() {
         cancelled = true;
         requested = false;
-        if (instance)
-            instance->cancel();
         if (auto b = dialog.lock(); b && buttons->contains(b))
             messages->close();
         dialog.reset();
@@ -118,81 +112,93 @@ struct MemoryPane::State {
         for (const auto &b : controls)
             buttons->remove(b);
     }
-    void reading() const {
-        if (!live() || failed || (call != Call::Start && call != Call::Refresh && call != Call::Activate))
-            throw std::runtime_error("Memory host requires an active exported call");
-    }
-    void presenting() const {
-        reading();
-        if (call != Call::Start && call != Call::Refresh)
-            throw std::runtime_error("Memory presentation requires start/refresh");
+    CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
+        const auto id = "org.hackerelite.base:desktop.memory." + std::string(key);
+        return arguments.empty() ? content->catalogs().lookup(locale, id)
+                                 : content->catalogs().format(locale, id, arguments);
     }
     RemoteText text(CatalogSelection selection, RemoteTextStyle style, SDL_Rect bounds) {
         return prepareRemoteText(data, *fonts, selection, style, bounds, reference);
     }
-    Row &row(std::int64_t index) {
-        if (index < 1 || index > rowCount)
-            throw std::runtime_error("Memory row index out of range");
-        return staged.rows[std::size_t(index - 1)];
+    int groupAt(int slot) const {
+        if (slot < 0 || slot >= int(snapshot.memory))
+            return 0;
+        for (std::size_t i = 0; i < snapshot.software.size(); ++i) {
+            const auto &file = snapshot.software[i];
+            if (std::uint32_t(slot) >= file.slot && std::uint32_t(slot) - file.slot < file.size)
+                return int(i) + 1;
+        }
+        return 0;
     }
-    const SessionSoftware &software(std::int64_t index) const {
-        if (index < 1 || static_cast<std::uint64_t>(index) > snapshot.software.size())
-            throw std::runtime_error("Memory software index out of range");
-        return snapshot.software[std::size_t(index - 1)];
-    }
-    void invoke(std::string_view operation, std::span<const ScriptValue> args = {}) {
-        if (!live() || failed || (operation == "activate" && messages->visible()))
-            return;
-        if (call != Call::None)
-            throw std::logic_error("Memory invocation is already active");
-        call = operation == "start" ? Call::Start : operation == "refresh" ? Call::Refresh : Call::Activate;
-        staged = {};
-        highlight.reset();
-        stagedClose = false;
-        struct Invocation {
-            State &s;
-            explicit Invocation(State &owner) : s(owner) {}
-            Invocation(const Invocation &) = delete;
-            ~Invocation() {
-                s.call = Call::None;
-                s.staged = {};
-                s.highlight.reset();
-                s.stagedClose = false;
+    Page prepare(int offset) {
+        Page candidate;
+        candidate.capacity = text(catalog("capacity", {{"memory", std::int64_t(snapshot.memory)}}),
+                                  RemoteTextStyle::LocalText, capacityBounds);
+        for (int index = 0; index < rowCount; ++index) {
+            auto &row = candidate.rows[std::size_t(index)];
+            auto b = rowBounds(index);
+            const auto slot = offset + index;
+            if (slot >= int(snapshot.memory)) {
+                if (slot == int(snapshot.memory) * 5) {
+                    b.w = 1024 - b.x;
+                    b.h = 15;
+                    row.notice = text(catalog("ruined"), RemoteTextStyle::MemoryLabel, b);
+                }
+                continue;
             }
-        } invocation(*this);
+            row.group = groupAt(slot);
+            row.palette = row.group ? 1 : 0;
+            row.first = row.group && groupAt(slot - 1) != row.group;
+            row.last = row.group && groupAt(slot + 1) != row.group;
+            b.w = 30;
+            b.h = 15;
+            row.number = text(catalog("slot", {{"slot", std::int64_t(slot)}}), RemoteTextStyle::MemoryIndex, b);
+            if (row.first) {
+                const auto &file = snapshot.software[std::size_t(row.group - 1)];
+                b.x += 30;
+                b.w = 1024 - b.x;
+                row.label = text(catalog("file", {{"title", file.title}}), RemoteTextStyle::MemoryLabel, b);
+                b.x = 974;
+                b.w = 50;
+                row.version = text(catalog("version", {{"version", double(file.version)}}),
+                                   RemoteTextStyle::MemoryLabel, b);
+            }
+        }
+        return candidate;
+    }
+    void failure(const std::exception &why) {
+        if (failed)
+            return;
+        failed = true;
+        requested = false;
+        error = why.what();
+        if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
+                           content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
+            dialog = buttons->get("msgbox_title");
+    }
+    bool inputReady() const { return live() && !failed && !requested && !messages->visible(); }
+    void close() {
+        if (!inputReady())
+            return;
         try {
-            if (call != Call::Start && !registered())
+            if (!registered())
                 throw std::runtime_error("Memory registrations changed");
-            instance->invoke(operation, args, cancellation);
-            if (!live())
-                throw std::runtime_error("Memory owner was cancelled");
-            if (call == Call::Start || call == Call::Refresh) {
-                if (!title || !staged.capacity ||
-                    std::ranges::any_of(staged.rows, [](const auto &r) { return !r.supplied; }))
-                    throw std::runtime_error("Memory presentation requires a title, capacity and every visible row");
-                auto capacityCaption = staged.capacity->text;
-                page = std::move(staged);
-                if (controls.size() > 2)
-                    controls[2]->caption.swap(capacityCaption);
-            } else if (highlight)
-                view.hoveredGroup = *highlight;
-            else if (stagedClose)
-                requested = true;
+            requested = true;
         } catch (const std::exception &why) {
-            instance->cancel();
-            requested = false;
-            if (call == Call::Start)
-                throw;
-            failed = true;
-            error = why.what();
-            if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
-                               content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
-                dialog = buttons->get("msgbox_title");
+            failure(why);
         }
     }
-    void activate(std::string action, int index) {
-        const std::array<ScriptValue, 2> args{std::move(action), std::int64_t(index)};
-        invoke("activate", args);
+    void hover(int index) {
+        if (!inputReady())
+            return;
+        try {
+            if (!registered())
+                throw std::runtime_error("Memory registrations changed");
+            buttons->highlight(controls[std::size_t(index) + 3]);
+            view.hoveredGroup = groupAt(view.offset + index);
+        } catch (const std::exception &why) {
+            failure(why);
+        }
     }
     void refresh(int offset) {
         if (publishing)
@@ -207,14 +213,22 @@ struct MemoryPane::State {
         }
         auto old = std::move(snapshot);
         snapshot = session->state()->gateway;
-        queryOffset = std::clamp(offset, 0, std::max(0, int(snapshot.memory) - rowCount));
-        invoke("refresh");
-        publishing = true;
-        if (failed || !live()) {
+        const auto nextOffset = std::clamp(offset, 0, std::max(0, int(snapshot.memory) - rowCount));
+        try {
+            if (!registered())
+                throw std::runtime_error("Memory registrations changed");
+            auto candidate = prepare(nextOffset);
+            if (!live())
+                throw std::runtime_error("Memory owner was cancelled");
+            auto caption = candidate.capacity->text;
+            page = std::move(candidate);
+            controls[2]->caption.swap(caption);
+            view.offset = nextOffset;
+        } catch (const std::exception &why) {
             snapshot = std::move(old);
-            queryOffset = view.offset;
-        } else
-            view.offset = queryOffset;
+            failure(why);
+        }
+        publishing = true;
         scroll->setNumItems(int(snapshot.memory));
         scroll->setIndex(view.offset);
         publishing = false;
@@ -226,221 +240,24 @@ MemoryPane::MemoryPane(SDL_Renderer &renderer, const IcuData &data, const Conten
                        bool force, ScriptCancellation cancellation) {
     if (!session.state() || !session.state()->bootComplete)
         throw std::runtime_error("Memory requires a live session");
-    const auto selected = content.behavior(behavior);
-    if (!selected.requirements.contains("desktop-memory-v1") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != 3)
-        throw std::runtime_error("Memory requires desktop-memory-v1 and transient start/refresh/activate exports");
-    for (const auto name : {"start", "refresh", "activate"}) {
-        const auto it = selected.declaration.exports.find(name);
-        const auto args = name == std::string_view("activate") ? std::vector{ScriptKind::String, ScriptKind::Integer}
-                                                               : std::vector<ScriptKind>{};
-        if (it == selected.declaration.exports.end() || it->second.arguments != args ||
-            it->second.result != ScriptKind::Nil)
-            throw std::runtime_error("Memory requires start()/refresh()/activate(string,integer) -> nil");
-    }
     _state = std::make_shared<State>(renderer, data, content, fonts, theme, buttons, messages, session,
                                      std::move(locale), initial, now, force, std::move(cancellation));
     auto &s = *_state;
     s.self = _state;
-    const auto owner = [weak = s.self] {
-        auto s = weak.lock();
-        if (!s || !s->live())
-            throw std::runtime_error("Memory owner is inactive");
-        s->reading();
-        return s;
-    };
-    std::vector<ScriptHostFunction> hosts{
-        {"present",
-         {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::String},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             if (s->call != State::Call::Start || s->title)
-                 throw std::runtime_error("Memory title requires start, once");
-             s->title = s->text(s->content->lookup(behavior, s->locale, std::get<std::string>(a[0])),
-                                RemoteTextStyle::Button, titleBounds);
-             std::array<std::string, 4> tips;
-             for (unsigned i = 0; i < 4; ++i) {
-                 tips[i] = s->content->lookup(behavior, s->locale, std::get<std::string>(a[i + 1])).message.text;
-                 s->buttons->validateTooltip(tips[i]);
-             }
-             s->closeTooltip = std::move(tips[0]);
-             s->scrollText = {std::move(tips[1]), std::move(tips[2]), std::move(tips[3])};
-             return {};
-         }},
-        {"value",
-         {ScriptKind::String},
-         ScriptKind::Integer,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             const auto &field = std::get<std::string>(a[0]);
-             if (field == "capacity")
-                 return std::int64_t(s->snapshot.memory);
-             if (field == "software-count")
-                 return std::int64_t(s->snapshot.software.size());
-             if (field == "rows")
-                 return std::int64_t(rowCount);
-             if (field == "offset")
-                 return std::int64_t(s->queryOffset);
-             throw std::runtime_error("Unknown memory field");
-         }},
-        {"software_title",
-         {ScriptKind::Integer},
-         ScriptKind::String,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             return owner()->software(std::get<std::int64_t>(a[0])).title;
-         }},
-        {"software_version",
-         {ScriptKind::Integer},
-         ScriptKind::Number,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             return double(owner()->software(std::get<std::int64_t>(a[0])).version);
-         }},
-        {"capacity",
-         {ScriptKind::String, ScriptKind::Integer},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->presenting();
-             if (s->staged.capacity)
-                 throw std::runtime_error("Memory capacity already supplied");
-             s->staged.capacity = s->text(s->content->format(behavior, s->locale, std::get<std::string>(a[0]),
-                                                             {{"memory", std::get<std::int64_t>(a[1])}}),
-                                          RemoteTextStyle::LocalText, capacityBounds);
-             return {};
-         }},
-        {"row",
-         {ScriptKind::Integer, ScriptKind::String, ScriptKind::Integer, ScriptKind::Boolean, ScriptKind::Boolean,
-          ScriptKind::String, ScriptKind::Integer},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->presenting();
-             const auto index = std::get<std::int64_t>(a[0]);
-             auto &row = s->row(index);
-             if (row.supplied)
-                 throw std::runtime_error("Memory row already supplied");
-             const auto &style = std::get<std::string>(a[1]);
-             constexpr std::array<std::string_view, 5> styles{"hidden", "empty", "data", "program", "other"};
-             const auto found = std::find(styles.begin(), styles.end(), style);
-             if (found == styles.end())
-                 throw std::runtime_error("Unknown memory style");
-             const auto group = std::get<std::int64_t>(a[2]);
-             if (group < 0 || group > 256)
-                 throw std::runtime_error("Memory group out of range");
-             row.palette = int(found - styles.begin()) - 1;
-             row.group = int(group);
-             row.first = std::get<bool>(a[3]);
-             row.last = std::get<bool>(a[4]);
-             const auto &id = std::get<std::string>(a[5]);
-             const auto slot = std::get<std::int64_t>(a[6]);
-             if (row.palette < 0) {
-                 if (group || row.first || row.last || !id.empty() || slot)
-                     throw std::runtime_error("Hidden memory row has unused arguments");
-             } else {
-                 if (slot < 0 || slot > 65535)
-                     throw std::runtime_error("Memory slot number out of range");
-                 auto b = rowBounds(int(index - 1));
-                 b.w = 30;
-                 b.h = 15;
-                 row.number = s->text(s->content->format(behavior, s->locale, id, {{"slot", slot}}),
-                                      RemoteTextStyle::MemoryIndex, b);
-             }
-             row.supplied = true;
-             return {};
-         }},
-        {"label",
-         {ScriptKind::Integer, ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::Number},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->presenting();
-             const auto index = std::get<std::int64_t>(a[0]);
-             auto &row = s->row(index);
-             if (!row.supplied || row.palette < 0 || row.label)
-                 throw std::runtime_error("Memory label requires one supplied visible row");
-             auto b = rowBounds(int(index - 1));
-             b.x += 30;
-             b.w = 1024 - b.x;
-             b.h = 15;
-             row.label = s->text(s->content->format(behavior, s->locale, std::get<std::string>(a[1]),
-                                                    {{"title", std::get<std::string>(a[2])}}),
-                                 RemoteTextStyle::MemoryLabel, b);
-             const auto &versionId = std::get<std::string>(a[3]);
-             const auto version = std::get<double>(a[4]);
-             if (!versionId.empty()) {
-                 b.x = 974;
-                 b.w = 50;
-                 row.version = s->text(s->content->format(behavior, s->locale, versionId, {{"version", version}}),
-                                       RemoteTextStyle::MemoryLabel, b);
-             } else if (version != 0)
-                 throw std::runtime_error("Unused memory version must be zero");
-             return {};
-         }},
-        {"notice",
-         {ScriptKind::Integer, ScriptKind::String},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->presenting();
-             const auto index = std::get<std::int64_t>(a[0]);
-             auto &row = s->row(index);
-             if (row.supplied)
-                 throw std::runtime_error("Memory row already supplied");
-             auto b = rowBounds(int(index - 1));
-             b.w = 1024 - b.x;
-             b.h = 15;
-             row.notice = s->text(s->content->lookup(behavior, s->locale, std::get<std::string>(a[1])),
-                                  RemoteTextStyle::MemoryLabel, b);
-             row.supplied = true;
-             return {};
-         }},
-        {"highlight",
-         {ScriptKind::Integer},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             const auto group = std::get<std::int64_t>(a[0]);
-             if (s->call != State::Call::Activate || s->highlight || s->stagedClose || group < 0 || group > 256)
-                 throw std::runtime_error("Memory highlight requires one active intent and group 0..256");
-             s->highlight = int(group);
-             return {};
-         }},
-        {"request_close", {}, ScriptKind::Nil, [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto s = owner();
-             if (s->call != State::Call::Activate || s->highlight || s->stagedClose)
-                 throw std::runtime_error("Memory close requires one active intent");
-             s->stagedClose = true;
-             return {};
-         }}};
-    for (const auto field : {"slot", "size"})
-        hosts.push_back({std::string("software_") + field,
-                         {ScriptKind::Integer},
-                         ScriptKind::Integer,
-                         [owner, field](std::span<const ScriptValue> a) -> ScriptValue {
-                             const auto &item = owner()->software(std::get<std::int64_t>(a[0]));
-                             return std::int64_t(field == std::string_view("slot") ? item.slot : item.size);
-                         }});
-    s.instance = content.activate(behavior, std::move(hosts), s.cancellation);
-    s.invoke("start");
+    s.title = s.text(s.catalog("title"), RemoteTextStyle::Button, titleBounds);
+    s.closeTooltip = s.catalog("close.tooltip").message.text;
+    s.scrollText = {s.catalog("scroll.up").message.text, s.catalog("scroll.track").message.text,
+                    s.catalog("scroll.down").message.text};
+    for (const auto *tip : {&s.closeTooltip, &s.scrollText.up, &s.scrollText.track, &s.scrollText.down})
+        buttons.validateTooltip(*tip);
+    s.page = s.prepare(s.view.offset);
     if (!s.live())
-        throw std::runtime_error("Memory start cancelled");
+        throw std::runtime_error("Memory was cancelled during preparation");
     constexpr int width = 234;
-    for (unsigned style = 0; style < 4; ++style)
+    for (unsigned style = 0; style < 2; ++style)
         for (unsigned hover = 0; hover < 2; ++hover) {
             Image image{width, 10, std::vector<std::uint8_t>(width * 10 * 4)};
-            const float lr = style == 0   ? .3f
-                             : style == 1 ? .2f
-                             : style == 2 ? .8f
-                                          : .4f,
-                        lg = style == 0   ? .3f
-                             : style == 1 ? .8f
-                             : style == 2 ? .2f
-                                          : .4f,
-                        lb = style == 0   ? .5f
-                             : style == 1 ? .2f
-                             : style == 2 ? .2f
-                                          : .4f;
+            const float lr = style ? .8f : .3f, lg = style ? .2f : .3f, lb = style ? .2f : .5f;
             for (int x = 0; x < width; ++x) {
                 const float w = (x + .125f) / width, right = hover ? .6f : .3f;
                 for (int y = 0; y < 10; ++y) {
@@ -478,7 +295,7 @@ MemoryPane::MemoryPane(SDL_Renderer &renderer, const IcuData &data, const Conten
     title->tooltip = s.closeTooltip;
     title->on(PointerAction::Up, [weak = s.self](Button &) {
         if (auto s = weak.lock())
-            s->activate("close", 0);
+            s->close();
     });
     auto capacity = add("memory_capacity", capacityBounds);
     capacity->caption = s.page.capacity->text;
@@ -488,10 +305,8 @@ MemoryPane::MemoryPane(SDL_Renderer &renderer, const IcuData &data, const Conten
         auto row = add("memory_block " + std::to_string(i), rowBounds(i));
         row->on(PointerAction::Up, {});
         row->on(PointerAction::Move, [weak = s.self, i](Button &) {
-            if (auto s = weak.lock(); s && s->live() && s->registered() && !s->messages->visible()) {
-                s->buttons->highlight(s->controls[std::size_t(i) + 3]);
-                s->activate("hover", i + 1);
-            }
+            if (auto s = weak.lock())
+                s->hover(i);
         });
     }
     s.publishing = true;
@@ -503,8 +318,7 @@ MemoryPane::MemoryPane(SDL_Renderer &renderer, const IcuData &data, const Conten
         },
         s.scrollText);
     s.scroll->setNumItems(int(s.snapshot.memory));
-    s.scroll->setIndex(s.queryOffset);
-    s.view.offset = s.queryOffset;
+    s.scroll->setIndex(s.view.offset);
     s.scrollView = std::make_unique<ScrollBarView>(renderer, theme, *s.scroll);
     s.publishing = false;
     transaction.commit(ButtonManager::Replacement::Interaction::Retain);

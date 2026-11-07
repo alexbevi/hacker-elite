@@ -7288,3 +7288,16 @@ identities/upgrade flags. Desktop keeps separate navigation/layout/map publicati
 The old hardware Lua behavior/flag retire under base 0.82.0/runtime v82. See
 [evidence](docs/evidence/cpp-hardware-pane.md) for anchors, preparation/lifetime
 contracts and validation limits. This is no native execution or world-rule result.
+
+### Standalone L1d9 Memory pane ownership
+
+Fresh exact Linux-program reads on 2026-11-07 confirm Memory create/update/scroll/
+removal, block drawing/highlight/click, title/toolbar callbacks, DataBank lookup and
+separate TaskManager targeting. MemoryPane now owns slot grouping, captions,
+first/last outlines, hover and Close in C++. Frozen base-qualified catalogs retain
+text; full-page preparation preserves snapshot/offset/thumb rollback. Desktop
+keeps retained view state and navigation/map/sibling publication. The software-only
+source model, wider refresh comparison and source pixel adapters remain qualified;
+native task targeting and other file types stay unsupported. The memory Lua API
+retires under base 0.83.0/runtime v83. [Evidence](docs/evidence/cpp-memory-pane.md)
+records anchors, mappings and checks; this is no native execution/game-rule result.

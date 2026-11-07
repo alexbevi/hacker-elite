@@ -216,7 +216,7 @@ jobs:
           subprocess.run([sys.executable, str(layout_checks), str(layout_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
           memory_contract = contract_dir / ("memory-contract.exe" if os.name == "nt" else "memory-contract")
           memory_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "memory.py"
-          subprocess.run([sys.executable, str(memory_checks), str(memory_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+          subprocess.run([sys.executable, str(memory_checks), str(memory_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
           status_contract = contract_dir / ("status-contract.exe" if os.name == "nt" else "status-contract")
           status_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "status.py"
           subprocess.run([sys.executable, str(status_checks), str(status_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
@@ -311,6 +311,7 @@ jobs:
           assert not (base_pack / "scripts" / "desktop_dialler.lua").exists()
           assert not (base_pack / "scripts" / "gateway_layout.lua").exists()
           assert not (base_pack / "scripts" / "desktop_hardware.lua").exists()
+          assert not (base_pack / "scripts" / "desktop_memory.lua").exists()
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")

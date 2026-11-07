@@ -8,10 +8,11 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.82.0/v82 runtime runs login help, navigation, profile UI,
+The current base 0.83.0/v83 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot and the Desktop header/toolbar/notifications
-and both maps plus the Desktop dialler, gateway layout and Hardware pane in C++.
+and both maps plus the Desktop dialler, gateway layout and Hardware/Memory panes
+in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -2175,19 +2176,21 @@ changes preserve current identity. See the [current contract](docs/CONTENT_PACKS
 
 ## Inspect memory
 
-The Memory toolbar button opens a read-only, scrollable slot view. Hover outlines
-the full software group; captions appear only at the actual first slot. Offset
-and group selection survive local-pane replacement. Title or repeated toolbar
-selection closes with the normal cue. Rows do not execute or target tasks.
-The selected desktop.memory Lua provider owns grouping and text choices; new
-captions/tooltips use catalogs and saved file names remain verbatim.
+The Memory toolbar button opens a read-only, scrollable slot view. C++ owns
+slot grouping, captions, hover and Close. Hover outlines the full software group;
+labels appear only at its actual first slot. Offset/group selection survive
+local-pane replacement. Title or repeated toolbar selection closes with the normal
+cue. Catalogs remain translatable; saved file names remain verbatim. Rows do not
+execute or target tasks. Inventory polling pauses with gameplay; scrolling and
+hover stay live. Failed preparation preserves the prior page, offset and thumb.
 
-Run `ctest --preset dev --output-on-failure -R '^(memory-contract|message-probe|desktop-contract)$'`
-for authored contracts. Required scrollbar images come from the selected retail
-dataset; public tests supply synthetic images. Base 0.50.0/runtime v50 change
-gameplay identity without changing saved fields; older v49 sessions require their
-previous content/runtime. See [memory evidence](docs/evidence/memory-pane.md) and
-the [pack API](docs/CONTENT_PACKS.md#implemented-m12a3-memory-inspection).
+Run `ctest --preset dev --output-on-failure -R '^(memory-contract|message-probe|desktop-contract|hardware-contract)$'`.
+Authored fixtures need no retail assets. The memory driver accepts `--app` with a
+built/installed executable for startup/close and retired-API rejection. Retail
+scrollbar images load on entry. Base 0.83.0/runtime v83 retires the memory Lua API;
+v82 sessions reject unchanged. Catalog-only changes preserve current identity.
+See the [current contract](docs/CONTENT_PACKS.md#l1d9-c-memory-pane),
+[evidence](docs/evidence/cpp-memory-pane.md) and [PROGRESS](PROGRESS.md).
 
 ## Inspect agent status
 

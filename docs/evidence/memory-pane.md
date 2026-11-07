@@ -1,5 +1,8 @@
 # Memory inspection
 
+Historical M12a3 API. [L1d9](cpp-memory-pane.md) replaces the Lua controller
+with C++ and preserves the native/source contracts below.
+
 M12a3 adds the read-only local Memory pane. The
 [source comparison](../source-revisions/2026-11-06-memory-pane.json) records the
 memory/local/Desktop, session and drawing inputs. Later mail/mission/autosave

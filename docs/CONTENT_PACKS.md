@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.82.0/runtime v82 still implements the remaining UX replacements below.
+Base 0.83.0/runtime v83 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,38 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1d9 C++ Memory pane
+
+MemoryPane owns slot/group lookup, empty/program palettes, first/last outlines,
+file/version captions, hover and Close in C++. It presents the validated numeric
+capacity and nonoverlapping SessionSoftware intervals. Titles remain saved UTF-8
+labels. Labels appear only at the actual first slot, including when scrolling into
+a continuation. Native task targeting, other file types and special task
+highlighting remain unsupported.
+
+Frozen base-qualified catalogs retain all ten titles, tooltips and numeric/file
+patterns. Title, tooltip, full page and images prepare before registration. Refresh
+prepares all rows and capacity before publishing; failure preserves the accepted
+snapshot/page/offset/thumb, blocks later actions and reports once on current UI
+time. Ownership, modal and pending-close guards remain scoped; cancellation removes
+only owned controls/dialogs. Cached gradients retain source alpha/interpolation,
+with only the two palettes used by the source model.
+
+Desktop retains offset/group across local-pane replacement and keeps navigation,
+map/layout/remote/dialler ownership and close audio. Inventory polling pauses with
+game time; scrollbar observation/hover remain live, and release/focus loss ends a
+grab beneath shared modals. Refresh still compares all capacity/software fields,
+beyond native file-count invalidation. Transient view state is unsaved.
+
+desktop.memory, scripts/desktop_memory.lua, desktop-memory-v1 and exports
+start/refresh/activate retire under base 0.83.0/runtime v83, together with all twelve
+presentation/query/action hosts. Sixteen modules remain: four game rules/data, ten
+pending C++ controllers/services and two mixed cases. v82 sessions reject unchanged
+without conversion or save wire/schema changes. Catalog-only changes preserve
+current identity. No game rule, provider state, formatter style or catalog key is
+added. M12a3 below records the historical API. [Evidence](evidence/cpp-memory-pane.md)
+records fresh native recovery, retained source adapters and verification limits.
 
 ## L1d8 C++ Hardware pane
 
@@ -5121,6 +5153,8 @@ native behavior, source adapters and extension contracts. Memory, purchases,
 dynamic definitions, slot actions and native pixel/audio parity remain separate.
 
 ## Implemented M12a3 memory inspection
+
+Historical API, retired by [L1d9](#l1d9-c-memory-pane).
 
 Base 0.50.0/runtime org.hackerelite.lua-5.5.1.v50 add selected
 `org.hackerelite.base:desktop.memory`. Replacements declare desktop-memory-v1,

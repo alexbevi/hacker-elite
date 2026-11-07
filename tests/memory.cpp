@@ -304,8 +304,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 require(pixel(a.get(), x, y) == pixel(continuation.get(), x, y),
                         "Scrolled continuation repeated its caption");
     }
-    for (const auto name : {"silent-start", "start-after", "start-wrong", "start-budget", "scope", "missing",
-                            "duplicate", "bad-index", "bad-group", "feature"}) {
+    for (const auto name : {"bad-title", "bad-tooltip", "bad-capacity", "bad-slot"}) {
         auto shared = sharedData(name);
         GameSession session;
         prepare(*shared, session);
@@ -319,57 +318,58 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "hud_memory", 1002);
         require(old && desktop.buttons().get("finance_title") == old && !desktop.buttons().get("memory_title") &&
                     desktop.messages().visible() && desktop.takeError() && desktop.takeSoundCommands().empty(),
-                "Bad memory start published a partial pane or retired the previous one");
+                "Memory text preparation published a partial pane or retired the previous one");
     }
-    for (const auto name :
-         {"refresh-after", "action-after", "close-after", "close-wrong", "silent", "custom", "translation"}) {
-        auto shared = sharedData(name);
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        session.state()->gateway.memory = 128;
+        session.state()->gateway.software = {{"Grouped", 3, 0, 1.25f}, {"\U0010ffff", 1, 48, 1.f}};
+        session.state()->validate(*shared->content);
+        const auto record = encodeSessionRecord(*session.state(), *shared->content);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        const auto capacity = desktop.buttons().get("memory_capacity")->caption;
+        auto before = frame(desktop);
+        click(desktop, "scrolldown memory_scroll", 1002);
+        require(desktop.messages().visible() && desktop.takeError(), "Unrenderable new row did not fail refresh");
+        desktop.messages().close();
+        click(desktop, "scrolldown memory_scroll", 1003);
+        auto after = frame(desktop);
+        for (int y = 237; y < 717; ++y)
+            for (int x = 733; x < 997; ++x)
+                require(pixel(before.get(), x, y) == pixel(after.get(), x, y),
+                        "Failed scroll published rows or offset");
+        for (int y = 252; y < 702; ++y)
+            for (int x = 1002; x < 1017; ++x)
+                require(pixel(before.get(), x, y) == pixel(after.get(), x, y),
+                        "Failed memory pane left its scrollbar moving");
+        require(!desktop.takeError() && desktop.buttons().get("memory_capacity")->caption == capacity &&
+                    encodeSessionRecord(*session.state(), *shared->content) == record,
+                "Failed memory refresh retried or changed accepted capacity/session state");
+    }
+    {
+        auto shared = sharedData("translation");
+        auto baseContent = ContentSet::load({base}, &shared->data);
+        require(baseContent.sha256() == shared->content->sha256(), "Memory translation changed gameplay identity");
+        const auto catalog = root / "memory-translation/locales/en.json";
+        const auto original = Detail::readFile(catalog, 65536);
+        {
+            std::ofstream changed(catalog);
+            changed << "changed after content load";
+        }
         GameSession session;
         prepare(*shared, session);
         inventory(session);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
-        const auto title = desktop.buttons().get("memory_title");
-        if (name == std::string_view("refresh-after")) {
-            auto before = frame(desktop);
-            click(desktop, "scrolldown memory_scroll", 1002);
-            require(desktop.messages().visible() && desktop.takeError(), "Bad refresh did not fail");
-            desktop.messages().close();
-            click(desktop, "scrolldown memory_scroll", 1003);
-            auto after = frame(desktop);
-            for (int y = 237; y < 717; ++y)
-                for (int x = 733; x < 997; ++x)
-                    require(pixel(before.get(), x, y) == pixel(after.get(), x, y),
-                            "Failed scroll published rows or offset");
-            for (int y = 252; y < 702; ++y)
-                for (int x = 1002; x < 1017; ++x)
-                    require(pixel(before.get(), x, y) == pixel(after.get(), x, y),
-                            "Cancelled memory provider left its scrollbar moving");
-        } else if (name == std::string_view("action-after")) {
-            auto before = frame(desktop);
-            move(desktop, desktop.buttons().get("memory_block 1"), PointerAction::Move, 1002);
-            require(desktop.messages().visible() && desktop.takeError(), "Failed hover had no error");
-            desktop.messages().close();
-            auto after = frame(desktop);
-            require(pixel(before.get(), 763, 240) == pixel(after.get(), 763, 240), "Failed hover published its group");
-        } else if (name == std::string_view("custom")) {
-            auto pixels = frame(desktop);
-            require(pixel(pixels.get(), 765, 250)[1] > pixel(pixels.get(), 765, 250)[0],
-                    "Custom data palette fell back to program red");
-        } else if (name == std::string_view("translation")) {
-            auto baseContent = ContentSet::load({base}, &shared->data);
-            require(baseContent.sha256() == shared->content->sha256(), "Memory translation changed gameplay identity");
-            require(title->caption == "Mémoire e\u0301" &&
-                        desktop.buttons().get("memory_capacity")->caption == "Capacité 128",
-                    "Translated memory text missing");
-            frame(desktop);
-        } else {
-            click(desktop, "memory_title", 1002);
-            require(desktop.buttons().get("memory_title") == title && desktop.takeSoundCommands().empty(),
-                    "Suppressed/failed close retired memory or emitted a cue");
-            require(desktop.messages().visible() == (name != std::string_view("silent")),
-                    "Wrong close failure/suppression behavior");
-        }
+        require(desktop.buttons().get("memory_title")->caption == "Mémoire e\u0301" &&
+                    desktop.buttons().get("memory_capacity")->caption == "Capacité 128",
+                "Translated memory text missing from frozen catalogs");
+        frame(desktop);
+        std::ofstream restored(catalog, std::ios::binary);
+        restored.write(reinterpret_cast<const char *>(original.data()), static_cast<std::streamsize>(original.size()));
     }
     {
         auto shared = sharedData();
@@ -438,29 +438,66 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Missing scrollbar image changed the previous pane");
     }
     {
-        auto shared = sharedData("refresh-after");
+        auto shared = sharedData();
         GameSession session;
         prepare(*shared, session);
+        inventory(session);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
-        ++session.state()->gateway.memory;
+        session.state()->gateway.software.front().title = "\U0010ffff";
+        session.state()->validate(*shared->content);
+        const auto caption = desktop.buttons().get("memory_capacity")->caption;
         desktop.update(9000);
         require(desktop.messages().visible() && desktop.takeError() && desktop.messages().animating() &&
                     desktop.messages().text().empty(),
                 "Poll failure started its dialog on stale input time");
         desktop.update(9051);
         require(!desktop.messages().text().empty() && !desktop.takeError(),
-                "Poll failure did not reveal on UI time or retried its provider");
+                "Poll failure did not reveal on UI time or retried");
+        require(desktop.buttons().get("memory_capacity")->caption == caption,
+                "Failed inventory preparation published capacity");
     }
-    try {
-        auto shared = sharedData("requires");
-        throw std::logic_error("Memory feature accepted without formatter");
-    } catch (const std::runtime_error &why) {
-        require(std::string_view(why.what()).find("requires behaviors-v1 and messageformat-v1") !=
-                    std::string_view::npos,
-                "Unexpected memory feature error");
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        ButtonManager buttons;
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
+        MemoryPane pane(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
+                        shared->assets->theme, buttons, messages, session, *shared->resources, {}, 0);
+        buttons.activate("memory_title");
+        buttons.activate("memory_title");
+        require(pane.takeCloseRequest() && !pane.takeCloseRequest(), "Memory Close was not one-shot");
+        require(messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
+                              shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 0),
+                "Cannot show memory modal");
+        buttons.activate("memory_title");
+        require(!pane.takeCloseRequest(), "Shared modal leaked a memory intent");
+        messages.close();
+        buttons.remove("memory_block 0");
+        const auto foreign = buttons.add("memory_block 0", {0, 0, 1, 1});
+        buttons.activate("memory_title");
+        require(pane.takeError() && messages.visible() && !pane.takeCloseRequest(),
+                "Memory ownership loss did not stop its action");
+        messages.close();
+        buttons.activate("memory_title");
+        require(!pane.takeError() && !messages.visible() && !pane.takeCloseRequest(),
+                "Failed memory action retried");
+        pane.cancel();
+        require(buttons.contains(foreign), "Memory cancellation removed a foreign replacement");
     }
-    std::cout << "Renderer: " << SDL_GetRendererName(renderer.get()) << "\nMemory contracts passed\n";
+    for (const auto name : {"feature", "target"}) {
+        try {
+            auto shared = sharedData(std::string("retired-") + name);
+            throw std::logic_error("Retired memory API accepted");
+        } catch (const std::runtime_error &why) {
+            const auto expected = name == std::string_view("feature") ? "desktop-memory-v1" : "desktop.memory";
+            require(std::string_view(why.what()).find(expected) != std::string_view::npos,
+                    "Unexpected retired memory API rejection");
+        }
+    }
+    std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "\nRenderer: " << SDL_GetRendererName(renderer.get())
+              << "\nMemory contracts passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

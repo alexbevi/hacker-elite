@@ -9628,3 +9628,86 @@ Next: **L1d9 Memory pane**, moving desktop.memory into C++ while preserving
 read-only slot/group presentation, scrolling, retained selection, localization,
 shared ownership and failure isolation. Task execution and world rules stay
 separate.
+
+### L1d9 C++ Memory pane, complete locally, 2026-11-07
+
+MemoryPane owns read-only slot/group lookup, numeric/file captions, first/last
+outlines, hover and Close in C++. It prepares a complete page before publishing
+capacity/rows and retains snapshot/offset/thumb rollback on failure. Frozen
+catalogs, images, scoped control/dialog ownership and cancellation keep their
+boundaries. Only source-model empty/program palettes remain. Desktop retains
+navigation, view state across local panes, sibling/map/layout/dialler ownership and
+close audio. Inventory polling pauses with game time; scrolling/hover stay live.
+Native task targeting, special highlights and other file types remain unsupported.
+
+Retired desktop.memory, desktop_memory.lua, desktop-memory-v1, three exports and
+all twelve query/presentation/action hosts under base 0.83.0/runtime
+org.hackerelite.lua-5.5.1.v83. Sixteen modules remain: four game rules/data, ten
+pending C++ controllers/services and two mixed cases. v82 sessions reject unchanged;
+no converter, game rule, provider state, catalog key, formatter style or save wire/
+schema change is added. Catalog-only changes preserve current gameplay identity.
+
+[Evidence](docs/evidence/cpp-memory-pane.md) records fresh exact-program toolbar/
+local screen, memory create/update/scroll/removal, block drawing/highlight/click,
+title callback, DataBank lookup and separate TaskManager target reads. The
+software-only interval model, versions beyond the native five-byte buffer,
+all-field refresh and source pixel adapters remain qualified. The source stays
+clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; all 153 captured hashes and nine
+consulted inputs match. No source implementation is imported; notices remain.
+
+Default contracts retain geometry, group/continuation pixels, direct caption
+alpha/baseline and rounding, offset/group restoration, paused polling/scrolling,
+modal grab release, sibling/map/layout/dialler handoff, bounded inventory,
+capacity*5 text, missing-image isolation and cancellation. A catalog-only fixture
+hides labels for direct-font comparison. Real glyph-preparation failures replace
+VM-error fixtures and check prior-pane retention, scroll/page/thumb rollback and
+current-time poll feedback. Frozen combining-text catalogs preserve gameplay
+identity. Fixed Close, modal/registration ownership and retired-API rejection
+replace custom UI-provider cases; separate navigation APIs remain.
+
+Checks on x86_64 macOS 26.7.1, AppleClang 21.0.0, CMake 3.28.4:
+
+- The 61-target Debug build passes without compiler warnings and includes all
+  installed binaries plus memory-contract.
+
+```sh
+caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target base-catalog-contract behavior-lifecycle catalog-format-lifecycle catalog-selection-lifecycle configured-input-contract desktop-contract field-captions-contract gateway-boot-contract gateway-connection-contract gateway-explanation-contract gateway-selection-contract gateway-sounds-contract hacker-elite hacker-elite-audio-probe hacker-elite-catalog-probe hacker-elite-date-probe hacker-elite-font-probe hacker-elite-menu-music-probe hacker-elite-message-probe hacker-elite-music-probe hacker-elite-pack-probe hacker-elite-preferences-probe hacker-elite-probe hacker-elite-profile-probe hacker-elite-script-probe hacker-elite-session-probe hacker-elite-session-storage-probe hacker-elite-shape-probe hacker-elite-sound-probe hacker-elite-text-probe initial-loading-contract loading-sounds-contract login-loading-contract login-restore-contract notification-sounds-contract onboarding-profile-contract public-server-about-contract public-server-membership-contract public-server-menu-contract registration-contract session-autosave-contract session-creation-contract session-exit-contract session-opening-contract session-record-contract session-startup-contract session-storage-contract startup-routing-contract hud-header-contract hud-toolbar-contract hud-notifications-contract compact-map-contract map-handoff-contract gateway-layout-contract expanded-map-contract desktop-dialler-contract desktop-connection-contract bank-contract finance-contract hardware-contract memory-contract --parallel 2
+```
+
+- All 59 focused CTest checks pass in 375.22 seconds, including memory/hardware/
+  layout, maps and connection consumers, bank/finance, HUD/Desktop, onboarding,
+  catalogs and session/storage/compatibility. This is not the full 139-test suite.
+
+```sh
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(gateway-(selection|explanation|connection|boot)-contract|registration-contract|public-server-(about|menu|membership)-(contract|window)|onboarding-profile-(contract|probe)|session-(creation|record|storage|opening)-(contract|probe)|behavior-(selection|lifecycle)|gameplay-pack-probe|catalog-(selection|format)|base-catalog-(contract|probe)|configured-input-contract|field-captions-contract|login-(loading|restore)-contract|session-exit-contract|startup-routing-contract|initial-loading-(contract|window)|login-loading-window|gateway-sounds-contract|loading-sounds-contract|session-startup-contract|session-autosave-contract|desktop-contract|notification-sounds-contract|hud-header-contract|hud-toolbar-contract|hud-notifications-contract|compact-map-contract|map-handoff-contract|gateway-layout-contract|expanded-map-contract|route-edit-contract|desktop-disconnect-contract|desktop-dialler-contract|desktop-connection-contract|desktop-quick-link-contract|bank-contract|finance-contract|hardware-contract|memory-contract)$'
+```
+
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/memory.py build/dev/memory-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes the component and three app launches: login startup/close, retired feature
+  and retired replacement-target rejection. Disposable profile bytes/mtimes and
+  empty preferences remain unchanged.
+- `env -u SDL_VIDEO_DRIVER -u SDL_RENDER_DRIVER SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/memory.py build/dev/memory-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes with Cocoa/Metal. The driver retains 280 seconds; no deadlines change.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1d9 install'`
+  passes. All 83 pack/example inputs and five added license/provenance files match
+  source bytes. desktop_memory.lua is absent. Source/installed selections agree
+  on v83, 16 providers and SHA-256 `ade6ec0714c4629c46c0132f099c2e176f49a6292c2a2c095924c15c1f446bd9`.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/memory.py build/dev/memory-contract '/tmp/hacker élite L1d9 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1d9 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker élite L1d9 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes installed-content/app checks, using the built contract executable.
+- A retained v82 installation creates and reloads an independent generation-1
+  session. v83 rejects it with `Session storage: record (gameplay-mismatch)` and
+  preserves all 88 file hashes and nanosecond mtimes.
+- Python/JSON and embedded CI Python syntax, CI YAML, local Markdown links,
+  16-entry registry, immutable source inventory/current architecture hash and diff
+  checks pass. Fifty files change only exact dependency/runtime versions. CI adds
+  installed-app rejection and retired-module absence; hosted jobs were not run.
+
+Synthetic checks do not establish native interactive/full-retail, full GL/font/
+all-resolution, physical input/IME, audible or whole-language parity. Linux/GCC
+and Windows/MSVC were not tested for v83. Recurring custom gameplay/save/reload
+acceptance remains open; the broader plan stays active.
+
+Next: **L1d10 Status pane**, moving desktop.status into C++ while preserving
+stored rating/grade label mapping, entry snapshot, reveal timing, localization,
+shared controls and failure isolation. Rating progression and world rules stay
+separate.

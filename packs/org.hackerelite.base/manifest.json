@@ -26,14 +26,13 @@
     "desktop-bank-account-v1",
     "desktop-links-filter-v1",
     "desktop-layout-v1",
-    "desktop-memory-v1",
     "desktop-status-v1",
     "desktop-software-v1",
     "desktop-mail-v1",
     "desktop-compose-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.82.0",
+  "version": "0.83.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -279,35 +278,6 @@
         }
       },
       "state_schema": null
-    },
-    "desktop.memory": {
-      "script": "scripts/desktop_memory.lua",
-      "state_schema": null,
-      "exports": {
-        "start": {
-          "function": "start",
-          "arguments": [],
-          "result": "nil"
-        },
-        "refresh": {
-          "function": "refresh",
-          "arguments": [],
-          "result": "nil"
-        },
-        "activate": {
-          "function": "activate",
-          "arguments": [
-            "string",
-            "integer"
-          ],
-          "result": "nil"
-        }
-      },
-      "limits": {
-        "heap_bytes": 8388608,
-        "instructions": 1000000,
-        "host_calls": 2048
-      }
     },
     "desktop.status": {
       "script": "scripts/desktop_status.lua",

@@ -42,7 +42,7 @@ def fixtures(root, base):
         directory = root / ("mail-" + name)
         model = gameplay_pack(directory)
         model["id"] = "org.example.mail"
-        model["dependencies"] = {"org.hackerelite.base": "0.82.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.83.0"}
         model["requires"] += ["messageformat-v1", "desktop-mail-v1"]
         if name == "feature":
             model["requires"].remove("desktop-mail-v1")
@@ -61,7 +61,7 @@ def fixtures(root, base):
              "session.mail.welcome.body": message("Ligne e\u0301\n" * 60)}
     model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                    messages=texts, replaces=list(texts))
-    model["dependencies"]["org.hackerelite.base"] = "0.82.0"
+    model["dependencies"]["org.hackerelite.base"] = "0.83.0"
     write_json(directory / "manifest.json", model)
 
 

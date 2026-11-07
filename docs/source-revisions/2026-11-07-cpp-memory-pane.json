@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-07",
+  "scope": "L1d9 C++ Memory pane grouping/captions/hover/Close; no source implementation imported",
+  "source_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/memory.cpp",
+      "sha256": "35f96d2bbae84c546f40b50b299c0b99103d4fc70e092cb5f2b1ac111dbc7c92"
+    },
+    {
+      "path": "engines/uplink/interfaces/memory.h",
+      "sha256": "44f0a7318c07650c6a429cd35a6052fb18c2a293dbd3d49888a106b66cd46e77"
+    },
+    {
+      "path": "engines/uplink/interfaces/local.cpp",
+      "sha256": "577eacce341112fc6a5685b634063c39aca0d52230f1d57c7603b80721ac87c4"
+    },
+    {
+      "path": "engines/uplink/interfaces/local.h",
+      "sha256": "cdb893fbca4b1dd173caa606dd49eabd316d7e78ec86ede2b84ae9ad3072111f"
+    },
+    {
+      "path": "engines/uplink/desktop.cpp",
+      "sha256": "f831df5facec294b325813dc127ae01be7d2610e056e32fab84b2756b7baf8fe"
+    },
+    {
+      "path": "engines/uplink/game_session.h",
+      "sha256": "382aab54e04a47498c9a8290ef7d22fe90d3b3aaf748e8a64895e2054ef4773f"
+    },
+    {
+      "path": "engines/uplink/scroll_bar.cpp",
+      "sha256": "0c40491f04d1738d4ed803c3a2332b08055f059f9154aa7d109bf910e00114eb"
+    },
+    {
+      "path": "engines/uplink/fonts.cpp",
+      "sha256": "4cdfdcf033435587c45a3302655b11c72614f5df3c78644f62d892886b43969e"
+    },
+    {
+      "path": "engines/uplink/game_session.cpp",
+      "sha256": "85aec2def449b3dabf4c57ebc78760989c122349ae5daa6edc4fde1f4a3de733"
+    }
+  ],
+  "native": "Fresh exact-program MemoryClick/RunScreen, Memory Create/Update/ScrollChange/Remove, block drawing/highlight/click, TitleClick, DataBank lookup and TaskManager target reads. No Ghidra mutation or native run.",
+  "adopted": "C++ read-only summary and fixed hover/Close; retain source software-only intervals, rendering, scoped scroll transactions and separate Desktop navigation."
+}

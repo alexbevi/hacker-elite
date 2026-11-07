@@ -40,7 +40,7 @@ def fixtures(root, base):
         directory = root / ("map-handoff-" + name)
         manifest = gameplay_pack(directory)
         manifest["id"] = "org.example.handoff"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.82.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.83.0"}
         manifest["requires"] += [feature]
         if feature == "desktop-map-v1":
             manifest["requires"].append("desktop-navigation-v1")
@@ -80,7 +80,7 @@ def fixtures(root, base):
     key = "map.expanded.save.label"
     manifest.update({
         "id": "org.example.handoff-text", "requires": ["catalogs-v1", "translations-v1"],
-        "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.82.0"},
+        "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.83.0"},
         "translations": [{"namespace": "org.hackerelite.base", "locale": "en", "path": "locales/en.json", "replaces": [key]}],
     })
     write_json(target / "manifest.json", manifest)
