@@ -1,17 +1,6 @@
 {
-  "behavior": "org.hackerelite.base:desktop.hardware",
-  "script": "scripts/desktop_hardware.lua",
-  "features": [
-    "desktop-hardware-v1",
-    "desktop-local-v1"
-  ],
-  "base_version": "0.48.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v48",
-  "exports": {
-    "start": "() -> nil",
-    "activate": "(string action) -> nil"
-  },
-  "state_schema": null,
+  "base_version": "0.82.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v82",
   "native": {
     "create": "HWInterface::CreateHWInterface 0x0806cea0",
     "mini_title": "HWInterface::MiniTitleDraw 0x0806d7a0",
@@ -20,12 +9,12 @@
     "text": "text_draw 0x08054f10",
     "close": "HWInterface::TitleClick 0x0806d820 / LocalInterface::RunScreen 0x08079ad0",
     "toolbar": "HUDInterface::HardwareClick 0x0806c490",
-    "deferred_layout": "HWInterface::ShowGatewayClick 0x0806d7f0"
+    "layout": "HWInterface::ShowGatewayClick 0x0806d7f0"
   },
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
-  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-06-hardware-pane.json",
-  "evidence": "docs/evidence/hardware-pane.md",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-07-cpp-hardware-pane.json",
+  "evidence": "docs/evidence/cpp-hardware-pane.md",
   "catalog_ids": [
     "org.hackerelite.base:desktop.hardware.title",
     "org.hackerelite.base:desktop.hardware.close.tooltip",
@@ -46,10 +35,31 @@
     "SessionGateway stores validated numeric CPU speeds and ordered security/upgrade labels; native item catalog and HUD bitfield conversion remain unsupported.",
     "English timing is 50 ms per ASCII byte natively; new text uses grapheme counts at the same rate. Devices use fixed 1000 ms.",
     "Catalog loading is lazy and immutable for one Desktop. Missing metadata fails before replacing the current pane.",
-    "Layout feedback is authored and explicitly unavailable until its separate slice."
+    "View Gateway emits a fixed intent; separate Desktop navigation publishes GatewayLayout. Former unavailable-feedback catalogs are retained, unused."
   ],
   "authored_catalog_ids": [
     "org.hackerelite.base:desktop.hardware.layout.unavailable.title",
     "org.hackerelite.base:desktop.hardware.layout.unavailable.body"
-  ]
+  ],
+  "component": "HardwarePane C++",
+  "retired": {
+    "behavior": "org.hackerelite.base:desktop.hardware",
+    "script": "scripts/desktop_hardware.lua",
+    "exports": {
+      "start": "() -> nil",
+      "activate": "(string action) -> nil"
+    },
+    "state_schema": null,
+    "feature": "desktop-hardware-v1",
+    "hosts": [
+      "present",
+      "value",
+      "cpu",
+      "item",
+      "text",
+      "stat",
+      "list",
+      "request"
+    ]
+  }
 }

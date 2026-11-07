@@ -14,11 +14,11 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d7 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d8 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
-notifications, both maps, Desktop dialler and gateway layout under base 0.81.0/
-runtime v81; 18 behaviors remain.
+notifications, both maps, Desktop dialler, gateway layout and Hardware pane under
+base 0.82.0/runtime v82; 17 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -91,6 +91,14 @@ Frozen catalogs and glyph/image preparation precede registration. Geometry,
 intrinsic drawing, ownership and cancellation retain their boundaries; Desktop
 keeps map/sibling handoff and close audio. [Evidence](docs/evidence/cpp-gateway-layout.md)
 records native UI recovery, displayed bandwidth cap and retained source adapters.
+
+L1d8 removes the hardware VM and formatting/action hosts. HardwarePane owns
+read-only totals/caps, ordered/empty list formatting, UI-clock reveal and fixed
+Close/View Gateway intents in C++. Base-qualified catalogs, full-target preflight,
+transactional caption publication and scoped cancellation retain their contracts.
+Desktop keeps metadata, navigation and pane/map handoff; hardware/world rules stay
+separate. [Evidence](docs/evidence/cpp-hardware-pane.md) records native recovery,
+the retained source-model adapter and checks.
 
 ## Implementation history
 

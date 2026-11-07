@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-07",
+  "scope": "L1d8 C++ Hardware pane formatting/reveal/actions; no source implementation imported",
+  "source_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/hardware.cpp",
+      "sha256": "0f9801b52e385ce0ff6f2e94b40fbc1f30de59da1c833bf9c854517cca9b757b"
+    },
+    {
+      "path": "engines/uplink/interfaces/hardware.h",
+      "sha256": "30cb550fe32658380e905b81d90c3e8bf24e6d12d552ebaccb1519dd41056c73"
+    },
+    {
+      "path": "engines/uplink/interfaces/local.cpp",
+      "sha256": "577eacce341112fc6a5685b634063c39aca0d52230f1d57c7603b80721ac87c4"
+    },
+    {
+      "path": "engines/uplink/interfaces/local.h",
+      "sha256": "cdb893fbca4b1dd173caa606dd49eabd316d7e78ec86ede2b84ae9ad3072111f"
+    },
+    {
+      "path": "engines/uplink/interfaces/interface.cpp",
+      "sha256": "f7a38f218e16c2313191567eb62a97a2c4072616c689eedc4c0e7879b079f13b"
+    },
+    {
+      "path": "engines/uplink/desktop.cpp",
+      "sha256": "f831df5facec294b325813dc127ae01be7d2610e056e32fab84b2756b7baf8fe"
+    },
+    {
+      "path": "engines/uplink/gateway_defs.cpp",
+      "sha256": "4eb11c8b87b62ef86ae4622ba8c58d92b0f8ac4d447c28fbc3f08861c04c9cb5"
+    },
+    {
+      "path": "engines/uplink/game_session.h",
+      "sha256": "382aab54e04a47498c9a8290ef7d22fe90d3b3aaf748e8a64895e2054ef4773f"
+    },
+    {
+      "path": "engines/uplink/uplink.cpp",
+      "sha256": "f7c7b8fffe9deb81681bc6d5b0083b03b5e5d8714e9988436f72ff6b4b7eef94"
+    }
+  ],
+  "native": "Fresh exact-program HardwareClick/RunScreen, CreateHWInterface, CPU/bandwidth, caption overloads, text/mini-title draw and Close/View Gateway callback reads. No Ghidra mutation or native run.",
+  "adopted": "C++ entry-snapshot summary and fixed intents; retain catalog/text preparation, source geometry/drawing and separate Desktop publication."
+}

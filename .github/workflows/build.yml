@@ -210,7 +210,7 @@ jobs:
           subprocess.run([sys.executable, str(quick_link_checks), str(desktop_connection_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           hardware_contract = contract_dir / ("hardware-contract.exe" if os.name == "nt" else "hardware-contract")
           hardware_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "hardware.py"
-          subprocess.run([sys.executable, str(hardware_checks), str(hardware_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+          subprocess.run([sys.executable, str(hardware_checks), str(hardware_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
           layout_contract = contract_dir / ("gateway-layout-contract.exe" if os.name == "nt" else "gateway-layout-contract")
           layout_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_layout.py"
           subprocess.run([sys.executable, str(layout_checks), str(layout_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
@@ -310,6 +310,7 @@ jobs:
           assert not (base_pack / "scripts" / "desktop_expanded_map.lua").exists()
           assert not (base_pack / "scripts" / "desktop_dialler.lua").exists()
           assert not (base_pack / "scripts" / "gateway_layout.lua").exists()
+          assert not (base_pack / "scripts" / "desktop_hardware.lua").exists()
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")

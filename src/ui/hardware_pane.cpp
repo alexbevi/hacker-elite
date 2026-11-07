@@ -27,7 +27,6 @@
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:desktop.hardware";
 constexpr SDL_Rect panel{725, 187, 296, 480}, title{728, 190, 289, 15}, hardware{768, 227, 80, 20},
     cpu{728, 257, 286, 15}, modem{728, 272, 286, 15}, memory{728, 287, 286, 15}, devices{728, 317, 286, 240},
     upgradesTitle{748, 477, 80, 20}, upgrades{728, 497, 286, 60}, layout{728, 649, 289, 15};
@@ -36,7 +35,6 @@ constexpr std::array ids{
     "hw_memory",           "hw_hardware", "hw_hudupgradestitle", "hw_hudupgrades", "hw_showgateway"};
 constexpr std::array bounds{panel, title, hardware, cpu, modem, memory, devices, upgradesTitle, upgrades, layout};
 constexpr std::array<unsigned, 5> captionControls{3, 4, 5, 6, 8};
-constexpr std::array<std::string_view, 5> slots{"cpu", "bandwidth", "memory", "devices", "upgrades"};
 using Style = RemoteTextStyle;
 void check(bool ok) {
     if (!ok)
@@ -60,7 +58,6 @@ struct HardwarePane::State {
     ButtonManager *buttons;
     MessageBox *messages;
     GameSession *session;
-    const GatewayDefinition *definition;
     SessionGateway snapshot;
     std::string locale, agent;
     std::uint64_t revision;
@@ -69,18 +66,15 @@ struct HardwarePane::State {
     std::weak_ptr<State> self;
     std::array<std::shared_ptr<Button>, 10> controls;
     std::weak_ptr<Button> dialog;
-    std::unique_ptr<BehaviorInstance> instance;
     std::unique_ptr<Page> page;
-    std::optional<HardwareAction> request, stagedRequest;
+    std::optional<HardwareAction> request;
     std::optional<std::string> error;
     std::uint32_t now;
-    enum class Call { None, Start, Activate } call = Call::None;
     bool cancelled = false, failed = false;
     State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m, GameSession &s,
-          const GatewayDefinition &def, std::string language, std::uint32_t time, bool localized,
-          ScriptCancellation token)
-        : data(&d), content(&c), fonts(&f), buttons(&b), messages(&m), session(&s), definition(&def),
-          snapshot(s.state()->gateway), locale(std::move(language)), agent(s.state()->profile.registration.name),
+          std::string language, std::uint32_t time, bool localized, ScriptCancellation token)
+        : data(&d), content(&c), fonts(&f), buttons(&b), messages(&m), session(&s), snapshot(s.state()->gateway),
+          locale(std::move(language)), agent(s.state()->profile.registration.name),
           revision(s.revision()), reference(!localized && locale == "en"), cancellation(std::move(token)), now(time) {}
     ~State() { cancel(); }
     bool live() const {
@@ -100,41 +94,29 @@ struct HardwarePane::State {
     void cancel() {
         cancelled = true;
         request.reset();
-        stagedRequest.reset();
         stopCaptions();
-        if (instance)
-            instance->cancel();
         if (auto owned = dialog.lock(); owned && buttons->contains(owned))
             messages->close();
         dialog.reset();
         for (const auto &control : controls)
             buttons->remove(control);
     }
-    void guard(Call required) const {
-        if (!live() || failed || call != required)
-            throw std::runtime_error("Hardware host requires its active exported call");
+    CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
+        const auto id = "org.hackerelite.base:desktop.hardware." + std::string(key);
+        return arguments.empty() ? content->catalogs().lookup(locale, id)
+                                 : content->catalogs().format(locale, id, arguments);
     }
-    CatalogSelection lookup(std::string_view id) const { return content->lookup(behavior, locale, id); }
     RemoteText prepare(const CatalogSelection &value, Style style, SDL_Rect region) const {
         return prepareRemoteText(*data, *fonts, value, style, region, reference);
     }
-    std::size_t slot(std::string_view name, bool list) const {
-        const auto found = std::find(slots.begin(), slots.end(), name);
-        if (found == slots.end() || (static_cast<std::size_t>(found - slots.begin()) >= 3) != list)
-            throw std::runtime_error("Unknown hardware caption slot");
-        return static_cast<std::size_t>(found - slots.begin());
-    }
-    void caption(std::size_t index, CatalogSelection target, std::int64_t rate, std::int64_t duration) {
-        guard(Call::Start);
-        if (!page || page->captions[index])
-            throw std::runtime_error("Hardware requires presentation and one caption per slot");
-        constexpr auto maximum = std::numeric_limits<std::int32_t>::max();
-        if (rate < 0 || rate > maximum || duration < 0 || duration > maximum || (rate == 0) == (duration == 0))
-            throw std::runtime_error("Hardware caption requires one positive rate or duration below 2^31 ms");
-        if (rate)
-            duration = static_cast<std::int64_t>(TextBuffer(*data, target.message.text).graphemes()) * rate;
-        if (duration > maximum)
-            throw std::runtime_error("Hardware caption duration exceeds 2^31 ms");
+    void caption(std::size_t index, CatalogSelection target, std::uint32_t duration = 0) {
+        if (!duration) {
+            const auto count = TextBuffer(*data, target.message.text).graphemes();
+            constexpr auto maximum = std::numeric_limits<std::int32_t>::max();
+            if (count > maximum / 50)
+                throw std::runtime_error("Hardware caption duration exceeds 2^31 ms");
+            duration = static_cast<std::uint32_t>(count * 50);
+        }
         const auto region = bounds[captionControls[index]];
         prepare(target, Style::LocalText, region);
         auto reveal = std::make_unique<CaptionReveal>(*data);
@@ -147,38 +129,20 @@ struct HardwarePane::State {
         if (failed)
             return;
         failed = true;
-        instance->cancel();
         request.reset();
-        stagedRequest.reset();
         stopCaptions();
         error = why.what();
         if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
             dialog = buttons->get("msgbox_title");
     }
-    void activate(std::string_view action) {
+    void activate(HardwareAction action) {
         if (!live() || failed || request || messages->visible())
             return;
-        if (call != Call::None)
-            throw std::logic_error("Hardware invocation is already active");
-        call = Call::Activate;
-        stagedRequest.reset();
-        struct Invocation {
-            State &s;
-            explicit Invocation(State &value) : s(value) {}
-            Invocation(const Invocation &) = delete;
-            ~Invocation() {
-                s.call = Call::None;
-                s.stagedRequest.reset();
-            }
-        } invocation(*this);
         try {
             if (!registered())
                 throw std::runtime_error("Hardware registrations changed");
-            const std::array<ScriptValue, 1> args{std::string(action)};
-            instance->invoke("activate", args, cancellation);
-            if (live())
-                request = stagedRequest;
+            request = action;
         } catch (const std::exception &why) {
             failure(why);
         }
@@ -191,156 +155,42 @@ HardwarePane::HardwarePane(const IcuData &data, const ContentSet &content, std::
     if (!session.state() || !session.state()->bootComplete || definition.bandwidth < 1 ||
         session.state()->gateway.definition != definition.name)
         throw std::runtime_error("Hardware requires a live booted session and its selected gateway definition");
-    const auto selected = content.behavior(behavior);
-    if (!selected.requirements.contains("desktop-hardware-v1") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != 2)
-        throw std::runtime_error("Hardware requires desktop-hardware-v1 and transient start/activate exports");
-    for (const auto name : {"start", "activate"}) {
-        const auto found = selected.declaration.exports.find(name);
-        const auto arguments =
-            name == std::string_view("start") ? std::vector<ScriptKind>{} : std::vector{ScriptKind::String};
-        if (found == selected.declaration.exports.end() || found->second.arguments != arguments ||
-            found->second.result != ScriptKind::Nil)
-            throw std::runtime_error("Hardware requires start()/activate(string) -> nil");
-    }
-    _state = std::make_shared<State>(data, content, fonts, buttons, messages, session, definition, std::move(locale),
-                                     now, localized, std::move(cancellation));
+    _state = std::make_shared<State>(data, content, fonts, buttons, messages, session, std::move(locale), now,
+                                     localized, std::move(cancellation));
     auto &s = *_state;
     s.self = _state;
-    const auto owner = [weak = s.self] {
-        auto s = weak.lock();
-        if (!s || !s->live())
-            throw std::runtime_error("Hardware owner is inactive");
-        return s;
+    s.page = std::make_unique<Page>();
+    auto &page = *s.page;
+    page.title = s.prepare(s.catalog("title"), Style::Button, title);
+    page.closeTooltip = s.catalog("close.tooltip").message.text;
+    // Native mini-titles paint beyond their nominal 80-pixel input bounds.
+    page.hardware = s.prepare(s.catalog("heading.hardware"), Style::MiniTitle,
+                              {hardware.x, hardware.y, 1024 - hardware.x, hardware.h});
+    page.upgrades = s.prepare(s.catalog("heading.upgrades"), Style::MiniTitle,
+                              {upgradesTitle.x, upgradesTitle.y, 1024 - upgradesTitle.x, upgradesTitle.h});
+    page.layout = s.prepare(s.catalog("layout"), Style::Button, layout);
+    page.layoutTooltip = s.catalog("layout.tooltip").message.text;
+    buttons.validateTooltip(page.closeTooltip);
+    buttons.validateTooltip(page.layoutTooltip);
+    std::int64_t speed = 0;
+    for (const auto value : s.snapshot.cpus)
+        speed += value;
+    s.caption(0, s.catalog("cpu", {{"speed", speed}}));
+    s.caption(1, s.catalog("bandwidth", {{"bandwidth", std::min(std::int64_t(s.snapshot.modem),
+                                                              std::int64_t(definition.bandwidth))}}));
+    s.caption(2, s.catalog("memory", {{"memory", std::int64_t(s.snapshot.memory)}}));
+    const auto items = [&](const auto &labels, std::string_view emptySuffix) {
+        if (labels.empty())
+            return s.catalog("none").message.text + std::string(emptySuffix);
+        std::string text;
+        for (const auto &label : labels)
+            text += label + "\n";
+        return text;
     };
-    std::vector<ScriptHostFunction> hosts{
-        {"present", std::vector<ScriptKind>(6, ScriptKind::String), ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             if (s->page)
-                 throw std::runtime_error("Hardware presentation already supplied");
-             auto page = std::make_unique<Page>();
-             const auto value = [&](unsigned i) { return s->lookup(std::get<std::string>(args[i])); };
-             page->title = s->prepare(value(0), Style::Button, title);
-             page->closeTooltip = value(1).message.text;
-             // Mini-titles paint beyond their nominal 80-pixel input bounds, as native does.
-             page->hardware =
-                 s->prepare(value(2), Style::MiniTitle, {hardware.x, hardware.y, 1024 - hardware.x, hardware.h});
-             page->upgrades = s->prepare(value(3), Style::MiniTitle,
-                                         {upgradesTitle.x, upgradesTitle.y, 1024 - upgradesTitle.x, upgradesTitle.h});
-             page->layout = s->prepare(value(4), Style::Button, layout);
-             page->layoutTooltip = value(5).message.text;
-             s->buttons->validateTooltip(page->closeTooltip);
-             s->buttons->validateTooltip(page->layoutTooltip);
-             s->page = std::move(page);
-             return {};
-         }},
-        {"value",
-         {ScriptKind::String},
-         ScriptKind::Integer,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             const auto &key = std::get<std::string>(args[0]);
-             if (key == "cpu-count")
-                 return std::int64_t(s->snapshot.cpus.size());
-             if (key == "modem")
-                 return std::int64_t(s->snapshot.modem);
-             if (key == "bandwidth-limit")
-                 return std::int64_t(s->definition->bandwidth);
-             if (key == "memory")
-                 return std::int64_t(s->snapshot.memory);
-             if (key == "device-count")
-                 return std::int64_t(s->snapshot.security.size());
-             if (key == "upgrade-count")
-                 return std::int64_t(s->snapshot.upgrades.size());
-             throw std::runtime_error("Unknown hardware value");
-         }},
-        {"cpu",
-         {ScriptKind::Integer},
-         ScriptKind::Integer,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             const auto index = std::get<std::int64_t>(args[0]);
-             if (index < 1 || static_cast<std::uint64_t>(index) > s->snapshot.cpus.size())
-                 throw std::runtime_error("Hardware CPU index out of range");
-             return std::int64_t(s->snapshot.cpus[static_cast<std::size_t>(index - 1)]);
-         }},
-        {"item",
-         {ScriptKind::String, ScriptKind::Integer},
-         ScriptKind::String,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             const auto &kind = std::get<std::string>(args[0]);
-             if (kind != "devices" && kind != "upgrades")
-                 throw std::runtime_error("Unknown hardware list");
-             const auto &items = kind == "devices" ? s->snapshot.security : s->snapshot.upgrades;
-             const auto index = std::get<std::int64_t>(args[1]);
-             if (index < 1 || static_cast<std::uint64_t>(index) > items.size())
-                 throw std::runtime_error("Hardware item index out of range");
-             return items[static_cast<std::size_t>(index - 1)];
-         }},
-        {"text",
-         {ScriptKind::String},
-         ScriptKind::String,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             return s->lookup(std::get<std::string>(args[0])).message.text;
-         }},
-        {"stat",
-         {ScriptKind::String, ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             const auto index = s->slot(std::get<std::string>(args[0]), false);
-             constexpr std::array fields{"speed", "bandwidth", "memory"};
-             s->caption(index,
-                        s->content->format(behavior, s->locale, std::get<std::string>(args[1]),
-                                           {{fields[index], std::get<std::int64_t>(args[2])}}),
-                        std::get<std::int64_t>(args[3]), std::get<std::int64_t>(args[4]));
-             return {};
-         }},
-        {"list",
-         {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::Integer, ScriptKind::Integer},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             const auto index = s->slot(std::get<std::string>(args[0]), true);
-             s->caption(index,
-                        s->content->format(behavior, s->locale, std::get<std::string>(args[1]),
-                                           {{"items", std::get<std::string>(args[2])}}),
-                        std::get<std::int64_t>(args[3]), std::get<std::int64_t>(args[4]));
-             return {};
-         }},
-        {"request", {ScriptKind::String}, ScriptKind::Nil, [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Activate);
-             if (s->stagedRequest)
-                 throw std::runtime_error("Hardware accepts one request per activation");
-             const auto &action = std::get<std::string>(args[0]);
-             if (action != "close" && action != "layout")
-                 throw std::runtime_error("Unknown hardware action");
-             s->stagedRequest = action == "close" ? HardwareAction::Close : HardwareAction::Layout;
-             return {};
-         }}};
-    s.instance = content.activate(behavior, std::move(hosts), s.cancellation);
-    s.call = State::Call::Start;
-    try {
-        s.instance->invoke("start", {}, s.cancellation);
-    } catch (...) {
-        s.instance->cancel();
-        s.call = State::Call::None;
-        throw;
-    }
-    s.call = State::Call::None;
-    if (!s.live() || !s.page || std::ranges::any_of(s.page->captions, [](const auto &caption) { return !caption; }))
-        throw std::runtime_error("Hardware start requires a complete pane");
+    s.caption(3, s.catalog("devices", {{"items", items(s.snapshot.security, "")}}), 1000);
+    s.caption(4, s.catalog("upgrades", {{"items", items(s.snapshot.upgrades, "\n")}}));
+    if (!s.live())
+        throw std::runtime_error("Hardware was cancelled during preparation");
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
     for (const auto id : ids)
         if (buttons.get(id))
@@ -360,7 +210,7 @@ HardwarePane::HardwarePane(const IcuData &data, const ContentSet &content, std::
     for (const auto index : {1u, 9u})
         s.controls[index]->on(PointerAction::Up, [weak = s.self, index](Button &) {
             if (auto s = weak.lock())
-                s->activate(index == 1 ? "close" : "layout");
+                s->activate(index == 1 ? HardwareAction::Close : HardwareAction::Layout);
         });
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
 }

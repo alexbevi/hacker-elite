@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.81.0/runtime v81 still implements the remaining UX replacements below.
+Base 0.82.0/runtime v82 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,34 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1d8 C++ Hardware pane
+
+HardwarePane owns CPU aggregation, displayed bandwidth cap, ordered list formatting,
+caption timing and Close/View Gateway intents in C++. It reads one validated entry
+snapshot. CPU/bandwidth/memory and upgrades reveal at 50 ms per grapheme; devices
+use 1000 ms. Empty devices end with None without a newline; empty upgrades retain
+the newline. Saved security/upgrade labels remain verbatim. Native item identities
+and upgrade flags still use the existing source-model adapter, with no purchases
+or world effects.
+
+Base-qualified frozen catalogs retain numeric/list patterns, titles, tooltips and
+empty labels. Full target/glyph preparation finishes before controls register.
+Every changed caption prefix prepares before any publish. UI time advances while
+game time is paused. Fixed actions check publication, registration ownership,
+shared modals and pending intent; cancellation removes only owned controls/dialogs.
+Failure freezes the accepted captions, discards intents and reports once.
+Desktop retains navigation, lazy gateway metadata, pane/map/sibling replacement,
+layout publication and close audio. No transient pane state is saved.
+
+desktop.hardware, scripts/desktop_hardware.lua, desktop-hardware-v1 and
+start/activate/present/value/cpu/item/text/stat/list/request retire under base
+0.82.0/runtime v82. Seventeen modules remain: four game rules/data, eleven pending
+C++ controllers/services and two mixed cases. v81 sessions reject unchanged without
+conversion or save wire/schema changes. Catalog-only changes preserve current
+identity. No new game rule, provider state or catalog key is added. M12a1b below
+records the historical API. [Evidence](evidence/cpp-hardware-pane.md) records native
+recovery, retained adapters and the verification boundary.
 
 ## L1d7 C++ Desktop gateway layout
 
@@ -4949,6 +4977,8 @@ See [evidence](evidence/links-filter.md) and
 [provenance](../packs/org.hackerelite.base/provenance/links-filter.json).
 
 ## Implemented M12a1b hardware inspection
+
+Historical API, retired by [L1d8](#l1d8-c-hardware-pane).
 
 Base 0.48.0/runtime org.hackerelite.lua-5.5.1.v48 add
 `org.hackerelite.base:desktop.hardware`. Replacements declare desktop-hardware-v1,

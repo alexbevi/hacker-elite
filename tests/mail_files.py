@@ -40,7 +40,7 @@ def fixtures(root, base):
         directory = root / ("files-" + name)
         model = gameplay_pack(directory)
         model["id"] = "org.example.files"
-        model["dependencies"] = {"org.hackerelite.base": "0.81.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.82.0"}
         model["requires"] += ["messageformat-v1", "desktop-compose-v1"]
         declaration = copy.deepcopy(manifest["behaviors"]["desktop.compose"])
         declaration["script"] = "scripts/flow.lua"
@@ -55,7 +55,7 @@ def fixtures(root, base):
                                              "desktop.compose.files.empty": message("Aucun fichier e\u0301")},
                                    replaces=["desktop.compose.files.title", "desktop.compose.files.empty"])
     model["requires"].append("messageformat-v1")
-    model["dependencies"]["org.hackerelite.base"] = "0.81.0"
+    model["dependencies"]["org.hackerelite.base"] = "0.82.0"
     write_json(directory / "manifest.json", model)
 
 

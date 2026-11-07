@@ -8,10 +8,10 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.81.0/v81 runtime runs login help, navigation, profile UI,
+The current base 0.82.0/v82 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot and the Desktop header/toolbar/notifications
-and both maps plus the Desktop dialler and gateway layout in C++.
+and both maps plus the Desktop dialler, gateway layout and Hardware pane in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -2141,26 +2141,21 @@ does not establish native gameplay/pixel or other-platform parity. See the
 
 ## Inspect gateway hardware
 
-The live Desktop now opens the selected read-only Hardware pane from its toolbar.
-It shows CPU totals, capped bandwidth, memory and ordered installed labels. Title
-or repeated toolbar selection closes it. View Gateway opens a read-only diagram
-with occupied/empty component slots and localized tooltips. It hides the map and
-retires the local pane; closing restores the compact map. Independent newer local
-and remote pages survive. Slot releases perform no action. Text/reveal policy is
-replaceable through desktop.hardware, with catalog
-messages for new static text. Existing saved hardware labels remain verbatim.
+The Hardware toolbar button opens a read-only entry snapshot of CPU totals,
+capped bandwidth, memory and ordered installed labels. C++ owns formatting, reveal
+and Close/View Gateway intents. Catalogs remain translatable; saved labels remain
+verbatim. Captions advance on UI time even while game time is paused. Title or
+repeated toolbar selection closes the pane. View Gateway opens the separate
+layout overlay; Desktop keeps navigation, map handoff and the close cue.
+Preparation failure retains the current pane; cancellation removes owned controls.
+Hardware purchases, native item-catalog recovery and world effects remain later work.
 
-Run `ctest --preset dev --output-on-failure -R '^(gateway-layout-contract|hardware-contract|finance-contract|desktop-contract|map-handoff-contract)$'`
-for the authored integration checks. C++ owns layout occupancy/tooltips and Close
-intent; its catalogs remain translatable. C++ also owns images and geometry.
-Required retail diagrams/icons load only when opening the overlay. Tests supply
-authored images. Base 0.49.0/runtime v49 change gameplay
-identity without changing saved fields. Older v48 sessions require their previous
-content/runtime; this slice adds no conversion. See
-[hardware evidence](docs/evidence/hardware-pane.md) and
-[pack authoring](docs/CONTENT_PACKS.md#implemented-m12a1b-hardware-inspection).
-See also [layout evidence](docs/evidence/gateway-layout.md) and its
-[pack API](docs/CONTENT_PACKS.md#implemented-m12a2-gateway-layout).
+Run `ctest --preset dev --output-on-failure -R '^(gateway-layout-contract|hardware-contract|finance-contract|desktop-contract|map-handoff-contract)$'`.
+Authored fixtures need no retail assets. The hardware driver accepts `--app` with
+a built/installed executable for startup/close and retired-API rejection. Base
+0.82.0/runtime v82 retires the hardware Lua API; v81 sessions reject unchanged.
+Catalog-only changes preserve current identity. See the [current contract](docs/CONTENT_PACKS.md#l1d8-c-hardware-pane),
+[evidence](docs/evidence/cpp-hardware-pane.md) and [PROGRESS](PROGRESS.md).
 
 ## Gateway layout
 

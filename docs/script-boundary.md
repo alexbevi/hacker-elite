@@ -23,17 +23,17 @@ range, reference, lifetime and supported-operation checks remain in C++.
 
 ## Current inventory at 411a0b7
 
-L1a through L1d7 retire help, Exit, navigation, profile UI, startup, public-server
+L1a through L1d8 retire help, Exit, navigation, profile UI, startup, public-server
 pages, registration, gateway selection, explanation, connection, initial loading,
-boot and Desktop header/toolbar/notifications/both maps/dialler/gateway layout
-under base 0.81.0/runtime v81. The manifest has 18 behaviors: four game rules/data
-providers, 12 pending
+boot and Desktop header/toolbar/notifications/both maps/dialler/gateway layout/Hardware
+under base 0.82.0/runtime v82. The manifest has 17 behaviors: four game rules/data
+providers, 11 pending
 C++ controllers/services and two mixed cases. The table below remains the L0
 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,
 PublicServerMembership, RegistrationScreen, NearestGateway, GatewayExplanation and
 both kinds of LoadingSequence, GatewayBoot, HudHeader, HudToolbar, HudNotifications,
-CompactMap, ExpandedMap, DesktopDialler and GatewayLayout are C++ owners. [Help](evidence/cpp-login-help.md),
+CompactMap, ExpandedMap, DesktopDialler, GatewayLayout and HardwarePane are C++ owners. [Hardware](evidence/cpp-hardware-pane.md), [Help](evidence/cpp-login-help.md),
 [Exit](evidence/cpp-login-exit.md),
 [navigation](evidence/cpp-login-navigation.md), [roster](evidence/cpp-login-roster.md),
 [retirement](evidence/cpp-login-retirement.md), [loading](evidence/cpp-login-loading.md),

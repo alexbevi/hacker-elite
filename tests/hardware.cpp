@@ -158,8 +158,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(2001);
         require(caption(desktop, "hw_hardware") == "DEVICES\nDevice B\nDevice A\n",
                 "Device order or fixed reveal changed");
+        const std::string total = "Total CPU speed: 30 Ghz";
+        const auto complete = 1001 + static_cast<std::uint32_t>(total.size()) * 50;
+        desktop.update(complete - 1);
+        require(caption(desktop, "hw_cpu") != total, "CPU reveal finished before its default duration");
+        desktop.update(complete);
+        require(caption(desktop, "hw_cpu") == total, "CPU reveal missed its default duration boundary");
         desktop.update(6001);
-        require(caption(desktop, "hw_cpu") == "Total CPU speed: 30 Ghz" &&
+        require(caption(desktop, "hw_cpu") == total &&
                     caption(desktop, "hw_modem") == "Bandwidth: 7 Gq/s" &&
                     caption(desktop, "hw_memory") == "Memory Capacity: 24 Gq" &&
                     caption(desktop, "hw_hudupgrades") == "Custom feature\nOther\n",
@@ -286,9 +292,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Paused/locale hardware reveal failed");
         frame(desktop);
     }
-    for (const auto name :
-         {"start-after", "start-wrong", "start-silent", "start-budget", "start-scope", "start-request", "missing",
-          "bad-value", "bad-index", "bad-slot", "bad-rate", "overflow", "duplicate", "feature"}) {
+    for (const auto name : {"bad-title", "bad-tooltip", "bad-stat", "bad-list"}) {
         auto shared = sharedData(name);
         GameSession session;
         prepare(*shared, session);
@@ -304,59 +308,40 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "hud_hardware", 1002);
         require(desktop.buttons().get("finance_title") == old && !desktop.buttons().get("hw_title") &&
                     desktop.messages().visible() && desktop.takeError(),
-                "Bad hardware provider published a candidate or retired finance");
+                "Hardware text preparation retired finance or published a partial pane");
         desktop.update(10000);
         require(!desktop.takeError() && encodeSessionRecord(model, *shared->content) == encoded,
-                "Bad start retried or mutated state");
-    }
-    for (const auto name :
-         {"action-after", "action-wrong", "action-budget", "action-duplicate", "action-read", "silent", "custom"}) {
-        auto shared = sharedData(name);
-        GameSession session;
-        prepare(*shared, session);
-        auto &model = *session.state();
-        model.gateway.cpus = {10, 20};
-        const auto encoded = encodeSessionRecord(model, *shared->content);
-        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
-        open(desktop);
-        desktop.update(6001);
-        const auto old = desktop.buttons().get("hw_title");
-        if (name == std::string_view("custom")) {
-            require(old->caption == "RIG" && caption(desktop, "hw_cpu") == "Total CPU speed: 60 Ghz",
-                    "Custom hardware fell back to the base provider");
-            frame(desktop);
-            click(desktop, "hw_title", 6002);
-            require(!desktop.buttons().get("hw_title"), "Custom close was not routed");
-        } else {
-            click(desktop, "hw_title", 6002);
-            require(desktop.buttons().get("hw_title") == old && desktop.takeSoundCommands().empty(),
-                    "Bad/silent action fell back or published close");
-            if (name == std::string_view("silent"))
-                require(!desktop.messages().visible() && !desktop.takeError(), "Silent custom action failed");
-            else {
-                require(desktop.messages().visible() && desktop.takeError(), "Bad hardware action was not reported");
-                desktop.update(20000);
-                require(!desktop.takeError(), "Failed hardware VM retried");
-            }
-        }
-        require(encodeSessionRecord(model, *shared->content) == encoded, "Custom hardware mutated saved state");
+                "Failed hardware preparation retried or mutated state");
     }
     {
         auto shared = sharedData("translation");
         auto plain = ContentSet::load({base}, &shared->data);
         require(shared->content->sha256() == plain.sha256(), "Catalog-only hardware change altered gameplay identity");
+        const auto catalog = root / "hardware-translation/locales/en.json";
+        const auto original = Detail::readFile(catalog, 65536);
+        {
+            std::ofstream changed(catalog);
+            changed << "broken after content load";
+        }
         GameSession session;
         prepare(*shared, session);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
+        require(caption(desktop, "hw_title") == "Réseau", "Hardware ignored its translated title");
         for (std::uint32_t now = 1001; now < 3000; now += 17) {
             desktop.update(now);
-            TextBuffer valid(shared->data, caption(desktop, "hw_cpu"));
+            const auto text = caption(desktop, "hw_cpu");
+            TextBuffer valid(shared->data, text);
+            require(!text.ends_with("e"), "Hardware split a combining grapheme");
             frame(desktop);
         }
         desktop.update(6001);
-        require(caption(desktop, "hw_cpu").starts_with("CPU e\u0301 ") && !desktop.takeError(),
-                "Translated combining caption did not render");
+        require(caption(desktop, "hw_cpu").starts_with("CPU e\u0301 ") &&
+                    caption(desktop, "hw_hardware") == "DEVICES\nAucun" &&
+                    caption(desktop, "hw_hudupgrades") == "Aucun\n" && !desktop.takeError(),
+                "Translated combining caption did not render from frozen catalogs");
+        std::ofstream restored(catalog, std::ios::binary);
+        restored.write(reinterpret_cast<const char *>(original.data()), static_cast<std::streamsize>(original.size()));
     }
     {
         auto shared = sharedData();
@@ -374,7 +359,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(200000);
         require(caption(desktop, "hw_cpu") == "Total CPU speed: 3200000 Ghz" &&
                     caption(desktop, "hw_hardware").size() == 8 + 256 * 7 && !desktop.takeError(),
-                "Bounded hardware list exceeded its host budget or numeric range");
+                "Bounded hardware list exceeded its numeric range");
         frame(desktop);
     }
     {
@@ -409,6 +394,26 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto token = std::make_shared<std::atomic_bool>(false);
         {
             HardwarePane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
+                              *definition, 0);
+            const auto state = encodeSessionRecord(*session.state(), *shared->content);
+            buttons.activate("hw_showgateway");
+            buttons.activate("hw_title");
+            require(pane.takeRequest() == HardwareAction::Layout && !pane.takeRequest(),
+                    "Hardware replaced or repeated a pending intent");
+            require(messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
+                                  shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.body"), 0),
+                    "Cannot show hardware modal");
+            buttons.activate("hw_title");
+            require(!pane.takeRequest(), "Shared modal leaked a hardware intent");
+            messages.close();
+            buttons.activate("hw_title");
+            require(pane.takeRequest() == HardwareAction::Close && !pane.takeRequest(),
+                    "Hardware Close was not a one-shot fixed intent");
+            require(encodeSessionRecord(*session.state(), *shared->content) == state,
+                    "Hardware intents changed session state");
+        }
+        {
+            HardwarePane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session,
                               *definition, 0, false, token);
             const auto old = buttons.get("hw_cpu");
             token->store(true);
@@ -424,8 +429,16 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                               *definition, 0);
             buttons.remove("hw_cpu");
             const auto replacement = buttons.add("hw_cpu", {0, 0, 1, 1});
+            const auto title = buttons.get("hw_title"), upgrades = buttons.get("hw_hudupgrades");
             pane.update(1000);
-            require(pane.takeError() && messages.visible(), "Hardware ownership loss did not fail");
+            require(pane.takeError() && messages.visible() && upgrades->caption.empty(),
+                    "Hardware ownership loss published captions or did not fail");
+            messages.close();
+            pane.update(10000);
+            buttons.activate("hw_title");
+            require(!pane.takeError() && !pane.takeRequest() && !messages.visible() &&
+                        buttons.get("hw_title") == title && upgrades->caption.empty(),
+                    "Failed hardware owner retried or delivered an intent");
             pane.cancel();
             require(buttons.contains(replacement) && !messages.visible(),
                     "Stale hardware owner removed replacement controls or kept its error dialog");
@@ -445,8 +458,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             check(SDL_SetRenderDrawColor(renderer.get(), background.r, background.g, background.b, 255));
             check(SDL_RenderClear(renderer.get()));
         };
-        const auto selected = shared->content->lookup("org.hackerelite.base:desktop.hardware", "en",
-                                                      "org.hackerelite.base:desktop.hardware.heading.hardware");
+        const auto selected =
+            shared->content->catalogs().lookup("en", "org.hackerelite.base:desktop.hardware.heading.hardware");
         RemoteTextPainter painter(*renderer, fonts, theme);
         const auto heading =
             prepareRemoteText(shared->data, fonts, selected, RemoteTextStyle::MiniTitle, {20, 20, 1, 1}, true);
@@ -473,15 +486,18 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 ink = color(e.get(), x, y) != std::array{background.r, background.g, background.b};
         require(ink, "Mini-title comparison contained no glyph pixels");
     }
-    try {
-        auto shared = sharedData("requires");
-        throw std::logic_error("Hardware feature accepted without messageformat-v1");
-    } catch (const std::runtime_error &why) {
-        require(std::string_view(why.what()).find("requires behaviors-v1 and messageformat-v1") !=
-                    std::string_view::npos,
-                "Unexpected feature validation error");
+    for (const auto name : {"feature", "target"}) {
+        try {
+            auto shared = sharedData(std::string("retired-") + name);
+            throw std::logic_error("Retired hardware API accepted");
+        } catch (const std::runtime_error &why) {
+            const auto expected = name == std::string_view("feature") ? "desktop-hardware-v1" : "desktop.hardware";
+            require(std::string_view(why.what()).find(expected) != std::string_view::npos,
+                    "Unexpected retired hardware API rejection");
+        }
     }
-    std::cout << "Renderer: " << SDL_GetRendererName(renderer.get()) << "\nHardware pane contracts passed\n";
+    std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "\nRenderer: " << SDL_GetRendererName(renderer.get())
+              << "\nHardware pane contracts passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

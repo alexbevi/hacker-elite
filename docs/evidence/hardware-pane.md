@@ -1,5 +1,9 @@
 # Hardware inspection pane
 
+Historical M12a1b API. [L1d8](cpp-hardware-pane.md) replaces the Lua controller
+with C++ and preserves the native/source contracts below. View Gateway has a
+separate implemented overlay; deferred-layout claims describe this older slice.
+
 M12a1b adds the read-only local summary through a selected content provider.
 [Source comparison](../source-revisions/2026-11-06-hardware-pane.json) records the
 hardware implementation and consulted local/desktop/session/loop boundaries.

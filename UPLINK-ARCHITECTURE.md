@@ -7276,3 +7276,15 @@ remain translatable. No purchase, simulation effect, saved field or provider sta
 is added. Behavior/module/flag and hosts retire under base 0.81.0/runtime v81.
 [Evidence](docs/evidence/cpp-gateway-layout.md) records native anchors, source mapping,
 retained geometry/resource adapters and verification limits.
+
+### Standalone L1d8 Hardware pane ownership
+
+Fresh exact Linux-program reads on 2026-11-07 confirm HardwareClick/RunScreen,
+CreateHWInterface, GetCPUSpeed/GetBandwidth, caption overloads and Close/View Gateway
+callbacks. HardwarePane now owns totals/caps, ordered/empty captions, UI-clock
+reveal and fixed intents in C++; base-qualified catalogs retain display text.
+The numeric CPU/ordered saved-label model remains an adapter for native hardware
+identities/upgrade flags. Desktop keeps separate navigation/layout/map publication.
+The old hardware Lua behavior/flag retire under base 0.82.0/runtime v82. See
+[evidence](docs/evidence/cpp-hardware-pane.md) for anchors, preparation/lifetime
+contracts and validation limits. This is no native execution or world-rule result.
