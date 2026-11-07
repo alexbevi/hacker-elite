@@ -1,26 +1,29 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import os
+import json
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from catalog_fixture import message, write_json
+from catalog_fixture import catalog_fixture, message, write_json
+from gameplay_pack_fixture import gameplay_pack
 from initial_loading import dialler_images, scene_images
 from login_fixture import login_dataset
 from public_server_menu_fixture import menu_images
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRESENT = 'host.present("org.example.about:title","org.example.about:subtitle","org.example.about:body","org.example.about:ok","org.example.about:tip",2)'
 
 
-def pack(root, source, feature=True, loading=False):
+def pack(root, source, loading=False):
     (root / "scripts").mkdir(parents=True)
     (root / "locales").mkdir()
     (root / "scripts/page.lua").write_text(source, encoding="utf-8")
     target = (
-        "onboarding.initial-loading" if loading else "onboarding.public-server-about"
+        "onboarding.initial-loading" if loading else None
     )
     exports = ("start", "advance") if loading else ("start", "activate")
     write_json(
@@ -31,8 +34,6 @@ def pack(root, source, feature=True, loading=False):
             + (
                 ["initial-loading-v1", "initial-loading-handoff-v1"]
                 if loading
-                else ["public-server-about-v1"]
-                if feature
                 else []
             ),
             "id": "org.example.handoff" if loading else "org.example.about",
@@ -40,7 +41,7 @@ def pack(root, source, feature=True, loading=False):
             "title": "Original About fixture",
             "default_locale": "en",
             "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-            "dependencies": {"org.hackerelite.base": "0.65.0"},
+            "dependencies": {"org.hackerelite.base": "0.66.0"},
             "script_api": 1,
             "lua": "5.5",
             "behaviors": {
@@ -53,7 +54,7 @@ def pack(root, source, feature=True, loading=False):
                     "state_schema": None,
                 }
             },
-            "replacements": {"org.hackerelite.base:" + target: "page"},
+            "replacements": {"org.hackerelite.base:" + target: "page"} if loading else {},
             "provenance": {
                 "author": "Hacker Elite contributors",
                 "source": "Original test",
@@ -84,7 +85,7 @@ def pack(root, source, feature=True, loading=False):
         )
 
 
-def fixtures(root):
+def fixtures(root, base=None):
     login_dataset(root, (FIXTURES / "pseudo-primary.ttf").read_bytes())
     scene_images(root)
     dialler_images(root)
@@ -107,80 +108,59 @@ def fixtures(root):
         "return {start=function() host.wait(0); return nil end,advance=function() host.request_public_server(); host.request_public_server(); return nil end}",
         loading=True,
     )
-    variants = {
-        "custom": "local count=0; return {start=function() "
-        + PRESENT
-        + '; return nil end,activate=function() count=count+1; if count==1 then host.show_message("org.example.about:title","org.example.about:reply") else host.request_menu() end; return nil end}',
-        "silent": "return {start=function() return nil end,activate=function() return nil end}",
-        "late-present": "local count=0; return {start=function() return nil end,activate=function() count=count+1; if count==1 then "
-        + PRESENT
-        + "; else host.request_menu() end; return nil end}",
-        "module": "host.request_menu(); return {start=function() return nil end,activate=function() return nil end}",
-        "missing-feature": "return {start=function() return nil end,activate=function() return nil end}",
-        "failed-start": "return {start=function() "
-        + PRESENT
-        + '; error("discard") end,activate=function() return nil end}',
-        "failed-action": "return {start=function() "
-        + PRESENT
-        + '; return nil end,activate=function() host.request_menu(); error("discard") end}',
-    }
-    for name, body in {
-        "foreign": PRESENT.replace("org.example.about:body", "org.other:body")
-        + "; return nil",
-        "layout": PRESENT.replace("org.example.about:body", "org.example.about:long")
-        + "; return nil",
-        "glyph": PRESENT.replace("org.example.about:body", "org.example.about:glyph")
-        + "; return nil",
-        "tooltip-glyph": PRESENT.replace(
-            "org.example.about:tip", "org.example.about:glyph"
-        )
-        + "; return nil",
-        "duration": PRESENT.replace(",2)", ",-1)") + "; return nil",
-        "duplicate": PRESENT + "; host.request_menu(); return nil",
-        "wrong-result": PRESENT + "; return true",
-        "loop": PRESENT + "; while true do end",
-        "forbidden": PRESENT + "; host.open_file(); return nil",
-    }.items():
-        variants[name] = (
-            "return {start=function() "
-            + body
-            + " end,activate=function() return nil end}"
-        )
-    for name, source in variants.items():
-        pack(root / name, source, feature=name != "missing-feature")
+    translation(root / "translation")
+    translation(root / "layout", body="X" * 5000)
+    translation(root / "glyph", body="\U0001f600")
+    translation(root / "tooltip-glyph", tooltip="\U0001f600")
+    for name, feature in [("about-retired-feature", True), ("about-retired-target", False)]:
+        retired_about(root / name, feature)
+    if base is not None:
+        shutil.copytree(base, root / "missing-base")
+    for path in (root / "missing-base/locales").glob("*.json"):
+        catalog = json.loads(path.read_text())
+        catalog["messages"].pop("public-server.about.body", None)
+        write_json(path, catalog)
+
+
+def translation(root, locale="fr", body="A\u0301V", tooltip="Next page"):
+    root.mkdir()
+    manifest, _, _ = catalog_fixture(root)
+    entries = {"public-server.title": message("Page FR"), "public-server.about.subtitle": message("Details"),
+               "public-server.about.body": message(body), "public-server.about.ok": message("OK"),
+               "public-server.about.ok-tooltip": message(tooltip)}
+    manifest.update({"id": "org.example.about-text", "requires": ["catalogs-v1", "translations-v1"],
+        "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.66.0"},
+        "translations": [{"namespace": "org.hackerelite.base", "locale": locale, "path": f"locales/{locale}.json", "replaces": list(entries) if locale=="en" else []}]})
+    write_json(root / "manifest.json", manifest)
+    write_json(root / f"locales/{locale}.json", {"format_version": 1, "locale": locale, "messages": entries})
+
+
+def retired_about(root, feature=False):
+    manifest = gameplay_pack(root)
+    manifest["id"] = "org.example.about"
+    manifest["dependencies"] = {"org.hackerelite.base": "0.66.0"}
+    if feature:
+        manifest["requires"].append("public-server-about-v1")
+    manifest["behaviors"] = {"old.page": {"script": "scripts/flow.lua", "state_schema": None,
+        "exports": {name: {"function": name, "arguments": [], "result": "nil"} for name in ["start", "activate"]}}}
+    manifest["replacements"] = {"org.hackerelite.base:onboarding.public-server-about": "old.page"}
+    (root / "scripts/flow.lua").write_text("return {start=function() return nil end,activate=function() return nil end}", encoding="utf-8")
+    write_json(root / "manifest.json", manifest)
 
 
 class AboutWindow(unittest.TestCase):
-    def test_about_module_is_lazy_before_handoff(self):
+    def test_retired_feature_and_target_reject(self):
         with tempfile.TemporaryDirectory(prefix="hacker élite About app ") as temporary:
             root = Path(temporary)
             login_dataset(root, (FIXTURES / "pseudo-primary.ttf").read_bytes())
-            pack(
-                root / "custom",
-                "host.request_menu(); return {start=function() return nil end,activate=function() return nil end}",
-            )
-            result = subprocess.run(
-                [
-                    APP,
-                    "--smoke-test",
-                    "--login",
-                    "macos",
-                    str(root),
-                    DATA,
-                    BASE,
-                    "--pack",
-                    str(root / "custom"),
-                    "--fallback",
-                    str(FIXTURES / "pseudo-fallback.ttf"),
-                ],
-                cwd=root,
-                capture_output=True,
-                encoding="utf-8",
-                timeout=40,
-                check=False,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(result.stderr, "")
+            for name, feature, expected in [("feature", True, "public-server-about-v1"), ("target", False, "onboarding.public-server-about")]:
+                path = root / name
+                retired_about(path, feature)
+                result = subprocess.run([APP, "--smoke-test", "--login", "macos", str(root), DATA, BASE,
+                    "--startup", "login", "--pack", str(path), "--fallback", str(FIXTURES / "pseudo-fallback.ttf")],
+                    cwd=root, capture_output=True, encoding="utf-8", timeout=40, check=False)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(expected, result.stderr)
             self.assertFalse((root / "active").exists())
 
 
@@ -190,7 +170,11 @@ if __name__ == "__main__":
         contract = str(Path(sys.argv[sys.argv.index("--contract") + 1]).resolve())
         with tempfile.TemporaryDirectory(prefix="hacker élite About ") as temporary:
             root = Path(temporary)
-            fixtures(root)
+            fixtures(root, BASE)
+            env = os.environ.copy()
+            if "--native" in sys.argv:
+                env.pop("SDL_VIDEO_DRIVER", None)
+                env.pop("SDL_RENDER_DRIVER", None)
             subprocess.run(
                 [
                     contract,
@@ -200,6 +184,7 @@ if __name__ == "__main__":
                     str(FIXTURES / "pseudo-fallback.ttf"),
                 ],
                 cwd=root,
+                env=env,
                 timeout=90,
                 check=True,
             )

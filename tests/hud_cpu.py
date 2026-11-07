@@ -25,7 +25,7 @@ def fixtures(root, base):
             messages=values,
             replaces=list(values),
         )
-        manifest["dependencies"]["org.hackerelite.base"] = "0.65.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.66.0"
         write_json(target / "manifest.json", manifest)
 
 

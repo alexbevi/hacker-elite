@@ -79,7 +79,7 @@ struct BankMenu::State {
     enum class Call { None, Start, Activate } call = Call::None;
     State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m,
           std::string language, const SessionText &owner, std::uint32_t time, bool localized, ScriptCancellation token)
-        : data(&d), content(&c), fonts(&f), buttons(&b), controls(d, c, f, language, localized, {&b, &m}),
+        : data(&d), content(&c), fonts(&f), buttons(&b), controls(d, c.catalogs(), f, language, localized, {&b, &m}),
           locale(std::move(language)), bank(formatSessionText(c, locale, owner)),
           reference(!localized && locale == "en"), cancellation(std::move(token)), now(time), start(time) {}
     ~State() { cancel(); }

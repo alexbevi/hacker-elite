@@ -3,7 +3,7 @@
 #pragma once
 #include "ui/public_server_controls.h"
 
-#include "content/content_set.h"
+#include "content/catalog_set.h"
 #include "ui/message_box.h"
 #include "ui/tooltip.h"
 #include "ui/remote_text.h"
@@ -15,12 +15,12 @@ private:
     friend class Desktop;
     std::unique_ptr<PublicServerControls> _controls;
 public:
-    // Owner thread. Shared content/fonts outlive this page and its scoped VM.
-    PublicServerAbout(const IcuData &data, const ContentSet &content, std::string locale,
-                      const FontSet &fonts, bool forceLocalized, std::uint32_t now, ScriptCancellation cancellation = {});
-    PublicServerAbout(const IcuData &data, const ContentSet &content, std::string locale,
+    // Owner thread. Catalogs/fonts outlive this page.
+    PublicServerAbout(const IcuData &data, const CatalogSet &catalogs, std::string locale,
+                      const FontSet &fonts, bool forceLocalized, std::uint32_t now);
+    PublicServerAbout(const IcuData &data, const CatalogSet &catalogs, std::string locale,
         const FontSet &fonts, bool forceLocalized, std::uint32_t now, ButtonManager &buttons,
-        MessageBox &messages, ScriptCancellation cancellation = {});
+        MessageBox &messages);
     ~PublicServerAbout();
     PublicServerAbout(const PublicServerAbout &) = delete;
     PublicServerAbout &operator=(const PublicServerAbout &) = delete;
@@ -31,15 +31,13 @@ public:
     bool takeReturnRequest();
     bool takeMenuRequest();
     std::optional<std::string> takeError();
-    const std::string &provider() const;
     const std::string &text() const;
-    void setEventTime(std::uint32_t now) noexcept;
     const std::vector<std::shared_ptr<Button>> &registrations() const;
     ButtonManager &buttons;
     MessageBox &messages;
 private:
-    PublicServerAbout(const IcuData &data, const ContentSet &content, std::string locale,
-        const FontSet &fonts, bool forceLocalized, std::uint32_t now, ScriptCancellation cancellation, PublicServerPageHost host);
+    PublicServerAbout(const IcuData &data, const CatalogSet &catalogs, std::string locale,
+        const FontSet &fonts, bool forceLocalized, std::uint32_t now, PublicServerPageHost host);
     friend class PublicServerAboutView;
     struct State;
     std::shared_ptr<State> _state;

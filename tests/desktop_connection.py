@@ -49,10 +49,7 @@ def fixtures(root, base):
         *complete_cases,
         "start-scope",
         "requires",
-        "public-error",
-        "public-message",
-        "public-feature",
-        "public-missing",
+        "public-glyph",
         "dialler-error",
         "dialler-instant",
         "page-message",
@@ -61,7 +58,7 @@ def fixtures(root, base):
         directory = root / ("connect-" + name)
         manifest = gameplay_pack(directory)
         manifest["id"] = "org.example.connect"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.65.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.66.0"}
         manifest["requires"] += [
             "desktop-map-v1",
             "desktop-navigation-v1",
@@ -116,36 +113,21 @@ def fixtures(root, base):
             (directory / "scripts/dialler.lua").write_text(
                 'return {start=function() host.show(100,100); return nil end,advance=function() host.display("2",2); host.play_sound("sounds/2.wav",0.25); error("discard digit") end}'
             )
-        if name.startswith("public-") or name == "page-message":
-            kind = (
-                "public-server-membership"
-                if name == "page-message"
-                else "public-server-about"
-            )
+        if name == "public-glyph":
+            manifest["requires"].append("translations-v1")
+            manifest["translations"] = [{"namespace": "org.hackerelite.base", "locale": "en",
+                "path": "locales/about.json", "replaces": ["public-server.about.body"]}]
+            write_json(directory / "locales/about.json", {"format_version": 1, "locale": "en",
+                "messages": {"public-server.about.body": message("\U0010ffff")}})
+        if name == "page-message":
+            kind = "public-server-membership"
             behavior = copy.deepcopy(base_manifest["behaviors"]["onboarding." + kind])
             behavior["script"] = "scripts/public.lua"
             manifest["requires"].append(kind + "-v1")
-            if name == "public-feature":
-                manifest["requires"].remove("desktop-public-server-v1")
             manifest["behaviors"]["public"] = behavior
-            manifest["replacements"]["org.hackerelite.base:onboarding." + kind] = (
-                "public"
-            )
-            public = (base / ("scripts/" + kind.replace("-", "_") + ".lua")).read_text()
-            if name == "public-error":
-                public = public.replace("return nil", 'error("discard page")', 1)
-            elif name == "public-message":
-                public = 'return {start=function() host.show_message("org.example.connect:title","org.example.connect:body"); return nil end,activate=function() return nil end}'
-            elif name == "public-missing":
-                public = public.replace(
-                    "org.hackerelite.base:public-server.about.body",
-                    "org.example.connect:missing",
-                )
-            elif name == "page-message":
-                public = public.replace(
-                    "host.request_registration()",
-                    'host.show_message("org.example.connect:title","org.example.connect:body")',
-                )
+            manifest["replacements"]["org.hackerelite.base:onboarding." + kind] = "public"
+            public = (base / "scripts/public_server_membership.lua").read_text().replace(
+                "host.request_registration()", 'host.show_message("org.example.connect:title","org.example.connect:body")')
             (directory / "scripts/public.lua").write_text(public, encoding="utf-8")
         write_json(directory / "manifest.json", manifest)
         write_json(

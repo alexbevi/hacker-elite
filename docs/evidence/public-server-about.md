@@ -1,5 +1,9 @@
 # Public-server About page and acknowledgement handoff
 
+L1c1 retires this historical About provider API. [C++ About ownership](cpp-public-server-about.md)
+records the current owner, catalogs, embedded lifetime and compatibility.
+
+
 M8b1 opens the first public-server page after acknowledgement and supplies its
 native title/body/OK presentation through selected Lua/catalogs. The next menu
 destination remains explicit unavailable feedback until M8b2. No world, profile,

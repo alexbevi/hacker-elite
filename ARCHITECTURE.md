@@ -14,8 +14,8 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1b6 retire help, Exit, navigation,
-profile UI and startup routing under base 0.65.0/runtime v65; 34 behaviors remain.
+mixed rules that must be split. L1a through L1c1 retire help, Exit, navigation,
+profile UI, startup and About under base 0.66.0/runtime v66; 33 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -4225,3 +4225,28 @@ Base 0.65.0/runtime v65 record 34 remaining behaviors/modules; v64 identities
 reject unchanged without conversion or a saved schema/wire change.
 [Evidence](docs/evidence/cpp-startup-routing.md) records native/source mapping,
 retained restart/write-failure checks and remaining acceptance limits.
+
+
+## L1c1 C++ public-server About page
+
+PublicServerAbout takes CatalogSet without a ContentSet, provider or VM. C++
+selects the existing five qualified catalog IDs, native geometry, 2000-ms reveal
+and menu intent. OK, Return and keypad Enter navigate during reveal. Reference
+English and localized Unicode layout keep their existing rendering adapters.
+Standalone Return remains a source extension; embedded About uses Desktop's
+controls/dialogs without adding Return or clearing the Desktop canvas.
+
+PublicServerControls now takes catalogs; menu/membership/bank callers only adapt
+that argument and keep their selected providers. Its show operation claims dialog
+ownership only after successful opening, preventing teardown from closing an
+unrelated modal. Page-owned controls still retire by registration identity.
+About text/tooltip preparation failures retain standalone Return/fixed feedback;
+embedded construction throws so checked Desktop preparation cannot publish an
+empty page. Frontend retains loading/menu until About prepares successfully.
+
+The About behavior, public-server-about-v1 and present/request_menu/show_message
+hosts are retired. Catalog contributions translate text without replacing timing
+or navigation. Base 0.66.0/runtime v66 leave 33 behaviors/modules; v65 identities
+reject unchanged without conversion or saved schema/wire changes.
+[Evidence](docs/evidence/cpp-public-server-about.md) records native/source mapping,
+shared-modal ownership, retained contracts and acceptance limits.

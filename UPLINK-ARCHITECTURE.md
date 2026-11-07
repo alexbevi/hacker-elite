@@ -6969,3 +6969,24 @@ and checkpoint/session formats are unchanged. [Evidence](docs/evidence/cpp-start
 records native/source identity, API retirement, checks and limits. No native
 options/patch converter or source implementation is imported; the ScummVM
 checkout stays read-only.
+
+
+### Standalone L1c1: C++ public-server About
+
+Base 0.66.0/runtime v66 retire onboarding.public-server-about and
+public-server-about-v1. C++ PublicServerAbout selects the five qualified catalogs,
+native geometry, 2000-ms reveal and menu intent for onboarding/Desktop. Reads
+confirm GenerateUplinkPublicAccessServer 0x08161640, MessageScreenInterface::Create
+0x080a5400, ReturnKeyPressed 0x080a5890, Click 0x080a59e0 and title/subtitle draw
+0x080af550/0x080af4a0. The extracted body equals the English catalog's 541 ASCII
+bytes. OK/Return navigate during reveal; source UI-only handoff and standalone
+Return remain deliberate adapters without native world generation.
+
+Catalog contributions keep localization without overriding timing/navigation.
+Embedded preparation throws before publication; standalone text failures retain
+Return/fixed feedback. Shared controls now take catalogs and claim a dialog only
+after successful opening, preserving foreign overlays on teardown. Menu,
+membership and bank callers adapt only that mechanism argument; their providers
+remain unchanged. [Evidence](docs/evidence/cpp-public-server-about.md) records
+native/source identity, API retirement, retained contracts and checks. No source
+implementation or save schema is imported; the ScummVM checkout stays read-only.

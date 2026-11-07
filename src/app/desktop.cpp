@@ -45,11 +45,9 @@ struct Desktop::PublicPage {
         return about ? about->registrations() : menu ? menu->registrations() : membership->registrations();
     }
     void setEventTime(std::uint32_t now) {
-        if (about)
-            about->setEventTime(now);
-        else if (menu)
+        if (menu)
             menu->setEventTime(now);
-        else
+        else if (membership)
             membership->setEventTime(now);
     }
     void update(std::uint32_t now) {
@@ -946,7 +944,7 @@ std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(std::string_view pag
     const auto &fonts = shared.assets->fonts;
     const auto &theme = shared.assets->theme;
     if (page == "about") {
-        next->about = std::make_unique<PublicServerAbout>(shared.data, *shared.content, shared.locale, fonts,
+        next->about = std::make_unique<PublicServerAbout>(shared.data, shared.content->catalogs(), shared.locale, fonts,
                                                           shared.localized, now, _buttons, _messages);
         next->aboutView = std::make_unique<PublicServerAboutView>(*_renderer, fonts, theme);
     } else if (page == "menu") {

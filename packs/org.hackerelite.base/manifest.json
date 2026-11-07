@@ -8,7 +8,6 @@
     "initial-loading-scene-v1",
     "initial-loading-dialler-v1",
     "initial-loading-handoff-v1",
-    "public-server-about-v1",
     "public-server-menu-v1",
     "public-server-membership-v1",
     "registration-v1",
@@ -60,7 +59,7 @@
     "desktop-notifications-sounds-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.65.0",
+  "version": "0.66.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -87,22 +86,6 @@
         },
         "advance": {
           "function": "advance",
-          "arguments": [],
-          "result": "nil"
-        }
-      },
-      "state_schema": null
-    },
-    "onboarding.public-server-about": {
-      "script": "scripts/public_server_about.lua",
-      "exports": {
-        "start": {
-          "function": "start",
-          "arguments": [],
-          "result": "nil"
-        },
-        "activate": {
-          "function": "activate",
           "arguments": [],
           "result": "nil"
         }

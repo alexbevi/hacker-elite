@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.65.0/runtime v65 still implements the remaining UX replacements below.
+Base 0.66.0/runtime v66 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,29 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1c1 C++ public-server About
+
+`onboarding.public-server-about` and `public-server-about-v1` are retired.
+PublicServerAbout uses CatalogSet and fixed base-qualified public-server.title,
+public-server.about.subtitle/body/ok/ok-tooltip IDs. C++ owns geometry, 2000-ms
+caption reveal and menu intent from OK/Return/keypad Enter. Catalog contributions
+retain localization and preserve gameplay identity; they cannot suppress the
+page/action, change timing or show a script-defined message.
+
+The present/request_menu/show_message hosts and embedded About requirement for
+a transient selected provider are removed. Desktop's general public-page routing
+capability and the remaining menu/membership providers retain their current
+contracts. Shared PublicServerControls needs catalogs only and claims a dialog
+only after successfully showing it. Cancellation removes owned registrations,
+stops reveal and clears intents while preserving foreign overlays/controls.
+
+Preparation failures keep fixed feedback/Return in standalone use; embedded
+failure throws before destination publication. Base 0.66.0/runtime v66 leave
+33 behaviors/modules. v65 identities reject unchanged without conversion or saved
+schema/wire changes. No distribution example existed for this API.
+[Evidence](evidence/cpp-public-server-about.md) records mapping and checks.
+M8b1 below describes the historical provider API.
 
 ## L1b6 C++ startup routing
 

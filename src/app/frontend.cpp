@@ -224,21 +224,19 @@ void Frontend::enterLogin(std::uint32_t now) {
     }
 }
 void Frontend::enterAbout(std::uint32_t now) {
-    std::string provider="org.hackerelite.base:onboarding.public-server-about";
     try {
-        provider=_shared->content->behavior(provider).provider;
-        auto next=std::make_unique<PublicServerAbout>(_shared->data,*_shared->content,_shared->locale,_shared->assets->fonts,_shared->localized,now);
-        if(next->takeError())throw std::runtime_error("Selected About start failed");
+        auto next=std::make_unique<PublicServerAbout>(_shared->data,_shared->content->catalogs(),_shared->locale,_shared->assets->fonts,_shared->localized,now);
+        if(next->takeError())throw std::runtime_error("About preparation failed");
         auto view=std::make_unique<PublicServerAboutView>(*_renderer,_shared->assets->fonts,_shared->assets->theme);
         _loadingView.reset();_loading.reset();_menuView.reset();_menu.reset();_about=std::move(next);_aboutView=std::move(view);
     }catch(const std::exception &){
-        _failed=true;std::fprintf(stderr,"Hacker Elite: About provider '%s' could not initialize\n",provider.c_str());
+        _failed=true;std::fputs("Hacker Elite: About page could not initialize\n",stderr);
         activeMessages().show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.body"),now);
     }
 }
 void Frontend::consumeAbout(std::uint32_t now){
-    if(_about->takeError()){_failed=true;std::fprintf(stderr,"Hacker Elite: About provider '%s' failed\n",_about->provider().c_str());}
+    if(_about->takeError()){_failed=true;std::fputs("Hacker Elite: About page failed\n",stderr);}
     if(_about->takeReturnRequest()){enterLogin(now);return;}
     if(_about->takeMenuRequest())enterMenu(now);
 }

@@ -8,8 +8,9 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.65.0/v65 runtime runs login help, navigation, profile UI and
-startup routing in C++; remaining Lua UI replacements are being retired.
+The current base 0.66.0/v66 runtime runs login help, navigation, profile UI,
+startup routing and the public-server About page in C++. Other Lua UI providers
+are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.
@@ -486,6 +487,12 @@ records the native contract and failure/lifetime checks.
 Run `ctest --preset dev -R 'profile-retirement-contract|login-retirement'` for
 storage and C++ UI checks. [Flow evidence](docs/evidence/login-retirement.md)
 records native/default/custom behavior, ownership, formatting and validation limits.
+
+The public-server About page also uses C++ for layout, 2000-ms caption reveal
+and menu navigation, in onboarding and the Desktop. Normal catalog contributions
+can translate its text. The old About scripting API is retired.
+[Current About evidence](docs/evidence/cpp-public-server-about.md) records input,
+handoff, shared control/dialog ownership and remaining limits.
 
 Load feedback and compatible restore intent also run in C++. Catalogs can
 translate feedback; packs cannot suppress or redirect restoration. Checked reads,

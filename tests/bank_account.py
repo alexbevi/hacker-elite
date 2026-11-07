@@ -51,7 +51,7 @@ def fixtures(root, base):
         folder = root / ("account-" + name)
         m = gameplay_pack(folder)
         m["id"] = "org.example.account"
-        m["dependencies"] = {"org.hackerelite.base": "0.65.0"}
+        m["dependencies"] = {"org.hackerelite.base": "0.66.0"}
         target = (
             "desktop.navigation" if name.startswith("nav-") else "desktop.bank-account"
         )

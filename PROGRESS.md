@@ -8243,3 +8243,78 @@ gameplay/save/reload acceptance remain open. The broader plan stays active.
 
 Next: **L1c1 onboarding.public-server-about**, moving the page into C++ while
 preserving catalog text/layout, caption timing, transition and cancellation.
+
+## L1c1 C++ public-server About, 2026-11-07
+
+PublicServerAbout now uses CatalogSet without ContentSet or a VM. C++ owns its
+five fixed catalog IDs, native geometry, 2000-ms reveal and menu intent. The same
+controller handles onboarding and Desktop; translation contributions preserve
+whole-grapheme reveal and gameplay identity. Early OK/Return/keypad Enter, standalone
+Return, checked handoff/publication, text failure feedback and cancellation remain.
+Embedded preparation failure throws before Desktop publishes a destination.
+
+PublicServerControls now takes catalogs. Menu/membership/bank callers adapt that
+argument without changing their providers. A rejected dialog open no longer
+claims a foreign modal, so page teardown preserves its owner. Tests retain
+owned-control removal and foreign Return/dialog lifetimes. Frontend diagnostics
+name the C++ page instead of a provider.
+
+Retired onboarding.public-server-about, public-server-about-v1 and its hosts;
+removed the module and old custom-UI fixtures. Catalog contribution/failure and
+retired-API rejection cases replace them. No distribution example existed. Base
+0.66.0/runtime v66 leave 33 behaviors/modules. No saved schema/wire change or
+converter is added. [Evidence](docs/evidence/cpp-public-server-about.md) records
+fresh exact-program Ghidra generator/Create/Return/Click/title/subtitle reads and
+a byte comparison of all 541 ASCII body bytes. Source HEAD/status and all 153
+captured hashes remain unchanged; no source implementation is imported.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- Disconnected configure passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON`.
+  Full Debug build passes:
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 cmake --build --preset dev`.
+  An initial build exposed bank callers still passing ContentSet; both now pass
+  catalogs. A subsequent rebuild also passes after the fixture-name fix below.
+- Focused CTest passes 46/46 in 256.42 seconds. Exact command:
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(public-server-(about|menu|membership)-(contract|window)|registration-contract|gateway-(selection|explanation|connection)-contract|desktop-(connection|quick-link)-contract|bank(-account)?-contract|login-(actions|screen|help|exit|loading|retirement|roster|restore)-(contract|window)|preferences-contract|audio-preferences-contract|initial-loading-(contract|window)|field-captions-contract|configured-input-contract|session-(exit|opening|record|storage)-(contract|probe)|startup-routing-contract|behavior-selection|catalog-selection|gameplay-pack-probe|message-contract|base-catalog-probe)$'`.
+  The first run passed 45/46; nested About/startup fixtures collided on a retired API
+  directory name. About fixture names are now distinct. This checks focused
+  onboarding/Desktop/bank, input, catalog/provider and session contracts, not the
+  full 139-test suite.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/public_server_about.py build/dev/hacker-elite.app/Contents/MacOS/hacker-elite build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --contract build/dev/public-server-about-contract --native`
+  passes on Cocoa/Metal after that fix. Native geometry/reveal/navigation,
+  translated graphemes/digest, bad text/tooltip/layout, retired APIs, embedded
+  ownership, handoff rollback and profile preservation pass. Three failure logs
+  are expected negative handoff/text cases.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1c1 install'`.
+  All 105 installed pack/example files match source inputs and added license/
+  provenance files. About's module is absent. A fresh prefix avoids obsolete
+  modules that CMake does not prune from older installations.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/public_server_about.py '/tmp/hacker élite L1c1 install/hacker-elite.app/Contents/MacOS/hacker-elite' '/tmp/hacker élite L1c1 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1c1 install/share/hacker-elite/packs/org.hackerelite.base' --contract build/dev/public-server-about-contract`
+  passes the About contract with installed inputs. The same command without
+  `--contract build/dev/public-server-about-contract` passes one app test covering
+  retired feature/target startup rejection without creating an active directory.
+- The retained v65 installed writer/reader creates and reloads an independent
+  generation-1 synthetic session. v66 rejects it with
+  `Session storage: record (gameplay-mismatch)` while all 105 fixture file hashes
+  and nanosecond mtimes remain unchanged. No fallback initialization or rewrite.
+- Python/content/provenance and CI Python syntax, local Markdown links, immutable
+  source inventory/current architecture hash and complete/staged diff checks
+  pass. The other 42 test files change only exact base dependencies.
+
+`build/dev/hacker-elite-pack-probe --selection packs/org.hackerelite.base --icu build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat`
+reports 33 providers without the ten retired UI targets. Current gameplay SHA-256:
+`08416402c3d7ba510a8644c859989da46ac1db268bc7cd8645b13e6201b16eea`.
+v65 records require their earlier runtime/content. Catalog-only changes remain
+compatible with the new selection.
+
+Checks use synthetic assets. Linux/GCC, Windows/MSVC and hosted CI include the
+installed-module assertion but are not executed for v66 here. Native interactive/
+full-retail/localized journeys, physical input/audio and recurring custom
+gameplay/save/reload acceptance remain open. The broader plan stays active.
+
+Next: **L1c2 onboarding.public-server-menu**, moving the menu into C++ while
+preserving images, option layout/navigation, catalogs, embedded ownership and
+cancellation.

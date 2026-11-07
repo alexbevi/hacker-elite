@@ -140,7 +140,7 @@ PublicServerMenu::PublicServerMenu(const IcuData &data,const ContentSet &content
 PublicServerMenu::PublicServerMenu(const IcuData &data,const ContentSet &content,std::string locale,const FontSet &fonts,
     bool force,std::uint32_t now,const Resources *resources,ScriptCancellation cancellation,
     std::shared_ptr<const PublicServerMenuImages> images,PublicServerPageHost pageHost)
-    : _controls(std::make_unique<PublicServerControls>(data,content,fonts,locale,force,pageHost)),
+    : _controls(std::make_unique<PublicServerControls>(data,content.catalogs(),fonts,locale,force,pageHost)),
       buttons(_controls->buttons()),messages(_controls->messages()) {
     const auto selected=content.behavior(behavior);
     if (_controls->embedded() && (selected.declaration.stateSchema || !selected.requirements.contains("desktop-public-server-v1")))

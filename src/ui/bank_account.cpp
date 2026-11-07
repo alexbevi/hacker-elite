@@ -71,7 +71,7 @@ struct BankAccountPage::State {
     enum class Effect { None, Page, Request, Message } effect = Effect::None;
     State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m, GameSession &s,
           std::string language, std::uint32_t time, bool localized, ScriptCancellation token)
-        : data(&d), content(&c), fonts(&f), buttons(&b), session(&s), controls(d, c, f, language, localized, {&b, &m}),
+        : data(&d), content(&c), fonts(&f), buttons(&b), session(&s), controls(d, c.catalogs(), f, language, localized, {&b, &m}),
           locale(std::move(language)), agent(s.state()->profile.registration.name), bank(s.state()->account.bank),
           number(s.state()->account.number), now(time), revision(s.revision()), reference(!localized && locale == "en"),
           cancellation(std::move(token)) {}

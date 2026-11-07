@@ -2,6 +2,7 @@
 
 #pragma once
 #include "ui/public_server_controls.h"
+#include "content/content_set.h"
 
 #include "ui/message_box.h"
 #include "ui/remote_text.h"

@@ -90,7 +90,7 @@ def fixtures(root):
                 "title": "Original boot fixture",
                 "default_locale": "en",
                 "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-                "dependencies": {"org.hackerelite.base": "0.65.0"},
+                "dependencies": {"org.hackerelite.base": "0.66.0"},
                 "script_api": 1,
                 "lua": "5.5",
                 "behaviors": {

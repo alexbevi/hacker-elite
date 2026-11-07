@@ -33,7 +33,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     const auto &defaults=*startup->content;
     const auto body=defaults.catalogs().lookup("en","org.hackerelite.base:public-server.about.body").message.text;
     {
-        PublicServerAbout page(startup->data,defaults,"en",startup->assets->fonts,false,100);
+        PublicServerAbout page(startup->data,defaults.catalogs(),"en",startup->assets->fonts,false,100);
         PublicServerAboutView view(*renderer,startup->assets->fonts,startup->assets->theme);
         require(page.text().empty() && page.animating(),"About did not start with an empty animated message");
         auto title=page.buttons.get("publicserver_maintitle"), subtitle=page.buttons.get("publicserver_subtitle"), message=page.buttons.get("publicserver_message"), ok=page.buttons.get("publicserver_ok");
@@ -50,50 +50,67 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         key(page,SDLK_KP_ENTER,2101);require(page.takeMenuRequest(),"Keypad Enter lost native navigation");
         page.cancel();key(page,SDLK_RETURN,2102);page.update(5000);require(!page.takeMenuRequest() && !page.animating() && !page.buttons.get("publicserver_message"),"Cancelled page retained work/input");
     }
-    for(const auto variant:{"custom","silent","late-present","failed-start","failed-action","foreign","layout","glyph","tooltip-glyph","duration","duplicate","wrong-result","loop","forbidden"}){
-        const auto content=ContentSet::load({base,root/variant},&startup->data);
-        if(std::string_view(variant)=="custom")fs::remove_all(root/variant/"scripts");
-        PublicServerAbout page(startup->data,content,"fr",startup->assets->fonts,false,0);
+    {
+        const auto content=ContentSet::load({base,root/"translation"},&startup->data);
+        require(content.sha256()==defaults.sha256(),"About translation changed gameplay identity");
+        PublicServerAbout page(startup->data,content.catalogs(),"fr",startup->assets->fonts,false,0);
         PublicServerAboutView view(*renderer,startup->assets->fonts,startup->assets->theme);
-        if(std::string_view(variant)=="custom"){
-            require(page.buttons.get("publicserver_maintitle")->caption=="Page FR","Custom French catalog was not selected");
-            page.update(1);require(page.text()=="A\u0301","About reveal split a grapheme");
-            page.update(2);require(page.text()=="A\u0301V" && !page.takeError(),"Custom source/catalog/reveal failed");
-            key(page,SDLK_RETURN,3);require(page.messages.visible() && !page.takeMenuRequest(),"Custom action fell back to default navigation");
-            page.messages.update(10000);require(page.messages.text()=="Reply","Custom message used wrong catalog");page.messages.close();
-            key(page,SDLK_RETURN,4);require(page.takeMenuRequest() && !page.takeError(),"Healthy VM state did not survive actions");
-        }else if(std::string_view(variant)=="silent"){
-            page.update(10000);key(page,SDLK_RETURN,10001);require(!page.buttons.get("publicserver_ok") && page.text().empty() && !page.takeMenuRequest() && !page.takeError(),"Suppression ran default page/action");
-        }else if(std::string_view(variant)=="late-present"){
-            require(!page.buttons.get("publicserver_ok"),"Suppressed start unexpectedly presented controls");
-            key(page,SDLK_RETURN,1);page.update(3);require(page.text()=="A\u0301V" && page.buttons.get("publicserver_ok"),"Action could not present a previously suppressed page");
-            page.buttons.activate("publicserver_ok");require(page.takeMenuRequest() && !page.takeError(),"Late-created OK lost its selected callback");
-        }else if(std::string_view(variant)=="failed-action"){
-            page.update(2);const auto old=page.text();key(page,SDLK_RETURN,3);
-            require(page.takeError().has_value() && !page.takeMenuRequest() && page.text()==old && page.messages.visible(),"Failed action published menu request or erased accepted text");
-        }else require(page.takeError().has_value() && !page.buttons.get("publicserver_ok") && page.messages.visible(),"Bad About script published page effects");
+        require(page.buttons.get("publicserver_maintitle")->caption=="Page FR","French catalog contribution was bypassed");
+        page.update(1000);require(page.text()=="A\u0301","About reveal split a grapheme or changed duration");
+        page.update(2000);require(page.text()=="A\u0301V" && !page.takeError(),"Translated About layout/reveal failed");
+        key(page,SDLK_RETURN,2001);require(page.takeMenuRequest(),"Translation changed C++ navigation");
         view.draw(page);check(SDL_RenderPresent(renderer.get()));
-        page.buttons.activate("onboarding_return");require(page.takeReturnRequest(),"Custom failure disabled engine Return");
     }
-    for(const auto variant:{"module","missing-feature"}){
-        const auto content=ContentSet::load({base,root/variant},&startup->data);bool rejected=false;
-        try{PublicServerAbout page(startup->data,content,"en",startup->assets->fonts,false,0);}catch(const std::exception &){rejected=true;}
-        require(rejected,"Invalid About provider initialized");
+    for(const auto variant:{"layout","glyph","tooltip-glyph","missing-base"}){
+        const auto content=ContentSet::load(std::string_view(variant)=="missing-base"
+            ? std::vector<fs::path>{root/variant} : std::vector<fs::path>{base,root/variant},&startup->data);
+        PublicServerAbout page(startup->data,content.catalogs(),"fr",startup->assets->fonts,false,0);
+        require(page.takeError() && !page.buttons.get("publicserver_ok") && page.messages.visible(),"Invalid About text published controls or lost feedback");
+        key(page,SDLK_RETURN,1);require(!page.takeMenuRequest(),"Failed page still navigated");
+        page.buttons.activate("onboarding_return");require(page.takeReturnRequest(),"Text preparation failure disabled Return");
+    }
+    for(const auto variant:{"about-retired-feature","about-retired-target"}){
+        bool rejected=false;
+        try{ContentSet::load({base,root/variant},&startup->data);}catch(const std::exception &error){
+            rejected=std::string_view(error.what()).find(std::string_view(variant)=="about-retired-feature"?"public-server-about-v1":"onboarding.public-server-about")!=std::string_view::npos;
+        }
+        require(rejected,"Retired About API was accepted");
     }
     {
-        PublicServerAbout page(startup->data,defaults,"en-xa",startup->assets->fonts,false,0);
+        ButtonManager controls;
+        MessageBox messages(startup->data,controls,startup->assets->fonts,defaults.catalogs(),"en",1024,768);
+        controls.enableTooltips(startup->data,startup->assets->fonts,"en",768,true);
+        auto sibling=controls.add("onboarding_return",{900,10,100,20});sibling->caption="Foreign";
+        const auto title=defaults.catalogs().lookup("en","org.hackerelite.base:ui.action.failed.title");
+        const auto text=defaults.catalogs().lookup("en","org.hackerelite.base:ui.action.failed.body");
+        messages.show(title,text,0);const auto modal=controls.get("msgbox_title");
+        {
+            PublicServerControls pageControls(startup->data,defaults.catalogs(),startup->assets->fonts,"en",false,{&controls,&messages});
+            pageControls.show(title,text,1);
+        }
+        require(controls.get("msgbox_title")==modal,"Rejected page dialog claimed another owner's box");
+        {
+            PublicServerAbout page(startup->data,defaults.catalogs(),"en",startup->assets->fonts,false,0,controls,messages);
+            require(page.buttons.get("onboarding_return")==sibling && page.registrations().size()==4,"Embedded About changed shared ownership");
+            page.update(2000);require(page.text()==body && !page.takeError(),"Embedded About failed");
+        }
+        require(controls.get("onboarding_return")==sibling && controls.get("msgbox_title")==modal
+            && !controls.get("publicserver_ok"),"About teardown removed foreign controls/dialog or retained rows");
+        messages.close();
+    }
+    {
+        PublicServerAbout page(startup->data,defaults.catalogs(),"en-xa",startup->assets->fonts,false,0);
         PublicServerAboutView view(*renderer,startup->assets->fonts,startup->assets->theme);page.update(2000);
         require(page.text().starts_with("⟦") && !page.takeError(),"Pseudo About failed glyph/layout/reveal checks");view.draw(page);check(SDL_RenderPresent(renderer.get()));
     }
     {
-        auto cancellation=std::make_shared<std::atomic_bool>(false);
-        PublicServerAbout page(startup->data,defaults,"en",startup->assets->fonts,false,0,cancellation);
-        key(page,SDLK_RETURN,1);cancellation->store(true);page.update(5000);
+        PublicServerAbout page(startup->data,defaults.catalogs(),"en",startup->assets->fonts,false,0);
+        key(page,SDLK_RETURN,1);page.cancel();page.update(5000);
         require(!page.takeMenuRequest() && !page.animating() && page.text().empty(),"Owner cancellation delivered a pending request or caption");
     }
-    for(const auto variant:{"default","module","failed-start","missing-feature","handoff-failed","handoff-duplicate"}){
+    for(const auto variant:{"default","missing-base","handoff-failed","handoff-duplicate"}){
         std::vector<fs::path> paths{base,root/(std::string_view(variant).starts_with("handoff-")?variant:"handoff")};
-        if(std::string_view(variant)!="default" && !std::string_view(variant).starts_with("handoff-"))paths.push_back(root/variant);
+        if(std::string_view(variant)=="missing-base")paths[0]=root/variant;
         auto resources=std::make_unique<Resources>();resources->load(root,ResourceVariant::MacOS);
         auto assets=std::make_unique<LoginAssets>(*resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});assets->loadPointerImages(*resources);
         CatalogLoginData candidate{startup->data,std::make_unique<const ContentSet>(ContentSet::load(paths,&startup->data)),std::move(assets),"en",false,{},{},{},{},std::move(resources),ResourceVariant::MacOS};
@@ -114,7 +131,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     require(Detail::readFile(root/"active/Agent.usr",1024)==original && fs::is_empty(root/"retired"),"About navigation changed profiles");
     std::cout<<"Video: "<<SDL_GetCurrentVideoDriver()<<"; renderer: "<<SDL_GetRendererName(renderer.get())<<'\n';
-    std::cout<<"About handoff, native presentation/reveal, selected navigation, locale/failure/cancellation contracts passed\n";
+    std::cout<<"C++ About handoff, native presentation/reveal, catalogs and shared lifetime contracts passed\n";
 }
 }
 int main(int argc,char *argv[]){

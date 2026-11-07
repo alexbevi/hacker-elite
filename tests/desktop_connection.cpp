@@ -551,7 +551,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                             "start-duplicate", "start-budget",    "complete-scope",     "feature",
                             "complete-after",  "complete-wrong",  "complete-duplicate", "complete-budget",
                             "bad-page",        "custom-menu",     "custom-suppress",    "custom-redial",
-                            "public-error",    "public-message",  "public-feature",     "public-missing",
+                            "public-glyph",
                             "dialler-error",   "dialler-instant", "public-conflict"}) {
         auto shared = sharedData(name == std::string_view("public-conflict") ? std::string_view{} : name);
         GameSession session;
@@ -685,7 +685,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         messages.show(title, body, 0);
         const auto modal = controls.get("msgbox_title");
         {
-            PublicServerAbout about(shared->data, *shared->content, "en", shared->assets->fonts, false, 0, controls,
+            PublicServerAbout about(shared->data, shared->content->catalogs(), "en", shared->assets->fonts, false, 0, controls,
                                     messages);
             require(about.buttons.get("onboarding_return") == sibling, "Embedded page replaced foreign Return");
         }
