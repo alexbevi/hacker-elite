@@ -15,7 +15,6 @@
     "ui-click-v1",
     "desktop-disconnect-v1",
     "desktop-map-v1",
-    "desktop-dialler-v1",
     "desktop-connection-v1",
     "desktop-quick-link-v1",
     "desktop-public-server-v1",
@@ -36,7 +35,7 @@
     "desktop-compose-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.79.0",
+  "version": "0.80.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -214,26 +213,6 @@
         }
       },
       "state_schema": null
-    },
-    "desktop.dialler": {
-      "script": "scripts/desktop_dialler.lua",
-      "state_schema": null,
-      "exports": {
-        "start": {
-          "function": "start",
-          "arguments": [
-            "string"
-          ],
-          "result": "nil"
-        },
-        "advance": {
-          "function": "advance",
-          "arguments": [
-            "integer"
-          ],
-          "result": "nil"
-        }
-      }
     },
     "desktop.finance": {
       "script": "scripts/desktop_finance.lua",

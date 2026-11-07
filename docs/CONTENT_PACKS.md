@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.79.0/runtime v79 still implements the remaining UX replacements below.
+Base 0.80.0/runtime v80 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,36 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1d6 C++ Desktop dialler
+
+DesktopDialler owns the fixed (100,100) keypad, zero time boundary and strict
+elapsed >109-ms pacing, protocol-byte scan, prefix/highlight, quarter-gain digit cues and
+one-shot completion in C++. Each eligible update scans to at most one digit 1..9,
+skipping other bytes. An invalid tail consumes one update; completion follows at
+the next eligible update. Large gaps do not catch up. Pause retains the boundary.
+
+Shared PhoneDialler presentation prepares images, textures, captions and control
+registrations. Nine preload commands remain a standalone preparation choice;
+native loads samples on demand. Candidate presentation and bounded cues prepare
+before publication. Failure freezes the last accepted keypad, discards undrained
+cues and reports once. Cancellation removes only owned controls and clears pending
+completion. Registration ownership is checked before updates and completion.
+Completion remains available once while controls stay registered, so Desktop can
+route before retiring them. Desktop retains singleton replacement, pause gating,
+route/permission validation, destination preparation and connection publication.
+
+The controller no longer receives ContentSet or activates a provider. Protocol
+numbers require at most 63 printable ASCII bytes; key identities remain
+untranslated. No catalog key, game rule or provider state is added. desktop.dialler,
+its module, desktop-dialler-v1 and
+start/advance/show/display/complete/cache_sound/play_sound retire under base
+0.80.0/runtime v80. Nineteen modules remain: four game rules/data, thirteen pending
+C++ controllers/services and two mixed cases. v79 sessions reject unchanged;
+no converter or save wire/schema change is added. Catalog-only changes preserve
+current identity. M11b3b1 below describes the historical API.
+[Evidence](evidence/cpp-desktop-dialler.md) records native recovery, adapters and
+checks. Custom connection/navigation rules remain separate pending owners.
 
 ## L1d5 C++ Desktop expanded map
 
@@ -4432,6 +4462,8 @@ and check custom replacement separately. See [evidence](evidence/desktop-disconn
 [provenance](../packs/org.hackerelite.base/provenance/desktop-disconnect.json).
 
 ## Implemented M11b3b1 gameplay dialler
+
+Historical API, retired by [L1d6](#l1d6-c-desktop-dialler).
 
 The prepared [DesktopDialler](../src/ui/desktop_dialler.h) activates
 `org.hackerelite.base:desktop.dialler` through

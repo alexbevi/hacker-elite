@@ -289,9 +289,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             frame(desktop);
         }
         for (const auto name : {"silent", "after", "wrong", "duplicate", "budget", "wrong-address", "completion-scope",
-                                "feature", "keypad-error", "keypad-conflict", "complete-after", "complete-map",
+                                "feature", "keypad-assets", "keypad-conflict", "complete-after", "complete-map",
                                 "complete-wrong", "complete-suppress", "complete-redial"}) {
-            auto shared = sharedData(name == std::string_view("keypad-conflict") ? std::string_view{} : name);
+            const bool defaultContent = name == std::string_view("keypad-conflict") || name == std::string_view("keypad-assets");
+            auto shared = sharedData(defaultContent ? std::string_view{} : name);
             GameSession session;
             const auto middle = prepare(*shared, session);
             auto &model = *session.state();
@@ -305,7 +306,13 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             std::shared_ptr<Button> foreign;
             if (name == std::string_view("keypad-conflict"))
                 foreign = desktop.buttons().add("dialler.number", {1, 1, 1, 1});
+            const auto image = root / "graphics/dialler/nine_h.tif";
+            const auto parked = root / "parked-nine.tif";
+            if (name == std::string_view("keypad-assets"))
+                fs::rename(image, parked);
             click(desktop, "linksscreen_link 1", 10);
+            if (name == std::string_view("keypad-assets"))
+                fs::rename(parked, image);
             (void)drain(desktop);
             const bool completion = std::string_view(name).starts_with("complete-");
             if (!completion) {
@@ -552,7 +559,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                             "complete-after",  "complete-wrong",  "complete-duplicate", "complete-budget",
                             "bad-page",        "custom-menu",     "custom-suppress",    "custom-redial",
                             "public-glyph",
-                            "dialler-error",   "dialler-instant", "public-conflict"}) {
+                            "dialler-ownership", "public-conflict"}) {
         auto shared = sharedData(name == std::string_view("public-conflict") ? std::string_view{} : name);
         GameSession session;
         const auto middle = prepare(*shared, session);
@@ -585,24 +592,21 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             else
                 require(desktop.takeError() && desktop.messages().visible(), "Rejected dial lost explicit failure");
         } else {
-            if (name == std::string_view("dialler-instant")) {
-                model.speed = 0;
-                desktop.update(1000);
-                require(!model.connected && desktop.buttons().get("dialler.number"),
-                        "Paused immediate provider completed routing");
-                model.speed = 1;
+            if (name == std::string_view("dialler-ownership"))
+                desktop.buttons().remove("dialler.number");
+            const auto keypad = desktop.buttons().get("dialler.number");
+            for (unsigned i = 0; i < 12; ++i) {
+                desktop.update(1001 + i * 110);
+                (void)drain(desktop);
+                if (!keypad || desktop.buttons().get("dialler.number") != keypad)
+                    break;
             }
-            desktop.update(1001);
-            (void)drain(desktop);
-            if (name == std::string_view("public-conflict"))
-                finish(desktop, 1111);
             if (name == std::string_view("custom-redial")) {
                 require(!model.connected && desktop.buttons().get("dialler.number"),
                         "Custom redial was retired by prior completion");
-                desktop.update(1002);
+                finish(desktop, 3000);
             }
-            if (name == std::string_view("custom-menu") || name == std::string_view("custom-redial") ||
-                name == std::string_view("dialler-instant"))
+            if (name == std::string_view("custom-menu") || name == std::string_view("custom-redial"))
                 require(model.connected &&
                             desktop.buttons().get(name == std::string_view("custom-menu") ? "publicserver_option0"
                                                                                           : "publicserver_message") &&

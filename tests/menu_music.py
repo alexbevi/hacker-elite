@@ -61,7 +61,7 @@ def fixtures(root):
         pack = root / name
         m = gameplay_pack(pack)
         m["id"] = "org.example.music"
-        m["dependencies"] = {"org.hackerelite.base": "0.79.0"}
+        m["dependencies"] = {"org.hackerelite.base": "0.80.0"}
         m["requires"].append("menu-music-v1")
         m["behaviors"] = {
             "music": {

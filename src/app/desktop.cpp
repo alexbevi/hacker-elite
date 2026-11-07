@@ -1036,7 +1036,7 @@ void Desktop::installDial() {
         _mapView->draw(*_map);
     }
     auto next = std::make_unique<DesktopDialler>(
-        *_renderer, *_shared->content, _shared->assets->fonts.get(FontRole::Small), _shared->assets->theme, _buttons,
+        *_renderer, _shared->assets->fonts.get(FontRole::Small), _shared->assets->theme, _buttons,
         *_shared->resources, _nextDialTarget.empty() ? _nextDialRoute.back() : _nextDialTarget);
     if (_expandedActive && !collapse && _nextConnection)
         _expanded->prepareResume(_nextConnection->candidate);

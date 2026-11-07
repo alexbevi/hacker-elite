@@ -7234,3 +7234,24 @@ native map-owner lifetime and save-file equivalence are not claimed. Behavior,
 module and three flags retire under base 0.79.0/runtime v79 without a new rule or
 save schema. [Evidence](docs/evidence/cpp-expanded-map.md) records full anchors,
 source mapping, retained numerical/rendering adapters and verification limits.
+
+## Standalone L1d6: Desktop dialler in C++
+
+Fresh exact-program PhoneDialler construction/DialNumber/Create, UpdateSpecial/
+UpdateDisplay/Remove, App registration/update, Game::IsRunning, map connection
+caller/continuation and SgPlaySound reads confirm fixed (100,100) origin, zero
+boundary, one valid digit per eligible update, skipped bytes, quarter-gain cues
+and completion-before-removal. UpdateSpecial sets x87 truncation at 0x0807cfbb,
+converts at 0x0807cfc4 and compares/JLE at 0x0807cfcd/0x0807cfd0, excluding 109-ms
+equality. Invalid tails consume an update before later completion. Desktop speed
+pause retains the accepted boundary; the existing uint32 adapter remains.
+
+DesktopDialler owns this sequence in C++ through the shared PhoneDialler view and
+bounded cue publication, without ContentSet or a VM. Desktop retains checked live
+route/destination publication, singleton replacement and completion routing before
+retirement. Missing control ownership fails instead of emitting native's late
+completion. Nine preload cues remain a standalone preparation choice; native
+loads on demand. Protocol digits remain untranslated. No game rule, catalog key
+or save schema is added. Behavior/module/flag and hosts retire under base 0.80.0/
+runtime v80. [Evidence](docs/evidence/cpp-desktop-dialler.md) records full anchors,
+source mapping and the retained numerical/audio/validation boundaries.

@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "audio/sound_command.h"
-#include "content/content_set.h"
+#include "scripts/program.h"
 #include "ui/phone_dialler.h"
+#include <optional>
 
 namespace HackerElite {
 class DesktopDialler {
 public:
-    // Owner thread. Renderer, content, font, theme, manager and resources outlive
-    // this owner. Construction prepares the selected keypad before registration.
-    DesktopDialler(SDL_Renderer &renderer, const ContentSet &content, const Font &font, const Theme &theme,
-                   ButtonManager &buttons, const Resources &resources, std::string number,
+    // Owner thread. Renderer, font, theme, manager and resources outlive
+    // this owner. Construction prepares the fixed keypad before registration.
+    DesktopDialler(SDL_Renderer &renderer, const Font &font, const Theme &theme, ButtonManager &buttons,
+                   const Resources &resources, std::string number,
                    ScriptCancellation cancellation = {});
     ~DesktopDialler();
     DesktopDialler(const DesktopDialler &) = delete;

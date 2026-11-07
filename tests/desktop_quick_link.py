@@ -49,11 +49,11 @@ def fixtures(root, base):
             "        local x=host.link_address(); present(kind)\n",
         ),
     }
-    for name in [*cases, "feature", "requires", "keypad-error"]:
+    for name in [*cases, "feature", "requires"]:
         directory = root / ("quick-" + name)
         custom = gameplay_pack(directory)
         custom["id"] = "org.example.quick"
-        custom["dependencies"] = {"org.hackerelite.base": "0.79.0"}
+        custom["dependencies"] = {"org.hackerelite.base": "0.80.0"}
         custom["requires"] += [
             "desktop-map-v1",
             "desktop-navigation-v1",
@@ -78,16 +78,6 @@ def fixtures(root, base):
         if name == "complete-redial":
             source = "local n=0\n" + source
         (directory / "scripts/flow.lua").write_text(source, encoding="utf-8")
-        if name == "keypad-error":
-            custom["requires"].append("desktop-dialler-v1")
-            custom["behaviors"]["dialler"] = copy.deepcopy(
-                manifest["behaviors"]["desktop.dialler"]
-            )
-            custom["behaviors"]["dialler"]["script"] = "scripts/dialler.lua"
-            custom["replacements"]["org.hackerelite.base:desktop.dialler"] = "dialler"
-            (directory / "scripts/dialler.lua").write_text(
-                'return {start=function() host.show(100,100); error("discard keypad") end, advance=function() return nil end}'
-            )
         write_json(directory / "manifest.json", custom)
 
 

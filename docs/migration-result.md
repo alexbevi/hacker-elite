@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v79 runtime still has the remaining legacy UI providers inventoried below.
+v80 runtime still has the remaining legacy UI providers inventoried below.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.79.0, runtime contract org.hackerelite.lua-5.5.1.v79.
+The current base is 0.80.0, runtime contract org.hackerelite.lua-5.5.1.v80.
 Its resolved gameplay SHA-256 is
-`27e9004f5aa457f1579a2bd48205afb7ab4d7926690c4f68981519bfef1b39cf`.
+`ccf85da747de87bd6d022ef4ead5615ca06a34c1da32593e66ec23fd0148e071`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -55,12 +55,12 @@ not imported as a ScummVM compatibility layer.
 
 The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
 marked four game rules/data providers, 37 C++ controllers/services and two mixed
-controllers at L0. L1a through L1d5 retire twenty-three UI providers, leaving four game
-rules/data providers, 14 pending C++ controllers/services and two mixed cases.
+controllers at L0. L1a through L1d6 retire twenty-four UI providers, leaving four game
+rules/data providers, 13 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are 20 declared rules and
-20 Lua files. Each listed host calls ContentSet::activate for the target; that
+All IDs here have prefix org.hackerelite.base:. There are 19 declared rules and
+19 Lua files. Each listed host calls ContentSet::activate for the target; that
 method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -81,7 +81,6 @@ a successful synthetic run does not establish native executable parity.
 | [session.autosave](../packs/org.hackerelite.base/scripts/session_autosave.lua) | [session_autosave.cpp](../src/game/session_autosave.cpp) | [session-autosave-contract](../tests/session_autosave.py), [evidence](evidence/session-autosave.md) |
 | [menu.music](../packs/org.hackerelite.base/scripts/menu_music.lua) | [menu_music.cpp](../src/audio/menu_music.cpp) | [menu-music-contract](../tests/menu_music.py), [evidence](evidence/menu-music.md) |
 | [ui.click](../packs/org.hackerelite.base/scripts/click_sound.lua) | [click_sound.cpp](../src/audio/click_sound.cpp) | [click-sound-contract](../tests/click_sound.py), [evidence](evidence/click-sound.md) |
-| [desktop.dialler](../packs/org.hackerelite.base/scripts/desktop_dialler.lua) | [desktop_dialler.cpp](../src/ui/desktop_dialler.cpp) | [desktop-dialler-contract](../tests/desktop_dialler.py), [evidence](evidence/desktop-dialler.md) |
 | [desktop.finance](../packs/org.hackerelite.base/scripts/desktop_finance.lua) | [finance_pane.cpp](../src/ui/finance_pane.cpp) | [finance-contract](../tests/finance.py), [evidence](evidence/finance.md) |
 | [desktop.bank-menu](../packs/org.hackerelite.base/scripts/bank_menu.lua) | [bank_menu.cpp](../src/ui/bank_menu.cpp) | [bank-contract](../tests/bank.py), [evidence](evidence/bank-menu.md) |
 | [desktop.bank-account](../packs/org.hackerelite.base/scripts/bank_account.lua) | [bank_account.cpp](../src/ui/bank_account.cpp) | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-account.md) |
@@ -521,6 +520,15 @@ validation/publication, catalogs, rendering and Desktop consumers remain. Its
 behavior/module and three flags retire under base 0.79.0/runtime v79, leaving 20
 modules. v78 sessions reject unchanged; catalog-only changes remain compatible.
 PROGRESS records actual checks and open gates.
+
+## L1d6 C++ Desktop dialler
+
+[The dialler record](evidence/cpp-desktop-dialler.md) maps fixed geometry, strict
+pacing, digit scan/cues and completion to DesktopDialler. Shared presentation,
+publication, pause/cancellation and Desktop connection consumers remain. Its
+behavior/module/flag retire under base 0.80.0/runtime v80, leaving 19 modules.
+v79 sessions reject unchanged; catalog-only changes remain compatible. PROGRESS
+records actual checks and open gates.
 
 ## Updating this record
 

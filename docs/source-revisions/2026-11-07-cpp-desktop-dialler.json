@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-07",
+  "scope": "L1d6 C++ Desktop dialler UI pacing, scan, cues and completion; no source implementation imported",
+  "source_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/phone_dialler.cpp",
+      "sha256": "0b1ee3a8dc0bf88fe141af09f8448444e562c2bb47510669d4c1a2d48dc6f196"
+    },
+    {
+      "path": "engines/uplink/phone_dialler.h",
+      "sha256": "36eee07bb51aba5d3c558a5248f0a5cc6ac1bfd5be0ff6339c309ce5508d901b"
+    },
+    {
+      "path": "engines/uplink/desktop.cpp",
+      "sha256": "f831df5facec294b325813dc127ae01be7d2610e056e32fab84b2756b7baf8fe"
+    },
+    {
+      "path": "engines/uplink/desktop.h",
+      "sha256": "61d46703eeabb41b96c13e55924d038227bcd1db12833d25b4d1e0a38fd7540c"
+    }
+  ],
+  "native": "Fresh exact-program PhoneDialler/App/game/map-caller/audio reads and UpdateSpecial disassembly. No Ghidra mutation or native run.",
+  "adopted": "C++ owns fixed dialler decisions; retain shared presentation/publication and separate checked Desktop route/destination consumers."
+}

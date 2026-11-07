@@ -9380,3 +9380,87 @@ stays active.
 Next: **L1d6 Desktop dialler**, moving desktop.dialler into C++ while preserving
 digit timing, UI/audio queues, acknowledgement, cancellation and checked connection
 handoff. Connection mutation and game permissions keep separate owners.
+
+### L1d6 C++ Desktop dialler, complete locally, 2026-11-07
+
+DesktopDialler owns fixed (100,100) geometry, the zero boundary and strict
+elapsed >109-ms pacing, protocol-byte scan/index, prefix/highlight, quarter-gain digit cues
+and one-shot completion in C++. Each eligible update consumes at most one valid
+digit; invalid tails consume a separate update before completion. Pause retains
+the boundary. No onboarding ringout/pickup/acknowledgement stages are added.
+Shared PhoneDialler/View and bounded cues retain preparation/publication and
+control identity; errors freeze accepted presentation and discard pending work.
+Desktop keeps singleton replacement, connection/destination validation and routing
+before control removal. The dialler no longer receives ContentSet or activates Lua.
+
+Retired desktop.dialler, its module, desktop-dialler-v1 and all presentation/audio
+hosts under base 0.80.0/runtime org.hackerelite.lua-5.5.1.v80. Nineteen modules
+remain: four game rules/data, thirteen pending C++ controllers/services and two
+mixed cases. v79 sessions reject unchanged; no converter, catalog key, game rule,
+provider state or save wire/schema change is added. Catalog-only changes preserve
+current identity. Protocol numbers remain untranslated.
+
+[Evidence](docs/evidence/cpp-desktop-dialler.md) records fresh exact-program
+PhoneDialler construction/start/create/update/remove, App ownership/update,
+positive-speed gating, map caller/continuation and audio reads. Fresh x87/FISTP/
+CMP/JLE disassembly confirms truncation and exclusion of 109-ms equality. Existing
+uint32 clock, nine preloads and missing-control integrity adapters remain explicit.
+The source stays clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; all 153 captured
+hashes and four slice inputs match. No implementation is imported.
+
+The component contract retains default pixels/geometry, timing/large gaps/pause/
+wrap, skipped bytes/invalid tails, ownership, callback-before-removal and teardown.
+Real cue overflow, cancelled preparation and retired feature/target rejection
+replace obsolete custom dialler fixtures. Connection/quick-link checks drive the
+real keypad; their separate custom navigation API remains tested, including
+completion redial. Missing assets and lost ownership replace script-only failures.
+Bank/finance destination consumers remain covered without moving their rules.
+
+Checks on x86_64 macOS 26.7.1, AppleClang 21.0.0, CMake 3.28.4:
+
+- The initial three dialler/connection/quick-link contracts pass. The 59-target
+  Debug build passes without compiler warnings; a final incremental build includes
+  explicit header dependencies and test edits. All installed binaries are built.
+
+```sh
+caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target base-catalog-contract behavior-lifecycle catalog-format-lifecycle catalog-selection-lifecycle configured-input-contract desktop-contract field-captions-contract gateway-boot-contract gateway-connection-contract gateway-explanation-contract gateway-selection-contract gateway-sounds-contract hacker-elite hacker-elite-audio-probe hacker-elite-catalog-probe hacker-elite-date-probe hacker-elite-font-probe hacker-elite-menu-music-probe hacker-elite-message-probe hacker-elite-music-probe hacker-elite-pack-probe hacker-elite-preferences-probe hacker-elite-probe hacker-elite-profile-probe hacker-elite-script-probe hacker-elite-session-probe hacker-elite-session-storage-probe hacker-elite-shape-probe hacker-elite-sound-probe hacker-elite-text-probe initial-loading-contract loading-sounds-contract login-loading-contract login-restore-contract notification-sounds-contract onboarding-profile-contract public-server-about-contract public-server-membership-contract public-server-menu-contract registration-contract session-autosave-contract session-creation-contract session-exit-contract session-opening-contract session-record-contract session-startup-contract session-storage-contract startup-routing-contract hud-header-contract hud-toolbar-contract hud-notifications-contract compact-map-contract map-handoff-contract gateway-layout-contract expanded-map-contract desktop-dialler-contract desktop-connection-contract bank-contract finance-contract --parallel 2
+```
+
+- All 57 focused CTest checks pass in 408.17 seconds. This includes dialler,
+  map/quick-link connection, bank/finance, both maps/mode handoff, HUD/Desktop,
+  onboarding, catalogs, sessions/storage and compatibility; not the full 139 suite.
+
+```sh
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(gateway-(selection|explanation|connection|boot)-contract|registration-contract|public-server-(about|menu|membership)-(contract|window)|onboarding-profile-(contract|probe)|session-(creation|record|storage|opening)-(contract|probe)|behavior-(selection|lifecycle)|gameplay-pack-probe|catalog-(selection|format)|base-catalog-(contract|probe)|configured-input-contract|field-captions-contract|login-(loading|restore)-contract|session-exit-contract|startup-routing-contract|initial-loading-(contract|window)|login-loading-window|gateway-sounds-contract|loading-sounds-contract|session-startup-contract|session-autosave-contract|desktop-contract|notification-sounds-contract|hud-header-contract|hud-toolbar-contract|hud-notifications-contract|compact-map-contract|map-handoff-contract|gateway-layout-contract|expanded-map-contract|route-edit-contract|desktop-disconnect-contract|desktop-dialler-contract|desktop-connection-contract|desktop-quick-link-contract|bank-contract|finance-contract)$'
+```
+
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/desktop_dialler.py build/dev/desktop-dialler-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes the component and three app launches: login startup/close, retired feature
+  rejection and retired replacement-target rejection. Disposable profile bytes/
+  mtimes and empty preferences remain unchanged.
+- `env -u SDL_VIDEO_DRIVER -u SDL_RENDER_DRIVER SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/desktop_dialler.py build/dev/desktop-dialler-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes with Cocoa/Metal. The driver retains its 150-second deadline; no test
+  deadline or system power-setting changes.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1d6 install'`
+  passes. All 86 pack/example inputs and five added license/provenance files match
+  source bytes. desktop_dialler.lua is absent. Source/installed selections agree
+  on v80, 19 providers and SHA-256 `ccf85da747de87bd6d022ef4ead5615ca06a34c1da32593e66ec23fd0148e071`.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/desktop_dialler.py build/dev/desktop-dialler-contract '/tmp/hacker élite L1d6 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1d6 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker élite L1d6 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes installed-content/app checks, using the built contract executable.
+- A retained v79 installation creates and reloads an independent generation-1
+  session. v80 rejects it with `Session storage: record (gameplay-mismatch)` and
+  preserves all 91 file hashes and nanosecond mtimes.
+- Python/JSON and embedded CI Python syntax, CI YAML, local Markdown links,
+  19-entry behavior registry, immutable source inventory/current architecture hash
+  and diff checks pass. Forty-seven files change only exact dependency/runtime
+  versions. CI adds installed-app rejection checks and retired-module absence;
+  hosted jobs were not executed here.
+
+These synthetic checks do not prove native interactive/full-retail, physical
+input/IME, audible, full GL/font/fractional-time or whole-language parity.
+Linux/GCC and Windows/MSVC were not tested for v80. Recurring custom gameplay/
+save/reload acceptance remains open; the broader plan stays active.
+
+Next: **L1d7 Desktop gateway layout**, moving desktop.gateway-layout into C++
+while preserving map-mode handoff, gateway captions/icons, control identity,
+cancellation and failure isolation. Gateway/world rules keep separate owners.

@@ -47,9 +47,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     const auto content = [&](std::string_view variant) {
         return ContentSet::load({base, root / ("dialler-" + std::string(variant))}, &shared->data);
     };
-    const auto make = [&](ButtonManager &buttons, const ContentSet &packs, std::string number = "127.0.0.1",
+    const auto make = [&](ButtonManager &buttons, std::string number = "127.0.0.1",
                           ScriptCancellation token = {}) {
-        return std::make_unique<DesktopDialler>(*renderer, packs, shared->assets->fonts.get(FontRole::Small),
+        return std::make_unique<DesktopDialler>(*renderer, shared->assets->fonts.get(FontRole::Small),
                                                 shared->assets->theme, buttons, *shared->resources, std::move(number),
                                                 std::move(token));
     };
@@ -76,7 +76,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     sibling->caption = "Preserve";
     buttons.highlight(sibling);
     {
-        auto dialler = make(buttons, *shared->content);
+        auto dialler = make(buttons);
         const auto caches = dialler->takeSoundCommands();
         require(caches.size() == 9, "Default digit preload set changed");
         for (unsigned i = 0; i < 9; ++i)
@@ -127,7 +127,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         dialler->cancel();
         require(!buttons.get("dialler.bg") && buttons.contains(sibling),
                 "Retirement removed a sibling or retained keypad");
-        auto fresh = make(buttons, *shared->content);
+        auto fresh = make(buttons);
         require(buttons.get("dialler.number") != number, "Replacement reused retired controls");
         fresh->update(1000, true);
         require(buttons.get("dialler.number")->caption == "1", "Late startup rebased native zero boundary");
@@ -136,7 +136,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
                 "Cancellation leaked queued sounds/completion");
     }
     for (const auto &number : {std::string(""), std::string("0.0"), std::string("1.0")}) {
-        auto dialler = make(buttons, *shared->content, number);
+        auto dialler = make(buttons, number);
         (void)dialler->takeSoundCommands();
         dialler->update(110, true);
         if (number.empty())
@@ -154,7 +154,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         }
     }
     {
-        auto dialler = make(buttons, *shared->content, "12");
+        auto dialler = make(buttons, "12");
         (void)dialler->takeSoundCommands();
         dialler->update(0xfffffff0u, true);
         (void)dialler->takeSoundCommands();
@@ -163,80 +163,43 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         dialler->update(94, true);
         require(buttons.get("dialler.number")->caption == "12", "Unsigned UI wrap lost progress");
     }
+    for (const auto name : {"retired-feature", "retired-target"})
+        rejects([&] { auto ignored = content(name); });
     {
-        const auto packs = content("custom");
-        auto dialler = make(buttons, packs);
-        auto cached = dialler->takeSoundCommands();
-        require(cached.size() == 1 && std::get<CacheSound>(cached[0]).resource == "sounds/custom.wav" &&
-                    buttons.get("dialler.one")->bounds.x == 30 && buttons.get("dialler.one")->bounds.y == 40,
-                "Custom start fell back");
-        dialler->update(0, true);
-        require(buttons.get("dialler.number")->caption == "42" && buttons.highlighted() == buttons.get("dialler.four"),
-                "Custom progress fell back");
-        sound(*dialler, "sounds/custom.wav", .5f);
-        draw(*dialler);
-        dialler->update(0, true);
-        require(dialler->takeCompletion(), "Custom completion did not publish");
-    }
-    {
-        const auto packs = content("silent");
-        auto dialler = make(buttons, packs);
-        dialler->update(100000, true);
-        require(dialler->active() && buttons.get("dialler.number")->caption.empty() &&
-                    dialler->takeSoundCommands().empty() && !dialler->takeError(),
-                "Silent provider fell back");
-    }
-    {
-        const auto packs = content("instant");
-        auto dialler = make(buttons, packs);
-        dialler->update(1000, true);
-        require(dialler->takeCompletion() && !dialler->takeCompletion() && buttons.get("dialler.bg") &&
-                    !dialler->takeError(),
-                "Custom immediate completion changed");
-    }
-    for (const auto name : {"after", "wrong", "budget", "duplicate", "complete-after", "mixed", "early-sound", "cache",
-                            "gain", "resource", "digit", "unicode", "long-prefix", "show-again", "commands"}) {
-        const auto packs = content(name);
-        auto dialler = make(buttons, packs);
-        const auto before = buttons.drawing();
+        auto dialler = make(buttons, std::string(63, '1'));
         const auto number = buttons.get("dialler.number");
-        dialler->update(1000, true);
+        const auto one = buttons.get("dialler.one");
+        // Nine undrained cache commands leave room for 55 accepted digit cues.
+        for (unsigned i = 1; i <= maxPendingSoundCommands - 9; ++i)
+            dialler->update(i * 110, true);
+        require(dialler->active() && number->caption == std::string(55, '1'),
+                "Pending queue rejected its 64-command bound");
+        const auto before = buttons.drawing();
+        dialler->update(56 * 110, true);
         require(dialler->takeError() && !dialler->takeError() && !dialler->active() && !dialler->takeCompletion() &&
-                    dialler->takeSoundCommands().empty() && number->caption.empty(),
-                "Rejected provider published progress/sound/completion");
+                    dialler->takeSoundCommands().empty() && number->caption == std::string(55, '1') &&
+                    buttons.get("dialler.one") == one && buttons.highlighted() == one,
+                "Pending queue overflow published progress, cues or completion");
         const auto after = buttons.drawing();
-        require(after.size() == before.size(), "Failure lost registrations");
+        require(after.size() == before.size(), "Failed update lost registrations");
         for (std::size_t i = 0; i < before.size(); ++i)
-            require(before[i].button == after[i].button, "Failure reordered controls");
+            require(before[i].button == after[i].button, "Failed update reordered controls");
         dialler->update(10000, true);
-        require(!dialler->takeError() && !dialler->takeCompletion() && number->caption.empty(),
-                "Failed provider retried");
+        require(!dialler->takeError() && !dialler->takeCompletion() && number->caption == std::string(55, '1'),
+                "Failed owner retried");
     }
     {
-        const auto packs = content("pending");
-        auto dialler = make(buttons, packs);
-        for (int i = 0; i < 4; ++i)
-            dialler->update(i, true);
-        require(dialler->active(), "Pending queue rejected its 64-command bound");
-        dialler->update(4, true);
-        require(dialler->takeError() && dialler->takeSoundCommands().empty() && !dialler->takeCompletion(),
-                "Pending queue overflow published cues");
-    }
-    for (const auto name :
-         {"start-error", "no-show", "module", "double-show", "origin", "feature", "persistent", "signature"}) {
+        auto token = std::make_shared<std::atomic_bool>(true);
         const auto before = buttons.drawing();
-        rejects([&] {
-            const auto packs = content(name);
-            auto dialler = make(buttons, packs);
-        });
+        rejects([&] { auto dialler = make(buttons, "12", token); });
         require(buttons.drawing().size() == before.size() && buttons.contains(sibling),
-                "Rejected construction changed registrations");
+                "Cancelled preparation changed registrations");
     }
     {
         auto foreign = buttons.add("dialler.five", {1, 1, 10, 10});
         foreign->caption = "Foreign";
         const auto before = buttons.drawing();
-        rejects([&] { auto dialler = make(buttons, *shared->content); });
+        rejects([&] { auto dialler = make(buttons); });
         require(buttons.drawing().size() == before.size() && buttons.get("dialler.five") == foreign &&
                     foreign->caption == "Foreign",
                 "Conflict changed foreign registrations");
@@ -244,14 +207,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     }
     {
         auto token = std::make_shared<std::atomic_bool>(false);
-        auto dialler = make(buttons, *shared->content, "12", token);
+        auto dialler = make(buttons, "12", token);
         token->store(true);
         dialler->update(1000, true);
         require(!buttons.get("dialler.bg") && !dialler->takeCompletion() && dialler->takeSoundCommands().empty(),
                 "External cancellation leaked controls/intent/cues");
     }
     {
-        auto dialler = make(buttons, *shared->content);
+        auto dialler = make(buttons);
         buttons.remove("dialler.number");
         auto foreign = buttons.add("dialler.number", {1, 1, 10, 10});
         dialler->update(1000, false);
@@ -262,7 +225,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         buttons.remove(foreign);
     }
     {
-        auto dialler = make(buttons, *shared->content, "");
+        auto dialler = make(buttons, "");
         dialler->update(110, true);
         buttons.remove("dialler.number");
         require(!dialler->takeCompletion() && dialler->takeError() && !buttons.get("dialler.bg") &&
@@ -270,15 +233,15 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
                 "Completion survived lost ownership before delivery");
     }
     for (const auto &number : {std::string(64, '1'), std::string("Café"), std::string("1\n2")})
-        rejects([&] { auto dialler = make(buttons, *shared->content, number); });
+        rejects([&] { auto dialler = make(buttons, number); });
     const auto image = root / "graphics/dialler/nine_h.tif";
     const auto parked = root / "parked-nine.tif";
     fs::rename(image, parked);
-    rejects([&] { auto dialler = make(buttons, *shared->content); });
+    rejects([&] { auto dialler = make(buttons); });
     fs::rename(parked, image);
     require(buttons.drawing().size() == 1 && buttons.contains(sibling) && sibling->caption == "Preserve",
             "Final teardown changed siblings");
-    std::cout << "Renderer: " << SDL_GetRendererName(renderer.get()) << "\nDesktop dialler contracts passed\n";
+    std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << "\nDesktop dialler contracts passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

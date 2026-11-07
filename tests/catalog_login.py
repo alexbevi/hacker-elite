@@ -26,7 +26,7 @@ def custom_pack(root):
         },
         replaces=["login.new-user.label", "login.help.body", "login.panel.heading"],
     )
-    manifest["dependencies"]["org.hackerelite.base"] = "0.79.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.80.0"
     write_json(root / "manifest.json", manifest)
     return catalog
 

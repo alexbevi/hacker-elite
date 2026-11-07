@@ -1,5 +1,8 @@
 # Prepared gameplay dialler
 
+Historical API. [L1d6](cpp-desktop-dialler.md) records current C++ ownership,
+retirement and checks.
+
 M11b3b1 supplies the selected keypad owner needed by Desktop connection routing.
 It reuses PhoneDialler presentation, with its own gameplay Lua policy and a
 one-shot completion intent. It does not connect a host or change Desktop yet.

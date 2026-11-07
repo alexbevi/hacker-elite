@@ -8,10 +8,10 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.79.0/v79 runtime runs login help, navigation, profile UI,
+The current base 0.80.0/v80 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot and the Desktop header/toolbar/notifications
-and both maps in C++.
+and both maps plus the Desktop dialler in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -1977,20 +1977,21 @@ identities read-only. Native logs/security/trace/account side effects remain
 unsupported. See [pack API](docs/CONTENT_PACKS.md#implemented-m11b3a-map-disconnection),
 [evidence](docs/evidence/desktop-disconnect.md) and [progress](PROGRESS.md).
 
-## Prepared gameplay keypad
+## Desktop keypad
 
-A new selected desktop.dialler owner reuses the existing keypad, with default Lua
-for native digit pacing, skipped bytes, highlight/cues and completion. Authored
-checks cover pause, cancellation, custom providers and rejected changes. Completion
-is delivered once while controls remain available for the caller's destination
-transition. M11b3b2 below wires it into normal Desktop map connection and playback.
+[DesktopDialler](src/ui/desktop_dialler.h) owns the fixed keypad, native digit
+pacing, skipped protocol bytes, highlight/cues and completion in C++. It reuses
+PhoneDialler presentation and preserves pause, preparation failure, control
+ownership and cancellation. Completion is delivered once before controls are
+removed; Desktop retains checked destination and connection publication.
 
-Run `ctest --preset dev -R '^(desktop-dialler-contract|initial-loading-contract|gateway-connection-contract|loading-sounds-contract|gateway-sounds-contract)$' --output-on-failure`.
-No retail assets are needed. CI configures an installed-content check; execution
-on another platform must be reported separately. Current base 0.46.0/runtime v46
-rejects older gameplay identities read-only. See
-[pack API](docs/CONTENT_PACKS.md#implemented-m11b3b1-gameplay-dialler),
-[evidence](docs/evidence/desktop-dialler.md) and [progress](PROGRESS.md).
+Run `ctest --preset dev -R '^(desktop-dialler-contract|desktop-connection-contract|desktop-quick-link-contract|bank-contract|finance-contract)$' --output-on-failure`.
+Authored fixtures need no retail assets. The dialler driver accepts `--app` with
+a built/installed executable for login startup/close and retired-API rejection.
+Base 0.80.0/runtime v80 retires the dialler Lua API; v79 sessions reject unchanged.
+Catalog-only changes preserve current identity. Protocol numbers remain separate
+from translated display text. See the [current contract](docs/CONTENT_PACKS.md#l1d6-c-desktop-dialler),
+[evidence](docs/evidence/cpp-desktop-dialler.md) and [PROGRESS](PROGRESS.md).
 
 ## Live map connection
 

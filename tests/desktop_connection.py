@@ -14,8 +14,6 @@ from initial_loading import dialler_images
 from map_handoff import fixtures as map_fixtures
 from public_server_menu_fixture import menu_images
 
-INSTANT = 'return {start=function() host.show(100,100); host.complete(); return nil end,advance=function() error("completed dialler advanced") end}'
-
 
 def fixtures(root, base):
     map_fixtures(root, base)
@@ -50,14 +48,13 @@ def fixtures(root, base):
         "start-scope",
         "requires",
         "public-glyph",
-        "dialler-error",
-        "dialler-instant",
+        "dialler-ownership",
     ]
     for name in names:
         directory = root / ("connect-" + name)
         manifest = gameplay_pack(directory)
         manifest["id"] = "org.example.connect"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.79.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.80.0"}
         manifest["requires"] += [
             "desktop-map-v1",
             "desktop-navigation-v1",
@@ -92,26 +89,6 @@ def fixtures(root, base):
             + " end end}"
         )
         (directory / "scripts/flow.lua").write_text(source, encoding="utf-8")
-        if (
-            name in complete_cases
-            or name.startswith("public-")
-            or name == "dialler-instant"
-        ):
-            dialler = copy.deepcopy(base_manifest["behaviors"]["desktop.dialler"])
-            dialler["script"] = "scripts/dialler.lua"
-            manifest["requires"].append("desktop-dialler-v1")
-            manifest["behaviors"]["dialler"] = dialler
-            manifest["replacements"]["org.hackerelite.base:desktop.dialler"] = "dialler"
-            (directory / "scripts/dialler.lua").write_text(INSTANT)
-        if name == "dialler-error":
-            dialler = copy.deepcopy(base_manifest["behaviors"]["desktop.dialler"])
-            dialler["script"] = "scripts/dialler.lua"
-            manifest["requires"].append("desktop-dialler-v1")
-            manifest["behaviors"]["dialler"] = dialler
-            manifest["replacements"]["org.hackerelite.base:desktop.dialler"] = "dialler"
-            (directory / "scripts/dialler.lua").write_text(
-                'return {start=function() host.show(100,100); return nil end,advance=function() host.display("2",2); host.play_sound("sounds/2.wav",0.25); error("discard digit") end}'
-            )
         if name == "public-glyph":
             manifest["requires"].append("translations-v1")
             manifest["translations"] = [{"namespace": "org.hackerelite.base", "locale": "en",
