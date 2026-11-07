@@ -2,24 +2,19 @@
 
 #pragma once
 
-#include "content/content_set.h"
-#include "ui/message_box.h"
+#include "ui/button_manager.h"
 
 namespace HackerElite {
 
 class LoginExit {
 public:
-    // Owner thread. Content, manager and message box outlive this adapter.
+    // Owner thread. The manager is used only to bind the existing controls.
     // Retained control callbacks become inert when the adapter is cancelled/destroyed.
-    LoginExit(const ContentSet &content, std::string locale, ButtonManager &buttons, MessageBox &messages,
-              ScriptCancellation cancellation = {});
+    explicit LoginExit(ButtonManager &buttons);
     ~LoginExit();
     LoginExit(const LoginExit &) = delete;
     LoginExit &operator=(const LoginExit &) = delete;
     bool closeRequested() const;
-    bool failed() const;
-    const std::string &lastError() const;
-    const std::string &provider() const;
     void cancel();
 
 private:

@@ -131,6 +131,6 @@ private:
     std::unique_ptr<PublicServerMembership> _membership;
     std::unique_ptr<PublicServerMembershipView> _membershipView;
     std::shared_ptr<const PublicServerMenuImages> _menuImages;
-    bool _close = false, _failed = false, _exitErrorLogged = false;
+    bool _close = false, _failed = false;
 };
 } // namespace HackerElite

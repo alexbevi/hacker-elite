@@ -218,7 +218,7 @@ void Frontend::enterLogin(std::uint32_t now) {
         _gatewayView.reset(); _gateway.reset(); _gatewayPending=false;
         _registration.reset(); _registrationDraft.reset(); _onboardingProfile.reset();
         _loadingView.reset(); _loading.reset(); _aboutView.reset(); _about.reset(); _menuView.reset(); _menu.reset();
-        _membershipView.reset(); _membership.reset(); _menuImages.reset(); _login = std::move(next); _exitErrorLogged = false;
+        _membershipView.reset(); _membership.reset(); _menuImages.reset(); _login = std::move(next);
         persistPreference(StartupTransition::ReturnToLogin);
         servicePreferences(now);
     } catch (const std::exception &) {
@@ -647,7 +647,6 @@ void Frontend::consumeDesktop(std::uint32_t now) {
         _onboardingProfile.reset();
         _registrationDraft.reset();
         _login = std::move(next);
-        _exitErrorLogged = false;
         persistPreference(StartupTransition::Logoff);
         servicePreferences(now);
         if (result.cleanup)
@@ -792,9 +791,6 @@ void Frontend::event(const SDL_Event &event, std::uint32_t now) {
     }
     if (_login->loading.takeError()) {
         _failed = true; std::fprintf(stderr, "Hacker Elite: Load feedback provider '%s' failed\n", _login->loading.provider().c_str());
-    }
-    if (_login->exit.failed() && !_exitErrorLogged) {
-        _failed = true; std::fprintf(stderr, "Hacker Elite: %s\n", _login->exit.lastError().c_str()); _exitErrorLogged = true;
     }
     if (_login->exit.closeRequested()) requestClose(now);
     if (!_close) {

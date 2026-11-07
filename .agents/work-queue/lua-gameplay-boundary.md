@@ -1,9 +1,9 @@
 # Keep Lua focused on game logic
 
-Status: L0 and L1a C++ login help are complete locally.
+Status: L0, L1a C++ login help and L1b1 C++ Exit are complete locally.
 The remaining implementation stays open. [The audit](../../docs/script-boundary.md) and
 [plan](../../PLAN.md#lua-ownership-correction) are the maintained contract;
-L1b starts with login.exit. This note records the queued user
+L1b2 starts with LoginActions navigation. This note records the queued user
 decision and does not authorize overlapping edits in the shared checkout.
 
 ## User decision
@@ -55,8 +55,9 @@ the accepted gameplay condition above.
    ownership and preserve historical evidence.
 3. L1a complete: login help is C++/catalog-only under base 0.59.0/runtime v59.
    Its behavior/host and Lua example are retired; timing, translation identity,
-   cancellation and old-session rejection are checked. Remaining L1/L2 pending:
-   move UX controllers into C++ in reviewable slices. Separate
+   cancellation and old-session rejection are checked.
+   L1b1 Exit also retires its UX host/example under base 0.60.0/runtime v60.
+   Remaining L1/L2: move UX controllers into C++ in reviewable slices. Separate
    mixed game rules from presentation. Preserve native behavior, localization,
    ownership, cancellation and error handling; remove obsolete Lua UX APIs as
    their consumers migrate. Do not retain a second active rule.

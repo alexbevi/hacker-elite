@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.59.0/runtime v59 still implements the remaining UX replacements below.
+Base 0.60.0/runtime v60 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -28,6 +28,26 @@ UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
 
+## L1b1 C++ login Exit
+
+`login.exit` and `login-exit-v1` are retired. LoginExit binds the existing icon
+and label to C++ close state. It has no Lua selection, host operations, reminder,
+suppression or script-error context. Cancellation/destruction disables retained
+callbacks; Frontend and the application retain close/save/teardown ownership.
+Native Exit has no confirmation, field input or timer.
+
+The `org.example.exit` reminder pack is removed from the source and installation.
+Old packs requesting the capability or replacing the missing target fail
+explicitly. `org.hackerelite.base:login.exit.label` and `.tooltip` still resolve
+through catalogs and normal translation contributions. Catalog-only changes
+preserve gameplay identity and cannot replace close behavior.
+
+Base 0.60.0/runtime v60 record this API removal, leaving 41 behaviors/modules.
+v59 checkpoints/sessions reject as incompatible without changing their bytes;
+no converter or save-wire/schema change is introduced. Other UX providers remain
+pending. [Evidence](evidence/cpp-login-exit.md) records the actual checks; M6c2a
+below is the historical API that this section supersedes.
+
 ## L1a C++ login help
 
 `login.help` and `login-help-v1` are retired. LoginHelp resolves the fixed UI ID
@@ -39,8 +59,8 @@ is available for this view.
 
 The [help example](../examples/packs/org.example.help/manifest.json), version
 2.0.0, now contributes catalog-only English/French translations. It declares
-translations-v1, an explicit base 0.59.0 dependency and replacement of the existing
-English help key. It has no scripts or behavior declarations. Its text changes
+translations-v1, an exact dependency on the selected base version and replacement
+of the existing English help key. It has no scripts or behavior declarations. Its text changes
 preserve the resolved gameplay identity. Old packs requesting login-help-v1 or
 replacing the absent login.help target reject explicitly; no hidden controller
 or script fallback remains.
@@ -1166,11 +1186,11 @@ through `ui.action.failed.title`/`.body`, preserving an existing box and keeping
 login open. These authored catalog entries contain no technical diagnostic or
 entered value. There is no native default confirmation or field input.
 
-The default Lua rule calls request_close. The installed
-[reminder example](../examples/packs/org.example.exit/README.md) replaces the first
-click with its own message, then closes on a later click after dismissal. The
-example's local flag lasts only for that window. Game policy stays in Lua;
-message rendering, staging and clean event-loop shutdown stay in C++.
+The former default Lua rule requested close. The
+[retired reminder example](evidence/login-exit.md) replaced the first click with
+its own message and closed on a later click after dismissal. Its local flag
+lasted only for that window. L1b1 moves Exit UX policy into C++ and retires both
+providers; game rules remain Lua-owned.
 
 This host addition advances `scriptRuntimeContract` to
 `org.hackerelite.lua-5.5.1.v3`. Lua release/numeric patches are unchanged. Base

@@ -14,9 +14,9 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a retires login help's Lua API in base 0.59.0/runtime v59;
-42 legacy/game behaviors remain. Historical sections below describe their landed
-contracts, not permission to extend the legacy UI scripting surface.
+mixed rules that must be split. L1a/L1b1 retire login help and Exit under
+base 0.60.0/runtime v60; 41 legacy/game behaviors remain. Historical sections
+below describe their landed contracts, not permission to extend the legacy UI scripting surface.
 
 Acceptance now also requires a native-backed recurring game rule whose custom
 Lua replacement changes persisted game consequences deterministically across
@@ -4101,3 +4101,20 @@ now translation-only. Base 0.59.0/runtime v59 version the reduced VM surface and
 canonical selection; v58 records reject unchanged without a converter. Other UX
 providers remain pending. [Evidence](docs/evidence/cpp-login-help.md) records the
 native checks, meaningful contracts, installation and remaining platform limits.
+
+## L1b1 C++ login Exit
+
+LoginExit now takes only ButtonManager during construction. It validates both
+control registrations, binds their mouse-up callbacks to a shared close flag and
+keeps the native repeated-close guard. Weak callbacks become inert after cancel
+or destruction; an old owner never removes a replacement owner's binding.
+Frontend observes close after dispatch. Main stops before the next queued event
+and RAII releases the screen and pending caption. Existing session save-before-
+exit and audio teardown remain with their C++ owners.
+
+The login.exit behavior, login-exit-v1 hosts, reminder example and script-error
+branch are removed. C++ does not read a provider or build a confirmation. The
+label/tooltip catalog IDs remain. Base 0.60.0/runtime v60 version the removal;
+v59 checkpoints/sessions reject unchanged without conversion. There are 41
+remaining behaviors. [Evidence](docs/evidence/cpp-login-exit.md) records native
+anchors, callback/lifecycle checks, distribution and compatibility scope.

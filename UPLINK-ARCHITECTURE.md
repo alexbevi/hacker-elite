@@ -6858,3 +6858,18 @@ Catalog-only help translations preserve gameplay identity. The reduced behavior
 selection/runtime identity rejects v58 records unchanged; no converter or wire
 change is introduced. Other UX providers and platform/native acceptance remain
 separate work. The ScummVM reference checkout stays read-only.
+
+### Standalone L1b1: C++ login Exit
+
+Base 0.60.0/runtime v60 retires login.exit and login-exit-v1. LoginExit binds
+both existing icon/label callbacks to an immediate C++ close request, with the
+native repeated-close guard and weak cancellation/destruction lifetime. Fresh
+exact-program reads confirm Create at 0x080eb6f0, ExitGameClick at 0x080eaee0 and
+App::Close at 0x0804d5b0. There is no native field input, confirmation or timer.
+Frontend consumes close after dispatch and Main stops before the next queued
+event; RAII releases owners. Session save-before-exit remains unchanged.
+
+[Evidence](docs/evidence/cpp-login-exit.md) records native identity, C++ mapping,
+API/example retirement and compatibility. Label/tooltip catalog IDs remain;
+old gameplay identities reject unchanged without conversion. The ScummVM source
+checkout remains read-only, with no new implementation imported.

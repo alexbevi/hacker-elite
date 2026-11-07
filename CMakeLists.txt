@@ -504,7 +504,6 @@ install(TARGETS hacker-elite-shape-probe RUNTIME DESTINATION bin)
 install(DIRECTORY packs/org.hackerelite.base DESTINATION share/hacker-elite/packs)
 install(DIRECTORY examples/packs DESTINATION share/hacker-elite/examples)
 install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.help/licenses)
-install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.exit/licenses)
 install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.roster/licenses)
 install(FILES COPYING DESTINATION share/hacker-elite/examples/packs/org.example.retirement/licenses)
 install(FILES docs/evidence/login-strings.json
@@ -995,10 +994,8 @@ if(BUILD_TESTING)
     add_test(NAME login-actions-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_actions.py"
         "$<TARGET_FILE:login-actions-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(login-actions-contract PROPERTIES TIMEOUT 120 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
-    add_test(NAME login-exit-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_exit.py"
-        "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
-        --contract "$<TARGET_FILE:login-exit-contract>")
-    set_tests_properties(login-exit-contract PROPERTIES TIMEOUT 90 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
+    add_test(NAME login-exit-contract COMMAND "$<TARGET_FILE:login-exit-contract>")
+    set_tests_properties(login-exit-contract PROPERTIES TIMEOUT 90)
     add_test(NAME login-exit-window COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/login_exit.py"
         "$<TARGET_FILE:hacker-elite>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(login-exit-window PROPERTIES TIMEOUT 180 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")

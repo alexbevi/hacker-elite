@@ -8,7 +8,7 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.59.0/v59 runtime has moved login help to C++; remaining Lua UI
+The current base 0.60.0/v60 runtime has moved login help and Exit to C++; remaining Lua UI
 replacements are being retired. Required gameplay acceptance is a
 custom recurring rule whose consequences survive save/reload deterministically
 and appear through the existing C++ UI without modification.
@@ -79,14 +79,13 @@ the previous tooltip. Run `ctest --preset dev -R '^tooltip-contract$'` for the
 focused checks. [Tooltip evidence](docs/evidence/tooltips.md) records ownership,
 native mappings and validation limits.
 
-Exit now closes after the selected `org.hackerelite.base:login.exit` rule returns
-successfully. To try a different rule/text, add
-`--pack examples/packs/org.example.exit` to a live login command. The example
-shows a reminder on the first Exit click; dismiss it and click Exit again to leave.
-Its [guide](examples/packs/org.example.exit/README.md) describes the scoped host
-contract. Run `ctest --preset dev -R '^login-exit-(contract|window)$'` for checks.
-Live smoke mode exercises Exit; if a custom rule keeps the app open, it waits for
-message presentation and closes through the ordinary window-close path.
+Exit is owned by C++ and immediately requests close from either its icon or
+label. The event loop stops before the next queued release and releases owners
+through RAII. `login.exit`, `login-exit-v1` and the reminder example are retired;
+packs cannot suppress Exit or insert a confirmation. Catalogs still own the
+label and tooltip. Run `ctest --preset dev -R '^login-exit-(contract|window)$'`.
+[Current evidence](docs/evidence/cpp-login-exit.md) records native mapping,
+cancellation and lifecycle checks. Session save-before-exit remains separate.
 
 Proceed, New User and Options now issue selected-provider navigation requests.
 Proceed and Return snapshot Name, without passing Code. Proceed validates records
@@ -1153,12 +1152,9 @@ timing and flow. Add `--locale fr` for its French briefing. Supply
 has no retail assets.
 
 `--smoke-test` in live mode waits for startup help to complete, presents it and
-exercises the selected Exit action. A replacement that keeps the app open gets
-ordinary window close after message presentation. The preview and asset-free
+exercises the C++ Exit action. The preview and asset-free
 shell keep their first-frame smoke close. Startup catalog/layout failures stop
-before publishing the screen. Runtime Exit failures disable that context, show
-catalog-owned feedback and leave login open; smoke mode returns an error status
-after closing.
+before publishing the screen. Exit has no script failure path.
 There is no default-provider fallback or live file reload.
 
 [The pack guide](docs/CONTENT_PACKS.md#l1a-cpp-login-help) describes UI catalog

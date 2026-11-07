@@ -120,7 +120,7 @@ remain open.
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0 and L1a C++ login help complete locally. Remaining L1 controllers, L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1b starts with login.exit |
+| Lua/gameplay ownership correction | L0, L1a help and L1b1 Exit complete locally. Remaining L1 controllers, L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1b2 starts with LoginActions navigation |
 
 ## M0, 2026-11-01
 
@@ -7790,3 +7790,71 @@ recurring custom-gameplay/save/reload proof stay open.
 Next: **L1b login.exit**, preserving native close/cancellation/error behavior
 while retiring that UX provider and updating affected examples, fixtures and
 compatibility. Keep the broader ownership correction and migration active.
+
+## L1b1 C++ login Exit, 2026-11-06
+
+LoginExit now takes only ButtonManager. Both existing icon/label releases set
+one C++ close flag. The native repeated-close guard remains; cancel/destruction
+makes retained weak callbacks inert, and stale teardown cannot remove a newer
+binding. Missing-control preflight preserves existing callbacks. Main still
+stops dispatch before the next queued event and releases owners through RAII.
+Frontend's session save-before-exit, audio teardown and other UI owners remain.
+
+Removed login.exit, login-exit-v1, the reminder example/install-license rule and
+the frontend script-error branch. Keep the label/tooltip catalog IDs and shared
+action-failure strings used by other controllers. Base 0.60.0/runtime v60 version
+the removal; 41 behaviors/modules remain. Remaining fixtures/examples update only
+their exact base dependency unless they exercise the retired Exit API. No save
+wire/schema change, converter or gameplay rule is introduced.
+
+[Evidence](docs/evidence/cpp-login-exit.md) records fresh exact-program Ghidra
+Create/ExitGameClick/App::Close reads and the C++ mapping. All original Exit
+reference inputs match their recovery revision; source HEAD/status and all 153
+captured hashes remain unchanged. No ScummVM code is imported.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- Disconnected configure passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=ON`.
+  Full Debug build passes:
+  `caffeinate -i uv run --no-project --with cmake==3.28.4 cmake --build --preset dev`.
+- `caffeinate -i uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(login-(exit|help|screen|actions|loading|retirement|roster|restore)-(contract|window)|session-(exit|opening|record|storage)-(contract|probe)|startup-routing-contract|behavior-selection|catalog-selection|gameplay-pack-probe|message-contract|base-catalog-probe|app-lifecycle)$'`
+  passes 26/26 in 173.29 seconds. This is the focused run, not a fresh complete
+  139-test result. It covers Exit, shared login owners/callbacks, provider/catalog
+  selection, messages, session records/restoration and save-before-exit.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/login_exit.py build/dev/hacker-elite.app/Contents/MacOS/hacker-elite build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --native`
+  passes all three tests with video/render overrides cleared. They check queued
+  termination, isolated empty state directories, English/pseudo/French catalogs
+  and retired feature/target rejection. A competing help contribution in the
+  initial negative fixture is removed so it reaches the intended target check.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/login_help.py build/dev/hacker-elite.app/Contents/MacOS/hacker-elite build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --contract build/dev/login-help-contract --native`
+  passes with Cocoa/Metal, preserving the existing native timing/Unicode/frame
+  and translation-only identity contracts under the new selection.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1b1 install'`.
+  All 125 installed base/example files match their CMake inputs and added
+  licenses/provenance. The retired module and entire reminder pack are absent.
+  A fresh prefix matters because CMake does not prune an older installation.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -i python3 tests/login_exit.py '/tmp/hacker élite L1b1 install/hacker-elite.app/Contents/MacOS/hacker-elite' '/tmp/hacker élite L1b1 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1b1 install/share/hacker-elite/packs/org.hackerelite.base'`
+  passes the same three application tests with installed inputs.
+- The retained installed v59 storage probe creates and reloads a generation-1
+  session from independent synthetic checkpoint/mask fixtures. The v60 probe
+  rejects its load with `Session storage: record (gameplay-mismatch)`; every
+  copied file byte and nanosecond mtime is preserved. No fallback creation or
+  identity rewrite occurs.
+- Python/content/provenance syntax, local Markdown links, immutable source
+  inventory/current architecture hash and complete/staged diff checks pass.
+
+`build/dev/hacker-elite-pack-probe --selection packs/org.hackerelite.base --icu build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat`
+reports 41 providers, without login.exit or login.help. Current gameplay SHA-256:
+`23aac3bba6926da4261b8e2c9c050d7d7cebab0681e2fdad4e6d9dbb65c56ee6`.
+v59 records require their earlier runtime/content. Catalog-only changes remain
+compatible with the new identity.
+
+Public tests use synthetic assets. Linux/GCC, Windows/MSVC and hosted CI include
+the updated installed-content check but are not executed for v60 here. Full
+native/retail/localized flow, physical/audible acceptance and recurring custom
+gameplay/save/reload remain separate gates. The broader plan stays active.
+
+Next: **L1b2 LoginActions navigation**, moving Name-only Proceed, New User and
+explicit unavailable Options into C++ while preserving selected game initialization.

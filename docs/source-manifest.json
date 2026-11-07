@@ -795,7 +795,7 @@
   ],
   "architecture_import": {
     "destination": "UPLINK-ARCHITECTURE.md",
-    "sha256": "7e3b8411e11a36e9c929b24a1a6a48b5258b07356e1dcfb163512d65ef62be94",
+    "sha256": "8e126d1a844bbce92b40daf01e98b033c4edb7d4ec3466dacadc4b9e50037bd3",
     "changes": [
       "Added provenance preface",
       "Rebased 142 source links to the sibling checkout",
@@ -918,7 +918,8 @@
       "Added standalone M14a migration acceptance inventory, complete selected-rule/string counts, missing notification-arrival cue and post-baseline mission exclusions; docs/migration-result.md.",
       "Added standalone M10d6 selected notification arrival cues, native missing-control/order/gain recovery and publication/cache adapters under base/runtime v58; docs/evidence/notification-sounds.md.",
       "Added standalone M14b2 native/installed retail login execution, scoped RGB/color-packing comparison and readable pseudo-locale results without changing runtime/content; docs/evidence/retail-login.md.",
-      "Added standalone L1a C++ login-help ownership, native trigger/cadence/teardown recheck and retirement of its UX Lua API under base/runtime v59; docs/evidence/cpp-login-help.md."
+      "Added standalone L1a C++ login-help ownership, native trigger/cadence/teardown recheck and retirement of its UX Lua API under base/runtime v59; docs/evidence/cpp-login-help.md.",
+      "Added standalone L1b1 C++ login Exit, native immediate-close recheck and retirement of its UX Lua API/reminder example under base/runtime v60; docs/evidence/cpp-login-exit.md."
     ],
     "body_unchanged_except_source_links": false,
     "initial_sha256": "c8d199eb7a713520020eda549fead2aebfdb6f9fb4ea15c92b1d268ab32b3f6e"

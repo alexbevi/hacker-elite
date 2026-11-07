@@ -1,12 +1,4 @@
 {
-  "behavior": "org.hackerelite.base:login.exit",
-  "script": "scripts/login_exit.lua",
-  "public_entry": "activate() -> nil",
-  "host_feature": "login-exit-v1",
-  "default_request": "request_close() -> nil",
-  "state_schema": null,
-  "base_version": "0.3.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v3",
   "program": {
     "project": "/Users/alex/Uplink.gpr",
     "path": "/Linux/uplink.bin.x86",
@@ -22,13 +14,25 @@
     "confirmation": null,
     "field_inputs": []
   },
-  "adaptation": "Default Lua requests close; C++ publishes only after a successful nil return and stops the event loop after dispatch, then releases owners through RAII. show_message is a custom-provider extension, not a native Exit confirmation.",
+  "adaptation": "C++ binds both existing controls to one immediate close request with a repeated-close guard. Frontend consumes it after dispatch; the application stops before the next queued event and unwinds through RAII. Weak callbacks remain inert after cancellation or destruction. There is no Lua Exit host, reminder or script failure path.",
   "source_revision": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
-  "verified_date": "2026-11-03",
-  "limits": "Login-only shutdown; profile/session save-before-exit and audio remain later stages. No original Lua script is copied.",
-  "authored_error_ids": [
-    "ui.action.failed.title",
-    "ui.action.failed.body"
-  ],
-  "error_text_origin": "Authored standalone feedback; not native Uplink wording"
+  "verified_date": "2026-11-06",
+  "limits": "Native recovery is Linux retail. Synthetic owner/window checks do not prove native interactive parity or other-platform execution. Frontend session save-before-exit remains unchanged.",
+  "owner": "C++ LoginExit",
+  "source": "src/ui/login_exit.cpp",
+  "retired_through_base_0_59_0": {
+    "behavior": "org.hackerelite.base:login.exit",
+    "script": "scripts/login_exit.lua",
+    "public_entry": "activate() -> nil",
+    "host_feature": "login-exit-v1",
+    "default_request": "request_close() -> nil",
+    "state_schema": null,
+    "base_version": "0.3.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v3",
+    "authored_error_ids": [
+      "ui.action.failed.title",
+      "ui.action.failed.body"
+    ],
+    "error_text_origin": "Authored standalone feedback; not native Uplink wording"
+  }
 }

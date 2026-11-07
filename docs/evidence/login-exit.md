@@ -1,5 +1,8 @@
 # Selected-provider login Exit
 
+L1b1 retires this historical API and reminder example. [C++ login Exit](cpp-login-exit.md)
+records current ownership, close/cancellation behavior and compatibility.
+
 M6c2a binds Exit through the content-pack path and stops the application after a
 successful close request. Proceed, New User, Options and retirement remain later
 action/profile/onboarding slices. This is a login-only shutdown contract.
@@ -37,7 +40,7 @@ stages. No Common or generic future request layer is imported.
 
 Base `0.3.0` adds `org.hackerelite.base:login.exit`, with one public export
 `activate() -> nil`, state schema null, script API 1 and required feature
-`login-exit-v1`. The default [Lua rule](../../packs/org.hackerelite.base/scripts/login_exit.lua)
+`login-exit-v1`. The default Lua rule in the former `scripts/login_exit.lua`
 requests close and explicitly returns nil. [Pack provenance](../../packs/org.hackerelite.base/provenance/login-exit.json)
 records that mapping; no native Lua file is copied.
 
@@ -58,7 +61,7 @@ An existing box is preserved. No default-provider rule runs. Required startup
 contracts still fail explicitly before binding a broken provider.
 
 `show_message` is a custom extension, not a recovered Exit confirmation. The
-installed [reminder example](../../examples/packs/org.example.exit/README.md)
+installed reminder example, retired in L1b1,
 shows its own English/French text on the first click and requests close on a
 later click after dismissal. Its Lua upvalue is transient window state.
 

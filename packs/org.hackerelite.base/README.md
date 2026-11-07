@@ -1,23 +1,21 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.59.0` contains recovered game rules, catalogs
+`org.hackerelite.base` version `0.60.0` contains recovered game rules, catalogs
 and the remaining legacy UX providers. C++ now owns login help's trigger,
 qualified catalog lookup and fixed 50-ms-per-grapheme cadence. Its Lua behavior
 and `login-help-v1` host are retired. [Provenance](provenance/login-help.json)
 retains the native mapping and identifies the C++ owner. Catalog-only help
 translations remain supported without changing gameplay identity.
 
-Runtime contract v59 changes the resolved gameplay identity; preceding v58
+Runtime contract v60 changes the resolved gameplay identity; preceding v59
 profiles/sessions reject unchanged. Remaining UX providers below retain their
 versioned implementation history and will move to C++ under the ownership plan.
 
-`scripts/login_exit.lua` owns immediate login Exit through `activate() -> nil`.
-It uses `login-exit-v1` and stages `request_close` until a successful return.
-[Exit provenance](provenance/login-exit.json) records the native callback and
-shutdown boundary. Custom providers can suppress close or show their own catalog
-message, using the same public host API. M6c2a introduced runtime contract v3.
-Authored `ui.action.failed.title`/`.body` report runtime action failures without
-embedding technical diagnostics or entered values.
+C++ LoginExit owns immediate login close through both controls. Its behavior,
+login-exit-v1 host and reminder example are retired. [Exit provenance](provenance/login-exit.json)
+retains the native callback and C++ mapping. Catalogs still own its label and
+tooltip; packs cannot suppress close or install a reminder. Other controllers
+continue to use the shared authored action-failure strings.
 
 The three navigation scripts request loading Name, New User or Options through
 `login-navigation-v1`. Runtime contract v4 marks these scoped hosts. Code is not

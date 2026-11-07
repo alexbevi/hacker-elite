@@ -28,7 +28,8 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | --- | --- |
 | L0, complete | Classify all 43 current behaviors/hosts, define C++ destinations, identify mixed-rule splits and state the recurring-gameplay acceptance. No runtime/API change. |
 | L1a, complete locally | LoginHelp/CatalogLogin/CaptionReveal own help in C++; native cadence, catalog selection, cancellation and preparation failures are checked. The behavior/host and example Lua are retired under base 0.59.0/runtime v59; prior sessions reject unchanged. |
-| L1b, next | Start with login.exit, then retire remaining login/roster/profile/startup UX providers in narrow slices. Keep storage and credential checks in C++; game initialization remains selected Lua. |
+| L1b1, complete locally | C++ LoginExit owns immediate icon/label close and weak callback lifetime. Retire its UX host, reminder example and script-error path under base 0.60.0/runtime v60. Keep session save-before-exit unchanged. |
+| L1b2, next | Move the three LoginActions navigation providers into C++: Name-only Proceed, New User and explicit unavailable Options. Then retire remaining roster/profile/startup UX providers in narrow slices; game initialization stays selected Lua. |
 | L1c | Move public pages, loading/gateway connection and boot choreography into their C++ owners, one independently reviewable controller at a time. Preserve checked session publication and native timing/audio/cancellation. |
 | L1d | Retire Desktop navigation/controls/panes/mail and UI audio Lua providers in bounded slices. C++ dispatches player intent, presents game state and captures drafts. UI-only changes must not become new game-rule APIs. |
 | L2a | Split desktop.bank-account: keep displayed loan-rate thresholds in a selected bank.loan-terms game rule; move the pane/polling to C++. Share game-owned rule evaluation with future consumers, without implementing unproven charges. |
@@ -45,7 +46,7 @@ and install/docs together. Reject old identities unchanged unless a tested
 converter exists. Preserve UI catalog IDs and translation resolution independently
 of retired behavior authority. Do not keep a second active controller.
 
-L1b starts with login.exit. The next runtime-only check remains M14b5
+L1b2 starts with LoginActions navigation. The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,
 hosted CI, physical/IME and audible gates remain open.

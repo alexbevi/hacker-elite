@@ -49,7 +49,7 @@ def fixtures(root, base):
         directory = root / ("composer-" + name)
         model = gameplay_pack(directory)
         model["id"] = "org.example.compose"
-        model["dependencies"] = {"org.hackerelite.base": "0.59.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.60.0"}
         model["requires"] += ["messageformat-v1", "desktop-compose-v1"]
         if name == "feature":
             model["requires"].remove("desktop-compose-v1")
@@ -81,7 +81,7 @@ def fixtures(root, base):
                                              "session.mail.welcome.subject": message("Épreuve e\u0301")},
                                    replaces=["desktop.compose.title", "desktop.mail.reply.subject", "desktop.mail.reply.body", "session.mail.welcome.from", "session.mail.welcome.subject"])
     model["requires"].append("messageformat-v1")
-    model["dependencies"]["org.hackerelite.base"] = "0.59.0"
+    model["dependencies"]["org.hackerelite.base"] = "0.60.0"
     write_json(directory / "manifest.json", model)
 
 
