@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.72.0/runtime v72 still implements the remaining UX replacements below.
+Base 0.73.0/runtime v73 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -28,6 +28,28 @@ UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
 
+## L1c8 C++ initial loading
+
+onboarding.initial-loading and initial-loading-v1, initial-loading-scene-v1,
+initial-loading-dialler-v1, initial-loading-handoff-v1 and initial-loading-sounds-v1
+are retired. LoadingSequence owns both Initial and Gateway flow in C++, with no
+VM/provider lookup or presentation hosts. Initial keeps its native scene,
+strict waits, 234.773.0.666 digits, acknowledgement and quarter-gain cues.
+Frontend retains audio execution, preferences/music and checked About publication;
+world/session creation stays with its existing later owner.
+
+The two base-qualified onboarding.loading.connecting/acknowledging catalogs and
+Return text stay localizable. Catalog contributions cannot change choreography.
+Staged scene/caption/dialler/cue failure retains accepted controls, feedback and
+Return, cancels future work and publishes no partial effects. No game rule or
+persistent content state is added.
+
+Base 0.73.0/runtime v73 leave 26 behaviors/modules. v72 sessions reject unchanged
+without conversion or a wire/schema change. Catalog-only changes retain current
+gameplay identity. No distribution example existed. [Evidence](evidence/cpp-initial-loading.md)
+records native/source checks and remaining limits. M8a2–M8a5/M10d4a below record
+historical UI APIs, which no longer authorize replacements.
+
 ## L1c7 C++ gateway connection
 
 onboarding.gateway-connection, gateway-connection-v1, gateway-connection-dialler-v1
@@ -39,7 +61,7 @@ gateway.connection.establishing/acknowledging IDs remain localizable. Catalog
 contributions cannot change address, geometry, timing, controls or cue requests.
 
 All gateway-only presentation/dialler/completion hosts are removed, as are its
-sound grants. Initial loading retains its separately gated legacy API. Eleven
+sound grants. Initial loading retained its legacy API until L1c8 above. Eleven
 entry preloads and departure/arrival/digit cues keep quarter gain; acknowledgement
 and completion stay silent. Late caption errors discard staged effects/cues while
 retaining accepted controls, feedback and Return. Future art still prepares before

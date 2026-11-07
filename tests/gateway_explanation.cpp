@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "initial_loading_fixture.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <array>
@@ -103,15 +104,15 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         while(SDL_PollEvent(&event))if(event.type==SDL_EVENT_MOUSE_BUTTON_UP)frontend.event(event,now);
     };
     const auto reachMap=[&](Frontend &frontend) {
-        click(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,100);frontend.update(101);
+        click(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,Test::initialTime(100));Test::finishInitialLoading(frontend,Test::initialTime(100));
         require(frontend.about()!=nullptr,"Loading did not reach About");click(frontend,frontend.about()->buttons.get("publicserver_ok")->bounds,102);frontend.update(1102);
         click(frontend,frontend.publicMenu()->buttons.get("publicserver_option1")->bounds,1103);click(frontend,frontend.membership()->buttons.get("publicserver_continue")->bounds,1104);
         auto input=frontend.registration()->input();require(input->replace("registration_name","Draft") && input->replace("registration_password","pw") && input->replace("registration_password2","pw"),"Could not fill registration");
         click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);require(frontend.gateway()!=nullptr,"Registration did not prepare map");
     };
-    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff"},&shared->data));
+    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data));
     {
-        Frontend frontend(*window,*renderer,*shared,0);reachMap(frontend);
+        Frontend frontend(*window,*renderer,*shared,Test::initialTime(0));reachMap(frontend);
         const auto image=root/"graphics/start/publicaccessserver.tif",parked=root/"parked-server.tif";fs::rename(image,parked);
         click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 3")->bounds,1106);
         require(frontend.gateway() && !frontend.explanation() && frontend.onboardingProfile() && frontend.failed() && frontend.gateway()->messages.visible(),"Failed destination discarded the published choice or map");
@@ -133,8 +134,8 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(frontend.login() && !frontend.explanation() && !frontend.onboardingProfile() && !frontend.registrationDraft() && Detail::readFile(root/"active/Draft.usr",256*1024)==bytes,"Return lost the record or retained live onboarding");fs::remove(root/"active/Draft.usr");
     }
     {
-        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff",root/"explanation-failed-start"},&shared->data));
-        Frontend frontend(*window,*renderer,*shared,0);reachMap(frontend);click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds,1106);
+        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"explanation-failed-start"},&shared->data));
+        Frontend frontend(*window,*renderer,*shared,Test::initialTime(0));reachMap(frontend);click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds,1106);
         require(frontend.gateway() && !frontend.explanation() && frontend.onboardingProfile(),"Invalid page discarded checkpoint or replaced map");
         click(frontend,frontend.gateway()->buttons.get("msgbox_no")->bounds,1107);require(frontend.login() && !frontend.onboardingProfile(),"Declining destination retry did not return to login");fs::remove(root/"active/Draft.usr");
     }

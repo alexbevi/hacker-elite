@@ -1,5 +1,8 @@
 # New User entry and initial loading
 
+Historical implementation record: L1c8 [moves this flow into C++](cpp-initial-loading.md)
+and retires the UI Lua API. Versioned contracts below describe the earlier slice.
+
 M8a2 makes selected New User navigation enter the initial loading view and lets
 the player return to fresh login state. It stops after the first status caption.
 Diagrams/movement, dialling/acknowledgement and public-server pages remain later
@@ -47,7 +50,7 @@ quit/window-close processing and presentation. Accepted Exit stops later dispatc
 
 Base `0.8.0` adds `org.hackerelite.base:onboarding.initial-loading`, feature
 `initial-loading-v1` and exactly `start/advance() -> nil`, with null state schema.
-Its [Lua rule](../../packs/org.hackerelite.base/scripts/initial_loading.lua) owns
+Its former Lua rule owned
 the 2000-ms wait, native caption ID and 1500-ms reveal. Runtime v8 records the new
 host/invocation contract; Lua/numeric patches, API 1 and dependency pins stay fixed.
 Current examples/fixtures depend on base `0.8.0`. Provenance installs in

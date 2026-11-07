@@ -8,9 +8,9 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.72.0/v72 runtime runs login help, navigation, profile UI,
-startup routing, public-server pages, registration, gateway selection, explanation
-and connection in C++.
+The current base 0.73.0/v73 runtime runs login help, navigation, profile UI,
+startup routing, public-server pages, registration, gateway selection, explanation,
+connection and initial loading in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -143,9 +143,9 @@ Return to discard the draft. Registration itself only checks names and never
 creates a directory. Publication needs filesystem hard-link support; use a
 disposable local directory while migration is active. First-time settings and
 supported sessions now persist through the checked stores described below.
-A failing custom loading script cannot disable Return.
+Loading resource/catalog failure preserves Return and stops pending work.
 Use `ctest --preset dev -R '^initial-loading-(contract|window)$'` for the timing,
-replacement and custom-provider checks. [Loading evidence](docs/evidence/initial-loading.md)
+translation, cancellation and retired-API checks. [Current loading evidence](docs/evidence/cpp-initial-loading.md)
 records the initial status; [scene evidence](docs/evidence/loading-scene.md)
 records diagrams/movement; [dialler evidence](docs/evidence/loading-dialler.md)
 records progression/acknowledgement. [About evidence](docs/evidence/public-server-about.md)
@@ -1800,32 +1800,32 @@ saved audio controls are described below.
 
 ## Initial connection sounds
 
-The selected initial-loading rule now requests server-arrival, accepted-digit,
+The C++ initial-loading controller requests server-arrival, accepted-digit,
 ringout and pickup sounds. It preloads twelve samples on entry, then stages
 one-shot requests with its existing phase/digit timing. Frontend plays them
 through the shared cache/voice pool before handing off to About. Missing/corrupt
-sounds skip without stopping the UI; failed rules publish no staged audio.
+sounds skip without stopping the UI; failed transitions publish no staged audio.
 
 Run `ctest --preset dev -R '^loading-sounds-contract$' --output-on-failure` for
-synthetic cue, transaction, playback and frontend checks. Custom initial providers
-can change or omit cues through [the sound hosts](docs/CONTENT_PACKS.md#implemented-m10d4a-initial-connection-sounds).
-Base 0.35.0/runtime v35 rejects prior gameplay records read-only. No new launch
-flags, display text or saved audio settings are added. These checks use dummy
-audio; physical/listening and other-platform acceptance remain open. Gateway/boot
-sounds now use the same transport below.
+synthetic cue, playback, cancellation and frontend checks. Initial cue policy is
+fixed C++; its former Lua sound hosts are retired under base 0.73.0/runtime v73.
+[The current evidence](docs/evidence/cpp-initial-loading.md) records timing and
+compatibility. These checks use dummy audio; physical/listening and other-platform
+acceptance remain open. Gateway/boot use the same transport below.
 
 ## Gateway and boot sounds
 
-Selected gateway Lua now plays departure/arrival and accepted dialler digits at
+C++ gateway connection plays departure/arrival and accepted dialler digits at
 native quarter gain. Gateway acknowledgement stays silent. Boot requests done
 once per fourteen check rows, with silent download and completion phases. Both
 use the shared cache and fifteen effect voices. Failed preparation/save attempts
 produce no candidate audio; explicit retries do not replay accepted commands.
 
 Run `ctest --preset dev -R '^gateway-sounds-contract$' --output-on-failure` for
-synthetic default/custom rules, queue rollback and frontend publication/retry
-checks. [Sound hosts](docs/CONTENT_PACKS.md#implemented-m10d4b-gateway-and-boot-sounds)
-allow custom or silent replacements through the same API. Base 0.35.0/runtime v35
+synthetic fixed connection/current boot rules, queue rollback and frontend
+publication/retry checks. Boot retains its legacy
+[sound hosts](docs/CONTENT_PACKS.md#implemented-m10d4b-gateway-and-boot-sounds)
+until L1c9; gateway connection no longer accepts replacement scripts. Base 0.35.0/runtime v35
 rejects older gameplay records read-only. No new flags, display text or saved
 audio settings are added. [Evidence](docs/evidence/gateway-sounds.md) records native
 branches and tested limits. Dummy audio does not establish listening or physical

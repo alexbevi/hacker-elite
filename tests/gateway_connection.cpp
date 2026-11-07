@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "initial_loading_fixture.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <array>
@@ -150,12 +151,12 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     }
     const auto click=[&](Frontend &frontend,SDL_Rect rect,std::uint32_t now){SDL_Event event{};event.type=SDL_EVENT_MOUSE_BUTTON_UP;event.button.windowID=SDL_GetWindowID(window.get());event.button.button=SDL_BUTTON_LEFT;check(SDL_RenderCoordinatesToWindow(renderer.get(),rect.x+rect.w/2.f,rect.y+rect.h/2.f,&event.button.x,&event.button.y));check(SDL_PushEvent(&event));while(SDL_PollEvent(&event))if(event.type==SDL_EVENT_MOUSE_BUTTON_UP)frontend.event(event,now);};
     const auto explanation=[&](Frontend &frontend,const char *name){
-        click(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,100);frontend.update(101);click(frontend,frontend.about()->buttons.get("publicserver_ok")->bounds,102);frontend.update(1102);click(frontend,frontend.publicMenu()->buttons.get("publicserver_option1")->bounds,1103);click(frontend,frontend.membership()->buttons.get("publicserver_continue")->bounds,1104);
+        click(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,Test::initialTime(100));Test::finishInitialLoading(frontend,Test::initialTime(100));click(frontend,frontend.about()->buttons.get("publicserver_ok")->bounds,102);frontend.update(1102);click(frontend,frontend.publicMenu()->buttons.get("publicserver_option1")->bounds,1103);click(frontend,frontend.membership()->buttons.get("publicserver_continue")->bounds,1104);
         auto input=frontend.registration()->input();require(input->replace("registration_name",name) && input->replace("registration_password","pw") && input->replace("registration_password2","pw"),"Could not fill registration");click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds,1106);
     };
-    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff"},&shared->data));
+    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data));
     {
-        Frontend frontend(*window,*renderer,*shared,0);explanation(frontend,"Draft");
+        Frontend frontend(*window,*renderer,*shared,Test::initialTime(0));explanation(frontend,"Draft");
         const auto bytes=Detail::readFile(root/"active/Draft.usr",256*1024);const auto image=root/"graphics/start/gateway.tif",parked=root/"parked-gateway.tif";fs::rename(image,parked);
         const auto old=frontend.explanation()->buttons.get("gateway_done");click(frontend,old->bounds,1107);require(frontend.explanation() && !frontend.connection() && frontend.explanation()->buttons.get("gateway_done")==old && frontend.explanation()->messages.visible(),"Missing future gateway art discarded explanation");
         fs::rename(parked,image);click(frontend,frontend.explanation()->buttons.get("msgbox_close")->bounds,1108);

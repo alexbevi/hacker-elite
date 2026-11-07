@@ -1,147 +1,45 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-
+"""C++ initial loading, translation and retired pack API contracts."""
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from catalog_fixture import message, write_json
+from catalog_fixture import catalog_fixture, message, write_json
+from gameplay_pack_fixture import gameplay_pack
 from login_fixture import login_dataset
-from login_text_fixture import quiet_help
 from public_server_menu_fixture import menu_images
 from tiff_probe import tiff
 
 FIXTURES = Path(__file__).parent / "fixtures"
-REVEAL = 'host.reveal_status("org.example.intro:first", 2)'
-VARIANTS = {
-    "silent": "return {start=function() return nil end,advance=function() return nil end}",
-    "unicode": "return {start=function() "
-    + REVEAL
-    + "; return nil end,advance=function() return nil end}",
-    "custom": """local phase=0; return {
-      start=function() host.wait(0); return nil end,
-      advance=function() phase=phase+1
-        host.reveal_status(phase==1 and "org.example.intro:first" or "org.example.intro:second",2)
-        if phase==1 then host.wait(0) end
-        return nil end}""",
-    "module": "host.wait(0); return {start=function() return nil end,advance=function() return nil end}",
-    "replace-failure": """local phase=0; return {start=function() host.wait(0); return nil end,
-      advance=function() phase=phase+1
-        if phase==1 then host.reveal_status("org.example.intro:first",2); host.wait(100); return nil end
-        host.reveal_status("org.example.intro:second",2); host.wait(0); error("after replacement") end}""",
-    "missing-feature": "return {start=function() return nil end,advance=function() return nil end}",
-    "maximum": """return {start=function() host.wait(2147483646); return nil end,
-      advance=function() host.reveal_status("org.example.intro:first",0); return nil end}""",
-    "advance-failure": "return {start=function() host.wait(0); return nil end,advance=function() "
-    + REVEAL
-    + '; host.wait(0); error("after caption") end}',
-}
-for name, body in {
-    "after-wait": 'host.wait(0); error("after wait")',
-    "after-caption": REVEAL + '; host.wait(0); error("after caption")',
-    "wrong-result": "host.wait(0); return true",
-    "duplicate-wait": "host.wait(0); host.wait(1); return nil",
-    "duplicate-caption": REVEAL + "; " + REVEAL + "; return nil",
-    "foreign": 'host.reveal_status("org.other:intro",2); return nil',
-    "negative": "host.wait(-1); return nil",
-    "ambiguous-wait": "host.wait(2147483647); return nil",
-    "loop": "host.wait(0); while true do end",
-    "no-navigation-api": "host.request_login(); return nil",
-    "layout": 'host.reveal_status("org.example.intro:long",2); return nil',
-}.items():
-    VARIANTS[name] = (
-        "return {start=function() " + body + " end,advance=function() return nil end}"
-    )
+FEATURES = ["initial-loading-v1", "initial-loading-scene-v1", "initial-loading-dialler-v1",
+            "initial-loading-handoff-v1", "initial-loading-sounds-v1"]
 
 
-def custom(root, source, feature=True, scene=False, dialler=False, sounds=False):
-    (root / "scripts").mkdir(parents=True)
-    (root / "locales").mkdir()
-    (root / "scripts/intro.lua").write_text(source, encoding="utf-8")
-    write_json(
-        root / "manifest.json",
-        {
-            "format_version": 1,
-            "requires": ["catalogs-v1", "behaviors-v1"]
-            + (["initial-loading-v1"] if feature else [])
-            + (["initial-loading-scene-v1"] if scene or dialler else [])
-            + (["initial-loading-dialler-v1"] if dialler else [])
-            + (["initial-loading-sounds-v1"] if sounds else []),
-            "id": "org.example.intro",
-            "version": "1.0.0",
-            "title": "Original initial-loading fixture",
-            "default_locale": "en",
-            "catalogs": {"en": "locales/en.json", "fr": "locales/fr.json"},
-            "dependencies": {"org.hackerelite.base": "0.72.0"},
-            "script_api": 1,
-            "lua": "5.5",
-            "behaviors": {
-                "intro": {
-                    "script": "scripts/intro.lua",
-                    "exports": {
-                        name: {"function": name, "arguments": [], "result": "nil"}
-                        for name in ("start", "advance")
-                    },
-                    "state_schema": None,
-                }
-            },
-            "replacements": {
-                "org.hackerelite.base:onboarding.initial-loading": "intro"
-            },
-            "provenance": {
-                "author": "Hacker Elite contributors",
-                "source": "Original test",
-                "license": "GPL-3.0-or-later",
-            },
-        },
-    )
-    for locale, second in (("en", "Again"), ("fr", "Reprise")):
-        write_json(
-            root / f"locales/{locale}.json",
-            {
-                "format_version": 1,
-                "locale": locale,
-                "messages": {
-                    "first": message("A\u0301V"),
-                    "second": message(second),
-                    "long": message("X" * 2000),
-                },
-            },
-        )
+def translation(root, entries, locale="fr"):
+    root.mkdir()
+    manifest, _, _ = catalog_fixture(root)
+    entries = {key: message(text) for key, text in entries.items()}
+    manifest.update({"id": "org.example.initial-text", "requires": ["catalogs-v1", "translations-v1"],
+        "default_locale": None, "catalogs": {}, "dependencies": {"org.hackerelite.base": "0.73.0"},
+        "translations": [{"namespace": "org.hackerelite.base", "locale": locale,
+                          "path": f"locales/{locale}.json", "replaces": list(entries) if locale=="en" else []}]})
+    write_json(root / "manifest.json", manifest)
+    write_json(root / f"locales/{locale}.json", {"format_version": 1, "locale": locale, "messages": entries})
 
 
-SCENES = {
-    "scene-custom": 'host.show_image("art","key",10,40,1,1); host.show_link("edge",1020,50,10); host.move("art",8,42,4); host.show_image("overlay","key",864,10,150,20)',
-    "scene-later-failure": 'host.show_link("accepted",10,50,10); host.move("accepted",110,50,100); host.wait(0)',
-    "scene-error": 'host.show_link("staged",10,50,10); host.wait(0); error("discard")',
-    "scene-duplicate": 'host.show_link("same",10,50,10); host.show_link("same",20,50,10)',
-    "scene-missing": 'host.move("missing",10,50,1)',
-    "scene-unknown-image": 'host.show_image("art","../private",10,40,1,1)',
-    "scene-invalid-id": 'host.show_link("../private",10,50,10)',
-    "scene-negative": 'host.show_link("line",-1,50,10)',
-    "scene-zero": 'host.show_image("art","key",10,40,0,1)',
-    "scene-duration": 'host.show_link("line",10,50,10); host.move("line",0,0,2147483648)',
-    "scene-duplicate-move": 'host.show_link("line",10,50,10); host.move("line",0,0,1); host.move("line",1,1,1)',
-    "scene-limit": 'for i=1,65 do host.show_link("line"..i,10,50,10) end',
-    "scene-without-feature": 'host.show_link("line",10,50,10)',
-}
-
-
-DIALLERS = {
-    "dialler-custom": 'host.show_dialler(400,170); host.set_dialler("1.0.22",2); host.wait(0)',
-    "dialler-redial": 'host.show_dialler(400,170); host.set_dialler("1",1); host.wait(0)',
-    "dialler-rollback": 'host.show_dialler(400,170); host.set_dialler("1",1); host.wait(0); error("discard")',
-    "dialler-later-failure": 'host.show_dialler(400,170); host.set_dialler("1",1); host.wait(0)',
-    "dialler-missing": 'host.set_dialler("1",1)',
-    "dialler-bad-digit": 'host.show_dialler(400,170); host.set_dialler("1",0)',
-    "dialler-bad-prefix": "host.show_dialler(400,170); host.set_dialler(string.char(10),1)",
-    "dialler-long-prefix": 'host.show_dialler(400,170); host.set_dialler(string.rep("1",64),1)',
-    "dialler-duplicate": "host.show_dialler(400,170); host.show_dialler(410,170)",
-    "dialler-origin": "host.show_dialler(9,170)",
-    "dialler-without-feature": "host.show_dialler(400,170)",
-    "dialler-small-diagonal": 'host.show_diagonal("bad",10,10,2)',
-}
+def retired(root, feature=None):
+    manifest = gameplay_pack(root)
+    manifest["id"] = "org.example.initial"
+    manifest["dependencies"] = {"org.hackerelite.base": "0.73.0"}
+    if feature:
+        manifest["requires"].append(feature)
+    manifest["behaviors"] = {"old.loading": {"script": "scripts/flow.lua", "state_schema": None,
+        "exports": {name: {"function": name, "arguments": [], "result": "nil"} for name in ("start", "advance")}}}
+    manifest["replacements"] = {"org.hackerelite.base:onboarding.initial-loading": "old.loading"}
+    write_json(root / "manifest.json", manifest)
+    (root / "scripts/flow.lua").write_text("return {start=function() return nil end,advance=function() return nil end}", encoding="utf-8")
 
 
 def scene_images(root):
@@ -196,52 +94,13 @@ def fixtures(root):
     (root / "active").mkdir()
     (root / "retired").mkdir()
     (root / "active/Agent.usr").write_bytes(b"opaque\x00\xff")
-    for name, source in VARIANTS.items():
-        custom(root / name, source, name != "missing-feature")
-    for name, body in SCENES.items():
-        custom(
-            root / name,
-            "return {start=function() "
-            + body
-            + "; return nil end,advance=function() "
-            + (
-                'host.show_link("rejected",20,60,10); host.move("accepted",200,50,1); error("discard")'
-                if name == "scene-later-failure"
-                else "return nil"
-            )
-            + " end}",
-            scene=name != "scene-without-feature",
-        )
-    for name, body in DIALLERS.items():
-        advance = (
-            'host.hide_dialler(); host.show_diagonal("done",1010,760,20); return nil'
-        )
-        if name == "dialler-later-failure":
-            advance = 'host.hide_dialler(); host.show_diagonal("rejected",20,20,10); error("discard")'
-        if name == "dialler-redial":
-            advance = 'if not redial then redial=true; host.show_dialler(410,180); host.wait(0) else host.hide_dialler(); host.show_dialler(410,180); host.set_dialler("3",3) end; return nil'
-        custom(
-            root / name,
-            "local redial=false; return {start=function() "
-            + body
-            + "; return nil end,advance=function() "
-            + advance
-            + " end}",
-            dialler=name != "dialler-without-feature",
-        )
-    for name, number in (
-        ("number-empty", ""),
-        ("number-trailing", "1.0"),
-        ("number-invalid", ".0"),
-    ):
-        source = (Path(BASE) / "scripts/initial_loading.lua").read_text(
-            encoding="utf-8"
-        )
-        source = source.replace(
-            'local number = "234.773.0.666"', 'local number = "' + number + '"'
-        )
-        custom(root / name, source, dialler=True, sounds=True)
-
+    translation(root / "translation", {"onboarding.loading.connecting": "A\u0301V",
+                                       "onboarding.loading.acknowledging": "Reprise"})
+    for phase in ("connecting", "acknowledging"):
+        translation(root / ("failed-"+phase), {"onboarding.loading."+phase: "\U0010ffff"}, "en")
+    translation(root / "failed-entry", {"onboarding.return.label": "\U0010ffff"}, "en")
+    for index, feature in enumerate([*FEATURES, None]):
+        retired(root / ("retired-"+str(index)), feature)
 
 
 class IntroWindow(unittest.TestCase):
@@ -249,36 +108,33 @@ class IntroWindow(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix="hacker élite intro app ")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        login_dataset(self.root, (FIXTURES / "pseudo-primary.ttf").read_bytes())
-        quiet_help(self.root / "quiet")
+        fixtures(self.root)
+        self.preferences = self.root / "preferences"
+        self.preferences.mkdir()
+        write_json(self.preferences / "preferences.json", {"format": "hacker-elite.preferences.v1", "game_firsttime": True})
 
-    def test_loading_module_is_lazy_before_new_user_entry(self):
-        custom(self.root / "custom", VARIANTS["module"])
-        result = subprocess.run(
-            [
-                APP,
-                "--smoke-test",
-                "--login",
-                "macos",
-                str(self.root),
-                DATA,
-                BASE,
-                "--pack",
-                str(self.root / "quiet"),
-                "--pack",
-                str(self.root / "custom"),
-                "--fallback",
-                str(FIXTURES / "pseudo-fallback.ttf"),
-            ],
-            cwd=self.root,
-            capture_output=True,
-            encoding="utf-8",
-            timeout=40,
-            check=False,
-        )
+    def invoke(self, pack=None):
+        args = [APP, "--smoke-test", "--login", "macos", str(self.root), DATA, BASE,
+                "--profiles", str(self.root / "active"), "--retired-profiles", str(self.root / "retired"),
+                "--preferences", str(self.preferences), "--fallback", str(FIXTURES / "pseudo-fallback.ttf")]
+        if pack:
+            args += ["--pack", str(self.root / pack)]
+        before = {p: (p.read_bytes(),p.stat().st_mtime_ns) for folder in (self.root / "active", self.preferences) for p in folder.iterdir()}
+        result = subprocess.run(args, cwd=self.root, capture_output=True, encoding="utf-8", timeout=40, check=False)
+        self.assertEqual(before, {p: (p.read_bytes(),p.stat().st_mtime_ns) for folder in (self.root / "active", self.preferences) for p in folder.iterdir()})
+        self.assertFalse(list((self.root / "retired").iterdir()))
+        return result
+
+    def test_initial_startup_and_close(self):
+        result = self.invoke()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
-        self.assertFalse((self.root / "active").exists())
+
+    def test_retired_feature_and_target_reject_before_startup(self):
+        for index, expected in enumerate([*FEATURES, "onboarding.initial-loading"]):
+            result = self.invoke("retired-"+str(index))
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn(expected, result.stderr)
 
 
 if __name__ == "__main__":

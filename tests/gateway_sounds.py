@@ -65,7 +65,7 @@ def fixtures(root, base):
                 source,
             )
             manifest["requires"] += (
-                ["initial-loading-v1", "initial-loading-sounds-v1"]
+                []
                 if name == "missing-feature"
                 else [feature.replace("-v1", "-sounds-v1")]
             )

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
+#include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -73,12 +74,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (auto &s : args)
             argv.push_back(s.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
-        std::vector<fs::path> packs{base};
+        std::vector<fs::path> packs{variant=="loading-failed" ? root/"startup-loading-failed" : base};
         if (fast) {
-            packs.push_back(root / "handoff");
             packs.push_back(root / "fast-boot");
         }
-        if (!variant.empty())
+        if (!variant.empty() && variant!="loading-failed")
             packs.push_back(root / ("startup-" + std::string(variant)));
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
         return shared;
@@ -291,9 +291,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         auto f = fixture(true, {}, true);
-        Frontend frontend(*window, *renderer, *f.shared, Test::onboardingTime(0));
-        click(frontend, frontend.login()->controls.buttons, "newgame", Test::onboardingTime(100));
-        frontend.update(Test::onboardingTime(101));
+        Frontend frontend(*window, *renderer, *f.shared, Test::initialTime(Test::onboardingTime(0)));
+        click(frontend, frontend.login()->controls.buttons, "newgame",Test::initialTime(Test::onboardingTime(100)));
+        Test::finishInitialLoading(frontend,Test::initialTime(Test::onboardingTime(100)));
         click(frontend, frontend.about()->buttons, "publicserver_ok", Test::onboardingTime(102));
         frontend.update(Test::onboardingTime(1102));
         click(frontend, frontend.publicMenu()->buttons, "publicserver_option1", Test::onboardingTime(1103));

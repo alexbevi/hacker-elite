@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "initial_loading_fixture.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <array>
@@ -146,15 +147,15 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         while(SDL_PollEvent(&event))if(event.type==SDL_EVENT_MOUSE_BUTTON_UP)frontend.event(event,now);
     };
     const auto registration=[&](Frontend &frontend) {
-        click(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,100);frontend.update(101);
+        click(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,Test::initialTime(100));Test::finishInitialLoading(frontend,Test::initialTime(100));
         require(frontend.about()!=nullptr,"Handoff fixture did not reach About");click(frontend,frontend.about()->buttons.get("publicserver_ok")->bounds,102);frontend.update(1102);
         click(frontend,frontend.publicMenu()->buttons.get("publicserver_option1")->bounds,1103);click(frontend,frontend.membership()->buttons.get("publicserver_continue")->bounds,1104);
         require(frontend.registration()!=nullptr,"Membership did not open registration");
         auto input=frontend.registration()->input();require(input->replace("registration_name","Draft") && input->replace("registration_password","pw") && input->replace("registration_password2","pw"),"Could not set disposable registration");
     };
-    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff",root/"explanation-failed-start"},&shared->data));
+    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"gateway-shared",root/"explanation-failed-start"},&shared->data));
     {
-        Frontend frontend(*window,*renderer,*shared,0);registration(frontend);
+        Frontend frontend(*window,*renderer,*shared,Test::initialTime(0));registration(frontend);
         const auto map=root/"graphics/worldmaplarge_defcon.tif",parked=root/"parked-map.tif";fs::rename(map,parked);
         click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);
         require(frontend.registration() && !frontend.gateway() && frontend.registrationDraft()==AgentRegistration{"Draft","pw"} && frontend.failed() && frontend.registration()->messages.visible(),"Missing map discarded registration or published a candidate");
@@ -184,7 +185,7 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         OnboardingProfile saved;require(shared->onboarding->load("Draft",saved).succeeded() && saved==*frontend.onboardingProfile(),"Live choice differs from the published record");
         require(saved.identity && saved.identity->canonical==shared->content->canonical() && saved.identity->sha256==shared->content->sha256(),"Saved checkpoint lost the resolved custom gameplay identity");
         const auto compatibility=[&](const fs::path &selectedBase, bool custom) {
-            const auto selection=ContentSet::load(custom?std::vector<fs::path>{selectedBase,root/"handoff",root/"explanation-failed-start"}:std::vector<fs::path>{selectedBase},&shared->data);
+            const auto selection=ContentSet::load(custom?std::vector<fs::path>{selectedBase,root/"gateway-shared",root/"explanation-failed-start"}:std::vector<fs::path>{selectedBase},&shared->data);
             auto expected=*saved.identity;expected.canonical=selection.canonical();expected.sha256=selection.sha256();
             return onboardingCompatibility(saved,expected);
         };
@@ -200,16 +201,16 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         fs::remove(active/"Draft.usr");
     }
     for(const auto variant:{"failed-rule","late","glyph","tooltip-glyph"}) {
-        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff",root/(std::string("gateway-")+variant)},&shared->data));
+        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/(std::string("gateway-")+variant)},&shared->data));
         shared->locale="fr";
-        Frontend frontend(*window,*renderer,*shared,0);registration(frontend);click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);
+        Frontend frontend(*window,*renderer,*shared,Test::initialTime(0));registration(frontend);click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);
         require(frontend.registration() && !frontend.gateway() && frontend.registrationDraft() && frontend.failed(),"Rejected selected map replaced registration or called default");
         frontend.registration()->buttons.activate("onboarding_return");frontend.update(1106);require(frontend.login() && !frontend.registrationDraft(),"Rejected map trapped the player");
     }
     shared->locale="en";
     {
-        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff",root/"gateway-publication"},&shared->data));
-        Frontend frontend(*window,*renderer,*shared,0);registration(frontend);
+        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"gateway-publication"},&shared->data));
+        Frontend frontend(*window,*renderer,*shared,Test::initialTime(0));registration(frontend);
         click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);
         const auto marker=frontend.gateway()->buttons.get("nearestgateway_location 3");
         const auto selectedProvider=shared->content->behavior("org.hackerelite.base:world.gateway-locations").provider;
@@ -222,9 +223,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         click(frontend,frontend.explanation()->buttons.get("onboarding_return")->bounds,1110);fs::remove(root/"active/Draft.usr");
     }
     {
-        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff"},&shared->data));
+        shared->content=std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data));
         shared->locale="en-xa";shared->localized=true;
-        Frontend frontend(*window,*renderer,*shared,0);registration(frontend);
+        Frontend frontend(*window,*renderer,*shared,Test::initialTime(0));registration(frontend);
         click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);
         require(frontend.gateway()!=nullptr,"Pseudo-locale flow did not prepare the gateway");
         click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 0")->bounds,1106);frontend.update(100000);frontend.draw(0);
@@ -235,9 +236,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     if(!retail.empty()) {
         auto resources=std::make_unique<Resources>();resources->load(retail,retailVariant);
         auto assets=std::make_unique<LoginAssets>(*resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});assets->loadPointerImages(*resources);
-        CatalogLoginData actual{shared->data,std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff"},&shared->data)),std::move(assets),"en",false,{},{},{},{},std::move(resources),retailVariant};
+        CatalogLoginData actual{shared->data,std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data)),std::move(assets),"en",false,{},{},{},{},std::move(resources),retailVariant};
         actual.defconMap=retailVariant==ResourceVariant::WindowsLinux;actual.profiles.emplace(root/"active");actual.onboarding.emplace(root/"active");
-        Frontend frontend(*window,*renderer,actual,0);registration(frontend);
+        Frontend frontend(*window,*renderer,actual,Test::initialTime(0));registration(frontend);
         click(frontend,frontend.registration()->buttons.get("registration_done")->bounds,1105);require(frontend.gateway() && !frontend.failed(),"Retail map did not load");frontend.update(3105);frontend.draw(0);
         if(const auto directory=std::getenv("HACKER_ELITE_CAPTURE_DIR")) {std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> image(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);check(bool(image));check(SDL_SaveBMP(image.get(),(fs::path(directory)/"gateway.bmp").string().c_str()));}
         check(SDL_RenderPresent(renderer.get()));click(frontend,frontend.gateway()->buttons.get("nearestgateway_location 2")->bounds,3106);

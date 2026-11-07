@@ -1,5 +1,8 @@
 # M10d4a initial connection sounds
 
+Historical implementation record: L1c8 [moves cue policy into C++](cpp-initial-loading.md)
+and retires these Initial presentation hosts. Earlier versioned results remain below.
+
 The selected initial-loading rule now stages preloads and one-shot sound requests.
 Default Lua selects the server-arrival, accepted-digit, ringout and pickup cues
 with native quarter gain. Frontend consumes accepted commands through the same

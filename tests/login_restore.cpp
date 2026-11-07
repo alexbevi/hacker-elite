@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -85,7 +86,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (auto &arg : args)
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
-        std::vector<fs::path> packs{base, root / "handoff"};
+        std::vector<fs::path> packs{base};
         if (!variant.empty())
             packs.push_back(root / ("restore-" + std::string(variant)));
         if (badBoot)
@@ -266,7 +267,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Bad selected boot published state or replaced login");
         frontend.login()->controls.messages.close();
         click(frontend, frontend.login()->controls.buttons.get("newgame")->bounds, 200);
-        frontend.update(201);
+        require(frontend.loading() && !frontend.onboardingProfile() && !frontend.session(),"New User retained failed restore state on loading entry");
+        Test::finishInitialLoading(frontend,200);
         require(frontend.about() && !frontend.onboardingProfile() && !frontend.session(),
                 "New User retained failed restore ownership");
         removeAgent("BadBoot");
@@ -413,7 +415,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(frontend.login() && !frontend.desktop(), "Failed restored provider retried automatically");
             frontend.login()->controls.messages.close();
             click(frontend, frontend.login()->controls.buttons.get("newgame")->bounds, 20001);
-            frontend.update(20002);
+            require(frontend.loading() && !frontend.session() && !frontend.onboardingProfile(),"New User retained failed desktop state on loading entry");
+            Test::finishInitialLoading(frontend,20001);
             require(frontend.about() && !frontend.session() && !frontend.onboardingProfile(),
                     "New User retained failed desktop restoration ownership");
         }

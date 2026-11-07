@@ -4,10 +4,6 @@
     "catalogs-v1",
     "messageformat-v1",
     "behaviors-v1",
-    "initial-loading-v1",
-    "initial-loading-scene-v1",
-    "initial-loading-dialler-v1",
-    "initial-loading-handoff-v1",
     "session-start-date-v1",
     "gateway-locations-v1",
     "session-initialize-v1",
@@ -22,7 +18,6 @@
     "session-autosave-v1",
     "menu-music-v1",
     "ui-click-v1",
-    "initial-loading-sounds-v1",
     "gateway-boot-sounds-v1",
     "desktop-expanded-map-v1",
     "desktop-route-snapshot-v1",
@@ -51,7 +46,7 @@
     "desktop-notifications-sounds-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.72.0",
+  "version": "0.73.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -68,22 +63,6 @@
   "dependencies": {},
   "replacements": {},
   "behaviors": {
-    "onboarding.initial-loading": {
-      "script": "scripts/initial_loading.lua",
-      "exports": {
-        "start": {
-          "function": "start",
-          "arguments": [],
-          "result": "nil"
-        },
-        "advance": {
-          "function": "advance",
-          "arguments": [],
-          "result": "nil"
-        }
-      },
-      "state_schema": null
-    },
     "session.start-date": {
       "script": "scripts/session_start_date.lua",
       "exports": {

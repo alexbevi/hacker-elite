@@ -7113,3 +7113,18 @@ checked completion/session/save publication and retry; game initialization/stora
 and native Script36 world mutations do not move here. [Evidence](docs/evidence/cpp-gateway-connection.md)
 records exact anchors/source identity, extensions and verification limits.
 No source implementation or saved schema imported.
+
+## Standalone L1c8: initial loading in C++
+
+LoadingSequence now owns both Initial and Gateway choreography. Fresh native
+NewGameClick/Create, Script30/31/92/32, PhoneDialler, timer-order and sound reads
+retain the scene/waits/digits/cues. UpdateSpecial disassembly confirms x87
+truncation and >109-ms gating. Catalogs translate fixed status IDs; Return,
+staged failure handling and Frontend About handoff retain their existing owners.
+
+The Initial UI behavior/module, five feature flags and remaining LoadingSequence
+VM/hosts retire under base 0.73.0/runtime v73. Native Script32 world creation
+stays outside this ownership change; standalone still publishes a session later.
+[Evidence](docs/evidence/cpp-initial-loading.md) records exact anchors, source
+comparison, adaptations and verification limits. No source code or save schema
+is imported.

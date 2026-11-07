@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
 #include "game/session_creation.h"
 #include "resources/detail.h"
@@ -83,7 +84,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (auto &arg : args)
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
-        std::vector<fs::path> packs{base, root / "handoff"};
+        std::vector<fs::path> packs{base};
         if (!pack.empty())
             packs.push_back(root / "boot-fixtures" / pack);
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
@@ -99,8 +100,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         frontend.event(event, now);
     };
     const auto reachExplanation = [&](Frontend &frontend, std::string_view name) {
-        click(frontend, frontend.login()->controls.buttons.get("newgame")->bounds, Test::onboardingTime(100));
-        frontend.update(Test::onboardingTime(101));
+        click(frontend, frontend.login()->controls.buttons.get("newgame")->bounds,Test::initialTime(Test::onboardingTime(100)));
+        Test::finishInitialLoading(frontend,Test::initialTime(Test::onboardingTime(100)));
         require(frontend.about() != nullptr, "Loading did not enter About");
         click(frontend, frontend.about()->buttons.get("publicserver_ok")->bounds, Test::onboardingTime(102));
         frontend.update(Test::onboardingTime(1102));
@@ -154,7 +155,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const auto original = snapshot(root / "active");
     {
         auto shared = sharedData();
-        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
+        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "Fresh");
         std::weak_ptr<Button> previous = frontend.explanation()->buttons.get("gateway_done");
         start(frontend);
@@ -189,7 +190,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         auto shared = sharedData();
-        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
+        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "MaskRetry");
         fs::rename(mask, parked);
         start(frontend);
@@ -216,7 +217,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 #ifndef _WIN32
     {
         auto shared = sharedData();
-        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
+        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "WriteRetry");
         require(shared->onboarding->complete(*frontend.onboardingProfile()).succeeded(),
                 "Could not prepare idempotent connected checkpoint");
@@ -249,7 +250,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         auto shared = sharedData();
         shared->sessions.reset();
-        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
+        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "NoStore");
         start(frontend);
         require(frontend.connection() && !frontend.session() && !frontend.boot() &&
@@ -264,7 +265,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         auto shared = sharedData("bad-start");
-        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
+        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "BadBoot");
         start(frontend);
         require(frontend.connection() && !frontend.boot() && !frontend.session() && frontend.failed() &&
@@ -279,7 +280,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     for (const bool completed : {false, true}) {
         auto shared = sharedData({}, "en-xa");
-        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
+        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         const std::string name = completed ? "Booted" : "Restored";
         reachExplanation(frontend, name);
         auto profile = *frontend.onboardingProfile();
@@ -317,7 +318,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         auto shared = sharedData("custom", "fr");
-        Frontend frontend(*window, *renderer, *shared, Test::onboardingTime(0));
+        Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         reachExplanation(frontend, "Élodie");
         start(frontend);
         require(frontend.boot() && frontend.session() && frontend.boot()->provider() == "org.example.boot:boot" &&

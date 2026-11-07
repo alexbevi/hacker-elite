@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "initial_loading_fixture.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <iostream>
@@ -135,13 +136,13 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         check(SDL_PushEvent(&event));while(SDL_PollEvent(&event))if(event.type==SDL_EVENT_MOUSE_BUTTON_UP)frontend.event(event,now);
     };
     for(const auto variant:{"default","missing-menu-base","menu-glyph"}){
-        std::vector<fs::path> paths{base,root/"handoff"};
+        std::vector<fs::path> paths{base};
         if(std::string_view(variant)=="missing-menu-base")paths[0]=root/variant;
         else if(std::string_view(variant)!="default")paths.push_back(root/variant);
         auto resources=std::make_unique<Resources>();resources->load(root,ResourceVariant::MacOS);
         auto assets=std::make_unique<LoginAssets>(*resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});assets->loadPointerImages(*resources);
         CatalogLoginData candidate{startup->data,std::make_unique<const ContentSet>(ContentSet::load(paths,&startup->data)),std::move(assets),std::string_view(variant)=="menu-glyph"?"fr":"en",false,{},{},{},{},std::move(resources),ResourceVariant::MacOS};
-        Frontend frontend(*window,*renderer,candidate,0);release(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,100);frontend.update(101);
+        Frontend frontend(*window,*renderer,candidate,Test::initialTime(0));release(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,Test::initialTime(100));Test::finishInitialLoading(frontend,Test::initialTime(100));
         auto old=frontend.about()->buttons.get("publicserver_message");release(frontend,frontend.about()->buttons.get("publicserver_ok")->bounds,102);
         if(std::string_view(variant)=="default"){
             require(frontend.publicMenu() && !frontend.about() && !frontend.failed(),"Menu candidate did not replace About");

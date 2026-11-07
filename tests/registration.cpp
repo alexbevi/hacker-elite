@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "initial_loading_fixture.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <fstream>
@@ -160,12 +161,12 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         while(SDL_PollEvent(&event))if(event.type==SDL_EVENT_MOUSE_BUTTON_UP)frontend.event(event,now);
     };
     const auto reach=[&](Frontend &frontend){
-        click(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,100);frontend.update(101);
+        click(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,Test::initialTime(100));Test::finishInitialLoading(frontend,Test::initialTime(100));
     };
     // The dedicated loading fixture bypasses timed diagrams, preserving real page composition.
-    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base,root/"handoff"},&shared->data));
+    shared->content=std::make_unique<const ContentSet>(ContentSet::load({base},&shared->data));
     {
-        Frontend frontend(*window,*renderer,*shared,0);reach(frontend);
+        Frontend frontend(*window,*renderer,*shared,Test::initialTime(0));reach(frontend);
         require(frontend.about()!=nullptr,"Handoff fixture did not reach About");
         click(frontend,frontend.about()->buttons.get("publicserver_ok")->bounds,101);frontend.update(1101);
         click(frontend,frontend.publicMenu()->buttons.get("publicserver_option1")->bounds,102);
@@ -183,9 +184,9 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
     for(const auto variant:{"long","glyph","tooltip-glyph","missing-base"}) {
         const auto path=root/(std::string("registration-")+variant);
         const std::vector<fs::path> paths=std::string_view(variant)=="missing-base"
-            ? std::vector<fs::path>{path,root/"handoff"} : std::vector<fs::path>{base,root/"handoff",path};
+            ? std::vector<fs::path>{path} : std::vector<fs::path>{base,path};
         shared->content=std::make_unique<const ContentSet>(ContentSet::load(paths,&shared->data));shared->locale="fr";
-        Frontend frontend(*window,*renderer,*shared,0);reach(frontend);
+        Frontend frontend(*window,*renderer,*shared,Test::initialTime(0));reach(frontend);
         click(frontend,frontend.about()->buttons.get("publicserver_ok")->bounds,101);frontend.update(1101);
         click(frontend,frontend.publicMenu()->buttons.get("publicserver_option1")->bounds,102);
         const auto old=frontend.membership()->buttons.get("publicserver_continue");click(frontend,old->bounds,103);

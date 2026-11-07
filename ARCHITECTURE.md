@@ -14,9 +14,10 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1c7 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1c8 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
-explanation and connection under base 0.72.0/runtime v72; 27 behaviors remain.
+explanation, connection and initial loading under base 0.73.0/runtime v73;
+26 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -26,6 +27,13 @@ save/reload, displayed by the existing C++ UI without modification. Current
 initialization/clock customization and transient UI replacements do not meet
 that condition. [The plan](PLAN.md#lua-ownership-correction) puts this work before
 further acceptance and retirement; existing platform gates remain open.
+
+L1c8 removes the remaining LoadingSequence VM and presentation hosts. Fixed C++
+phases share the digit mechanism while keeping Initial/Gateway timing and audio
+differences explicit. Catalog text, staged failure handling, native timer order
+and Frontend handoff retain their owners. Downstream tests drive the real
+prelude without altering runtime clocks. [Evidence](docs/evidence/cpp-initial-loading.md)
+records the recovery and compatibility boundary.
 
 ## Implementation history
 

@@ -8,7 +8,6 @@ from pathlib import Path
 
 from catalog_fixture import write_json
 from gameplay_pack_fixture import gameplay_pack
-from desktop import behavior_pack
 from desktop import fixtures as desktop_fixtures
 
 
@@ -25,7 +24,7 @@ def fixtures(root, base):
         pack = root / name
         manifest = gameplay_pack(pack)
         manifest["id"] = "org.example.startup"
-        manifest["dependencies"] = {"org.hackerelite.base": "0.72.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.73.0"}
         if feature:
             manifest["requires"].append("onboarding-startup-v1")
         manifest["behaviors"] = {"old.startup": {"script": "scripts/flow.lua", "state_schema": None,
@@ -35,13 +34,13 @@ def fixtures(root, base):
         (pack / "scripts/flow.lua").write_text("return {choose=function() return true end,after=function() return false end}", encoding="utf-8")
         write_json(pack / "manifest.json", manifest)
 
-    behavior_pack(
-        root / "startup-loading-failed",
-        "org.hackerelite.base:onboarding.initial-loading",
-        "initial-loading-v1",
-        {"start": [], "advance": []},
-        'error("private-startup-rule")',
-    )
+    broken_loading = root / "startup-loading-failed"
+    shutil.copytree(base, broken_loading)
+    path = broken_loading / "locales/en.json"
+    catalog = json.loads(path.read_text())
+    catalog["messages"]["onboarding.return.label"]["text"] = "\U0010ffff"
+    write_json(path, catalog)
+
 
 
 if __name__ == "__main__":

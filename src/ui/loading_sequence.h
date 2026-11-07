@@ -37,8 +37,6 @@ public:
     void reportStartupFailure(std::string_view messageId, std::uint32_t now);
     void commitCompletion();
     std::optional<std::string> takeError();
-    // Only Initial has a selected script provider; Gateway uses fixed C++ flow.
-    const std::string &provider() const;
     const std::string &text() const;
     ButtonManager buttons;
     MessageBox messages;

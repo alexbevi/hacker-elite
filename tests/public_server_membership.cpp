@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "initial_loading_fixture.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <fstream>
@@ -114,13 +115,13 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         while(SDL_PollEvent(&event))if(event.type==SDL_EVENT_MOUSE_BUTTON_UP)frontend.event(event,now);
     };
     for(const auto variant:{"default","registration","missing-membership-base","membership-glyph"}){
-        std::vector<fs::path> paths{base,root/"handoff"};
+        std::vector<fs::path> paths{base};
         if(std::string_view(variant)=="missing-membership-base")paths[0]=root/variant;
         else if(std::string_view(variant)=="membership-glyph")paths.push_back(root/variant);
         auto resources=std::make_unique<Resources>();resources->load(root,ResourceVariant::MacOS);
         auto assets=std::make_unique<LoginAssets>(*resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});assets->loadPointerImages(*resources);
         CatalogLoginData candidate{startup->data,std::make_unique<const ContentSet>(ContentSet::load(paths,&startup->data)),std::move(assets),std::string_view(variant)=="membership-glyph"?"fr":"en",false,{},{},{},{},std::move(resources),ResourceVariant::MacOS};
-        Frontend frontend(*window,*renderer,candidate,0);release(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,100);frontend.update(101);
+        Frontend frontend(*window,*renderer,candidate,Test::initialTime(0));release(frontend,frontend.login()->controls.buttons.get("newgame")->bounds,Test::initialTime(100));Test::finishInitialLoading(frontend,Test::initialTime(100));
         release(frontend,frontend.about()->buttons.get("publicserver_ok")->bounds,102);frontend.update(1102);
         const auto menuIcon=frontend.publicMenu()->buttons.get("publicserver_icon0");auto images=frontend.publicMenu()->images();const std::weak_ptr<const PublicServerMenuImages> retainedImages=images;
         release(frontend,frontend.publicMenu()->buttons.get("publicserver_option1")->bounds,1103);

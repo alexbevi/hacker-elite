@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/hud_notifications.h"
 #include "app/frontend.h"
+#include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
 #include "audio/effect_playback.h"
 #include <atomic>
@@ -292,8 +293,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     {
         auto shared = sharedData();
         shared->content = std::make_unique<const ContentSet>(
-            ContentSet::load({base, root / "handoff", root / "fast-boot"}, &shared->data));
-        Frontend f(*window, *renderer, *shared, Test::onboardingTime(0));
+            ContentSet::load({base, root / "fast-boot"}, &shared->data));
+        Frontend f(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         f.audioOutput().pause();
         f.audioOutput().loadEffect("spare", shared->resources->read("sounds/custom.wav"));
         const auto click = [&](const ButtonManager &buttons, std::string_view id, unsigned now) {
@@ -314,8 +315,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(free == effectVoiceCount - count, "Frontend lost or replayed notification cues");
             f.audioOutput().stopEffects();
         };
-        click(f.login()->controls.buttons, "newgame",Test::onboardingTime(100));
-        f.update(Test::onboardingTime(101));
+        click(f.login()->controls.buttons, "newgame",Test::initialTime(Test::onboardingTime(100)));
+        Test::finishInitialLoading(f,Test::initialTime(Test::onboardingTime(100)));
         click(f.about()->buttons, "publicserver_ok",Test::onboardingTime(102));
         f.update(Test::onboardingTime(1102));
         click(f.publicMenu()->buttons, "publicserver_option1",Test::onboardingTime(1103));

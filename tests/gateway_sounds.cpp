@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/frontend.h"
+#include "initial_loading_fixture.h"
 #include "gateway_connection_fixture.h"
 #include <SDL3/SDL_main.h>
 #include <atomic>
@@ -228,7 +229,7 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
         for (auto &arg : args)
             argv.push_back(arg.data());
         auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
-        std::vector<fs::path> packs{base, root / "handoff"};
+        std::vector<fs::path> packs{base};
         if (!variant.empty())
             packs.push_back(root / (std::string(context) + "-sound-" + std::string(variant)));
         shared->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &shared->data));
@@ -248,8 +249,8 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
     const auto navigate = [&](Frontend &f, CatalogLoginData &shared) {
         f.audioOutput().pause();
         f.audioOutput().loadEffect("spare", shared.resources->read("sounds/custom.wav"));
-        click(f, f.login()->controls.buttons, "newgame", Test::onboardingTime(100));
-        f.update(Test::onboardingTime(101));
+        click(f, f.login()->controls.buttons, "newgame",Test::initialTime(Test::onboardingTime(100)));
+        Test::finishInitialLoading(f,Test::initialTime(Test::onboardingTime(100)));
         click(f, f.about()->buttons, "publicserver_ok", Test::onboardingTime(102));
         f.update(Test::onboardingTime(1102));
         click(f, f.publicMenu()->buttons, "publicserver_option1", Test::onboardingTime(1103));
@@ -260,6 +261,7 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
                 "Cannot register sound fixture");
         click(f, f.registration()->buttons, "registration_done", Test::onboardingTime(1105));
         click(f, f.gateway()->buttons, "nearestgateway_location 0", Test::onboardingTime(1106));
+        f.audioOutput().stopEffects();
     };
     const auto voices = [&](Frontend &f, unsigned count) {
         unsigned free = 0;
@@ -270,7 +272,7 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
     };
     {
         auto [shared, profiles] = sharedData("connection", {});
-        Frontend f(window, renderer, *shared, Test::onboardingTime(0));
+        Frontend f(window, renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         navigate(f, *shared);
         click(f, f.explanation()->buttons, "gateway_done", 1107);
         require(f.connection() && f.audioOutput().hasEffect("sounds/newmailreverse.wav"), "Gateway preloads undrained");
@@ -301,7 +303,7 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
     }
     {
         auto [shared, profiles] = sharedData("connection", {});
-        Frontend f(window, renderer, *shared, Test::onboardingTime(0));
+        Frontend f(window, renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         navigate(f, *shared);
         click(f, f.explanation()->buttons, "gateway_done", 1107);
         f.connection()->takeSoundCommands();
@@ -313,7 +315,7 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
     }
     {
         auto [shared, profiles] = sharedData("boot", "complete");
-        Frontend f(window, renderer, *shared, Test::onboardingTime(0));
+        Frontend f(window, renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         navigate(f, *shared);
         // POSIX rejects the actual first write after boot preparation. Windows
         // uses an occupied slot to check rejection before destination preparation.
@@ -363,7 +365,7 @@ void frontend(SDL_Window &window, SDL_Renderer &renderer, const fs::path &root, 
     }
     {
         auto [shared, profiles] = sharedData("boot", "custom");
-        Frontend f(window, renderer, *shared, Test::onboardingTime(0));
+        Frontend f(window, renderer, *shared, Test::initialTime(Test::onboardingTime(0)));
         navigate(f, *shared);
         click(f, f.explanation()->buttons, "gateway_done", Test::onboardingTime(1107));
         Test::finishGatewayConnection(f,Test::onboardingTime(1107),[&] { f.audioOutput().stopEffects(); });

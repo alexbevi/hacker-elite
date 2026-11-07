@@ -54,7 +54,7 @@ struct Tap {
         throw std::runtime_error("Expected loading effect PCM absent");
     }
 };
-void rules(CatalogLoginData &shared, const fs::path &root, const fs::path &base) {
+void sequence(CatalogLoginData &shared) {
     const auto make = [&](const ContentSet &content, ScriptCancellation token = {}) {
         return std::make_unique<LoadingSequence>(shared.data, content, "en", shared.assets->fonts, false, 0, token,
                                                  shared.resources.get(), ResourceVariant::MacOS);
@@ -70,7 +70,7 @@ void rules(CatalogLoginData &shared, const fs::path &root, const fs::path &base)
     const auto advance = [&](std::uint32_t now, std::string name = {}) {
         screen->update(now);
         auto commands = screen->takeSoundCommands();
-        require(!screen->takeError(), "Default sound rule failed");
+        require(!screen->takeError(), "C++ loading sequence failed");
         require(commands.size() == (name.empty() ? 0U : 1U), "Wrong default cue count");
         if (!name.empty()) {
             const auto &p = std::get<PlaySound>(commands.front());
@@ -106,46 +106,16 @@ void rules(CatalogLoginData &shared, const fs::path &root, const fs::path &base)
     auto one = late->takeSoundCommands();
     require(one.size() == 1 && std::get<PlaySound>(one.front()).resource == "sounds/3.wav",
             "Late update caught up skipped digits");
-    for (const auto *name :
-         {"error", "traversal", "nan", "integer", "large", "overflow", "result", "missing-feature", "budget"}) {
-        const auto content = ContentSet::load({base, root / name}, &shared.data);
-        auto bad = make(content);
-        require(bad->takeError().has_value() && bad->takeSoundCommands().empty(),
-                "Failed invocation published a sound");
-    }
     {
-        const auto content = ContentSet::load({base, root / "module"}, &shared.data);
-        rejects([&] { make(content); });
-    }
-    {
-        const auto content = ContentSet::load({base, root / "later-error"}, &shared.data);
-        auto bad = make(content);
-        bad->update(1);
-        require(bad->takeError().has_value() && bad->takeSoundCommands().empty(),
-                "Later failure retained unconsumed cues");
-    }
-    {
-        const auto content = ContentSet::load({base, root / "pending"}, &shared.data);
-        auto pending = make(content);
-        for (unsigned t = 1; t <= 4; ++t) {
-            pending->update(t);
-            require(!pending->takeError(), "Pending queue rejected before capacity");
-        }
-        pending->update(5);
-        require(pending->takeError().has_value() && pending->takeSoundCommands().empty(),
-                "Pending sound queue was unbounded");
-    }
-    {
-        const auto content = ContentSet::load({base, root / "custom"}, &shared.data);
-        auto token = std::make_shared<std::atomic_bool>(false);
-        auto custom = make(content, token);
+        auto token=std::make_shared<std::atomic_bool>(false);
+        auto cancelled=make(*shared.content,token);
         token->store(true);
-        require(custom->takeSoundCommands().empty(), "Cancellation retained commands");
+        require(cancelled->takeSoundCommands().empty(),"Owner cancellation retained commands");
     }
     screen = make(*shared.content);
     screen->cancel();
     require(screen->takeSoundCommands().empty(), "Explicit cancellation retained preloads");
-    std::cout << "Default cue order/gain/strict cadence, late frames, transactional failures, bounded queues and "
+    std::cout << "C++ cue order/gain/strict cadence, late frames and "
                  "cancellation passed\n";
 }
 void execution(CatalogLoginData &shared, const fs::path &root) {
@@ -269,7 +239,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
         argv.push_back(s.data());
     auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
     shared->content = std::make_unique<const ContentSet>(ContentSet::load({base, root / "quiet-help"}, &shared->data));
-    rules(*shared, root, base);
+    sequence(*shared);
     execution(*shared, root);
     frontend(*shared, *window, *renderer);
 }

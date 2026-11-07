@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/frontend.h"
+#include "initial_loading_fixture.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
 #include <iostream>
@@ -108,17 +109,17 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         key(page,SDLK_RETURN,1);page.cancel();page.update(5000);
         require(!page.takeMenuRequest() && !page.animating() && page.text().empty(),"Owner cancellation delivered a pending request or caption");
     }
-    for(const auto variant:{"default","missing-base","handoff-failed","handoff-duplicate"}){
-        std::vector<fs::path> paths{base,root/(std::string_view(variant).starts_with("handoff-")?variant:"handoff")};
+    for(const auto variant:{"default","missing-base"}){
+        std::vector<fs::path> paths{base};
         if(std::string_view(variant)=="missing-base")paths[0]=root/variant;
         auto resources=std::make_unique<Resources>();resources->load(root,ResourceVariant::MacOS);
         auto assets=std::make_unique<LoginAssets>(*resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});assets->loadPointerImages(*resources);
         CatalogLoginData candidate{startup->data,std::make_unique<const ContentSet>(ContentSet::load(paths,&startup->data)),std::move(assets),"en",false,{},{},{},{},std::move(resources),ResourceVariant::MacOS};
-        Frontend menu(*window,*renderer,candidate,0);
-        release(menu,menu.login()->controls.buttons.get("newgame")->bounds,100);
+        Frontend menu(*window,*renderer,candidate,Test::initialTime(0));
+        release(menu,menu.login()->controls.buttons.get("newgame")->bounds,Test::initialTime(100));
         require(menu.loading() && !menu.about(),"Handoff replaced screen inside the action callback");
-        release(menu,{300,370,40,20},100);require(menu.loading() && !menu.about(),"Queued input advanced before the update handoff");
-        const auto old=menu.loading()->buttons.get("firsttimeloading_text");menu.update(101);
+        release(menu,{300,370,40,20},Test::initialTime(100));require(menu.loading() && !menu.about(),"Queued input advanced before the update handoff");
+        const auto old=menu.loading()->buttons.get("firsttimeloading_text");Test::finishInitialLoading(menu,Test::initialTime(100));
         if(std::string_view(variant)=="default"){
             require(menu.about() && !menu.loading() && !menu.about()->buttons.get("firsttimeloading_text") && !menu.about()->messages.visible() && !menu.failed(),"Selected handoff did not replace loading after update");
             menu.draw(0);check(SDL_RenderPresent(renderer.get()));

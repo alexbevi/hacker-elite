@@ -83,6 +83,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto panel=menu.loading()->buttons.get("dialler.bg");
         require(panel && panel->bounds.x==390 && panel->bounds.y==160 && panel->bounds.w==120 && panel->bounds.h==140, "Dialler panel geometry changed");
         draw(menu,"dialler");
+        {
+            menu.draw(0);
+            std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface);check(bool(pixels));
+            Uint8 r,g,b,a;check(SDL_ReadSurfacePixel(pixels.get(),436,170,&r,&g,&b,&a));
+            require(r==210 && g==30 && b==40,"Programmatic digit highlight did not draw its bitmap");
+            check(SDL_ReadSurfacePixel(pixels.get(),288,235,&r,&g,&b,&a));
+            require(r==77 && g==128 && b==255,"Horizontal connection coverage/colour changed");
+            check(SDL_ReadSurfacePixel(pixels.get(),287,235,&r,&g,&b,&a));require(r!=77 || g!=128 || b!=255,"Horizontal link included its excluded first column");
+            check(SDL_ReadSurfacePixel(pixels.get(),288,237,&r,&g,&b,&a));require(r!=77 || g!=128 || b!=255,"Horizontal link exceeded two covered rows");
+            menu.loading()->buttons.pointer(PointerAction::Up,400,170);require(number->caption=="2","Manual keypad release edited the fixed prefix");
+        }
         const std::array<const char *,9> prefixes{"2","23","234","234.7","234.77","234.773","234.773.0.6","234.773.0.66","234.773.0.666"};
         const std::array<const char *,9> keys{"two","three","four","seven","seven","three","six","six","six"};
         for (std::size_t i=0;i<prefixes.size();++i) {
@@ -151,118 +162,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         screen.update(start + 50250); require(screen.buttons.get("loading.start_target")->bounds.x == 590, "Wrapped movement failed");
         screen.cancel(); screen.update(start + 51000); require(!screen.animating() && !screen.buttons.get("onboarding_return"), "Cancelled loading owner retained callbacks");
     }
-    for (const auto variant : {"silent", "unicode", "custom", "maximum", "replace-failure", "advance-failure", "after-wait", "after-caption", "wrong-result",
-            "duplicate-wait", "duplicate-caption", "foreign", "negative", "ambiguous-wait", "loop", "no-navigation-api", "layout"}) {
-        const auto content = ContentSet::load({base, root / variant}, &startup->data);
-        if (std::string_view(variant) == "custom") fs::remove_all(root / variant / "scripts");
-        LoadingSequence screen(startup->data, content, "fr", startup->assets->fonts, false, 0);
-        LoadingSequenceView view(*renderer, startup->assets->fonts, startup->assets->theme);
-        if (std::string_view(variant) == "silent") {
-            screen.update(10000); require(screen.text().empty() && !screen.animating() && !screen.takeError(), "Suppression called the default rule");
-        } else if (std::string_view(variant) == "unicode") {
-            screen.update(1); require(screen.text() == "A\u0301", "Reveal split a combining grapheme");
-            screen.update(2); require(screen.text() == "A\u0301V" && !screen.takeError(), "Unicode custom caption failed");
-        } else if (std::string_view(variant) == "custom") {
-            screen.update(0); require(screen.text().empty(), "Zero wait recursed at equality");
-            screen.update(1); require(screen.text().empty(), "Advance/reveal was backdated");
-            screen.update(2); require(screen.text().empty(), "More than one scheduled invocation ran per update");
-            screen.update(3); require(screen.text() == "Rep", "Custom phase/state/localized caption did not advance once per pass");
-            screen.update(4); require(screen.text() == "Reprise" && !screen.takeError(), "Custom French caption/retained source failed");
-        } else if (std::string_view(variant) == "replace-failure") {
-            screen.update(1); screen.update(3); require(screen.text() == "A\u0301V", "Initial accepted caption failed");
-            screen.update(102); require(screen.takeError().has_value() && screen.text() == "A\u0301V", "Failed call published its replacement caption");
-            screen.update(10000); require(screen.text() == "A\u0301V", "Failed replacement retained its next timer");
-        } else if (std::string_view(variant) == "maximum") {
-            screen.update(2147483646); require(screen.text().empty(), "Maximum wait fired at equality");
-            screen.update(2147483647); screen.update(2147483648U);
-            require(screen.text() == "A\u0301V" && !screen.takeError(), "Maximum supported wait/reveal failed");
-        } else {
-            screen.update(1); require(screen.takeError().has_value() && screen.messages.visible() && screen.text().empty(), "Bad script published effects or lacked explicit failure");
-            screen.update(10000); require(screen.text().empty(), "Failed script continued its staged timer/caption");
-            screen.buttons.activate("onboarding_return"); require(screen.takeReturnRequest(), "Custom failure trapped the player");
-        }
-        view.draw(screen); check(SDL_RenderPresent(renderer.get()));
-    }
-    for (const auto variant : {"scene-custom", "scene-later-failure", "scene-error", "scene-duplicate", "scene-missing", "scene-unknown-image", "scene-invalid-id",
-            "scene-negative", "scene-zero", "scene-duration", "scene-duplicate-move", "scene-limit", "scene-without-feature"}) {
-        const auto content = ContentSet::load({base, root / variant}, &startup->data);
-        LoadingSequence screen(startup->data, content, "en", startup->assets->fonts, false, 0, {}, startup->resources.get(), startup->resourceVariant);
-        if (std::string_view(variant) == "scene-custom") {
-            auto art = screen.buttons.get("loading.art"); require(art && art->bounds.x == 10 && art->bounds.w == 1, "Custom scene did not publish");
-            screen.update(1); require(art->bounds.x == 10 && art->bounds.y == 40, "Signed fractional movement did not truncate");
-            screen.update(2); require(art->bounds.x == 9 && art->bounds.y == 41, "Custom movement did not interpolate");
-            screen.update(4); require(art->bounds.x == 8 && art->bounds.y == 42 && !screen.animating(), "Custom movement completion failed");
-            LoadingSequenceView view(*renderer, startup->assets->fonts, startup->assets->theme); view.draw(screen);
-            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface); check(bool(pixels));
-            Uint8 r,g,b,a; check(SDL_ReadSurfacePixel(pixels.get(),1023,50,&r,&g,&b,&a));
-            require(r==77 && g==128 && b==255, "Horizontal connection coverage/colour/clipping changed");
-            check(SDL_ReadSurfacePixel(pixels.get(),1020,50,&r,&g,&b,&a)); require(r!=77 || g!=128 || b!=255, "Connection included its excluded first column");
-            check(SDL_ReadSurfacePixel(pixels.get(),1023,52,&r,&g,&b,&a)); require(r!=77 || g!=128 || b!=255, "Connection exceeded two rows");
-            check(SDL_ReadSurfacePixel(pixels.get(),8,42,&r,&g,&b,&a)); require(r==180 && g==90 && b==30, "Image did not use native opaque RGB draw");
-            screen.buttons.pointer(PointerAction::Move,8,42); require(screen.buttons.highlighted()==art, "Image lost default pointer callbacks");
-            screen.buttons.pointer(PointerAction::Move,1023,50); require(screen.buttons.highlighted()==art, "Passive link changed hover state");
-            screen.buttons.pointer(PointerAction::Up,939,20); require(screen.takeReturnRequest(), "Custom overlapping art intercepted engine Return");
-        } else if (std::string_view(variant) == "scene-later-failure") {
-            auto accepted = screen.buttons.get("loading.accepted"); require(accepted && screen.animating(), "Accepted scene failed");
-            screen.update(1); require(screen.takeError().has_value() && !screen.buttons.get("loading.rejected") && accepted->bounds.x==10,
-                "Failed exported call published scene changes or advanced cancelled movement");
-            screen.update(1000); require(accepted->bounds.x==10, "Failed scene retained movement");
-        } else {
-            require(screen.takeError().has_value() && screen.messages.visible() && !screen.buttons.get("loading.staged")
-                && !screen.buttons.get("loading.line") && !screen.buttons.get("loading.same"), "Rejected scene command published partial controls");
-            screen.update(10000); require(!screen.buttons.get("loading.start_localhost"), "Scene failure called the default rule");
-            screen.buttons.activate("onboarding_return"); require(screen.takeReturnRequest(), "Scene failure disabled Return");
-        }
-    }
-    for (const auto variant : {"dialler-custom", "dialler-redial", "dialler-rollback", "dialler-later-failure", "dialler-missing", "dialler-bad-digit", "dialler-bad-prefix",
-            "dialler-long-prefix", "dialler-duplicate", "dialler-origin", "dialler-without-feature", "dialler-small-diagonal"}) {
-        const auto content=ContentSet::load({base,root/variant},&startup->data);
-        LoadingSequence screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
-        LoadingSequenceView view(*renderer,startup->assets->fonts,startup->assets->theme);
-        if (std::string_view(variant)=="dialler-custom") {
-            auto number=screen.buttons.get("dialler.number"); require(number && number->caption=="1.0.22" && screen.buttons.highlighted()==screen.buttons.get("dialler.two"), "Custom dialler policy did not publish");
-            view.draw(screen);
-            std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> pixels(SDL_RenderReadPixels(renderer.get(),nullptr),SDL_DestroySurface); check(bool(pixels));
-            Uint8 r,g,b,a; check(SDL_ReadSurfacePixel(pixels.get(),436,170,&r,&g,&b,&a));
-            require(r==210 && g==30 && b==40,"Programmatic highlight did not draw the highlighted bitmap");
-            screen.buttons.pointer(PointerAction::Down,400,170); view.draw(screen);
-            screen.buttons.pointer(PointerAction::Up,400,170); require(number->caption=="1.0.22","Manual keypad release edited the scripted prefix");
-            screen.update(0); require(screen.buttons.get("dialler.number")==number,"Zero wait advanced at equality");
-            screen.update(1); require(!screen.buttons.get("dialler.bg") && !screen.buttons.get("dialler.number") && screen.buttons.get("loading.done"),"Custom completion did not remove widget");
-            view.draw(screen); pixels.reset(SDL_RenderReadPixels(renderer.get(),nullptr)); check(bool(pixels));
-            check(SDL_ReadSurfacePixel(pixels.get(),1011,761,&r,&g,&b,&a)); require(r==77 && g==128 && b==255,"Diagonal first covered pixel changed");
-            check(SDL_ReadSurfacePixel(pixels.get(),1011,762,&r,&g,&b,&a)); require(r==77 && g==128 && b==255,"Diagonal lost its second covered row");
-            check(SDL_ReadSurfacePixel(pixels.get(),1010,760,&r,&g,&b,&a)); require(r!=77 || g!=128 || b!=255,"Diagonal included its excluded origin");
-        } else if (std::string_view(variant)=="dialler-redial") {
-            auto number=screen.buttons.get("dialler.number"); screen.update(1);
-            require(number && number->caption=="1" && number->bounds.x==400 && screen.buttons.get("dialler.number")==number,"Visible redial changed retained geometry/caption");
-            screen.update(2); auto replacement=screen.buttons.get("dialler.number");
-            require(replacement && replacement!=number && replacement->bounds.x==410 && replacement->bounds.y==288 && replacement->caption=="3","Hide/show did not recreate widget controls");
-        } else if (std::string_view(variant)=="dialler-later-failure") {
-            const auto number=screen.buttons.get("dialler.number"); require(number && number->caption=="1","Initial widget failed");
-            screen.update(1); require(screen.takeError().has_value() && screen.buttons.get("dialler.number")==number && number->caption=="1"
-                && !screen.buttons.get("loading.rejected"),"Failed call published widget removal or diagonal");
-        } else require(screen.takeError().has_value() && !screen.buttons.get("dialler.bg") && !screen.buttons.get("loading.bad"),"Invalid dialler command published controls");
-        screen.buttons.activate("onboarding_return"); require(screen.takeReturnRequest(),"Dialler failure disabled Return");
-    }
-    for (const auto variant : {"number-empty", "number-trailing", "number-invalid"}) {
-        const auto content=ContentSet::load({base,root/variant},&startup->data);
-        LoadingSequence screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
-        for (const auto now : {2001U,3502U,4303U,5104U}) screen.update(now);
-        if (std::string_view(variant)=="number-empty") require(screen.buttons.get("loading.start_link") && !screen.buttons.get("dialler.number"),"Empty number did not complete in its first eligible pass");
-        else {
-            auto number=screen.buttons.get("dialler.number"); require(bool(number),"Nonempty number failed to show widget");
-            require(number->caption==(std::string_view(variant)=="number-trailing"?"1":""),"Invalid suffix changed the displayed prefix");
-            screen.update(5213); require(screen.buttons.get("dialler.number")==number,"Skipped bytes ignored strict pacing");
-            screen.update(5214);
-            if (std::string_view(variant)=="number-trailing") {
-                require(screen.buttons.get("dialler.number")==number && number->caption=="1","Trailing invalid bytes did not consume a pass");
-                screen.update(5324);
-            }
-            require(!screen.buttons.get("dialler.number") && screen.buttons.get("loading.start_link"),"Skipped suffix failed to complete on its following pass");
-        }
-        require(!screen.takeError(),"Default number progression failed");
-    }
     {
         const std::uint32_t start=0U-5104U;
         LoadingSequence screen(startup->data,defaults,"en",startup->assets->fonts,false,start,{},startup->resources.get(),startup->resourceVariant);
@@ -281,46 +180,65 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         Uint8 r,g,b,a; check(SDL_ReadSurfacePixel(pixels.get(),230,200,&r,&g,&b,&a));
         require(r==(variant==ResourceVariant::MacOS?180:80) && g==90 && b==30, "Local computer art followed the host instead of the resource variant");
     }
+    for (const auto phase : {"connecting", "acknowledging"}) {
+        const auto content = ContentSet::load({base,root/(std::string("failed-")+phase)},&startup->data);
+        LoadingSequence screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
+        screen.takeSoundCommands();
+        if (std::string_view(phase)=="acknowledging") {
+            for (const auto now : {2001U,3502U,4303U,5104U,5214U,5324U,5434U,5544U,5654U,5764U,5874U,5984U}) {
+                screen.update(now); screen.takeSoundCommands();
+            }
+        }
+        const auto number=screen.buttons.get("dialler.number");
+        const auto accepted=screen.text();
+        screen.update(std::string_view(phase)=="connecting"?2001:6094);
+        require(screen.takeError().has_value() && screen.messages.visible() && screen.takeSoundCommands().empty()
+            && screen.text()==accepted && screen.buttons.get("dialler.number")==number && !screen.buttons.get("loading.start_link"),
+            "Failed caption published partial scene/cue/dialler effects");
+        screen.update(100000); require(!screen.takePublicServerRequest() && screen.takeSoundCommands().empty(),"Failed controller continued or replayed cues");
+        screen.messages.close();screen.buttons.activate("onboarding_return");require(screen.takeReturnRequest(),"Failed controller disabled Return");
+    }
     for (const auto prefix : {"graphics/analyser/nonsecure", "graphics/dialler/one_h"}) {
         const bool dialler=std::string_view(prefix).find("dialler")!=std::string_view::npos;
-        const auto content=ContentSet::load({base,root/(dialler?"dialler-custom":"scene-custom")},&startup->data);
-        const auto control=dialler?"dialler.bg":"loading.art";
         const auto image=root/(std::string(prefix)+".tif"), hidden=root/(std::string(prefix)+"-hidden.tif");
         fs::rename(image,hidden);
-        {
-            LoadingSequence screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
-            require(screen.takeError().has_value() && !screen.buttons.get(control), "Missing resource published presentation controls");
+        for (const auto corrupt : {false,true}) {
+            if (corrupt) { std::ofstream file(image); file<<"invalid TIFF"; }
+            LoadingSequence screen(startup->data,defaults,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
+            screen.takeSoundCommands(); screen.update(2001);
+            if (dialler) { screen.update(3502);screen.update(4303);screen.takeSoundCommands();screen.update(5104); }
+            else screen.update(3502);
+            require(screen.takeError().has_value() && !screen.buttons.get(dialler?"dialler.bg":"loading.start_localhost")
+                && screen.takeSoundCommands().empty(),"Unavailable resource published partial controls/cues");
+            screen.buttons.activate("onboarding_return");require(screen.takeReturnRequest(),"Resource failure disabled Return");
         }
-        { std::ofstream corrupt(image); corrupt<<"invalid TIFF"; }
-        {
-            LoadingSequence screen(startup->data,content,"en",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
-            require(screen.takeError().has_value() && !screen.buttons.get(control), "Corrupt resource published presentation controls");
-        }
-        fs::remove(image); fs::rename(hidden,image);
+        fs::remove(image);fs::rename(hidden,image);
     }
-    for (const auto variant : {"module", "missing-feature"}) {
-        const auto content = ContentSet::load({base, root / variant}, &startup->data);
-        bool rejected = false;
-        try { LoadingSequence screen(startup->data, content, "en", startup->assets->fonts, false, 0); }
-        catch (const std::exception &) { rejected = true; }
-        require(rejected, "Invalid loading provider initialized");
+    {
+        const auto content=ContentSet::load({base,root/"translation"},&startup->data);
+        const auto identity=content.sha256();
+        require(identity==defaults.sha256(),"Translation changed gameplay identity");
+        LoadingSequence screen(startup->data,content,"fr",startup->assets->fonts,false,0,{},startup->resources.get(),startup->resourceVariant);
+        fs::remove_all(root/"translation");
+        // Native binary32 rate rounds the exact half-duration below one grapheme.
+        screen.update(2001);screen.update(2752);require(screen.text()=="A\u0301","French reveal split a grapheme or lost retained text");
+        screen.update(3501);require(screen.text()=="A\u0301V","French caption did not finish at native duration");
+        for (const auto now : {3502U,4303U,5104U,5214U,5324U,5434U,5544U,5654U,5764U,5874U,5984U,6094U,6894U})screen.update(now);
+        require(screen.text()=="Reprise" && !screen.takeError(),"French acknowledgement changed native flow");
+        LoadingSequenceView view(*renderer,startup->assets->fonts,startup->assets->theme);view.draw(screen);check(SDL_RenderPresent(renderer.get()));
+        screen.update(6995);require(screen.takePublicServerRequest(),"Translated flow lost handoff");
     }
-    // Share ICU while preparing candidate content/assets beside an active screen.
-    for (const auto variant : {"module", "missing-feature", "after-wait"}) {
-        Resources resources; resources.load(root, ResourceVariant::MacOS);
-        auto assets = std::make_unique<LoginAssets>(resources, std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback, Detail::maxResourceBytes)});
-        assets->loadPointerImages(resources);
-        CatalogLoginData candidate{startup->data, std::make_unique<const ContentSet>(ContentSet::load({base, root / variant}, &startup->data)),
-            std::move(assets), "en", false, {}, {}, {}, {}};
-        candidate.resources = std::make_unique<Resources>();
-        candidate.resources->load(root, ResourceVariant::MacOS);
-        candidate.resourceVariant = ResourceVariant::MacOS;
-        Frontend menu(*window, *renderer, candidate, 0); auto originalName = menu.login()->controls.buttons.get("userid_name");
-        focusName(menu);
-        require(menu.login()->input.replace("userid_name", "Retained"), "Could not set field before failed/suppressed entry");
-        release(menu, menu.login()->controls.buttons.get("newgame")->bounds, 100);
-        require(menu.login() && !menu.loading() && originalName->caption == "Retained" && SDL_TextInputActive(window.get()), "Failed loading entry discarded login/input");
-        require(menu.failed(), "Loading provider failure was not reported");
+    // Candidate preparation must retain the active Login/input owner on failure.
+    {
+        Resources resources;resources.load(root,ResourceVariant::MacOS);
+        auto assets=std::make_unique<LoginAssets>(resources,std::vector<std::vector<std::uint8_t>>{Detail::readFile(fallback,Detail::maxResourceBytes)});assets->loadPointerImages(resources);
+        CatalogLoginData candidate{startup->data,std::make_unique<const ContentSet>(ContentSet::load({base,root/"failed-entry"},&startup->data)),std::move(assets),"en",false,{},{},{},{}};
+        candidate.resources=std::make_unique<Resources>();candidate.resources->load(root,ResourceVariant::MacOS);
+        candidate.resourceVariant=ResourceVariant::MacOS;
+        Frontend menu(*window,*renderer,candidate,0);auto originalName=menu.login()->controls.buttons.get("userid_name");
+        focusName(menu);require(menu.login()->input.replace("userid_name","Retained"),"Could not prepare failed-entry field");
+        release(menu,menu.login()->controls.buttons.get("newgame")->bounds,100);
+        require(menu.login() && !menu.loading() && menu.failed() && originalName->caption=="Retained" && SDL_TextInputActive(window.get()),"Failed entry discarded login/input");
     }
     {
         LoadingSequence screen(startup->data, defaults, "en-xa", startup->assets->fonts, false, 0, {}, startup->resources.get(), startup->resourceVariant);
@@ -340,7 +258,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     require(Detail::readFile(root / "active/Agent.usr", 1024) == original && fs::is_empty(root / "retired"), "Onboarding entry/return changed profiles");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';
-    std::cout << "Selected initial loading, strict/wrapped clocks, scoped return, replacement/error isolation and rendering passed\n";
+    std::cout << "C++ initial loading, strict/wrapped clocks, translations, scoped Return, failure isolation and rendering passed\n";
 }
 }
 int main(int argc, char *argv[]) {

@@ -171,14 +171,12 @@ void Frontend::servicePreferences(std::uint32_t now) {
 
 void Frontend::enterLoading(std::uint32_t now) {
     _musicRequest = true;
-    std::string provider = "org.hackerelite.base:onboarding.initial-loading";
     try {
-        provider = _shared->content->behavior(provider).provider;
         auto next = std::make_unique<LoadingSequence>(
             _shared->data, *_shared->content, _shared->locale, _shared->assets->fonts, _shared->localized, now,
             ScriptCancellation{}, _shared->resources.get(), _shared->resourceVariant);
         if (next->takeError())
-            throw std::runtime_error("Selected loading start failed");
+            throw std::runtime_error("Initial loading start failed");
         auto view = std::make_unique<LoadingSequenceView>(*_renderer, _shared->assets->fonts, _shared->assets->theme,
                                                           next.get());
         _opening.reset();
@@ -195,7 +193,7 @@ void Frontend::enterLoading(std::uint32_t now) {
         servicePreferences(now);
     } catch (const std::exception &) {
         _failed = true;
-        std::fprintf(stderr, "Hacker Elite: Loading provider '%s' could not initialize\n", provider.c_str());
+        std::fprintf(stderr, "Hacker Elite: Initial loading could not initialize\n");
         _login->controls.messages.show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
             _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
     }
@@ -804,7 +802,7 @@ void Frontend::update(std::uint32_t now) {
         _loading->update(now);
         serviceSounds(_loading->takeSoundCommands());
         if (_loading->takeError()) {
-            _failed = true; std::fprintf(stderr, "Hacker Elite: Loading provider '%s' failed\n", _loading->provider().c_str());
+            _failed = true; std::fprintf(stderr, "Hacker Elite: Initial loading failed\n");
         }
         if(_loading->takePublicServerRequest())enterAbout(now);
     }

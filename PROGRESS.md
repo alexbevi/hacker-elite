@@ -8804,3 +8804,83 @@ save/reload remain open. The broader plan stays active.
 
 Next: **L1c8 initial-loading choreography**, retiring the remaining Initial UI
 Lua API from shared LoadingSequence before later boot/Desktop ownership work.
+
+### L1c8 C++ initial loading, complete locally, 2026-11-07
+
+LoadingSequence now owns both Initial and Gateway choreography in C++. Initial
+retains the native scene/wait/movement/digit/caption/cue phases, cancellation,
+Return and About intent. A shared digit mechanism keeps each sequence's distinct
+number, timings and sounds. Frontend retains preferences/music, audio execution
+and checked destination publication; later world/session creation stays put.
+The Initial behavior/module, five feature flags and remaining LoadingSequence
+VM/hosts retire under base 0.73.0/runtime v73, leaving 26 behaviors/modules.
+Catalog IDs remain localizable without replacing UI flow or gameplay identity.
+Late caption/resource failure retains accepted controls/feedback and discards
+staged effects. No new game rule or persisted Lua state is introduced.
+
+[Evidence](docs/evidence/cpp-initial-loading.md) records fresh exact-program
+NewGameClick/Create, Script30/31/92/32, PhoneDialler, App::Update, timer-order and
+sound reads. x87 disassembly confirms truncation and >109-ms digit gating.
+The source checkout remains clean at 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e;
+all 153 captured hashes and six recovery inputs match. No source code imported.
+
+Downstream fixtures drive real Initial loading instead of Lua handoff shortcuts.
+Earlier start times preserve later screen/session clock epochs without runtime
+rebasing. Failed-restore checks dispose state at Loading entry, then drive About.
+Checkpoint compatibility now uses the existing custom gateway-coordinate rule
+rather than depending on the retired UI shortcut for gameplay identity.
+
+Checks on x86_64 macOS 26.7.1 with AppleClang 21.0.0:
+
+- CMake 3.28.4 Debug builds pass: the first four targets, the same 48-target set
+  recorded in L1c7, and the final three-target fixture rebuild. All installed
+  binaries and executables needed by the focused contracts are built. Commands
+  use `uv run --no-project --with cmake==3.28.4 cmake --build --preset dev`,
+  `--parallel 2`, and task-scoped `caffeinate -is`. The final targets are
+  gateway-selection-contract, initial-loading-contract and login-restore-contract.
+- All 43 selected contracts have current passing results. The first three-test
+  run found an incorrect exact-midpoint grapheme expectation: native binary32
+  rate rounds just below one. The test samples one ms later; runtime arithmetic
+  is unchanged. The 43-test batch then passed 41 in 428.04 seconds and exposed
+  the two obsolete shortcut assumptions described above. After correction and
+  rebuild, the three serial reruns pass in 30.74 seconds. Forty unaffected batch
+  passes plus those three cover the selected set. This is not a fresh single
+  green batch or the full 139-test suite. Exact CTest commands:
+
+```sh
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(gateway-(selection|explanation|connection|boot)-contract|registration-contract|public-server-(about|menu|membership)-(contract|window)|onboarding-profile-(contract|probe)|session-(creation|record|storage|opening)-(contract|probe)|behavior-(selection|lifecycle)|gameplay-pack-probe|catalog-(selection|format)|base-catalog-(contract|probe)|configured-input-contract|field-captions-contract|login-(loading|restore)-contract|session-exit-contract|startup-routing-contract|initial-loading-(contract|window)|login-loading-window|gateway-sounds-contract|loading-sounds-contract|session-startup-contract|session-autosave-contract|desktop-contract|notification-sounds-contract)$'
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 1 --output-on-failure -R '^(gateway-selection-contract|initial-loading-contract|login-restore-contract)$'
+```
+
+- `env -u SDL_VIDEO_DRIVER -u SDL_RENDER_DRIVER SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/initial_loading.py build/dev/hacker-elite.app/Contents/MacOS/hacker-elite build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --contract build/dev/initial-loading-contract`
+  passes with Cocoa/Metal at the existing 90-second contract deadline. The
+  failed-entry diagnostic is an expected negative. Timings, pixels, both resource
+  variants, French/pseudo text, late failure, cancellation and handoff are checked.
+- Fresh install passes:
+  `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1c8 install'`.
+  All 93 source pack/example files and five added license/provenance inputs match
+  installed bytes. initial_loading.lua is absent. Source and installed probes
+  agree on runtime v73, 26 providers and gameplay SHA-256:
+  `059900a12429f3e492332f3010f4b5cdf2c4ca79eeb2ed7838b24db6226f15c3`.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/initial_loading.py '/tmp/hacker élite L1c8 install/hacker-elite.app/Contents/MacOS/hacker-elite' '/tmp/hacker élite L1c8 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1c8 install/share/hacker-elite/packs/org.hackerelite.base' --contract build/dev/initial-loading-contract`
+  passes the installed-content contract. The same command without `--contract`
+  and its executable argument passes both app tests: startup/close and rejection
+  of all five retired flags plus the old target. Disposable profile/preferences
+  bytes and nanosecond mtimes stay unchanged, and retired storage stays empty.
+- The retained v72 installation creates and reloads an independent generation-1
+  session. The first baseline attempt timed out at 40 seconds during high host
+  load; a fresh retry at the same deadline passes both operations. v73 rejects
+  the fixture with `Session storage: record (gameplay-mismatch)` and preserves
+  all 98 file hashes/mtimes. No conversion, initialization or rewrite occurs.
+- Python/JSON and embedded CI Python syntax, local Markdown links, the behavior
+  registry, immutable source inventory/current architecture hash and diff checks
+  pass. Forty-seven files contain only exact dependency/runtime-version changes.
+  Installed CI adds the retired-module absence check. No deadline changed.
+
+These are synthetic checks. Linux/GCC, Windows/MSVC and hosted full CI remain
+configured, not executed for v73 here. Native Uplink interactive/full-retail
+journeys, physical input/IME/audio, whole-language acceptance and recurring custom
+gameplay/save/reload remain open. The broader plan stays active.
+
+Next: **L1c9 boot choreography**, moving the remaining boot UX Lua into GatewayBoot
+while preserving reveal/animation/cue timing and checked Desktop publication.

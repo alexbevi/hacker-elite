@@ -46,7 +46,7 @@ def fixtures(root, base):
         manifest["requires"] += ["desktop-notifications-v1"]
         if name != "feature":
             manifest["requires"].append("desktop-notifications-sounds-v1")
-        manifest["dependencies"] = {"org.hackerelite.base": "0.72.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.73.0"}
         declaration = copy.deepcopy(model["behaviors"]["desktop.notifications"])
         declaration["script"] = "scripts/flow.lua"
         manifest["behaviors"] = {"flow": declaration}

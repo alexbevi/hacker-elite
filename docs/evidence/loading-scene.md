@@ -1,5 +1,8 @@
 # Initial connection diagrams and movement
 
+Historical implementation record: L1c8 [moves this flow into C++](cpp-initial-loading.md)
+and retires the UI Lua API. Versioned contracts below describe the earlier slice.
+
 M8a3 extends selected New User loading through the local computer/key and arriving
 server/lock with their links and movement. It holds after movement, before the
 dialler. No preference, profile, world/session or audio service is added.
@@ -56,7 +59,7 @@ graphics, global animation registry, dialler or audio implementation is imported
 The source notice remains in LoadingScene's implementation.
 
 The same selected `org.hackerelite.base:onboarding.initial-loading` behavior owns
-phase order, waits, geometry and movement in [Lua](../../packs/org.hackerelite.base/scripts/initial_loading.lua).
+phase order, waits, geometry and movement in the retired Lua module.
 No new string or persistent-state schema is introduced. Base `0.9.0`, scene
 feature `initial-loading-scene-v1` and runtime v9 describe the added hosts. The
 [pack guide](../CONTENT_PACKS.md#implemented-m8a3-loading-scene) specifies signatures,
