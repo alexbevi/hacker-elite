@@ -4,6 +4,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <fstream>
 #include <iostream>
 #include <cstring>
 #include <map>
@@ -233,69 +234,56 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(3001);
         require(!desktop.buttons().get("email_title"), "Modal consumed and lost a pending stale-reader close");
     }
+    for (const auto variant : {"bad-title", "bad-tooltip", "bad-scroll-tip", "bad-header", "bad-date",
+                                "bad-subject", "bad-body", "bad-body-limit"}) {
+        auto shared = load(variant);
+        GameSession session;
+        prepare(*shared, session);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        click(desktop, "okbutton 0 0 127.0.0.1", 1);
+        desktop.update(1000);
+        click(desktop, "hud_status", 1001);
+        const auto accepted = desktop.buttons().get("status_title");
+        click(desktop, "hud_message 0", 1002);
+        require(accepted && desktop.buttons().get("status_title") == accepted &&
+                    !desktop.buttons().get("email_title") && !desktop.buttons().get("email_body box") &&
+                    desktop.messages().visible() && desktop.takeError(),
+                "Failed mail preparation replaced the accepted pane or published controls");
+    }
     {
-        auto shared = load("poll-after");
+        auto shared = load("translation");
         GameSession session;
         prepare(*shared, session);
+        require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
+                "Translation changed gameplay identity");
+        const auto catalog = root / "mail-translation/locales/en.json";
+        const auto bytes = Detail::readFile(catalog, 65536);
+        {
+            std::ofstream changed(catalog);
+            changed << "changed after content load";
+        }
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
-        desktop.update(1101);
-        ++session.state()->messages[0].id;
-        desktop.update(3000);
-        require(desktop.buttons().get("email_title") && desktop.messages().visible() && desktop.takeError(),
-                "Failed poll published close or lost its error");
-        desktop.update(9000);
-        require(!desktop.takeError(), "Failed poll retried");
-    }
-    for (const auto variant : {"start-after", "start-wrong", "start-budget", "scope", "bad-index", "feature"}) {
-        auto shared = load(variant);
-        GameSession session;
-        prepare(*shared, session);
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-        open(desktop);
-        require(!desktop.buttons().get("email_title") && desktop.messages().visible() && desktop.takeError(),
-                "Invalid mail start published controls or lost failure");
-    }
-    for (const auto variant : {"delete-after", "delete-wrong", "delete-budget", "suppress", "custom", "translation"}) {
-        auto shared = load(variant);
-        GameSession session;
-        prepare(*shared, session);
-        const auto record = encodeSessionRecord(*session.state(), *shared->content);
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-        open(desktop);
-        if (variant == std::string_view("translation")) {
-            for (std::uint32_t now = 1002; now < 1101; ++now) {
-                desktop.update(now);
-                const auto &caption = desktop.buttons().get("email_from")->caption;
-                TextBuffer valid(shared->data, caption);
-                require(!caption.ends_with(" e"), "Caption reveal split a combining grapheme");
-            }
+        require(desktop.buttons().get("email_title")->caption == "Courrier e\u0301",
+                "Reader did not use its frozen translated title");
+        session.state()->speed = 0;
+        for (std::uint32_t now = 1002; now < 1101; ++now) {
+            desktop.update(now);
+            const auto &caption = desktop.buttons().get("email_from")->caption;
+            TextBuffer valid(shared->data, caption);
+            require(!caption.ends_with(" e"), "Caption reveal split a combining grapheme");
         }
         desktop.update(1101);
+        require(desktop.buttons().get("email_from")->caption == "From : Émetteur e\u0301",
+                "Paused reader did not reveal its frozen producer text");
         draw(desktop);
-        if (variant == std::string_view("custom"))
-            require(desktop.buttons().get("email_title")->caption == "COURRIER", "Custom mail labels fell back");
-        if (variant == std::string_view("custom"))
-            require(desktop.buttons().get("email_body box")->caption.starts_with("missing(Invalid)"),
-                    "Custom missing-host body did not use the public snapshot/format hosts");
-        if (variant == std::string_view("translation"))
-            require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
-                    "Translation changed gameplay identity");
+        session.state()->speed = 1;
         click(desktop, "email_delete", 1102);
-        if (std::string_view(variant).starts_with("delete-"))
-            require(desktop.buttons().get("email_title") && desktop.messages().visible() && desktop.takeError(),
-                    "Failed delete published its intent");
-        else if (variant == std::string_view("suppress"))
-            require(desktop.buttons().get("email_title") && !desktop.messages().visible(),
-                    "Custom suppression called default delete");
-        else if (variant == std::string_view("custom"))
-            require(!desktop.buttons().get("email_title"), "Custom close did not replace deletion");
-        else {
-            require(session.state()->messages.empty(), "Translated reader could not delete raw message identity");
-            continue;
-        }
-        require(encodeSessionRecord(*session.state(), *shared->content) == record,
-                "Suppressed/failed/custom deletion changed records");
+        require(session.state()->messages.empty() && !desktop.buttons().get("email_title"),
+                "Translated reader could not delete raw message identity");
+        std::ofstream restored(catalog, std::ios::binary);
+        restored.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     }
     {
         auto shared = load();
@@ -306,6 +294,24 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto entry = NotificationIdentity{NotificationKind::Message, 0, session.state()->messages[0].id};
+        {
+            MailReader reader(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
+                              shared->assets->theme, buttons, messages, session, *shared->resources, entry, 0);
+            const auto before = encodeSessionRecord(*session.state(), *shared->content);
+            buttons.remove("email_delete");
+            const auto replacement = buttons.add("email_delete", {0, 0, 1, 1});
+            reader.update(50);
+            require(reader.takeError() && messages.visible() && !reader.animating() &&
+                        !reader.takeCloseRequest() && !reader.takeReplyRequest() &&
+                        encodeSessionRecord(*session.state(), *shared->content) == before,
+                    "Registration loss advanced mail or hid its error");
+            messages.close();
+            reader.update(10000);
+            require(!reader.takeError() && !messages.visible(), "Failed mail owner retried");
+            reader.cancel();
+            require(buttons.contains(replacement), "Mail failure cancellation removed a reused control");
+            buttons.remove(replacement);
+        }
         {
             MailReader reader(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
                               shared->assets->theme, buttons, messages, session, *shared->resources, entry, 0, false,
@@ -329,7 +335,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         }
         require(buttons.drawing().size() == 1, "Mail teardown retained controls");
     }
-    for (const auto variant : {"reply-after", "reply-wrong", "reply-budget", "reply-conflict", "reply-suppress"}) {
+    for (const auto variant : {"bad-reply-limit", "bad-reply-glyph"}) {
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
@@ -340,9 +346,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "email_reply", 1100);
         require(desktop.buttons().get("email_title") && !desktop.buttons().get("sendmail_title") &&
                     encodeSessionRecord(*session.state(), *shared->content) == before,
-                "Failed or suppressed reply changed the draft/reader");
-        if (variant != std::string_view("reply-suppress"))
-            require(desktop.messages().visible() && desktop.takeError(), "Failed reply hid its error");
+                "Failed reply preparation changed the draft/reader");
+        require(desktop.messages().visible() && desktop.takeError(), "Failed reply hid its error");
+        desktop.messages().close();
+        desktop.update(10000);
+        require(!desktop.takeError() && !desktop.messages().visible(), "Failed reply retried automatically");
     }
     {
         auto shared = load();
@@ -357,14 +365,16 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     session.state()->draft.to == draft.to && session.state()->draft.body == draft.body,
                 "Stale reply opened a composer or changed the draft");
     }
-    try {
-        auto shared = load("requires");
-        throw std::logic_error("Mail feature accepted without formatter");
-    } catch (const std::runtime_error &why) {
-        require(std::string_view(why.what()).find("desktop-mail-v1 requires") != std::string_view::npos,
-                "Unexpected mail requirement error");
+    for (const auto name : {"feature", "target"}) {
+        try {
+            auto shared = load(std::string("retired-") + name);
+            throw std::logic_error("Retired mail provider accepted");
+        } catch (const std::runtime_error &why) {
+            require(std::string_view(why.what()).find("desktop.mail") != std::string_view::npos,
+                    "Unexpected retired mail provider rejection");
+        }
     }
-    std::cout << "Renderer: " << SDL_GetRendererName(renderer.get()) << "\nMail reader contracts passed\n";
+    std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "\nRenderer: " << SDL_GetRendererName(renderer.get()) << "\nMail reader contracts passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

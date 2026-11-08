@@ -1,11 +1,9 @@
 {
-  "behavior": "org.hackerelite.base:desktop.mail",
   "consumer": "org.hackerelite.base:desktop.compose",
   "navigation": "org.hackerelite.base:desktop.navigation",
-  "base_version": "0.55.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v55",
+  "base_version": "0.86.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v86",
   "scripts": [
-    "scripts/desktop_mail.lua",
     "scripts/desktop_compose.lua",
     "scripts/desktop_navigation.lua"
   ],
@@ -53,6 +51,9 @@
     "Return after stale-reader close, following the source correction rather than native continuing through a retired pointer.",
     "UTF-8 targets truncate at grapheme boundaries to existing 127/127/32768 byte limits; reveals use graphemes. Default Subject duration retains byte count times 50 ms.",
     "Existing attachment metadata survives reply. Current visible prefixes, not full targets, enter the retained draft on storage/retirement. Engine-created saved fields/schema/wire versions remain fixed.",
-    "Selected reader, navigation and composer calls prepare before handoff; failed provider effects retain the reader/draft without default fallback."
-  ]
+    "C++ reader fields, selected navigation and composer prepare before handoff. Failed preparation retains the reader/draft; no provider fallback."
+  ],
+  "retired_reader_behavior": "org.hackerelite.base:desktop.mail",
+  "reader": "MailReader C++",
+  "reader_evidence": "docs/evidence/cpp-mail-reader.md"
 }

@@ -1,40 +1,10 @@
 {
-  "behavior": "org.hackerelite.base:desktop.mail",
-  "script": "scripts/desktop_mail.lua",
-  "features": [
-    "desktop-mail-v1",
-    "messageformat-v1"
-  ],
-  "base_version": "0.53.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v53",
-  "exports": {
-    "start": {
-      "function": "start",
-      "arguments": [],
-      "result": "nil"
-    },
-    "activate": {
-      "function": "activate",
-      "arguments": [
-        "string",
-        "boolean"
-      ],
-      "result": "nil"
-    },
-    "poll": {
-      "function": "poll",
-      "arguments": [
-        "integer",
-        "boolean"
-      ],
-      "result": "nil"
-    }
-  },
-  "state_schema": null,
+  "base_version": "0.86.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v86",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
-  "evidence": "docs/evidence/mail-reader.md",
-  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-06-mail-reader.json",
+  "evidence": "docs/evidence/cpp-mail-reader.md",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-07-cpp-mail-reader.json",
   "catalog_ids": [
     "org.hackerelite.base:desktop.mail.title",
     "org.hackerelite.base:desktop.mail.title.tooltip",
@@ -70,16 +40,69 @@
     "poll": "EmailInterface::Update 0x080658a0",
     "close": "EmailClose 0x08065950 / TitleClick 0x08065990",
     "delete": "EmailDelete 0x08066670",
-    "reply": "EmailReply 0x080667c0; implementation deferred to M13b",
+    "reply": "EmailReply 0x080667c0; C++ reader fields hand off to Desktop/selected composer",
     "scroll": "create_stextbox 0x08054d30 / draw_stextbox 0x08054920 / stextbox_scroll 0x08052b70 / remove_stextbox 0x08052c00",
     "headers": "textbox_draw 0x080551e0",
     "date": "Date::GetShortString 0x08121b40",
-    "local_owner": "LocalInterface::RunScreen 0x08079ad0"
+    "local_owner": "LocalInterface::RunScreen 0x08079ad0",
+    "btree_order": "ConvertIndexToDArray 0x08059a60 / RecursiveConvertIndexToDArray 0x080599e0; ConvertToDArray 0x08059b30 / RecursiveConvertToDArray 0x08059ab0"
   },
   "adapters": [
     "Stable index/ID plus copied values replace borrowed native pointers. Integral UI seconds replace host time(), under the source pause gate.",
-    "Code addresses sort as in the source adapter. Invalid-code fallback uses its own address; validated standalone messages require known link/code hosts.",
+    "Native BTree key/value conversion uses root/left/right traversal. Address-byte sorting stays a source adapter pending a native message-data order contract. Invalid fallback uses the code address; validated messages require known hosts.",
     "English retains fixed native scroll range and clips. Unicode uses measured lines/range and retained shaping/fallback. Body text is bounded to 65536 bytes.",
-    "Reply reports a pending-composer notice without changing draft state. Incoming attached data is absent from the standalone schema. Sending is not implemented."
-  ]
+    "Reply prepares bounded UTF-8 fields; Desktop/selected composer preflight before reader/draft replacement. Incoming data lacks standalone representation; sending is not implemented."
+  ],
+  "component": "MailReader C++",
+  "retired": {
+    "behavior": "org.hackerelite.base:desktop.mail",
+    "script": "scripts/desktop_mail.lua",
+    "exports": {
+      "start": {
+        "function": "start",
+        "arguments": [],
+        "result": "nil"
+      },
+      "activate": {
+        "function": "activate",
+        "arguments": [
+          "string",
+          "boolean"
+        ],
+        "result": "nil"
+      },
+      "poll": {
+        "function": "poll",
+        "arguments": [
+          "integer",
+          "boolean"
+        ],
+        "result": "nil"
+      }
+    },
+    "state_schema": null,
+    "hosts": [
+      "value",
+      "text",
+      "format",
+      "date",
+      "count",
+      "address",
+      "code",
+      "has_host",
+      "host_name",
+      "present",
+      "caption",
+      "body",
+      "close",
+      "erase",
+      "reply",
+      "unavailable"
+    ]
+  },
+  "retained_navigation_feature": {
+    "feature": "desktop-mail-v1",
+    "behavior": "desktop.navigation",
+    "host": "open_mail"
+  }
 }

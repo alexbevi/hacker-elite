@@ -1,5 +1,8 @@
 # Mail reader
 
+Historical M13a reader provider. [L1d12](cpp-mail-reader.md) replaces it with C++
+and qualifies native BTree order separately from the retained source byte sort.
+
 M13a opens an existing message through the selected desktop.mail provider. Close
 preserves it; Delete removes only the captured live entry. Reply is an explicit
 pending-composer boundary until M13b. Sending and attachments do not execute.

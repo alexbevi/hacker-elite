@@ -7325,3 +7325,16 @@ and source slot ordering remain qualified; native catalogue data needs a separat
 base-pack/model contract. No task, purchase or run cue is fabricated. The software
 Lua API retires under base 0.85.0/runtime v85. [Evidence](docs/evidence/cpp-software-launcher.md)
 records mappings, checks and remaining native/render/clock limits.
+
+### Standalone L1d12 Mail reader ownership
+
+Fresh exact Linux-program reads on 2026-11-07 confirm captured message selection,
+headers/body framing, 100 ms reveals, strict polling, Close/Delete/Reply, scrolling
+and local retirement. BTree key/value conversion helpers traverse root/left/right;
+the source/standalone address-byte sort is an explicit adapter, not native tree
+order. MailReader owns presentation and guarded player actions in C++, retaining
+producer-stamped text, catalogs, shared local-pane publication and composer handoff.
+Index/ID and integral UI-second/pause adapters remain. The reader Lua API retires
+under base 0.86.0/runtime v86; Desktop's shared navigation flag remains. No delivery,
+mission rule or incoming data support is added. [Evidence](docs/evidence/cpp-mail-reader.md)
+records new helper anchors and the data-order recovery boundary.

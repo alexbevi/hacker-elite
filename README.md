@@ -8,11 +8,11 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.85.0/v85 runtime runs login help, navigation, profile UI,
+The current base 0.86.0/v86 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
-maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes and Software
-launcher in C++.
+maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
+launcher and Mail reader in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -2234,19 +2234,23 @@ Catalog-only changes preserve current identity. See the [current contract](docs/
 ## Read mail
 
 Click a mail icon to open its reader; clicking the selected icon closes it.
-Headers reveal over 100 ms. Use the scrollbar to read the body, included links
-and codes. Close preserves the message. Delete removes only the captured current
-message and closes the reader; the next normal save persists that change.
+C++ owns framing, 100 ms header reveals, identity polling and Close/Delete/Reply.
+Use the scrollbar to read the body, included links and codes. Close preserves
+mail. Delete removes only the captured current message and closes the reader;
+the next normal save persists that change.
 
-The reader is a local pane and replaces hardware, memory, status or finance.
-Reply opens the retained composer with the sender and a quoted subject. The
-original message remains in the inbox. Sending remains unsupported.
+The reader replaces other local panes. Reply opens the retained composer with
+the sender and a quoted subject, preserving the original message. Frozen catalogs
+and producer-owned mail text remain localizable. Failed preparation preserves the
+accepted pane and draft. Sending and incoming attached data remain unsupported.
+Code order retains the source adapter's byte sort; native BTree traversal differs.
 
-Run `ctest --preset dev --output-on-failure -R '^(mail-reader-contract|desktop-contract)$'`
-for authored checks. Base 0.58.0/runtime v58 change gameplay identity without new
-saved fields; v57 records require their previous runtime/content. Catalog-only
-translations preserve gameplay identity. See [reader evidence](docs/evidence/mail-reader.md)
-and [pack API](docs/CONTENT_PACKS.md#implemented-m13a-mail-reader).
+Run `ctest --preset dev --output-on-failure -R '^(mail-reader-contract|mail-composer-contract|mail-files-contract|desktop-contract)$'`.
+The reader driver accepts `--app` for built/installed startup/close and retired
+provider rejection. Base 0.86.0/runtime v86 retires desktop.mail; v85 saves reject
+unchanged. Catalog-only translations preserve current gameplay identity. See the
+[current contract](docs/CONTENT_PACKS.md#l1d12-c-mail-reader),
+[evidence](docs/evidence/cpp-mail-reader.md) and [PROGRESS](PROGRESS.md).
 
 ## Notification arrival sounds
 

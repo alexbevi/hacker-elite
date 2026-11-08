@@ -54,7 +54,8 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L1d9, complete locally | C++ MemoryPane owns slot grouping, captions, hover and Close. Retire its VM/flag under base 0.83.0/runtime v83; retain catalogs, scroll/refresh rollback, paused input, retained view state and separate Desktop handoff. |
 | L1d10, complete locally | C++ StatusPane owns stored label/grade presentation, legal adapter, reveal and Close. Retire its VM/flag under base 0.84.0/runtime v84; retain catalogs, snapshots, preparation/publication, lifetime and separate Desktop handoff. |
 | L1d11, complete locally | C++ SoftwareLauncher owns category/version menus, grouping, hover/motion/cues and fixed selection/dismissal. Retire its VM/launcher hosts under base 0.85.0/runtime v85; retain catalogs, staged publication, canonical selection and lifetime. Keep the three-title metadata adapter temporary. |
-| L1d12, next | Move desktop.mail into C++ ownership, preserving reader formatting/reveal/scrolling, selected-message identity, Delete/Reply intents, localization and failure isolation. Keep delivery and world mail rules separate. |
+| L1d12, complete locally | C++ MailReader owns fixed framing/reveal, polling and Close/Delete/Reply. Retire the reader VM/hosts under base 0.86.0/runtime v86; retain producer text, scroll/local publication, identity checks and composer handoff. Byte-sorted codes remain a qualified source adapter. |
+| L1d13, next | Move desktop.compose into C++ ownership, preserving editing, prefill, pickers, draft capture, Clear and unavailable Send. Keep delivery and mission rules separate. |
 | L1c | Move public pages, loading/gateway connection and boot choreography into their C++ owners, one independently reviewable controller at a time. Preserve checked session publication and native timing/audio/cancellation. |
 | L1d | Retire Desktop navigation/controls/panes/mail and UI audio Lua providers in bounded slices. C++ dispatches player intent, presents game state and captures drafts. UI-only changes must not become new game-rule APIs. |
 | L2a | Split desktop.bank-account: keep displayed loan-rate thresholds in a selected bank.loan-terms game rule; move the pane/polling to C++. Share game-owned rule evaluation with future consumers, without implementing unproven charges. |
@@ -74,7 +75,7 @@ of retired behavior authority. Do not keep a second active controller.
 L1c8 and L1c9 complete loading/boot ownership. L1d1 completes the Desktop header;
 L1d2 through L1d6 complete toolbar/notifications/both maps and the Desktop dialler.
 L1d7 through L1d11 complete gateway layout, Hardware, Memory, Status and the Software
-launcher; L1d12 continues with the mail reader.
+launcher; L1d12 completes the mail reader. L1d13 continues with the composer.
 The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,
@@ -121,7 +122,7 @@ long sequence of broken intermediate builds.
 | M10 | Effects and music | Replace ScummVM WAV/mixer/tracker services. Verify UN05 decode, rewind/replacement, voice ownership, playlist selection, mute and volume. Add audible checks separately from PCM/lifetime checks. |
 | M11 | Desktop navigation and connections | Port HUD, game clock/speed/pause, compact/expanded maps, link ordering/filtering and route editing/dialling. Move flow policy/text through established script/catalog interfaces. Check screen replacement and save-before-logoff failure. |
 | M12 | Desktop inspection panes | Migrate hardware/layout/memory, status, finance/bank and software browsing as separate slices. Preserve source read-only behavior and explicit unsupported task/purchase boundaries. Check transient view state and persistence boundaries. |
-| M13 | Pending mail work | Inspect the source's tracked and untracked mail changes before adopting them. Migrate notifications, reader, retained composer and pickers in separate slices. Re-establish tests/runtime evidence; do not inherit the unfinished verification claim. Keep sending/transfer unsupported until separately recovered. |
+| M13 | Pending mail work | Inspect the source's tracked and untracked mail changes before adopting them. Migrate notifications, reader, retained composer and pickers in separate slices. Re-establish tests/runtime evidence; do not inherit the unfinished verification claim. Native code display order needs separate tree/insertion/persistence recovery; the current byte sort remains a source adapter. Keep sending/transfer unsupported until separately recovered. |
 | M14 | Migration acceptance and retirement | Audit behavior/pack mappings, policy extraction and string coverage. Run installed base/custom packs on target platforms, validate distribution/notices and document remaining parity/localization limits. Remove temporary migration documents after durable records are complete. |
 
 M1 precedes all runtime work. M2 and M3 provide resource/rendering prerequisites;

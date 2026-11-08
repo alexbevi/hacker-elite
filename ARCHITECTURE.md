@@ -14,11 +14,12 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d11 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d12 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
-panes plus the Software launcher under base 0.85.0/runtime v85; 14 behaviors remain.
+panes, the Software launcher and Mail reader under base 0.86.0/runtime v86;
+13 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -124,6 +125,15 @@ failure isolation retain their contracts. The three-title metadata adapter is
 temporary; native catalogue recovery needs pack-owned data and a session-model
 contract. Task execution and purchases remain unsupported. [Evidence](docs/evidence/cpp-software-launcher.md)
 records native reads, empty-menu behavior and retained ordering/clock adapters.
+
+L1d12 removes the Mail reader VM and its sixteen hosts. MailReader owns fixed
+header/body framing, reveal, identity polling and Close/Delete/Reply in C++.
+Producer-stamped SessionText, catalogs, staged local-pane publication and composer
+handoff retain their owners. The shared desktop-mail-v1 flag still gates legacy
+Desktop navigation. Fresh BTree reads show native root/left/right traversal;
+byte-sorted codes remain a source adapter pending a native data-order contract.
+[Evidence](docs/evidence/cpp-mail-reader.md) records that limit and checked identity,
+pause, localization and failure boundaries. Delivery/world rules remain separate.
 
 ## Implementation history
 

@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.85.0/runtime v85 still implements the remaining UX replacements below.
+Base 0.86.0/runtime v86 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,42 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1d12 C++ Mail reader
+
+MailReader owns fixed catalog framing, sender/date/subject headers, 100 ms
+reveals, body sections, identity polling and Close/Delete/Reply in C++. Entry
+mail/host values stay copied. SessionText resolves through its saved producer
+authority; framing uses frozen base-qualified catalogs and the existing game
+calendar. Links retain list order. Codes retain the source adapter's unsigned
+byte sort. Fresh native BTree helpers traverse root/left/right, so byte sorting
+is not native ordering parity. Recovering native tree order needs a separate
+message-data contract; this slice preserves the accepted standalone adapter.
+
+All existing mail and calendar IDs remain. Full labels/tooltips/headers and
+scrolling body prepare before local-pane replacement and notification selection.
+English reference wrapping/clipping and Unicode shaping/range keep their existing
+mechanisms. Headers reveal while paused; identity polling uses integral UI seconds
+under the source unpaused gate, immediately once and then after unsigned elapsed
+seconds exceeds one. Index plus persistent ID replaces native pointer equality.
+
+Close and stale actions request retirement without deletion. Delete removes only
+the live captured entry; existing serialization persists it at the next normal
+save. Reply prepares strict UTF-8 fields bounded to 65536 bytes each and rechecks
+identity before handoff. Desktop and the selected composer still validate/preflight
+before replacing the reader or draft. Delivery, sending, incoming data and world
+rules remain separate. Registration/preparation failure freezes the reader,
+retains accepted controls and reports once. A composer handoff error remains a
+Desktop/composer failure and retains the reader/draft.
+
+Retired: desktop.mail, scripts/desktop_mail.lua, three exports and sixteen hosts.
+The shared desktop-mail-v1 flag still grants Desktop navigation's open_mail host;
+it grants no reader provider API. Base 0.86.0/runtime v86 mark the removal.
+Thirteen modules remain: four game rules/data, seven pending C++ controllers/
+services and two mixed cases. v85 saves reject unchanged without conversion or
+save wire/schema changes. Translation-only packs preserve gameplay identity.
+[Evidence](evidence/cpp-mail-reader.md) records native reads, source adapters and
+checks. Historical M13a/M13b reader APIs below remain provenance.
 
 ## L1d11 C++ Software launcher
 
@@ -5468,6 +5504,9 @@ acceptance remain separate.
 
 ## Implemented M13a mail reader
 
+Historical reader provider, retired by [L1d12](#l1d12-c-mail-reader). The shared
+Desktop navigation flag remains.
+
 Base 0.53.0/runtime org.hackerelite.lua-5.5.1.v53 add the transient
 `org.hackerelite.base:desktop.mail` behavior. Replacements use API 1, Lua 5.5,
 exact base 0.53.0 and catalogs-v1, behaviors-v1, messageformat-v1, desktop-mail-v1.
@@ -5593,6 +5632,9 @@ record native triggers and adapters. Reply prefill remains M13b2; pickers remain
 M13c. Sending and attached-data transfer are unsupported.
 
 ## Implemented M13b2 reply prefill
+
+L1d12 retires the reader Lua side of this handoff; the composer/navigation APIs
+remain pending retirement.
 
 Base 0.55.0/runtime org.hackerelite.lua-5.5.1.v55 extend desktop.mail,
 desktop.navigation and desktop.compose under their existing feature declarations.

@@ -9872,3 +9872,85 @@ acceptance remains open; the broader plan stays active.
 
 Next: **L1d12 Mail reader**, moving desktop.mail presentation/reveal/scrolling and
 Delete/Reply intents to C++. Delivery and world mail rules stay separate.
+
+### L1d12 C++ Mail reader, complete locally, 2026-11-07
+
+MailReader owns fixed framing, 100 ms header reveals, UI-second identity polling
+and Close/Delete/Reply in C++. Captured mail/host values, producer-stamped
+SessionText, catalogs, ScrollText, local-pane publication and composer handoff
+retain their mechanisms. Close/stale actions preserve mail; Delete removes only
+the captured current slot/ID without an unsolicited save. Reply prepares bounded
+UTF-8 fields and rechecks identity before Desktop/selected composer preflight.
+Real preparation/registration failures retain accepted controls/draft and report
+once. Frozen combining translations retain gameplay identity and reveal while
+paused; raw message identity remains independent of display text.
+
+Retired desktop.mail, desktop_mail.lua, three exports and sixteen reader hosts
+under base 0.86.0/runtime org.hackerelite.lua-5.5.1.v86. The shared desktop-mail-v1
+flag remains for Desktop navigation's open_mail host. Thirteen modules remain:
+four game rules/data, seven pending C++ controllers/services and two mixed cases.
+v85 saves reject unchanged; no converter, save field/schema/wire, provider state
+or game rule is added. Delivery, incoming data, sending and mission rules stay
+separate. Composer prefill/editing/attachment ownership remains pending L1d13.
+
+[Evidence](docs/evidence/cpp-mail-reader.md) records fresh exact-program Email,
+HUD/local, scroll/header/date and BTree reads. Paired native key/value arrays use
+root/left/right traversal. Byte-sorted codes remain an explicit source adapter;
+native tree/insertion/persistence recovery is a separate acceptance gap. No
+Ghidra mutation or native execution was performed. The source stays clean at
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; all 153 captured hashes and eleven compared
+inputs match. No source implementation was imported; notices remain.
+
+Checks on x86_64 macOS 26.7.1, AppleClang 21.0.0, CMake 3.28.4:
+
+- The 66-target Debug build passes without warnings. The resumed build reports
+  no work, confirming the tested implementation did not change during the wait.
+
+```sh
+caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target base-catalog-contract behavior-lifecycle catalog-format-lifecycle catalog-selection-lifecycle configured-input-contract desktop-contract field-captions-contract gateway-boot-contract gateway-connection-contract gateway-explanation-contract gateway-selection-contract gateway-sounds-contract hacker-elite hacker-elite-audio-probe hacker-elite-catalog-probe hacker-elite-date-probe hacker-elite-font-probe hacker-elite-menu-music-probe hacker-elite-message-probe hacker-elite-music-probe hacker-elite-pack-probe hacker-elite-preferences-probe hacker-elite-probe hacker-elite-profile-probe hacker-elite-script-probe hacker-elite-session-probe hacker-elite-session-storage-probe hacker-elite-shape-probe hacker-elite-sound-probe hacker-elite-text-probe initial-loading-contract loading-sounds-contract login-loading-contract login-restore-contract notification-sounds-contract onboarding-profile-contract public-server-about-contract public-server-membership-contract public-server-menu-contract registration-contract session-autosave-contract session-creation-contract session-exit-contract session-opening-contract session-record-contract session-startup-contract session-storage-contract startup-routing-contract hud-header-contract hud-toolbar-contract hud-notifications-contract compact-map-contract map-handoff-contract gateway-layout-contract expanded-map-contract desktop-dialler-contract desktop-connection-contract bank-contract finance-contract hardware-contract memory-contract status-contract software-launcher-contract mail-reader-contract mail-composer-contract mail-files-contract --parallel 2
+```
+
+- All 64 selected CTests have passing results across runs. Desktop connection,
+  expanded map, Desktop disconnect, behavior-selection, session-storage-contract
+  and session-record-contract passed before the wait. The remaining 58 pass
+  serially in 887.43 seconds, including reader/composer/files, Memory and the
+  base catalog. This is not the full 139-test suite.
+
+```sh
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 1 --output-on-failure -R '^(gateway-(selection|explanation|connection|boot)-contract|registration-contract|public-server-(about|menu|membership)-(contract|window)|onboarding-profile-(contract|probe)|session-(creation|record|storage|opening)-(contract|probe)|behavior-(selection|lifecycle)|gameplay-pack-probe|catalog-(selection|format)|base-catalog-(contract|probe)|configured-input-contract|field-captions-contract|login-(loading|restore)-contract|session-exit-contract|startup-routing-contract|initial-loading-(contract|window)|login-loading-window|gateway-sounds-contract|loading-sounds-contract|session-startup-contract|session-autosave-contract|desktop-contract|notification-sounds-contract|hud-header-contract|hud-toolbar-contract|hud-notifications-contract|compact-map-contract|map-handoff-contract|gateway-layout-contract|expanded-map-contract|route-edit-contract|desktop-disconnect-contract|desktop-dialler-contract|desktop-connection-contract|desktop-quick-link-contract|bank-contract|finance-contract|hardware-contract|memory-contract|status-contract|software-launcher-contract|mail-reader-contract|mail-composer-contract|mail-files-contract)$' -E '^(desktop-connection-contract|expanded-map-contract|desktop-disconnect-contract|behavior-selection|session-storage-contract|session-record-contract)$'
+```
+
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/mail_reader.py build/dev/mail-reader-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes reader contracts and three app launches: startup/close and retired-target
+  rejection with/without the legacy navigation flag. Profiles/preferences stay
+  unchanged. Text/tooltip/body-limit/reply failures and registration loss replace
+  obsolete VM fixtures; frozen translations retain grapheme and raw-ID checks.
+- `env -u SDL_VIDEO_DRIVER -u SDL_RENDER_DRIVER SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/mail_reader.py build/dev/mail-reader-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes with Cocoa/Metal.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1d12 install'`
+  passes. Installed executable bytes match the build. All 80 pack/example inputs
+  and five license/provenance files match; desktop_mail.lua is absent. Source/
+  installed selection agrees on thirteen providers and SHA-256
+  e95b9d4e697f2bb246a21dac4ea96987b54588d370d3158fc64b637987d9fe1d.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/mail_reader.py build/dev/mail-reader-contract '/tmp/hacker élite L1d12 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker élite L1d12 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker élite L1d12 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes after resuming, using the built contract executable.
+- The retained v85 installation creates/reloads an independent generation-1 save.
+  v86 rejects it with gameplay-mismatch and preserves all 85 file hashes/mtimes.
+- Python/JSON, CI YAML/embedded Python, local links, thirteen-entry registry,
+  immutable source inventory/current architecture hash and diff checks pass.
+  Fifty files change only exact dependency/runtime versions. CI adds installed
+  app/retired-module checks; hosted jobs were not run.
+
+Earlier runs timed out while macOS reported CPU speed limit 22%, scheduler limit
+40% and AC attached but not charging. Installed/source reader, Memory and the
+base catalog all have subsequent passing results. Charging resumed with CPU
+speed 60% and scheduler 100%; no test deadline or assertion was changed.
+
+Synthetic checks do not establish native interactive/full-retail, full GL/font/
+all-resolution, physical input/IME, audible or whole-language parity. Linux/GCC,
+Windows/MSVC and hosted jobs were not run for v86. Recurring custom gameplay/
+save/reload acceptance remains open; the full plan stays active.
+
+Next: **L1d13 Composer**, moving desktop.compose editing, prefill, pickers, draft
+capture, Clear and unavailable Send into C++. Delivery and mission rules stay
+separate.

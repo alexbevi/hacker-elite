@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v85 runtime still has the remaining legacy UI providers inventoried below.
+v86 runtime still has the remaining legacy UI providers inventoried below.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.85.0, runtime contract org.hackerelite.lua-5.5.1.v85.
+The current base is 0.86.0, runtime contract org.hackerelite.lua-5.5.1.v86.
 Its resolved gameplay SHA-256 is
-`8d3ea189bdc48594e2ff23a80dabcd66206038fc4b0c3b175c852fe21209a0a5`.
+`e95b9d4e697f2bb246a21dac4ea96987b54588d370d3158fc64b637987d9fe1d`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -55,12 +55,12 @@ not imported as a ScummVM compatibility layer.
 
 The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
 marked four game rules/data providers, 37 C++ controllers/services and two mixed
-controllers at L0. L1a through L1d11 retire twenty-nine UI providers, leaving four game
-rules/data providers, 8 pending C++ controllers/services and two mixed cases.
+controllers at L0. L1a through L1d12 retire thirty UI providers, leaving four game
+rules/data providers, 7 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are 14 declared rules and
-14 Lua files. Each listed host calls ContentSet::activate for the target; that
+All IDs here have prefix org.hackerelite.base:. There are 13 declared rules and
+13 Lua files. Each listed host calls ContentSet::activate for the target; that
 method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -84,7 +84,6 @@ a successful synthetic run does not establish native executable parity.
 | [desktop.finance](../packs/org.hackerelite.base/scripts/desktop_finance.lua) | [finance_pane.cpp](../src/ui/finance_pane.cpp) | [finance-contract](../tests/finance.py), [evidence](evidence/finance.md) |
 | [desktop.bank-menu](../packs/org.hackerelite.base/scripts/bank_menu.lua) | [bank_menu.cpp](../src/ui/bank_menu.cpp) | [bank-contract](../tests/bank.py), [evidence](evidence/bank-menu.md) |
 | [desktop.bank-account](../packs/org.hackerelite.base/scripts/bank_account.lua) | [bank_account.cpp](../src/ui/bank_account.cpp) | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-account.md) |
-| [desktop.mail](../packs/org.hackerelite.base/scripts/desktop_mail.lua) | [mail_reader.cpp](../src/ui/mail_reader.cpp) | [mail-reader-contract](../tests/mail_reader.py), [evidence](evidence/mail-reader.md) |
 | [desktop.compose](../packs/org.hackerelite.base/scripts/desktop_compose.lua) | [mail_composer.cpp](../src/ui/mail_composer.cpp) | [mail-files-contract](../tests/mail_files.py), [evidence](evidence/mail-files.md) |
 
 Desktop navigation additionally uses the [connection](../tests/desktop_connection.py),
@@ -190,6 +189,7 @@ IME behavior, every translated pane's fit or a complete non-English release.
 | Lua/gameplay ownership | L0 inventories current APIs and C++ destinations. Retire UI Lua providers, split game permissions/terms from views, implement one native-backed recurring rule with persisted state and prove a custom replacement across save/reload through unchanged C++ UI. Existing UI replacement and clock-step checks do not satisfy this gate. |
 | Notification arrival cues, implemented locally | M10d6 recovers the missing-control branches and adds selected arrive requests, staged row/cue publication and shared playback. Boot-save failure retains prepared requests for retry; retained/rebound/reflowing controls stay silent. Fresh restored controls request cues again. [Evidence](evidence/notification-sounds.md) records cache/error adapters and checks. Physical/audible acceptance remains open. |
 | Native file identities and attachments | Native file-array order differs from source slot order. Source metadata clears a missing title, while native retains a copied attachment. [M13c2 evidence](evidence/mail-files.md) records both. File-index/holes/copy semantics are deferred native model work; sending and transfer remain excluded from the baseline migration. |
+| Native mail code order | L1d12 verifies that paired BTree key/value arrays use root/left/right traversal. The source/standalone byte sort remains an adapter. Recover message tree topology/insertion and persistence semantics before claiming native code display order. [Evidence](evidence/cpp-mail-reader.md) records the helper addresses. |
 | Post-baseline mission detail | Current reference files interfaces/mission.cpp/.h and test/engines/uplink/mission.h are tracked but absent from both baseline HEAD and its captured pending inventory. They have not been adopted. The newer Desktop::showMission does not expand this migration silently. Source revision records identify these separately. Initial mission data/notifications are supported; detail/execute/abandon/reward APIs are not. |
 | Full game and authoring APIs | Tutorial/software task execution, full world/next-event simulation, mission evaluation and mail dispatch are outside the supported source baseline. Custom packs can replace exposed flows and text; a playable custom mission system still needs actual mechanics, persistent state APIs and schemas. Directory packs are implemented; pack ZIPs, online distribution and hot reload are deferred. |
 | Native visual/audio comparison | [M14b2](evidence/retail-login.md) runs native Linux 1.55 and installed retail login/help/Exit. Settled English RGB matches outside the two fields, whose green level differs by one under the existing packing adapter. Both datasets also run in English/en-xa on X11/software and Cocoa/Metal. [M14b3](evidence/retail-onboarding.md) covers installed default onboarding/Links/restore for both datasets on Linux only. Native full-flow, native macOS/Windows and physical/audible output remain open. |
@@ -598,3 +598,15 @@ The behavior/module and twelve launcher hosts retire under base 0.85.0/runtime v
 leaving 14 modules. v84 records reject unchanged; no save schema/wire conversion,
 new formatter style or recurring game rule is added. [Evidence](evidence/cpp-software-launcher.md)
 and [PROGRESS](../PROGRESS.md) record checks and retained source/native limits.
+
+## L1d12 C++ Mail reader
+
+MailReader owns fixed framing/reveal, identity polling and Close/Delete/Reply.
+Copied producer-stamped text, catalogs, scrolling, local-pane publication and
+composer handoff keep their mechanisms. Fresh BTree helpers establish native
+root/left/right traversal; byte-sorted codes remain a qualified source adapter.
+The behavior/module and sixteen reader hosts retire under base 0.86.0/runtime
+v86, leaving thirteen modules. The shared navigation flag remains. v85 records
+reject unchanged; no converter, save schema/wire or recurring game rule is added.
+[Evidence](evidence/cpp-mail-reader.md) and [PROGRESS](../PROGRESS.md) record checks,
+identity/translation boundaries and remaining acceptance gates.

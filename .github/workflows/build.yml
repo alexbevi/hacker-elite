@@ -222,7 +222,7 @@ jobs:
           subprocess.run([sys.executable, str(status_checks), str(status_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
           mail_contract = contract_dir / ("mail-reader-contract.exe" if os.name == "nt" else "mail-reader-contract")
           mail_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "mail_reader.py"
-          subprocess.run([sys.executable, str(mail_checks), str(mail_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+          subprocess.run([sys.executable, str(mail_checks), str(mail_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
           notification_sound_contract = contract_dir / ("notification-sounds-contract.exe" if os.name == "nt" else "notification-sounds-contract")
           notification_sound_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "notification_sounds.py"
           subprocess.run([sys.executable, str(notification_sound_checks), str(notification_sound_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
@@ -314,6 +314,7 @@ jobs:
           assert not (base_pack / "scripts" / "desktop_memory.lua").exists()
           assert not (base_pack / "scripts" / "desktop_status.lua").exists()
           assert not (base_pack / "scripts" / "desktop_software.lua").exists()
+          assert not (base_pack / "scripts" / "desktop_mail.lua").exists()
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")
