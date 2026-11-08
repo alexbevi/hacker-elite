@@ -6,6 +6,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <fstream>
 #include <iostream>
 #include <map>
 using namespace HackerElite;
@@ -204,7 +205,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "sendmail_file", 1602);
         require(!desktop.buttons().get("sendmail_file 0"), "Empty picker did not toggle closed");
     }
-    for (const auto variant : {"menu-after", "menu-wrong", "menu-budget", "duplicate", "bad-index", "mixed"}) {
+    for (const auto variant : {"bad-row", "bad-tooltip"}) {
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
@@ -217,39 +218,45 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     encodeSessionRecord(*session.state(), *shared->content) == record,
                 "Failed file preparation published partial controls or state");
     }
-    for (const auto variant : {"choose-after", "choose-wrong", "choose-budget", "choose-phase", "choose-suppress",
-                               "bad-slot", "custom", "translation"}) {
+    for (const auto variant : {"bad-attachment", "translation"}) {
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
         inventory(session, *shared);
+        const bool translated = variant == std::string_view("translation");
+        if (!translated)
+            session.state()->draft.attachment = -1;
         const auto record = encodeSessionRecord(*session.state(), *shared->content);
+        const auto catalog = root / "files-translation/locales/en.json";
+        std::vector<std::uint8_t> original;
+        if (translated) {
+            original = Detail::readFile(catalog, 65536);
+            std::ofstream changed(catalog);
+            changed << "changed after content load";
+        }
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
         click(desktop, "sendmail_file", 1100);
         desktop.update(1600);
         draw(desktop);
-        if (variant == std::string_view("custom"))
-            require(text(desktop, "sendmail_file 0") == "Alias B", "Custom file label fell back");
-        if (variant == std::string_view("translation"))
-            require(text(desktop, "sendmail_file 0") == "Choix e\u0301 B", "Translation lost file framing");
+        if (translated)
+            require(text(desktop, "sendmail_file 0") == "Choix e\u0301 B", "Frozen translation lost file framing");
         click(desktop, "sendmail_file 0", 1601);
         draw(desktop);
-        if (variant == std::string_view("custom") || variant == std::string_view("translation")) {
-            const auto slot = variant == std::string_view("custom") ? 40 : 5;
-            require(!desktop.buttons().get("sendmail_file 0") && session.state()->draft.attachment == slot &&
-                        text(desktop, "sendmail_file") == (slot == 40 ? "File: A" : "File: B"),
-                    "Selected policy or translated framing changed the wrong attachment");
-            if (variant == std::string_view("translation"))
-                require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
-                        "Catalog-only file translation changed gameplay identity");
+        if (translated) {
+            require(!desktop.buttons().get("sendmail_file 0") && session.state()->draft.attachment == 5 &&
+                        text(desktop, "sendmail_file") == "File: B",
+                    "Translated framing changed the raw attachment selection");
+            require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
+                    "Catalog-only file translation changed gameplay identity");
+            std::ofstream restored(catalog, std::ios::binary);
+            restored.write(reinterpret_cast<const char *>(original.data()), static_cast<std::streamsize>(original.size()));
         } else {
             require(desktop.buttons().get("sendmail_file 0") &&
                         encodeSessionRecord(*session.state(), *shared->content) == record &&
-                        text(desktop, "sendmail_file") == "File: B",
-                    "Failed or suppressed selection published effects");
-            if (variant != std::string_view("choose-suppress"))
-                require(desktop.messages().visible() && desktop.takeError(), "Failed file selection hid its error");
+                        text(desktop, "sendmail_file") == "File: None attached" && desktop.messages().visible() &&
+                        desktop.takeError(),
+                    "Failed attachment label preparation published effects or hid its error");
         }
     }
     for (const bool missing : {false, true}) {
@@ -269,19 +276,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(session.state()->draft.attachment == (missing ? -1 : 2) &&
                     text(desktop, "sendmail_file") == (missing ? "File: None attached" : "File: B"),
                 "Captured raw title did not resolve against the current source-model inventory");
-    }
-    {
-        auto shared = load("reverse");
-        GameSession session;
-        prepare(*shared, session);
-        inventory(session, *shared);
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-        open(desktop);
-        click(desktop, "sendmail_file", 1100);
-        desktop.update(1600);
-        require(text(desktop, "sendmail_file 0") == "A", "Custom file order fell back");
-        click(desktop, "sendmail_file 0", 1601);
-        require(session.state()->draft.attachment == 20, "Reordered row selected its display position");
     }
     {
         auto shared = load();

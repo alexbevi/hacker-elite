@@ -14,12 +14,12 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d12 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d13 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
-panes, the Software launcher and Mail reader under base 0.86.0/runtime v86;
-13 behaviors remain.
+panes, Software launcher, Mail reader and composer under base 0.87.0/runtime v87;
+12 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -134,6 +134,15 @@ Desktop navigation. Fresh BTree reads show native root/left/right traversal;
 byte-sorted codes remain a source adapter pending a native data-order contract.
 [Evidence](docs/evidence/cpp-mail-reader.md) records that limit and checked identity,
 pause, localization and failure boundaries. Delivery/world rules remain separate.
+
+L1d13 removes the composer VM, five exports and 29 presentation/action hosts.
+MailComposer owns fixed framing, Clear/Close/unavailable Send, reply deadlines
+and contact/file menus in C++. Shared editing, IME, caption reveal, staged
+publication and visible-draft capture retain their mechanisms. The shared
+desktop-compose-v1 flag remains for three Desktop navigation hosts. Native
+sparse file indices and copied Data remain separate from the retained source
+slot/title metadata adapter. [Evidence](docs/evidence/cpp-mail-composer.md)
+records native recovery, localization, ownership and failure boundaries.
 
 ## Implementation history
 

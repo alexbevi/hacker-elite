@@ -234,7 +234,7 @@ jobs:
           subprocess.run([sys.executable, str(address_checks), str(address_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           composer_contract = contract_dir / ("mail-composer-contract.exe" if os.name == "nt" else "mail-composer-contract")
           composer_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "mail_composer.py"
-          subprocess.run([sys.executable, str(composer_checks), str(composer_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+          subprocess.run([sys.executable, str(composer_checks), str(composer_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
           software_contract = contract_dir / ("software-launcher-contract.exe" if os.name == "nt" else "software-launcher-contract")
           software_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "software_launcher.py"
           subprocess.run([sys.executable, str(software_checks), str(software_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
@@ -315,6 +315,7 @@ jobs:
           assert not (base_pack / "scripts" / "desktop_status.lua").exists()
           assert not (base_pack / "scripts" / "desktop_software.lua").exists()
           assert not (base_pack / "scripts" / "desktop_mail.lua").exists()
+          assert not (base_pack / "scripts" / "desktop_compose.lua").exists()
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")

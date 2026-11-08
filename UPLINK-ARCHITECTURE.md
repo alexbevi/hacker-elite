@@ -7338,3 +7338,19 @@ Index/ID and integral UI-second/pause adapters remain. The reader Lua API retire
 under base 0.86.0/runtime v86; Desktop's shared navigation flag remains. No delivery,
 mission rule or incoming data support is added. [Evidence](docs/evidence/cpp-mail-reader.md)
 records new helper anchors and the data-order recovery boundary.
+
+### Standalone L1d13 Mail composer ownership
+
+Fresh exact Linux-program reads on 2026-11-07 confirm composer controls, visible
+field capture, Clear's one-space fields, reply deadlines and picker order/fan
+pacing. MailComposer owns fixed actions, prefill and row/selection preparation in
+C++, retaining shared UTF-8/IME editing, caption reveal and staged publication.
+Catalogs remain independently translatable. SessionDraft/immediate publication
+replace global Message/changed-refresh. Ascending source memory slots and
+lowest-current-slot raw-title attachment lookup remain adapters to native sparse
+file indices and copied Data; missing-title handling differs explicitly. Five
+exports and 29 hosts retire under base 0.87.0/runtime v87; three legacy Desktop
+navigation hosts retain the shared flag. No delivery or mission rule is added.
+[Evidence](docs/evidence/cpp-mail-composer.md) records native anchors, source
+comparisons, localization and ownership/failure limits. Earlier M13 composer
+provider mappings above remain historical.

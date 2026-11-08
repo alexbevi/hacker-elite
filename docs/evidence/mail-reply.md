@@ -1,7 +1,8 @@
 # Reply prefill
 
-[L1d12](cpp-mail-reader.md) moves reader framing/actions to C++; the composer
-and navigation sides of this historical handoff remain pending retirement.
+Historical provider contract. [L1d12](cpp-mail-reader.md) moves reader actions
+to C++ and [L1d13](cpp-mail-composer.md) moves composer prefill. Catalogs remain
+translatable; Desktop navigation remains pending retirement.
 
 M13b2 hands a current reader's Reply action to the selected composer and reveals
 editable prefill. The original message and retained attachment survive. Pickers,

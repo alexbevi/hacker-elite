@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v86 runtime still has the remaining legacy UI providers inventoried below.
+v87 runtime still has the remaining legacy UI providers inventoried below.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.86.0, runtime contract org.hackerelite.lua-5.5.1.v86.
+The current base is 0.87.0, runtime contract org.hackerelite.lua-5.5.1.v87.
 Its resolved gameplay SHA-256 is
-`e95b9d4e697f2bb246a21dac4ea96987b54588d370d3158fc64b637987d9fe1d`.
+`6934e0c234ea710d5d0da7b0fa7ea1fd146b2c76b0d26098d53f5d197d775860`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -55,12 +55,12 @@ not imported as a ScummVM compatibility layer.
 
 The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
 marked four game rules/data providers, 37 C++ controllers/services and two mixed
-controllers at L0. L1a through L1d12 retire thirty UI providers, leaving four game
-rules/data providers, 7 pending C++ controllers/services and two mixed cases.
+controllers at L0. L1a through L1d13 retire thirty-one UI providers, leaving four game
+rules/data providers, 6 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are 13 declared rules and
-13 Lua files. Each listed host calls ContentSet::activate for the target; that
+All IDs here have prefix org.hackerelite.base:. There are 12 declared rules and
+12 Lua files. Each listed host calls ContentSet::activate for the target; that
 method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -84,7 +84,6 @@ a successful synthetic run does not establish native executable parity.
 | [desktop.finance](../packs/org.hackerelite.base/scripts/desktop_finance.lua) | [finance_pane.cpp](../src/ui/finance_pane.cpp) | [finance-contract](../tests/finance.py), [evidence](evidence/finance.md) |
 | [desktop.bank-menu](../packs/org.hackerelite.base/scripts/bank_menu.lua) | [bank_menu.cpp](../src/ui/bank_menu.cpp) | [bank-contract](../tests/bank.py), [evidence](evidence/bank-menu.md) |
 | [desktop.bank-account](../packs/org.hackerelite.base/scripts/bank_account.lua) | [bank_account.cpp](../src/ui/bank_account.cpp) | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-account.md) |
-| [desktop.compose](../packs/org.hackerelite.base/scripts/desktop_compose.lua) | [mail_composer.cpp](../src/ui/mail_composer.cpp) | [mail-files-contract](../tests/mail_files.py), [evidence](evidence/mail-files.md) |
 
 Desktop navigation additionally uses the [connection](../tests/desktop_connection.py),
 [quick-link](../tests/desktop_quick_link.py), [bank](../tests/bank.py),
@@ -610,3 +609,14 @@ v86, leaving thirteen modules. The shared navigation flag remains. v85 records
 reject unchanged; no converter, save schema/wire or recurring game rule is added.
 [Evidence](evidence/cpp-mail-reader.md) and [PROGRESS](../PROGRESS.md) record checks,
 identity/translation boundaries and remaining acceptance gates.
+
+## L1d13 C++ Mail composer
+
+MailComposer owns fixed framing/actions, reply deadlines and contact/file menus.
+Shared editing, IME, caption reveal, staged publication and visible-draft capture
+retain their mechanisms. The behavior/module, five exports and 29 composer hosts
+retire under base 0.87.0/runtime v87, leaving twelve modules. Three Desktop
+navigation hosts retain the shared flag. v86 records reject unchanged without
+conversion or save wire/schema changes. Native sparse file indices/copied Data,
+sending and mission rules stay separate. [Evidence](evidence/cpp-mail-composer.md)
+and [PROGRESS](../PROGRESS.md) record checks and remaining acceptance gates.

@@ -8,11 +8,11 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.86.0/v86 runtime runs login help, navigation, profile UI,
+The current base 0.87.0/v87 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
-launcher and Mail reader in C++.
+launcher, Mail reader and composer in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -2296,13 +2296,12 @@ file indices and copied Data; that model, sending and attached-data transfer
 remain later work.
 
 Run `ctest --preset dev --output-on-failure -R '^(mail-files-contract|mail-address-book-contract|mail-composer-contract|desktop-contract)$'`
-for authored checks. Base 0.58.0/runtime v58 change gameplay identity without new
-saved fields or a converter; prior records need their prior content/runtime.
-See [composer evidence](docs/evidence/mail-composer.md),
-[reply evidence](docs/evidence/mail-reply.md),
-[address evidence](docs/evidence/mail-address-book.md),
-[file evidence](docs/evidence/mail-files.md) and
-[pack API](docs/CONTENT_PACKS.md#implemented-m13c2-file-picker).
+for authored checks. C++ owns composer actions, prefill and pickers. Catalog-only
+translations preserve gameplay identity. Base 0.87.0/runtime v87 retire the
+composer provider and its hosts; v86 saves reject unchanged without a converter.
+The composer driver accepts `--app` for installed startup/close and retired-target
+rejection. See the [current contract](docs/CONTENT_PACKS.md#l1d13-c-mail-composer),
+[native evidence](docs/evidence/cpp-mail-composer.md) and [PROGRESS](PROGRESS.md).
 
 ## Iterating
 

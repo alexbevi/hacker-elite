@@ -27,12 +27,11 @@
 #include <algorithm>
 #include <cmath>
 #include <ctime>
-#include <map>
 #include <utility>
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:desktop.compose";
+enum class Operation { Start, Activate, Prefill, ChooseContact, ChooseFile };
 constexpr SDL_Rect panel{725, 187, 296, 534};
 constexpr std::array<std::string_view, 7> slots{"title", "to", "subject", "close", "clear", "send", "file"};
 constexpr std::array labelBounds{SDL_Rect{728, 190, 289, 15}, SDL_Rect{728, 210, 50, 15}, SDL_Rect{728, 230, 50, 40},
@@ -42,7 +41,6 @@ constexpr std::array<std::string_view, 3> fieldIds{"sendmail_to", "sendmail_subj
 constexpr std::array fieldBounds{SDL_Rect{780, 210, 237, 15}, SDL_Rect{780, 230, 237, 40},
                                  SDL_Rect{728, 275, 273, 403}};
 constexpr std::array<std::size_t, 3> byteLimits{127, 127, 32768};
-using Kind = ScriptKind;
 void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
@@ -51,15 +49,6 @@ void validate(const IcuData &data, std::string_view value, std::size_t maximum) 
     if (value.size() > maximum)
         throw std::runtime_error("Draft field exceeds its byte limit");
     TextBuffer text(data, std::string(value));
-}
-std::size_t field(std::string_view value) {
-    if (value == "to")
-        return 0;
-    if (value == "subject")
-        return 1;
-    if (value == "body")
-        return 2;
-    throw std::runtime_error("Unknown draft field");
 }
 struct Label {
     RemoteText text;
@@ -97,14 +86,14 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     ButtonManager *buttons;
     MessageBox *messages;
     GameSession *session;
-    std::string locale, agent, call;
+    std::string locale, agent;
+    std::optional<Operation> operation;
     std::uint64_t revision;
     SessionDraft initial;
     bool reference, failed = false, cancelled = false, requested = false, windowFocused = true;
     std::uint32_t now;
     std::array<std::uint32_t, 3> captionStarts{};
     ScriptCancellation cancellation;
-    std::unique_ptr<BehaviorInstance> instance;
     std::array<std::optional<Label>, 7> labels;
     std::array<std::optional<std::string>, 3> initialFields;
     std::array<std::string, 3> inputTips;
@@ -163,8 +152,6 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         requested = false;
         input.stop();
         composition.reset();
-        if (instance)
-            instance->cancel();
         addresses.reset();
         files.reset();
         contacts.clear();
@@ -176,11 +163,11 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
             messages->close();
         dialog.reset();
     }
-    void guard(std::string_view phase = {}) const {
-        if (!live() || failed || call.empty() || (!phase.empty() && call != phase))
-            throw std::runtime_error("Composer host requires its active export");
+    CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
+        const auto id = "org.hackerelite.base:desktop.compose." + std::string(key);
+        return arguments.empty() ? content->catalogs().lookup(locale, id)
+                                 : content->catalogs().format(locale, id, arguments);
     }
-    CatalogSelection lookup(std::string_view id) const { return content->lookup(behavior, locale, id); }
     WrappedTextInput raw(std::string value) const { return {std::move(value), locale, reference}; }
     std::optional<std::size_t> focused() const {
         if (!live() || failed || messages->visible() || !windowFocused)
@@ -210,25 +197,19 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         return text.text().substr(0, *std::prev(std::upper_bound(offsets.begin(), offsets.end(), byteLimits[index])));
     }
     void stageAddresses() {
-        guard("activate");
         if (replacement || notice || stagedClose || closeAddresses || fileMenu || closeFiles)
             throw std::runtime_error("Composer accepts one action effect");
         if (!addressMenu)
             addressMenu = AddressMenu{offeredContacts, {}};
     }
-    const std::string &contact(std::int64_t index) const {
-        if (call != "activate" && call != "choose_contact")
-            throw std::runtime_error("Contacts require an active composer action");
-        const auto &values = call == "activate" ? offeredContacts : contacts;
-        if (index < 0 || std::uint64_t(index) >= values.size())
-            throw std::runtime_error("Contact index is out of range");
-        return values[std::size_t(index)];
-    }
     void choose(std::size_t index) {
         if (!live() || failed || messages->visible() || !addresses)
             return;
-        const std::array<ScriptValue, 1> values{std::int64_t(index)};
-        invoke("choose_contact", values);
+        invoke(Operation::ChooseContact, [&] {
+            const auto to = fit(0, contacts.at(index));
+            stageCaption(0, to, static_cast<std::uint32_t>(to.size() * 50));
+            closeAddresses = true;
+        });
     }
     void publishAddresses(AddressMenu menu, std::weak_ptr<State> weak) {
         const auto old = addresses ? addresses->registrations() : std::vector<std::shared_ptr<Button>>{};
@@ -246,25 +227,28 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         transaction.commit(ButtonManager::Replacement::Interaction::Retain);
     }
     void stageFiles() {
-        guard("activate");
         if (replacement || notice || stagedClose || addressMenu || closeAddresses || closeFiles)
             throw std::runtime_error("Composer accepts one action effect");
         if (!fileMenu)
             fileMenu = FileMenu{offeredFiles, {}};
     }
-    const SessionSoftware &file(std::int64_t index, bool current = false) const {
-        if (call != "activate" && call != "choose_file")
-            throw std::runtime_error("Files require an active composer action");
-        const auto &values = current || call == "activate" ? offeredFiles : fileSnapshot;
-        if (index < 0 || std::uint64_t(index) >= values.size())
-            throw std::runtime_error("File index is out of range");
-        return values[std::size_t(index)];
-    }
     void chooseFile(std::size_t index) {
         if (!live() || failed || messages->visible() || !files)
             return;
-        const std::array<ScriptValue, 1> values{std::int64_t(index)};
-        invoke("choose_file", values);
+        invoke(Operation::ChooseFile, [&] {
+            const auto &title = fileSnapshot.at(index).title;
+            std::optional<SessionSoftware> item;
+            for (const auto &candidate : offeredFiles)
+                if (candidate.title == title && (!item || candidate.slot < item->slot))
+                    item = candidate;
+            if (item && item->slot >= session->state()->gateway.memory)
+                throw std::runtime_error("Attachment slot exceeds gateway memory");
+            const auto selected = item ? catalog("file.attached", {{"value", item->title}}) : catalog("file.none");
+            auto label = prepareRemoteText(*data, *fonts, selected, RemoteTextStyle::Button, labelBounds[6], reference);
+            attachmentChange = AttachmentChange{item ? static_cast<std::int32_t>(item->slot) : -1,
+                                                 std::move(item), std::move(label)};
+            closeFiles = true;
+        });
     }
     void publishFiles(FileMenu menu) {
         const auto old = files ? files->registrations() : std::vector<std::shared_ptr<Button>>{};
@@ -355,6 +339,8 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         session->state()->draft = std::move(stored);
     }
     void failure(const std::exception &why) {
+        if (failed)
+            return;
         for (auto &preview : previews)
             preview.reset();
         if (body)
@@ -364,7 +350,6 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         requested = false;
         input.stop();
         composition.reset();
-        instance->cancel();
         error = why.what();
         if (messages->show(content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.action.failed.body"), now))
@@ -375,12 +360,12 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                            content->catalogs().lookup(locale, "org.hackerelite.base:ui.input.rejected.body"), now))
             dialog = buttons->get("msgbox_title");
     }
-    void invoke(std::string operation, std::span<const ScriptValue> arguments = {}) {
+    template <typename Prepare> void invoke(Operation phase, Prepare prepare) {
         if (!live() || failed)
             return;
-        if (!call.empty())
+        if (operation)
             throw std::logic_error("Composer invocation is already active");
-        call = std::move(operation);
+        operation = phase;
         replacement.reset();
         addressMenu.reset();
         closeAddresses = false;
@@ -398,7 +383,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
             explicit Call(State &owner) : s(owner) {}
             Call(const Call &) = delete;
             ~Call() {
-                s.call.clear();
+                s.operation.reset();
                 s.replacement.reset();
                 s.addressMenu.reset();
                 s.closeAddresses = false;
@@ -414,33 +399,33 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
             }
         } scope(*this);
         try {
-            if (call != "start" && !registered())
+            if (operation != Operation::Start && !registered())
                 throw std::runtime_error("Composer registrations changed");
-            if (call == "activate") {
+            if (operation == Operation::Activate) {
                 if (session->state()->missions.size() > 256)
                     throw std::runtime_error("Contact snapshot exceeds its limit");
                 for (const auto &mission : session->state()->missions)
                     offeredContacts.push_back(mission.contact);
             }
-            if (call == "activate" || call == "choose_file") {
+            if (operation == Operation::Activate || operation == Operation::ChooseFile) {
                 if (session->state()->gateway.software.size() > 256)
                     throw std::runtime_error("File snapshot exceeds its limit");
                 offeredFiles = session->state()->gateway.software;
             }
-            instance->invoke(call, arguments, cancellation);
+            prepare();
             if (!live()) {
                 cancel();
                 return;
             }
-            if (call == "start") {
+            if (operation == Operation::Start) {
                 if (!scrollTips || std::ranges::any_of(labels, [](const auto &v) { return !v; }) ||
                     std::ranges::any_of(initialFields, [](const auto &v) { return !v; }))
                     throw std::runtime_error("Composer start requires labels, fields and scroll text");
-            } else if (call == "prefill") {
+            } else if (operation == Operation::Prefill) {
                 captions = std::move(stagedCaptions);
                 captionWrites = stagedWrites;
                 captionStarts.fill(now);
-            } else if (call == "choose_contact") {
+            } else if (operation == Operation::ChooseContact) {
                 if (stagedCaptions[0]) {
                     captions[0] = std::move(stagedCaptions[0]);
                     captionWrites[0] = stagedWrites[0];
@@ -450,7 +435,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                     addresses.reset();
                     contacts.clear();
                 }
-            } else if (call == "choose_file") {
+            } else if (operation == Operation::ChooseFile) {
                 if (attachmentChange)
                     applyAttachment(std::move(*attachmentChange));
                 if (closeFiles) {
@@ -478,16 +463,116 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
             } else if (stagedClose)
                 requested = true;
         } catch (const std::exception &why) {
-            if (call == "start" || call == "prefill")
+            if (operation == Operation::Start || operation == Operation::Prefill)
                 throw;
             failure(why);
         }
     }
-    void activate(std::string action) {
+    void prepareStart() {
+        for (unsigned i = 0; i < 6; ++i) {
+            auto label = prepareRemoteText(*data, *fonts, catalog(slots[i]), RemoteTextStyle::Button,
+                                            labelBounds[i], reference);
+            auto tooltip = i == 2 ? std::string{} : catalog(std::string(slots[i]) + ".tooltip").message.text;
+            buttons->validateTooltip(tooltip);
+            labels[i] = Label{std::move(label), std::move(tooltip)};
+        }
+        const SessionSoftware *attachment = nullptr;
+        for (const auto &item : session->state()->gateway.software)
+            if (initial.attachment >= 0 && std::uint32_t(initial.attachment) >= item.slot &&
+                std::uint32_t(initial.attachment) - item.slot < item.size) {
+                attachment = &item;
+                break;
+            }
+        const auto selected = attachment ? catalog("file.attached", {{"value", attachment->title}})
+                                         : catalog("file.none");
+        auto fileLabel = prepareRemoteText(*data, *fonts, selected, RemoteTextStyle::Button, labelBounds[6], reference);
+        auto fileTip = catalog("file.tooltip").message.text;
+        buttons->validateTooltip(fileTip);
+        labels[6] = Label{std::move(fileLabel), std::move(fileTip)};
+        initialFields = {initial.to, initial.subject, initial.body};
+        inputTips = {catalog("field.to.tooltip").message.text, catalog("field.subject.tooltip").message.text, {}};
+        for (const auto &tip : inputTips)
+            buttons->validateTooltip(tip);
+        scrollTips = ScrollBarText{catalog("scroll.up").message.text, catalog("scroll.track").message.text,
+                                  catalog("scroll.down").message.text};
+        for (const auto &tip : {scrollTips->up, scrollTips->track, scrollTips->down})
+            buttons->validateTooltip(tip);
+    }
+    void stageCaption(std::size_t index, const std::string &value, std::uint32_t duration) {
+        auto target = fit(index, value);
+        auto layout = prepareWrappedText(*data, *fonts, raw(target), fieldBounds[index]);
+        if (index == 2 && layout.shaped)
+            for (const auto &line : layout.shaped->lines)
+                if (line.shaped.overflow || line.right - line.left > layout.shaped->bounds.w)
+                    throw std::runtime_error("Composer prefill has an unbreakable body line");
+        if (index < 2)
+            prepareWrappedText(*data, *fonts, raw(target + "_"), fieldBounds[index]);
+        auto caption = std::make_unique<CaptionReveal>(*data, fields[index]->caption);
+        stagedWrites[index] = !target.empty();
+        caption->start(std::move(target), now, duration);
+        stagedCaptions[index] = std::move(caption);
+    }
+    void prefill(const MailPrefill &values) {
+        const auto subject = fit(1, values.subject);
+        stageCaption(0, values.to, 1);
+        stageCaption(1, subject, static_cast<std::uint32_t>(subject.size() * 50));
+        stageCaption(2, values.body, 1000);
+    }
+    MailPickerRow pickerRow(std::optional<std::size_t> key, CatalogSelection label, std::string tooltip,
+                            SDL_Rect bounds, std::uint32_t duration) const {
+        auto text = prepareRemoteText(*data, *fonts, label, RemoteTextStyle::Button, bounds, reference);
+        buttons->validateTooltip(tooltip);
+        return {key, std::move(text), std::move(tooltip), duration};
+    }
+    void activate(std::string_view action) {
         if (messages->visible())
             return;
-        const std::array<ScriptValue, 1> args{std::move(action)};
-        invoke("activate", args);
+        invoke(Operation::Activate, [&] {
+            if (action == "close")
+                stagedClose = true;
+            else if (action == "clear") {
+                auto label = prepareRemoteText(*data, *fonts, catalog("file.none"), RemoteTextStyle::Button,
+                                                labelBounds[6], reference);
+                replacement = Replacement{{" ", " ", " "}, true, std::move(label)};
+            } else if (action == "send")
+                notice = std::pair{catalog("send.unavailable.title"), catalog("send.unavailable.body")};
+            else if (action == "to") {
+                if (addresses)
+                    closeAddresses = true;
+                else {
+                    stageAddresses();
+                    auto &rows = addressMenu->rows;
+                    constexpr SDL_Rect bounds{578, 210, 140, 15};
+                    if (offeredContacts.empty())
+                        rows.push_back(pickerRow({}, catalog("address.empty"), {}, bounds, 0));
+                    else
+                        for (std::size_t i = 0; i < offeredContacts.size(); ++i)
+                            rows.push_back(pickerRow(i, catalog("address.contact", {{"value", offeredContacts[i]}}),
+                                                     catalog("address.tooltip").message.text, bounds,
+                                                     static_cast<std::uint32_t>(i * (500 / offeredContacts.size()))));
+                }
+            } else if (action == "file") {
+                if (files)
+                    closeFiles = true;
+                else {
+                    stageFiles();
+                    auto &rows = fileMenu->rows;
+                    constexpr SDL_Rect bounds{598, 683, 120, 15};
+                    if (offeredFiles.empty())
+                        rows.push_back(pickerRow({}, catalog("files.empty"), {}, bounds, 0));
+                    else {
+                        std::vector<std::size_t> order;
+                        for (std::size_t i = 0; i < offeredFiles.size(); ++i)
+                            order.push_back(i);
+                        std::ranges::sort(order, [&](auto a, auto b) { return offeredFiles[a].slot < offeredFiles[b].slot; });
+                        for (std::size_t i = 0; i < order.size(); ++i)
+                            rows.push_back(pickerRow(order[i], catalog("files.title", {{"value", offeredFiles[order[i]].title}}),
+                                                     catalog("files.tooltip").message.text, bounds,
+                                                     static_cast<std::uint32_t>(i * (500 / order.size()))));
+                    }
+                }
+            }
+        });
     }
     void synchronize() {
         const auto desired = focused();
@@ -569,400 +654,9 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
     if (initial.attachment < -1 ||
         (initial.attachment >= 0 && std::uint32_t(initial.attachment) >= session.state()->gateway.memory))
         throw std::runtime_error("Draft attachment exceeds gateway memory");
-    const auto selected = content.behavior(behavior);
-    if (!selected.requirements.contains("desktop-compose-v1") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != 5)
-        throw std::runtime_error("Composer requires desktop-compose-v1 and transient exports");
-    for (const auto &[name, args] :
-         std::map<std::string, std::vector<Kind>>{{"start", {}},
-                                                  {"activate", {Kind::String}},
-                                                  {"prefill", {Kind::String, Kind::String, Kind::String}},
-                                                  {"choose_contact", {Kind::Integer}},
-                                                  {"choose_file", {Kind::Integer}}}) {
-        const auto found = selected.declaration.exports.find(name);
-        if (found == selected.declaration.exports.end() || found->second.arguments != args ||
-            found->second.result != Kind::Nil)
-            throw std::runtime_error("Invalid composer export signature");
-    }
     _state = std::make_shared<State>(renderer, data, content, fonts, theme, buttons, messages, session, initial,
                                      std::move(locale), now, localized, std::move(cancellation));
-    const auto owner = [weak = std::weak_ptr<State>(_state)] {
-        auto s = weak.lock();
-        if (!s)
-            throw std::runtime_error("Composer owner is inactive");
-        s->guard();
-        return s;
-    };
-    std::vector<ScriptHostFunction> api{
-        {"value",
-         {Kind::String},
-         Kind::String,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->guard("start");
-             const auto i = field(std::get<std::string>(a[0]));
-             return i == 0 ? s->initial.to : i == 1 ? s->initial.subject : s->initial.body;
-         }},
-        {"attachment",
-         {},
-         Kind::String,
-         [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto s = owner();
-             s->guard("start");
-             for (const auto &item : s->session->state()->gateway.software)
-                 if (s->initial.attachment >= 0 && std::uint32_t(s->initial.attachment) >= item.slot &&
-                     std::uint32_t(s->initial.attachment) - item.slot < item.size)
-                     return item.title;
-             return std::string{};
-         }},
-        {"label",
-         {Kind::String, Kind::String, Kind::String},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->guard("start");
-             const auto found = std::ranges::find(slots, std::get<std::string>(a[0]));
-             if (found == slots.end())
-                 throw std::runtime_error("Unknown composer label");
-             const auto i = std::size_t(found - slots.begin());
-             if (s->labels[i])
-                 throw std::runtime_error("Composer label is already supplied");
-             auto text = prepareRemoteText(*s->data, *s->fonts, s->lookup(std::get<std::string>(a[1])),
-                                           RemoteTextStyle::Button, labelBounds[i], s->reference);
-             const auto &tipId = std::get<std::string>(a[2]);
-             auto tip = tipId.empty() ? std::string{} : s->lookup(tipId).message.text;
-             s->buttons->validateTooltip(tip);
-             s->labels[i] = Label{std::move(text), std::move(tip)};
-             return {};
-         }},
-        {"file",
-         {Kind::String, Kind::String, Kind::String},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->guard("start");
-             if (s->labels[6])
-                 throw std::runtime_error("Composer file label is already supplied");
-             auto selected = s->content->format(behavior, s->locale, std::get<std::string>(a[0]),
-                                                {{"value", std::get<std::string>(a[1])}});
-             auto text = prepareRemoteText(*s->data, *s->fonts, selected, RemoteTextStyle::Button, labelBounds[6],
-                                           s->reference);
-             const auto &tipId = std::get<std::string>(a[2]);
-             auto tip = tipId.empty() ? std::string{} : s->lookup(tipId).message.text;
-             s->buttons->validateTooltip(tip);
-             s->labels[6] = Label{std::move(text), std::move(tip)};
-             return {};
-         }},
-        {"field",
-         {Kind::String, Kind::String, Kind::String},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->guard("start");
-             const auto i = field(std::get<std::string>(a[0]));
-             if (s->initialFields[i])
-                 throw std::runtime_error("Composer field is already supplied");
-             const auto &value = std::get<std::string>(a[1]);
-             validate(*s->data, value, byteLimits[i]);
-             s->initialFields[i] = value;
-             const auto &tipId = std::get<std::string>(a[2]);
-             s->inputTips[i] = tipId.empty() ? std::string{} : s->lookup(tipId).message.text;
-             s->buttons->validateTooltip(s->inputTips[i]);
-             return {};
-         }},
-        {"scroll", std::vector<Kind>(3, Kind::String), Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->guard("start");
-             if (s->scrollTips)
-                 throw std::runtime_error("Composer scroll text is already supplied");
-             std::array<std::string, 3> tips;
-             for (unsigned i = 0; i < 3; ++i) {
-                 tips[i] = s->lookup(std::get<std::string>(a[i])).message.text;
-                 s->buttons->validateTooltip(tips[i]);
-             }
-             s->scrollTips = ScrollBarText{tips[0], tips[1], tips[2]};
-             return {};
-         }},
-        {"files_open",
-         {},
-         Kind::Boolean,
-         [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto s = owner();
-             s->guard("activate");
-             return bool(s->files);
-         }},
-        {"file_count",
-         {},
-         Kind::Integer,
-         [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto s = owner();
-             s->guard("activate");
-             return std::int64_t(s->offeredFiles.size());
-         }},
-        {"file_title",
-         {Kind::Integer},
-         Kind::String,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             return owner()->file(std::get<std::int64_t>(a[0])).title;
-         }},
-        {"file_slot",
-         {Kind::Integer},
-         Kind::Integer,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             return std::int64_t(owner()->file(std::get<std::int64_t>(a[0])).slot);
-         }},
-        {"live_file_count",
-         {},
-         Kind::Integer,
-         [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto s = owner();
-             s->guard("choose_file");
-             return std::int64_t(s->offeredFiles.size());
-         }},
-        {"live_file_title",
-         {Kind::Integer},
-         Kind::String,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->guard("choose_file");
-             return s->file(std::get<std::int64_t>(a[0]), true).title;
-         }},
-        {"live_file_slot",
-         {Kind::Integer},
-         Kind::Integer,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->guard("choose_file");
-             return std::int64_t(s->file(std::get<std::int64_t>(a[0]), true).slot);
-         }},
-        {"file_row",
-         {Kind::Integer, Kind::String, Kind::String, Kind::Integer},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->stageFiles();
-             const auto index = std::get<std::int64_t>(a[0]), duration = std::get<std::int64_t>(a[3]);
-             const auto &value = s->file(index);
-             auto &rows = s->fileMenu->rows;
-             if (duration < 0 || duration > 2147483647 || rows.size() >= 256 ||
-                 std::ranges::any_of(rows, [&](const auto &r) { return !r.key || *r.key == std::size_t(index); }))
-                 throw std::runtime_error("Invalid or duplicate file row");
-             auto selected =
-                 s->content->format(behavior, s->locale, std::get<std::string>(a[1]), {{"value", value.title}});
-             auto text = prepareRemoteText(*s->data, *s->fonts, selected, RemoteTextStyle::Button, {598, 683, 120, 15},
-                                           s->reference);
-             auto tooltip = s->lookup(std::get<std::string>(a[2])).message.text;
-             s->buttons->validateTooltip(tooltip);
-             rows.push_back({std::size_t(index), std::move(text), std::move(tooltip), std::uint32_t(duration)});
-             return {};
-         }},
-        {"file_empty",
-         {Kind::String},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->stageFiles();
-             if (!s->fileMenu->rows.empty())
-                 throw std::runtime_error("Empty file row must stand alone");
-             auto text = prepareRemoteText(*s->data, *s->fonts, s->lookup(std::get<std::string>(a[0])),
-                                           RemoteTextStyle::Button, {598, 683, 120, 15}, s->reference);
-             s->fileMenu->rows.push_back({{}, std::move(text), {}, 0});
-             return {};
-         }},
-        {"close_files",
-         {},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto s = owner();
-             if ((s->call != "activate" && s->call != "choose_file") || s->replacement || s->notice || s->stagedClose ||
-                 s->addressMenu || s->closeAddresses || s->fileMenu || s->closeFiles)
-                 throw std::runtime_error("Invalid file picker close");
-             s->closeFiles = true;
-             return {};
-         }},
-        {"attach_file",
-         {Kind::Integer, Kind::String, Kind::String},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->guard("choose_file");
-             const auto slot = std::get<std::int64_t>(a[0]);
-             if (s->attachmentChange || slot < -1 || slot >= s->session->state()->gateway.memory)
-                 throw std::runtime_error("Invalid attachment slot or duplicate change");
-             std::optional<SessionSoftware> item;
-             if (slot >= 0) {
-                 const auto found = std::ranges::find_if(s->offeredFiles,
-                                                         [&](const auto &f) { return f.slot == std::uint64_t(slot); });
-                 if (found == s->offeredFiles.end())
-                     throw std::runtime_error("Attachment requires a current file start slot");
-                 item = *found;
-             }
-             auto selected =
-                 item ? s->content->format(behavior, s->locale, std::get<std::string>(a[1]), {{"value", item->title}})
-                      : s->lookup(std::get<std::string>(a[2]));
-             auto text = prepareRemoteText(*s->data, *s->fonts, selected, RemoteTextStyle::Button, labelBounds[6],
-                                           s->reference);
-             s->attachmentChange = AttachmentChange{std::int32_t(slot), std::move(item), std::move(text)};
-             return {};
-         }},
-        {"addresses_open",
-         {},
-         Kind::Boolean,
-         [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto s = owner();
-             s->guard("activate");
-             return bool(s->addresses);
-         }},
-        {"contact_count",
-         {},
-         Kind::Integer,
-         [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto s = owner();
-             s->guard("activate");
-             return std::int64_t(s->offeredContacts.size());
-         }},
-        {"contact",
-         {Kind::Integer},
-         Kind::String,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             return owner()->contact(std::get<std::int64_t>(a[0]));
-         }},
-        {"address_row",
-         {Kind::Integer, Kind::String, Kind::String, Kind::Integer},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->stageAddresses();
-             const auto index = std::get<std::int64_t>(a[0]), duration = std::get<std::int64_t>(a[3]);
-             const auto &value = s->contact(index);
-             auto &rows = s->addressMenu->rows;
-             if (duration < 0 || duration > 2147483647 || rows.size() >= 256 ||
-                 std::ranges::any_of(rows, [&](const auto &r) { return !r.key || *r.key == std::size_t(index); }))
-                 throw std::runtime_error("Invalid or duplicate address row");
-             auto selected = s->content->format(behavior, s->locale, std::get<std::string>(a[1]), {{"value", value}});
-             auto text = prepareRemoteText(*s->data, *s->fonts, selected, RemoteTextStyle::Button, {578, 210, 140, 15},
-                                           s->reference);
-             auto tooltip = s->lookup(std::get<std::string>(a[2])).message.text;
-             s->buttons->validateTooltip(tooltip);
-             rows.push_back({std::size_t(index), std::move(text), std::move(tooltip), std::uint32_t(duration)});
-             return {};
-         }},
-        {"address_empty",
-         {Kind::String},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->stageAddresses();
-             if (!s->addressMenu->rows.empty())
-                 throw std::runtime_error("Empty address row must stand alone");
-             auto text = prepareRemoteText(*s->data, *s->fonts, s->lookup(std::get<std::string>(a[0])),
-                                           RemoteTextStyle::Button, {578, 210, 140, 15}, s->reference);
-             s->addressMenu->rows.push_back({{}, std::move(text), {}, 0});
-             return {};
-         }},
-        {"close_addresses",
-         {},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto s = owner();
-             if ((s->call != "activate" && s->call != "choose_contact") || s->replacement || s->notice ||
-                 s->stagedClose || s->addressMenu || s->closeAddresses || s->fileMenu || s->closeFiles)
-                 throw std::runtime_error("Invalid address picker close");
-             s->closeAddresses = true;
-             return {};
-         }},
-        {"fit",
-         {Kind::String, Kind::String},
-         Kind::String,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             if (s->call != "prefill" && s->call != "choose_contact")
-                 throw std::runtime_error("Composer captions require prefill or contact selection");
-             return s->fit(field(std::get<std::string>(a[0])), std::get<std::string>(a[1]));
-         }},
-        {"animate",
-         {Kind::String, Kind::String, Kind::Integer},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             if (s->call != "prefill" && s->call != "choose_contact")
-                 throw std::runtime_error("Composer captions require prefill or contact selection");
-             const auto i = field(std::get<std::string>(a[0]));
-             if (s->call == "choose_contact" && i != 0)
-                 throw std::runtime_error("Contact selection can animate only To");
-             const auto duration = std::get<std::int64_t>(a[2]);
-             if (duration < 0 || duration > 2147483647 || s->stagedCaptions[i])
-                 throw std::runtime_error("Invalid composer caption duration or duplicate field");
-             auto target = s->fit(i, std::get<std::string>(a[1]));
-             auto layout = prepareWrappedText(*s->data, *s->fonts, s->raw(target), fieldBounds[i]);
-             if (i == 2 && layout.shaped)
-                 for (const auto &line : layout.shaped->lines)
-                     if (line.shaped.overflow || line.right - line.left > layout.shaped->bounds.w)
-                         throw std::runtime_error("Composer prefill has an unbreakable body line");
-             if (i < 2)
-                 prepareWrappedText(*s->data, *s->fonts, s->raw(target + "_"), fieldBounds[i]);
-             auto caption = std::make_unique<CaptionReveal>(*s->data, s->fields[i]->caption);
-             s->stagedWrites[i] = !target.empty();
-             caption->start(std::move(target), s->now, std::uint32_t(duration));
-             s->stagedCaptions[i] = std::move(caption);
-             return {};
-         }},
-        {"replace",
-         {Kind::String, Kind::String, Kind::String, Kind::Boolean},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->guard("activate");
-             if (s->replacement || s->notice || s->stagedClose || s->addressMenu || s->closeAddresses || s->fileMenu ||
-                 s->closeFiles)
-                 throw std::runtime_error("Composer accepts one action effect");
-             Replacement next{{std::get<std::string>(a[0]), std::get<std::string>(a[1]), std::get<std::string>(a[2])},
-                              std::get<bool>(a[3]),
-                              {}};
-             for (unsigned i = 0; i < 3; ++i)
-                 validate(*s->data, next.values[i], byteLimits[i]);
-             s->replacement = std::move(next);
-             return {};
-         }},
-        {"attachment_label",
-         {Kind::String},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->guard("activate");
-             if (!s->replacement || !s->replacement->clearAttachment || s->replacement->file)
-                 throw std::runtime_error("Attachment label requires one staged reset");
-             s->replacement->file = prepareRemoteText(*s->data, *s->fonts, s->lookup(std::get<std::string>(a[0])),
-                                                      RemoteTextStyle::Button, labelBounds[6], s->reference);
-             return {};
-         }},
-        {"close",
-         {},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto s = owner();
-             s->guard("activate");
-             if (s->replacement || s->notice || s->stagedClose || s->addressMenu || s->closeAddresses || s->fileMenu ||
-                 s->closeFiles)
-                 throw std::runtime_error("Composer accepts one action effect");
-             s->stagedClose = true;
-             return {};
-         }},
-        {"unavailable",
-         {Kind::String, Kind::String},
-         Kind::Nil,
-         [owner](std::span<const ScriptValue> a) -> ScriptValue {
-             auto s = owner();
-             s->guard("activate");
-             if (s->replacement || s->notice || s->stagedClose || s->addressMenu || s->closeAddresses || s->fileMenu ||
-                 s->closeFiles)
-                 throw std::runtime_error("Composer accepts one action effect");
-             s->notice = std::pair{s->lookup(std::get<std::string>(a[0])), s->lookup(std::get<std::string>(a[1]))};
-             return {};
-         }}};
-    _state->instance = content.activate(behavior, std::move(api), _state->cancellation);
-    _state->invoke("start");
+    _state->invoke(Operation::Start, [&] { _state->prepareStart(); });
     auto &s = *_state;
     ButtonManager::Replacement transaction(buttons, {});
     const auto add = [&](std::string id, SDL_Rect bounds) {
@@ -1007,8 +701,7 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
     s.fields[2] = buttons.get(fieldIds[2]);
     s.fields[2]->tooltip = s.inputTips[2];
     if (prefill) {
-        const std::array<ScriptValue, 3> values{prefill->to, prefill->subject, prefill->body};
-        s.invoke("prefill", values);
+        s.invoke(Operation::Prefill, [&] { s.prefill(*prefill); });
     }
     if (!s.live())
         throw std::runtime_error("Composer preparation was canceled");

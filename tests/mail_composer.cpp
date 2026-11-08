@@ -6,15 +6,16 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <fstream>
 #include <iostream>
 #include <cstring>
 #include <map>
 using namespace HackerElite;
 namespace fs = std::filesystem;
 namespace {
-void require(bool ok, const char *why) {
+void require(bool ok, std::string_view why) {
     if (!ok)
-        throw std::runtime_error(why);
+        throw std::runtime_error(std::string(why));
 }
 void check(bool ok) {
     if (!ok)
@@ -277,44 +278,58 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.event(foreign, 1010);
         require(text(desktop, "sendmail_body box").empty(), "Foreign window inserted text");
     }
-    for (const auto variant : {"start-after", "start-wrong", "start-budget", "scope", "feature", "bad-field"}) {
+    for (const auto variant : {"bad-title", "bad-tooltip", "bad-field-tip", "bad-scroll-tip"}) {
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-        open(desktop);
-        require(!desktop.buttons().get("sendmail_title") && desktop.messages().visible() && desktop.takeError(),
-                "Invalid composer start published controls or hid its error");
+        desktop.start(0);
+        click(desktop, "okbutton 0 0 127.0.0.1", 1);
+        desktop.update(1000);
+        click(desktop, "hud_status", 1001);
+        const auto accepted = desktop.buttons().get("status_title");
+        click(desktop, "hud_sendmail", 1002);
+        require(accepted && desktop.buttons().get("status_title") == accepted &&
+                    !desktop.buttons().get("sendmail_title") && !desktop.buttons().get("sendmail_body box") &&
+                    desktop.messages().visible() && desktop.takeError(),
+                "Composer preparation replaced the accepted pane or published partial controls");
     }
-    for (const auto variant :
-         {"clear-after", "clear-wrong", "clear-budget", "missing-label", "suppress", "custom", "translation"}) {
+    for (const auto variant : {"bad-clear-label", "bad-send-title", "bad-send-body", "translation"}) {
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
         model.draft = {"Kept", "Fields", "Body", std::int32_t(model.gateway.software[0].slot)};
         const auto record = encodeSessionRecord(model, *shared->content);
+        const auto catalog = root / "composer-translation/locales/en.json";
+        std::vector<std::uint8_t> original;
+        if (variant == std::string_view("translation")) {
+            original = Detail::readFile(catalog, 65536);
+            std::ofstream changed(catalog);
+            changed << "changed after content load";
+        }
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
         draw(desktop);
-        if (variant == std::string_view("translation"))
-            require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
-                    "Translation changed gameplay identity");
-        if (variant == std::string_view("custom"))
-            require(text(desktop, "sendmail_title") == "POST", "Custom composer label fell back");
-        click(desktop, "sendmail_clear", 1002);
-        if (variant == std::string_view("custom"))
-            require(text(desktop, "sendmail_to") == "custom" && model.draft.attachment >= 0 &&
-                        !desktop.messages().visible(),
-                    "Custom reset called the default or lost its attachment");
-        else if (variant == std::string_view("translation"))
+        if (variant == std::string_view("translation")) {
+            require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256() &&
+                        text(desktop, "sendmail_title") == "Courrier e\u0301",
+                    "Frozen composer translation changed identity or presentation");
+        }
+        const bool send = std::string_view(variant).starts_with("bad-send");
+        click(desktop, send ? "sendmail_send" : "sendmail_clear", 1002);
+        if (variant == std::string_view("translation")) {
             require(model.draft.attachment == -1 && text(desktop, "sendmail_to") == " ",
                     "Translated composer could not clear");
-        else {
-            require(text(desktop, "sendmail_to") == "Kept" && encodeSessionRecord(model, *shared->content) == record,
-                    "Failed/suppressed reset published partial state");
-            if (variant != std::string_view("suppress"))
-                require(desktop.messages().visible() && desktop.takeError(), "Failed reset lost its notice");
+            std::ofstream restored(catalog, std::ios::binary);
+            restored.write(reinterpret_cast<const char *>(original.data()), static_cast<std::streamsize>(original.size()));
+        } else {
+            require(text(desktop, "sendmail_to") == "Kept" && encodeSessionRecord(model, *shared->content) == record &&
+                        desktop.messages().visible() && desktop.takeError(),
+                    "Failed action preparation changed the draft or hid its error");
+            desktop.messages().close();
+            desktop.update(10000);
+            require(!desktop.messages().visible() && !desktop.takeError(), "Failed composer retried automatically");
         }
     }
     {
@@ -325,6 +340,28 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto token = std::make_shared<std::atomic_bool>(false);
         const auto foreign = buttons.add("foreign", {0, 0, 1, 1});
+        {
+            MailComposer composer(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
+                                  shared->assets->theme, buttons, messages, session, *shared->resources,
+                                  session.state()->draft, 0);
+            buttons.highlight(buttons.get("sendmail_to"));
+            composer.synchronizeInput();
+            buttons.remove("sendmail_title");
+            const auto replacement = buttons.add("sendmail_title", {0, 0, 1, 1});
+            const auto before = encodeSessionRecord(*session.state(), *shared->content);
+            composer.update(1);
+            require(composer.takeError() && messages.visible() && !SDL_TextInputActive(window.get()) &&
+                        !composer.animating() && !composer.takeCloseRequest() &&
+                        encodeSessionRecord(*session.state(), *shared->content) == before,
+                    "Registration loss retained editing or changed committed state");
+            messages.close();
+            composer.update(10000);
+            require(!composer.takeError() && !messages.visible(), "Failed composer owner retried");
+            composer.cancel();
+            require(buttons.contains(replacement) && buttons.contains(foreign),
+                    "Failed composer cancellation removed a replacement control");
+            buttons.remove(replacement);
+        }
         {
             MailComposer composer(*renderer, shared->data, *shared->content, "en", shared->assets->fonts,
                                   shared->assets->theme, buttons, messages, session, *shared->resources,
@@ -425,7 +462,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         }
     }
     for (const auto variant :
-         {"prefill-after", "prefill-wrong", "prefill-budget", "prefill-duration", "prefill-duplicate", "nav-after"}) {
+         {"bad-prefill-subject", "bad-prefill-body", "bad-prefill-limit", "nav-after"}) {
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
@@ -436,9 +473,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(desktop.buttons().get("email_title") && !desktop.buttons().get("sendmail_title") &&
                     desktop.messages().visible() && desktop.takeError() &&
                     encodeSessionRecord(*session.state(), *shared->content) == record,
-                "Failed selected composer/navigation prefill replaced the reader or changed the draft");
+                std::string(variant) + ": failed composer/navigation prefill replaced the reader or changed the draft");
     }
-    for (const auto variant : {"prefill-suppress", "prefill-empty", "prefill-custom", "translation"}) {
+    for (const auto variant : {"prefill-empty", "translation"}) {
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
@@ -459,13 +496,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Translated reply split a truncated grapheme or lost localized framing");
             require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
                     "Reply translations changed gameplay identity");
-        } else if (variant == std::string_view("prefill-custom"))
-            require(text(desktop, "sendmail_to") == "custom recipient" &&
-                        text(desktop, "sendmail_body box") == "custom body",
-                    "Selected custom prefill fell back to default values");
-        else
+        } else
             require(text(desktop, "sendmail_to") == "Kept" && text(desktop, "sendmail_body box") == "body typed",
-                    "Suppressed/empty prefill overwrote accepted fields or edits");
+                    "Empty prefill overwrote accepted fields or edits");
     }
     {
         auto shared = load("prefill-long");
@@ -477,21 +510,16 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(text(desktop, "sendmail_subject") == std::string(127, 'x'),
                 "Subject duration used the unbounded target rather than the accepted field");
     }
-    try {
-        auto shared = load("prefill-missing");
-        throw std::logic_error("Composer accepted a missing prefill export");
-    } catch (const std::runtime_error &why) {
-        require(std::string_view(why.what()).find("incompatible public contract") != std::string_view::npos,
-                "Unexpected missing-prefill rejection");
+    for (const auto name : {"feature", "target"}) {
+        try {
+            auto shared = load(std::string("retired-") + name);
+            throw std::logic_error("Retired composer provider accepted");
+        } catch (const std::runtime_error &why) {
+            require(std::string_view(why.what()).find("desktop.compose") != std::string_view::npos,
+                    "Unexpected retired composer provider rejection");
+        }
     }
-    try {
-        auto shared = load("requires");
-        throw std::logic_error("Composer accepted without formatter");
-    } catch (const std::runtime_error &why) {
-        require(std::string_view(why.what()).find("desktop-compose-v1 requires") != std::string_view::npos,
-                "Unexpected composer requirement error");
-    }
-    std::cout << "Renderer: " << SDL_GetRendererName(renderer.get()) << "\nMail composer contracts passed\n";
+    std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "\nRenderer: " << SDL_GetRendererName(renderer.get()) << "\nMail composer contracts passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

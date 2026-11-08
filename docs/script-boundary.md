@@ -23,17 +23,18 @@ range, reference, lifetime and supported-operation checks remain in C++.
 
 ## Current inventory at 411a0b7
 
-L1a through L1d12 retire help, Exit, navigation, profile UI, startup, public-server
+L1a through L1d13 retire help, Exit, navigation, profile UI, startup, public-server
 pages, registration, gateway selection, explanation, connection, initial loading,
-boot and Desktop header/toolbar/notifications/both maps/dialler/gateway layout/Hardware/Memory/Status/software/mail
-under base 0.86.0/runtime v86. The manifest has 13 behaviors: four game rules/data
-providers, 7 pending
+boot and Desktop header/toolbar/notifications/both maps/dialler/gateway layout/Hardware/Memory/Status/software/mail/composer
+under base 0.87.0/runtime v87. The manifest has 12 behaviors: four game rules/data
+providers, 6 pending
 C++ controllers/services and two mixed cases. The table below remains the L0
 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,
 PublicServerMembership, RegistrationScreen, NearestGateway, GatewayExplanation and
 both kinds of LoadingSequence, GatewayBoot, HudHeader, HudToolbar, HudNotifications,
-CompactMap, ExpandedMap, DesktopDialler, GatewayLayout, HardwarePane, MemoryPane, StatusPane, SoftwareLauncher and MailReader are C++ owners. [Mail reader](evidence/cpp-mail-reader.md), [Software](evidence/cpp-software-launcher.md), [Status](evidence/cpp-status-pane.md), [Memory](evidence/cpp-memory-pane.md), [Hardware](evidence/cpp-hardware-pane.md), [Help](evidence/cpp-login-help.md),
+CompactMap, ExpandedMap, DesktopDialler, GatewayLayout, HardwarePane, MemoryPane, StatusPane, SoftwareLauncher, MailReader and MailComposer are C++ owners.
+[Composer](evidence/cpp-mail-composer.md), [Mail reader](evidence/cpp-mail-reader.md), [Software](evidence/cpp-software-launcher.md), [Status](evidence/cpp-status-pane.md), [Memory](evidence/cpp-memory-pane.md), [Hardware](evidence/cpp-hardware-pane.md), [Help](evidence/cpp-login-help.md),
 [Exit](evidence/cpp-login-exit.md),
 [navigation](evidence/cpp-login-navigation.md), [roster](evidence/cpp-login-roster.md),
 [retirement](evidence/cpp-login-retirement.md), [loading](evidence/cpp-login-loading.md),
@@ -202,8 +203,6 @@ or a successful C++ UI migration.
 
 ## Next slice
 
-L1c7 gateway connection is complete locally. L1c8 retires the
-remaining Initial path's UI Lua API from shared LoadingSequence, preserving its
-scene/dialler/caption/cue timing, cancellation and public-server handoff. Checked
-session initialization/storage retain their owners. See
-[the plan](../PLAN.md#lua-ownership-correction).
+L1d13 composer ownership is complete locally. L1d14 moves the read-only Finance
+pane's presentation, polling and account intent to C++. Economic rules stay
+separate. See [the plan](../PLAN.md#lua-ownership-correction).

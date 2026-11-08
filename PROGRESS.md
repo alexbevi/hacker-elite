@@ -120,7 +120,7 @@ remain open.
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0 and L1a/L1b1/L1b2 help/Exit/navigation complete locally. Remaining L1 controllers, L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1b3 starts with roster selection |
+| Lua/gameplay ownership correction | L0 and L1a through L1d13 complete locally. Six C++ controllers/services, two L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1d14 Finance is next |
 
 ## M0, 2026-11-01
 
@@ -9954,3 +9954,82 @@ save/reload acceptance remains open; the full plan stays active.
 Next: **L1d13 Composer**, moving desktop.compose editing, prefill, pickers, draft
 capture, Clear and unavailable Send into C++. Delivery and mission rules stay
 separate.
+
+### L1d13 C++ Mail composer, complete locally, 2026-11-07
+
+MailComposer owns fixed framing, Close/Clear/unavailable Send, reply deadlines
+and contact/file menus in C++. Editing, UTF-8/grapheme bounds, IME preview/input
+ownership, caption reveal, staged publication and visible-draft capture retain
+their mechanisms. Clear publishes one-space fields and cleared metadata together.
+Captured recipients/raw file titles stay independent of translated labels.
+Preparation or registration failure retains accepted fields/rows, stops pending
+work/input and reports once. Sending, delivery and mission rules stay separate.
+
+Retired desktop.compose, desktop_compose.lua, five exports and 29 composer hosts
+under base 0.87.0/runtime org.hackerelite.lua-5.5.1.v87. The shared
+desktop-compose-v1 flag remains for Desktop navigation's composer_open,
+open_composer and open_reply. Twelve modules remain: four game rules/data, six
+pending C++ controllers/services and two mixed cases. v86 saves reject unchanged;
+no converter, saved field/schema/wire, provider state or game rule is added.
+Catalog-only translations preserve gameplay identity.
+
+[Evidence](docs/evidence/cpp-mail-composer.md) records fresh exact-program composer,
+Message, reply, picker, input and Ecl caption/movement reads. SessionDraft and
+immediate publication remain adapters to global Message/changed-refresh. Source
+memory-slot ordering/attachment metadata remain distinct from native sparse file
+indices/copied Data and missing-title retention. No native execution or Ghidra
+mutation was performed. The read-only source stays clean at
+46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; all 153 captured hashes and 17 compared
+inputs match. No source implementation was imported; notices remain.
+
+Checks on x86_64 macOS 26.7.1, AppleClang 21.0.0, CMake 3.28.4:
+
+- The 67-target Debug build passes without warnings. Edited test targets were
+  rebuilt after fixture corrections; the final build reports no work.
+
+```sh
+caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target base-catalog-contract behavior-lifecycle catalog-format-lifecycle catalog-selection-lifecycle configured-input-contract desktop-contract field-captions-contract gateway-boot-contract gateway-connection-contract gateway-explanation-contract gateway-selection-contract gateway-sounds-contract hacker-elite hacker-elite-audio-probe hacker-elite-catalog-probe hacker-elite-date-probe hacker-elite-font-probe hacker-elite-menu-music-probe hacker-elite-message-probe hacker-elite-music-probe hacker-elite-pack-probe hacker-elite-preferences-probe hacker-elite-probe hacker-elite-profile-probe hacker-elite-script-probe hacker-elite-session-probe hacker-elite-session-storage-probe hacker-elite-shape-probe hacker-elite-sound-probe hacker-elite-text-probe initial-loading-contract loading-sounds-contract login-loading-contract login-restore-contract notification-sounds-contract onboarding-profile-contract public-server-about-contract public-server-membership-contract public-server-menu-contract registration-contract session-autosave-contract session-creation-contract session-exit-contract session-opening-contract session-record-contract session-startup-contract session-storage-contract startup-routing-contract hud-header-contract hud-toolbar-contract hud-notifications-contract compact-map-contract map-handoff-contract gateway-layout-contract expanded-map-contract desktop-dialler-contract desktop-connection-contract bank-contract finance-contract hardware-contract memory-contract status-contract software-launcher-contract mail-reader-contract mail-composer-contract mail-files-contract mail-address-book-contract --parallel 2
+```
+
+- All 65 selected CTests pass in 555.61 seconds, including composer/address/
+  files/reader, Desktop/navigation, panes/maps, onboarding, catalogs and session/
+  storage/compatibility. This is not the full 139-test suite.
+
+```sh
+SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(gateway-(selection|explanation|connection|boot)-contract|registration-contract|public-server-(about|menu|membership)-(contract|window)|onboarding-profile-(contract|probe)|session-(creation|record|storage|opening)-(contract|probe)|behavior-(selection|lifecycle)|gameplay-pack-probe|catalog-(selection|format)|base-catalog-(contract|probe)|configured-input-contract|field-captions-contract|login-(loading|restore)-contract|session-exit-contract|startup-routing-contract|initial-loading-(contract|window)|login-loading-window|gateway-sounds-contract|loading-sounds-contract|session-startup-contract|session-autosave-contract|desktop-contract|notification-sounds-contract|hud-header-contract|hud-toolbar-contract|hud-notifications-contract|compact-map-contract|map-handoff-contract|gateway-layout-contract|expanded-map-contract|route-edit-contract|desktop-disconnect-contract|desktop-dialler-contract|desktop-connection-contract|desktop-quick-link-contract|bank-contract|finance-contract|hardware-contract|memory-contract|status-contract|software-launcher-contract|mail-reader-contract|mail-composer-contract|mail-files-contract|mail-address-book-contract)$'
+```
+
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/mail_composer.py build/dev/mail-composer-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes editing/prefill/failure contracts and three app launches: startup/close,
+  retired-target rejection with/without the legacy navigation flag. Disposable
+  profiles/preferences stay unchanged. The equivalent mail_address_book.py and
+  mail_files.py component checks pass with their matching contract executables.
+- All three component drivers pass with
+  `env -u SDL_VIDEO_DRIVER -u SDL_RENDER_DRIVER SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/DRIVER.py build/dev/CONTRACT build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`,
+  using Cocoa/Metal. DRIVER/CONTRACT pairs are mail_composer/mail-composer-contract,
+  mail_address_book/mail-address-book-contract and mail_files/mail-files-contract.
+  Deadlines and assertions remain unchanged.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker élite L1d13 install'`
+  passes. Installed executable bytes match the build. All 79 pack/example inputs
+  and five added license/provenance files match source; desktop_compose.lua is
+  absent. Source/installed selections agree on twelve providers and SHA-256
+  6934e0c234ea710d5d0da7b0fa7ea1fd146b2c76b0d26098d53f5d197d775860.
+- The same three drivers pass against installed ICU/base content, using built
+  contract executables. Installed composer also passes `--app` with
+  `/tmp/hacker élite L1d13 install/hacker-elite.app/Contents/MacOS/hacker-elite`.
+- The retained v86 installation creates/reloads an independent generation-1 save.
+  v87 rejects it with gameplay-mismatch, preserving all 84 file hashes and
+  nanosecond mtimes.
+- Python/JSON, CI YAML/embedded Python, local links, twelve-entry registry,
+  retired 5-export/29-host inventory, source/architecture hash and diff checks
+  pass. Forty-eight files change only exact dependency/runtime versions. CI adds
+  installed composer app/rejection and retired-module checks; hosted jobs were
+  not run.
+
+Synthetic checks do not establish native interactive/full-retail, all-font/
+resolution/GL, physical input/IME, audible or whole-language parity. Linux/GCC,
+Windows/MSVC and hosted jobs were not run for v87. Recurring custom gameplay/
+save/reload acceptance remains open; the broader plan stays active.
+
+Next: **L1d14 Finance pane**, moving desktop.finance presentation/reveal, polling
+and account intent into C++. Economic rules stay separate.

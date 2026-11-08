@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.86.0/runtime v86 still implements the remaining UX replacements below.
+Base 0.87.0/runtime v87 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,47 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1d13 C++ Mail composer
+
+MailComposer owns fixed framing, Close/Clear/unavailable Send, reply prefill and
+contact/file menus in C++. Existing desktop.compose catalogs remain independently
+translatable through frozen base-qualified lookup. Raw draft, recipient and file
+identities are separate from displayed labels. No game rule or new Lua UI API
+is added. Delivery, incoming Data and mission execution stay unsupported.
+
+Retained editing uses the existing 127/127/32768-byte limits, whole graphemes,
+IME preview isolation and stamped input ownership. Only visible committed fields
+enter SessionDraft on retirement or save. Clear publishes three single-space
+fields and cleared attachment metadata together, stops pending captions and
+leaves both picker lists open. These actions do not save by themselves.
+
+Reply stages full targets before handoff, preserving attachment metadata. To
+uses 1 ms, Subject uses the fitted target's byte count times 50 ms, and Body
+uses 1000 ms. Empty targets never overwrite accepted text. Typing does not cancel
+pending reveals; pause does not stop them. Contact selection replaces only To's
+pending reveal. Preparation failure preserves the accepted pane/draft. A live
+action or registration failure freezes work, stops input and reports once.
+
+Contacts snapshot mission order and duplicates. Files snapshot software values,
+display ascending memory slots and resolve a captured raw title against fresh
+inventory at selection, choosing the lowest current matching slot. Missing titles
+clear metadata. This retains the source adapter: native files use sparse file
+indices and copied Data, and an unmatched native selection retains old Data.
+Those native data/identity semantics need a separate model contract. Empty rows
+have no selection callback or tooltip. Both lists can coexist; the newest draws
+and receives overlapping hits last. Native row sizes, spacing and integer fan
+pacing remain; no scrolling or viewport clamping is added.
+
+desktop.compose, scripts/desktop_compose.lua, five exports and 29 hosts retire
+under base 0.87.0/runtime v87. The shared desktop-compose-v1 flag remains solely
+for Desktop navigation's composer_open, open_composer and open_reply hosts.
+It grants no composer provider API. Twelve modules remain: four game rules/data,
+six pending C++ controllers/services and two mixed cases. v86 saves reject
+unchanged without conversion or save wire/schema changes. Translation-only
+contributions preserve gameplay identity. [Evidence](evidence/cpp-mail-composer.md)
+records current recovery and adapters. M13b1/M13b2/M13c1/M13c2 below are historical
+provider contracts, not available composer extension APIs.
 
 ## L1d12 C++ Mail reader
 
@@ -5577,6 +5618,8 @@ pickers, incoming attached data and sending remain later work.
 
 ## Implemented M13b1 retained composer
 
+Historical composer provider API, retired by [L1d13](#l1d13-c-mail-composer).
+
 Base 0.54.0/runtime org.hackerelite.lua-5.5.1.v54 add the transient
 org.hackerelite.base:desktop.compose behavior. Replacements use API 1, Lua 5.5,
 exact base 0.54.0 and catalogs-v1, behaviors-v1, messageformat-v1,
@@ -5633,8 +5676,8 @@ M13c. Sending and attached-data transfer are unsupported.
 
 ## Implemented M13b2 reply prefill
 
-L1d12 retires the reader Lua side of this handoff; the composer/navigation APIs
-remain pending retirement.
+L1d12 retires the reader Lua side and [L1d13](#l1d13-c-mail-composer) retires
+the composer API. Desktop navigation remains pending retirement.
 
 Base 0.55.0/runtime org.hackerelite.lua-5.5.1.v55 extend desktop.mail,
 desktop.navigation and desktop.compose under their existing feature declarations.
@@ -5686,6 +5729,8 @@ and [provenance](../packs/org.hackerelite.base/provenance/mail-reply.json) recor
 native behavior and adapters.
 
 ## Implemented M13c1 address picker
+
+Historical composer provider API, retired by [L1d13](#l1d13-c-mail-composer).
 
 Base 0.56.0/runtime org.hackerelite.lua-5.5.1.v56 extend desktop.compose under
 existing desktop-compose-v1. Replacements require API 1, Lua 5.5, exact base
@@ -5743,6 +5788,8 @@ record native/source adapters. File selection, sending and transfer remain
 unsupported.
 
 ## Implemented M13c2 file picker
+
+Historical composer provider API, retired by [L1d13](#l1d13-c-mail-composer).
 
 Base 0.57.0/runtime org.hackerelite.lua-5.5.1.v57 extend desktop.compose under
 existing desktop-compose-v1. Replacements require API 1, Lua 5.5, exact base

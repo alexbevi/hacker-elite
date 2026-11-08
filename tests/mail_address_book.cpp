@@ -6,6 +6,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <fstream>
 #include <iostream>
 #include <cstring>
 #include <map>
@@ -216,7 +217,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "sendmail_tto", 1501);
         require(!desktop.buttons().get("sendmail_addressbook 0"), "Empty picker did not toggle closed");
     }
-    for (const auto variant : {"menu-after", "menu-wrong", "menu-budget", "duplicate", "bad-index"}) {
+    for (const auto variant : {"bad-row", "bad-tooltip"}) {
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
@@ -230,57 +231,66 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     encodeSessionRecord(*session.state(), *shared->content) == record,
                 "Failed address preparation published partial controls/state");
     }
-    for (const auto variant :
-         {"choose-after", "choose-wrong", "choose-budget", "choose-suppress", "custom", "translation"}) {
+    for (const auto variant : {"choose-bad-glyph", "translation"}) {
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
-        contacts(session, *shared, {"value e\u0301"});
+        const bool translated = variant == std::string_view("translation");
+        contacts(session, *shared, {translated ? "value e\u0301" : "\U0010ffff"});
         session.state()->draft.to = "Kept";
         const auto record = encodeSessionRecord(*session.state(), *shared->content);
+        const auto catalog = root / "address-translation/locales/en.json";
+        std::vector<std::uint8_t> original;
+        if (translated) {
+            original = Detail::readFile(catalog, 65536);
+            std::ofstream changed(catalog);
+            changed << "changed after content load";
+        }
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
         click(desktop, "sendmail_tto", 1100);
-        desktop.update(1200);
+        desktop.update(1600);
         draw(desktop);
-        if (variant == std::string_view("custom"))
-            require(text(desktop, "sendmail_addressbook 0") == "Alias value e\u0301", "Custom contact label fell back");
-        if (variant == std::string_view("translation"))
+        if (translated)
             require(text(desktop, "sendmail_addressbook 0") == "Choix e\u0301 value e\u0301",
-                    "Translation lost address presentation");
-        click(desktop, "sendmail_addressbook 0", 1201);
-        desktop.update(2500);
+                    "Frozen translation lost contact framing");
+        click(desktop, "sendmail_addressbook 0", 1601);
+        desktop.update(2301);
         draw(desktop);
-        if (variant == std::string_view("custom") || variant == std::string_view("translation")) {
+        if (translated) {
             require(!desktop.buttons().get("sendmail_addressbook 0") &&
-                        text(desktop, "sendmail_to") ==
-                            (variant == std::string_view("custom") ? "custom recipient" : "value e\u0301"),
-                    "Selected policy or label altered the wrong recipient value");
-            if (variant == std::string_view("translation"))
-                require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
-                        "Catalog-only address translation changed gameplay identity");
+                        text(desktop, "sendmail_to") == "value e\u0301",
+                    "Translated label changed the raw recipient");
+            require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
+                    "Catalog-only address translation changed gameplay identity");
+            std::ofstream restored(catalog, std::ios::binary);
+            restored.write(reinterpret_cast<const char *>(original.data()), static_cast<std::streamsize>(original.size()));
         } else {
             require(desktop.buttons().get("sendmail_addressbook 0") && text(desktop, "sendmail_to") == "Kept" &&
-                        encodeSessionRecord(*session.state(), *shared->content) == record,
-                    "Failed or suppressed selection published effects");
-            if (variant != std::string_view("choose-suppress"))
-                require(desktop.messages().visible() && desktop.takeError(), "Failed contact selection hid its error");
+                        encodeSessionRecord(*session.state(), *shared->content) == record &&
+                        desktop.messages().visible() && desktop.takeError(),
+                    "Failed recipient preparation published effects or hid its error");
         }
     }
     {
-        auto shared = load("reverse");
+        auto shared = load();
         GameSession session;
         prepare(*shared, session);
         contacts(session, *shared, {"one", "two"});
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
         click(desktop, "sendmail_tto", 1100);
-        desktop.update(1600);
-        require(text(desktop, "sendmail_addressbook 0") == "two", "Custom contact ordering fell back");
-        click(desktop, "sendmail_addressbook 0", 1601);
-        desktop.update(1801);
-        require(text(desktop, "sendmail_to") == "two",
-                "Reordered row selected its position instead of its captured contact");
+        const auto row = desktop.buttons().get("sendmail_addressbook 1");
+        const auto before = row->bounds;
+        desktop.buttons().remove("sendmail_addressbook 0");
+        const auto replacement = desktop.buttons().add("sendmail_addressbook 0", {0, 0, 1, 1});
+        desktop.update(1120);
+        require(desktop.messages().visible() && desktop.takeError() && SDL_RectsEqual(&before, &row->bounds),
+                "Picker registration loss advanced movement or hid its error");
+        desktop.messages().close();
+        desktop.update(5000);
+        require(!desktop.takeError() && SDL_RectsEqual(&before, &row->bounds) && desktop.buttons().contains(replacement),
+                "Failed picker retried movement or removed its replacement");
     }
     {
         auto shared = load();
@@ -307,7 +317,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     {
         auto shared = load();
         ButtonManager buttons;
-        const auto value = shared->content->format("org.hackerelite.base:desktop.compose", "en",
+        const auto value = shared->content->catalogs().format("en",
                                                    "org.hackerelite.base:desktop.compose.address.contact",
                                                    {{"value", std::string("contact")}});
         auto label = prepareRemoteText(shared->data, shared->assets->fonts, value, RemoteTextStyle::Button,

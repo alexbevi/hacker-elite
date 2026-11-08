@@ -1,5 +1,9 @@
 # Composer address picker
 
+Historical composer provider contract. [L1d13](cpp-mail-composer.md) moves its
+fixed actions, prefill and picker policy into C++; catalogs remain translatable.
+Desktop navigation is still pending retirement.
+
 M13c1 opens a transient address list from mission contacts and selects a recipient
 through the selected desktop.compose provider. File selection and sending remain
 separate work.

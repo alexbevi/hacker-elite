@@ -1,5 +1,9 @@
 # Retained mail composer
 
+Historical composer provider contract. [L1d13](cpp-mail-composer.md) moves its
+fixed actions, prefill and picker policy into C++; catalogs remain translatable.
+Desktop navigation is still pending retirement.
+
 M13b1 opens the New Mail pane, edits and retains its committed draft. Reply
 prefill is M13b2 and pickers are M13c. Sending/data transfer remain unsupported.
 

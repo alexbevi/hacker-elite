@@ -1,31 +1,10 @@
 {
-  "behavior": "org.hackerelite.base:desktop.compose",
-  "script": "scripts/desktop_compose.lua",
-  "features": [
-    "desktop-compose-v1",
-    "messageformat-v1"
-  ],
-  "base_version": "0.54.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v54",
-  "exports": {
-    "start": {
-      "function": "start",
-      "arguments": [],
-      "result": "nil"
-    },
-    "activate": {
-      "function": "activate",
-      "arguments": [
-        "string"
-      ],
-      "result": "nil"
-    }
-  },
-  "state_schema": null,
+  "base_version": "0.87.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v87",
   "program": "/Linux/uplink.bin.x86",
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
-  "evidence": "docs/evidence/mail-composer.md",
-  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-06-mail-composer.json",
+  "evidence": "docs/evidence/cpp-mail-composer.md",
+  "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-07-cpp-mail-composer.json",
   "catalog_ids": [
     "org.hackerelite.base:desktop.compose.title",
     "org.hackerelite.base:desktop.compose.title.tooltip",
@@ -63,6 +42,94 @@
   "adapters": [
     "SessionDraft replaces the native global Message; immediate validated replacement replaces its changed refresh. Clear publishes native single-space fields and cleared metadata together. Fresh engine drafts retain existing empty initialization.",
     "Unicode/grapheme-safe append-only input and IME previews extend native byte editing. Committed captions are captured before local replacement and saves; previews never persist.",
-    "Attachment metadata resolves an occupied gateway slot. Send, reply prefill, address/file selection and data transfer remain separate work."
-  ]
+    "Attachment metadata resolves an occupied gateway slot. C++ reply prefill/contact/file menus retain their source adapters. Send and incoming/copied Data transfer remain unsupported."
+  ],
+  "retired": {
+    "behavior": "org.hackerelite.base:desktop.compose",
+    "script": "scripts/desktop_compose.lua",
+    "state_schema": null,
+    "exports": {
+      "start": {
+        "function": "start",
+        "arguments": [],
+        "result": "nil"
+      },
+      "activate": {
+        "function": "activate",
+        "arguments": [
+          "string"
+        ],
+        "result": "nil"
+      },
+      "prefill": {
+        "function": "prefill",
+        "arguments": [
+          "string",
+          "string",
+          "string"
+        ],
+        "result": "nil"
+      },
+      "choose_contact": {
+        "function": "choose_contact",
+        "arguments": [
+          "integer"
+        ],
+        "result": "nil"
+      },
+      "choose_file": {
+        "function": "choose_file",
+        "arguments": [
+          "integer"
+        ],
+        "result": "nil"
+      }
+    },
+    "limits": {
+      "heap_bytes": 8388608,
+      "instructions": 1000000,
+      "host_calls": 4096
+    },
+    "hosts": [
+      "value",
+      "attachment",
+      "label",
+      "file",
+      "field",
+      "scroll",
+      "files_open",
+      "file_count",
+      "file_title",
+      "file_slot",
+      "live_file_count",
+      "live_file_title",
+      "live_file_slot",
+      "file_row",
+      "file_empty",
+      "close_files",
+      "attach_file",
+      "addresses_open",
+      "contact_count",
+      "contact",
+      "address_row",
+      "address_empty",
+      "close_addresses",
+      "fit",
+      "animate",
+      "replace",
+      "attachment_label",
+      "close",
+      "unavailable"
+    ]
+  },
+  "component": "MailComposer C++",
+  "retained_navigation_feature": {
+    "feature": "desktop-compose-v1",
+    "behavior": "desktop.navigation",
+    "hosts": [
+      "composer_open",
+      "open_composer",
+      "open_reply"
+    ]
+  }
 }
