@@ -240,7 +240,7 @@ jobs:
           subprocess.run([sys.executable, str(software_checks), str(software_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
           finance_contract = contract_dir / ("finance-contract.exe" if os.name == "nt" else "finance-contract")
           finance_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "finance.py"
-          subprocess.run([sys.executable, str(finance_checks), str(finance_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+          subprocess.run([sys.executable, str(finance_checks), str(finance_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
           account_contract = contract_dir / ("bank-account-contract.exe" if os.name == "nt" else "bank-account-contract")
           account_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "bank_account.py"
           subprocess.run([sys.executable, str(account_checks), str(account_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
@@ -316,6 +316,7 @@ jobs:
           assert not (base_pack / "scripts" / "desktop_software.lua").exists()
           assert not (base_pack / "scripts" / "desktop_mail.lua").exists()
           assert not (base_pack / "scripts" / "desktop_compose.lua").exists()
+          assert not (base_pack / "scripts" / "desktop_finance.lua").exists()
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")

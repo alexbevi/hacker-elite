@@ -14,12 +14,12 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d13 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d14 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
-panes, Software launcher, Mail reader and composer under base 0.87.0/runtime v87;
-12 behaviors remain.
+panes, Software launcher, Mail reader/composer and Finance under base 0.88.0/runtime v88;
+11 behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -143,6 +143,15 @@ desktop-compose-v1 flag remains for three Desktop navigation hosts. Native
 sparse file indices and copied Data remain separate from the retained source
 slot/title metadata adapter. [Evidence](docs/evidence/cpp-mail-composer.md)
 records native recovery, localization, ownership and failure boundaries.
+
+L1d14 removes the Finance VM, three exports, five hosts and desktop-finance-v1.
+FinancePane owns fixed framing, strict integral-second polling, sentinel/delta
+presentation and Close/Account intents in C++. The native signed comparison and
+32-bit subtraction remain, with unsigned C++ arithmetic avoiding signed overflow.
+Frozen catalogs, prepared page publication, view geometry and scoped controls/
+dialogs retain their contracts. Desktop keeps positive-speed gating, navigation,
+account dial and sibling lifetime. [Evidence](docs/evidence/cpp-finance-pane.md)
+records native recovery and the one-account/UI-clock/rendering adapters.
 
 ## Implementation history
 

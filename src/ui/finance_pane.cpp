@@ -23,11 +23,11 @@
 #include "ui/finance_pane.h"
 #include "ui/legacy_text.h"
 #include <algorithm>
+#include <bit>
 #include <utility>
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:desktop.finance";
 // Native panel geometry at the application's 1024x768 logical resolution.
 constexpr SDL_Rect panel{725, 187, 296, 480}, title{728, 190, 289, 15}, total{728, 237, 289, 15},
     headings{728, 267, 289, 15}, account{728, 287, 289, 15};
@@ -51,9 +51,6 @@ struct Page {
     std::array<Text, 4> row;
     std::string closeTooltip, accountTooltip, rowCaption;
 };
-struct FinanceMessage {
-    CatalogSelection title, body;
-};
 Image selectedBackground() {
     auto image = makeButtonBackground(account.w, account.h, {.4f, .4f, .4f}, {.6f, .6f, .6f});
     // The source renderer quantizes the native 0.85 overlay to this RGBA8 alpha.
@@ -73,18 +70,15 @@ struct FinancePane::State {
     std::uint64_t revision;
     bool reference;
     ScriptCancellation cancellation;
-    std::weak_ptr<State> self;
     std::array<std::shared_ptr<Button>, 5> controls;
     std::weak_ptr<Button> dialog;
-    std::unique_ptr<BehaviorInstance> instance;
-    std::unique_ptr<Page> page, staged;
+    std::unique_ptr<Page> page;
     std::optional<FinanceAction> request;
-    std::optional<FinanceMessage> message;
     std::optional<std::string> error;
-    SessionAccount snapshot;
+    std::optional<std::int32_t> previous;
+    std::optional<std::uint32_t> lastPoll;
     std::uint32_t now = 0;
     enum class Call { None, Start, Advance, Activate } call = Call::None;
-    enum class Effect { None, Page, Request, Message } effect = Effect::None;
     bool cancelled = false, failed = false;
     State(const IcuData &d, const ContentSet &c, const FontSet &f, ButtonManager &b, MessageBox &m, GameSession &s,
           std::string language, bool localized, ScriptCancellation token)
@@ -105,17 +99,16 @@ struct FinancePane::State {
     void cancel() {
         cancelled = true;
         request.reset();
-        if (instance)
-            instance->cancel();
         if (auto owned = dialog.lock(); owned && buttons->contains(owned))
             messages->close();
         dialog.reset();
         for (const auto &control : controls)
             buttons->remove(control);
     }
-    void guard(Call required) const {
-        if (!live() || failed || call != required || effect != Effect::None)
-            throw std::runtime_error("Finance host requires its active exported call and one effect");
+    CatalogSelection catalog(std::string_view key, const MessageArguments &arguments = {}) const {
+        const auto id = "org.hackerelite.base:desktop.finance." + std::string(key);
+        return arguments.empty() ? content->catalogs().lookup(locale, id)
+                                 : content->catalogs().format(locale, id, arguments);
     }
     Text prepare(CatalogSelection value, SDL_Rect bounds, bool centered = false, bool column = false) const {
         const bool legacy = reference && value.provider == "org.hackerelite.base" && value.message.locale == "en" &&
@@ -148,43 +141,96 @@ struct FinancePane::State {
         if (messages->show(title, body, now))
             dialog = buttons->get("msgbox_title");
     }
-    void invoke(std::string_view operation, std::span<const ScriptValue> args = {}) {
-        if (!live() || failed || (operation == "activate" && messages->visible()))
+    bool publish(std::unique_ptr<Page> next) {
+        auto totalCaption = next->total.text, rowCaption = next->rowCaption;
+        if (!live())
+            return false;
+        page = std::move(next);
+        if (call != Call::Start) {
+            controls[2]->caption.swap(totalCaption);
+            controls[4]->caption.swap(rowCaption);
+        }
+        return true;
+    }
+    void present() {
+        auto next = std::make_unique<Page>();
+        next->title = prepare(catalog("title"), title, true);
+        next->closeTooltip = catalog("close.tooltip").message.text;
+        next->accountTooltip = catalog("account.tooltip").message.text;
+        buttons->validateTooltip(next->closeTooltip);
+        buttons->validateTooltip(next->accountTooltip);
+        constexpr std::array headingKeys{"heading.number", "heading.bank", "heading.balance"};
+        for (unsigned i = 0; i < headingKeys.size(); ++i)
+            next->headings[i] = column(catalog(headingKeys[i]), i, headings.y);
+        const auto loading = catalog("loading");
+        next->rowCaption = loading.message.text;
+        auto text = column(loading, 0, account.y);
+        if (text.legacy) {
+            // Native split drawing places up to four ASCII words in separate columns.
+            std::size_t start = 0;
+            for (unsigned i = 0; i < 4; ++i) {
+                start = loading.message.text.find_first_not_of(' ', start);
+                if (start == std::string::npos)
+                    break;
+                const auto end = loading.message.text.find(' ', start);
+                auto word = loading;
+                word.message.text = loading.message.text.substr(start, end == std::string::npos ? end : end - start);
+                next->row[i] = column(word, i, account.y);
+                if (end == std::string::npos)
+                    break;
+                start = end;
+            }
+        } else
+            next->row[0] = std::move(text);
+        publish(std::move(next));
+    }
+    void poll() {
+        const auto seconds = now / 1000;
+        if (lastPoll && std::uint32_t(seconds - *lastPoll) <= 5)
+            return;
+        const auto model = live();
+        if (!model)
+            return;
+        const auto snapshot = model->account;
+        const auto balance = std::int64_t(snapshot.balance);
+        auto next = std::make_unique<Page>(*page);
+        next->total = prepare(catalog("total", {{"balance", balance}}), total);
+        next->row[0] = column(catalog("account.number", {{"number", std::int64_t(snapshot.number)}}), 0, account.y);
+        next->row[1] = column(catalog("account.bank", {{"bank", snapshot.bank}}), 1, account.y);
+        next->row[2] = column(catalog("account.balance", {{"balance", balance}}), 2, account.y);
+        next->row[3] = {};
+        if (previous && *previous != -1 && *previous != snapshot.balance) {
+            // Compare signed values, but retain the native 32-bit subtraction without signed overflow.
+            const auto bits = std::uint32_t(snapshot.balance) - std::uint32_t(*previous);
+            const auto change = std::int64_t(std::bit_cast<std::int32_t>(bits));
+            next->row[3] = column(catalog(snapshot.balance > *previous ? "delta.positive" : "delta.negative",
+                                          {{"change", change}}), 3, account.y);
+        }
+        next->rowCaption = next->row[0].text + "    " + next->row[1].text + "    " + next->row[2].text;
+        if (!next->row[3].text.empty())
+            next->rowCaption += "     " + next->row[3].text;
+        if (publish(std::move(next))) {
+            previous = snapshot.balance;
+            lastPoll = seconds;
+        }
+    }
+    template <typename Prepare> void invoke(Call operation, Prepare prepare) {
+        if (!live() || failed || (operation == Call::Activate && messages->visible()))
             return;
         if (call != Call::None)
             throw std::logic_error("Finance invocation is already active");
-        call = operation == "start" ? Call::Start : operation == "advance" ? Call::Advance : Call::Activate;
+        call = operation;
         struct Invocation {
             State &owner;
             explicit Invocation(State &s) : owner(s) {}
             Invocation(const Invocation &) = delete;
-            ~Invocation() {
-                owner.call = Call::None;
-                owner.effect = Effect::None;
-                owner.staged.reset();
-                owner.message.reset();
-            }
+            ~Invocation() { owner.call = Call::None; }
         } invocation(*this);
         try {
             if (call != Call::Start && !registered())
                 throw std::runtime_error("Finance registrations changed");
-            snapshot = live()->account;
-            instance->invoke(operation, args, cancellation);
-            if (call == Call::Start && (effect != Effect::Page || !staged))
-                throw std::runtime_error("Finance start must present a pane");
-            if (!live())
-                return;
-            if (staged) {
-                auto totalCaption = staged->total.text, rowCaption = staged->rowCaption;
-                page = std::move(staged);
-                if (call != Call::Start) {
-                    controls[2]->caption.swap(totalCaption);
-                    controls[4]->caption.swap(rowCaption);
-                }
-            } else if (message)
-                show(message->title, message->body);
+            prepare();
         } catch (const std::exception &why) {
-            instance->cancel();
             request.reset();
             if (call == Call::Start)
                 throw;
@@ -200,135 +246,10 @@ FinancePane::FinancePane(const IcuData &data, const ContentSet &content, std::st
                          ScriptCancellation cancellation) {
     if (!session.state() || !session.state()->bootComplete)
         throw std::runtime_error("Finance requires a live booted session");
-    const auto selected = content.behavior(behavior);
-    if (!selected.requirements.contains("desktop-finance-v1") || selected.declaration.stateSchema ||
-        selected.declaration.exports.size() != 3)
-        throw std::runtime_error("Finance requires desktop-finance-v1 and transient start/advance/activate exports");
-    for (const auto name : {"start", "advance", "activate"}) {
-        const auto found = selected.declaration.exports.find(name);
-        const auto args =
-            name == std::string_view("start")
-                ? std::vector<ScriptKind>{}
-                : std::vector{name == std::string_view("advance") ? ScriptKind::Integer : ScriptKind::String};
-        if (found == selected.declaration.exports.end() || found->second.arguments != args ||
-            found->second.result != ScriptKind::Nil)
-            throw std::runtime_error("Finance requires start()/advance(integer)/activate(string) -> nil");
-    }
     _state = std::make_shared<State>(data, content, fonts, buttons, messages, session, std::move(locale), localized,
                                      std::move(cancellation));
     auto &s = *_state;
-    s.self = _state;
-    const auto owner = [weak = s.self] {
-        auto s = weak.lock();
-        if (!s || !s->live())
-            throw std::runtime_error("Finance owner is inactive");
-        return s;
-    };
-    std::vector<ScriptHostFunction> hosts{
-        {"present", std::vector<ScriptKind>(7, ScriptKind::String), ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Start);
-             auto page = std::make_unique<Page>();
-             const auto lookup = [&](unsigned i) {
-                 return s->content->lookup(behavior, s->locale, std::get<std::string>(args[i]));
-             };
-             page->title = s->prepare(lookup(0), title, true);
-             page->closeTooltip = lookup(1).message.text;
-             page->accountTooltip = lookup(6).message.text;
-             s->buttons->validateTooltip(page->closeTooltip);
-             s->buttons->validateTooltip(page->accountTooltip);
-             for (unsigned i = 0; i < 3; ++i)
-                 page->headings[i] = s->column(lookup(i + 2), i, headings.y);
-             const auto loading = lookup(5);
-             page->rowCaption = loading.message.text;
-             auto text = s->column(loading, 0, account.y);
-             if (text.legacy) {
-                 // Native split drawing places up to four ASCII words in separate columns.
-                 std::size_t start = 0;
-                 for (unsigned i = 0; i < 4; ++i) {
-                     start = loading.message.text.find_first_not_of(' ', start);
-                     if (start == std::string::npos)
-                         break;
-                     const auto end = loading.message.text.find(' ', start);
-                     auto word = loading;
-                     word.message.text =
-                         loading.message.text.substr(start, end == std::string::npos ? end : end - start);
-                     page->row[i] = s->column(word, i, account.y);
-                     if (end == std::string::npos)
-                         break;
-                     start = end;
-                 }
-             } else
-                 page->row[0] = std::move(text);
-             s->staged = std::move(page);
-             s->effect = State::Effect::Page;
-             return {};
-         }},
-        {"balance",
-         {},
-         ScriptKind::Integer,
-         [owner](std::span<const ScriptValue>) -> ScriptValue {
-             auto s = owner();
-             if (s->failed || s->call != State::Call::Advance)
-                 throw std::runtime_error("Finance balance requires advance");
-             return std::int64_t(s->snapshot.balance);
-         }},
-        {"update",
-         {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::String,
-          ScriptKind::Integer},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Advance);
-             if (!s->page)
-                 throw std::runtime_error("Finance update requires presentation");
-             auto page = std::make_unique<Page>(*s->page);
-             const auto format = [&](unsigned i, MessageArguments arguments) {
-                 return s->content->format(behavior, s->locale, std::get<std::string>(args[i]), arguments);
-             };
-             const auto balance = std::int64_t(s->snapshot.balance);
-             page->total = s->prepare(format(0, {{"balance", balance}}), total);
-             page->row[0] = s->column(format(1, {{"number", std::int64_t(s->snapshot.number)}}), 0, account.y);
-             page->row[1] = s->column(format(2, {{"bank", s->snapshot.bank}}), 1, account.y);
-             page->row[2] = s->column(format(3, {{"balance", balance}}), 2, account.y);
-             page->row[3] = std::get<std::string>(args[4]).empty()
-                                ? Text{}
-                                : s->column(format(4, {{"change", std::get<std::int64_t>(args[5])}}), 3, account.y);
-             page->rowCaption = page->row[0].text + "    " + page->row[1].text + "    " + page->row[2].text;
-             if (!page->row[3].text.empty())
-                 page->rowCaption += "     " + page->row[3].text;
-             s->staged = std::move(page);
-             s->effect = State::Effect::Page;
-             return {};
-         }},
-        {"request",
-         {ScriptKind::String},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             s->guard(State::Call::Activate);
-             const auto &action = std::get<std::string>(args[0]);
-             if (action != "close" && action != "account")
-                 throw std::runtime_error("Unknown finance action");
-             s->request = action == "close" ? FinanceAction::Close : FinanceAction::Account;
-             s->effect = State::Effect::Request;
-             return {};
-         }},
-        {"show_message",
-         {ScriptKind::String, ScriptKind::String},
-         ScriptKind::Nil,
-         [owner](std::span<const ScriptValue> args) -> ScriptValue {
-             auto s = owner();
-             if (s->call == State::Call::None || s->call == State::Call::Start || s->effect != State::Effect::None)
-                 throw std::runtime_error("Finance message requires an active runtime call");
-             s->message = FinanceMessage{s->content->lookup(behavior, s->locale, std::get<std::string>(args[0])),
-                                         s->content->lookup(behavior, s->locale, std::get<std::string>(args[1]))};
-             s->effect = State::Effect::Message;
-             return {};
-         }}};
-    s.instance = content.activate(behavior, std::move(hosts), s.cancellation);
-    s.invoke("start");
+    s.invoke(State::Call::Start, [&] { s.present(); });
     if (!s.live() || !s.page)
         throw std::runtime_error("Finance preparation was cancelled");
     ButtonManager::Replacement replacement(buttons, std::span<const std::shared_ptr<Button>>{});
@@ -350,10 +271,12 @@ FinancePane::FinancePane(const IcuData &data, const ContentSet &content, std::st
     s.controls[4]->caption = s.page->rowCaption;
     s.controls[4]->tooltip = s.page->accountTooltip;
     for (const auto index : {1u, 4u})
-        s.controls[index]->on(PointerAction::Up, [weak = s.self, index](Button &) {
+        s.controls[index]->on(PointerAction::Up, [weak = std::weak_ptr<State>(_state), index](Button &) {
             if (auto s = weak.lock()) {
-                const std::array<ScriptValue, 1> args{std::string(index == 1 ? "close" : "account")};
-                s->invoke("activate", args);
+                s->invoke(State::Call::Activate, [&] {
+                    if (s->live())
+                        s->request = index == 1 ? FinanceAction::Close : FinanceAction::Account;
+                });
             }
         });
     replacement.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -362,8 +285,7 @@ FinancePane::~FinancePane() = default;
 void FinancePane::setEventTime(std::uint32_t now) noexcept { _state->now = now; }
 void FinancePane::update(std::uint32_t now) {
     _state->now = now;
-    const std::array<ScriptValue, 1> args{std::int64_t(now)};
-    _state->invoke("advance", args);
+    _state->invoke(State::Call::Advance, [&] { _state->poll(); });
 }
 std::optional<FinanceAction> FinancePane::takeRequest() {
     return _state->live() ? std::exchange(_state->request, {}) : std::nullopt;

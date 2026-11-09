@@ -8,11 +8,11 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.87.0/v87 runtime runs login help, navigation, profile UI,
+The current base 0.88.0/v88 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
-launcher, Mail reader and composer in C++.
+launcher, Mail reader/composer and Finance pane in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -2035,24 +2035,22 @@ See [pack API](docs/CONTENT_PACKS.md#implemented-m11b3c-quick-link-connection) a
 
 ## Financial local pane
 
-The live FINANCIAL toolbar pane shows the supported current account. It polls
-immediately and then after more than five integral UI seconds while game speed
-is positive. Title or selected toolbar icon closes it with one shared close cue.
-Remote pages and pending dialling have independent lifetimes. Map expansion
-closes the pane; opening finance preserves an expanded map.
+Click Finance to open the current account summary. C++ owns its initial loading
+text, first poll, strict greater-than-five-integral-seconds refresh and fixed
+Close/Account actions. Game pause stops polling. The delta lasts one poll and
+retains native signed 32-bit wrap and the previous-balance -1 sentinel.
 
-Run `ctest --preset dev -R '^(finance-contract|desktop-contract|map-handoff-contract|desktop-connection-contract)$' --output-on-failure`.
-Fixtures are synthetic and require no retail assets. They exercise English,
-pseudo-locale, custom Lua/catalog replacement, polling arithmetic, shared control
-lifetimes and failed publication. CI also configures the built finance driver
-with installed content. Actual platform/backend runs are listed in [progress](PROGRESS.md).
+The account row starts the existing account dial; closing Finance leaves that
+dialler and remote pages independent. Opening Finance preserves expanded-map
+mode; map expansion retires the pane after preparation. Catalog-only translations
+preserve gameplay identity. One current account is supported; transactions,
+interest charges and arbitrary bank authentication remain separate work.
 
-Current base 0.46.0/runtime v46 rejects older gameplay identities read-only; API 1
-and save formats remain unchanged. Account dial and its menu are implemented below;
-account overview is implemented below; other inspection panes remain upcoming work.
-See [pack API](docs/CONTENT_PACKS.md#implemented-m11b3d1-financial-local-pane) and
-[native/source evidence](docs/evidence/finance.md).
-
+Run `ctest --preset dev -R '^(finance-contract|desktop-contract|map-handoff-contract|bank-contract)$' --output-on-failure`.
+The finance driver accepts `--app` for startup/close and retired-API rejection.
+Base 0.88.0/runtime v88 retire desktop.finance and desktop-finance-v1; v87 saves
+reject unchanged without conversion. See the [current contract](docs/CONTENT_PACKS.md#l1d14-c-finance-pane),
+[evidence](docs/evidence/cpp-finance-pane.md) and [PROGRESS](PROGRESS.md).
 
 ## Account dial and bank management menu
 

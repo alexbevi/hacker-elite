@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.87.0/runtime v87 still implements the remaining UX replacements below.
+Base 0.88.0/runtime v88 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -27,6 +27,43 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## L1d14 C++ Finance pane
+
+FinancePane owns fixed framing, loading text, first poll, strict polling interval,
+previous-balance sentinel/delta formatting and Close/Account intents in C++.
+The view and staged page preparation retain their mechanisms. All thirteen
+existing desktop.finance IDs remain under frozen base-qualified catalog lookup.
+Labels and tooltips preflight before registration; full totals/columns prepare
+before a page and its control captions publish together. Raw account/bank values
+stay independent of translated captions. No gameplay rule or Lua UI API is added.
+
+Poll immediately on the first positive-speed Desktop update, then only after
+more than five integral UI seconds. Speed gates delivery without scaling this
+clock. Unsigned elapsed seconds preserve the source wrap adapter. Previous -1
+or equal balance suppresses the delta. Signed comparison chooses the positive/
+negative pattern; subtraction wraps at 32 bits. C++ subtracts unsigned values and
+bit-casts the result to signed, preserving native output without signed overflow.
+Commit the previous value/deadline only with an accepted page. A preparation or
+registration failure freezes the view, discards intent and reports once.
+
+The one-account source model supplies the displayed total and row. Native account
+collections, failed lookup/authentication and current-account switching remain
+outside this model. Native epoch time becomes UI time; previous displayed balance
+is held as a value instead of parsed from translated captions. Reference English
+keeps fixed columns and split loading tokens; translated loading stays whole.
+Dense-column fit and RGBA8 overlay quantization remain rendering limits.
+
+Desktop still owns local selection, positive-speed updates, the checked account
+dial, remote/map/sibling lifetimes and close audio. The shared desktop-local-v1
+navigation API remains; it grants no finance presentation API. Retire
+desktop.finance, scripts/desktop_finance.lua, desktop-finance-v1, three exports
+and five hosts under base 0.88.0/runtime v88. Eleven providers remain: four game
+rules/data, five pending C++ controllers/services and two mixed cases. v87 saves
+reject unchanged without conversion or saved field/schema/wire changes.
+Catalog-only translations preserve gameplay identity. Transactions, economic
+rules and recurring gameplay acceptance stay separate. [Evidence](evidence/cpp-finance-pane.md)
+records current recovery and checks. The M11b3d1 API below is historical.
 
 ## L1d13 C++ Mail composer
 
@@ -4884,6 +4921,9 @@ observable resolution, lifecycle and compatibility contracts, not documentation
 wording or trivial manifest accessors.
 
 ## Implemented M11b3d1 financial local pane
+
+Historical Finance provider API, retired by [L1d14](#l1d14-c-finance-pane).
+Desktop local/account navigation remains pending retirement.
 
 Current replacements depend on base **0.45.0**. `desktop-local-v1` requires
 `desktop-navigation-v1`; `desktop-finance-v1` requires `behaviors-v1` and

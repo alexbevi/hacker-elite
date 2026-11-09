@@ -19,7 +19,6 @@
     "desktop-quick-link-v1",
     "desktop-public-server-v1",
     "desktop-local-v1",
-    "desktop-finance-v1",
     "desktop-account-v1",
     "desktop-bank-menu-v1",
     "desktop-bank-pages-v1",
@@ -31,7 +30,7 @@
     "desktop-compose-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.87.0",
+  "version": "0.88.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -209,31 +208,6 @@
         }
       },
       "state_schema": null
-    },
-    "desktop.finance": {
-      "script": "scripts/desktop_finance.lua",
-      "state_schema": null,
-      "exports": {
-        "start": {
-          "arguments": [],
-          "result": "nil",
-          "function": "start"
-        },
-        "advance": {
-          "arguments": [
-            "integer"
-          ],
-          "result": "nil",
-          "function": "advance"
-        },
-        "activate": {
-          "arguments": [
-            "string"
-          ],
-          "result": "nil",
-          "function": "activate"
-        }
-      }
     },
     "desktop.bank-menu": {
       "script": "scripts/bank_menu.lua",

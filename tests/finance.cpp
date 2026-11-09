@@ -5,6 +5,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <fstream>
 #include <iostream>
 #include <limits>
 #include <map>
@@ -246,17 +247,82 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Remote/dial replacement retired the independent local pane");
         frame(desktop);
     }
-    for (const auto name :
-         {"start-after", "start-wrong", "start-silent", "start-budget", "start-scope", "missing", "feature", "conflict",
-          "local-silent", "local-after", "local-feature", "advance-after", "advance-wrong", "advance-budget",
-          "advance-duplicate", "silent", "custom", "action-error"}) {
+    for (const auto name : {"bad-title", "bad-close-tip", "bad-account-tip", "bad-heading", "bad-loading"}) {
+        auto shared = sharedData(name);
+        GameSession session;
+        prepare(*shared, session);
+        const auto encoded = encodeSessionRecord(*session.state(), *shared->content);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        consumeDesktopArrivalSounds(desktop);
+        click(desktop, "okbutton 0 0 127.0.0.1", 1);
+        desktop.update(1000);
+        click(desktop, "hud_status", 1001);
+        const auto accepted = desktop.buttons().get("status_title");
+        click(desktop, "hud_finance", 1002);
+        require(accepted && desktop.buttons().get("status_title") == accepted &&
+                    !desktop.buttons().get("finance_title") && !desktop.buttons().get("finance_account 0") &&
+                    desktop.messages().visible() && desktop.takeError() &&
+                    encodeSessionRecord(*session.state(), *shared->content) == encoded,
+                "Failed finance preparation replaced the accepted pane or published partial state");
+    }
+    for (const auto name : {"bad-total", "bad-number", "bad-bank", "bad-balance", "bad-positive", "bad-negative"}) {
+        auto shared = sharedData(name);
+        GameSession session;
+        prepare(*shared, session);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        const bool delta = name == std::string_view("bad-positive") || name == std::string_view("bad-negative");
+        if (delta) {
+            desktop.update(1002);
+            session.state()->account.balance = name == std::string_view("bad-positive") ? 3500 : 2500;
+        }
+        const auto acceptedRow = row(desktop);
+        const auto acceptedTotal = desktop.buttons().get("finance_balance")->caption;
+        const auto encoded = encodeSessionRecord(*session.state(), *shared->content);
+        desktop.update(delta ? 7000 : 1002);
+        require(desktop.messages().visible() && desktop.takeError() && row(desktop) == acceptedRow &&
+                    desktop.buttons().get("finance_balance")->caption == acceptedTotal &&
+                    encodeSessionRecord(*session.state(), *shared->content) == encoded,
+                "Failed finance poll published a partial total/row or changed the model");
+        desktop.messages().close();
+        desktop.update(100000);
+        click(desktop, "finance_account 0", 100001);
+        require(!desktop.messages().visible() && !desktop.takeError() && row(desktop) == acceptedRow &&
+                    !desktop.buttons().get("dialler.number"),
+                "Failed finance owner retried a poll or delivered a late account intent");
+    }
+    {
+        auto shared = sharedData("translation");
+        GameSession session;
+        prepare(*shared, session);
+        const auto catalog = root / "finance-translation/locales/en.json";
+        const auto original = Detail::readFile(catalog, 65536);
+        {
+            std::ofstream changed(catalog);
+            changed << "changed after content load";
+        }
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        open(desktop);
+        desktop.update(1002);
+        frame(desktop);
+        require(desktop.buttons().get("finance_title")->caption == "Compte e\u0301" &&
+                    desktop.buttons().get("finance_balance")->caption == "Disponible 3000" &&
+                    row(desktop).ends_with("3000c") &&
+                    ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
+                "Frozen finance translation changed gameplay identity or account formatting");
+        click(desktop, "finance_title", 1003);
+        require(!desktop.buttons().get("finance_title"), "Translated finance close lost its action identity");
+        std::ofstream restored(catalog, std::ios::binary);
+        restored.write(reinterpret_cast<const char *>(original.data()), static_cast<std::streamsize>(original.size()));
+    }
+    for (const auto name : {"conflict", "local-silent", "local-after", "local-feature"}) {
         auto shared = sharedData(name == std::string_view("conflict") ? std::string_view{} : name);
         GameSession session;
         prepare(*shared, session);
-        auto &model = *session.state();
-        const auto encoded = encodeSessionRecord(model, *shared->content);
+        const auto encoded = encodeSessionRecord(*session.state(), *shared->content);
         const auto files = snapshot(root / "active");
-        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         desktop.start(0);
         consumeDesktopArrivalSounds(desktop);
         click(desktop, "okbutton 0 0 127.0.0.1", 1);
@@ -266,47 +332,17 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         if (name == std::string_view("conflict"))
             foreign = desktop.buttons().add("finance_balance", {1, 700, 5, 5});
         click(desktop, "hud_finance", 1001);
-        const bool rejected = std::string_view(name).starts_with("start-") || name == std::string_view("missing") ||
-                              name == std::string_view("feature") || name == std::string_view("conflict") ||
-                              std::string_view(name).starts_with("local-");
-        if (rejected) {
-            require(!desktop.buttons().get("finance_title") && desktop.buttons().contains(remote),
-                    "Failed/suppressed pane replaced shared/remote controls");
-            require(name == std::string_view("local-silent")
-                        ? !desktop.messages().visible() && !desktop.takeError()
-                        : desktop.messages().visible() && bool(desktop.takeError()),
-                    "Failed/suppressed local provider fell back");
-            if (foreign)
-                require(desktop.buttons().get("finance_balance") == foreign,
-                        "Failed preparation removed a foreign control");
-        } else {
-            desktop.update(1002);
-            if (std::string_view(name).starts_with("advance-")) {
-                require(desktop.messages().visible() && desktop.takeError() && row(desktop) == "Logging on..." &&
-                            desktop.buttons().get("finance_balance")->caption.empty(),
-                        "Failed update published its attempted row");
-                desktop.messages().close();
-                desktop.update(100000);
-                require(!desktop.takeError() && row(desktop) == "Logging on...", "Failed finance owner retried");
-            } else if (name == std::string_view("silent")) {
-                require(row(desktop) == "Logging on..." && !desktop.takeError(), "Silent poll fell back");
-                click(desktop, "finance_title", 1003);
-                require(desktop.buttons().get("finance_title") && !desktop.messages().visible(),
-                        "Silent action fell back");
-            } else if (name == std::string_view("custom")) {
-                require(desktop.buttons().get("finance_title")->caption == "VAULT" &&
-                            desktop.buttons().get("finance_balance")->caption == "Available 3000" &&
-                            !desktop.takeError(),
-                        "Custom finance did not own strings/rule execution");
-                frame(desktop);
-            } else {
-                click(desktop, "finance_title", 1003);
-                require(desktop.buttons().get("finance_title") && desktop.messages().visible() && desktop.takeError(),
-                        "Failed close published its attempted request");
-            }
-        }
-        require(encodeSessionRecord(model, *shared->content) == encoded && snapshot(root / "active") == files,
-                "Finance failure/custom rule mutated persistent state");
+        require(!desktop.buttons().get("finance_title") && desktop.buttons().contains(remote),
+                "Failed/suppressed finance navigation replaced shared controls");
+        require(name == std::string_view("local-silent")
+                    ? !desktop.messages().visible() && !desktop.takeError()
+                    : desktop.messages().visible() && bool(desktop.takeError()),
+                "Failed/suppressed local provider fell back");
+        if (foreign)
+            require(desktop.buttons().get("finance_balance") == foreign,
+                    "Failed finance preparation removed a foreign control");
+        require(encodeSessionRecord(*session.state(), *shared->content) == encoded && snapshot(root / "active") == files,
+                "Finance navigation failure changed persistent state");
     }
     {
         auto shared = sharedData("close-after");
@@ -322,17 +358,22 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     desktop.messages().visible() && desktop.takeError() && desktop.takeSoundCommands().empty(),
                 "Failed navigation close retired the accepted pane or published discarded audio");
     }
-    for (const auto name : {"requires", "local-requires"}) {
+    for (const auto name : {"retired-feature", "retired-target", "local-requires"}) {
         bool rejected = false;
         try {
             auto shared = sharedData(name);
-        } catch (const std::exception &) {
+        } catch (const std::exception &why) {
             rejected = true;
+            const auto expected = name == std::string_view("retired-feature") ? "desktop-finance-v1"
+                                  : name == std::string_view("retired-target") ? "desktop.finance"
+                                                                            : "desktop-local-v1 requires";
+            require(std::string_view(why.what()).find(expected) != std::string_view::npos,
+                    "Unexpected finance API/prerequisite rejection");
         }
-        require(rejected, "Missing finance/local prerequisite accepted");
+        require(rejected, "Retired finance API or missing navigation prerequisite accepted");
     }
     {
-        auto shared = sharedData("page-message");
+        auto shared = sharedData();
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
@@ -341,9 +382,25 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto foreign = buttons.add("sibling", {1, 1, 1, 1});
         {
             FinancePane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session);
+            pane.update(1002);
+            const auto accepted = buttons.get("finance_account 0")->caption;
+            buttons.remove("finance_title");
+            const auto replacement = buttons.add("finance_title", {0, 0, 1, 1});
+            const auto encoded = encodeSessionRecord(*session.state(), *shared->content);
             buttons.activate("finance_account 0");
-            require(messages.visible(), "Selected finance message did not use shared overlays");
+            require(messages.visible() && pane.takeError() && !pane.takeRequest() &&
+                        buttons.get("finance_account 0")->caption == accepted &&
+                        encodeSessionRecord(*session.state(), *shared->content) == encoded,
+                    "Registration loss published an account intent or changed accepted state");
+            const auto feedback = buttons.get("msgbox_title");
+            pane.update(100000);
+            require(messages.visible() && buttons.get("msgbox_title") == feedback && !pane.takeError() &&
+                        buttons.get("finance_account 0")->caption == accepted && buttons.contains(replacement),
+                    "Failed finance registration retried polling or feedback");
         }
+        require(buttons.get("finance_title") && buttons.contains(foreign),
+                "Finance teardown removed a replacement or unrelated control");
+        buttons.remove("finance_title");
         require(!messages.visible() && buttons.contains(foreign) && buttons.drawing().size() == 1,
                 "Finance retirement leaked owned UI or removed siblings");
         messages.show(shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title"),
@@ -351,6 +408,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto modal = buttons.get("msgbox_title");
         {
             FinancePane pane(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages, session);
+            buttons.activate("finance_account 0");
+            require(!pane.takeRequest(), "Finance action crossed a shared modal");
         }
         require(buttons.get("msgbox_title") == modal && buttons.contains(foreign),
                 "Finance retirement closed a foreign dialog");
@@ -369,7 +428,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(buttons.contains(foreign) && buttons.drawing().size() == 1,
                 "Cancelled finance retirement retained controls");
     }
-    std::cout << "Renderer: " << SDL_GetRendererName(renderer.get()) << "\nFinance pane contracts passed\n";
+    std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "\nRenderer: " << SDL_GetRendererName(renderer.get()) << "\nFinance pane contracts passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

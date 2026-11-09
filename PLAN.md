@@ -56,7 +56,8 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L1d11, complete locally | C++ SoftwareLauncher owns category/version menus, grouping, hover/motion/cues and fixed selection/dismissal. Retire its VM/launcher hosts under base 0.85.0/runtime v85; retain catalogs, staged publication, canonical selection and lifetime. Keep the three-title metadata adapter temporary. |
 | L1d12, complete locally | C++ MailReader owns fixed framing/reveal, polling and Close/Delete/Reply. Retire the reader VM/hosts under base 0.86.0/runtime v86; retain producer text, scroll/local publication, identity checks and composer handoff. Byte-sorted codes remain a qualified source adapter. |
 | L1d13, complete locally | C++ MailComposer owns fixed framing/actions, reply deadlines and contact/file menus. Retire its VM/29 hosts under base 0.87.0/runtime v87; retain editing, IME, staged publication and visible-draft capture. Native Data attachments and sending stay separate. |
-| L1d14, next | Move desktop.finance into C++ ownership, preserving account presentation/reveal, polling, account intent, localization and failure isolation. Keep economic rules separate. |
+| L1d14, complete locally | C++ FinancePane owns fixed framing, polling, sentinel/delta formatting and Close/Account intents. Retire its VM/feature/five hosts under base 0.88.0/runtime v88; retain staged publication, catalogs and Desktop dial/navigation. Economic rules remain separate. |
+| L1d15, next | Move desktop.bank-menu into C++ ownership, preserving row movement, fixed actions, localization, unavailable destinations and failure isolation. Keep bank-account loan terms and economic rules separate. |
 | L1c | Move public pages, loading/gateway connection and boot choreography into their C++ owners, one independently reviewable controller at a time. Preserve checked session publication and native timing/audio/cancellation. |
 | L1d | Retire Desktop navigation/controls/panes/mail and UI audio Lua providers in bounded slices. C++ dispatches player intent, presents game state and captures drafts. UI-only changes must not become new game-rule APIs. |
 | L2a | Split desktop.bank-account: keep displayed loan-rate thresholds in a selected bank.loan-terms game rule; move the pane/polling to C++. Share game-owned rule evaluation with future consumers, without implementing unproven charges. |
@@ -77,7 +78,7 @@ L1c8 and L1c9 complete loading/boot ownership. L1d1 completes the Desktop header
 L1d2 through L1d6 complete toolbar/notifications/both maps and the Desktop dialler.
 L1d7 through L1d11 complete gateway layout, Hardware, Memory, Status and the Software
 launcher; L1d12 completes the mail reader and L1d13 completes the composer.
-L1d14 continues with the read-only Finance pane.
+L1d14 completes the read-only Finance pane. L1d15 continues with the bank menu.
 The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,

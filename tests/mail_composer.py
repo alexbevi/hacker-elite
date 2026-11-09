@@ -44,13 +44,13 @@ def fixtures(root, base):
         pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                        messages=messages, replaces=list(entries))
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.87.0"
+        pack["dependencies"]["org.hackerelite.base"] = "0.88.0"
         write_json(directory / "manifest.json", pack)
     directory = root / "composer-nav-after"
     pack = gameplay_pack(directory)
     manifest = json.loads((base / "manifest.json").read_text())
     pack["requires"] = copy.deepcopy(manifest["requires"])
-    pack["dependencies"] = {"org.hackerelite.base": "0.87.0"}
+    pack["dependencies"] = {"org.hackerelite.base": "0.88.0"}
     declaration = copy.deepcopy(manifest["behaviors"]["desktop.navigation"])
     declaration["script"] = "scripts/navigation.lua"
     pack["behaviors"] = {"navigation": declaration}
@@ -62,7 +62,7 @@ def fixtures(root, base):
     for name, feature in [("feature", "desktop-compose-v1"), ("target", None)]:
         directory = root / ("composer-retired-" + name)
         pack = gameplay_pack(directory)
-        pack["dependencies"] = {"org.hackerelite.base": "0.87.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.88.0"}
         if feature:
             pack["requires"] += [feature, "messageformat-v1"]
         signatures = {"start": [], "activate": ["string"], "prefill": ["string", "string", "string"],

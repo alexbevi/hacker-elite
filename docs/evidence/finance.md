@@ -1,5 +1,9 @@
 # Financial local pane
 
+Historical provider contract. [L1d14](cpp-finance-pane.md) moves Finance framing,
+polling and actions to C++; catalogs remain translatable. Desktop navigation and
+account dial retain their separate owners.
+
 M11b3d1 implements the FINANCIAL toolbar pane needed to reach account dialling.
 It covers one current account, polling, selection and close. It does not implement
 the account dial callback or bank pages. The [eight-path source record](../source-revisions/2026-11-05-finance.json)

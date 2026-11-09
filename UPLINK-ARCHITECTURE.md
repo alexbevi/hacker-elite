@@ -7354,3 +7354,19 @@ navigation hosts retain the shared flag. No delivery or mission rule is added.
 [Evidence](docs/evidence/cpp-mail-composer.md) records native anchors, source
 comparisons, localization and ownership/failure limits. Earlier M13 composer
 provider mappings above remain historical.
+
+### Standalone L1d14 Finance ownership
+
+Fresh exact Linux-program reads on 2026-11-08 confirm initial framing/loading,
+strict host-second polling, sentinel/equal delta suppression, native column and
+selected-row drawing, Close and current-account dial callbacks. Update disassembly
+confirms signed JG/JL selection and 32-bit SUB for both delta patterns. FinancePane
+owns presentation/polling/actions in C++, retaining catalogs, full-page preparation,
+scoped controls/dialogs and the shared view. Unsigned C++ subtraction preserves
+native wrapping output without signed overflow. One source-model account, UI
+ticks, stored previous balance and RGBA8 rendering remain explicit adapters.
+Desktop keeps account dial/navigation and sibling lifetimes. The provider,
+exclusive feature, three exports and five hosts retire under base 0.88.0/runtime
+v88. No interest, transaction or other economic rule is added.
+[Evidence](docs/evidence/cpp-finance-pane.md) records anchors, source comparison,
+localization/failure checks and remaining native-model limits.

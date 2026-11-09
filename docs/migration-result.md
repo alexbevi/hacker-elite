@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v87 runtime still has the remaining legacy UI providers inventoried below.
+v88 runtime still has the remaining legacy UI providers inventoried below.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.87.0, runtime contract org.hackerelite.lua-5.5.1.v87.
+The current base is 0.88.0, runtime contract org.hackerelite.lua-5.5.1.v88.
 Its resolved gameplay SHA-256 is
-`6934e0c234ea710d5d0da7b0fa7ea1fd146b2c76b0d26098d53f5d197d775860`.
+`b7c36dc4d65aa399da9ed38c7f2240e4967ffb1d7014cd4564c859cd4c976521`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -55,12 +55,12 @@ not imported as a ScummVM compatibility layer.
 
 The [ownership classification](script-boundary.md#current-inventory-at-411a0b7)
 marked four game rules/data providers, 37 C++ controllers/services and two mixed
-controllers at L0. L1a through L1d13 retire thirty-one UI providers, leaving four game
-rules/data providers, 6 pending C++ controllers/services and two mixed cases.
+controllers at L0. L1a through L1d14 retire thirty-two UI providers, leaving four game
+rules/data providers, 5 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are 12 declared rules and
-12 Lua files. Each listed host calls ContentSet::activate for the target; that
+All IDs here have prefix org.hackerelite.base:. There are 11 declared rules and
+11 Lua files. Each listed host calls ContentSet::activate for the target; that
 method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -81,7 +81,6 @@ a successful synthetic run does not establish native executable parity.
 | [session.autosave](../packs/org.hackerelite.base/scripts/session_autosave.lua) | [session_autosave.cpp](../src/game/session_autosave.cpp) | [session-autosave-contract](../tests/session_autosave.py), [evidence](evidence/session-autosave.md) |
 | [menu.music](../packs/org.hackerelite.base/scripts/menu_music.lua) | [menu_music.cpp](../src/audio/menu_music.cpp) | [menu-music-contract](../tests/menu_music.py), [evidence](evidence/menu-music.md) |
 | [ui.click](../packs/org.hackerelite.base/scripts/click_sound.lua) | [click_sound.cpp](../src/audio/click_sound.cpp) | [click-sound-contract](../tests/click_sound.py), [evidence](evidence/click-sound.md) |
-| [desktop.finance](../packs/org.hackerelite.base/scripts/desktop_finance.lua) | [finance_pane.cpp](../src/ui/finance_pane.cpp) | [finance-contract](../tests/finance.py), [evidence](evidence/finance.md) |
 | [desktop.bank-menu](../packs/org.hackerelite.base/scripts/bank_menu.lua) | [bank_menu.cpp](../src/ui/bank_menu.cpp) | [bank-contract](../tests/bank.py), [evidence](evidence/bank-menu.md) |
 | [desktop.bank-account](../packs/org.hackerelite.base/scripts/bank_account.lua) | [bank_account.cpp](../src/ui/bank_account.cpp) | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-account.md) |
 
@@ -620,3 +619,15 @@ navigation hosts retain the shared flag. v86 records reject unchanged without
 conversion or save wire/schema changes. Native sparse file indices/copied Data,
 sending and mission rules stay separate. [Evidence](evidence/cpp-mail-composer.md)
 and [PROGRESS](../PROGRESS.md) record checks and remaining acceptance gates.
+
+## L1d14 C++ Finance pane
+
+FinancePane owns framing/loading, strict UI-second polling, sentinel/wrapping
+delta presentation and Close/Account intents. Frozen catalogs, prepared pages,
+geometry/drawing, scoped controls/dialogs and Desktop navigation/dial retain their
+owners. The behavior/module, exclusive feature, three exports and five hosts
+retire under base 0.88.0/runtime v88, leaving eleven modules. v87 saves reject
+unchanged without conversion or saved field/schema/wire changes. One-account,
+UI-clock and rendering adapters remain; no economic rule is added.
+[Evidence](evidence/cpp-finance-pane.md) and [PROGRESS](../PROGRESS.md) record
+actual checks and remaining acceptance gates.
