@@ -85,8 +85,8 @@ struct Desktop::PublicPage {
     }
 };
 Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session,
-                 const SessionState &initial, std::uint32_t now, Entry entry)
-    : _renderer(&renderer), _shared(&shared), _session(&session),
+                 const SessionState &initial, std::uint32_t now, Entry entry, TaskClock taskClock)
+    : _renderer(&renderer), _shared(&shared), _session(&session), _now(now), _taskClock(std::move(taskClock)),
       _messages(shared.data, _buttons, shared.assets->fonts, shared.content->catalogs(), shared.locale, 1024, 768,
                 shared.localized),
       _gatewayPainter(renderer, shared.assets->fonts, shared.assets->theme),
@@ -98,6 +98,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
         throw std::runtime_error("Desktop requires a completed candidate and selected resources");
     const auto &content = *shared.content;
     const auto &fonts = shared.assets->fonts;
+    _tutorials.reserve(TaskCpuPolicy::maxTasks);
     _buttons.enableTooltips(shared.data, fonts, shared.locale, 768, !shared.localized && shared.locale == "en");
     _map = std::make_unique<CompactMap>(shared.data, content, shared.locale, fonts, _buttons, _messages, session,
                                         initial, *shared.resources, 1024, shared.localized);
@@ -124,6 +125,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
         throw std::runtime_error("Desktop start did not prepare a remote page");
 }
 Desktop::~Desktop() {
+    _tutorials.clear();
     _software.reset();
     _dialler.reset();
     _layout.reset();
@@ -1463,6 +1465,9 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (!live())
         return;
     _now = now;
+    if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT &&
+        event.button.windowID == SDL_GetWindowID(SDL_GetRenderWindow(_renderer)) &&
+        _session->state()->speed && _session->tasks()) _session->tasks()->deselect();
     _header->setEventTime(now);
     _notifications->setEventTime(now);
     _map->setEventTime(now);
@@ -1526,6 +1531,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (_composer) _composer->synchronizeInput();
     consume(now);
     serviceErrors(now);
+    serviceTutorials(now);
 }
 void Desktop::update(std::uint32_t now) {
     if (!live())
@@ -1564,6 +1570,12 @@ void Desktop::update(std::uint32_t now) {
     serviceErrors(now);
     updateDialler(now);
     updateGateway(now);
+    serviceTutorials(now);
+    try {
+        if (_taskClock) _session->updateTasks(_taskClock, tutorialObservation());
+        else _session->updateTasks([this] { return _now; }, tutorialObservation());
+    } catch (const std::exception &error) { record("tasks", error.what()); _tutorialFailure = true; }
+    serviceTutorials(now);
     _messages.update(now);
     _buttons.updateTooltip(now);
 }
@@ -1581,7 +1593,7 @@ void Desktop::reportClockFailure(std::uint32_t now) {
 void Desktop::serviceErrors(std::uint32_t now) {
     if (!live() || _messages.visible())
         return;
-    const char *key = _saveFailure ? "desktop.logoff.failed" : _clockFailure ? "desktop.clock.failed" : nullptr;
+    const char *key = _saveFailure ? "desktop.logoff.failed" : _clockFailure ? "desktop.clock.failed" : _tutorialFailure ? "ui.action.failed.body" : nullptr;
     if (!key)
         return;
     _messages.show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
@@ -1589,8 +1601,9 @@ void Desktop::serviceErrors(std::uint32_t now) {
                    now);
     if (_saveFailure)
         _saveFailure = false;
-    else
+    else if (_clockFailure)
         _clockFailure = false;
+    else _tutorialFailure = false;
 }
 bool Desktop::takeLogoffRequest() {
     const auto value = std::exchange(_logoff, false);
@@ -1618,7 +1631,7 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
     return live() ? std::move(result) : std::vector<SoundCommand>{};
 }
 bool Desktop::animating() const {
-    return live() && (_session->state()->speed || (_expandedActive && _expanded->animating()) ||
+    return live() && (_session->state()->speed || std::ranges::any_of(_tutorials, [](const auto &view) { return view->animating(); }) || (_expandedActive && _expanded->animating()) ||
                       (_composer && _composer->animating()) || (_mail && _mail->animating()) || (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() || (_public && _public->animating()) ||
                       (_bank && _bank->animating()) || (_gateway && _gateway->reveal && _gateway->reveal->active()) ||
                       (_links && _links->animating()) || _messages.animating() || _buttons.tooltipAnimating());
@@ -1685,7 +1698,53 @@ void Desktop::draw() {
         _software->draw();
     if (_dialler)
         _dialler->draw();
+    for (const auto &tutorial : _tutorials) tutorial->draw();
     _tooltips.draw(_buttons);
     _messageView.draw(_messages);
+}
+TutorialObservation Desktop::tutorialObservation() const {
+    const auto pane = _hardware ? TutorialPane::Hardware : _memory ? TutorialPane::Memory : _status ? TutorialPane::Status
+        : _finance ? TutorialPane::Finance : _mail ? TutorialPane::Mail : _composer ? TutorialPane::Other : TutorialPane::None;
+    return {pane, _layout ? TutorialMap::Hidden : _expandedActive ? TutorialMap::Expanded : TutorialMap::Compact};
+}
+void Desktop::runTutorial(std::uint32_t now) {
+    if (!live()) return;
+    TaskHandle handle;
+    try {
+        handle = _session->startTutorial(*_shared->content, _shared->locale);
+        _tutorials.push_back(std::make_unique<TutorialDaemon>(*_renderer, _shared->data, *_shared->content, _shared->locale,
+            _shared->assets->fonts, _shared->assets->theme, *_shared->resources, _buttons, *_session, handle, now, _shared->localized));
+    } catch (const std::exception &error) {
+        record("tutorial", error.what());
+        _tutorialFailure = true;
+        if (handle && _session->tasks() && _session->tasks()->active()) {
+            try { _session->tasks()->remove(handle); }
+            catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
+        }
+    }
+}
+void Desktop::serviceTutorials(std::uint32_t now) {
+    for (const auto &view : _tutorials) {
+        view->update(now, tutorialObservation());
+        if (auto error = view->takeError()) {
+            record("tutorial", *error);
+            _tutorialFailure = true;
+            if (_session->tasks() && _session->tasks()->active()) {
+                try { _session->tasks()->remove(view->task()); }
+                catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
+            }
+        }
+        if (view->takeUnavailableRequest() && !_messages.visible())
+            _messages.show(_shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:ui.action.failed.title"),
+                _shared->content->catalogs().lookup(_shared->locale,"org.hackerelite.base:tutorial.ui.unavailable"), now);
+    }
+    std::erase_if(_tutorials, [](const auto &view) { return !view->active(); });
+    if (_session->tasks()) {
+        const auto selected = _session->tasks()->selected();
+        const auto found = std::ranges::find_if(_tutorials, [&](const auto &view) { return view->task() == selected; });
+        if (found != _tutorials.end()) std::rotate(found, found + 1, _tutorials.end());
+    }
+    for (const auto &view : _tutorials) view->raise();
+    _messages.raise();
 }
 } // namespace HackerElite

@@ -25,6 +25,7 @@
 #include "ui/public_server_membership.h"
 #include "ui/public_server_menu.h"
 #include "ui/tooltip.h"
+#include "ui/tutorial_daemon.h"
 
 namespace HackerElite {
 class Desktop {
@@ -33,7 +34,7 @@ public:
     // Shared services, renderer and stable session outlive this owner. Preparation
     // can draw the candidate's first frame without changing the active boot.
     Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSession &session, const SessionState &initial,
-            std::uint32_t now, Entry entry = Entry::Booted);
+            std::uint32_t now, Entry entry = Entry::Booted, TaskClock taskClock = {});
     ~Desktop();
     Desktop(const Desktop &) = delete;
     Desktop &operator=(const Desktop &) = delete;
@@ -50,6 +51,7 @@ public:
     std::vector<SoundCommand> takeSoundCommands();
     void reportSaveFailure(std::uint32_t now);
     void reportClockFailure(std::uint32_t now);
+    void runTutorial(std::uint32_t now);
     ButtonManager &buttons() { return _buttons; }
     const ButtonManager &buttons() const { return _buttons; }
     MessageBox &messages() { return _messages; }
@@ -128,11 +130,14 @@ private:
     void request(std::string source, std::string action, std::uint32_t now);
     void serviceErrors(std::uint32_t now);
     void record(std::string_view target, const std::string &why);
+    TutorialObservation tutorialObservation() const;
+    void serviceTutorials(std::uint32_t now);
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
     GameSession *_session;
     std::uint64_t _revision = 0;
     std::uint32_t _now = 0;
+    TaskClock _taskClock;
     const SessionState *_candidate = nullptr;
     Effect _effect = Effect::None;
     std::unique_ptr<Gateway> _gateway, _nextGateway;
@@ -159,7 +164,7 @@ private:
     bool _expandedActive = false, _nextExpanded = false;
     SoundCommandQueue _sounds;
     bool _started = false, _logoff = false, _dispatching = false, _navigationFailed = false;
-    bool _saveFailure = false, _clockFailure = false, _clockReported = false;
+    bool _saveFailure = false, _clockFailure = false, _clockReported = false, _tutorialFailure = false;
     ButtonManager _buttons;
     MessageBox _messages;
     std::unique_ptr<CompactMap> _map;
@@ -174,6 +179,7 @@ private:
     bool _nextLayoutOpen = false;
     bool _nextSoftwareOpen = false;
     std::unique_ptr<SoftwareLauncher> _software;
+    std::vector<std::unique_ptr<TutorialDaemon>> _tutorials;
     std::unique_ptr<MailReader> _mail;
     std::unique_ptr<MailComposer> _composer;
     std::optional<NotificationIdentity> _mailRequest;

@@ -11084,3 +11084,72 @@ T3a is still in progress. No Linux/GCC, Windows/MSVC, Apple Silicon or retail
 process ran. These headless/shell checks establish no physical-input, visual/audio,
 full tutorial or durable recurring-gameplay/save/restart parity. Both plans and
 the remaining migration/acceptance queue stay open.
+
+### T3b1 tutorial replay flag and daemon, complete locally, 2026-11-10
+
+`./hacker-elite --run-tutorial` now starts one fresh selected Tutorial after agent
+login or completed boot. The flag also works through --play and explicit --login;
+preview, duplicates and explicit login without profile storage reject it. It
+uses Script43-style direct admission, keeps the current agent/world, and saves
+neither request nor cursor. Close does not relaunch it; the next flagged process
+starts afresh. This user-requested slice brings the visible daemon and Desktop
+clock/observations forward from T3a3b/T3b without counting their remaining work
+complete.
+
+TutorialDaemon owns C++ controls, reveal, chapter menu and pointer following.
+Next only latches the selected Lua rule; Desktop feeds actual pane/map
+observations and the shared monotonic TaskClock into the existing registry.
+There is no second scheduler or UX Lua API. Skip and chapter-one selection use
+the selected rule. Later chapters show an explicit unavailable notice. Weak
+callbacks validate session revision/registry/handle; Close/error/teardown remove
+controls and cancel reveal. Failed preparation removes its added task when the
+selected CPU registry permits cleanup, with visible feedback and no fallback.
+
+Reference English preserves native geometry, disabled-Next feedback and reveal
+durations. Localized panels grow to at most 200 pixels; oversized text rejects,
+and single-line controls clip expansion. Blank-canvas logical pointer position
+now survives hover clearing, fixing native pointer following. Modal and daemon
+input order matches drawing. CPU columns, hide/show recreation and owned hints
+remain unfinished, as do ordinary gateway/software launch and mission details.
+
+[Evidence](docs/evidence/tutorial-replay.md) records exact native identity,
+function/control/text mappings and adapters. Imported SHA-256/analyzed state and
+on-disk bytes agree; Ghidra remains read-only. Eighteen native UI strings plus
+one authored unavailable notice enter the catalogs/provenance. All eight scripts,
+manifest, bindings/runtime v97 and save formats remain unchanged. Catalog-only
+additions preserve gameplay SHA-256
+1d411e4d5389d972fbf165a95f262590084eaf812e9534691309961d53e0415f.
+
+Checks on Intel macOS/AppleClang 21, dummy/software SDL and dummy audio:
+
+- `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  passes all targets. Populated dependencies remain offline; toolchain floors
+  and dependency pins are unchanged.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/tutorial_replay.py build/dev/tutorial-replay-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes restored replay, deferred boot replay, no-flag/one-shot behavior,
+  unchanged stored bytes/mtimes, real default/custom Lua objectives and shared
+  CPU ticks, disabled Next feedback, chapter menu, movement/right drop,
+  failed-art cleanup and en-xa panel growth. It uses synthetic assets and
+  temporary profiles, not personal saves.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --test-dir build/dev -R '^(tutorial-replay-contract|task-registry-contract|task-cpu-policy-contract|extended-float-contract|tutorial-progression-contract|session-opening-contract|session-opening-probe|session-startup-contract|session-clock-contract|session-exit-contract|session-autosave-contract|session-record-contract|session-storage-contract|session-creation-contract|login-restore-contract|gateway-boot-contract|behavior-selection|behavior-lifecycle|gameplay-pack-probe|gameplay-pack-contract|base-catalog-contract|catalog-selection|default-launch-contract|desktop-contract|bank-account-contract|links-contract|login-pointer-contract|login-input-contract|configured-input-contract|scroll-bar-contract|expanded-map-contract|compact-map-contract|map-handoff-contract|software-launcher-contract|message-box-contract)$' --output-on-failure --parallel 2`
+  passes all 35 focused checks. This is not a fresh full-suite result.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev` refreshes
+  **out/dev**. Installed executable/base/examples/notices match build/source.
+  `tests/tutorial_replay.py` passes with the built contract, installed ICU/base
+  and `--examples out/dev/share/hacker-elite/examples/packs`.
+  `tests/default_launch.py out/dev/hacker-elite.app/Contents/MacOS/hacker-elite build/dev/default-launch-contract out/dev/share/hacker-elite/packs/org.hackerelite.base`
+  passes bare replay startup for both resource layouts and the asset-free shell.
+- Retained T3a3a v97 tools create/reload generation 1. The new storage probe
+  loads that save without changing any of 83 hashes or nanosecond mtimes.
+  Source and installed selection agree on eight providers and the SHA above.
+- Changed Python/JSON/local links, native string hashes, CI YAML/embedded Python,
+  installed content/notices and complete/staged diff checks pass. CI adds the
+  installed replay contract; no hosted job ran. Original source HEAD/status and
+  all 153 captured hashes remain unchanged.
+
+No Linux/GCC, Windows/MSVC, Apple Silicon, retail process, physical input,
+listening or screenshot comparison ran here. The entire chapter-1 walkthrough
+still needs CPU/hint/mission views; chapters 2/3 and L3 durable recurring-rule/
+save/restart acceptance remain open. Both plans and migration acceptance stay
+active. Next: **T3a3b CPU controls and view recreation**, then **T3b2 ordinary
+launch routing and owned hints**.

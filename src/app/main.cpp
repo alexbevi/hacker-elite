@@ -52,12 +52,12 @@ int runApp(int argc, char *argv[]) {
     const bool unicodeMode = remaining >= 8 && std::string_view(argv[first]) == "--unicode-preview";
     if ((!previewMode && !textMode && !loginMode && !unicodeMode && (remaining != 0 || blend || options.size || options.opacity))
         || ((textMode || loginMode || unicodeMode) && (blend || options.size || options.opacity))) {
-        std::fputs("Usage: hacker-elite [--play [login options]]\n"
+        std::fputs("Usage: hacker-elite [--run-tutorial | --play [login options]]\n"
                    "       hacker-elite [--smoke-test] [--blend] [--scale WIDTH HEIGHT] [--alpha OPACITY]\n"
                    "                    [--preview windows-linux|macos DIRECTORY MEMBER]\n"
                    "       hacker-elite [--smoke-test] --text-preview windows-linux|macos DIRECTORY POINTS HEX_BYTES\n"
                    "       hacker-elite [--smoke-test] --login-preview windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized]\n"
-                   "       hacker-elite [--smoke-test] --login windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized] [--world-map defcon|original] [--profiles ACTIVE_DIRECTORY] [--retired-profiles RETIRED_DIRECTORY] [--preferences DIRECTORY] [--startup login]\n"
+                   "       hacker-elite [--smoke-test] --login windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized] [--world-map defcon|original] [--profiles ACTIVE_DIRECTORY] [--retired-profiles RETIRED_DIRECTORY] [--preferences DIRECTORY] [--startup login] [--run-tutorial]\n"
                    "       hacker-elite [--smoke-test] --unicode-preview ICU_DATA_FILE FONT_FILE POINTS BASE LANGUAGE WIDTH_PIXELS UTF8_FILE [--fallback FONT_FILE]...\n", stderr);
         return 2;
     }
@@ -217,7 +217,7 @@ int runApp(int argc, char *argv[]) {
 int main(int argc, char *argv[]) {
     const bool smoke = argc > 1 && std::string_view(argv[1]) == "--smoke-test";
     const int first = smoke ? 2 : 1;
-    const bool play = argc == 1 || (first < argc && std::string_view(argv[first]) == "--play");
+    const bool play = argc == 1 || (first < argc && (std::string_view(argv[first]) == "--play" || std::string_view(argv[first]) == "--run-tutorial"));
     try {
         if (play) {
             const auto base = SDL_GetBasePath();
@@ -226,7 +226,8 @@ int main(int argc, char *argv[]) {
             const auto launch = HackerElite::findDefaultLaunch(std::filesystem::current_path(),
                 std::filesystem::path(std::u8string(encoded.begin(), encoded.end())));
             std::vector<std::string> options;
-            for (int i = first + 1; i < argc; ++i) options.emplace_back(argv[i]);
+            const int optionsStart = first < argc && std::string_view(argv[first]) == "--play" ? first + 1 : first;
+            for (int i = optionsStart; i < argc; ++i) options.emplace_back(argv[i]);
             std::filesystem::path user;
             if (!HackerElite::hasLaunchOption(options, "--profiles")) {
                 std::unique_ptr<char, decltype(&SDL_free)> directory(SDL_GetPrefPath("HackerElite", "HackerElite"), SDL_free);

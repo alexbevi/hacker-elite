@@ -594,3 +594,11 @@ recovery. No additional ScummVM implementation or retail audio is copied.
 See docs/evidence/notification-sounds.md,
 docs/source-revisions/2026-11-06-notification-sounds.json and base
 provenance/notification-sounds.json. New synthetic checks use authored PCM.
+
+T3b1 TutorialDaemon is authored from independent native recovery and reuses
+existing standalone UI mechanisms. The 18 tutorial.ui control/menu strings are
+original Introversion Software wording, not re-licensed. The later-chapter
+unavailable notice and synthetic checks are authored here. No source Tutorial
+implementation, retail images or audio is copied. See
+packs/org.hackerelite.base/provenance/tutorial-daemon.json and
+docs/evidence/tutorial-replay.md.

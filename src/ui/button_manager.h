@@ -94,7 +94,8 @@ public:
     // including repeats; clear() preserves configuration. Highlight/activate do not call it.
     void setPressFeedback(std::function<void()> callback);
     bool pointer(PointerAction action, int x, int y);
-    // Last accepted logical pointer. Cleared outside the logical viewport or on window leave.
+    // Last logical pointer, including blank space. event() clears it outside
+    // the logical viewport or on window leave.
     std::optional<SDL_Point> pointerPosition() const { return _pointer; }
     void activate(std::string_view id);
     void makeEditable(std::string_view id);

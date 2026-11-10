@@ -2748,6 +2748,101 @@
       "format": "plain",
       "text": "Welcome to the Uplink Tutorial.\nThis program should help you to get started.\nClick next to continue.",
       "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.ui.title": {
+      "format": "plain",
+      "text": "Tutorial Daemon",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.title.tooltip": {
+      "format": "plain",
+      "text": "The tutorial software",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.skip": {
+      "format": "plain",
+      "text": "Skip",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.skip.tooltip": {
+      "format": "plain",
+      "text": "Skip this section of the tutorial",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.close": {
+      "format": "plain",
+      "text": "Close",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.close.tooltip": {
+      "format": "plain",
+      "text": "Close the tutorial software",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.starting": {
+      "format": "plain",
+      "text": "Starting...",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.next": {
+      "format": "plain",
+      "text": "Next",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.next.tooltip": {
+      "format": "plain",
+      "text": "Click to go on to the next stage",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.menu.one": {
+      "format": "plain",
+      "text": "Tutorial One",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.menu.one.tooltip": {
+      "format": "plain",
+      "text": "Run the first tutorial",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.menu.one.description": {
+      "format": "plain",
+      "text": "The basics of your screen",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.menu.two": {
+      "format": "plain",
+      "text": "Tutorial Two",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.menu.two.tooltip": {
+      "format": "plain",
+      "text": "Run the second tutorial",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.menu.two.description": {
+      "format": "plain",
+      "text": "Completing the first mission",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.menu.three": {
+      "format": "plain",
+      "text": "Tutorial Three",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.menu.three.tooltip": {
+      "format": "plain",
+      "text": "Run the third tutorial",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.menu.three.description": {
+      "format": "plain",
+      "text": "Working as an Agent",
+      "context": "Tutorial daemon control; native wording recorded in tutorial-steps.json."
+    },
+    "tutorial.ui.unavailable": {
+      "format": "plain",
+      "text": "Tutorial chapters 2 and 3 are not available yet.",
+      "context": "Explicit unsupported chapter notice; authored engine text."
     }
   }
 }

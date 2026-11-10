@@ -23,6 +23,7 @@ Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLogi
       _music(frontendResources(shared), _audio),
       _click(frontendResources(shared), _audio),
       _sounds(frontendResources(shared), _audio),
+      _runTutorialPending(shared.runTutorial),
       _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {
     chooseStartup(now);
     if (_click.availability() == ClickAvailability::Unavailable)
@@ -464,7 +465,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         if (_opening->state()->bootComplete) {
             failure = "org.hackerelite.base:session.open.desktop-failed";
             desktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_opening->state(), now,
-                                                Desktop::Entry::Restored);
+                                                Desktop::Entry::Restored, [] { return static_cast<std::uint32_t>(SDL_GetTicks()); });
             desktop->draw();
         } else {
             failure = "org.hackerelite.base:session.open.boot-failed";
@@ -486,6 +487,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
         if (desktop) {
             desktop->start(entered);
             _desktop = std::move(desktop);
+            runRequestedTutorial(entered);
         } else {
             boot->rebaseClock(entered);
             _boot = std::move(boot);
@@ -575,13 +577,16 @@ void Frontend::enterDesktop(std::uint32_t now) {
         if (!_completion)
             _completion.emplace(_session.prepareCompletion(*_shared->content));
         if (!_pendingDesktop)
-            _pendingDesktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_completion->state(), now);
+            _pendingDesktop = std::make_unique<Desktop>(*_renderer, *_shared, _session, *_completion->state(), now,
+                Desktop::Entry::Booted, [] { return static_cast<std::uint32_t>(SDL_GetTicks()); });
         _pendingDesktop->draw();
         const auto result = _session.complete(*_completion, *_shared->sessions, *_shared->content);
         if (_autosaveNotice == std::string_view("org.hackerelite.base:session.autosave.failed"))
             _autosaveNotice.reset();
-        _pendingDesktop->start(now + static_cast<std::uint32_t>(SDL_GetTicks() - started));
+        const auto entered = now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
+        _pendingDesktop->start(entered);
         _desktop = std::move(_pendingDesktop);
+        runRequestedTutorial(entered);
         _completion.reset();
         _retryDesktop = false;
         _bootView.reset();
@@ -604,6 +609,9 @@ void Frontend::enterDesktop(std::uint32_t now) {
             },
             [this] { _boot->messages.close(); });
     }
+}
+void Frontend::runRequestedTutorial(std::uint32_t now) {
+    if (_desktop && std::exchange(_runTutorialPending, false)) _desktop->runTutorial(now);
 }
 void Frontend::consumeDesktop(std::uint32_t now) {
     serviceSounds(_desktop->takeSoundCommands());

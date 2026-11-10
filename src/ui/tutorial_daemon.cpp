@@ -1,0 +1,391 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "ui/tutorial_daemon.h"
+#include "resources/image.h"
+#include "ui/caption_reveal.h"
+#include <algorithm>
+#include <utility>
+
+namespace HackerElite {
+namespace {
+void check(bool value) {
+    if (!value)
+        throw std::runtime_error(SDL_GetError());
+}
+enum class Intent { None, Title, Next, Skip, Close, Desktop, Unavailable };
+constexpr std::array names{"tutorial_title",   "tutorial_skip",          "tutorial_close",   "tutorial_text",
+                           "tutorial_next",    "tutorial_part1button 1", "tutorial_part1 1", "tutorial_part2button 2",
+                           "tutorial_part2 2", "tutorial_part3button 3", "tutorial_part3 3"};
+constexpr std::array rects{SDL_Rect{200, 400, 235, 13}, SDL_Rect{435, 400, 40, 13}, SDL_Rect{475, 400, 13, 13},
+                           SDL_Rect{200, 413, 288, 50}, SDL_Rect{447, 447, 40, 15}, SDL_Rect{210, 415, 80, 14},
+                           SDL_Rect{290, 415, 190, 14}, SDL_Rect{210, 431, 80, 14}, SDL_Rect{290, 431, 190, 14},
+                           SDL_Rect{210, 447, 80, 14},  SDL_Rect{290, 447, 150, 14}};
+std::uint32_t revealDuration(std::string_view id) {
+    constexpr std::array<std::pair<std::string_view, std::uint32_t>, 8> shorter{{{"memory.open", 1000},
+                                                                                 {"status.open", 1000},
+                                                                                 {"finance.open", 1000},
+                                                                                 {"finance.balance", 2000},
+                                                                                 {"location", 2000},
+                                                                                 {"map.open", 2000},
+                                                                                 {"mail.open", 2000},
+                                                                                 {"mail.open-generic", 2000}}};
+    constexpr std::string_view prefix = "org.hackerelite.base:tutorial.desktop.";
+    if (id.starts_with(prefix))
+        for (const auto &[name, duration] : shorter)
+            if (id.substr(prefix.size()) == name)
+                return duration;
+    return 3000;
+}
+} // namespace
+struct TutorialDaemon::State : std::enable_shared_from_this<State> {
+    State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string language, const FontSet &f,
+          const Theme &theme, ButtonManager &b, GameSession &s, TaskHandle h, bool localized)
+        : renderer(r), data(d), content(c), locale(std::move(language)), fonts(f), buttons(b), session(s), handle(h),
+          sessionRevision(s.revision()), reference(!localized && locale == "en"), painter(r, f, theme),
+          backgrounds(r, theme),
+          panel(r, makeButtonBackground(288, 50, {8.f / 255, 20.f / 255, 0}, {8.f / 255, 20.f / 255, 124.f / 255})) {}
+    SDL_Renderer &renderer;
+    const IcuData &data;
+    const ContentSet &content;
+    std::string locale;
+    const FontSet &fonts;
+    ButtonManager &buttons;
+    GameSession &session;
+    TaskHandle handle;
+    std::uint64_t sessionRevision, outcomeRevision = 0;
+    bool reference, cancelled = false, following = false, menu = false, canContinue = false, unavailable = false;
+    Intent pending = Intent::None;
+    std::optional<std::string> error;
+    std::array<std::shared_ptr<Button>, 11> controls;
+    std::array<RemoteText, 11> labels;
+    std::array<std::string, 3> menuTips;
+    std::array<std::unique_ptr<ImageTexture>, 3> close;
+    std::unique_ptr<CaptionReveal> reveal;
+    CatalogSelection narrative;
+    RemoteText body;
+    RemoteTextPainter painter;
+    ButtonBackgrounds backgrounds;
+    ImageTexture panel;
+    bool live() const {
+        return !cancelled && session.revision() == sessionRevision && session.state() &&
+               session.state()->bootComplete && session.tasks() && session.tasks()->active() &&
+               session.tutorial(handle);
+    }
+    CatalogSelection catalog(std::string_view key) const {
+        return content.catalogs().lookup(locale, "org.hackerelite.base:tutorial.ui." + std::string(key));
+    }
+    RemoteText label(CatalogSelection value, SDL_Rect bounds, bool description = false) const {
+        if (value.message.text.find_first_of("\r\n\v\f") != std::string::npos)
+            throw std::runtime_error("Tutorial control captions must be single lines");
+        const bool legacy = reference && value.provider == "org.hackerelite.base" && value.message.locale == "en" &&
+                            std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; });
+        RemoteText text{value.message.text,
+                        description ? RemoteTextStyle::LocalText : RemoteTextStyle::Button,
+                        FontRole::Small,
+                        bounds,
+                        legacy,
+                        {value.message.text},
+                        {}};
+        if (legacy)
+            fonts.get(FontRole::Small).layoutLegacy(text.text);
+        else {
+            const auto region = description ? SDL_Rect{bounds.x + 10, bounds.y, bounds.w - 10, bounds.h} : bounds;
+            text.shaped = prepareTextLine(data, text.text, value.message.locale, "tutorial.control", fonts, region,
+                                          FontRole::Small);
+            text.shaped->alignment = description ? TextAlignment::Start : TextAlignment::Center;
+            if (description)
+                text.shaped->baseline = bounds.y + std::max(10, text.shaped->above);
+        }
+        return text;
+    }
+    void retire() {
+        if (cancelled)
+            return;
+        cancelled = true;
+        pending = Intent::None;
+        if (reveal)
+            reveal->cancel();
+        for (const auto &control : controls)
+            buttons.remove(control);
+    }
+    void bind(std::size_t i, Intent intent) {
+        const auto weak = weak_from_this();
+        controls[i]->on(PointerAction::Up, [weak, intent](Button &) {
+            if (auto s = weak.lock(); s && s->live() && (intent != Intent::Next || s->canContinue))
+                s->pending = intent;
+        });
+        if (i == 4) {
+            controls[i]->on(PointerAction::Down, [weak](Button &b) {
+                if (auto s = weak.lock(); s && s->live() && s->canContinue)
+                    s->buttons.press(s->buttons.get(b.id()));
+            });
+            controls[i]->on(PointerAction::Move, [weak](Button &b) {
+                if (auto s = weak.lock(); s && s->live() && s->canContinue)
+                    s->buttons.hover(s->buttons.get(b.id()), static_cast<std::uint32_t>(SDL_GetTicks()));
+            });
+        }
+    }
+    void create(std::size_t i, Intent intent) {
+        const auto id = std::string(names[i]) + " " + std::to_string(handle.instance);
+        if (buttons.get(id))
+            throw std::runtime_error("Tutorial controls already registered");
+        controls[i] = buttons.add(id, labels[i].bounds);
+        controls[i]->caption = labels[i].text;
+        if (i >= 5)
+            controls[i]->tooltip = menuTips[(i - 5) / 2];
+        bind(i, intent);
+    }
+    void menuControls(bool visible) {
+        if (visible == menu)
+            return;
+        if (visible) {
+            try {
+                for (std::size_t i = 5; i < controls.size(); ++i)
+                    create(i, i < 7 ? Intent::Desktop : Intent::Unavailable);
+            } catch (...) {
+                for (std::size_t i = 5; i < controls.size(); ++i)
+                    buttons.remove(controls[i]);
+                throw;
+            }
+        } else
+            for (std::size_t i = 5; i < controls.size(); ++i) {
+                buttons.remove(controls[i]);
+                controls[i].reset();
+            }
+        menu = visible;
+    }
+    void move(SDL_Point pointer) {
+        const int x = pointer.x + 3, y = pointer.y;
+        constexpr std::array positions{SDL_Point{1, 1},    SDL_Point{236, 1}, SDL_Point{276, 1}, SDL_Point{1, 13},
+                                       SDL_Point{247, 47}, SDL_Point{10, 15}, SDL_Point{90, 15}, SDL_Point{10, 31},
+                                       SDL_Point{90, 31},  SDL_Point{10, 47}, SDL_Point{90, 47}};
+        for (std::size_t i = 0; i < labels.size(); ++i) {
+            auto &text = labels[i];
+            const int offsetY = i == 4 ? labels[3].bounds.h - 3 : positions[i].y;
+            const int dx = x + positions[i].x - text.bounds.x, dy = y + offsetY - text.bounds.y;
+            text.bounds.x += dx;
+            text.bounds.y += dy;
+            if (text.shaped) {
+                text.shaped->bounds.x += dx;
+                text.shaped->bounds.y += dy;
+                if (text.shaped->baseline)
+                    *text.shaped->baseline += dy;
+            }
+            if (controls[i]) {
+                controls[i]->bounds = text.bounds;
+                buttons.bringToFront(controls[i]->id());
+            }
+        }
+        body.bounds = labels[3].bounds;
+    }
+    RemoteText bodyText(std::string text) const {
+        auto selected = narrative;
+        selected.message.text = std::move(text);
+        return prepareRemoteText(data, fonts, selected, RemoteTextStyle::LocalText, labels[3].bounds, reference);
+    }
+    void resizeBody(int height) {
+        labels[3].bounds.h = height;
+        if (controls[3])
+            controls[3]->bounds = labels[3].bounds;
+        auto &next = labels[4];
+        const int delta = labels[3].bounds.y + height - 16 - next.bounds.y;
+        next.bounds.y += delta;
+        if (next.shaped) {
+            next.shaped->bounds.y += delta;
+            if (next.shaped->baseline)
+                *next.shaped->baseline += delta;
+        }
+        if (controls[4])
+            controls[4]->bounds = next.bounds;
+    }
+    void synchronize(std::uint32_t now) {
+        const auto &snapshot = *session.tutorial(handle);
+        if (snapshot.revision != outcomeRevision) {
+            if (snapshot.lesson) {
+                const auto &lesson = *snapshot.lesson;
+                auto bounds = labels[3].bounds;
+                bounds.h = 200;
+                const auto prepared =
+                    prepareRemoteText(data, fonts, lesson.narrative, RemoteTextStyle::LocalText, bounds, reference);
+                // Translations may need a taller panel; keep reference English at
+                // native geometry.
+                int height = 50;
+                if (prepared.shaped) {
+                    const auto &box = *prepared.shaped;
+                    height = std::max(height, std::max(10, box.above) + box.below +
+                                                  static_cast<int>(box.lines.size() - 1) * box.lineHeight);
+                    if (height > 200)
+                        throw std::runtime_error("Tutorial narrative exceeds its panel");
+                }
+                auto next =
+                    std::make_unique<CaptionReveal>(data, reveal ? reveal->text() : catalog("starting").message.text);
+                next->start(lesson.narrative.message.text, now, revealDuration(lesson.id));
+                menuControls(false);
+                resizeBody(height);
+                narrative = lesson.narrative;
+                reveal = std::move(next);
+                canContinue = lesson.canContinue;
+            } else {
+                menuControls(true);
+                resizeBody(50);
+                if (reveal)
+                    reveal->cancel();
+                canContinue = false;
+            }
+            outcomeRevision = snapshot.revision;
+        }
+        if (!menu && reveal) {
+            reveal->update(now);
+            body = bodyText(reveal->text());
+            controls[3]->caption = reveal->text();
+        }
+    }
+};
+TutorialDaemon::TutorialDaemon(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
+                               std::string locale, const FontSet &fonts, const Theme &theme, const Resources &resources,
+                               ButtonManager &buttons, GameSession &session, TaskHandle handle, std::uint32_t now,
+                               bool localized)
+    : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, buttons, session, handle,
+                                     localized)) {
+    auto &s = *_state;
+    if (!s.live())
+        throw std::invalid_argument("Tutorial view requires a current task");
+    constexpr std::array keys{"title",
+                              "skip",
+                              "close",
+                              "starting",
+                              "next",
+                              "menu.one",
+                              "menu.one.description",
+                              "menu.two",
+                              "menu.two.description",
+                              "menu.three",
+                              "menu.three.description"};
+    for (std::size_t i = 0; i < s.labels.size(); ++i)
+        s.labels[i] = s.label(s.catalog(keys[i]), rects[i], i >= 6 && i % 2 == 0);
+    for (std::size_t i = 0; i < s.menuTips.size(); ++i) {
+        s.menuTips[i] =
+            s.catalog(std::array{"menu.one.tooltip", "menu.two.tooltip", "menu.three.tooltip"}[i]).message.text;
+        buttons.validateTooltip(s.menuTips[i]);
+    }
+    for (std::size_t i = 0; i < 3; ++i) {
+        const auto path = std::string("graphics/close") + (i == 0 ? "" : i == 1 ? "_h" : "_c") + ".tif";
+        auto image = decodeTiff(resources.read(path), path);
+        image.setAlpha(.85f);
+        s.close[i] = std::make_unique<ImageTexture>(renderer, image);
+    }
+    try {
+        constexpr std::array intents{Intent::Title, Intent::Skip, Intent::Close, Intent::None, Intent::Next};
+        for (std::size_t i = 0; i < intents.size(); ++i)
+            s.create(i, intents[i]);
+        for (const auto &[i, key] : std::array<std::pair<std::size_t, std::string_view>, 4>{
+                 {{0, "title.tooltip"}, {1, "skip.tooltip"}, {2, "close.tooltip"}, {4, "next.tooltip"}}}) {
+            const auto tip = s.catalog(key).message.text;
+            buttons.validateTooltip(tip);
+            s.controls[i]->tooltip = tip;
+        }
+        for (const auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
+            s.controls[3]->on(action, {});
+        s.synchronize(now);
+    } catch (...) {
+        s.retire();
+        throw;
+    }
+}
+TutorialDaemon::~TutorialDaemon() { cancel(); }
+TaskHandle TutorialDaemon::task() const { return _state->handle; }
+bool TutorialDaemon::active() const { return _state->live(); }
+bool TutorialDaemon::animating() const {
+    return active() && !_state->menu && _state->reveal && _state->reveal->active();
+}
+bool TutorialDaemon::takeUnavailableRequest() { return std::exchange(_state->unavailable, false); }
+std::optional<std::string> TutorialDaemon::takeError() { return std::exchange(_state->error, {}); }
+void TutorialDaemon::cancel() {
+    if (_state)
+        _state->retire();
+}
+void TutorialDaemon::raise() {
+    if (!active())
+        return;
+    for (const auto &control : _state->controls)
+        if (_state->buttons.contains(control))
+            _state->buttons.bringToFront(control->id());
+}
+void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) {
+    auto &s = *_state;
+    if (!s.live()) {
+        s.retire();
+        return;
+    }
+    try {
+        switch (std::exchange(s.pending, Intent::None)) {
+        case Intent::Title:
+            s.session.tasks()->select(s.handle);
+            s.following = true;
+            break;
+        case Intent::Next:
+            s.session.tutorialEvent(s.handle, TutorialEvent::Continue, observation);
+            break;
+        case Intent::Skip:
+            s.session.tutorialEvent(s.handle, TutorialEvent::Skip, observation);
+            break;
+        case Intent::Desktop:
+            s.session.tutorialEvent(s.handle, TutorialEvent::SelectDesktop, observation);
+            break;
+        case Intent::Unavailable:
+            s.unavailable = true;
+            break;
+        case Intent::Close:
+            s.session.tasks()->remove(s.handle);
+            s.retire();
+            return;
+        case Intent::None:
+            break;
+        }
+        if (s.following && s.session.state()->speed && s.session.tasks()->selected() == s.handle)
+            if (auto pointer = s.buttons.pointerPosition())
+                s.move(*pointer);
+        s.synchronize(now);
+    } catch (const std::exception &error) {
+        s.error = error.what();
+        s.retire();
+    }
+}
+void TutorialDaemon::draw() {
+    auto &s = *_state;
+    if (!s.live())
+        return;
+    const bool clipped = SDL_RenderClipEnabled(&s.renderer);
+    SDL_Rect previous{};
+    check(SDL_GetRenderClipRect(&s.renderer, &previous));
+    struct Restore {
+        SDL_Renderer &r;
+        bool clipped;
+        SDL_Rect rect;
+        ~Restore() { SDL_SetRenderClipRect(&r, clipped ? &rect : nullptr); }
+    } restore{s.renderer, clipped, previous};
+    check(SDL_SetRenderClipRect(&s.renderer, nullptr));
+    const auto body = s.labels[3].bounds;
+    s.panel.draw(body.x, body.y, body.w, body.h, ImageDrawMode::Opaque);
+    check(SDL_SetRenderDrawColor(&s.renderer, 81, 138, 215, 255));
+    const SDL_FRect border{float(body.x), float(body.y), float(body.w), float(body.h)};
+    check(SDL_RenderRect(&s.renderer, &border));
+    for (std::size_t i = 0; i < s.controls.size(); ++i) {
+        if (!s.buttons.contains(s.controls[i]) || (i == 4 && !s.canContinue) || (i >= 5 && !s.menu))
+            continue;
+        const auto state = s.buttons.state(s.controls[i]);
+        const auto rect = s.controls[i]->bounds;
+        if (i == 2) {
+            check(SDL_SetRenderClipRect(&s.renderer, nullptr));
+            s.close[static_cast<unsigned>(state)]->draw(rect.x, rect.y, ImageDrawMode::Blend);
+        } else if (i == 3) {
+            if (!s.menu)
+                s.painter.draw(s.body);
+        } else {
+            check(SDL_SetRenderClipRect(&s.renderer, nullptr));
+            if (i < 5 || i % 2 == 1)
+                s.backgrounds.button(rect, state);
+            s.painter.draw(s.labels[i]);
+        }
+    }
+}
+} // namespace HackerElite

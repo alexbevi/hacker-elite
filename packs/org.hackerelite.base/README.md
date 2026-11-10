@@ -11,9 +11,9 @@ validates selected-provider outcomes against actual session mail/mission
 references and typed pane/map observations. Saving keeps it live; replacement
 or reset retires it, and a fresh context starts at 1.1. No tutorial bookmark or VM
 is saved. T3a3a supplies actual session-owned Tutorial tasks and headless selected
-CPU dispatch. Desktop wiring/CPU controls and the visible daemon remain T3a3b/T3b,
-so the application still reports Tutorial unavailable. Provenance/tutorial-progression.json
-maps all 29 branches and the original English narratives to Ghidra evidence.
+CPU dispatch. T3b1 now supplies the replay daemon and Desktop clock/observations;
+CPU controls and normal launch routing remain pending.
+Provenance/tutorial-progression.json maps all 29 branches and the original English narratives to Ghidra evidence.
 The authored en-xa catalog and public custom objective use the same lookup/API.
 
 The selected tasks.cpu-policy rule owns 100 ms cycle eligibility, CPU-speed/10
@@ -22,8 +22,9 @@ redistribution/compensation and per-task work eligibility/count. The C++ owner
 stages complete bounded candidates and supplies scratch binary80 operations,
 without normalizing totals or hiding default rules in the engine. See
 provenance/task-cpu-policy.json. T3a3a adds registry/session ownership and checked
-dispatch; Desktop clock/observation wiring, CPU controls and view/target lifetime
-remain T3a3b. No new Lua API or save identity change is introduced by that slice.
+dispatch; T3b1 connects the Desktop clock/observations and replay daemon. CPU
+controls and hide/show recreation remain T3a3b. No new Lua API or save identity
+change is introduced by that slice.
 
 Runtime v97 versions the CPU/numeric API; preceding v96 profiles/sessions reject
 unchanged. Existing catalogs, saved fields/formats and seven other rule signatures
@@ -147,3 +148,9 @@ and project license/notices under `licenses/`. The GPL license covers this sourc
 catalog adaptation and authored pseudo text; it does not re-license Uplink's
 native wording. Preserve the recorded origin and the project's distribution
 boundary when publishing derived content.
+
+The `--run-tutorial` frontend now displays the selected Tutorial/CPU outcomes in
+a C++ daemon after login or boot. `tutorial.ui.*` supplies control/menu text;
+original wording is recorded in provenance/tutorial-daemon.json. No script API,
+runtime identity or persistent state changes. CPU controls, owned highlights,
+ordinary launch routing and later chapter mechanics remain pending.

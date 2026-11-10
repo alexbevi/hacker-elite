@@ -339,6 +339,9 @@ jobs:
           registry_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "task_registry.py"
           examples = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs"
           subprocess.run([sys.executable, str(registry_checks), str(registry_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=120)
+          replay_contract = contract_dir / ("tutorial-replay-contract.exe" if os.name == "nt" else "tutorial-replay-contract")
+          replay_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "tutorial_replay.py"
+          subprocess.run([sys.executable, str(replay_checks), str(replay_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=150)
           arithmetic_contract = contract_dir / ("extended-float-contract.exe" if os.name == "nt" else "extended-float-contract")
           arithmetic_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "extended_float.py"
           subprocess.run([sys.executable, str(arithmetic_checks), str(arithmetic_contract)], check=True, timeout=60)

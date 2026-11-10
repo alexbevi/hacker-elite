@@ -75,7 +75,8 @@ void hoverIdentity() {
     require(buttons.getCurrentButton() == first && buttons.tooltip() == "First",
             "Passive motion, press, release or activation changed the current name");
     buttons.pointer(PointerAction::Move, 50, 50);
-    require(buttons.getCurrentButton() == first && !buttons.highlighted() && buttons.tooltip().empty(),
+    require(buttons.getCurrentButton() == first && !buttons.highlighted() && buttons.tooltip().empty() &&
+                buttons.pointerPosition() && buttons.pointerPosition()->x == 50 && buttons.pointerPosition()->y == 50,
             "Blank motion did not separate current identity from visible hover");
     buttons.highlight(passive);
     buttons.press(passive);

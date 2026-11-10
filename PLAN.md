@@ -28,8 +28,10 @@ is also complete; L1d15 bank-menu ownership is complete locally. Desktop
 navigation, autosave, menu-music and click ownership are complete locally. The
 L2a bank terms/account and L2b Links policy/view are complete locally. Selected
 tutorial rule/state (T2b) and T3a1/T3a2 numeric/CPU policy are complete locally.
-T3a3a shared registry/session dispatch is complete locally. T3a3b Desktop
-wiring and CPU controls are next.
+T3a3a shared registry/session dispatch and T3b1 replay/daemon are complete locally.
+The user-requested `--run-tutorial` slice brought Desktop clock/observations and
+the visible daemon forward. T3a3b CPU controls/view recreation and T3b2 ordinary
+launch routing/owned hints remain next.
 L3 recurring gameplay remains queued.
 The tutorial reuses required ownership/state work instead of adding a second
 dispatcher or tutorial-only game model. It does not complete M14 or replace the

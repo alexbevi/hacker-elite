@@ -250,8 +250,8 @@ advance(state: integer, event: string, pane: string, map: string,
 provider through ContentSet::activate. It is a game-owned transient context,
 borrowing a booted GameSession and its immutable ContentSet. Both must outlive
 it. The session's gameplay identity must match. No UI owns this VM. T3a3a's
-registry now owns contexts; T3b will connect the daemon.
-The live launcher remains unavailable at this checkpoint.
+registry owns contexts; T3b1 connects the C++ daemon through `--run-tutorial`.
+Ordinary gateway/software-menu launch routing remains T3b2.
 
 The integer is an opaque nonnegative signed-64-bit token. C++ starts with zero,
 passes each accepted result into the next invocation and never interprets it.
@@ -305,14 +305,23 @@ paths independently of translation; custom initializers should retain those
 semantic references or replace the tutorial rule. First-list order matters.
 The 29 narrative IDs use `tutorial.desktop.*.prompt`, including the generic
 mail variant, with original English and authored en-xa catalogs. Timing/hints
-stay in the evidence ledger for the later C++ view.
+map to the C++ daemon and pending scoped-hint owner, without new Lua hosts.
 
 Saving leaves a context active. Session reset/republication or observed token
 cancellation retires it permanently. Reload cannot restore a token from the
 unchanged save format; an explicitly constructed replacement starts at 1.1.
 Recreate and desktop selection also restart at 1.1, fixing native menu-mode
 incoherence. T3a3a implements registry-driven destruction/drop-on-load and headless
-scheduling; Desktop/view wiring and visible launch remain T3a3b/T3b.
+scheduling. T3b1 connects actual Desktop pane/map observations and the shared
+TaskClock to a visible C++ daemon. The replay flag requests one fresh context
+after login/boot, leaving persistent world state untouched. Lua decides lesson
+IDs, objectives and Next eligibility; C++ owns controls/menu/reveal/dragging.
+`tutorial.ui.*` catalogs supply native control wording and the authored later-
+chapter notice. Localized text may grow the panel to 200 pixels; larger text
+rejects. This is presentation only: no feature, export, binding, runtime or
+schema changes, and catalog-only changes retain the v97 gameplay identity.
+Default/custom replay contracts exercise the same selected tutorial/CPU APIs.
+See [replay evidence](evidence/tutorial-replay.md) for UI and acceptance limits.
 
 Base 0.96.0/runtime org.hackerelite.lua-5.5.1.v96 add this API and provider. API 1,
 existing saved fields/schema/wire formats and all six other rule signatures stay

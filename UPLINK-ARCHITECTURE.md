@@ -7623,3 +7623,23 @@ locally. Desktop clock/observation wiring, CPU columns and view/target lifecycle
 remain T3a3b; visible launch/daemon remain T3b. The p64 arithmetic profile's retail
 ambient FPU mode is still unmeasured. No native process, other-platform,
 visual/audio or durable recurring-rule/restart acceptance is established.
+
+## Standalone T3b1: replay flag and C++ daemon, 2026-11-10
+
+[Replay evidence](docs/evidence/tutorial-replay.md) records fresh exact-path
+native reads of Tutorial creation, Next feedback, menu, movement, closing,
+text drawing and positive-speed right-release handling. The authored CLI flag
+uses Script43-style fresh admission after Desktop publication. It does not
+claim a corresponding native command-line switch.
+
+Frontend consumes the request once. Desktop supplies real observations and the
+shared monotonic task clock; TutorialDaemon owns controls/reveal/menu/dragging,
+leaving all lesson transitions and CPU decisions in the selected Lua providers.
+Native reference geometry and durations remain; localized panels may expand to
+200 pixels and oversize text rejects. Blank-canvas pointer tracking is separate
+from hover/current-name identity. Existing v97 save/gameplay identity is retained.
+
+CPU columns, hide/show recreation, scoped highlights, ordinary gateway/software
+launch and mission details remain queued. Later chapters are explicitly
+unavailable. Synthetic UI/SDL checks do not prove retail visual/audio parity,
+physical input, other-platform behavior or the complete chapter-1 walkthrough.

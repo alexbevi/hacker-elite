@@ -67,6 +67,11 @@ void run(const fs::path &root) {
             "Explicit options were duplicated or created default storage");
     const std::vector<std::string> value{"--locale", "--profiles"};
     require(!hasLaunchOption(value, "--profiles"), "Option values were mistaken for flags");
+    const std::vector<std::string> replay{"--run-tutorial", "--profiles", "chosen", "--world-map", "original"};
+    require(hasLaunchOption(replay,"--profiles") && hasLaunchOption(replay,"--world-map"),
+            "Replay flag consumed the following option");
+    defaultLaunchArguments(launch,replay,root/"replay-unused");
+    require(!fs::exists(root/"replay-unused"),"Replay flag created default storage despite explicit profiles");
     std::cout << "Default launch contracts passed\n";
 }
 } // namespace

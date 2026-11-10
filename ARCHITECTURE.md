@@ -244,8 +244,8 @@ The game-owned context borrows the ContentSet and GameSession. Saving preserves
 it; reset/republication retires it, and fresh construction/recreation restarts
 at 1.1. Tutorial state never enters records. T3a3a below now supplies registry
 ownership, headless CPU dispatch, launch admission and drop-on-load destruction.
-Desktop clock/observation wiring and CPU controls remain T3a3b; T3b adds the
-daemon and scoped hint/input lifetime. Live Tutorial remains unavailable.
+T3b1 below supplies Desktop clock/observations and a visible replay daemon.
+CPU controls, owned hints and ordinary launch routing remain T3a3b/T3b2.
 Base 0.96.0/runtime v96 version the new provider/API, while save fields/formats
 remain fixed. v95 saves reject unchanged. Catalog-only contributions preserve
 gameplay identity. [Evidence](docs/evidence/tutorial-progression.md) records the
@@ -254,6 +254,42 @@ Durable provider/world state, software catalogue, authentication, tracing, file
 transfer and mission dispatch remain dependencies. Enhanced task resume requires
 an explicitly versioned extension. This slice does not satisfy L3 or tutorial
 interactive/platform acceptance.
+
+## Tutorial replay and daemon
+
+`--run-tutorial` is a one-shot Frontend request, consumed after a valid restored
+or newly booted Desktop is published. It uses GameSession::startTutorial, the
+direct Script43-style path without an installed-file check. It never rewrites
+the agent or persists the request. A failed launch reports an error and cleans
+up its new task when the selected CPU registry permits removal; it does not
+silently retry or call a default provider. The entire launch is not a rollback
+transaction for earlier task-allocation callbacks.
+
+[TutorialDaemon](src/ui/tutorial_daemon.h) borrows the session/content and owns
+only controls, caption reveal, chapter-menu presentation and pointer following.
+Weak callbacks check revision, active registry and task identity. Next latches
+Continue without ticking; Skip and chapter-one selection use the selected rule.
+Close removes the task. Unsupported chapters show an explicit notice. Retiring
+a view removes its controls and cancels reveal. Desktop retires these views
+before destroying their borrowed UI services.
+
+Desktop supplies actual local-pane/map observations and samples SDL_GetTicks
+through TaskClock. It consumes intents before the shared dispatch and displays
+outcomes afterward. There is no tutorial timer or presentation Lua host.
+Dragging uses logical pointer coordinates even over blank canvas; leaving the
+viewport clears them. Selected views are drawn and hit-tested last, with modal
+dialogs above them. Positive game speed gates pointer following/right-release
+selection clearing, while caption reveal uses the presentation clock.
+
+Reference English retains native five-control geometry, disabled-Next feedback,
+gradient and recovered reveal durations. Localized narrative panels can grow
+from 50 to 200 pixels using measured line metrics; Next follows the bottom.
+Single-line controls clip expansion. Text beyond the bounded panel fails with
+visible feedback. This adapter and the unimplemented hints, CPU controls,
+normal launch routing and mission pane are explicit in
+[the evidence](docs/evidence/tutorial-replay.md).
+Catalog-only additions preserve base 0.97.0/runtime v97, all eight providers,
+script/binding bytes, gameplay identity and existing save formats.
 
 ## Shared transient tasks
 
@@ -300,8 +336,9 @@ Selected content and GameSession outlive launched Tutorial contexts.
 Base 0.97.0/runtime v97, all eight scripts/providers, bindings and saved formats
 remain fixed; existing v97 saves still load unchanged. Default/custom registry
 and session contracts run headlessly. [Evidence](docs/evidence/task-registry.md)
-records native order, safety adapters and checks. Desktop clock/observation wiring,
-CPU rows and view/target lifecycle remain T3a3b; the visible daemon is T3b.
+records native order, safety adapters and checks. T3b1 supplies Desktop clock/
+observation wiring and daemon selection/movement. CPU rows and hide/show view
+recreation remain T3a3b.
 This does not establish L3's durable recurring-rule/restart acceptance.
 
 ## Selected task CPU policy
@@ -329,8 +366,8 @@ resource/integrity constraints, not claims about a native task-count cap.
 Work evaluates one current task per invocation, retaining accumulated and
 post-Tick remainder separately. T3a3a now supplies stable handles, admission,
 ordered publication/callbacks, monotonic clock transport/shared timestamp
-publication and save/load destruction. Desktop wiring, CPU rows and view/target
-lifecycle remain T3a3b. There is no visible Tutorial launch yet.
+publication and save/load destruction. T3b1 connects Desktop scheduling and a
+visible replay daemon. CPU rows and hide/show recreation remain T3a3b.
 Selected failures discard candidates/arena and latch without default fallback.
 Activation owns the selected program, independent of the ContentSet afterward.
 
@@ -367,7 +404,7 @@ and an x87 hardware oracle validate this numeric profile locally; no running
 retail FPU mode, Windows/macOS binary equivalence or live task behavior is
 established. T3a1 introduced no VM or save change. T3a2 now exposes its operations
 through the selected CPU context above. T3a3a supplies task ownership/dispatch;
-Desktop wiring and CPU controls remain T3a3b before T3a completes.
+Desktop wiring is connected by T3b1; CPU controls remain T3a3b before T3a completes.
 
 ## Default game launch
 

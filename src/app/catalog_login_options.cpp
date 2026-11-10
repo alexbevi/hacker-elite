@@ -15,12 +15,16 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     bool localized = false, localeSet = false, defconMap = true, mapSet = false;
     std::optional<ProfileDirectory> profiles;
     std::optional<Preferences> preferences;
-    bool startupLogin = false;
+    bool startupLogin = false, runTutorial = false;
     std::optional<std::filesystem::path> active, retired;
     std::vector<std::filesystem::path> packs{path(argv[first + 4])}, fontFiles;
     for (int i = first + 5; i < argc;) {
         const std::string_view option(argv[i++]);
         if (option == "--localized") { localized = true; continue; }
+        if (option == "--run-tutorial") {
+            if (!live || runTutorial) throw std::invalid_argument("Live login accepts one --run-tutorial");
+            runTutorial = true; continue;
+        }
         if (i == argc) throw std::invalid_argument("Login preview option needs a value");
         if (option == "--locale") {
             if (localeSet) throw std::invalid_argument("Login preview accepts one --locale");
@@ -53,6 +57,7 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
         } else throw std::invalid_argument("Unknown login preview option");
     }
     if (preferences && !active) throw std::invalid_argument("--preferences requires --profiles");
+    if (runTutorial && !active) throw std::invalid_argument("--run-tutorial requires --profiles");
     if (retired && !active) throw std::invalid_argument("--retired-profiles requires --profiles");
     std::optional<ProfileRetirement> retirement;
     if (retired) retirement.emplace(*active, *retired);
@@ -76,7 +81,7 @@ std::unique_ptr<CatalogLoginData> loadCatalogLogin(int argc, char *const argv[],
     if (live) assets->loadPointerImages(*resources);
     std::unique_ptr<CatalogLogin> scene;
     if (!live) scene = std::make_unique<CatalogLogin>(data, content->catalogs(), locale, assets->fonts, localized);
-    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(scene), std::move(profiles), std::move(retirement), std::move(onboarding), std::move(resources), variant, defconMap, std::move(sessions), std::move(preferences), startupLogin});
+    return std::make_unique<CatalogLoginData>(CatalogLoginData{data, std::move(content), std::move(assets), std::move(locale), localized, std::move(scene), std::move(profiles), std::move(retirement), std::move(onboarding), std::move(resources), variant, defconMap, std::move(sessions), std::move(preferences), startupLogin, runTutorial});
 }
 
 } // namespace HackerElite

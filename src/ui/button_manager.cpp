@@ -189,7 +189,11 @@ bool ButtonManager::pointer(PointerAction action, int x, int y) {
     _pointer = SDL_Point{x, y};
     if (action == PointerAction::Up) _pressed.reset();
     const auto selected = findAt({x, y});
-    if (!selected) return pointerOutside(action);
+    if (!selected) {
+        const auto result = pointerOutside(action);
+        _pointer = SDL_Point{x, y};
+        return result;
+    }
     const auto callback = selected->_callbacks.at(static_cast<std::size_t>(action));
     if (callback) (*callback)(*selected);
     return true;

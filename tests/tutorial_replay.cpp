@@ -1,0 +1,322 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/frontend.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include <SDL3/SDL_main.h>
+#include <iostream>
+#include <map>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+void require(bool value, const char *reason) {
+    if (!value)
+        throw std::runtime_error(reason);
+}
+void check(bool value) {
+    if (!value)
+        throw std::runtime_error(SDL_GetError());
+}
+template <class F> void rejects(F f) {
+    try {
+        f();
+    } catch (const std::exception &) {
+        return;
+    }
+    throw std::runtime_error("Expected replay option rejection");
+}
+std::string utf8(const fs::path &p) {
+    const auto s = p.u8string();
+    return {s.begin(), s.end()};
+}
+using Files = std::map<fs::path, std::pair<std::vector<std::uint8_t>, fs::file_time_type>>;
+Files files(const fs::path &root) {
+    Files result;
+    for (const auto &e : fs::directory_iterator(root))
+        if (e.is_regular_file())
+            result[e.path().filename()] = {Detail::readFile(e.path(), maxSessionRecordBytes), e.last_write_time()};
+    return result;
+}
+struct Sdl {
+    ~Sdl() { SDL_Quit(); }
+};
+void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
+         const fs::path &examples) {
+    const Sdl sdl;
+    check(SDL_Init(SDL_INIT_VIDEO));
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Tutorial replay", 1024, 768, 0),
+                                                                     SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr),
+                                                                           SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    unsigned number = 0;
+    const auto sharedData = [&](bool replay, std::string locale = "en", bool custom = false) {
+        const auto home = root / ("replay-profiles-" + std::to_string(++number));
+        fs::create_directory(home);
+        std::vector<std::string> args{"test",       "--login",    "macos",    utf8(root),       utf8(data),
+                                      utf8(base),   "--profiles", utf8(home), "--startup",      "login",
+                                      "--fallback", utf8(font),   "--locale", std::move(locale)};
+        if (replay)
+            args.push_back("--run-tutorial");
+        if (custom)
+            for (const auto &name : {"org.example.tutorial", "org.example.cpu-policy"})
+                args.insert(args.end(), {"--pack", utf8(examples / name)});
+        std::vector<char *> argv;
+        for (auto &s : args)
+            argv.push_back(s.data());
+        return std::pair{loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true), home};
+    };
+    const auto put = [&](const CatalogLoginData &shared, bool booted = true) {
+        OnboardingProfile profile{{"Replay", "replay-private-key"},
+                                  {3, true},
+                                  OnboardingProfile::Stage::GatewaySelected,
+                                  captureOnboardingIdentity(*shared.content)};
+        require(shared.onboarding->create(profile).succeeded() && shared.onboarding->complete(profile).succeeded(),
+                "Replay checkpoint failed");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto state =
+            createSession(*shared.content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                          SessionRandom(12345));
+        state.bootComplete = booted;
+        state.speed = 1;
+        state.gateway.cpus = {20};
+        shared.sessions->save(state, *shared.content);
+        return profile;
+    };
+    const auto pointer = [&](Desktop &desktop, std::string_view id, std::uint32_t now) {
+        const auto control = desktop.buttons().get(id);
+        require(bool(control), "Tutorial control is missing");
+        SDL_Event event{};
+        event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+        event.button.windowID = SDL_GetWindowID(window.get());
+        event.button.button = SDL_BUTTON_LEFT;
+        check(SDL_RenderCoordinatesToWindow(renderer.get(), control->bounds.x + 1.f, control->bounds.y + 1.f,
+                                            &event.button.x, &event.button.y));
+        desktop.event(event, now);
+    };
+    const auto observe = [&](Desktop &desktop, std::string_view control, std::uint32_t now) {
+        desktop.buttons().activate(control);
+        SDL_Event event{};
+        event.type = SDL_EVENT_USER;
+        desktop.event(event, now);
+    };
+    const auto login = [&](Frontend &front, bool booted = true) {
+        require(front.login() && front.login()->input.replace("userid_name", "Replay") &&
+                    front.login()->input.replace("userid_code", "unused"),
+                "Replay login fields failed");
+        SDL_Event event{};
+        event.type = SDL_EVENT_KEY_DOWN;
+        event.key.windowID = SDL_GetWindowID(window.get());
+        event.key.key = SDLK_RETURN;
+        front.event(event, 100);
+        require(!front.login() && (booted ? bool(front.desktop()) : bool(front.boot())),
+                "Replay login did not restore its destination");
+    };
+    {
+        auto [shared, home] = sharedData(true);
+        const auto profile = put(*shared);
+        const auto saved = files(home);
+        for (unsigned restart = 0; restart < 2; ++restart) {
+            Frontend front(*window, *renderer, *shared, 0);
+            login(front);
+            auto &desktop = *front.desktop();
+            require(desktop.buttons().get("tutorial_title 1") && desktop.buttons().get("tutorial_next 1"),
+                    "Replay flag did not create a visible fresh daemon");
+            pointer(desktop, "tutorial_close 1", 101);
+            front.update(102);
+            require(!desktop.buttons().get("tutorial_title 1"), "One-shot flag relaunched after Close");
+            require(files(home) == saved, "Replay flag rewrote stored session/profile files");
+        }
+        require(shared->sessions->load(profile, *shared->content)->state.bootComplete,
+                "Replay discarded the saved agent");
+    }
+    {
+        auto [shared, home] = sharedData(false);
+        put(*shared);
+        Frontend front(*window, *renderer, *shared, 0);
+        login(front);
+        require(!front.desktop()->buttons().get("tutorial_title 1"), "Ordinary launch started the tutorial");
+    }
+    {
+        auto [shared, home] = sharedData(true);
+        put(*shared, false);
+        Frontend front(*window, *renderer, *shared, 0);
+        login(front, false);
+        require(!front.desktop(), "Replay bypassed unfinished boot");
+        for (std::uint32_t now = 201; now < 30000 && !front.desktop(); now += 101)
+            front.update(now);
+        require(front.desktop() && !front.boot() && front.desktop()->buttons().get("tutorial_title 1"),
+                "Pending replay did not start after boot publication");
+        pointer(*front.desktop(), "tutorial_close 1", 30001);
+        front.update(30002);
+        require(!front.desktop()->buttons().get("tutorial_title 1"), "Boot replay repeated after Close");
+    }
+    for (const bool custom : {false, true}) {
+        auto [shared, home] = sharedData(false, "en", custom);
+        const auto profile = put(*shared);
+        GameSession session;
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+        session.publish(opening, *shared->content);
+        const auto saved = files(home);
+        const auto world = encodeSessionRecord(*session.state(), *shared->content);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        desktop.runTutorial(0);
+        const auto handle = session.tasks()->first("Tutorial");
+        require(bool(handle) && !desktop.takeError(), "Tutorial view preparation failed");
+        desktop.update(3000);
+        require(desktop.buttons().get("tutorial_text 1")->caption.find(custom ? "Finance" : "Welcome") !=
+                    std::string::npos,
+                "Selected tutorial narrative was not revealed");
+        check(SDL_SetRenderDrawColor(renderer.get(), 0, 0, 0, 255));
+        check(SDL_RenderClear(renderer.get()));
+        desktop.draw();
+        check(SDL_RenderPresent(renderer.get()));
+        if (custom) {
+            observe(desktop, "hud_hardware", 3001);
+            desktop.update(3100);
+            require(session.tutorial(handle)->lesson &&
+                        session.tutorial(handle)->lesson->id == "org.example.tutorial:inspect-finance",
+                    "Custom objective fell back to native Hardware");
+            observe(desktop, "hud_finance", 3101);
+            desktop.update(3200);
+            require(!session.tutorial(handle)->lesson && desktop.buttons().get("tutorial_part1button 1 1"),
+                    "Selected CPU/tutorial did not reach the real menu");
+        } else {
+            pointer(desktop, "tutorial_next 1", 3001);
+            require(session.tutorial(handle)->lesson->id.ends_with("desktop.welcome"),
+                    "Next advanced before a CPU Tick");
+            desktop.update(3100);
+            require(session.tutorial(handle)->lesson->id.ends_with("desktop.move"),
+                    "Shared dispatch did not advance one lesson");
+            pointer(desktop, "tutorial_next 1", 3101);
+            desktop.update(3200);
+            require(session.tutorial(handle)->lesson->id.ends_with("desktop.hardware.open"),
+                    "Second native lesson transition changed");
+            unsigned presses = 0;
+            desktop.buttons().setPressFeedback([&] { ++presses; });
+            const auto next = desktop.buttons().get("tutorial_next 1");
+            desktop.buttons().pointer(PointerAction::Down, next->bounds.x + 1, next->bounds.y + 1);
+            pointer(desktop, "tutorial_next 1", 3201);
+            desktop.update(3300);
+            require(!presses && session.tutorial(handle)->lesson->id.ends_with("desktop.hardware.open"),
+                    "Disabled Next had feedback or bypassed the objective");
+            observe(desktop, "hud_hardware", 3301);
+            desktop.update(3400);
+            require(session.tutorial(handle)->lesson->id.ends_with("desktop.hardware.gateway"),
+                    "Actual Hardware pane did not satisfy the Lua objective");
+            pointer(desktop, "tutorial_skip 1", 3401);
+            require(!session.tutorial(handle)->lesson && desktop.buttons().get("tutorial_part1button 1 1"),
+                    "Skip did not present the chapter menu");
+            pointer(desktop, "tutorial_part2button 2 1", 3402);
+            require(desktop.messages().visible() && !session.tutorial(handle)->lesson,
+                    "Unsupported chapter changed rule state or silently succeeded");
+            desktop.messages().close();
+        }
+        pointer(desktop, "tutorial_part1button 1 1", 3500);
+        require(session.tutorial(handle)->lesson.has_value(), "Chapter One did not restart");
+        pointer(desktop, "tutorial_title 1", 3501);
+        SDL_Event move{};
+        move.type = SDL_EVENT_MOUSE_MOTION;
+        move.motion.windowID = SDL_GetWindowID(window.get());
+        check(SDL_RenderCoordinatesToWindow(renderer.get(), 300, 300, &move.motion.x, &move.motion.y));
+        desktop.event(move, 3502);
+        const auto title = desktop.buttons().get("tutorial_title 1")->bounds;
+        if (title.x != 304 || title.y != 301 || desktop.buttons().get("tutorial_text 1")->bounds.y != 313) {
+            const auto position = desktop.buttons().pointerPosition();
+            throw std::runtime_error(
+                "Tutorial movement: title=" + std::to_string(title.x) + "," + std::to_string(title.y) +
+                " body=" + std::to_string(desktop.buttons().get("tutorial_text 1")->bounds.y) +
+                " pointer=" + (position ? std::to_string(position->x) + "," + std::to_string(position->y) : "none") +
+                " selected=" + std::to_string(session.tasks()->selected().instance));
+        }
+        SDL_Event right{};
+        right.type = SDL_EVENT_MOUSE_BUTTON_UP;
+        right.button.windowID = SDL_GetWindowID(window.get());
+        right.button.button = SDL_BUTTON_RIGHT;
+        desktop.event(right, 3503);
+        require(!session.tasks()->selected(), "Right release retained selected task");
+        check(SDL_RenderCoordinatesToWindow(renderer.get(), 400, 400, &move.motion.x, &move.motion.y));
+        desktop.event(move, 3504);
+        require(desktop.buttons().get("tutorial_title 1")->bounds.x == title.x,
+                "Unselected tutorial kept following the pointer");
+        pointer(desktop, "tutorial_close 1", 3505);
+        require(!session.tutorial(handle) && !desktop.buttons().get("tutorial_text 1"),
+                "Close retained task or controls");
+        require(files(home) == saved && encodeSessionRecord(*session.state(), *shared->content) == world,
+                "Tutorial UI modified saved world or storage");
+    }
+    {
+        auto [shared, home] = sharedData(false);
+        const auto profile = put(*shared);
+        GameSession session;
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+        session.publish(opening, *shared->content);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        const auto image = root / "graphics/close_h.tif", parked = root / "parked-tutorial-close.tif";
+        fs::rename(image, parked);
+        desktop.runTutorial(0);
+        fs::rename(parked, image);
+        require(desktop.takeError().has_value() && !session.tasks()->first("Tutorial") &&
+                    !desktop.buttons().get("tutorial_title 1"),
+                "Failed daemon preparation retained task or controls");
+        desktop.update(1);
+        require(desktop.messages().visible(), "Failed daemon lacked visible feedback");
+    }
+    auto [pseudo, pseudoHome] = sharedData(false, "en-xa");
+    const auto profile = put(*pseudo);
+    GameSession session;
+    auto opening = prepareSession(*pseudo->sessions, *pseudo->content, profile, {});
+    session.publish(opening, *pseudo->content);
+    Desktop desktop(*renderer, *pseudo, session, *session.state(), 0, Desktop::Entry::Restored);
+    desktop.start(0);
+    desktop.runTutorial(0);
+    desktop.update(3000);
+    desktop.draw();
+    if (auto error = desktop.takeError())
+        throw std::runtime_error("Pseudo-locale daemon: " + *error);
+    require(desktop.buttons().get("tutorial_title 1") &&
+                desktop.buttons().get("tutorial_title 1")->caption.starts_with("⟦") &&
+                desktop.buttons().get("tutorial_text 1")->bounds.h > 50,
+            "Pseudo-locale daemon did not expand its narrative panel");
+
+    std::vector<std::string> invalid{"test",     "--login-preview", "macos",         utf8(root),
+                                     utf8(data), utf8(base),        "--run-tutorial"};
+    std::vector<char *> argv;
+    for (auto &s : invalid)
+        argv.push_back(s.data());
+    rejects([&] { loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, false); });
+    invalid[1] = "--login";
+    argv.clear();
+    for (auto &s : invalid)
+        argv.push_back(s.data());
+    rejects([&] { loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true); });
+    invalid.push_back("--run-tutorial");
+    argv.clear();
+    for (auto &s : invalid)
+        argv.push_back(s.data());
+    rejects([&] { loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true); });
+    std::cout << "Tutorial replay flag, fresh/restored ownership, actual Lua "
+                 "objectives, menu/Next/Close/movement, custom rules and "
+                 "localization passed\n";
+}
+} // namespace
+int main(int argc, char **argv) {
+    try {
+        if (argc != 6)
+            return 2;
+        const auto path = [](const char *s) {
+            const std::string_view v(s);
+            return fs::path(std::u8string(v.begin(), v.end()));
+        };
+        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), path(argv[5]));
+        return 0;
+    } catch (const std::exception &error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

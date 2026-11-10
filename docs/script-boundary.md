@@ -208,7 +208,7 @@ or a successful C++ UI migration.
 ## Next slice
 
 L2a/L2b, T2b progression and T3a1/T3a2 numeric/CPU policy are complete locally.
-T3a3a registry/session dispatch is complete; T3a3b Desktop wiring and CPU
-controls are next. L3 recurring
-gameplay remains required and queued. See
+T3a3a registry/session dispatch and T3b1 replay/daemon wiring are complete; CPU
+controls and view recreation are next. L3 recurring gameplay remains required
+and queued. See
 [the plan](../PLAN.md#lua-ownership-correction).

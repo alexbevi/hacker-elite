@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "game/game_session.h"
+#include "resources/resources.h"
+#include "ui/button_background.h"
+#include "ui/remote_text.h"
+
+namespace HackerElite {
+// Presentation only. Shared services and session outlive this task view.
+class TutorialDaemon {
+public:
+    TutorialDaemon(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
+                   const FontSet &fonts, const Theme &theme, const Resources &resources, ButtonManager &buttons,
+                   GameSession &session, TaskHandle task, std::uint32_t now, bool forceLocalized = false);
+    ~TutorialDaemon();
+    TutorialDaemon(const TutorialDaemon &) = delete;
+    TutorialDaemon &operator=(const TutorialDaemon &) = delete;
+    TaskHandle task() const;
+    // Processes UI intents and displays the last accepted rule outcome. Never
+    // ticks the rule.
+    void update(std::uint32_t now, TutorialObservation observation);
+    void draw();
+    void raise();
+    bool active() const;
+    bool animating() const;
+    bool takeUnavailableRequest();
+    std::optional<std::string> takeError();
+    void cancel();
+
+private:
+    struct State;
+    std::shared_ptr<State> _state;
+};
+} // namespace HackerElite

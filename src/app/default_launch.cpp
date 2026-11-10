@@ -35,7 +35,7 @@ bool hasLaunchOption(std::span<const std::string> options, std::string_view name
     for (std::size_t i = 0; i < options.size();) {
         const auto &option = options[i++];
         if (option == name) return true;
-        if (option != "--localized" && i < options.size()) ++i;
+        if (option != "--localized" && option != "--run-tutorial" && i < options.size()) ++i;
     }
     return false;
 }

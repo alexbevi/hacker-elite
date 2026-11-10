@@ -16,7 +16,7 @@ launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
 in C++. Autosave, menu music and click feedback are also owned by C++.
 The account view is C++, with selected Lua bank loan terms owned by the session.
 Links is C++, with selected Lua removal permission owned by the session. All eight
-providers are game rules/data, including headless tutorial progression and CPU
+providers are game rules/data, including tutorial progression and CPU
 cadence/allocation/work rules.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -32,16 +32,29 @@ ScummVM Uplink implementation, including its captured pending work. Original gam
 data is not included.
 
 The [tutorial plan](docs/TUTORIAL_PLAN.md) covers all three native chapters.
-Chapter 1's selected Lua rule now passes headless progression, real session
-mail/mission branch, custom objective/text and failure/restore checks. The daemon,
-task registry and live launcher remain unfinished, so Tutorial still reports
-unavailable in the game. See [the API](docs/CONTENT_PACKS.md#tutorial-progression-chapter-1)
-and [native mapping](docs/evidence/tutorial-progression.md).
+To restart the tutorial after logging into an agent, launch with:
+
+```sh
+./hacker-elite --run-tutorial
+```
+
+The flag starts a fresh selected Lua tutorial once after the Desktop opens. An
+unfinished boot completes first. It also works with `--play` or explicit `--login`
+options. Closing the daemon does not restart it until the next flagged launch;
+the request and lesson cursor are never saved. Existing agent progress is kept.
+
+The visible chapter-1 daemon supports Next, Skip, chapter selection, Close and
+pointer following. Shared CPU dispatch advances the Lua rule, respecting pause.
+This is still an incomplete tutorial: mission details, CPU controls and hints
+are pending, and chapters 2 and 3 explicitly report unavailable. Ordinary gateway
+Yes/software-menu routing still reports unavailable until the next launch slice.
+See [the API](docs/CONTENT_PACKS.md#tutorial-progression-chapter-1) and
+[replay evidence](docs/evidence/tutorial-replay.md).
 
 After building, run its asset-free contract with:
 
 ```sh
-ctest --preset dev -R '^tutorial-progression-contract$' --output-on-failure
+ctest --preset dev -R '^tutorial-(progression|replay)-contract$' --output-on-failure
 ```
 
 [The custom tutorial example](examples/packs/org.example.tutorial/manifest.json)
@@ -303,8 +316,10 @@ Relaunch starts the tutorial at 1.1. Direct Script43 launch and software-menu
 installed title/version checks retain their separate native admission paths.
 Run `ctest --preset dev -R '^task-registry-contract$' --output-on-failure` after
 building. Its custom CPU/tutorial cases run through actual session dispatch.
-Desktop clock/observation wiring, CPU controls and the visible daemon remain
-T3a3b/T3b. Launching the application still reports Tutorial unavailable.
+T3b1 now connects Desktop observations and the monotonic SDL clock and supplies
+the C++ daemon through `--run-tutorial`. CPU columns, owned hints and ordinary
+launcher/gateway routing remain T3a3b/T3b2. Build outputs are in `build/dev`;
+`cmake --install build/dev` refreshes the runnable install under `out/dev`.
 
 T3a2 puts CPU cadence, budget, allocation and work rules in selected Lua, backed by
 [TaskCpuPolicy](src/game/task_cpu_policy.h). Default rules preserve recovered
