@@ -16,8 +16,8 @@ The original migration and its pending [ownership correction](../PLAN.md#lua-own
 remain open. The user has activated execution of this plan and the outstanding
 migration work. Follow [the execution queue](WORK_QUEUE.md); L1d15 bank-menu
 ownership, Desktop routing, autosave, menu music and click feedback are complete
-locally through L1d19. L2a bank terms/account is also complete locally; L2b Links
-policy/view is next.
+locally through L1d19. L2a/L2b bank/link rule-view splits are complete locally.
+T2b selected tutorial rule/state is next; L3 recurring gameplay remains queued.
 Neither plan closes until its own acceptance criteria are verified.
 
 ## Put the behavior in Lua
@@ -165,9 +165,9 @@ Remove no existing migration/acceptance documents when only chapter 1 works.
 
 Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
-skills. Complete queued L2b Links policy/view: recover protected-link permission,
-keep it in a selected Lua rule and move filtering/scrolling/navigation to C++.
-Retire obsolete UI APIs atomically; check default/custom policy and validated
-mutation separately. Keep actual Tutorial/task execution separate. Then continue the queued ownership
-work and tutorial dependencies; T1a/T1b recovery is complete. Commit each verified
+skills. Complete T2b selected tutorial rule/state against the recovered native
+ledger and semantic observations. Keep the lesson graph/objectives in Lua and
+presentation in C++; implement bounded transient state, identity and failure
+atomicity without UI hosts. Task registry/live launch remain T3a/T3b. Continue
+the queued gameplay/tutorial dependencies; T1a/T1b and L1/L2 are complete locally. Commit each verified
 slice and retain both plans until their actual acceptance gates pass.

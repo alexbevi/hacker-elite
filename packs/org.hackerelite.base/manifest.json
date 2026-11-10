@@ -8,12 +8,11 @@
     "gateway-locations-v1",
     "session-initialize-v1",
     "session-clock-v1",
-    "desktop-links-v1",
     "bank-loan-terms-v1",
-    "desktop-links-filter-v1"
+    "world-link-policy-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.94.0",
+  "version": "0.95.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -91,36 +90,6 @@
       },
       "state_schema": null
     },
-    "desktop.links": {
-      "script": "scripts/desktop_links.lua",
-      "exports": {
-        "activate": {
-          "function": "activate",
-          "arguments": [
-            "string",
-            "string",
-            "integer"
-          ],
-          "result": "nil"
-        },
-        "filter": {
-          "function": "filter",
-          "arguments": [
-            "string"
-          ],
-          "result": "nil"
-        },
-        "matches": {
-          "function": "matches",
-          "arguments": [
-            "string",
-            "string"
-          ],
-          "result": "boolean"
-        }
-      },
-      "state_schema": null
-    },
     "bank.loan-terms": {
       "script": "scripts/bank_loan_terms.lua",
       "state_schema": null,
@@ -131,6 +100,19 @@
             "integer"
           ],
           "result": "integer"
+        }
+      }
+    },
+    "world.link-policy": {
+      "script": "scripts/world_link_policy.lua",
+      "state_schema": null,
+      "exports": {
+        "can_remove": {
+          "function": "can_remove",
+          "arguments": [
+            "string"
+          ],
+          "result": "boolean"
         }
       }
     }

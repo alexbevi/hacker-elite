@@ -1,5 +1,8 @@
 # Links filter and deletion ordering
 
+Historical mixed API; [L2b](world-link-policy.md) separates game-owned permission
+from C++ filtering/navigation and records current ownership.
+
 Read-only recovery for M11b4b established the live consumer's contract.
 M11b4b1 supplied editable-control replacement; M11b4b2 now implements the gateway
 filter/editor/scrollbar consumer. Fresh exact-path reads rechecked the filter,

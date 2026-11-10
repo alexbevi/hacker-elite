@@ -26,10 +26,11 @@ and [transition/string ledger](docs/evidence/tutorial-transitions.md) are comple
 as T0/T1a. [T1b task/lifecycle recovery](docs/evidence/tutorial-task-lifecycle.md)
 is also complete; L1d15 bank-menu ownership is complete locally. Desktop
 navigation, autosave, menu-music and click ownership are complete locally. The
-L2a bank terms/account split is complete locally; Links policy/view is next.
+L2a bank terms/account and L2b Links policy/view are complete locally. Selected
+tutorial rule/state (T2b) is next; L3 recurring gameplay remains queued.
 The tutorial reuses required ownership/state work instead of adding a second
 dispatcher or tutorial-only game model. It does not complete M14 or replace the
-current Links rule/view checkpoint. The user has now activated tutorial execution and
+queued gameplay/tutorial work. The user has now activated tutorial execution and
 queued the remaining migration work in [the execution queue](docs/WORK_QUEUE.md).
 
 The [L0 inventory](docs/script-boundary.md) adopts the queued user decision and
@@ -78,7 +79,7 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L1c | Move public pages, loading/gateway connection and boot choreography into their C++ owners, one independently reviewable controller at a time. Preserve checked session publication and native timing/audio/cancellation. |
 | L1d | Retire Desktop navigation/controls/panes/mail and UI audio Lua providers in bounded slices. C++ dispatches player intent, presents game state and captures drafts. UI-only changes must not become new game-rule APIs. |
 | L2a, complete locally | Session-owned bank.loan-terms exposes host-free annual_rate(integer) -> integer; C++ account view owns catalogs/polling/actions. Retire mixed UI API atomically under base 0.94.0/runtime v94; check native/default/custom terms, translation, rollback and session/view lifetime. No interest charge is implemented. |
-| L2b, next | Split desktop.links: keep protected-InterNIC removal permission in selected world.link-policy; move matching/filtering/scrolling/display flow to C++. Preserve validated removal and native guards. |
+| L2b, complete locally | Session-owned world.link-policy supplies host-free can_remove(string) -> boolean; GameSession prepares/commits validated removals. C++ owns matching/filtering/scrolling/display/connect flow. Retire the mixed UI API under base 0.95.0/runtime v95; native/default/custom and candidate/save/view checks pass locally. |
 | L3a | Recover one real recurring gameplay contract in Ghidra, including schedule, mutations, numeric/RNG/order and persisted-state needs. Choose from evidence, not a toy demonstration. Existing bank terms/rent descriptions do not prove charge timing. |
 | L3b | Implement only that rule's required game dispatch, validated operations and persisted scheduling/provider state. Define schemas, compatibility and error/publication behavior. Required provider state must survive restore rather than be discarded or kept in Lua locals. |
 | L3c | Prove default native behavior and a distinct custom Lua replacement through the same API. Compare uninterrupted and save/restart runs across multiple due boundaries; state/RNG/order agree, effects occur once and the existing C++ UI displays the changed consequences without modification. Check missing/incompatible state, errors and catalog-only changes. |
@@ -97,8 +98,8 @@ L1d7 through L1d11 complete gateway layout, Hardware, Memory, Status and the Sof
 launcher; L1d12 completes the mail reader and L1d13 completes the composer.
 L1d15 completes the bank menu and L1d16 completes Desktop navigation. L1d17
 completes autosave; L1d18 completes menu music and L1d19 completes click feedback.
-L2a bank terms/account is complete locally; L2b Links policy/view is next. No
-pure UI Lua provider remains.
+L2a bank terms/account and L2b Links policy/view are complete locally. All six
+providers are game rules/data. T2b begins tutorial execution; L3 remains queued.
 The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,

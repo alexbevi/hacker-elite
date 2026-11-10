@@ -6595,6 +6595,9 @@ unverified.
 
 ## Standalone M11b4b2 live Links filtering and scrolling, 2026-11-06
 
+Historical mixed API; [L2b](docs/evidence/world-link-policy.md) separates selected
+permission from C++ filtering/navigation.
+
 Fresh exact-path Linux reads rechecked ApplyFilter 0x0809f080, DeleteLinkClick
 0x080a0c10, LowerCaseString 0x0804fee0 and CreateScrollBarAndFilter 0x0809eb90
 at the same saved revision. [Evidence](docs/evidence/links-filter.md) now maps the
@@ -7510,3 +7513,18 @@ No interest is charged, no persisted rule state or native save import is added,
 and catalog-only changes preserve gameplay identity. Default/native numeric
 checks remain separate from the custom 17% example. Broader native/physical/
 platform and recurring gameplay/save/restart acceptance remain open.
+
+## Standalone L2b link permission/view ownership, 2026-11-09
+
+[Current evidence](docs/evidence/world-link-policy.md) records fresh DeleteLinkClick,
+Agent::RemoveLink, ApplyFilter/LowerCaseString, ShowLinkClick and LinkClick reads.
+Default Lua world.link-policy protects InterNIC through host-free can_remove.
+GameSession owns the selected rule and prepares/commits checked saved-list
+removals; C++ Links preserves ASCII name matching, two-pass deletion refresh,
+separate row/thumb offsets, display cycling and connection intent/lifetime.
+
+Base 0.95.0/runtime v95 retire the mixed desktop.links API and add the game rule.
+All six providers are game rules/data. The custom example changes protection
+through the same game API; ordinary save/reload persists its accepted deletion.
+No world host, catalog or saved schema/wire format changes. This one-shot rule
+is separate from recurring gameplay/save/restart and full tutorial acceptance.

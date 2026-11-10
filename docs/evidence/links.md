@@ -1,5 +1,8 @@
 # Prepared initial gateway Links
 
+Historical mixed API; [L2b](world-link-policy.md) separates game-owned permission
+from C++ filtering/navigation and records current ownership.
+
 M11a3b supplies native gateway type-2 saved rows below the filter/scroll threshold.
 Selected Lua owns protected deletion, display cycling and quick-connect intents.
 The component awaits real desktop composition and a dialler consumer.

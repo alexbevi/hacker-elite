@@ -327,6 +327,8 @@ jobs:
           assert not (base_pack / "scripts" / "click_sound.lua").exists()
           assert not (base_pack / "scripts" / "bank_account.lua").exists()
           assert (base_pack / "scripts" / "bank_loan_terms.lua").is_file()
+          assert not (base_pack / "scripts" / "desktop_links.lua").exists()
+          assert (base_pack / "scripts" / "world_link_policy.lua").is_file()
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")
@@ -352,7 +354,7 @@ jobs:
           subprocess.run([sys.executable, str(desktop_checks), str(desktop_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
           links_contract = contract_dir / ("links-contract.exe" if os.name == "nt" else "links-contract")
           links_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "links.py"
-          subprocess.run([sys.executable, str(links_checks), str(links_contract), str(icu_data), str(base_pack)], check=True, timeout=150)
+          subprocess.run([sys.executable, str(links_checks), str(links_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=150)
           subprocess.run([sys.executable, str(links_checks), str(links_contract), str(icu_data), str(base_pack), "--filter-only"], check=True, timeout=150)
           map_contract = contract_dir / ("compact-map-contract.exe" if os.name == "nt" else "compact-map-contract")
           map_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "compact_map.py"

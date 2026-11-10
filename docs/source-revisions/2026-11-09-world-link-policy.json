@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-09",
+  "scope": "L2b link permission and C++ Links view; no new source implementation imported",
+  "source_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/links.cpp",
+      "sha256": "0eb9a1130e63f628b50eb07b290ea19f15e638ab6716bf2df341a4f08983b36d"
+    },
+    {
+      "path": "engines/uplink/interfaces/links.h",
+      "sha256": "3af4ced70ced9c17b40fae5e17c7d3b8423164c7f7a9b6a15f24afe1b8f16814"
+    }
+  ],
+  "native": {
+    "LinksScreenInterface::DeleteLinkClick": "0x080a0c10",
+    "Agent::RemoveLink": "0x080ff9c0",
+    "LinksScreenInterface::ApplyFilter": "0x0809f080",
+    "LowerCaseString": "0x0804fee0",
+    "LinksScreenInterface::ShowLinkClick": "0x080a05e0",
+    "LinksScreenInterface::LinkClick": "0x080a1300"
+  },
+  "adapters": "Retain bounded scrollbar notifications, per-view row offset, complete UTF-8 localized names and atomic row/model preparation. Default permission stays in Lua; filtered row identity, known references and candidate validation stay in C++."
+}

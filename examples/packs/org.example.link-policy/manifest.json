@@ -1,0 +1,27 @@
+{
+  "format_version": 1,
+  "id": "org.example.link-policy",
+  "version": "1.0.0",
+  "title": "Protect the test-machine link",
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original custom rule; contains no retail assets."
+  },
+  "requires": ["catalogs-v1", "behaviors-v1", "world-link-policy-v1"],
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {"org.hackerelite.base": "0.95.0"},
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "link-policy": {
+      "script": "scripts/link_policy.lua",
+      "state_schema": null,
+      "exports": {
+        "can_remove": {"function": "can_remove", "arguments": ["string"], "result": "boolean"}
+      }
+    }
+  },
+  "replacements": {"org.hackerelite.base:world.link-policy": "link-policy"}
+}

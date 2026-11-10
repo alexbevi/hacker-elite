@@ -19,10 +19,9 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.94.0/runtime v94; six behaviors remain, five game rules/data and one
-mixed Links controller. Desktop navigation, autosave, menu music and click feedback
-now also belong to C++. L2a separates Lua loan terms from the C++ account view;
-Links still needs its rule/view split.
+base 0.95.0/runtime v95; all six behaviors are game rules/data. Desktop navigation, autosave, menu music and click feedback
+now also belong to C++. L2a separates loan terms from the account view; L2b
+separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -32,6 +31,15 @@ save/reload, displayed by the existing C++ UI without modification. Current
 initialization/clock customization and transient UI replacements do not meet
 that condition. [The plan](PLAN.md#lua-ownership-correction) puts this work before
 further acceptance and retirement; existing platform gates remain open.
+
+L2b replaces the mixed Links VM with selected world.link-policy. A prepared
+session owns WorldLinkPolicy; GameSession prepares and commits validated saved-link
+removals independently of UI. Move-only candidates retain the original list and
+session revision; stale, foreign, consumed or cancelled commits cannot mutate it.
+Links preflights rows/text before commit and owns literal ASCII matching, separate
+row/thumb offsets, display cycling and connection intents in C++. UI teardown does
+not cancel the game rule. [Evidence](docs/evidence/world-link-policy.md) records
+native guards/order, API choices and checks. No UX Lua provider remains.
 
 L2a replaces the mixed account provider with selected bank.loan-terms. A prepared
 session owns BankLoanTerms and transfers it only after checked publication.
@@ -2723,6 +2731,9 @@ supply real desktop composition and boot completion. See [evidence](docs/evidenc
 
 ## M11a3b prepared initial Links
 
+Historical mixed API; [L2b](docs/evidence/world-link-policy.md) replaces its VM
+with session-owned permission and C++ view behavior.
+
 [Links/LinksView](src/ui/links.h) prepare the gateway's native type-2 saved-links
 page below the filter/scroll threshold. All row slots register up front; the initial
 five addresses follow SessionState.links order. It shares controls, fonts, gradients,
@@ -3792,6 +3803,9 @@ predicate are implemented in M11b4b2 below; [native findings](docs/evidence/link
 record its filter and deletion ordering.
 
 ## M11b4b2 live Links filtering and scrolling
+
+Historical mixed API; [L2b](docs/evidence/world-link-policy.md) replaces its VM
+with session-owned permission and C++ view behavior.
 
 Gateway Links now accepts lists at and above its native row capacity. It borrows
 the window renderer, theme, resources and shared services for its lifetime. At the

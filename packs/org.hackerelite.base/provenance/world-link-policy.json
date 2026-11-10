@@ -1,0 +1,24 @@
+{
+  "behavior": "org.hackerelite.base:world.link-policy",
+  "script": "scripts/world_link_policy.lua",
+  "owner": "GameSession via WorldLinkPolicy",
+  "base_version": "0.95.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v95",
+  "feature": "world-link-policy-v1",
+  "export": "can_remove(string) -> boolean",
+  "hosts": [],
+  "state_schema": null,
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "revision": "1792877132011:770c9b27:3",
+  "native": {
+    "LinksScreenInterface::DeleteLinkClick": "0x080a0c10",
+    "Agent::RemoveLink": "0x080ff9c0",
+    "LinksScreenInterface::ApplyFilter": "0x0809f080",
+    "LowerCaseString": "0x0804fee0",
+    "LinksScreenInterface::ShowLinkClick": "0x080a05e0",
+    "LinksScreenInterface::LinkClick": "0x080a1300"
+  },
+  "rule": "Default denies only InterNIC 458.615.48.651. C++ validates current saved host/index and commits a prepared removal once; no UI authority or persistent VM state.",
+  "evidence": "docs/evidence/world-link-policy.md"
+}

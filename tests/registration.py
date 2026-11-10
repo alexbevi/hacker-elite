@@ -22,7 +22,7 @@ def translation(root, entries, locale="fr"):
         "requires": ["catalogs-v1", "translations-v1"],
         "default_locale": None,
         "catalogs": {},
-        "dependencies": {"org.hackerelite.base": "0.94.0"},
+        "dependencies": {"org.hackerelite.base": "0.95.0"},
         "translations": [{"namespace": "org.hackerelite.base", "locale": locale,
                           "path": f"locales/{locale}.json", "replaces": list(entries) if locale == "en" else []}],
     })
@@ -34,7 +34,7 @@ def translation(root, entries, locale="fr"):
 def retired_registration(root, feature=False):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.registration"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.94.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.95.0"}
     if feature:
         manifest["requires"].append("registration-v1")
     manifest["behaviors"] = {"old.form": {

@@ -8,14 +8,15 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.94.0/v94 runtime runs login help, navigation, profile UI,
+The current base 0.95.0/v95 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
 launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
 in C++. Autosave, menu music and click feedback are also owned by C++.
 The account view is C++, with selected Lua bank loan terms owned by the session.
-The mixed Links controller still needs its game-rule/view split.
+Links is C++, with selected Lua removal permission owned by the session. All six
+remaining providers are game rules/data.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.
@@ -1670,18 +1671,27 @@ reject unchanged. Catalog-only changes preserve current identity. See the
 
 ## Initial gateway Links component
 
-[Links/LinksView](src/ui/links.h) prepare the initial saved-links page with native
-row geometry, alternating gradients and display icons. Selected Lua owns protected
-deletion, display cycling and quick-connect requests. Text is catalog-owned; host
-names resolve saved producer-scoped SessionText. The component awaits a real
-connection consumer. Lists reaching the native filter/scroll threshold reject explicitly until that later navigation slice exists.
+[Links/LinksView](src/ui/links.h) prepare saved rows with native geometry,
+gradients and display icons. C++ owns display cycling and connection intents;
+Desktop prepares the dialler. Host names retain producer-owned SessionText,
+while headings/tooltips use the existing catalogs. Long lists use the filter and
+scrollbar described below.
 
-Run `ctest --preset dev -R '^links-contract$'` for synthetic rendering, selected
-rules, scoped state changes, explicit save round-trip and publication lifetime.
-No retail assets or profiles are required. Current base 0.31.0/runtime v31 reject
-preceding v30 gameplay records unchanged; API 1, save wire versions and pins remain fixed.
-See [pack contract](docs/CONTENT_PACKS.md#implemented-m11a3b-initial-links),
-[evidence](docs/evidence/links.md) and [progress](PROGRESS.md).
+Selected Lua world.link-policy owns removal permission. The default protects
+InterNIC 458.615.48.651. GameSession validates saved index/address/host identity,
+prepares a candidate, then commits after view preparation succeeds. No other link
+or world host is removed. Save persists the resulting list normally.
+[The custom example](examples/packs/org.example.link-policy/manifest.json) protects
+the test machine instead of InterNIC through the same game API; enable it with
+--pack and create a profile for that selection. It changes no C++ view code.
+
+Run `ctest --preset dev -R '^(links-contract|links-filter-contract|desktop-contract)$' --output-on-failure`.
+Authored checks cover native/default and custom permission, prepared/moved/stale/
+cancelled removals, save/reload and view lifetime. Base 0.95.0/runtime v95 retire
+desktop.links, its three exports/five hosts, two feature flags and Lua file.
+v94 sessions reject unchanged; catalogs and save fields/formats stay fixed.
+See [the current API](docs/CONTENT_PACKS.md#l2b-link-permission-and-c-links-view),
+[evidence](docs/evidence/world-link-policy.md) and [progress](PROGRESS.md).
 
 ## UN05 music decoding
 
@@ -2159,23 +2169,26 @@ See [architecture](ARCHITECTURE.md#m11b4b1-editable-control-replacement).
 
 ## Live Links filtering
 
-M11b4b2 connects the scrollbar and configured editor to gateway Links. Long lists
-show the native headers and Filter controls; Filter or Return applies the typed
-name substring. Matching is literal and folds ASCII letters only. Editing alone
-does not apply it. Visible rows still connect, delete and change the display flag
-of their saved address after filtering or scrolling. Controls remain after a list
-shrinks below the threshold and retire when another remote page opens.
+C++ connects the scrollbar/editor to gateway Links. Filter or Return applies a
+literal name substring with ASCII-only case folding. Editing alone does not
+apply it. Matching uses the full localized name before the reference caption cap.
+Visible rows retain their saved-address identity after filtering and scrolling.
+Headers/filter controls persist after shrinking below the threshold and retire
+when another remote page opens.
 
 ```sh
 ctest --preset dev -R '^(links-contract|links-filter-contract|desktop-contract)$' --output-on-failure
 ```
 
-The checks use authored resources and separately cover default behavior, custom
-Lua filtering, failure handling, shared input and persistence. Base 0.47.0/runtime
-v47 change gameplay identity; previous records require explicit migration. This
-does not establish native gameplay/pixel or other-platform parity. See the
-[pack API](docs/CONTENT_PACKS.md#implemented-m11b4b2-links-filtering-and-scrolling),
-[evidence](docs/evidence/links-filter.md) and [progress](PROGRESS.md).
+Rows and the scrollbar thumb retain separate native offsets. Deletion rebuilds
+the unfiltered list, reapplies the typed caption and restores the old row offset
+when an editor exists. C++ preserves shared input, modal, pause and map guards.
+Public checks cover literal matching, Unicode editing, separate offsets,
+publication failure and teardown; Lua filter replacement is retired. The driver
+accepts --app for built/installed startup and retired-API rejection. Synthetic
+checks do not establish native pixel/input or cross-platform parity. See
+[the current API](docs/CONTENT_PACKS.md#l2b-link-permission-and-c-links-view) and
+[evidence](docs/evidence/world-link-policy.md).
 
 ## Inspect gateway hardware
 

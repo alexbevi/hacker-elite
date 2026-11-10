@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ui/links.h"
 #include <algorithm>
+#include <array>
 #include "app/catalog_login_options.h"
 #include "game/session_creation.h"
 #include "game/session_record.h"
@@ -50,6 +51,36 @@ Rgb pixel(const Surface &image, int x, int y) {
     return {r, g, b};
 }
 bool same(Rgb a, Rgb b) { return a.r == b.r && a.g == b.g && a.b == b.b; }
+void rules(const fs::path &root, const fs::path &dataPath, const fs::path &base) {
+    IcuData data(dataPath);
+    const auto content = ContentSet::load({base}, &data);
+    WorldLinkPolicy policy(content);
+    require(!policy.canRemove("458.615.48.651") && policy.canRemove("128.185.0.4"), "Native link protection differs");
+    for (const auto &address : {std::string{}, std::string(24, 'x'), std::string("a\0b", 3), std::string("a\nb")})
+        rejects([&] { policy.canRemove(address); });
+    require(policy.canRemove("128.185.0.4"), "Invalid caller address poisoned the policy");
+    const auto selected = ContentSet::load({base, root / "links-remove-protected"}, &data);
+    WorldLinkPolicy custom(selected);
+    require(custom.canRemove("458.615.48.651") && !custom.canRemove("128.185.0.4"), "Example link policy fell back");
+    for (const auto *name : {"module", "feature", "signature", "schema", "requires", "retired-feature", "retired-filter-feature", "retired-target"})
+        rejects([&] {
+            const auto invalid = ContentSet::load({base, root / ("links-" + std::string(name))}, &data);
+            WorldLinkPolicy rule(invalid);
+        });
+    for (const auto *name : {"wrong", "nil", "host", "budget", "error"}) {
+        const auto invalid = ContentSet::load({base, root / ("links-" + std::string(name))}, &data);
+        WorldLinkPolicy rule(invalid);
+        rejects([&] { rule.canRemove("128.185.0.4"); });
+        rejects([&] { rule.canRemove("458.615.48.651"); });
+    }
+    auto token = std::make_shared<std::atomic_bool>(false);
+    WorldLinkPolicy cancelled(content, token);
+    token->store(true);
+    rejects([&] { cancelled.canRemove("128.185.0.4"); });
+    token->store(false);
+    rejects([&] { cancelled.canRemove("128.185.0.4"); });
+    std::cout << "Default/custom host-free link policy, contracts and latched failures passed\n";
+}
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font, bool filterOnly) {
     const Sdl sdl;
     check(SDL_Init(SDL_INIT_VIDEO));
@@ -75,7 +106,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         return shared;
     };
     unsigned next = 0;
-    const auto prepare = [&](const CatalogLoginData &shared, GameSession &session) {
+    const auto prepare = [&](const CatalogLoginData &shared, GameSession &session, ScriptCancellation cancellation = {}) {
         OnboardingProfile profile{{"Links" + std::to_string(++next), "links-private-key"},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
@@ -87,8 +118,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             return createSession(*shared.content, profile,
                                  Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
                                  std::move(token));
-        });
-        session.publish(opening, *shared.content);
+        }, cancellation);
+        session.publish(opening, *shared.content, cancellation);
         session.state()->bootComplete = true;
     };
     const auto input = [&](Links &links, ButtonManager &buttons, std::string_view id, Uint32 type, std::uint32_t now) {
@@ -135,6 +166,80 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         return image;
     };
 
+    if (!filterOnly) {
+        {
+            auto shared = sharedData();
+            GameSession session;
+            prepare(*shared, session);
+            const auto before = encodeSessionRecord(*session.state(), *shared->content);
+            require(!session.prepareLinkRemoval(3, "458.615.48.651"), "Default core operation removed InterNIC");
+            rejects([&] { session.prepareLinkRemoval(0, session.state()->links[1]); });
+            require(encodeSessionRecord(*session.state(), *shared->content) == before, "Denied/stale removal changed state");
+            auto stale = session.prepareLinkRemoval(0, session.state()->links[0]);
+            require(bool(stale), "Default removal was not prepared");
+            std::swap(session.state()->links[0], session.state()->links[1]);
+            rejects([&] { session.commitLinkRemoval(*stale); });
+            std::swap(session.state()->links[0], session.state()->links[1]);
+            rejects([&] { session.commitLinkRemoval(*stale); });
+            auto prepared = session.prepareLinkRemoval(0, session.state()->links[0]);
+            SessionLinkRemoval moved(std::move(*prepared));
+            rejects([&] { session.commitLinkRemoval(*prepared); });
+            const auto remaining = moved.links();
+            require(encodeSessionRecord(*session.state(), *shared->content) == before, "Preparation changed live links");
+            session.commitLinkRemoval(moved);
+            require(session.state()->links == remaining, "Prepared deletion changed another address/order");
+            rejects([&] { session.commitLinkRemoval(moved); });
+            auto foreign = session.prepareLinkRemoval(0, session.state()->links[0]);
+            GameSession other;
+            prepare(*shared, other);
+            const auto otherBefore = encodeSessionRecord(*other.state(), *shared->content);
+            rejects([&] { other.commitLinkRemoval(*foreign); });
+            require(encodeSessionRecord(*other.state(), *shared->content) == otherBefore, "Foreign candidate changed a session");
+            auto reset = session.prepareLinkRemoval(0, session.state()->links[0]);
+            session.reset();
+            rejects([&] { session.commitLinkRemoval(*reset); });
+            auto token = std::make_shared<std::atomic_bool>(false);
+            prepare(*shared, session, token);
+            auto cancelled = session.prepareLinkRemoval(0, session.state()->links[0]);
+            const auto active = encodeSessionRecord(*session.state(), *shared->content);
+            token->store(true);
+            rejects([&] { session.commitLinkRemoval(*cancelled); });
+            token->store(false);
+            rejects([&] { session.commitLinkRemoval(*cancelled); });
+            rejects([&] { session.prepareLinkRemoval(0, session.state()->links[0]); });
+            require(encodeSessionRecord(*session.state(), *shared->content) == active, "Cancellation changed live links");
+        }
+        {
+            auto shared = sharedData("later-error");
+            GameSession session;
+            prepare(*shared, session);
+            auto prepared = session.prepareLinkRemoval(0, session.state()->links[0]);
+            const auto before = encodeSessionRecord(*session.state(), *shared->content);
+            rejects([&] { session.prepareLinkRemoval(3, "458.615.48.651"); });
+            rejects([&] { session.commitLinkRemoval(*prepared); });
+            require(encodeSessionRecord(*session.state(), *shared->content) == before, "Policy failure committed an old candidate");
+        }
+        {
+            auto shared = sharedData("remove-protected");
+            GameSession session;
+            prepare(*shared, session);
+            auto prepared = session.prepareLinkRemoval(3, "458.615.48.651");
+            require(bool(prepared), "Custom game policy needs a view to authorize removal");
+            session.commitLinkRemoval(*prepared);
+            const auto remaining = session.state()->links;
+            session.save(*shared->sessions, *shared->content);
+            auto opening = prepareSession(*shared->sessions, *shared->content, session.state()->profile,
+                [](ScriptCancellation) -> SessionState { throw std::runtime_error("Unexpected creation"); });
+            GameSession restored;
+            restored.publish(opening, *shared->content);
+            require(restored.state()->links == remaining, "Custom link deletion did not survive save/reload");
+            const auto address = std::ranges::find(remaining, "128.185.0.4");
+            require(address != remaining.end() && !restored.prepareLinkRemoval(std::size_t(address - remaining.begin()), *address),
+                    "Restored session lost its selected custom protection");
+        }
+        std::cout << "Game-owned removal preparation, stale/move/cancel guards and custom save/reload passed\n";
+    }
+
     if (filterOnly) {
         const auto fill = [](SessionState &model) {
             const auto seed = *model.findHost("128.185.0.4");
@@ -178,15 +283,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             fill(model);
             model.validate(*shared->content);
             const auto files = snapshot(root / "active");
-            auto policy = shared->content->activate("org.hackerelite.base:desktop.links");
-            const auto matches = [&](std::string name, std::string pattern) {
-                const std::array<ScriptValue, 2> args{std::move(name), std::move(pattern)};
-                return std::get<bool>(policy->invoke("matches", args));
-            };
-            require(matches("Computer NAME", "nAmE") && !matches("Computer NAME", "Comp.*") &&
-                        matches("Literal[.]", "[.]") && !matches("Literal[.]", ".*") &&
-                        !matches("\xc3\x89NAME", "\xc3\xa9name") && matches(std::string(70, 'X') + "Needle", "needle"),
-                    "Default Lua is not an ASCII-folded literal full-name predicate");
             ButtonManager buttons;
             buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
             MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024,
@@ -319,12 +415,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         !buttons.get("linksscreen_filter") && !buttons.get("scrolldown linksscreen_scroll"),
                     "Long Links teardown retained input/scroll registrations");
         }
-        for (const auto variant :
-             {"filter-silent", "filter-custom", "filter-after", "filter-duplicate", "filter-wrong", "filter-budget",
-              "match-wrong", "match-host", "match-budget", "filter-row-host", "full-names", "native-names", "pseudo"}) {
+        for (const auto variant : {"full-names", "native-names", "pseudo", "bad-name", "byte-names"}) {
             const bool pseudo = variant == std::string_view("pseudo");
             const auto language = pseudo ? "en-xa" : "en";
-            auto shared = sharedData(pseudo ? "" : variant, language);
+            const bool badName = variant == std::string_view("bad-name");
+            auto shared = sharedData(pseudo || badName ? "" : variant, language);
             GameSession session;
             prepare(*shared, session);
             fill(*session.state());
@@ -338,21 +433,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto state = encodeSessionRecord(*session.state(), *shared->content);
             const bool fullName =
                 variant == std::string_view("full-names") || variant == std::string_view("native-names");
+            if (variant == std::string_view("byte-names")) {
+                for (const auto &[pattern, expected] : std::array<std::pair<std::string, std::string>, 4>{{
+                        {"[.]", "128.185.0.4"}, {".*", ""}, {"éname", ""}, {"ÉnAmE", "128.185.0.4"}}}) {
+                    edit(links, buttons, pattern);
+                    key(links, SDLK_RETURN);
+                    require(first(buttons) == expected, "C++ filter changed literal or ASCII-only byte matching");
+                }
+                require(state == encodeSessionRecord(*session.state(), *shared->content), "Filtering changed saved state");
+                continue;
+            }
             edit(links, buttons, pseudo ? "é" : fullName ? "needle" : "ignored");
+            auto host = std::ranges::find(session.state()->hosts, session.state()->links.front(), &SessionHost::address);
+            const auto source = host->name;
+            if (badName) host->name.key = "org.hackerelite.base:missing.links.name";
             key(links, SDLK_RETURN);
-            if (variant == std::string_view("filter-silent"))
-                require(first(buttons) == original && !messages.visible(), "Silent filter ran a default fallback");
-            else if (variant == std::string_view("filter-custom")) {
-                require(first(buttons) == session.state()->account.bank &&
-                            buttons.get("linksscreen_link 1")->caption.empty(),
-                        "Replacement predicate was bypassed");
-                buttons.activate("linksscreen_link 0");
-                const auto request = links.takeRequest();
-                require(request && request->address == session.state()->account.bank &&
-                            request->index == std::size_t(std::ranges::find(session.state()->links, request->address) -
-                                                          session.state()->links.begin()),
-                        "Custom predicate lost the saved-index mapping");
-            } else if (pseudo) {
+            if (pseudo) {
                 LinksView view(*renderer, shared->assets->fonts, theme, links);
                 draw(view, links);
                 require(buttons.get("linksscreen_filter")->caption ==
@@ -366,18 +462,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 require(shared->content->sha256() == baseSelection.sha256() && first(buttons) == "128.185.0.4",
                         "Full-name translation changed gameplay identity or filter used the 63-byte caption");
             } else {
+                host->name = source;
                 require(first(buttons) == original && links.takeError() && !links.takeError() && messages.visible(),
                         "Failed filter committed rows or lost its one-shot error");
                 messages.close();
                 key(links, SDLK_RETURN);
-                require(first(buttons) == original && !messages.visible(), "Failed filter retried or fell back");
+                require(first(buttons) == original && !messages.visible(), "Failed C++ filter retried");
             }
             require(state == encodeSessionRecord(*session.state(), *shared->content), "Filtering mutated the session");
             links.cancel();
             require(!SDL_TextInputActive(window.get()) && buttons.drawing().empty(),
-                    "Custom filter teardown leaked input");
+                    "Filter teardown leaked input");
         }
-        std::cout << "Live Links filter/scroll order, row identity, selected providers and persistence passed\n";
+        std::cout << "C++ Links filter/scroll order, row identity, localization and failure isolation passed\n";
         return;
     }
     {
@@ -522,58 +619,48 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         links.cancel();
         require(buttons.contains(replacement), "Links removed replacement registration");
     }
-    for (const auto variant : {"silent", "redirect", "remove-protected", "custom", "duplicate", "wrong", "after",
-                               "negative", "large", "budget", "foreign"}) {
+    for (const auto variant : {"deny", "remove-protected", "error", "wrong", "nil", "host", "budget"}) {
         auto shared = sharedData(variant, "en-xa");
         GameSession session;
         prepare(*shared, session);
         ButtonManager buttons;
         buttons.enableTooltips(shared->data, shared->assets->fonts, "en-xa", 768, false);
-        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en-xa", 1024,
-                            768);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en-xa", 1024, 768);
         auto token = std::make_shared<std::atomic_bool>(false);
         Links links(*renderer, theme, shared->data, *shared->content, "en-xa", shared->assets->fonts, buttons, messages,
                     session, *session.state(), *shared->resources, 768, false, token);
         LinksView view(*renderer, shared->assets->fonts, theme, links);
         links.start();
+        buttons.activate("linksscreen_link 0");
+        require(bool(links.takeRequest()), "Removal policy controlled C++ connect flow");
+        const auto beforeDisplay = session.state()->findHost(session.state()->links[0])->display;
+        buttons.activate("linksscreen_showlink 0");
+        require(session.state()->findHost(session.state()->links[0])->display == (beforeDisplay + 1) % 3,
+                "Removal policy controlled C++ display flow");
         const auto files = snapshot(root / "active");
         const auto before = encodeSessionRecord(*session.state(), *shared->content);
         const std::string name = variant;
-        buttons.activate(name == "remove-protected" ? "linksscreen_deletelink 3" : "linksscreen_link 0");
-        if (name == "silent")
-            require(!links.takeRequest() && before == encodeSessionRecord(*session.state(), *shared->content),
-                    "Silent provider fell back");
-        else if (name == "redirect")
-            require(!links.takeRequest() && session.state()->findHost(session.state()->links[0])->display == 2,
-                    "Selected redirect used default connect");
+        buttons.activate(name == "remove-protected" ? "linksscreen_deletelink 3" : "linksscreen_deletelink 0");
+        if (name == "deny")
+            require(before == encodeSessionRecord(*session.state(), *shared->content) && !links.takeError(),
+                    "Denied deletion fell back or changed state");
         else if (name == "remove-protected")
-            require(session.state()->links.size() == 4 &&
-                        std::find(session.state()->links.begin(), session.state()->links.end(), "458.615.48.651") ==
-                            session.state()->links.end(),
+            require(session.state()->links.size() == 4 && std::ranges::find(session.state()->links, "458.615.48.651") == session.state()->links.end(),
                     "C++ duplicated default protected-link policy");
-        else if (name == "custom") {
-            messages.update(20000);
-            require(messages.text() == "Choisissez encore" && !links.takeRequest(),
-                    "Provider-owned deferred message bypassed");
+        else {
+            require(before == encodeSessionRecord(*session.state(), *shared->content) && links.takeError() && !links.takeError(),
+                    "Bad policy committed deletion or lost one-shot error");
             messages.close();
-            buttons.activate("linksscreen_link 0");
-            require(bool(links.takeRequest()), "Retained selected VM state reset");
-            buttons.activate("linksscreen_link 0");
-            require(messages.visible(), "Retained custom rule did not reopen its message");
-            links.cancel();
-            require(!messages.visible(), "Links cancellation retained its own modal");
-        } else {
-            require(!links.takeRequest() && before == encodeSessionRecord(*session.state(), *shared->content) &&
-                        links.takeError() && !links.takeError(),
-                    "Bad provider committed effects or lost one-shot error");
-            messages.close();
-            buttons.activate("linksscreen_link 0");
-            require(!links.takeRequest() && !messages.visible(), "Failed provider retried/fell back");
+            buttons.activate("linksscreen_deletelink 0");
+            require(!messages.visible(), "Failed Links page retried");
         }
         draw(view, links);
-        require(snapshot(root / "active") == files, "Custom Links wrote profiles");
-        token->store(true);
-        require(!links.takeRequest(), "Cancelled Links delivered a request");
+        require(snapshot(root / "active") == files, "Links action wrote profiles");
+        links.cancel();
+        if (name == "deny")
+            require(!session.prepareLinkRemoval(0, session.state()->links[0]), "Page cancellation changed game-owned policy");
+        else if (name != "remove-protected")
+            rejects([&] { session.prepareLinkRemoval(0, session.state()->links[0]); });
     }
     {
         auto shared = sharedData();
@@ -581,14 +668,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         prepare(*shared, session);
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
-        for (const auto variant : {"module", "feature", "signature", "schema"}) {
-            rejects([&] {
-                auto selected = ContentSet::load({base, root / ("links-" + std::string(variant))}, &shared->data);
-                Links links(*renderer, theme, shared->data, selected, "en", shared->assets->fonts, buttons, messages,
-                            session, *session.state(), *shared->resources, 768);
-            });
-            require(buttons.drawing().empty(), "Invalid Links contract leaked controls");
-        }
         auto collision = buttons.add("linksscreen_showlink 32", {0, 0, 1, 1});
         rejects([&] {
             Links links(*renderer, theme, shared->data, *shared->content, "en", shared->assets->fonts, buttons,
@@ -726,7 +805,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
     std::cout
-        << "Initial Links geometry/rendering, selected actions, scoped mutations and publication lifetime passed\n";
+        << "C++ Links geometry/rendering/actions, selected removal and publication lifetime passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {
@@ -737,6 +816,7 @@ int main(int argc, char **argv) {
             std::string_view s(x);
             return fs::path(std::u8string(s.begin(), s.end()));
         };
+        rules(path(argv[1]), path(argv[2]), path(argv[3]));
         run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]),
             argc == 6 && std::string_view(argv[5]) == "--filter-only");
         return 0;

@@ -8,11 +8,9 @@
 #include <limits>
 #include <set>
 #include <utility>
-#include <variant>
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:desktop.links";
 constexpr std::array prefixes{"linksscreen_link ", "linksscreen_deletelink ", "linksscreen_showlink "};
 constexpr std::array headingIds{"linksscreen_maintitle", "linksscreen_subtitle"};
 constexpr std::array headingBounds{SDL_Rect{80, 60, 350, 25}, SDL_Rect{80, 80, 350, 20}};
@@ -24,16 +22,13 @@ struct Row {
     std::optional<TextBox> shaped, addressShaped;
     unsigned display;
 };
-struct Connect {};
-struct Remove {};
-struct ApplyFilter {};
-struct Display {
-    unsigned value;
-};
-struct Notice {
-    CatalogSelection title, body;
-};
-using Effect = std::variant<Connect, Remove, Display, Notice, ApplyFilter>;
+enum class LinkAction { Connect, Remove, Display };
+constexpr std::array actions{LinkAction::Connect, LinkAction::Remove, LinkAction::Display};
+unsigned char foldAscii(unsigned char byte) { return byte >= 'A' && byte <= 'Z' ? byte + 32 : byte; }
+bool matches(std::string_view name, std::string_view pattern) {
+    return pattern.empty() || std::search(name.begin(), name.end(), pattern.begin(), pattern.end(),
+        [](unsigned char a, unsigned char b) { return foldAscii(a) == foldAscii(b); }) != name.end();
+}
 struct Invocation {
     std::size_t index;
     std::string address;
@@ -61,7 +56,6 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
     bool reference, started = false, failed = false, cancelled = false;
     std::uint32_t now = 0;
     ScriptCancellation cancellation;
-    std::unique_ptr<BehaviorInstance> instance;
     std::array<RemoteText, 2> headings;
     std::array<std::array<Image, 3>, 3> images;
     std::array<std::shared_ptr<Button>, 2> headingControls;
@@ -70,7 +64,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
     std::vector<std::string> full, filtered;
     std::string pattern;
     int offset = 0, thumbIndex = 0;
-    bool publishing = false, filtering = false, matching = false;
+    bool publishing = false;
     std::array<std::shared_ptr<Button>, 5> extraControls;
     std::array<RemoteText, 3> extraText;
     std::unique_ptr<ScrollBar> scroll;
@@ -80,7 +74,6 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
     std::string connectTip, removeTip;
     std::weak_ptr<Button> ownedDialog;
     std::optional<Invocation> invoking, pending;
-    std::optional<Effect> staged;
     std::optional<std::string> error;
     State(SDL_Renderer &render, const Theme &colors, const Resources &assets, const IcuData &runtime,
           const ContentSet &packs, std::string language, const FontSet &faces, ButtonManager &manager,
@@ -122,7 +115,6 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         ownedDialog.reset();
     }
     void fail(const std::exception &why) {
-        instance->cancel();
         pending.reset();
         if (stopped())
             return;
@@ -189,11 +181,6 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
                                     std::string_view value) {
         if (saved.size() > std::size_t(std::numeric_limits<int>::max()))
             throw std::runtime_error("Links list exceeds the scrollbar count range");
-        matching = true;
-        struct Reset {
-            bool &flag;
-            ~Reset() { flag = false; }
-        } reset{matching};
         std::set<std::string_view> seen;
         std::vector<std::string> result;
         for (const auto &address : saved) {
@@ -206,8 +193,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
                 content->format(host->name.behavior, locale, host->name.key, host->name.arguments).message.text;
             if (name.size() > 65536 || name.find_first_of("\r\n\v\f") != name.npos)
                 throw std::runtime_error("Link names must be bounded single lines");
-            const std::array<ScriptValue, 2> args{name, std::string(value)};
-            if (std::get<bool>(instance->invoke("matches", args, cancellation)))
+            if (matches(name, value))
                 result.push_back(address);
         }
         return result;
@@ -289,21 +275,20 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         return std::min(value, std::max(0, static_cast<int>(count) - capacity));
     }
     void publish(std::vector<std::string> saved, std::vector<std::string> selected, std::string value, int rowOffset,
-                 int index, std::vector<Row> prepared, SessionState *modelToUpdate = nullptr) {
+                 int index, std::vector<Row> prepared, SessionLinkRemoval *removal = nullptr) {
         auto captions = prepareCaptions(prepared);
-        std::vector<std::string> modelLinks;
-        if (modelToUpdate)
-            modelLinks = saved;
         ensureScroll(saved.size());
         const auto currentModel = live();
-        if (!currentModel || (modelToUpdate && modelToUpdate != currentModel))
+        if (!currentModel)
             return;
-        // After the last cancellation check, publication only swaps prepared data and updates bounded widget state.
+        // Commit validates game ownership before the remaining swaps and bounded widget updates.
         publishing = true;
         struct Reset {
             bool &flag;
             ~Reset() { flag = false; }
         } reset{publishing};
+        if (removal)
+            session->commitLinkRemoval(*removal);
         if (scroll) {
             scroll->setNumItems(static_cast<int>(selected.size()));
             if (scroll->index() != index)
@@ -315,27 +300,12 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
         pattern.swap(value);
         offset = rowOffset;
         thumbIndex = index;
-        if (modelToUpdate)
-            modelToUpdate->links.swap(modelLinks);
     }
     void apply() {
         if (!available() || !input)
             return;
-        filtering = true;
-        struct Reset {
-            State &s;
-            ~Reset() {
-                s.filtering = false;
-                s.staged.reset();
-            }
-        } reset{*this};
         try {
             auto value = extraControls[4]->caption;
-            const std::array<ScriptValue, 1> args{value};
-            instance->invoke("filter", args, cancellation);
-            filtering = false;
-            if (stopped() || !staged)
-                return;
             auto saved = live()->links;
             auto selected = select(*live(), saved, value);
             const int index = clampedIndex(selected.size(), thumbIndex);
@@ -383,12 +353,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
                 controls[i][0]->caption.swap(captions[i]);
         rows = std::move(next);
     }
-    void stage(Effect effect) {
-        if (staged)
-            throw std::runtime_error("Links accepts one effect per activation");
-        staged = std::move(effect);
-    }
-    void activate(std::size_t index, std::string_view action) {
+    void activate(std::size_t index, LinkAction action) {
         if (!live() || failed || pending || messages->visible() || buttons->get("worldmap_largemap") ||
             index >= rows.size())
             return;
@@ -405,23 +370,20 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             Call &operator=(const Call &) = delete;
             ~Call() {
                 state.invoking.reset();
-                state.staged.reset();
             }
         } call(*this);
         try {
             const auto *host = live()->findHost(clicked.address);
             if (!host || host->display > 2)
                 throw std::runtime_error("Clicked link host is unavailable");
-            const std::array<ScriptValue, 3> args{std::string(action), clicked.address, std::int64_t(host->display)};
-            instance->invoke("activate", args, cancellation);
-            if (!current(clicked) || stopped() || !staged)
-                return;
             auto &model = *live();
-            if (std::holds_alternative<Connect>(*staged))
+            if (action == LinkAction::Connect)
                 pending = clicked;
-            else if (std::holds_alternative<Remove>(*staged)) {
-                auto addresses = model.links;
-                addresses.erase(addresses.begin() + static_cast<std::ptrdiff_t>(clicked.index));
+            else if (action == LinkAction::Remove) {
+                auto removal = session->prepareLinkRemoval(clicked.index, clicked.address);
+                if (!removal || !current(clicked))
+                    return;
+                auto addresses = removal->links();
                 auto unfiltered = select(model, addresses, "");
                 const int firstIndex = clampedIndex(unfiltered.size(), thumbIndex);
                 auto value = input ? extraControls[4]->caption : std::string();
@@ -432,19 +394,16 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
                 if (!current(clicked))
                     return;
                 publish(std::move(addresses), std::move(selected), std::move(value), rowOffset, index,
-                        std::move(prepared), &model);
-            } else if (auto *display = std::get_if<Display>(&*staged)) {
+                        std::move(prepared), &*removal);
+            } else if (action == LinkAction::Display) {
+                const auto display = (host->display + 1) % 3;
                 auto host = std::find_if(model.hosts.begin(), model.hosts.end(),
                                          [&](const auto &h) { return h.address == clicked.address; });
-                const auto tip = displayTips[display->value];
+                const auto tip = displayTips[display];
                 controls[index][2]->tooltip = tip;
                 buttons->requestTooltip(tip, now);
-                host->display = display->value;
-                rows[index].display = display->value;
-            } else {
-                const auto &notice = std::get<Notice>(*staged);
-                if (messages->show(notice.title, notice.body, now))
-                    ownedDialog = buttons->get("msgbox_title");
+                host->display = display;
+                rows[index].display = display;
             }
         } catch (const std::exception &why) {
             fail(why);
@@ -466,7 +425,7 @@ struct Links::State : std::enable_shared_from_this<Links::State> {
             controls[index][kind]->tooltip = tip;
             buttons->hover(controls[index][kind], now);
         } else
-            activate(index, kind == 0 ? "connect" : kind == 1 ? "remove" : "display");
+            activate(index, actions[kind]);
     }
 };
 Links::Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, const ContentSet &content,
@@ -477,18 +436,6 @@ Links::Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, co
         throw std::invalid_argument("Links requires a window renderer");
     if (height < 310 || height > 16384)
         throw std::invalid_argument("Unsupported Links screen height");
-    const auto selected = content.behavior(behavior);
-    const auto found = selected.declaration.exports.find("activate");
-    const auto matches = selected.declaration.exports.find("matches");
-    const auto filter = selected.declaration.exports.find("filter");
-    if (selected.declaration.stateSchema || !selected.requirements.contains("desktop-links-filter-v1") ||
-        selected.declaration.exports.size() != 3 || found == selected.declaration.exports.end() ||
-        found->second.arguments != std::vector{ScriptKind::String, ScriptKind::String, ScriptKind::Integer} ||
-        found->second.result != ScriptKind::Nil || matches == selected.declaration.exports.end() ||
-        matches->second.arguments != std::vector{ScriptKind::String, ScriptKind::String} ||
-        matches->second.result != ScriptKind::Boolean || filter == selected.declaration.exports.end() ||
-        filter->second.arguments != std::vector{ScriptKind::String} || filter->second.result != ScriptKind::Nil)
-        throw std::runtime_error("Links requires desktop-links-filter-v1 and activate/filter/matches exports");
     _state = std::make_shared<State>(renderer, theme, resources, data, content, std::move(locale), fonts, buttons,
                                      messages, session, initial, height, force, std::move(cancellation));
     auto &state = *_state;
@@ -527,58 +474,6 @@ Links::Links(SDL_Renderer &renderer, const Theme &theme, const IcuData &data, co
             state.images[kind][mode] = decodeTiff(resources.read(path), path);
         }
     const std::weak_ptr<State> weak = _state;
-    const auto owner = [weak] {
-        auto s = weak.lock();
-        if (!s || s->matching || !s->invoking || !s->current(*s->invoking))
-            throw std::runtime_error("Links hosts require a current activate call");
-        return s;
-    };
-    state.instance = content.activate(
-        behavior,
-        {{"apply_filter",
-          {},
-          ScriptKind::Nil,
-          [weak](std::span<const ScriptValue>) -> ScriptValue {
-              const auto s = weak.lock();
-              if (!s || !s->filtering || s->matching || !s->available())
-                  throw std::runtime_error("apply_filter requires a current filter call");
-              s->stage(ApplyFilter{});
-              return {};
-          }},
-         {"request_connect",
-          {},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue>) -> ScriptValue {
-              owner()->stage(Connect{});
-              return {};
-          }},
-         {"remove",
-          {},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue>) -> ScriptValue {
-              owner()->stage(Remove{});
-              return {};
-          }},
-         {"set_display",
-          {ScriptKind::Integer},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue> args) -> ScriptValue {
-              const auto value = std::get<std::int64_t>(args[0]);
-              if (value < 0 || value > 2)
-                  throw std::runtime_error("Link display must be 0..2");
-              owner()->stage(Display{static_cast<unsigned>(value)});
-              return {};
-          }},
-         {"show_message",
-          {ScriptKind::String, ScriptKind::String},
-          ScriptKind::Nil,
-          [owner](std::span<const ScriptValue> args) -> ScriptValue {
-              auto s = owner();
-              s->stage(Notice{s->content->lookup(behavior, s->locale, std::get<std::string>(args[0])),
-                              s->content->lookup(behavior, s->locale, std::get<std::string>(args[1]))});
-              return {};
-          }}},
-        state.cancellation);
     state.full = initial.links;
     state.filtered = state.select(initial, state.full, "");
     state.rows = state.prepareRows(initial, state.filtered, 0, state.full);
@@ -639,7 +534,6 @@ void Links::start() noexcept {
 void Links::cancel() {
     _state->cancelled = true;
     _state->pending.reset();
-    _state->instance->cancel();
     _state->closeOwned();
     _state->retireViewport();
     for (const auto &b : _state->headingControls)

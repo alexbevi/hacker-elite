@@ -9,8 +9,8 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.94.0/runtime v94 has six providers: five game rules/data and the mixed
-Links controller awaiting its rule/view split. Pure UX providers are retired.
+Base 0.95.0/runtime v95 has six game rules/data providers. All mixed/UI
+providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1/L2 sections identify retired APIs. This decision
@@ -64,6 +64,55 @@ running, reload drops them, and Tutorial relaunch/recreation starts at 1.1.
 Durable mission/world provider state and public signatures still require their
 own implementation slices; task cancellation does not satisfy the L3 restore
 proof. Enhanced task resume is a separately versioned extension.
+
+## L2b link permission and C++ Links view
+
+Target org.hackerelite.base:world.link-policy requires behaviors-v1 and
+world-link-policy-v1. It declares null state_schema and exactly
+can_remove(address: string) -> boolean. It receives one nonempty address of at
+most 23 bytes, without NUL or line breaks, and no hosts, UI, catalogs, clock,
+RNG or storage. The default Lua rule denies only 458.615.48.651. Providers must
+compute permission from the address; VM locals are not saved. Stateful rules
+need a later explicit provider-state contract.
+
+WorldLinkPolicy activates the selected provider through ContentSet::activate.
+SessionOpening prepares one owner for new/restored sessions; checked publication
+transfers it to GameSession. Reset/logoff or a new session retires it. UI teardown
+never cancels it. Execution/type/budget failure or observed cancellation latches
+the rule without fallback. Invalid caller strings reject before execution and do
+not poison the owner. The VM owns its selected program after activation.
+
+GameSession::prepareLinkRemoval validates booted ownership, saved index/address
+and known host before evaluating permission. Denial returns no candidate.
+Approval prepares a move-only SessionLinkRemoval with original/remaining ordered
+lists and session revision, without changing live data. The borrowed session
+outlives the candidate. commitLinkRemoval checks owner, revision, full original
+list, known host and active policy before swapping once. Failed commits consume
+the candidate; moved-from, foreign, stale, reset, cancelled or reused candidates
+cannot change links. Save-generation changes alone do not invalidate the session
+revision. Commit does not re-run Lua or remove a world host. Candidates are
+transient C++ values, not serialized objects or a new Lua userdata API.
+
+Links owns literal ASCII-folded name matching, filtering, full/filtered order,
+row and thumb offsets, scrolling, editing/IME, display cycling, connect intents
+and dialogs in C++. It preflights candidate names/rows/captions before game commit;
+remaining publication uses swaps and bounded widget updates. Denial and failed
+preparation preserve live links and accepted rows. UI-only failure does not
+cancel the game rule. Native two-pass deletion refresh and separate row/thumb
+behavior remain, along with shared modal/pause/map/lifetime guards. Fixed captions
+resolve through CatalogSet; producer-owned host names retain their authority.
+
+Base 0.95.0/runtime v95 retire desktop.links, desktop_links.lua, activate/filter/
+matches, apply_filter/request_connect/remove/set_display/show_message and
+both desktop-links-v1/desktop-links-filter-v1. Add world.link-policy,
+world-link-policy-v1 and can_remove. All six providers are game rules/data.
+Catalog IDs, API 1 and saved fields/schema/wire formats stay fixed. v94 sessions
+reject unchanged without conversion; translations preserve gameplay identity.
+[The custom example](../examples/packs/org.example.link-policy/manifest.json)
+protects the test machine instead of InterNIC, deliberately differing from native.
+Its deletion persists through ordinary save/reload, using the same game operation
+and C++ UI. This one-shot permission does not satisfy the L3 recurring-rule gate.
+[Evidence](evidence/world-link-policy.md) records native/source contracts and limits.
 
 ## L2a bank loan terms and C++ account view
 
@@ -4051,6 +4100,8 @@ remain fixed. See [evidence](evidence/compact-map.md) and
 
 ## Implemented M11a3b initial Links
 
+Historical mixed API, retired by [L2b](#l2b-link-permission-and-c-links-view).
+
 Base 0.28.0/runtime org.hackerelite.lua-5.5.1.v28 add the replaceable target
 org.hackerelite.base:desktop.links. Require behaviors-v1, desktop-links-v1,
 API 1/Lua 5.5 and exact base 0.28.0. Export exactly
@@ -5384,6 +5435,8 @@ contracts remain unchanged. [Evidence](evidence/scroll-bar.md) separates native
 scroll mechanics from source setter/empty-list and SDL ownership adaptations.
 
 ## Implemented M11b4b2 Links filtering and scrolling
+
+Historical mixed API, retired by [L2b](#l2b-link-permission-and-c-links-view).
 
 Base **0.47.0**, runtime **org.hackerelite.lua-5.5.1.v47** extend
 org.hackerelite.base:desktop.links. Require desktop-links-filter-v1 in addition to

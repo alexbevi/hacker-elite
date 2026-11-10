@@ -35,9 +35,9 @@ void disconnect(SessionState &state) {
 }
 SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
                                SessionOrigin origin, std::vector<std::uint8_t> original, std::unique_ptr<SessionClock> clock,
-                               std::unique_ptr<SessionAutosave> autosave, std::unique_ptr<BankLoanTerms> loanTerms)
+                               std::unique_ptr<SessionAutosave> autosave, std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy)
     : _storage(std::move(storage)), _state(std::move(state)), _origin(origin), _original(std::move(original)),
-      _clock(std::move(clock)), _autosave(std::move(autosave)), _loanTerms(std::move(loanTerms)) {}
+      _clock(std::move(clock)), _autosave(std::move(autosave)), _loanTerms(std::move(loanTerms)), _linkPolicy(std::move(linkPolicy)) {}
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -63,8 +63,9 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     auto clock = std::make_unique<SessionClock>(content, cancellation);
     auto autosave = std::make_unique<SessionAutosave>(cancellation);
     auto loanTerms = std::make_unique<BankLoanTerms>(content, cancellation);
+    auto linkPolicy = std::make_unique<WorldLinkPolicy>(content, cancellation);
     checkCancellation(cancellation);
-    return SessionOpening(storage, std::move(state), origin, std::move(original), std::move(clock), std::move(autosave), std::move(loanTerms));
+    return SessionOpening(storage, std::move(state), origin, std::move(original), std::move(clock), std::move(autosave), std::move(loanTerms), std::move(linkPolicy));
 }
 SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -87,6 +88,7 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     _clock = std::move(opening._clock);
     _autosave = std::move(opening._autosave);
     _loanTerms = std::move(opening._loanTerms);
+    _linkPolicy = std::move(opening._linkPolicy);
     ++_revision;
     return result;
 }
@@ -96,6 +98,27 @@ void GameSession::updateClock(std::uint32_t now) {
 std::int32_t GameSession::bankLoanRate(std::int32_t loan) {
     if (!_state || !_loanTerms) throw std::logic_error("Loan terms require an active session");
     return _loanTerms->annualRate(loan);
+}
+std::optional<SessionLinkRemoval> GameSession::prepareLinkRemoval(std::size_t index, std::string_view address) {
+    if (!_state || !_state->bootComplete || !_linkPolicy || index >= _state->links.size() ||
+        _state->links[index] != address || !_state->findHost(address))
+        throw std::runtime_error("Link removal requires a current saved host");
+    if (!_linkPolicy->canRemove(address))
+        return {};
+    auto original = _state->links;
+    auto remaining = original;
+    remaining.erase(remaining.begin() + static_cast<std::ptrdiff_t>(index));
+    return SessionLinkRemoval(this, _revision, index, std::move(original), std::move(remaining));
+}
+void GameSession::commitLinkRemoval(SessionLinkRemoval &removal) {
+    if (removal._owner != this || !_state || !_state->bootComplete || removal._revision != _revision ||
+        !_linkPolicy || !_linkPolicy->checkActive() || _state->links != removal._original ||
+        !_state->findHost(removal._original[removal._index])) {
+        removal._owner = nullptr;
+        throw std::runtime_error("Link removal preparation is no longer current");
+    }
+    _state->links.swap(removal._remaining);
+    removal._owner = nullptr;
 }
 SessionCompletion GameSession::prepareCompletion(const ContentSet &content) const {
     if (!_state || _state->bootComplete)

@@ -2,10 +2,12 @@
 #pragma once
 #include "game/session_storage.h"
 #include "game/bank_loan_terms.h"
+#include "game/world_link_policy.h"
 #include "game/session_clock.h"
 #include "game/session_autosave.h"
 #include "scripts/program.h"
 #include <functional>
+#include <utility>
 
 namespace HackerElite {
 enum class SessionOrigin { Created, Restored };
@@ -30,7 +32,7 @@ private:
         const OnboardingProfile &, const NewSessionFactory &, ScriptCancellation);
     SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
                    SessionOrigin origin, std::vector<std::uint8_t> original, std::unique_ptr<SessionClock> clock,
-                   std::unique_ptr<SessionAutosave> autosave, std::unique_ptr<BankLoanTerms> loanTerms);
+                   std::unique_ptr<SessionAutosave> autosave, std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy);
     SessionStorage _storage;
     std::unique_ptr<SessionState> _state;
     SessionOrigin _origin;
@@ -38,6 +40,7 @@ private:
     std::unique_ptr<SessionClock> _clock;
     std::unique_ptr<SessionAutosave> _autosave;
     std::unique_ptr<BankLoanTerms> _loanTerms;
+    std::unique_ptr<WorldLinkPolicy> _linkPolicy;
 };
 // Read before considering creation. The synchronous factory is called only for
 // absent slots and is not retained. Preparation never saves or changes live state.
@@ -61,6 +64,28 @@ private:
     std::vector<std::uint8_t> _original;
     std::uint64_t _revision;
 };
+class GameSession;
+// One prepared removal. The borrowed session outlives it; moves consume the old
+// handle. No live state changes until commit, and commit never reevaluates Lua.
+class SessionLinkRemoval {
+public:
+    SessionLinkRemoval(const SessionLinkRemoval &) = delete;
+    SessionLinkRemoval &operator=(const SessionLinkRemoval &) = delete;
+    SessionLinkRemoval(SessionLinkRemoval &&other) noexcept
+        : _owner(std::exchange(other._owner, nullptr)), _revision(other._revision), _index(other._index),
+          _original(std::move(other._original)), _remaining(std::move(other._remaining)) {}
+    const std::vector<std::string> &links() const { return _remaining; }
+
+private:
+    friend class GameSession;
+    SessionLinkRemoval(const GameSession *owner, std::uint64_t revision, std::size_t index,
+                       std::vector<std::string> original, std::vector<std::string> remaining)
+        : _owner(owner), _revision(revision), _index(index), _original(std::move(original)), _remaining(std::move(remaining)) {}
+    const GameSession *_owner;
+    std::uint64_t _revision;
+    std::size_t _index;
+    std::vector<std::string> _original, _remaining;
+};
 class GameSession {
 public:
     GameSession() = default;
@@ -74,7 +99,7 @@ public:
     const SessionState *state() const { return _state.get(); }
     // Transient ownership revision; RNG/save generations may change within a session.
     std::uint64_t revision() const noexcept { return _revision; }
-    void reset() { _loanTerms.reset(); _autosave.reset(); _clock.reset(); _state.reset(); ++_revision; }
+    void reset() { _linkPolicy.reset(); _loanTerms.reset(); _autosave.reset(); _clock.reset(); _state.reset(); ++_revision; }
     void startAutosave(std::uint32_t now) noexcept { if (_autosave) _autosave->start(now); }
     bool autosaveRunning() const { return _state && _autosave && _autosave->running(); }
     bool autosaveDue(std::uint32_t now) { return _state && _autosave && _autosave->due(now); }
@@ -86,6 +111,11 @@ public:
     void updateClock(std::uint32_t now);
     // Shared game-rule evaluation, independent of any account page.
     std::int32_t bankLoanRate(std::int32_t loan);
+    // Null means denied. Unknown/stale saved identity rejects before rule execution.
+    std::optional<SessionLinkRemoval> prepareLinkRemoval(std::size_t index, std::string_view address);
+    // Recheck owner/revision/full saved list before one no-throw swap. Stale,
+    // consumed or cancelled preparations cannot change live links.
+    void commitLinkRemoval(SessionLinkRemoval &removal);
     // Recheck restored state or save the prepared new state before replacing
     // live ownership. Failure retains both old live state and the preparation.
     // Cancellation is checked before commit; successful storage is not cancelled.
@@ -103,6 +133,7 @@ private:
     std::unique_ptr<SessionClock> _clock;
     std::unique_ptr<SessionAutosave> _autosave;
     std::unique_ptr<BankLoanTerms> _loanTerms;
+    std::unique_ptr<WorldLinkPolicy> _linkPolicy;
     std::uint64_t _revision = 0;
 };
 }

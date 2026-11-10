@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import copy
 import json
 import shutil
 import subprocess
@@ -37,92 +38,51 @@ def fixtures(root, base):
             (root / f"graphics/{stem}{suffix}.tif").write_bytes(
                 tiff(13, 13, 3, bytes(color) * 13 * 13)
             )
+    declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["world.link-policy"]
     sources = {
-        "silent": "activate=function() return nil end",
-        "redirect": 'activate=function(action,address,display) assert(action=="connect" and #address>0 and display>=0); host.set_display(2); return nil end',
-        "remove-protected": "activate=function() host.remove(); return nil end",
-        "custom": 'activate=function() n=n+1; if n%2==1 then host.show_message("org.example.links:title","org.example.links:body") else host.request_connect() end; return nil end',
-        "duplicate": "activate=function() host.remove(); host.set_display(1); return nil end",
-        "wrong": "activate=function() host.remove(); return true end",
-        "after": 'activate=function() host.remove(); error("discard") end',
-        "negative": "activate=function() host.set_display(-1); return nil end",
-        "large": "activate=function() host.set_display(3); return nil end",
-        "budget": "activate=function() while true do end end",
-        "foreign": 'activate=function() host.show_message("org.other:title","org.other:body"); return nil end',
-        "module": "activate=function() return nil end",
-        "feature": "activate=function() return nil end",
-        "signature": "activate=function() return nil end",
-        "schema": "activate=function() return nil end",
+        "deny": "return {can_remove=function() return false end}",
+        "error": 'return {can_remove=function() error("private-link-error") end}',
+        "later-error": 'return {can_remove=function(address) if address=="458.615.48.651" then error("private-link-error") end; return true end}',
+        "wrong": "return {can_remove=function() return 1 end}",
+        "nil": "return {can_remove=function() return nil end}",
+        "host": "return {can_remove=function() return host.remove() end}",
+        "budget": "return {can_remove=function() while true do end end}",
+        "module": 'error("private-link-error")',
+        "feature": "return {can_remove=function() return true end}",
+        "schema": "return {can_remove=function() return true end}",
+        "signature": "return {can_remove=function() return true end}",
+        "requires": "return {can_remove=function() return true end}",
     }
-    sources.update(
-        {
-            "filter-silent": "activate=function() return nil end, filter=function() return nil end",
-            "filter-custom": 'activate=function() host.request_connect(); return nil end, matches=function(name,p) return p=="" or name:sub(-4)=="Bank" end',
-            "filter-after": 'activate=function() return nil end, filter=function() host.apply_filter(); error("discard filter") end',
-            "filter-duplicate": "activate=function() return nil end, filter=function() host.apply_filter(); host.apply_filter() end",
-            "filter-wrong": "activate=function() return nil end, filter=function() host.apply_filter(); return true end",
-            "filter-budget": "activate=function() return nil end, filter=function() host.apply_filter(); while true do end end",
-            "match-wrong": 'activate=function() return nil end, matches=function(_,p) if p=="" then return true end; return nil end',
-            "match-host": 'activate=function() return nil end, matches=function(_,p) if p=="" then return true end; host.apply_filter(); return true end',
-            "match-budget": 'activate=function() return nil end, matches=function(_,p) if p=="" then return true end; while true do end end',
-            "filter-row-host": "activate=function() return nil end, filter=function() host.remove(); return nil end",
-        }
-    )
+    shutil.copytree(Path(__file__).resolve().parent.parent / "examples/packs/org.example.link-policy",
+                    root / "links-remove-protected")
     for name, source in sources.items():
         target = root / ("links-" + name)
         manifest = gameplay_pack(target)
         manifest["id"] = "org.example.links"
+        manifest["dependencies"] = {"org.hackerelite.base": "0.95.0"}
         if name != "feature":
-            manifest["requires"] += ["desktop-links-v1", "desktop-links-filter-v1"]
-        manifest["dependencies"] = {"org.hackerelite.base": "0.94.0"}
-        manifest["behaviors"] = {
-            "links": {
-                "script": "scripts/flow.lua",
-                "state_schema": 1 if name == "schema" else None,
-                "exports": {
-                    "activate": {
-                        "function": "activate",
-                        "arguments": ["string", "string", "integer"],
-                        "result": "boolean" if name == "signature" else "nil",
-                    }
-                },
-            }
-        }
-        manifest["behaviors"]["links"]["exports"].update(
-            {
-                "filter": {
-                    "function": "filter",
-                    "arguments": ["string"],
-                    "result": "nil",
-                },
-                "matches": {
-                    "function": "matches",
-                    "arguments": ["string", "string"],
-                    "result": "boolean",
-                },
-            }
-        )
-        manifest["replacements"] = {"org.hackerelite.base:desktop.links": "links"}
+            manifest["requires"].append("world-link-policy-v1")
+        if name == "requires":
+            manifest["requires"].remove("behaviors-v1")
+        behavior = copy.deepcopy(declaration)
+        behavior["script"] = "scripts/flow.lua"
+        if name == "schema":
+            behavior["state_schema"] = 1
+        if name == "signature":
+            behavior["exports"]["can_remove"]["arguments"] = ["integer"]
+        manifest["behaviors"] = {"policy": behavior}
+        manifest["replacements"] = {"org.hackerelite.base:world.link-policy": "policy"}
         write_json(target / "manifest.json", manifest)
-        write_json(
-            target / "locales/en.json",
-            {
-                "format_version": 1,
-                "locale": "en",
-                "messages": {
-                    "title": message("Liens"),
-                    "body": message("Choisissez encore"),
-                },
-            },
-        )
-        prefix = "host.remove();" if name == "module" else ""
-        (target / "scripts/flow.lua").write_text(
-            prefix
-            + "local n=0; return { filter=function() host.apply_filter(); return nil end, matches=function() return true end,"
-            + source
-            + "}",
-            encoding="utf-8",
-        )
+        (target / "scripts/flow.lua").write_text(source, encoding="utf-8")
+    for name in ["feature", "filter-feature", "target"]:
+        target = root / ("links-retired-" + name)
+        manifest = gameplay_pack(target)
+        manifest["dependencies"] = {"org.hackerelite.base": "0.95.0"}
+        if name == "target":
+            manifest["replacements"] = {"org.hackerelite.base:desktop.links": "sample.flow"}
+        else:
+            manifest["requires"].append("desktop-links-v1" if name == "feature" else "desktop-links-filter-v1")
+        write_json(target / "manifest.json", manifest)
     target = root / "names"
     key = "session.host.test"
     manifest, _ = translation_fixture(
@@ -132,7 +92,13 @@ def fixtures(root, base):
         messages={key: message("A\u0301" * 100)},
         replaces=[key],
     )
-    manifest["dependencies"]["org.hackerelite.base"] = "0.94.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.95.0"
+    write_json(target / "manifest.json", manifest)
+
+    target = root / "links-byte-names"
+    manifest, _ = translation_fixture(target, namespace="org.hackerelite.base", locale="en",
+                                       messages={key: message("Literal[.] ÉNAME")}, replaces=[key])
+    manifest["dependencies"]["org.hackerelite.base"] = "0.95.0"
     write_json(target / "manifest.json", manifest)
 
     target = root / "links-full-names"
@@ -143,7 +109,7 @@ def fixtures(root, base):
         messages={key: message("X" * 70 + "Needle")},
         replaces=[key],
     )
-    manifest["dependencies"]["org.hackerelite.base"] = "0.94.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.95.0"
     write_json(target / "manifest.json", manifest)
 
 
@@ -158,7 +124,7 @@ if __name__ == "__main__":
                 data,
                 base,
                 str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"),
-                *sys.argv[4:],
+                *(["--filter-only"] if "--filter-only" in sys.argv else []),
             ],
             cwd=temp,
             capture_output=True,
@@ -170,3 +136,22 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        if "--app" in sys.argv:
+            app = str(Path(sys.argv[sys.argv.index("--app") + 1]).resolve())
+            root = Path(temp)
+            preferences = root / "links-preferences"
+            preferences.mkdir()
+            profiles = root / "active"
+            before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.rglob("*") if p.is_file()}
+            command = [app, "--smoke-test", "--login", "macos", str(root), data, base,
+                       "--profiles", str(profiles), "--preferences", str(preferences), "--startup", "login"]
+            for name, expected in [(None, None), ("feature", "desktop-links-v1"),
+                                   ("filter-feature", "desktop-links-filter-v1"), ("target", "desktop.links")]:
+                result = subprocess.run(command + (["--pack", str(root / ("links-retired-" + name))] if name else []),
+                                        cwd=root, capture_output=True, encoding="utf-8", timeout=40)
+                assert result.returncode == (1 if name else 0), result.stderr
+                if expected:
+                    assert expected in result.stderr, result.stderr
+                assert before == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.rglob("*") if p.is_file()}
+                assert not list(preferences.iterdir())
+            print("App startup and retired Links API rejection without writes passed")

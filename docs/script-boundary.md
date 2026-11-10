@@ -26,16 +26,17 @@ range, reference, lifetime and supported-operation checks remain in C++.
 L1a through L1d19 retire help, Exit, navigation, profile UI, startup, public-server
 pages, registration, gateway selection, explanation, connection, initial loading,
 boot and Desktop header/toolbar/notifications/both maps/dialler/gateway layout/Hardware/Memory/Status/software/mail/composer/Finance
-and bank menu/navigation/autosave/music/click under base 0.94.0/runtime v94. L2a
-replaces mixed bank-account with game-owned loan terms; six providers remain:
-five game rules/data and one mixed Links case. Pure UI providers are retired. The table
+and bank menu/navigation/autosave/music/click under base 0.95.0/runtime v95. L2a/L2b
+split bank terms and link permission from their views. All six remaining
+providers are game rules/data. The table
 below remains the L0 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,
 PublicServerMembership, RegistrationScreen, NearestGateway, GatewayExplanation and
 both kinds of LoadingSequence, GatewayBoot, HudHeader, HudToolbar, HudNotifications,
 CompactMap, ExpandedMap, DesktopDialler, GatewayLayout, HardwarePane, MemoryPane, StatusPane, SoftwareLauncher, MailReader, MailComposer, FinancePane, BankMenu, Desktop navigation, SessionAutosave, MenuMusic, ClickSound and BankAccountPage are C++ owners.
-GameSession owns selected BankLoanTerms independently of the account view.
-[Bank terms/account](evidence/bank-loan-terms.md), [Click feedback](evidence/cpp-click-sound.md), [Menu music](evidence/cpp-menu-music.md), [Autosave](evidence/cpp-autosave.md), [Desktop navigation](evidence/cpp-desktop-navigation.md), [Bank menu](evidence/cpp-bank-menu.md), [Finance](evidence/cpp-finance-pane.md), [Composer](evidence/cpp-mail-composer.md), [Mail reader](evidence/cpp-mail-reader.md), [Software](evidence/cpp-software-launcher.md), [Status](evidence/cpp-status-pane.md), [Memory](evidence/cpp-memory-pane.md), [Hardware](evidence/cpp-hardware-pane.md), [Help](evidence/cpp-login-help.md),
+Links is also a C++ owner. GameSession owns selected BankLoanTerms and
+WorldLinkPolicy independently of their views.
+[Link permission/view](evidence/world-link-policy.md), [Bank terms/account](evidence/bank-loan-terms.md), [Click feedback](evidence/cpp-click-sound.md), [Menu music](evidence/cpp-menu-music.md), [Autosave](evidence/cpp-autosave.md), [Desktop navigation](evidence/cpp-desktop-navigation.md), [Bank menu](evidence/cpp-bank-menu.md), [Finance](evidence/cpp-finance-pane.md), [Composer](evidence/cpp-mail-composer.md), [Mail reader](evidence/cpp-mail-reader.md), [Software](evidence/cpp-software-launcher.md), [Status](evidence/cpp-status-pane.md), [Memory](evidence/cpp-memory-pane.md), [Hardware](evidence/cpp-hardware-pane.md), [Help](evidence/cpp-login-help.md),
 [Exit](evidence/cpp-login-exit.md),
 [navigation](evidence/cpp-login-navigation.md), [roster](evidence/cpp-login-roster.md),
 [retirement](evidence/cpp-login-retirement.md), [loading](evidence/cpp-login-loading.md),
@@ -204,6 +205,6 @@ or a successful C++ UI migration.
 
 ## Next slice
 
-L2a bank terms/account is complete locally. L2b Links policy/view is next.
-Actual Tutorial/task execution remains separate. See
+L2a/L2b are complete locally. T2b selected tutorial rule/state is next; L3
+recurring gameplay remains required and queued. See
 [the plan](../PLAN.md#lua-ownership-correction).

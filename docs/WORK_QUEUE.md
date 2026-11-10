@@ -11,7 +11,8 @@ the goal remains active.
 1. T1a/T1b native lesson/task recovery is complete.
 2. Action the remaining migration ownership slices. L1d15 bank menu is complete.
    Desktop navigation, autosave, menu music and click feedback are complete
-   through L1d19. L2a bank terms/account is complete; protected-link policy/view is next.
+   through L1d19. L2a bank terms/account and L2b link policy/view are complete.
+   No mixed/UI Lua providers remain.
    Keep game rules in selected Lua providers while moving their views to C++.
 3. Execute tutorial T2b through T13 in dependency order, reusing the same session,
    state, task and rule owners. Overlap L3 with task/trace/copy work only when its
@@ -32,7 +33,7 @@ the goal remains active.
 | Menu music, complete locally | PLAN.md L1d18 | Fixed C++ order/gain/repeat, scoped lifetime and retired UI API under base 0.92.0/runtime v92. |
 | Click feedback, complete locally | PLAN.md L1d19; script-boundary.md | Fixed C++ sample/gain, press/preload/failure/lifetime checks; retired UI API under base 0.93.0/runtime v93. |
 | L2a bank terms/account, complete locally | PLAN.md L2a | Session-owned selected loan terms, C++ account view and default/custom numeric/translation/lifetime checks under base 0.94.0/runtime v94. No interest transactions. |
-| L2b link policy/view | PLAN.md L2b | Selected Lua protected-link permission, C++ list/navigation and validated mutation. |
+| L2b link policy/view, complete locally | PLAN.md L2b | Session-owned selected permission, prepared/validated removal and C++ list/navigation under base 0.95.0/runtime v95. |
 | L3 recurring gameplay | PLAN.md L3a..c; script-boundary.md | Native-backed default and distinct custom rule; uninterrupted/restarted state, RNG, schedule, effects and existing UI agree. |
 | L4 and inventory | PLAN.md L4; migration-result.md | Current provider/host/string/provenance audit and installed default/custom acceptance. |
 | M14b5 onward | PLAN.md acceptance slices | Localized onboarding/Desktop, explicit expansion/fallback limits, Cocoa and actual Windows/MSVC/hosted results; physical input/IME and audible gates recorded separately. |
@@ -42,5 +43,5 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Current action: L2b Links policy/view. PROGRESS.md records finished slices
+Current action: tutorial T2b selected rule/state. L3 recurring gameplay remains queued. PROGRESS.md records finished slices
 and the next action.

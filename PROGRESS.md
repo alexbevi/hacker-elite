@@ -120,11 +120,11 @@ remain open.
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0, L1a through L1d19 and L2a complete locally. L2b Links policy/view, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L2b is next |
+| Lua/gameplay ownership correction | L0, L1a through L1d19 and L2a/L2b complete locally. All six providers are game rules/data. L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; tutorial T2b is next |
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
-before exiting. The current ownership checkpoint is L2b Links policy/view.
+before exiting. The next checkpoint is tutorial T2b selected rule/state.
 
 ## M0, 2026-11-01
 
@@ -10731,3 +10731,75 @@ input/IME, listening or other-platform parity. Linux/GCC and Windows/MSVC were
 not run for v94. Tutorial/task execution, durable recurring game rules and broader
 acceptance remain open. Both plans remain active. Next: **L2b Links policy/view**,
 then the remaining tutorial/migration execution queue.
+
+### L2b link permission/view split, complete locally, 2026-11-09
+
+Session-owned WorldLinkPolicy now selects host-free can_remove(string) -> boolean.
+Default Lua protects only InterNIC; the public custom example protects the test
+machine instead. GameSession validates current saved index/address/host, prepares
+original/remaining lists and commits once after ownership/revision/full-list/
+policy checks. Moves invalidate old candidates; stale, foreign, consumed, reset
+and cancelled commits cannot mutate links. Rule failures/cancellation latch
+without fallback; UI teardown does not cancel the rule. Custom deletion and
+selected protection survive ordinary save/reload without a view. This one-shot
+operation does not satisfy L3's recurring-gameplay gate.
+
+C++ Links owns literal ASCII matching before the name cap, full/filtered order,
+separate row/thumb offsets, two-pass deletion refresh, editing/IME, scrolling,
+display cycling and connect intents. Row/text preparation precedes game commit;
+accepted list/rows survive failures. Existing map/modal/pause and transient
+publication/lifetime guards remain. Catalogs and producer-owned names stay
+independent of permission selection. Obsolete custom filter/UX VM cases retire;
+real matching/name failures and default UI contracts remain.
+
+Base 0.95.0/runtime org.hackerelite.lua-5.5.1.v95 retire desktop.links,
+desktop_links.lua, three exports/five hosts and both UI feature flags. Add
+world.link-policy/world-link-policy-v1 and can_remove. All six providers are game
+rules/data. API 1, catalog IDs and saved fields/schema/wire formats stay fixed;
+v94 sessions reject unchanged without conversion. Translation-only selection
+preserves gameplay identity. Forty-eight other fixtures/examples change only
+exact version pins. CI adds installed app rejection and retired/new file checks;
+configured jobs are not executed-platform evidence.
+
+[Evidence](docs/evidence/world-link-policy.md) records fresh DeleteLinkClick,
+Agent::RemoveLink, ApplyFilter/LowerCaseString, ShowLinkClick and LinkClick reads.
+Manager/exact-path MCP identity and saved revision agree; doctor retains the
+known basename/path mismatch. No native execution or Ghidra mutation occurred.
+[Two source paths](docs/source-revisions/2026-11-09-world-link-policy.json) were
+compared read-only with no new implementation imported. Source HEAD/status and
+all 153 captured file hashes remain unchanged; retired provenance is preserved.
+
+Checks on macOS/AppleClang:
+
+- `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  passes all targets. The final filter fixture rebuild passes with
+  --target links-contract. No toolchain/dependency changes.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/links.py build/dev/links-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes rule/default/custom/error contracts, prepared removal guards, custom
+  save/reload, rendering/actions/lifetime and app rejection without writes.
+  The same driver with --filter-only passes literal/ASCII byte matching,
+  non-ASCII case distinction, full names before cap, offsets, filtered saved
+  identity, deletion/shrink order, editing, translation and failed-name rollback.
+  Both modes pass without video/render overrides on Cocoa/Metal, with dummy audio.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --test-dir build/dev -R '^(desktop-contract|desktop-quick-link-contract|desktop-connection-contract|map-handoff-contract|expanded-map-contract|compact-map-contract|bank-account-contract|session-opening-contract|session-exit-contract|session-record-contract|behavior-selection|gameplay-pack-probe|default-launch-contract)$' --output-on-failure --parallel 2`
+  passes all thirteen focused regressions; no fresh full-suite claim.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker elite L2b install'`
+  passes. App, base content and all installed examples match source/build;
+  desktop_links.lua is absent and world_link_policy.lua is present. Source/
+  installed selection agrees on six providers/scripts and SHA-256
+  eebb5e2f21a099f21ff8c3eab5a66fa71efa2f177b82430618325fdeaca20030.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/links.py build/dev/links-contract '/tmp/hacker elite L2b install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker elite L2b install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker elite L2b install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes with installed content/app and built contract executable. The same
+  installed paths with --filter-only also pass. Installed pack-probe --invoke,
+  typed argument JSON, base and installed custom example return the two opposite
+  protection decisions for InterNIC/test-machine addresses through the public API.
+- Retained v94 tools create/reload a generation-1 save. v95 rejects it with
+  gameplay-mismatch, preserving all 78 file hashes and nanosecond mtimes.
+  Changed/new Python/JSON/local links, CI YAML/embedded Python, API inventory,
+  retained provenance, source hashes and complete/staged diff checks pass.
+
+Synthetic checks do not prove native world/save/pixel, physical input/IME,
+listening or other-platform parity. Linux/GCC, Windows/MSVC and hosted CI were
+not run for v95. Tutorial/task execution, L3 recurring state/RNG/order and broader
+acceptance remain open. Both plans remain active. Next: **T2b selected tutorial
+rule/state**, followed by task ownership/live launch and the remaining queue.
