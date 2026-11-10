@@ -19,6 +19,14 @@ pack must use the same public API and provider lookup as custom packs.
 
 ## Lua ownership correction
 
+The separate [tutorial plan](docs/TUTORIAL_PLAN.md) covers new gameplay beyond
+the source migration: a first runnable desktop tour, the real test hack and the
+Internal Services tour. Its initial [Ghidra recovery](docs/evidence/tutorial.md)
+is complete as T0; T1a finishes the transition/string ledger before runtime work.
+The tutorial reuses required ownership/state work instead of adding a second
+dispatcher or tutorial-only game model. It does not complete M14 or replace the
+current L1d15 checkpoint. Choose the tutorial track explicitly when starting it.
+
 The [L0 inventory](docs/script-boundary.md) adopts the queued user decision and
 supersedes earlier instructions to script UI flow. Complete this correction
 before resuming M14 acceptance. M1–M14 sections retain the original migration

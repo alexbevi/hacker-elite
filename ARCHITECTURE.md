@@ -153,6 +153,25 @@ dialogs retain their contracts. Desktop keeps positive-speed gating, navigation,
 account dial and sibling lifetime. [Evidence](docs/evidence/cpp-finance-pane.md)
 records native recovery and the one-account/UI-clock/rendering adapters.
 
+## Planned tutorial gameplay
+
+[The tutorial plan](docs/TUTORIAL_PLAN.md) targets all three native chapters,
+with a runnable chapter 1 checkpoint before implementing the real test hack.
+Lua owns the lesson graph, observations that satisfy objectives, retries,
+instructional catalog IDs and the underlying task/security/mission game rules.
+C++ owns the daemon view, semantic hint presentation, input/navigation, checked
+task/file/session operations and deterministic dispatch. This does not add
+general UI scripting hosts or move native game policy into a tutorial C++ class.
+
+The proposed tutorial.progression provider uses ContentSet::activate like any
+custom replacement. Persistent provider/task state, software catalogue,
+authentication, tracing, file transfer and mission dispatch are dependencies,
+not existing APIs. Recover native cadence and restore semantics before fixing
+their contracts. [Initial native findings](docs/evidence/tutorial.md) distinguish
+proven tutorial predicates from untraced gameplay effects. Runtime/base identity
+and saves are unchanged by this plan; implementation slices version them when
+they add public contracts or persisted state.
+
 ## Default game launch
 
 No arguments select the live game with `./game-data` relative to the working

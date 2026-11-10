@@ -28,6 +28,31 @@ UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
 
+## Planned tutorial rules
+
+[The tutorial plan](TUTORIAL_PLAN.md) proposes
+`org.hackerelite.base:tutorial.progression` for the lesson graph, objective
+conditions, retry/skip branches and instructional catalog IDs. It is not yet
+declared in the base pack. Activate it through ContentSet::activate with the same
+observations and validated game operations for default/custom providers.
+
+Tutorial objectives can observe semantic pane/host/task/file state. C++ maps
+instructional attention cues to its own controls and owns presentation, movement,
+focus, reveal and navigation. Do not expose raw buttons, arbitrary UI commands or
+localized captions as rule identities. Cracking, trace, purchase, copy and mission
+consequences belong in selected Lua game rules, with shared C++ state-integrity
+operations. Tutorial progression must observe those real outcomes.
+
+Provider-state and scheduling persistence need implementation; a state_schema
+manifest field alone does not serialize VM locals or make restore work. Freeze
+primitive signatures, state limits, ordering, candidate/publication failure and
+native restart/resume behavior in the corresponding slices. Version runtime,
+base requirements and save compatibility when they change; catalog-only changes
+remain independent. Custom tutorial text/objectives and custom recurring gameplay
+must be checked separately. No schema, public host or runtime identity changes
+in this planning slice. [Evidence](evidence/tutorial.md) records the native scope
+and the mechanics still requiring recovery.
+
 ## L1d14 C++ Finance pane
 
 FinancePane owns fixed framing, loading text, first poll, strict polling interval,

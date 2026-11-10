@@ -10217,3 +10217,43 @@ scheduling, all devices, native mixing parity or listening through the complete
 retail intro. Long audio operations holding the mutex can still delay refill.
 
 Next: **L1d15 bank menu**, unchanged from the ownership plan.
+
+### Tutorial T0 plan and initial native recovery, complete, 2026-11-09
+
+Added [the tutorial plan](docs/TUTORIAL_PLAN.md) and
+[initial native evidence](docs/evidence/tutorial.md). The plan delivers chapter 1
+as an earlier playable checkpoint, then implements the real test hack and the
+Internal Services tour. Lua owns lesson progression/objectives and the required
+purchase, cracking, trace, copying and mission rules. C++ owns presentation,
+input/navigation, dispatch and validated task/file/session operations.
+
+Read-only Ghidra inspection verified Uplink.gpr /Linux/uplink.bin.x86,
+x86:LE:32:default/gcc, base 0x08048000 and the expected executable SHA-256.
+It covered Script43/ScriptButtonClick, task launch, all three chapter functions,
+completion predicates, Tick, Next/Skip/menu/movement/Close/removal and initial
+TaskManager/SvbCycle cadence/ownership. Native chapter branch ranges are
+1..29, 1..75 and 1..29, including final menu returns. The task wall-clock/CPU
+cadence is distinct from the current session calendar. Full transition/string
+inventory, rounding/order, restore and underlying mechanic recovery remain open.
+
+The plan maps every delivery stage to dependencies and observable checks. It
+requires real files/attachments and game consequences, selected default/custom
+providers, explicit state schemas/save identity, failure atomicity and the
+existing recurring-gameplay/save/restart proof. It adds no general Lua UI hosts.
+Tutorial captions alone do not prove prices, trace timing, payment or ratings.
+
+Verification: live MCP project/program metadata, analyzed state, decompilation,
+call relationships and host-address memory reads; local documentation links,
+source provenance and full staged diff checks. Manager doctor reports a
+full-path/basename program mismatch; direct MCP identity checks succeed, as
+recorded in the evidence. No Ghidra program mutations were made. Source
+HEAD/status and all 153 recorded hashes remain unchanged.
+
+This is documentation/recovery only: no runtime build/test was needed or run.
+Base 0.88.0/runtime v88, pack inputs and save compatibility remain unchanged.
+Native execution and other-binary/platform tutorial comparisons were not run.
+Neither a playable tutorial nor new gameplay mechanics are complete.
+
+Next tutorial slice: **T1a native transition/string ledger**. The separate
+migration checkpoint remains **L1d15 bank menu**; no implementation starts as
+part of this planning request. The plan includes a bounded T1a handoff prompt.

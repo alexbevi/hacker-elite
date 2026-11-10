@@ -1,0 +1,166 @@
+# Run the native tutorial
+
+## Goal and current boundary
+
+Implement all three retail tutorial chapters from Ghidra evidence. Deliver the
+first chapter as an earlier playable checkpoint, then the real test hack and
+Internal Services tour. Completing a narrated tour must not stand in for working
+hacking, file transfer or mission submission.
+
+This is planned new gameplay work. Both current checkouts explicitly reject
+Tutorial execution. [The initial recovery](evidence/tutorial.md) verifies the
+retail Linux binary and maps entry, chapter branches, observations and task
+cadence. It is not yet the complete transition/string/mechanics specification.
+The original migration and its pending [ownership correction](../PLAN.md#lua-ownership-correction)
+remain open. This plan does not mark them complete or automatically implement
+anything. When tutorial implementation starts, begin with T1a below.
+
+## Put the behavior in Lua
+
+| Responsibility | Lua content/rules | C++ mechanism/presentation |
+| --- | --- | --- |
+| Tutorial | Chapter/step graph, initial lesson, Next eligibility, objective predicates, conditional skips, wrong-site/route retries, chapter completion and chosen instructional catalog IDs. | Daemon window, chapter picker, Next/Skip/Close input, dragging, focus, text reveal and semantic hint rendering. |
+| Observations | Decide which reported state satisfies the current objective. | Supply validated semantic observations such as an open pane, connected host, task phase or attached file. No widget pointers, caption comparisons or translated identities. |
+| Tasks and CPU | Recovered work allocation/priority policy, rates, progress conditions and task outcomes. Tutorial Tick remains one transition per eligible call. | Stable task handles/registry, bounded deterministic dispatch, CPU-column controls and target selection; validated candidate publication. Exact native rounding primitives can be C++ where Lua arithmetic cannot preserve them. |
+| Authentication and trace | Password-breaker progression, security responses, trace accumulation, route effects, test-machine exceptions and resulting outcomes. | Credential/connection/target integrity, typed task inputs, validated authentication/disconnect operations and tool views. |
+| Software and files | Catalogue/version/price data, purchase eligibility/economic effects, copy progression and completion policy. | Atomic funds/inventory publication, owned file bytes/identity, memory capacity/placement, transfer buffers and file-list/drag interaction. |
+| Missions and mail | Test-mission matching, acceptance/completion/failure, reward/rating/mail consequences and custom mission rules. | Checked message/file delivery and ownership, mission/file IDs, transactional state operations and existing composer/detail views. |
+| Persistence | Explicit serializable rule state, declared schema and any supported state migration. | Session-owned storage, bounded typed state values, validation, compatibility and atomic save/load. Never serialize the VM or trust Lua locals as durable state. |
+
+Lua chooses game-authored lessons and narrative. A lesson may request attention
+for a semantic objective such as inspecting hardware. C++ maps that cue to its
+current controls, style and lifetime. This does not add general Lua navigation,
+button-registration, flashing-rectangle, rendering or audio hosts. The rule
+observes what the player actually did; it does not open every requested screen,
+grant purchased tools or complete a hack on the player's behalf.
+
+Reuse owned session mechanisms instead of a second tutorial-only account,
+filesystem, mission store or scheduler. Keep C++ validation separate from Lua
+policy: a custom rule can change a price or objective, but cannot publish dangling
+references, stale task results, overlapping memory allocations or partial saves.
+
+## Content and state contract to implement
+
+Use a selected `org.hackerelite.base:tutorial.progression` behavior, proposed at
+`scripts/tutorial.lua`, with semantic catalog IDs such as
+`org.hackerelite.base:tutorial.desktop.hardware.prompt`. These names are planning
+choices, not registered APIs today. Keep native chapter/step numbers in the
+evidence mapping while giving content stable semantic IDs.
+
+- Activate through ContentSet::activate. Base and explicit custom replacements
+  receive the same public observations, operations and limits. Use provider-
+  scoped catalog lookup and retain the frozen resolved session identity.
+- Define start, player-intent and observation/update contracts from T1 evidence.
+  Fix their primitive signatures, allowed outcomes and feature requirements in
+  CONTENT_PACKS.md before enabling them. Do not expose an unbounded generic
+  object/RPC API to work around the current primitive-only bindings.
+- Stage rule state, RNG changes and requested game effects together. Validate the
+  complete candidate and commit only after successful invocation/cancellation
+  checks. Failure preserves prior committed state, reports the selected provider
+  and disables the failed instance without calling a default provider.
+- Add provider-scoped state and task scheduling records to the session contract
+  before depending on them. Persist provider/schema identity, semantic state,
+  pending task work and ordering needed for deterministic continuation. Bound
+  keys, values, counts and bytes. Reconstruct a fresh VM from validated records.
+- Native task/lesson save and recreate behavior still needs recovery. In
+  particular, CreateInterface starts chapter 1.1. Decide native restart versus
+  resume in T1b; do not silently promise mid-lesson continuation. Preserve already
+  committed purchases, files, messages and mission outcomes whichever lesson
+  restart behavior the default provider requires. Any enhanced resume is an
+  explicitly documented extension.
+- Use separate clock domains where native requires them. Recover the task
+  wall-clock cadence, pause/speed gates, CPU arithmetic, RNG and ordering; do not
+  reuse calendar advancement by assumption. Persist/rebase relative timing as
+  required rather than saving process-local SDL timestamps.
+- Bump the runtime contract, base requirements/gameplay identity and session
+  schema when their implemented contracts change. Reject incompatible saves
+  unchanged unless the slice supplies a tested converter. Translation-only packs
+  must remain gameplay-compatible. This planning commit changes none of these.
+- Give dynamic narrative values named catalog arguments where appropriate. Keep
+  selected prices/versions/file names separate from translated text and preserve
+  the recovered base wording. Translations never determine objective identity.
+
+File contents need a real model. SessionSoftware currently describes installed
+software and memory occupancy; it cannot substitute for arbitrary remote Data,
+a file-copy buffer or a transferred mission attachment. Retire the current
+three-title C++ launcher metadata adapter when the Lua-owned software catalogue
+arrives, preserving canonical titles separately from localized labels.
+
+## Implementation slices
+
+Each slice includes its focused native recovery, implementation, relevant docs
+and useful contracts, then one reviewed local Conventional Commit. Split a row
+if it exposes independently reviewable behavior; do not put all of part 2 into
+one commit. Dependencies below are functional, not permission to skip evidence.
+
+| Slice | Depends on | Observable result and acceptance |
+| --- | --- | --- |
+| T0, complete | None | This plan and initial Ghidra evidence are recorded. No tutorial runtime is enabled. |
+| T1a: lesson ledger | T0 | Inventory all 29/75/29 chapter branches, inherited Next flags, skips/retries, observations, strings/durations, hints and menu/close cleanup. Record unknowns and confirm ambiguous predicates against disassembly. No strings or mechanics are inferred from a walkthrough. |
+| T1b: task lifecycle | T1a | Trace native launch/admission, initialization, priorities, CPU/time arithmetic, pause/speed, mutation during dispatch, target/movement, hide/show/recreate, save/load and teardown. Specify clock and restore contracts before creating their engine equivalents. |
+| T2a: C++ Desktop routing | T1a | Finish the existing Desktop navigation ownership work needed by gateway setup and tool launch. Retire affected UX Lua contracts/examples/hosts and version their identity together. Keep one active dispatcher and existing failure isolation. Bank/economic work that is not needed by this tutorial stays separate. |
+| T2b: selected tutorial rule/state | T1a, T1b | A game-owned selected rule advances the first native lessons against real semantic observations in a headless contract. Its bounded state, provider identity, failure atomicity and restore/restart behavior survive the specified session lifecycle. No public UI host is added. |
+| T3a: task ownership | T1b, T2b | The shared task registry starts/stops Tutorial through canonical installed title/version selection. It supplies real CPU/task-column state, target ownership and stale-handle cancellation. Recover/implement the minimal Lua allocation policy required for this task; reuse it for later tools. |
+| T3b: launch the daemon | T2a, T3a | Gateway Yes and the software launcher start the same selected task; No remains a skip. The C++ daemon shows the initial Lua-selected lesson, supports Next/Skip/chapter menu/Close and native movement. Hint ownership cleans up on close/replacement/error. Unsupported chapters remain explicitly unavailable at this checkpoint. |
+| T4: mission details | T2a | A C++ mission pane reads the existing real test mission, displays producer-scoped text and supports Close/Reply without inventing mission success. It is also reachable through the existing notification path. |
+| T5: finish chapter 1 | T3b, T4 | The desktop tour reaches its real chapter-menu endpoint using existing panes/maps/mail and new task/mission views. Missing/deleted welcome mail or test mission follows recovered branches. Complete this playable checkpoint before starting the hack. |
+| T6a: Internal Services | T1b, T5 | Connect to the real initialized host, authenticate with registered credentials and present its main menu through C++ views. Lua owns authentication/permission decisions; failures do not bypass authorization. |
+| T6b: test-machine entry | T1b, T5 | Connect to the test machine, pass its opening page and reach the genuine UserID gate. Successful/failed/disconnected state is backed by the game model, not a tutorial-only mock. |
+| T7a: file identities | T1b, T3a | Introduce owned remote/local file records, stable identity and checked memory placement. Keep existing installed software, saved memory slots and composer compatibility explicit; version or convert old records deliberately. |
+| T7b: software purchase | T6a, T7a | Lua catalogue/pricing and purchase rules install Password_Breaker and Trace_Tracker versions through atomic funds/capacity/inventory operations. C++ presents sales/version controls. Recover actual catalogue and charges; tutorial price text alone is insufficient. |
+| T8a: password breaker | T3a, T6b, T7b | Launch and target the real tool, advance Lua-owned cracking work using native CPU/numeric semantics, and apply checked authentication outcomes. C++ owns targeting and its tool display. Check invalid/stale targets and cancellation. |
+| T8b: tracing and tracker | T8a | Lua security/trace rules produce the native direct-attempt disconnect and bounced-connection behavior. Trace_Tracker v2 observes that same trace state. C++ reports/executes validated connection outcomes. Recover the test-machine penalty exception; do not hardcode a timed disconnect in the tutorial. |
+| T9a: remote file server | T6b, T7a, T8b | Authorized navigation lists real test-machine files with native identities. Unauthorized access remains rejected. C++ owns the view and selection. |
+| T9b: File Copier work | T3a, T9a | Lua drives selected-file copying and CPU-dependent progress through the recovered native phases; C++ owns the task buffer/view and valid handles. Priority controls affect the shared task policy, not a tutorial-specific timer. |
+| T9c: store the copied file | T7a, T9b | The real copied Data is placed into valid gateway memory through the native targeting/drop path. Full/overlapping/stale placements reject without losing or duplicating data. Tutorial observes the committed file. |
+| T10a: reply with Data | T4, T9c | Mission Reply opens the existing composer with native routing/prefill, and its file picker attaches the actual owned file instead of software-title/slot metadata alone. Preserve UTF-8 input and catalog authority. |
+| T10b: send and evaluate | T10a | A validated mail dispatch reaches the selected Lua test-mission evaluator. Matching, completion, rating/reward and resulting mail are recovered from the actual handlers and committed once. Wrong recipient/data, duplicate send, provider failure and save retry cannot create partial or repeated rewards. |
+| T11: finish chapter 2 | T7b, T8b, T9c, T10b | Run the entire direct-failure/bounced-success/copy/submission lesson through the real engine, including native wrong-site/route retries. Mission outcome is verified independently of the tutorial's potentially optimistic narrative gates. |
+| T12a: Internal Services tour pages | T6a, T11 | C++ presents the real mission-list, Help and gateway-upgrade catalogue pages required by chapter 3, with Lua-owned mission/catalogue data and localizable text. Split these page families into independent commits. Do not add gateway purchasing or future mission generation solely because the narration mentions them. |
+| T12b: finish chapter 3 | T12a | Actual authenticated page changes satisfy the recovered observations and return to the chapter menu. An empty mission list is not replaced with fabricated work merely to make the tour pass. |
+| T13: end-to-end/custom acceptance | T5, T11, T12b | Installed default content completes all three chapters. A custom tutorial changes objectives/text through the same API. A separate custom gameplay provider changes real cracking/copy/mission consequences without C++ UI edits. Check save/restart, localization, failure/identity and supported platforms separately. |
+
+T2a can reuse the existing ownership-correction slice rather than maintaining a
+second migration. L1d15 bank-menu and the unrelated L2 bank/link policies remain
+tracked in PLAN.md. Task/trace/copy scheduling may supply the real recurring-rule
+proof required by L3, but only after satisfying its uninterrupted-versus-restored
+state/RNG/order checks. A scripted tutorial window alone does not satisfy L3.
+
+## Verification and completion
+
+- Use synthetic public fixtures for predicates, transactions and task behavior.
+  Test real state transitions, rollback, stale targets, cancellation, numeric
+  boundaries and save/reload, not a second copy of the Lua step table.
+- Check the native default separately from mod replacement. Wrong-site retry,
+  route reset, already-completed actions, removed mail/mission, task closure and
+  repeated Next must not skip arbitrary lessons or mutate unrelated game state.
+  Preserve native lesson predicates even when stronger backend validation exists.
+- Compare uninterrupted and restarted task/trace runs across multiple work
+  boundaries. Include copy buffer/file publication, submission/reward/mail
+  exactly-once behavior and provider state. Label any native restart behavior or
+  deliberate modern extension rather than claiming unproven resume parity.
+- Change a recurring gameplay rule in a custom pack, then save/restart and verify
+  changed game consequences through the existing C++ views. Instruction timing,
+  a changed clock increment or different tutorial wording is insufficient.
+- Resolve captions through selected catalogs. Use pseudo-locales, expanded text
+  and combining characters; keep host/file/software IDs independent of wording.
+  Record original-string provenance when extracting tutorial text.
+- Run installed default/custom content with separately supplied retail assets.
+  Verify intro audio continuity and daemon focus/movement/cleanup interactively.
+  Record Linux/GCC, Windows/MSVC and macOS/AppleClang results independently; a CI
+  entry, headless contract or Linux decompilation proves none of the others.
+
+Keep native save import, arbitrary hacking tools, log deletion, campaign/world
+simulation, later mission families and actual gateway purchases outside this
+plan unless a traced tutorial dependency requires a separate explicit slice.
+Remove no existing migration/acceptance documents when only chapter 1 works.
+
+## First implementation handoff
+
+Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
+docs/TUTORIAL_PLAN.md and docs/evidence/tutorial.md. Use the Ghidra and
+migration-slice skills. Implement only T1a: complete the native tutorial transition/string/observation ledger,
+including inherited flags, skips and cleanup. Verify the exact binary again,
+update the evidence and progress, check the documentation diff and commit it.
+Do not enable Tutorial, add Lua hosts or start task/mission implementation in
+that recovery slice.

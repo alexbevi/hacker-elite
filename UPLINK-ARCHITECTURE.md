@@ -7370,3 +7370,20 @@ exclusive feature, three exports and five hosts retire under base 0.88.0/runtime
 v88. No interest, transaction or other economic rule is added.
 [Evidence](docs/evidence/cpp-finance-pane.md) records anchors, source comparison,
 localization/failure checks and remaining native-model limits.
+
+## Standalone tutorial recovery, 2026-11-09
+
+The standalone [tutorial plan](docs/TUTORIAL_PLAN.md) adds gameplay beyond the
+ScummVM migration. [The initial evidence](docs/evidence/tutorial.md) re-verifies
+retail Linux identity and traces Tutorial::RunTutorial1/2/3 at
+0x080e14f0/0x080e03d0/0x080dfd10, HasCompletedCurrentSection at 0x080ddd40 and
+Tick at 0x080e2000. Chapter branch ranges are 1..29, 1..75 and 1..29, including
+menu-return branches. Entry uses Script43 and the common software-task path;
+Skip returns to the chapter menu and Close removes the task.
+
+Lua will own lesson progression and game rules. C++ will own presentation and
+validated mechanisms. Part 2 requires actual purchase, authentication/trace,
+copy and mission/mail systems, not narration-driven success. Task cadence and
+native restore details require further recovery before implementation. Both
+checkouts still leave Tutorial unavailable; no tutorial runtime or native parity
+is claimed by the planning slice.
