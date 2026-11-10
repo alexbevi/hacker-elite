@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v89 runtime still has the remaining legacy UI providers inventoried below.
+v90 runtime still has the remaining legacy UI providers inventoried below.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.89.0, runtime contract org.hackerelite.lua-5.5.1.v89.
+The current base is 0.90.0, runtime contract org.hackerelite.lua-5.5.1.v90.
 Its resolved gameplay SHA-256 is
-`f10b6fdf06161e6c1e484b0b5eda64a2e527a2d00f276e16255e2e0a5820048b`.
+`df155ce36d964b55e195c818f389f9234116261d678f2e3da93ffc9e53932e5b`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -77,7 +77,7 @@ a successful synthetic run does not establish native executable parity.
 | [session.initialize](../packs/org.hackerelite.base/scripts/session_initialize.lua) | [session_creation.cpp](../src/game/session_creation.cpp) | [session-creation-probe](../tests/session_creation.py), [evidence](evidence/session-creation.md) |
 | [session.clock](../packs/org.hackerelite.base/scripts/session_clock.lua) | [session_clock.cpp](../src/game/session_clock.cpp) | [session-clock-contract](../tests/session_clock.py), [evidence](evidence/session-clock.md) |
 | [desktop.links](../packs/org.hackerelite.base/scripts/desktop_links.lua) | [links.cpp](../src/ui/links.cpp) | [links-contract](../tests/links.py), [evidence](evidence/links-filter.md) |
-| [desktop.navigation](../packs/org.hackerelite.base/scripts/desktop_navigation.lua) | [desktop.cpp](../src/app/desktop.cpp) | [desktop-contract](../tests/desktop.py), [evidence](evidence/desktop.md) |
+| desktop.navigation, retired by L1d16 | [desktop.cpp](../src/app/desktop.cpp) | [desktop-contract](../tests/desktop.py), [evidence](evidence/cpp-desktop-navigation.md) |
 | [session.autosave](../packs/org.hackerelite.base/scripts/session_autosave.lua) | [session_autosave.cpp](../src/game/session_autosave.cpp) | [session-autosave-contract](../tests/session_autosave.py), [evidence](evidence/session-autosave.md) |
 | [menu.music](../packs/org.hackerelite.base/scripts/menu_music.lua) | [menu_music.cpp](../src/audio/menu_music.cpp) | [menu-music-contract](../tests/menu_music.py), [evidence](evidence/menu-music.md) |
 | [ui.click](../packs/org.hackerelite.base/scripts/click_sound.lua) | [click_sound.cpp](../src/audio/click_sound.cpp) | [click-sound-contract](../tests/click_sound.py), [evidence](evidence/click-sound.md) |

@@ -27,36 +27,8 @@ def fixtures(root, base):
     )
     layout_images(root, 1, 201, 201)
     (root / "small-diagram.tif").write_bytes(tiff(20, 20, 3, bytes([10, 20, 30]) * 400))
-    manifest = json.loads((base / "manifest.json").read_text())
     messages = json.loads((base / "locales/en.json").read_text())["messages"]
 
-    def pack(name, target, declaration, source, features):
-        directory = root / ("layout-" + name)
-        model = gameplay_pack(directory)
-        model["id"] = "org.example.layout"
-        model["dependencies"] = {"org.hackerelite.base": "0.89.0"}
-        model["requires"] += features
-        declaration = copy.deepcopy(declaration)
-        declaration["script"] = "scripts/flow.lua"
-        model["behaviors"] = {"flow": declaration}
-        model["replacements"] = {"org.hackerelite.base:" + target: "flow"}
-        (directory / "scripts/flow.lua").write_text(source, encoding="utf-8")
-        own = {"notice": message("Synthetic layout")}
-        write_json(directory / "locales/en.json", {"format_version": 1, "locale": "en", "messages": own})
-        write_json(directory / "manifest.json", model)
-
-    navigation = (base / "scripts/desktop_navigation.lua").read_text()
-    for name in ["open-after", "close-after", "nav-feature", "remote"]:
-        source = navigation
-        if name in {"open-after", "close-after"}:
-            operation = 'host.set_layout("open")' if name == "open-after" else 'host.set_layout("closed")'
-            source = source.replace(operation, operation + '; error("discard handoff")')
-        if name == "remote":
-            source = source.replace('if source == "toolbar" and (', 'if source == "toolbar" and action == "status" then present("login")\n        elseif source == "toolbar" and (', 1)
-        features = ["desktop-navigation-v1", "desktop-local-v1", "desktop-map-v1"]
-        if name != "nav-feature":
-            features.append("desktop-layout-v1")
-        pack(name, "desktop.navigation", manifest["behaviors"]["desktop.navigation"], source, features)
     for name, entries in [
         ("translation", {"gateway.layout.title": "Réseau e\u0301",
                          "gateway.layout.cpu": "Processeur ({speed,number,::precision-integer group-off})"}),
@@ -70,12 +42,12 @@ def fixtures(root, base):
         model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                        messages=translated, replaces=list(entries))
         model["requires"].append("messageformat-v1")
-        model["dependencies"]["org.hackerelite.base"] = "0.89.0"
+        model["dependencies"]["org.hackerelite.base"] = "0.90.0"
         write_json(directory / "manifest.json", model)
     for name, feature in [("feature", "desktop-gateway-layout-v1"), ("target", None)]:
         directory = root / ("layout-retired-" + name)
         model = gameplay_pack(directory)
-        model["dependencies"] = {"org.hackerelite.base": "0.89.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.90.0"}
         if feature:
             model["requires"].append(feature)
         model["behaviors"] = {"old.layout": {

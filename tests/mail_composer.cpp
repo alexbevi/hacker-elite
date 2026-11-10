@@ -462,7 +462,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         }
     }
     for (const auto variant :
-         {"bad-prefill-subject", "bad-prefill-body", "bad-prefill-limit", "nav-after"}) {
+         {"bad-prefill-subject", "bad-prefill-body", "bad-prefill-limit"}) {
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
@@ -515,7 +515,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             auto shared = load(std::string("retired-") + name);
             throw std::logic_error("Retired composer provider accepted");
         } catch (const std::runtime_error &why) {
-            require(std::string_view(why.what()).find("desktop.compose") != std::string_view::npos,
+            require(std::string_view(why.what()).find(std::string_view(name) == "feature" ? "desktop-compose-v1" : "desktop.compose") != std::string_view::npos,
                     "Unexpected retired composer provider rejection");
         }
     }

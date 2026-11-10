@@ -7427,3 +7427,19 @@ remote handoff. View Account opens the overview; other bank destinations remain
 explicitly unavailable. Loan terms remain in Lua pending their separate split.
 Base 0.89.0/runtime v89 retire the menu VM, feature and four hosts; no saved
 field/schema/wire change or native interactive parity is claimed.
+
+## Standalone L1d16 Desktop navigation ownership, 2026-11-09
+
+[The current evidence](docs/evidence/cpp-desktop-navigation.md) maps fresh Linux
+gateway generation/callbacks, HUD/local dispatch, map mode changes, remote
+replacement, account dial/completion and local/remote/task update order. Desktop
+owns the fixed dispatcher in C++; Started/Setup/Login/Links use frozen catalogs
+and current page identity. Captured targets, mode/grant validation and staged
+component/audio publication retain their owners. Gateway registration and
+Tutorial-unavailable notice preparation precede old-page retirement.
+
+Base 0.90.0/runtime v90 retire desktop.navigation, its two exports/28 hosts and
+thirteen shared UI flags. Bank terms/protected-link policy remain separate Lua
+rules pending L2. Native Yes starts Tutorial before opening Links; the standalone
+still reports unavailable until T3b supplies that task. No tutorial execution,
+new world/authentication model or native interactive parity is claimed.

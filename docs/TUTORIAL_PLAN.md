@@ -15,7 +15,7 @@ underlying tool/security/mission mechanics still need their own recovery.
 The original migration and its pending [ownership correction](../PLAN.md#lua-ownership-correction)
 remain open. The user has activated execution of this plan and the outstanding
 migration work. Follow [the execution queue](WORK_QUEUE.md); L1d15 bank-menu
-ownership is complete locally and L1d16 Desktop navigation is next.
+ownership and L1d16 Desktop routing are complete locally. L1d17 autosave is next.
 Neither plan closes until its own acceptance criteria are verified.
 
 ## Put the behavior in Lua
@@ -101,7 +101,7 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T0, complete | None | This plan and initial Ghidra evidence are recorded. No tutorial runtime is enabled. |
 | T1a: lesson ledger, complete | T0 | [The ledger](evidence/tutorial-transitions.md) inventories all 29/75/29 chapter branches, inherited Next flags, skips/retries, observations, strings/durations, hints and menu/close cleanup. Record unknowns and confirm ambiguous predicates against disassembly. No strings or mechanics are inferred from a walkthrough. |
 | T1b: task lifecycle, complete | T1a | [Recovered](evidence/tutorial-task-lifecycle.md): native launch/admission, initialization, priorities, CPU/time arithmetic, pause/speed, mutation during dispatch, target/movement, hide/show/recreate, save/load and teardown. Specify clock and restore contracts before creating their engine equivalents. |
-| T2a: C++ Desktop routing | T1a | Finish the existing Desktop navigation ownership work needed by gateway setup and tool launch. Retire affected UX Lua contracts/examples/hosts and version their identity together. Keep one active dispatcher and existing failure isolation. Bank/economic work that is not needed by this tutorial stays separate. |
+| T2a: C++ Desktop routing, complete locally | T1a | L1d16 supplies the single C++ dispatcher, fixed gateway setup, launcher routing and retired UX contract under base 0.90.0/runtime v90. Catalog/control/resource failures preserve preparation boundaries. Actual Tutorial launch remains T3b; bank/economic rules stay separate. |
 | T2b: selected tutorial rule/state | T1a, T1b | A game-owned selected rule advances the first native lessons against real semantic observations in a headless contract. Check bounded transient state, provider identity, failure atomicity and native restart/drop-on-load behavior. Durable world state remains a separate contract. No public UI host is added. |
 | T3a: task ownership | T1b, T2b | The shared task registry starts/stops Tutorial through canonical installed title/version selection. It supplies real CPU/task-column state, target ownership and stale-handle cancellation. Implement the recovered Lua allocation policy and characterize x87 boundary arithmetic through portable numeric primitives where needed; reuse them for later tools. |
 | T3b: launch the daemon | T2a, T3a | Gateway Yes and the software launcher start the same selected task; No remains a skip. The C++ daemon shows the initial Lua-selected lesson, supports Next/Skip/chapter menu/Close and native movement. Hint ownership cleans up on close/replacement/error. Unsupported chapters remain explicitly unavailable at this checkpoint. |
@@ -163,8 +163,8 @@ Remove no existing migration/acceptance documents when only chapter 1 works.
 
 Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
-skills. Complete queued L1d16 Desktop navigation in C++, including native checks,
-retired API/identity/examples and focused component/app tests. Keep actual
+skills. Complete queued L1d17 autosave scheduling in C++, including native checks,
+retired API/identity/examples and focused service/storage/app tests. Keep actual
 Tutorial/task execution and loan terms separate. Then continue the queued ownership
 work and tutorial dependencies; T1a/T1b recovery is complete. Commit each verified
 slice and retain both plans until their actual acceptance gates pass.

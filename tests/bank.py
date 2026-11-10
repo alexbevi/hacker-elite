@@ -20,53 +20,7 @@ def fixtures(root, base):
     desktop_fixtures(root, base)
     dialler_images(root)
     menu_images(root)
-    manifest = json.loads((base / "manifest.json").read_text())
-    nav = (base / "scripts/desktop_navigation.lua").read_text()
-    sources = {
-        "dial-error": nav.replace(
-            "host.dial_account()", 'host.dial_account(); error("discard dial")'
-        ),
-        "connect-error": nav.replace(
-            'host.connect_account("menu")',
-            'host.connect_account("menu"); error("discard connection")',
-        ),
-        "wrong-mode": nav.replace(
-            'host.connect_account("menu")', 'host.connect_link("about")'
-        ),
-        "suppress": nav.replace("host.dial_account()", "local ignored=true"),
-        "feature": nav,
-        "requires": nav,
-    }
     originals = json.loads((base / "locales/en.json").read_text())["messages"]
-    for name, source in sources.items():
-        target = "desktop.navigation"
-        folder = root / ("bank-" + name)
-        m = gameplay_pack(folder)
-        m["id"] = "org.example.bank"
-        m["dependencies"] = {"org.hackerelite.base": "0.89.0"}
-        m["requires"] += [
-            "desktop-navigation-v1", "desktop-map-v1", "desktop-connection-v1",
-            "desktop-local-v1", "desktop-quick-link-v1", "desktop-bank-pages-v1",
-        ]
-        if name == "feature":
-            m["requires"].remove("desktop-bank-pages-v1")
-        else:
-            m["requires"].append("desktop-account-v1")
-        if name == "requires":
-            m["requires"].remove("desktop-connection-v1")
-            m["requires"].remove("desktop-quick-link-v1")
-        declaration = copy.deepcopy(manifest["behaviors"][target])
-        declaration["script"] = "scripts/flow.lua"
-        m["behaviors"] = {"flow": declaration}
-        m["replacements"] = {"org.hackerelite.base:" + target: "flow"}
-        values = {"title": message("Notice"), "body": message("Custom bank")}
-        write_json(folder / "manifest.json", m)
-        write_json(
-            folder / "locales/en.json",
-            {"format_version": 1, "locale": "en", "messages": values},
-        )
-        (folder / "scripts/flow.lua").write_text(source, encoding="utf-8")
-
     for name, entries in [
         ("custom", {"title": "Vault: {bank}", "account.label": "My account e\u0301"}),
         ("bad-title", {"title": "\U0010ffff {bank}"}),
@@ -80,11 +34,11 @@ def fixtures(root, base):
         manifest, _ = translation_fixture(root / ("bank-" + name), "org.example.bank",
                                            "org.hackerelite.base", "en", messages, list(messages))
         manifest["requires"].append("messageformat-v1")
-        manifest["dependencies"]["org.hackerelite.base"] = "0.89.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.90.0"
         write_json(root / ("bank-" + name) / "manifest.json", manifest)
     for name in ["retired-feature", "retired-target"]:
         pack = gameplay_pack(root / ("bank-" + name))
-        pack["dependencies"] = {"org.hackerelite.base": "0.89.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.90.0"}
         if name == "retired-feature":
             pack["requires"].append("desktop-bank-menu-v1")
         else:

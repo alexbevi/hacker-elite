@@ -46,12 +46,12 @@ def fixtures(root, base):
         pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                        messages=messages, replaces=list(entries))
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.89.0"
+        pack["dependencies"]["org.hackerelite.base"] = "0.90.0"
         write_json(directory / "manifest.json", pack)
     for name, feature in [("feature", "desktop-software-v1"), ("target", None)]:
         directory = root / ("software-retired-" + name)
         pack = gameplay_pack(directory)
-        pack["dependencies"] = {"org.hackerelite.base": "0.89.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.90.0"}
         if feature:
             pack["requires"] += [feature, "messageformat-v1"]
         signatures = {"start": [], "browse": ["string", "integer", "string"],
@@ -78,7 +78,7 @@ def app_checks(app, root, data, base):
             "--fallback", str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")]
     result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=40)
     assert result.returncode == 0 and not result.stderr, result.stderr
-    for name, expected in [("feature", "desktop.software"), ("target", "desktop.software")]:
+    for name, expected in [("feature", "desktop-software-v1"), ("target", "desktop.software")]:
         result = subprocess.run(args + ["--pack", str(root / ("software-retired-" + name))],
                                 cwd=root, capture_output=True, text=True, timeout=40)
         assert result.returncode == 1 and expected in result.stderr, result.stderr

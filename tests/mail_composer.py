@@ -44,25 +44,12 @@ def fixtures(root, base):
         pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                        messages=messages, replaces=list(entries))
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.89.0"
+        pack["dependencies"]["org.hackerelite.base"] = "0.90.0"
         write_json(directory / "manifest.json", pack)
-    directory = root / "composer-nav-after"
-    pack = gameplay_pack(directory)
-    manifest = json.loads((base / "manifest.json").read_text())
-    pack["requires"] = copy.deepcopy(manifest["requires"])
-    pack["dependencies"] = {"org.hackerelite.base": "0.89.0"}
-    declaration = copy.deepcopy(manifest["behaviors"]["desktop.navigation"])
-    declaration["script"] = "scripts/navigation.lua"
-    pack["behaviors"] = {"navigation": declaration}
-    pack["replacements"] = {"org.hackerelite.base:desktop.navigation": "navigation"}
-    source = (base / "scripts/desktop_navigation.lua").read_text().replace(
-        'host.open_reply()', 'host.open_reply(); error("discard handoff")')
-    (directory / "scripts/navigation.lua").write_text(source, encoding="utf-8")
-    write_json(directory / "manifest.json", pack)
     for name, feature in [("feature", "desktop-compose-v1"), ("target", None)]:
         directory = root / ("composer-retired-" + name)
         pack = gameplay_pack(directory)
-        pack["dependencies"] = {"org.hackerelite.base": "0.89.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.90.0"}
         if feature:
             pack["requires"] += [feature, "messageformat-v1"]
         signatures = {"start": [], "activate": ["string"], "prefill": ["string", "string", "string"],
@@ -88,7 +75,7 @@ def app_checks(app, root, data, base):
             "--fallback", str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")]
     result = subprocess.run(args, cwd=root, capture_output=True, encoding="utf-8", timeout=40)
     assert result.returncode == 0 and not result.stderr, result.stderr
-    for name, expected in [("feature", "desktop.compose"), ("target", "desktop.compose")]:
+    for name, expected in [("feature", "desktop-compose-v1"), ("target", "desktop.compose")]:
         result = subprocess.run(args + ["--pack", str(root / ("composer-retired-" + name))],
                                 cwd=root, capture_output=True, encoding="utf-8", timeout=40)
         assert result.returncode == 1 and expected in result.stderr, result.stderr

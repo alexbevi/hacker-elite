@@ -14,12 +14,13 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d15 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d16 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.89.0/runtime v89; ten behaviors remain.
+base 0.90.0/runtime v90; nine behaviors remain. Desktop navigation now also
+belongs to C++.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -29,6 +30,15 @@ save/reload, displayed by the existing C++ UI without modification. Current
 initialization/clock customization and transient UI replacements do not meet
 that condition. [The plan](PLAN.md#lua-ownership-correction) puts this work before
 further acceptance and retirement; existing platform gates remain open.
+
+L1d16 removes the Desktop navigation VM, two exports, 28 hosts and thirteen
+navigation/shared UI feature flags. Desktop stages fixed gateway, pane, map, connection,
+public/bank and mail/composer routes in C++. Existing captured identities,
+mode guards, scoped dialogs, sound publication and component lifetimes remain.
+Gateway registrations and Tutorial-unavailable feedback prepare before replacing
+the current page. Base-qualified catalogs preserve localization; task launch,
+mission execution and economic rules remain separate. [Evidence](docs/evidence/cpp-desktop-navigation.md)
+records native routing and retained source adapters.
 
 L1d15 removes the bank-menu VM and four presentation/action hosts. BankMenu owns
 five fixed rows, movement and typed navigation intents in C++. Catalogs remain

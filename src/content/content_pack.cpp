@@ -292,7 +292,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     std::set<std::string> features;
     for (const auto &value : requirements) {
         const auto feature = text(value, context + " required feature", 32);
-        if ((feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "session-start-date-v1" && feature != "gateway-locations-v1" && feature != "session-initialize-v1" && feature != "session-clock-v1" && feature != "desktop-disconnect-v1" && feature != "desktop-bank-pages-v1" && feature != "desktop-bank-account-v1" && feature != "desktop-account-v1" && feature != "desktop-layout-v1" && feature != "desktop-compose-v1" && feature != "desktop-mail-v1" && feature != "desktop-software-v1" && feature != "desktop-local-v1" && feature != "desktop-quick-link-v1" && feature != "desktop-connection-v1" && feature != "desktop-public-server-v1" && feature != "desktop-map-v1" && feature != "desktop-links-filter-v1" && feature != "desktop-links-v1" && feature != "desktop-navigation-v1" && feature != "session-autosave-v1" && feature != "menu-music-v1" && feature != "ui-click-v1") || !features.insert(feature).second)
+        if ((feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "session-start-date-v1" && feature != "gateway-locations-v1" && feature != "session-initialize-v1" && feature != "session-clock-v1" && feature != "desktop-bank-account-v1" && feature != "desktop-links-filter-v1" && feature != "desktop-links-v1" && feature != "session-autosave-v1" && feature != "menu-music-v1" && feature != "ui-click-v1") || !features.insert(feature).second)
             fail(context, "unsupported or duplicate required feature '" + feature + "'");
     }
     if (!features.contains("catalogs-v1"))
@@ -304,22 +304,9 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     if (features.contains("ui-click-v1") && !gameplay) fail(context, "ui-click-v1 requires behaviors-v1");
     if (features.contains("menu-music-v1") && !gameplay) fail(context, "menu-music-v1 requires behaviors-v1");
     if (features.contains("session-autosave-v1") && !gameplay) fail(context, "session-autosave-v1 requires behaviors-v1");
-    if (features.contains("desktop-navigation-v1") && !gameplay) fail(context, "desktop-navigation-v1 requires behaviors-v1");
-    if (features.contains("desktop-connection-v1") && !features.contains("desktop-navigation-v1")) fail(context, "desktop-connection-v1 requires desktop-navigation-v1");
-    if (features.contains("desktop-account-v1") && !features.contains("desktop-connection-v1")) fail(context, "desktop-account-v1 requires desktop-connection-v1");
-    if (features.contains("desktop-bank-pages-v1") && !features.contains("desktop-account-v1")) fail(context, "desktop-bank-pages-v1 requires desktop-account-v1");
     if (features.contains("desktop-bank-account-v1") && (!gameplay || !features.contains("messageformat-v1"))) fail(context, "desktop-bank-account-v1 requires behaviors-v1 and messageformat-v1");
-    if (features.contains("desktop-local-v1") && !features.contains("desktop-navigation-v1")) fail(context, "desktop-local-v1 requires desktop-navigation-v1");
-    if (features.contains("desktop-layout-v1") && !features.contains("desktop-navigation-v1")) fail(context, "desktop-layout-v1 requires desktop-navigation-v1");
-    if (features.contains("desktop-compose-v1") && (!gameplay || !features.contains("messageformat-v1"))) fail(context, "desktop-compose-v1 requires behaviors-v1 and messageformat-v1");
-    if (features.contains("desktop-mail-v1") && (!gameplay || !features.contains("messageformat-v1"))) fail(context, "desktop-mail-v1 requires behaviors-v1 and messageformat-v1");
-    if (features.contains("desktop-software-v1") && (!gameplay || !features.contains("messageformat-v1"))) fail(context, "desktop-software-v1 requires behaviors-v1 and messageformat-v1");
-    if (features.contains("desktop-quick-link-v1") && !features.contains("desktop-connection-v1")) fail(context, "desktop-quick-link-v1 requires desktop-connection-v1");
-    if (features.contains("desktop-public-server-v1") && !gameplay) fail(context, "desktop-public-server-v1 requires behaviors-v1");
     if (features.contains("desktop-links-filter-v1") && !features.contains("desktop-links-v1")) fail(context, "desktop-links-filter-v1 requires desktop-links-v1");
     if (features.contains("desktop-links-v1") && !gameplay) fail(context, "desktop-links-v1 requires behaviors-v1");
-    if (features.contains("desktop-map-v1") && !features.contains("desktop-navigation-v1")) fail(context, "desktop-map-v1 requires desktop-navigation-v1");
-    if (features.contains("desktop-disconnect-v1") && !features.contains("desktop-navigation-v1")) fail(context, "desktop-disconnect-v1 requires desktop-navigation-v1");
     if (features.contains("session-clock-v1") && !gameplay) fail(context, "session-clock-v1 requires behaviors-v1");
     if (features.contains("session-start-date-v1") && !gameplay) fail(context, "session-start-date-v1 requires behaviors-v1");
     for (const auto field : {"script_api", "lua", "behaviors", "replacements"})

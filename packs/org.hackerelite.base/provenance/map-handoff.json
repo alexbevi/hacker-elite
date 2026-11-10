@@ -37,5 +37,12 @@
     "Failed script/asset/preflight cancels navigation once, preserves active map, discards cues and does not retry or fallback. A new Desktop is required.",
     "Cue publication after successful mode preparation differs from native expansion cue-before-create; missing samples skip once through existing playback.",
     "API 1, Lua/numeric patches and wire formats stay fixed; v36 gameplay identities reject read-only."
-  ]
+  ],
+  "navigation_retired_by_L1d16": {
+    "base_version": "0.90.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v90",
+    "owner": "src/app/desktop.cpp",
+    "evidence": "docs/evidence/cpp-desktop-navigation.md",
+    "contract": "The navigation behavior/script/features/hosts recorded above are historical. Current UI routing is fixed C++; separate Links/bank-account rule providers remain pending their L2 split."
+  }
 }

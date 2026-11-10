@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.89.0/runtime v89 still implements the remaining UX replacements below.
+Base 0.90.0/runtime v90 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -63,6 +63,43 @@ running, reload drops them, and Tutorial relaunch/recreation starts at 1.1.
 Durable mission/world provider state and public signatures still require their
 own implementation slices; task cancellation does not satisfy the L3 restore
 proof. Enhanced task resume is a separately versioned extension.
+
+## L1d16 C++ Desktop navigation
+
+Desktop owns fixed Started/Setup/Login/Links, toolbar/notification/pane, map,
+dial-completion, public/bank and mail/composer routing in C++. The current page,
+connection mode and captured account/link/message identities determine routing;
+translated captions do not. Existing dialogs, route/connection validation,
+component owners and staged sound publication remain. Gateway controls prepare
+before page retirement, so a registration conflict rolls back. Tutorial notice
+text preflights before Links replaces Setup. C++ still reports unavailable for
+Tutorial/task execution, mission detail and unsupported hosts/bank operations.
+T3b will replace the Tutorial notice with a selected game-owned task.
+
+Retire desktop.navigation, scripts/desktop_navigation.lua, start/request exports
+and all 28 navigation/query/presentation hosts under base 0.90.0/runtime v90.
+The thirteen navigation/shared UI feature flags also retire: desktop-navigation-v1,
+desktop-map-v1, desktop-disconnect-v1, desktop-connection-v1,
+desktop-public-server-v1, desktop-quick-link-v1, desktop-account-v1,
+desktop-bank-pages-v1, desktop-layout-v1, desktop-local-v1, desktop-compose-v1,
+desktop-mail-v1 and desktop-software-v1. Their original controller providers had
+already retired. Required features or replacements for these retired contracts
+reject before startup or writes. No new Lua UI hosts replace them.
+
+Nine providers remain: four game rules/data, three pending C++ services and two
+mixed Links/bank-account cases. Those mixed rules keep their own feature flags
+until L2 splits their policies/views. Existing display keys resolve from frozen
+base-qualified catalogs independently of behavior selection; translation-only
+changes preserve gameplay identity. API 1 and saved fields/schema/wire formats
+stay fixed; v89 sessions reject unchanged without conversion.
+
+Gateway Yes still opens Links with explicit unsupported feedback; No skips
+silently. Disconnect still reveals over 2000 ms, independent of pause, and
+acknowledges to compact Links. Existing close/map/layout cues use quarter gain.
+No mission success, purchase, bank transaction, authentication model or world
+simulation is added. [Evidence](evidence/cpp-desktop-navigation.md) records native
+reads, source-model adapters and checks. Earlier navigation APIs below are
+historical and cannot be required by current packs.
 
 ## L1d15 C++ bank menu
 
@@ -3967,6 +4004,8 @@ numeric, RNG and callback order in the default provider. Keep reference tests
 able to identify that provider. Custom variants remain explicitly custom.
 
 ## Implemented M11a3c desktop navigation
+
+Historical navigation API, retired by [L1d16](#l1d16-c-desktop-navigation).
 
 Base 0.29.0/runtime `org.hackerelite.lua-5.5.1.v29` add the target
 `org.hackerelite.base:desktop.navigation`. A replacement declares catalogs-v1,

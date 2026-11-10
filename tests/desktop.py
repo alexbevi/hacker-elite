@@ -20,7 +20,7 @@ def behavior_pack(root, target, feature, exports, source):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.desktop"
     manifest["requires"].append(feature)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.89.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.90.0"}
     manifest["behaviors"] = {
         "flow": {
             "script": "scripts/flow.lua",
@@ -66,49 +66,15 @@ def fixtures(root, base):
         (root / f"graphics/{name}.tif").write_bytes(
             tiff(8, 8, 3, bytes([20, 40, 60]) * 64)
         )
-    original = (base / "scripts/desktop_navigation.lua").read_text()
-    prefix = original[: original.index("return {")]
-    requests = {
-        "silent": "return nil",
-        "defer": 'n=n+1; if n%2==1 then host.show_message("org.example.desktop:title","org.example.desktop:body") else host.show_links("","") end; return nil',
-        "duplicate": 'host.show_message("org.example.desktop:title","org.example.desktop:body"); host.show_message("org.example.desktop:title","org.example.desktop:body"); return nil',
-        "after-page": 'present("setup"); error("discard page")',
-        "after-links": 'host.show_links("",""); error("discard links")',
-        "wrong": 'present("setup"); return true',
-        "foreign": 'host.show_message("org.unowned:title","org.unowned:body"); return nil',
-        "budget": "while true do end",
-    }
-    for name, request in requests.items():
-        behavior_pack(
-            root / ("desktop-" + name),
-            "org.hackerelite.base:desktop.navigation",
-            "desktop-navigation-v1",
-            {"start": ["string"], "request": ["string", "string"]},
-            prefix
-            + "local n=0; return {start=function(kind) present(kind); return nil end,request=function(source,action) "
-            + request
-            + " end}",
-        )
-    for name, start in {
-        "no-start": "return nil",
-        "bad-start": 'host.show_gateway("bad","","","","","","",""); return nil',
-        "direct-links": 'host.show_links("",""); return nil',
-        "custom": 'host.show_gateway("started","org.example.desktop:blank","org.example.desktop:blank","org.example.desktop:ready","org.example.desktop:ok","org.example.desktop:tip","",""); return nil',
-        "module": "return nil",
-    }.items():
-        source = (
-            ('host.show_links("","");' if name == "module" else "")
-            + "return {start=function() "
-            + start
-            + ' end,request=function() host.show_links("",""); return nil end}'
-        )
-        behavior_pack(
-            root / ("desktop-" + name),
-            "org.hackerelite.base:desktop.navigation",
-            "desktop-navigation-v1",
-            {"start": ["string"], "request": ["string", "string"]},
-            source,
-        )
+    from navigation_fixture import translations, retired_packs
+    translations(root, base, "desktop-", [
+        ("custom", {"desktop.gateway.started": "Écran du Gateway e\u0301"}),
+        ("bad-setup", {"desktop.gateway.setup.body": "\U0010ffff"}),
+        ("bad-tip", {"desktop.gateway.tutorial.tooltip": "\U0010ffff"}),
+        ("bad-start", {"desktop.gateway.started": "\U0010ffff"}),
+        ("bad-tutorial", {"desktop.gateway.tutorial.body": "\U0010ffff"}),
+    ])
+    retired_packs(root, base)
     manifest = behavior_pack(
         root / "desktop-clock-failure",
         "org.hackerelite.base:session.clock",
@@ -130,6 +96,27 @@ def fixtures(root, base):
     manifest["behaviors"]["flow"]["exports"]["advance"]["result"] = "integer"
     write_json(root / "desktop-clock-count/manifest.json", manifest)
 
+
+
+def app_checks(app, root, data, base):
+    from navigation_fixture import RETIRED_FEATURES
+    profiles = root / "active"
+    before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.rglob("*") if p.is_file()}
+    preferences = root / "desktop-app-preferences"
+    preferences.mkdir()
+    args = [app, "--smoke-test", "--login", "macos", str(root), data, base,
+            "--startup", "login", "--profiles", str(profiles), "--preferences", str(preferences),
+            "--fallback", str(Path(__file__).parent.resolve() / "fixtures/pseudo-fallback.ttf")]
+    result = subprocess.run(args, cwd=root, capture_output=True, encoding="utf-8", timeout=40)
+    assert result.returncode == 0 and not result.stderr, result.stderr
+    for feature in [*RETIRED_FEATURES, "target"]:
+        result = subprocess.run(args + ["--pack", str(root / ("desktop-retired-" + feature))],
+                                cwd=root, capture_output=True, encoding="utf-8", timeout=40)
+        expected = "desktop.navigation" if feature == "target" else feature
+        assert result.returncode == 1 and expected in result.stderr, result.stderr
+    assert before == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.rglob("*") if p.is_file()}
+    assert not list(preferences.iterdir())
+    print("App startup/close, thirteen retired navigation features and replacement rejection passed")
 
 
 if __name__ == "__main__":
@@ -154,3 +141,5 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        if "--app" in sys.argv:
+            app_checks(str(Path(sys.argv[sys.argv.index("--app") + 1]).resolve()), Path(temp), data, base)

@@ -288,11 +288,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Quick connection changed snapshot/RNG/date/identity/storage");
             frame(desktop);
         }
-        for (const auto name : {"silent", "after", "wrong", "duplicate", "budget", "wrong-address", "completion-scope",
-                                "feature", "keypad-assets", "keypad-conflict", "complete-after", "complete-map",
-                                "complete-wrong", "complete-suppress", "complete-redial"}) {
-            const bool defaultContent = name == std::string_view("keypad-conflict") || name == std::string_view("keypad-assets");
-            auto shared = sharedData(defaultContent ? std::string_view{} : name);
+        for (const bool missingImage : {false, true}) {
+            auto shared = sharedData();
             GameSession session;
             const auto middle = prepare(*shared, session);
             auto &model = *session.state();
@@ -303,67 +300,19 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
             open(desktop);
             const auto remote = desktop.buttons().get("linksscreen_link 0");
-            std::shared_ptr<Button> foreign;
-            if (name == std::string_view("keypad-conflict"))
-                foreign = desktop.buttons().add("dialler.number", {1, 1, 1, 1});
-            const auto image = root / "graphics/dialler/nine_h.tif";
-            const auto parked = root / "parked-nine.tif";
-            if (name == std::string_view("keypad-assets"))
-                fs::rename(image, parked);
+            const auto foreign = missingImage ? nullptr : desktop.buttons().add("dialler.number", {1, 1, 1, 1});
+            const auto image = root / "graphics/dialler/nine_h.tif", parked = root / "parked-nine.tif";
+            if (missingImage) fs::rename(image, parked);
             click(desktop, "linksscreen_link 1", 10);
-            if (name == std::string_view("keypad-assets"))
-                fs::rename(parked, image);
+            if (missingImage) fs::rename(parked, image);
             (void)drain(desktop);
-            const bool completion = std::string_view(name).starts_with("complete-");
-            if (!completion) {
-                require(model.connected && model.route == before && desktop.buttons().contains(remote) &&
-                            desktop.buttons().get("hud_location")->caption == "234.773.0.666" &&
-                            desktop.buttons().get("dialler.number") == foreign,
-                        "Rejected/silent quick dial reset the live state or lost the old remote");
-                require((name == std::string_view("silent"))
-                            ? !desktop.messages().visible() && !desktop.takeError()
-                            : desktop.messages().visible() && bool(desktop.takeError()),
-                        "Quick failure/suppression fell back");
-            } else {
-                require(!model.connected && model.route.size() == 1, "Accepted custom quick start did not reset");
-                if (name == std::string_view("complete-redial")) {
-                    const auto old = desktop.buttons().get("dialler.number");
-                    finish(desktop);
-                    require(!model.connected && desktop.buttons().get("dialler.number") != old &&
-                                desktop.buttons().get("dialler.number"),
-                            "Quick redial lost its replacement owner");
-                    finish(desktop, 3000);
-                    require(model.connected && model.route.back() == "234.773.0.666" && !desktop.takeError(),
-                            "Quick redial did not retain the original address");
-                } else {
-                    expand(desktop, 11);
-                    click(desktop, "worldmap " + middle, 12);
-                    (void)drain(desktop);
-                    const auto edited = model.route;
-                    finish(desktop);
-                    require(!model.connected && model.route == edited && desktop.buttons().contains(remote) &&
-                                desktop.buttons().get("worldmap_largemap") && !desktop.buttons().get("dialler.number"),
-                            "Rejected/suppressed completion changed route, page or map mode");
-                    require(name == std::string_view("complete-suppress")
-                                ? !desktop.messages().visible() && !desktop.takeError()
-                                : desktop.messages().visible() && bool(desktop.takeError()),
-                            "Completion failure/suppression fell back");
-                }
-            }
+            require(model.connected && model.route == before && desktop.buttons().contains(remote) &&
+                        desktop.buttons().get("hud_location")->caption == "234.773.0.666" &&
+                        desktop.buttons().get("dialler.number") == foreign &&
+                        desktop.messages().visible() && desktop.takeError(),
+                    "Failed quick dial changed live state or removed owned controls");
             require(model.savedRoute == saved && snapshot(root / "active") == files,
-                    "Quick extension wrote storage/snapshot");
-        }
-        for (const auto name : {"requires", "address-scope"}) {
-            bool rejected = false;
-            try {
-                auto shared = sharedData(name);
-                GameSession session;
-                prepare(*shared, session);
-                Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-            } catch (const std::exception &) {
-                rejected = true;
-            }
-            require(rejected, "Invalid quick-link feature/start scope was accepted");
+                    "Failed quick dial changed snapshot/storage");
         }
         std::cout << "Renderer: " << SDL_GetRendererName(renderer.get()) << "\nDesktop quick-link contracts passed\n";
         return;
@@ -554,13 +503,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     !desktop.buttons().get("dialler.number") && drain(desktop).empty() && !desktop.takeError(),
                 "Unsupported final destination changed view or fabricated dialling");
     }
-    for (const auto name : {"silent",          "redirect",        "start-after",        "start-wrong",
-                            "start-duplicate", "start-budget",    "complete-scope",     "feature",
-                            "complete-after",  "complete-wrong",  "complete-duplicate", "complete-budget",
-                            "bad-page",        "custom-menu",     "custom-suppress",    "custom-redial",
-                            "public-glyph",
-                            "dialler-ownership", "public-conflict"}) {
-        auto shared = sharedData(name == std::string_view("public-conflict") ? std::string_view{} : name);
+    for (const auto name : {"public-glyph", "dialler-ownership", "public-conflict"}) {
+        auto shared = sharedData(name == std::string_view("public-glyph") ? name : std::string_view{});
         GameSession session;
         const auto middle = prepare(*shared, session);
         auto &model = *session.state();
@@ -571,68 +515,26 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         route(desktop, middle, 203);
         const auto planned = model.route;
         const auto remote = desktop.buttons().get("linksscreen_link 0");
-        std::shared_ptr<Button> foreign;
-        if (name == std::string_view("public-conflict")) {
-            foreign = desktop.buttons().add("publicserver_subtitle", {1, 700, 5, 5});
-            foreign->caption = "Preserve";
-        }
+        const auto foreign = name == std::string_view("public-conflict")
+            ? desktop.buttons().add("publicserver_subtitle", {1, 700, 5, 5}) : nullptr;
         click(desktop, "worldmap_connect", 210);
         (void)drain(desktop);
-        const bool noStart = name == std::string_view("silent") || name == std::string_view("redirect") ||
-                             std::string_view(name).starts_with("start-") ||
-                             name == std::string_view("complete-scope") || name == std::string_view("feature");
-        if (noStart) {
-            require(!desktop.buttons().get("dialler.number") && desktop.buttons().get("worldmap_largemap") &&
-                        !model.connected && model.route == planned && desktop.buttons().contains(remote),
-                    "Rejected/suppressed dial published state or collapsed map");
-            if (name == std::string_view("silent"))
-                require(!desktop.messages().visible() && !desktop.takeError(), "Silent provider fell back");
-            else if (name == std::string_view("redirect"))
-                require(desktop.messages().visible() && !desktop.takeError(), "Redirected provider failed/fell back");
-            else
-                require(desktop.takeError() && desktop.messages().visible(), "Rejected dial lost explicit failure");
-        } else {
-            if (name == std::string_view("dialler-ownership"))
-                desktop.buttons().remove("dialler.number");
-            const auto keypad = desktop.buttons().get("dialler.number");
-            for (unsigned i = 0; i < 12; ++i) {
-                desktop.update(1001 + i * 110);
-                (void)drain(desktop);
-                if (!keypad || desktop.buttons().get("dialler.number") != keypad)
-                    break;
-            }
-            if (name == std::string_view("custom-redial")) {
-                require(!model.connected && desktop.buttons().get("dialler.number"),
-                        "Custom redial was retired by prior completion");
-                finish(desktop, 3000);
-            }
-            if (name == std::string_view("custom-menu") || name == std::string_view("custom-redial"))
-                require(model.connected &&
-                            desktop.buttons().get(name == std::string_view("custom-menu") ? "publicserver_option0"
-                                                                                          : "publicserver_message") &&
-                            !desktop.takeError(),
-                        "Custom completion did not use the public API");
-            else if (name == std::string_view("custom-suppress"))
-                require(!model.connected && desktop.buttons().contains(remote) && !desktop.messages().visible() &&
-                            !desktop.takeError(),
-                        "Suppressed completion fell back");
-            else {
-                require(!model.connected && model.route == planned && desktop.buttons().contains(remote) &&
-                            !desktop.buttons().get("publicserver_message") && desktop.takeError() &&
-                            desktop.messages().visible(),
-                        "Failed preparation/completion published connection or lost old remote");
-                desktop.messages().close();
-                desktop.update(10000);
-                require(!desktop.takeError() && !desktop.buttons().get("dialler.number"),
-                        "Failed owner automatically retried");
-                if (foreign)
-                    require(desktop.buttons().get("publicserver_subtitle") == foreign && foreign->caption == "Preserve",
-                            "Rollback changed a foreign public control");
-            }
-            require(!desktop.buttons().get("dialler.number"), "Completed/failed widget was retained");
+        if (name == std::string_view("dialler-ownership")) {
+            desktop.buttons().remove("dialler.number");
+            desktop.update(1001);
+            (void)drain(desktop);
         }
+        finish(desktop);
+        require(!model.connected && model.route == planned && desktop.buttons().contains(remote) &&
+                    !desktop.buttons().get("publicserver_message") && !desktop.buttons().get("dialler.number") &&
+                    desktop.takeError() && desktop.messages().visible(),
+                "Failed dial/public preparation published a connection or lost the old remote");
+        desktop.messages().close();
+        desktop.update(10000);
+        require(!desktop.takeError() && !desktop.buttons().get("dialler.number"), "Failed dial retried");
+        if (foreign) require(desktop.buttons().contains(foreign), "Public rollback removed a foreign control");
         require(model.savedRoute == saved && snapshot(root / "active") == files,
-                "Selected connection changed snapshot/storage");
+                "Failed connection changed snapshot/storage");
         frame(desktop);
     }
     {
@@ -664,18 +566,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     snapshot(root / "active") == files,
                 "Retired Desktop completed a dial or delivered into the next agent");
     }
-    for (const auto name : {"requires", "start-scope"}) {
-        bool rejected = false;
-        try {
-            auto shared = sharedData(name);
-            GameSession session;
-            prepare(*shared, session);
-            Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-        } catch (const std::exception &) {
-            rejected = true;
-        }
-        require(rejected, "Invalid connection declaration/start scope was accepted");
-    }
+
     {
         auto shared = sharedData({});
         ButtonManager controls;

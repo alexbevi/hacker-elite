@@ -40,12 +40,12 @@ def fixtures(root, base):
         pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                        messages=messages, replaces=list(entries))
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.89.0"
+        pack["dependencies"]["org.hackerelite.base"] = "0.90.0"
         write_json(directory / "manifest.json", pack)
     for name, feature in [("feature", "desktop-finance-v1"), ("target", None)]:
         directory = root / ("finance-retired-" + name)
         pack = gameplay_pack(directory)
-        pack["dependencies"] = {"org.hackerelite.base": "0.89.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.90.0"}
         if feature:
             pack["requires"] += [feature, "messageformat-v1"]
         pack["behaviors"] = {"old.finance": {
@@ -57,45 +57,6 @@ def fixtures(root, base):
         write_json(directory / "manifest.json", pack)
         (directory / "scripts/finance.lua").write_text(
             "return {start=function() end,advance=function(now) end,activate=function(action) end}", encoding="utf-8")
-    nav = (base / "scripts/desktop_navigation.lua").read_text()
-    for name in (
-        "local-silent",
-        "local-after",
-        "local-feature",
-        "local-requires",
-        "close-after",
-    ):
-        directory = root / ("finance-" + name)
-        m = gameplay_pack(directory)
-        m["id"] = "org.example.finance"
-        m["dependencies"] = {"org.hackerelite.base": "0.89.0"}
-        m["requires"] += ["desktop-navigation-v1", "desktop-map-v1"]
-        if name != "local-feature":
-            m["requires"].append("desktop-local-v1")
-        if name == "local-requires":
-            m["requires"].remove("desktop-navigation-v1")
-            m["requires"].remove("desktop-map-v1")
-        declaration = copy.deepcopy(manifest["behaviors"]["desktop.navigation"])
-        declaration["script"] = "scripts/flow.lua"
-        m["behaviors"] = {"flow": declaration}
-        m["replacements"] = {"org.hackerelite.base:desktop.navigation": "flow"}
-        source = nav.replace(
-            "host.set_local(action)",
-            "if false then host.set_local(action) end"
-            if name == "local-silent"
-            else 'host.set_local(action); error("discard local")'
-            if name == "local-after"
-            else "host.set_local(action)",
-        )
-        if name == "close-after":
-            source = source.replace(
-                'host.set_local("none")',
-                'host.set_local("none"); host.play_sound("sounds/close.wav", 0.25); error("discard close")',
-            )
-        (directory / "scripts/flow.lua").write_text(source, encoding="utf-8")
-        write_json(directory / "manifest.json", m)
-
-
 
 def app_checks(app, root, data, base):
     profiles = root / "active"

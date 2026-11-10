@@ -403,16 +403,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         proceed(frontend, "CustomDesktop", 100);
         if (std::string_view(navigation) == "custom") {
             require(frontend.desktop() && frontend.desktop()->buttons().get("text2 0 0")->caption == "Écran du Gateway",
-                    "Restoration bypassed the selected desktop start or its login argument");
+                    "Restoration bypassed the selected gateway translation");
             desktopClick(frontend, "okbutton 0 0 127.0.0.1", 101);
             require(frontend.desktop()->buttons().get("linksscreen_link 0") != nullptr,
-                    "Restored custom page could not navigate through the selected rule");
+                    "Translated restored page could not open Links");
             draw(frontend);
         } else {
             require(frontend.login() && !frontend.session() && !frontend.onboardingProfile() && frontend.failed(),
-                    "Failed restored provider published a session or fell back to default");
+                    "Failed restored page published a session or fell back to default");
             frontend.update(20000);
-            require(frontend.login() && !frontend.desktop(), "Failed restored provider retried automatically");
+            require(frontend.login() && !frontend.desktop(), "Failed restored page retried automatically");
             frontend.login()->controls.messages.close();
             click(frontend, frontend.login()->controls.buttons.get("newgame")->bounds, 20001);
             require(frontend.loading() && !frontend.session() && !frontend.onboardingProfile(),"New User retained failed desktop state on loading entry");
@@ -420,7 +420,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(frontend.about() && !frontend.session() && !frontend.onboardingProfile(),
                     "New User retained failed desktop restoration ownership");
         }
-        require(snapshot(root / "active") == files, "Selected desktop start changed saved files");
+        require(snapshot(root / "active") == files, "Restored gateway page changed saved files");
         removeAgent("CustomDesktop");
     }
     {

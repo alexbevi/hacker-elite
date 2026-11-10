@@ -171,18 +171,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Failed preparation published controls/dialog");
         require(snapshot(root / "active") == files, "Read-only account page changed storage");
     }
-    // Failed/suppressed navigation preserves the accepted menu and its grant.
+    // Failed account preparation preserves the accepted menu and its grant.
     for (const auto variant :
-         {"nav-error", "nav-silent", "nav-feature", "nav-no-grant", "start-error", "first-error", "conflict"}) {
+         {"start-error", "first-error", "conflict"}) {
         const bool conflict = variant == std::string_view("conflict");
         auto shared = sharedData(conflict ? "" : variant);
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
-        if (variant == std::string_view("nav-no-grant")) {
-            model.route.push_back(model.account.bank);
-            model.connected = true;
-        }
         const auto files = snapshot(root / "active");
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         desktop.start(0);
@@ -190,15 +186,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(1000);
         click(desktop, "hud_finance", 1001);
         click(desktop, "finance_account 0", 1002);
-        if (variant == std::string_view("nav-no-grant")) {
-            require(model.connected && model.route.back() == model.account.bank &&
-                        !desktop.buttons().get("dialler.number") && !desktop.buttons().get("accountscreen_close") &&
-                        desktop.buttons().get("linksscreen_link 0") && desktop.messages().visible() &&
-                        desktop.takeError(),
-                    "Bank page host bypassed the accepted account grant");
-            require(snapshot(root / "active") == files, "Rejected bank grant changed storage");
-            continue;
-        }
         std::uint32_t now = 1100;
         for (unsigned i = 0; i < 64 && desktop.buttons().get("dialler.number"); ++i) {
             now = 1100 + i * 110;
@@ -215,12 +202,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "bank_option0", now + 1);
         require(desktop.buttons().get("bank_maintitle") == old && !desktop.buttons().get("accountscreen_close") &&
                     model.connected,
-                "Failed/silent account navigation replaced the menu/connection");
-        if (variant == std::string_view("nav-silent"))
-            require(!desktop.messages().visible() && !desktop.takeError(), "Silent bank navigation fell back");
-        else
-            require(desktop.messages().visible() && desktop.takeError(),
-                    "Failed account navigation did not report failure");
+                "Failed account preparation replaced the menu/connection");
+        require(desktop.messages().visible() && desktop.takeError(), "Failed account preparation did not report failure");
         if (foreign)
             require(desktop.buttons().contains(foreign), "Page rollback removed foreign control");
         require(snapshot(root / "active") == files, "Bank page attempt changed storage");

@@ -45,5 +45,12 @@
     "Quick-link/account routing remains pending. No new persistence field or immediate write.",
     "API 1, Lua/numeric patches and wire versions stay fixed; older gameplay identities reject read-only.",
     "Synthetic/dummy audio checks do not establish native execution, physical input/listening or other-platform acceptance."
-  ]
+  ],
+  "navigation_retired_by_L1d16": {
+    "base_version": "0.90.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v90",
+    "owner": "src/app/desktop.cpp",
+    "evidence": "docs/evidence/cpp-desktop-navigation.md",
+    "contract": "The navigation behavior/script/features/hosts recorded above are historical. Current UI routing is fixed C++; separate Links/bank-account rule providers remain pending their L2 split."
+  }
 }

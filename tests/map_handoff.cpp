@@ -242,119 +242,66 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Acknowledgement replayed a caption or changed session identity/RNG/storage");
             frame(desktop);
         }
-        for (const auto name : {"silent", "redirect", "custom", "after", "wrong", "duplicate", "second-effect",
-                                "budget", "duration", "missing", "layout", "feature", "inactive", "sound", "old-host",
-                                "ack-after", "conflict"}) {
-            auto shared =
-                sharedData(name == std::string_view("conflict") ? std::string{} : "disconnect-" + std::string(name));
+        for (const auto name : {"custom", "bad-body", "bad-tip", "conflict", "ack-conflict"}) {
+            const bool plain = name == std::string_view("conflict") || name == std::string_view("ack-conflict");
+            auto shared = sharedData(plain ? std::string{} : "disconnect-" + std::string(name));
             GameSession session;
             prepare(*shared, session);
             auto &model = *session.state();
             model.speed = 0;
-            model.savedRoute = {"127.0.0.1", model.hosts[1].address};
-            if (name == std::string_view("inactive"))
-                model.connected = false;
             const auto route = model.route, saved = model.savedRoute;
-            const auto seed = model.randomSeed, date = model.date;
+            const auto date = model.date, seed = model.randomSeed;
             const auto files = snapshot(root / "active");
             Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
             enter(desktop);
-            const bool expanded = name == std::string_view("ack-after");
-            if (expanded) {
-                click(desktop, "worldmap_smallmap", 203);
-                (void)desktop.takeSoundCommands();
-            }
             const auto remote = desktop.buttons().get("linksscreen_link 0");
-            const auto map = desktop.buttons().get(expanded ? "worldmap_largemap" : "worldmap_smallmap");
-            std::shared_ptr<Button> sibling;
-            if (name == std::string_view("conflict")) {
-                sibling = desktop.buttons().add("disconnectedscreen_subtitle", {1, 700, 5, 5});
-                sibling->caption = "Preserve";
-            }
+            const auto map = desktop.buttons().get("worldmap_smallmap");
+            const auto foreign = name == std::string_view("conflict")
+                ? desktop.buttons().add("disconnectedscreen_subtitle", {1, 700, 5, 5}) : nullptr;
             const auto controls = desktop.buttons().drawing();
-            if (name == std::string_view("inactive")) {
-                desktop.buttons().activate("hud_hardware");
-                desktop.update(1000);
-            } else
-                click(desktop, "worldmap_connect", 1000);
-            if (name == std::string_view("silent")) {
-                require(model.connected && model.route == route &&
-                            !desktop.buttons().get("disconnectedscreen_message") && !desktop.messages().visible() &&
-                            !desktop.takeError(),
-                        "Silent provider fell back to default disconnection");
-            } else if (name == std::string_view("redirect")) {
-                require(model.connected && model.route == route && desktop.messages().visible() && !desktop.takeError(),
-                        "Redirected disconnect changed the connection");
-            } else if (name == std::string_view("custom") || name == std::string_view("ack-after")) {
+            click(desktop, "worldmap_connect", 1000);
+            if (name == std::string_view("custom") || name == std::string_view("ack-conflict")) {
                 const auto message = desktop.buttons().get("disconnectedscreen_message");
-                require(!model.connected && model.route == std::vector<std::string>{"127.0.0.1"} && message &&
-                            !desktop.takeError(),
-                        "Custom accepted disconnect failed");
+                require(!model.connected && model.route.size() == 1 && message && !desktop.takeError(),
+                        "Disconnect failed after successful preparation");
                 if (name == std::string_view("custom")) {
                     require(desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1")->caption == "Done",
-                            "Custom notice used the default button text");
-                    desktop.update(1050);
-                    require(message->caption.empty(), "Custom reveal lost retained float rounding");
-                    desktop.update(1051);
-                    require(message->caption == "C", "Custom reveal did not start");
-                    desktop.update(1199);
-                    require(message->caption == "Caf", "Custom reveal split UTF-8");
-                    desktop.update(1201);
-                    require(message->caption == "Café", "Custom notice fell back to English");
-                    click(desktop, "disconnectedscreen_click 0 127.0.0.1", 1202);
-                    require(!desktop.buttons().contains(message) && desktop.buttons().get("linksscreen_link 0"),
-                            "Custom acknowledgement failed");
-                } else {
-                    desktop.update(1063);
-                    desktop.buttons().activate("disconnectedscreen_click 0 127.0.0.1");
-                    desktop.update(1064);
-                    require(desktop.takeError() && desktop.messages().visible() &&
-                                desktop.buttons().contains(message) && desktop.buttons().contains(map) &&
-                                !desktop.buttons().get("linksscreen_link 0"),
-                            "Failed acknowledgement replaced the active notice/map");
-                    desktop.messages().close();
-                    const auto caption = message->caption;
-                    desktop.update(10000);
-                    require(message->caption == caption && !desktop.takeError(),
-                            "Failed acknowledgement retried its reveal/navigation");
+                            "Disconnect translation lost button identity");
+                    desktop.update(1501);
+                    require(message->caption == "C", "Translation changed fixed reveal duration");
+                    desktop.update(2999);
+                    require(message->caption == "Caf", "Translated reveal split UTF-8");
+                    desktop.update(3001);
+                    require(message->caption == "Café", "Disconnect translation fell back");
                 }
+                const auto sibling = name == std::string_view("ack-conflict")
+                    ? desktop.buttons().add("linksscreen_subtitle", {1, 700, 5, 5}) : nullptr;
+                click(desktop, "disconnectedscreen_click 0 127.0.0.1", 3002);
+                if (sibling) {
+                    require(desktop.buttons().contains(message) && desktop.buttons().contains(map) &&
+                                desktop.buttons().contains(sibling) && desktop.messages().visible() && desktop.takeError(),
+                            "Failed acknowledgement replaced the notice or removed a foreign control");
+                } else require(!desktop.buttons().contains(message) && desktop.buttons().get("linksscreen_link 0"),
+                               "Translated acknowledgement did not open Links");
             } else {
-                require(model.connected == (name != std::string_view("inactive")) && model.route == route &&
-                            desktop.takeError() && !desktop.takeError() && desktop.messages().visible() &&
-                            !desktop.buttons().get("disconnectedscreen_message"),
-                        "Rejected disconnection published state/notice or lost failure feedback");
+                require(model.connected && model.route == route && desktop.buttons().contains(remote) &&
+                            desktop.buttons().contains(map) && desktop.messages().visible() && desktop.takeError(),
+                        "Failed disconnect preparation changed connection or active page");
                 desktop.messages().close();
-                require(desktop.buttons().contains(map) && desktop.buttons().contains(remote) &&
-                            desktop.buttons().drawing().size() == controls.size(),
-                        "Disconnection rollback lost registrations");
+                require(desktop.buttons().drawing().size() == controls.size(), "Disconnect rollback lost controls");
                 for (std::size_t i = 0; i < controls.size(); ++i)
                     require(desktop.buttons().drawing()[i].button == controls[i].button,
-                            "Disconnection rollback reordered/replaced controls");
-                if (sibling)
-                    require(desktop.buttons().contains(sibling) && sibling->caption == "Preserve",
-                            "Conflict changed a sibling");
+                            "Disconnect rollback changed control order/identity");
+                if (foreign) require(desktop.buttons().contains(foreign), "Disconnect removed a foreign control");
                 click(desktop, "worldmap_connect", 1100);
-                desktop.update(1101);
-                require(model.route == route && !desktop.takeError() && !desktop.messages().visible(),
-                        "Failed navigation retried or fell back");
+                require(!desktop.takeError() && !desktop.messages().visible(), "Failed disconnect retried");
             }
-            require(model.savedRoute == saved && model.randomSeed == seed && model.date == date &&
+            require(model.savedRoute == saved && model.date == date && model.randomSeed == seed &&
                         snapshot(root / "active") == files && desktop.takeSoundCommands().empty(),
-                    "Disconnect changed snapshot/RNG/storage or added sound");
+                    "Disconnect changed unrelated state, storage or audio");
             frame(desktop);
         }
-        for (const auto name : {"requires", "start-scope"}) {
-            bool rejected = false;
-            try {
-                auto shared = sharedData("disconnect-" + std::string(name));
-                GameSession session;
-                prepare(*shared, session);
-                Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-            } catch (const std::exception &) {
-                rejected = true;
-            }
-            require(rejected, "Invalid disconnect declaration/start scope was accepted");
-        }
+
         check(SDL_RenderPresent(renderer.get()));
         return;
     }
@@ -471,48 +418,23 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         cue(desktop);
         require(desktop.buttons().contains(remote), "Remote page did not survive repeated modes");
     }
-    for (const auto variant :
-         {"silent", "after", "duplicate", "wrong", "sound-scope", "gain", "budget", "expanded-invalid", "custom",
-          "remote", "remote-error"}) {
-        auto shared = sharedData(variant);
+    {
+        auto shared = sharedData("expanded-invalid");
         GameSession session;
         prepare(*shared, session);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0);
         desktop.start(0);
         consumeDesktopArrivalSounds(desktop);
         const auto files = snapshot(root / "active");
-        const std::string name = variant;
-        auto compact = desktop.buttons().get("worldmap_smallmap");
+        const auto compact = desktop.buttons().get("worldmap_smallmap");
         click(desktop, "worldmap_smallmap", 1);
-        if (name == "silent")
-            require(desktop.buttons().contains(compact) && !desktop.messages().visible() &&
-                        desktop.takeSoundCommands().empty(),
-                    "Silent navigation fell back");
-        else if (name == "custom") {
-            cue(desktop, "sounds/custom.wav", .5f);
-            click(desktop, "worldmap_close", 2);
-            cue(desktop, "sounds/custom.wav", .5f);
-            require(desktop.buttons().contains(compact), "Custom mode rule did not return");
-        } else if (name == "remote" || name == "remote-error") {
-            require(bool(desktop.buttons().get("worldmap_largemap")), "Remote fixture did not expand");
-            click(desktop, "hud_hardware", 2);
-            if (name == "remote")
-                require(desktop.buttons().contains(compact) && desktop.buttons().get("okbutton 0 0 127.0.0.1"),
-                        "Remote replacement did not collapse map");
-            else
-                require(!desktop.buttons().contains(compact) && desktop.buttons().get("worldmap_largemap") &&
-                            desktop.takeError(),
-                        "Failed remote preflight collapsed map");
-            require(desktop.takeSoundCommands().empty(), "Remote replacement invented a close cue");
-        } else {
-            require(desktop.buttons().contains(compact) && !desktop.buttons().get("worldmap_largemap") &&
-                        desktop.messages().visible() && desktop.takeError() && desktop.takeSoundCommands().empty(),
-                    "Rejected navigation published mode or sound");
-            desktop.messages().close();
-            click(desktop, "worldmap_smallmap", 2);
-            require(!desktop.takeError() && !desktop.messages().visible(), "Failed navigation retried");
-        }
-        require(snapshot(root / "active") == files, "Custom map rule wrote a session");
+        require(desktop.buttons().contains(compact) && !desktop.buttons().get("worldmap_largemap") &&
+                    desktop.messages().visible() && desktop.takeError() && desktop.takeSoundCommands().empty(),
+                "Failed map preparation published mode or sound");
+        desktop.messages().close();
+        click(desktop, "worldmap_smallmap", 2);
+        require(!desktop.takeError() && !desktop.messages().visible(), "Failed map navigation retried");
+        require(snapshot(root / "active") == files, "Map preparation failure wrote storage");
         frame(desktop);
     }
     for (bool corrupt : {false, true}) {

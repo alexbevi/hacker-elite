@@ -378,8 +378,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(!model.connected && !desktop.buttons().get("bank_maintitle") && desktop.messages().visible(),
                 "Changed account owner/number inherited captured authentication");
     }
-    for (const auto variant : {"bad-title", "bad-label", "bad-tooltip", "custom", "dial-error",
-                               "connect-error", "wrong-mode", "suppress", "feature", "conflict"}) {
+    for (const auto variant : {"bad-title", "bad-label", "bad-tooltip", "custom", "conflict"}) {
         auto shared = sharedData(variant == std::string_view("conflict") ? std::string_view{} : variant);
         GameSession session;
         prepare(*shared, session);
@@ -392,20 +391,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         if (variant == std::string_view("conflict"))
             foreign = desktop.buttons().add("bank_subtitle", {1, 700, 2, 2});
         click(desktop, "finance_account 0", 1002);
-        if (std::string_view(variant) == "suppress") {
-            require(!desktop.buttons().get("dialler.number") && !desktop.messages().visible() &&
-                        desktop.buttons().contains(remote),
-                    "Silent account navigation fell back");
-        } else if (std::string_view(variant) == "dial-error" || std::string_view(variant) == "feature") {
-            require(!desktop.buttons().get("dialler.number") && desktop.messages().visible() &&
-                        desktop.takeError() && desktop.buttons().contains(remote),
-                    "Failed account dial published its attempt");
-        } else {
+        {
             const auto ready = finish(desktop, 2000);
-            const bool failed = std::string_view(variant).starts_with("bad-") ||
-                                std::string_view(variant) == "connect-error" ||
-                                std::string_view(variant) == "wrong-mode" ||
-                                variant == std::string_view("conflict");
+            const bool failed = std::string_view(variant).starts_with("bad-") || variant == std::string_view("conflict");
             if (failed) {
                 require(!model.connected && !desktop.buttons().get("bank_maintitle") &&
                             desktop.buttons().contains(remote) && desktop.messages().visible() &&
@@ -433,13 +421,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Bank preparation removed a foreign control");
         require(snapshot(root / "active") == files, "Bank provider altered profile files");
     }
-    bool rejected = false;
-    try {
-        auto shared = sharedData("requires");
-    } catch (const std::exception &) {
-        rejected = true;
-    }
-    require(rejected, "Account feature accepted without connection prerequisite");
     for (const auto variant : {"retired-feature", "retired-target"}) {
         bool rejected = false;
         try {

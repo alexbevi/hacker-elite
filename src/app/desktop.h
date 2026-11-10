@@ -92,8 +92,12 @@ private:
     void prepareAccountConnection();
     void installBank(std::uint32_t now);
     bool live() const;
-    void invoke(std::string_view operation, std::span<const ScriptValue> arguments, std::uint32_t now);
-    void prepareGateway(std::span<const ScriptValue> arguments);
+    void dispatch(std::string_view source, std::string_view action, std::uint32_t now);
+    void prepareNavigation(std::string_view source, std::string_view action);
+    void prepareGateway(std::string_view kind);
+    void prepareLinks(bool tutorialNotice = false);
+    void stageMessage(std::string_view key);
+    void prepareDisconnect();
     void registerGateway(Gateway &page);
     std::string destination() const;
     std::string destination(std::string_view address) const;
@@ -154,7 +158,7 @@ private:
     std::unique_ptr<LinksView> _nextLinksView;
     bool _expandedActive = false, _nextExpanded = false;
     SoundCommandQueue _sounds;
-    bool _started = false, _logoff = false, _invoking = false, _navigationFailed = false;
+    bool _started = false, _logoff = false, _dispatching = false, _navigationFailed = false;
     bool _saveFailure = false, _clockFailure = false, _clockReported = false;
     ButtonManager _buttons;
     MessageBox _messages;
@@ -193,7 +197,6 @@ private:
     ButtonBackgrounds _gatewayBackgrounds;
     TooltipView _tooltips;
     MessageBoxView _messageView;
-    std::unique_ptr<BehaviorInstance> _navigation;
     std::optional<std::pair<CatalogSelection, CatalogSelection>> _staged;
     std::optional<std::string> _error;
 };

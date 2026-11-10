@@ -17,7 +17,6 @@ def fixtures(root, base):
     bank_fixtures(root, base)
     manifest = json.loads((base / "manifest.json").read_text())
     source = (base / "scripts/bank_account.lua").read_text()
-    nav = (base / "scripts/desktop_navigation.lua").read_text()
     variants = {
         "custom": source.replace(
             "org.hackerelite.base:desktop.bank.account.", "org.example.account:"
@@ -39,35 +38,16 @@ def fixtures(root, base):
         "duplicate": source.replace("host.field(field,", 'host.field("owner",'),
         "feature": source,
         "requires": source,
-        "nav-error": nav.replace(
-            "host.show_bank(action)", 'host.show_bank(action); error("discard page")'
-        ),
-        "nav-silent": nav.replace("host.show_bank(action)", "local ignored = action"),
-        "nav-feature": nav,
-        "nav-no-grant": nav.replace("host.dial_account()", 'host.show_bank("account")'),
     }
     original = json.loads((base / "locales/en.json").read_text())["messages"]
     for name, script in variants.items():
         folder = root / ("account-" + name)
         m = gameplay_pack(folder)
         m["id"] = "org.example.account"
-        m["dependencies"] = {"org.hackerelite.base": "0.89.0"}
-        target = (
-            "desktop.navigation" if name.startswith("nav-") else "desktop.bank-account"
-        )
+        m["dependencies"] = {"org.hackerelite.base": "0.90.0"}
+        target = "desktop.bank-account"
         m["requires"] += ["messageformat-v1"]
-        if name.startswith("nav-"):
-            m["requires"] += [
-                "desktop-navigation-v1",
-                "desktop-map-v1",
-                "desktop-connection-v1",
-                "desktop-quick-link-v1",
-                "desktop-account-v1",
-                "desktop-local-v1",
-            ]
-            if name != "nav-feature":
-                m["requires"].append("desktop-bank-pages-v1")
-        elif name != "feature":
+        if name != "feature":
             m["requires"].append("desktop-bank-account-v1")
         if name == "requires":
             m["requires"].remove("messageformat-v1")

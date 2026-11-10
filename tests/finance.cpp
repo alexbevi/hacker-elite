@@ -316,8 +316,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         std::ofstream restored(catalog, std::ios::binary);
         restored.write(reinterpret_cast<const char *>(original.data()), static_cast<std::streamsize>(original.size()));
     }
-    for (const auto name : {"conflict", "local-silent", "local-after", "local-feature"}) {
-        auto shared = sharedData(name == std::string_view("conflict") ? std::string_view{} : name);
+    {
+        auto shared = sharedData();
         GameSession session;
         prepare(*shared, session);
         const auto encoded = encodeSessionRecord(*session.state(), *shared->content);
@@ -328,49 +328,30 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "okbutton 0 0 127.0.0.1", 1);
         desktop.update(1000);
         const auto remote = desktop.buttons().get("linksscreen_link 0");
-        std::shared_ptr<Button> foreign;
-        if (name == std::string_view("conflict"))
-            foreign = desktop.buttons().add("finance_balance", {1, 700, 5, 5});
+        const auto foreign = desktop.buttons().add("finance_balance", {1, 700, 5, 5});
         click(desktop, "hud_finance", 1001);
         require(!desktop.buttons().get("finance_title") && desktop.buttons().contains(remote),
-                "Failed/suppressed finance navigation replaced shared controls");
-        require(name == std::string_view("local-silent")
-                    ? !desktop.messages().visible() && !desktop.takeError()
-                    : desktop.messages().visible() && bool(desktop.takeError()),
-                "Failed/suppressed local provider fell back");
+                "Failed finance preparation replaced shared controls");
+        require(desktop.messages().visible() && desktop.takeError(), "Failed local preparation did not report failure");
         if (foreign)
             require(desktop.buttons().get("finance_balance") == foreign,
                     "Failed finance preparation removed a foreign control");
         require(encodeSessionRecord(*session.state(), *shared->content) == encoded && snapshot(root / "active") == files,
                 "Finance navigation failure changed persistent state");
     }
-    {
-        auto shared = sharedData("close-after");
-        GameSession session;
-        prepare(*shared, session);
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
-        open(desktop);
-        desktop.update(1002);
-        const auto pane = desktop.buttons().get("finance_title");
-        const auto accepted = row(desktop);
-        click(desktop, "finance_title", 1003);
-        require(desktop.buttons().get("finance_title") == pane && row(desktop) == accepted &&
-                    desktop.messages().visible() && desktop.takeError() && desktop.takeSoundCommands().empty(),
-                "Failed navigation close retired the accepted pane or published discarded audio");
-    }
-    for (const auto name : {"retired-feature", "retired-target", "local-requires"}) {
+
+    for (const auto name : {"retired-feature", "retired-target"}) {
         bool rejected = false;
         try {
             auto shared = sharedData(name);
         } catch (const std::exception &why) {
             rejected = true;
             const auto expected = name == std::string_view("retired-feature") ? "desktop-finance-v1"
-                                  : name == std::string_view("retired-target") ? "desktop.finance"
-                                                                            : "desktop-local-v1 requires";
+                                  : "desktop.finance";
             require(std::string_view(why.what()).find(expected) != std::string_view::npos,
                     "Unexpected finance API/prerequisite rejection");
         }
-        require(rejected, "Retired finance API or missing navigation prerequisite accepted");
+        require(rejected, "Retired finance API accepted");
     }
     {
         auto shared = sharedData();

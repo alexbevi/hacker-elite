@@ -370,7 +370,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             auto shared = load(std::string("retired-") + name);
             throw std::logic_error("Retired mail provider accepted");
         } catch (const std::runtime_error &why) {
-            require(std::string_view(why.what()).find("desktop.mail") != std::string_view::npos,
+            require(std::string_view(why.what()).find(std::string_view(name) == "feature" ? "desktop-mail-v1" : "desktop.mail") != std::string_view::npos,
                     "Unexpected retired mail provider rejection");
         }
     }

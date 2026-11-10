@@ -41,12 +41,12 @@ def fixtures(root, base):
         pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                        messages=messages, replaces=list(entries))
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.89.0"
+        pack["dependencies"]["org.hackerelite.base"] = "0.90.0"
         write_json(directory / "manifest.json", pack)
     for name, feature in [("feature", "desktop-mail-v1"), ("target", None)]:
         directory = root / ("mail-retired-" + name)
         pack = gameplay_pack(directory)
-        pack["dependencies"] = {"org.hackerelite.base": "0.89.0"}
+        pack["dependencies"] = {"org.hackerelite.base": "0.90.0"}
         if feature:
             pack["requires"] += [feature, "messageformat-v1"]
         signatures = {"start": [], "activate": ["string", "boolean"], "poll": ["integer", "boolean"]}
@@ -71,7 +71,7 @@ def app_checks(app, root, data, base):
             "--fallback", str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")]
     result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=40)
     assert result.returncode == 0 and not result.stderr, result.stderr
-    for name, expected in [("feature", "desktop.mail"), ("target", "desktop.mail")]:
+    for name, expected in [("feature", "desktop-mail-v1"), ("target", "desktop.mail")]:
         result = subprocess.run(args + ["--pack", str(root / ("mail-retired-" + name))],
                                 cwd=root, capture_output=True, text=True, timeout=40)
         assert result.returncode == 1 and expected in result.stderr, result.stderr

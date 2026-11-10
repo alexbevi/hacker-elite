@@ -520,7 +520,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             auto shared = sharedData(std::string("retired-") + name);
             throw std::logic_error("Retired software API accepted");
         } catch (const std::runtime_error &why) {
-            const auto expected = "desktop.software";
+            const auto expected = std::string_view(name) == "feature" ? "desktop-software-v1" : "desktop.software";
             require(std::string_view(why.what()).find(expected) != std::string_view::npos,
                     "Unexpected retired software API rejection");
         }

@@ -8,11 +8,12 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.89.0/v89 runtime runs login help, navigation, profile UI,
+The current base 0.90.0/v90 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
-launcher, Mail reader/composer, Finance pane and bank menu in C++.
+launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
+in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -1554,6 +1555,15 @@ versions remain fixed. See the [clock contract](docs/CONTENT_PACKS.md#implemente
 and [evidence](docs/evidence/session-clock.md).
 
 ## Complete boot into Desktop
+
+Desktop navigation is fixed C++ under base 0.90.0/runtime v90. Gateway setup,
+local panes, map/dial completion and supported public/bank/mail routes use one
+dispatcher. Text stays in catalogs. The desktop.navigation Lua replacement and
+its thirteen shared UI feature flags are retired, and desktop_navigation.lua is
+not installed. v89 sessions reject unchanged. Catalog-only translations preserve
+gameplay identity. Tutorial remains explicitly unavailable until the task slice.
+[Evidence](docs/evidence/cpp-desktop-navigation.md) records native routing and
+preparation/ownership checks.
 
 Run `ctest --preset dev -R '^desktop-contract$'` for the synthetic frontend journey.
 It checks completion save/retry, native Started/Setup/Links prompts, composed shared

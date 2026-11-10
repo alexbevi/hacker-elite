@@ -242,7 +242,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "compact mode");
     }
     for (const auto name :
-         {"bad-title", "bad-tooltip", "open-after", "nav-feature"}) {
+         {"bad-title", "bad-tooltip"}) {
         auto shared = sharedData(name);
         GameSession session;
         prepare(*shared, session);
@@ -260,7 +260,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(!desktop.takeError() && encodeSessionRecord(model, *shared->content) == encoded,
                 "Bad layout start retried or mutated state");
     }
-    for (const auto name : {"close-after", "remote", "translation", "map-resume", "ownership", "pseudo"}) {
+    for (const auto name : {"translation", "map-resume", "ownership", "pseudo"}) {
         const auto variant = std::string_view(name);
         const bool plain = variant == "map-resume" || variant == "ownership" || variant == "pseudo";
         auto shared = sharedData(plain ? "" : name, variant == "pseudo" ? "en-xa" : "en");
@@ -297,17 +297,6 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             require(pixel(resumed.get(), 783, 52) == std::array<Uint8, 3>{255, 255, 255} &&
                         pixel(resumed.get(), 782, 52) != std::array<Uint8, 3>{255, 255, 255},
                     "C++ map did not resume one phase after layout close");
-        } else if (name == std::string_view("remote")) {
-            click(desktop, "hud_status", 1003);
-            desktop.update(1003);
-            require(desktop.buttons().get("dialogscreen_maintitle") &&
-                        desktop.buttons().get("gateway_background") == overlay &&
-                        !desktop.buttons().get("worldmap_smallmap"),
-                    "Remote replacement changed hidden-map/overlay ownership");
-            frame(desktop);
-            click(desktop, "gateway_close", 1004);
-            require(desktop.buttons().get("dialogscreen_maintitle") && desktop.buttons().get("worldmap_smallmap"),
-                    "Overlay close retired the new remote");
         } else if (variant == "translation" || variant == "pseudo") {
             auto plain = ContentSet::load({base}, &shared->data);
             require(plain.sha256() == shared->content->sha256(), "Layout translation changed gameplay identity");

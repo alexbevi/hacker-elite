@@ -437,50 +437,47 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(saved && saved->state.generation==4 && saved->state.draft.body=="Autosave draft and exit",
                 "Exit save omitted visible composer fields");
     }
-    for (const auto variant : {"silent", "defer", "duplicate", "after-page", "after-links", "wrong", "foreign",
-                               "budget", "custom", "direct-links"}) {
-        auto [shared, profiles] = sharedData(variant);
+    for (const auto variant : {"custom", "bad-setup", "bad-tip", "bad-tutorial", "control-conflict"}) {
+        auto [shared, profiles] = sharedData(std::string_view(variant) == "control-conflict" ? "" : variant);
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         enter(frontend);
         const auto files = snapshot(profiles);
-        const std::string name = variant;
-        if (name == "direct-links")
-            require(frontend.desktop()->buttons().get("linksscreen_link 0") != nullptr, "Custom start was bypassed");
-        else {
-            if (name == "custom")
-                require(frontend.desktop()->buttons().get("text2 0 0")->caption == "Écran du Gateway",
-                        "Custom page catalog was bypassed");
+        if (std::string_view(variant) == "custom") {
+            require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
+                    "Gateway translation changed gameplay identity");
+            require(frontend.desktop()->buttons().get("text2 0 0")->caption == "Écran du Gateway e\u0301",
+                    "Gateway translation was not selected");
             desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
-            if (name == "silent")
-                require(!frontend.desktop()->messages().visible() &&
-                            frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1"),
-                        "Silent navigation fell back");
-            else if (name == "defer") {
-                frontend.desktop()->messages().update(30000);
-                require(frontend.desktop()->messages().text() == "Choisissez encore",
-                        "Custom message authority failed");
-                frontend.desktop()->messages().close();
-                desktopClick(frontend, "okbutton 7 0 127.0.0.1", 30001);
-                require(frontend.desktop()->buttons().get("linksscreen_link 0") != nullptr,
-                        "Navigation VM state was reset");
-            } else if (name == "custom")
-                require(frontend.desktop()->buttons().get("linksscreen_link 0") != nullptr,
-                        "Custom direct navigation was bypassed");
-            else {
-                require(frontend.failed() && frontend.desktop()->messages().visible() &&
-                            frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1") &&
-                            !frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1") &&
-                            !frontend.desktop()->buttons().get("linksscreen_link 0"),
-                        "Failed navigation leaked a staged page/links or fell back");
-                frontend.desktop()->messages().close();
-                desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1121);
-                require(!frontend.desktop()->messages().visible(), "Failed navigation provider retried");
-            }
+            require(bool(frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1")),
+                    "Translation changed gateway progression");
+            desktopClick(frontend, "dontruntutorial 0 0 127.0.0.1", 1121);
+            require(bool(frontend.desktop()->buttons().get("linksscreen_link 0")), "Setup did not open Links");
+        } else if (std::string_view(variant) == "bad-tutorial") {
+            desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
+            const auto page = frontend.desktop()->buttons().get("runtutorial 43 0 127.0.0.1");
+            desktopClick(frontend, "runtutorial 43 0 127.0.0.1", 1121);
+            require(frontend.failed() && frontend.desktop()->messages().visible() &&
+                        frontend.desktop()->buttons().get("runtutorial 43 0 127.0.0.1") == page &&
+                        !frontend.desktop()->buttons().get("linksscreen_link 0"),
+                    "Failed Tutorial notice retired Setup or published Links");
+        } else {
+            const auto page = frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1");
+            const auto foreign = std::string_view(variant) == "control-conflict"
+                ? frontend.desktop()->buttons().add("caption 0 0", {1, 700, 2, 2}) : nullptr;
+            desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
+            require(frontend.failed() && frontend.desktop()->messages().visible() &&
+                        frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1") == page &&
+                        !frontend.desktop()->buttons().get("dontruntutorial 0 0 127.0.0.1"),
+                    "Failed setup preparation replaced Started");
+            frontend.desktop()->messages().close();
+            desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1121);
+            require(!frontend.desktop()->messages().visible(), "Failed navigation retried");
+            if (foreign) require(frontend.desktop()->buttons().contains(foreign), "Gateway rollback removed a foreign control");
         }
-        require(snapshot(profiles) == files, "Custom navigation wrote session files");
+        require(snapshot(profiles) == files, "Gateway navigation changed storage");
         draw(frontend);
     }
-    for (const auto variant : {"no-start", "bad-start", "module"}) {
+    for (const auto variant : {"bad-start"}) {
         auto [shared, profiles] = sharedData(variant);
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         reachBoot(frontend);
@@ -488,7 +485,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         Test::finishGatewayBoot(frontend,Test::bootTime(1107));
         require(frontend.boot() && !frontend.desktop() && !frontend.session()->bootComplete &&
                     snapshot(profiles) == before,
-                "Invalid desktop provider fabricated startup success");
+                "Failed gateway preparation fabricated startup success");
         frontend.boot()->messages.close();
         click(frontend, frontend.boot()->buttons.get("onboarding_return")->bounds, 1111);
         require(frontend.login() && !frontend.session() && snapshot(profiles) == before,

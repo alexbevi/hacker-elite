@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/desktop.h"
-#include "audio/resource_key.h"
 #include "ui/caption_reveal.h"
-#include <cmath>
 #include <utility>
 
 namespace HackerElite {
 namespace {
-constexpr auto behavior = "org.hackerelite.base:desktop.navigation";
+constexpr auto owner = "Desktop navigation";
 void check(bool ok) {
     if (!ok)
         throw std::runtime_error(SDL_GetError());
@@ -99,360 +97,6 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     if (!initial.bootComplete || !shared.resources)
         throw std::runtime_error("Desktop requires a completed candidate and selected resources");
     const auto &content = *shared.content;
-    const auto selected = content.behavior(behavior);
-    if (selected.declaration.stateSchema || !selected.requirements.contains("desktop-navigation-v1") ||
-        selected.declaration.exports.size() != 2)
-        throw std::runtime_error("Desktop requires desktop-navigation-v1 and transient start/request exports");
-    for (const auto name : {"start", "request"}) {
-        const auto op = selected.declaration.exports.find(name);
-        const auto args = name == std::string_view("start") ? std::vector{ScriptKind::String}
-                                                            : std::vector{ScriptKind::String, ScriptKind::String};
-        if (op == selected.declaration.exports.end() || op->second.arguments != args ||
-            op->second.result != ScriptKind::Nil)
-            throw std::runtime_error("Desktop requires start(string)/request(string,string) -> nil");
-    }
-    const auto guard = [this] {
-        if (!_invoking || (!live() && !_candidate))
-            throw std::runtime_error("Desktop hosts require an exported call");
-        if (_effect != Effect::None)
-            throw std::runtime_error("Desktop accepts one effect per call");
-    };
-    std::vector<ScriptHostFunction> hosts{
-        {"show_message",
-         {ScriptKind::String, ScriptKind::String},
-         ScriptKind::Nil,
-         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-             guard();
-             if (_candidate)
-                 throw std::runtime_error("Desktop start requires a remote page");
-             _staged = std::pair{_shared->content->lookup(behavior, _shared->locale, std::get<std::string>(args[0])),
-                                 _shared->content->lookup(behavior, _shared->locale, std::get<std::string>(args[1]))};
-             _effect = Effect::Message;
-             return {};
-         }},
-        {"show_gateway", std::vector<ScriptKind>(8, ScriptKind::String), ScriptKind::Nil,
-         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-             guard();
-             prepareGateway(args);
-             _effect = Effect::Gateway;
-             return {};
-         }},
-        {"show_links",
-         {ScriptKind::String, ScriptKind::String},
-         ScriptKind::Nil,
-         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-             guard();
-             if (_links)
-                 throw std::runtime_error("Links is already active");
-             const auto title = std::get<std::string>(args[0]), body = std::get<std::string>(args[1]);
-             if (title.empty() != body.empty())
-                 throw std::runtime_error("Links notice requires both catalog IDs");
-             if (!title.empty())
-                 _staged = std::pair{_shared->content->lookup(behavior, _shared->locale, title),
-                                     _shared->content->lookup(behavior, _shared->locale, body)};
-             _nextLinks = std::make_unique<Links>(*_renderer, _shared->assets->theme, _shared->data, *_shared->content,
-                                                  _shared->locale, _shared->assets->fonts, _buttons, _messages,
-                                                  *_session, _candidate ? *_candidate : *_session->state(),
-                                                  *_shared->resources, 768, _shared->localized);
-             _nextLinksView =
-                 std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *_nextLinks);
-             _nextLinksView->draw(*_nextLinks);
-             _effect = Effect::Links;
-             return {};
-         }}};
-    if (selected.requirements.contains("desktop-map-v1")) {
-        hosts.push_back({"set_map",
-                         {ScriptKind::String},
-                         ScriptKind::Nil,
-                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-                             guard();
-                             if (_candidate)
-                                 throw std::runtime_error("Desktop start cannot change map mode");
-                             const auto &mode = std::get<std::string>(args[0]);
-                             if (mode != "compact" && mode != "expanded")
-                                 throw std::runtime_error("Unknown map mode");
-                             _nextExpanded = mode == "expanded";
-                             _effect = Effect::Map;
-                             return {};
-                         }});
-    }
-    if (selected.requirements.contains("desktop-map-v1") || selected.requirements.contains("desktop-local-v1") ||
-        selected.requirements.contains("desktop-layout-v1")) {
-        hosts.push_back({"play_sound",
-                         {ScriptKind::String, ScriptKind::Number},
-                         ScriptKind::Nil,
-                         [this](std::span<const ScriptValue> args) -> ScriptValue {
-                             if (!_invoking || !live() || _candidate ||
-                                 (_effect != Effect::Map && _effect != Effect::Local && _effect != Effect::Layout))
-                                 throw std::runtime_error("Desktop sound requires a staged map/local/layout change");
-                             const auto gain = std::get<double>(args[1]);
-                             if (!std::isfinite(gain) || gain < 0 || gain > 1)
-                                 throw std::runtime_error("Desktop sound gain must be finite within 0..1");
-                             _sounds.stage(PlaySound{Detail::audioResourceKey(std::get<std::string>(args[0])),
-                                                     static_cast<float>(gain)});
-                             return {};
-                         }});
-    }
-    if (selected.requirements.contains("desktop-disconnect-v1")) {
-        hosts.push_back({"disconnect",
-                         {ScriptKind::String, ScriptKind::String, ScriptKind::String, ScriptKind::String,
-                          ScriptKind::String, ScriptKind::Integer},
-                         ScriptKind::Nil,
-                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-                             guard();
-                             const auto *model = _session->state();
-                             if (_candidate || !live() || !model->connected)
-                                 throw std::runtime_error("Disconnect requires a live connected session");
-                             const auto duration = std::get<std::int64_t>(args[5]);
-                             if (duration < 1 || duration >= 0x80000000LL)
-                                 throw std::runtime_error("Disconnect caption duration must be within 1..2^31-1 ms");
-                             auto candidate = *model;
-                             candidate.connected = false;
-                             candidate.route.resize(1);
-                             candidate.validate(*_shared->content);
-                             auto location = _header->prepareLocation(candidate);
-                             _nextDisconnect = std::make_unique<Disconnection>(
-                                 Disconnection{std::move(candidate), model->route, std::move(location)});
-                             const std::array<ScriptValue, 8> page{std::string("disconnected"),
-                                                                   args[0],
-                                                                   args[1],
-                                                                   args[2],
-                                                                   args[3],
-                                                                   args[4],
-                                                                   std::string{},
-                                                                   std::string{}};
-                             prepareGateway(page);
-                             _nextGateway->message =
-                                 _shared->content->lookup(behavior, _shared->locale, std::get<std::string>(args[2]));
-                             if (_nextGateway->message->message.text.empty())
-                                 throw std::runtime_error("Disconnect message must not be empty");
-                             _nextGateway->reveal = std::make_unique<CaptionReveal>(_shared->data);
-                             _nextGateway->reveal->start(_nextGateway->message->message.text, _now,
-                                                         static_cast<std::uint32_t>(duration));
-                             _nextGateway->text[2].text.clear();
-                             _nextGateway->text[2].lines.clear();
-                             _nextGateway->text[2].shaped.reset();
-                             _effect = Effect::Disconnect;
-                             return {};
-                         }});
-    }
-    if (selected.requirements.contains("desktop-connection-v1")) {
-        hosts.push_back({"destination", {}, ScriptKind::String, [this](std::span<const ScriptValue>) -> ScriptValue {
-                             if (!_invoking || _candidate || !live())
-                                 throw std::runtime_error("Destination lookup requires a live navigation call");
-                             return destination();
-                         }});
-        hosts.push_back({"dial_map", {}, ScriptKind::Nil, [this, guard](std::span<const ScriptValue>) -> ScriptValue {
-                             guard();
-                             if (_candidate || !live() || _session->state()->connected ||
-                                 destination() == "unavailable")
-                                 throw std::runtime_error("Map dial requires a supported disconnected route");
-                             _nextDialMode = DialMode::Map;
-                             _nextDialRoute = _session->state()->route;
-                             _effect = Effect::Dial;
-                             return {};
-                         }});
-        hosts.push_back({"connect_route",
-                         {ScriptKind::String},
-                         ScriptKind::Nil,
-                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-                             guard();
-                             if (_candidate || !live() || !_finishingDial || _session->state()->connected)
-                                 throw std::runtime_error("Connection publication requires dialler completion");
-                             if (_dialMode != DialMode::Map)
-                                 throw std::runtime_error("Map completion cannot consume another dial mode");
-                             prepareConnection(std::get<std::string>(args[0]));
-                             _effect = Effect::Connect;
-                             return {};
-                         }});
-        hosts.push_back({"show_public",
-                         {ScriptKind::String},
-                         ScriptKind::Nil,
-                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-                             guard();
-                             if (_candidate || !live() || !_session->state()->connected ||
-                                 destination() != "public-server")
-                                 throw std::runtime_error("Public navigation requires the connected public server");
-                             _nextPublic = std::get<std::string>(args[0]);
-                             if (_nextPublic != "about" && _nextPublic != "menu" && _nextPublic != "membership")
-                                 throw std::runtime_error("Unknown public-server page");
-                             _effect = Effect::Public;
-                             return {};
-                         }});
-    }
-    if (selected.requirements.contains("desktop-quick-link-v1")) {
-        hosts.push_back({"link_address", {}, ScriptKind::String, [this](std::span<const ScriptValue>) -> ScriptValue {
-                             return linkAddress();
-                         }});
-        hosts.push_back({"link_destination",
-                         {ScriptKind::String},
-                         ScriptKind::String,
-                         [this](std::span<const ScriptValue> args) -> ScriptValue {
-                             if (!_invoking || _candidate || !live())
-                                 throw std::runtime_error("Link destination lookup requires a live navigation call");
-                             return destination(std::get<std::string>(args[0]));
-                         }});
-        hosts.push_back({"dial_link",
-                         {ScriptKind::String},
-                         ScriptKind::Nil,
-                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-                             guard();
-                             const auto address = std::get<std::string>(args[0]);
-                             if (address != linkAddress() || destination(address) == "unavailable")
-                                 throw std::runtime_error(
-                                     "Link dial requires the supported released/completed address");
-                             const auto &model = *_session->state();
-                             auto candidate = model;
-                             candidate.connected = false;
-                             candidate.route.resize(1);
-                             candidate.validate(*_shared->content);
-                             _nextConnection = std::make_unique<Connection>(
-                                 Connection{candidate, model.route, _header->prepareLocation(candidate),
-                                            _map->connectionCaption(false), model.connected});
-                             _nextDialRoute = model.route;
-                             _nextDialTarget = address;
-                             _nextDialMode = DialMode::Link;
-                             _effect = Effect::Dial;
-                             return {};
-                         }});
-        hosts.push_back({"connect_link",
-                         {ScriptKind::String},
-                         ScriptKind::Nil,
-                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-                             guard();
-                             if (!_finishingDial || _dialMode != DialMode::Link || _dialTarget.empty() || _candidate ||
-                                 !live() || _session->state()->connected)
-                                 throw std::runtime_error("Link publication requires quick-link completion");
-                             prepareConnection(std::get<std::string>(args[0]));
-                             _effect = Effect::Connect;
-                             return {};
-                         }});
-    }
-    if (selected.requirements.contains("desktop-account-v1")) {
-        hosts.push_back(
-            {"account_available", {}, ScriptKind::Boolean, [this](std::span<const ScriptValue>) -> ScriptValue {
-                 return accountAvailable();
-             }});
-        hosts.push_back(
-            {"bank_available", {}, ScriptKind::Boolean, [this](std::span<const ScriptValue>) -> ScriptValue {
-                 if (!_invoking || _candidate || !live())
-                     throw std::runtime_error("Bank lookup requires a live navigation call");
-                 return bankAvailable();
-             }});
-        hosts.push_back(
-            {"dial_account", {}, ScriptKind::Nil, [this, guard](std::span<const ScriptValue>) -> ScriptValue {
-                 guard();
-                 if (!accountAvailable())
-                     throw std::runtime_error("Current account destination is unavailable");
-                 prepareAccountDial();
-                 _effect = Effect::Dial;
-                 return {};
-             }});
-        hosts.push_back(
-            {"connect_account",
-             {ScriptKind::String},
-             ScriptKind::Nil,
-             [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-                 guard();
-                 if (_candidate || !live() || !_finishingDial || _dialMode != DialMode::Account || !_dialAccount ||
-                     _session->state()->connected || std::get<std::string>(args[0]) != "menu")
-                     throw std::runtime_error("Bank publication requires account completion and the menu page");
-                 prepareAccountConnection();
-                 _effect = Effect::Bank;
-                 return {};
-             }});
-    }
-    if (selected.requirements.contains("desktop-bank-pages-v1")) {
-        hosts.push_back({"show_bank",
-                         {ScriptKind::String},
-                         ScriptKind::Nil,
-                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-                             guard();
-                             if (_candidate || !live() || _finishingDial || !bankAvailable())
-                                 throw std::runtime_error("Bank navigation requires the current account grant");
-                             _nextBank = std::get<std::string>(args[0]);
-                             if (_nextBank != "menu" && _nextBank != "account")
-                                 throw std::runtime_error("Unsupported bank page");
-                             _effect = Effect::BankPage;
-                             return {};
-                         }});
-    }
-    if (selected.requirements.contains("desktop-layout-v1")) {
-        hosts.push_back(
-            {"layout_open", {}, ScriptKind::Boolean, [this, guard](std::span<const ScriptValue>) -> ScriptValue {
-                 guard();
-                 if (_candidate || !live())
-                     throw std::runtime_error("Layout lookup requires a live Desktop");
-                 return bool(_layout);
-             }});
-        hosts.push_back({"set_layout",
-                         {ScriptKind::String},
-                         ScriptKind::Nil,
-                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-                             guard();
-                             if (_candidate || !live())
-                                 throw std::runtime_error("Gateway layout selection requires a live Desktop");
-                             const auto &mode = std::get<std::string>(args[0]);
-                             if (mode != "open" && mode != "closed")
-                                 throw std::runtime_error("Unknown gateway layout mode");
-                             _nextLayoutOpen = mode == "open";
-                             _effect = Effect::Layout;
-                             return {};
-                         }});
-    }
-    if (selected.requirements.contains("desktop-local-v1")) {
-        hosts.push_back({"set_local",
-                         {ScriptKind::String},
-                         ScriptKind::Nil,
-                         [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-                             guard();
-                             if (_candidate || !live())
-                                 throw std::runtime_error("Local pane selection requires a live Desktop");
-                             _nextLocal = std::get<std::string>(args[0]);
-                             if (_nextLocal != "finance" && _nextLocal != "hardware" && _nextLocal != "memory" &&
-                                 _nextLocal != "status" && _nextLocal != "none")
-                                 throw std::runtime_error("Unsupported local pane");
-                             _effect = Effect::Local;
-                             return {};
-                         }});
-    }
-    if (selected.requirements.contains("desktop-compose-v1")) {
-        hosts.push_back({"composer_open", {}, ScriptKind::Boolean, [this](std::span<const ScriptValue>) -> ScriptValue {
-            if (!_invoking || _candidate || !live()) throw std::runtime_error("Composer visibility requires a live Desktop call");
-            return bool(_composer);
-        }});
-        hosts.push_back({"open_reply", {}, ScriptKind::Nil, [this, guard](std::span<const ScriptValue>) -> ScriptValue {
-            guard();
-            if (_candidate || !live() || !_replyRequest || !_mail || _mail->entry() != _replyRequest->entry)
-                throw std::runtime_error("Reply requires its captured mail request");
-            _effect = Effect::Composer; return {};
-        }});
-        hosts.push_back({"open_composer", {}, ScriptKind::Nil, [this, guard](std::span<const ScriptValue>) -> ScriptValue {
-            guard(); if (_candidate || !live()) throw std::runtime_error("Composer requires a live Desktop request");
-            _effect = Effect::Composer; return {};
-        }});
-    }
-    if (selected.requirements.contains("desktop-mail-v1")) {
-        hosts.push_back({"open_mail", {}, ScriptKind::Nil, [this, guard](std::span<const ScriptValue>) -> ScriptValue {
-            guard();
-            if (_candidate || !live() || !_mailRequest || _mailRequest->kind != NotificationKind::Message || !_notifications->current(*_mailRequest))
-                throw std::runtime_error("Mail selection requires a live message notification request");
-            _effect = Effect::Mail;
-            return {};
-        }});
-    }
-    if (selected.requirements.contains("desktop-software-v1")) {
-        hosts.push_back({"software_open", {}, ScriptKind::Boolean, [this](std::span<const ScriptValue>) -> ScriptValue {
-            if (!_invoking || !live() || _candidate) throw std::runtime_error("Software visibility requires a live Desktop call");
-            return _software && _software->visible();
-        }});
-        hosts.push_back({"set_software", {ScriptKind::Boolean}, ScriptKind::Nil, [this, guard](std::span<const ScriptValue> args) -> ScriptValue {
-            guard();
-            if (_candidate || !live()) throw std::runtime_error("Software selection requires a live Desktop");
-            _nextSoftwareOpen = std::get<bool>(args[0]); _effect = Effect::Software; return {};
-        }});
-    }
-    _navigation = content.activate(behavior, std::move(hosts));
     const auto &fonts = shared.assets->fonts;
     _buttons.enableTooltips(shared.data, fonts, shared.locale, 768, !shared.localized && shared.locale == "en");
     _map = std::make_unique<CompactMap>(shared.data, content, shared.locale, fonts, _buttons, _messages, session,
@@ -470,8 +114,7 @@ Desktop::Desktop(SDL_Renderer &renderer, const CatalogLoginData &shared, GameSes
     _notificationView = std::make_unique<HudNotificationsView>(renderer, *_notifications);
     _candidate = &initial;
     try {
-        const std::array<ScriptValue, 1> args{std::string(entry == Entry::Restored ? "login" : "started")};
-        invoke("start", args, now);
+        dispatch("entry", entry == Entry::Restored ? "login" : "started", now);
         _candidate = nullptr;
     } catch (...) {
         _candidate = nullptr;
@@ -497,8 +140,6 @@ Desktop::~Desktop() {
     _bankView.reset();
     _bank.reset();
     _public.reset();
-    if (_navigation)
-        _navigation->cancel();
     removeGateway();
 }
 bool Desktop::live() const {
@@ -526,27 +167,23 @@ void Desktop::record(std::string_view target, const std::string &why) {
 void Desktop::request(std::string source, std::string action, std::uint32_t now) {
     if (!live() || _navigationFailed || _messages.visible())
         return;
-    const std::array<ScriptValue, 2> args{std::move(source), std::move(action)};
-    invoke("request", args, now);
+    dispatch(source, action, now);
 }
-void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> args, std::uint32_t now) {
+void Desktop::dispatch(std::string_view source, std::string_view action, std::uint32_t now) {
     _now = now;
-    _invoking = true;
+    _dispatching = true;
     _messageOwner = MessageOwner::Desktop;
-    if (operation == "request") {
-        const auto &source = std::get<std::string>(args[0]);
-        if (source == "public-server")
-            _messageOwner = MessageOwner::Public;
-        else if (source == "bank")
-            _messageOwner = MessageOwner::Bank;
-    }
+    if (source == "public-server")
+        _messageOwner = MessageOwner::Public;
+    else if (source == "bank")
+        _messageOwner = MessageOwner::Bank;
     struct Call {
         Desktop &owner;
         explicit Call(Desktop &d) : owner(d) {}
         Call(const Call &) = delete;
         Call &operator=(const Call &) = delete;
         ~Call() {
-            owner._invoking = false;
+            owner._dispatching = false;
             owner._messageOwner = MessageOwner::Desktop;
             owner._effect = Effect::None;
             owner._staged.reset();
@@ -567,7 +204,7 @@ void Desktop::invoke(std::string_view operation, std::span<const ScriptValue> ar
         }
     } call(*this);
     try {
-        _navigation->invoke(operation, args);
+        prepareNavigation(source, action);
         if (_candidate && _effect != Effect::Gateway && _effect != Effect::Links)
             throw std::runtime_error("Desktop start must supply a remote page");
         _sounds.preparePublication();
@@ -595,17 +232,201 @@ void Desktop::navigationFailure(const std::exception &why, std::uint32_t now) {
     _dialTarget.clear();
     _dialAccount.reset();
     _dialMode = DialMode::Map;
-    _navigation->cancel();
     if (_gateway && _gateway->reveal)
         _gateway->reveal->cancel();
-    record(behavior, why.what());
+    record(owner, why.what());
     _messages.show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
                    _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"),
                    now);
 }
-void Desktop::prepareGateway(std::span<const ScriptValue> args) {
+void Desktop::stageMessage(std::string_view key) {
+    const auto prefix = "org.hackerelite.base:" + std::string(key);
+    _staged = std::pair{_shared->content->catalogs().lookup(_shared->locale, prefix + ".title"),
+                        _shared->content->catalogs().lookup(_shared->locale, prefix + ".body")};
+    _effect = Effect::Message;
+}
+void Desktop::prepareLinks(bool tutorialNotice) {
+    if (_links)
+        throw std::runtime_error("Links is already active");
+    if (tutorialNotice) {
+        stageMessage("desktop.gateway.tutorial");
+        // Validate the notice before publishing Links and retiring Setup.
+        ButtonManager controls;
+        MessageBox notice(_shared->data, controls, _shared->assets->fonts, _shared->content->catalogs(),
+                          _shared->locale, 1024, 768, _shared->localized);
+        notice.show(_staged->first, _staged->second, _now);
+    }
+    _nextLinks = std::make_unique<Links>(*_renderer, _shared->assets->theme, _shared->data, *_shared->content,
+                                         _shared->locale, _shared->assets->fonts, _buttons, _messages,
+                                         *_session, _candidate ? *_candidate : *_session->state(),
+                                         *_shared->resources, 768, _shared->localized);
+    _nextLinksView =
+        std::make_unique<LinksView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *_nextLinks);
+    _nextLinksView->draw(*_nextLinks);
+    _effect = Effect::Links;
+}
+void Desktop::prepareDisconnect() {
+    const auto &model = *_session->state();
+    if (!model.connected)
+        throw std::runtime_error("Disconnect requires a live connected session");
+    auto candidate = model;
+    candidate.connected = false;
+    candidate.route.resize(1);
+    candidate.validate(*_shared->content);
+    auto location = _header->prepareLocation(candidate);
+    _nextDisconnect = std::make_unique<Disconnection>(
+        Disconnection{std::move(candidate), model.route, std::move(location)});
+    prepareGateway("disconnected");
+    _effect = Effect::Disconnect;
+}
+void Desktop::prepareNavigation(std::string_view source, std::string_view action) {
+    const auto closeLocal = [&] {
+        _nextLocal = "none";
+        _effect = Effect::Local;
+        _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
+    };
+    if (source == "entry") {
+        if (!_candidate)
+            throw std::logic_error("Desktop entry requires a candidate");
+        prepareGateway(action);
+        _effect = Effect::Gateway;
+    } else if (source == "toolbar" && action == "send-mail") {
+        if (_composer)
+            closeLocal();
+        else
+            _effect = Effect::Composer;
+    } else if ((source == "composer" || source == "notification" || source == "mail" || source == "finance" ||
+                source == "hardware" || source == "memory" || source == "status") &&
+               action == "close") {
+        closeLocal();
+    } else if (source == "notification" && action == "mail") {
+        if (!_mailRequest || _mailRequest->kind != NotificationKind::Message ||
+            !_notifications->current(*_mailRequest))
+            throw std::runtime_error("Mail selection requires its current notification");
+        _effect = Effect::Mail;
+    } else if (source == "mail" && action == "reply") {
+        if (!_replyRequest || !_mail || _mail->entry() != _replyRequest->entry)
+            throw std::runtime_error("Reply requires its captured mail request");
+        _effect = Effect::Composer;
+    } else if (source == "toolbar" && action == "software") {
+        _nextSoftwareOpen = !_software || !_software->visible();
+        _effect = Effect::Software;
+    } else if (source == "toolbar" && (action == "finance" || action == "hardware" || action == "memory" ||
+                                       action == "status" || action == "none")) {
+        if (action == "none")
+            closeLocal();
+        else {
+            _nextLocal = action;
+            _effect = Effect::Local;
+        }
+    } else if (source == "hardware" && action == "layout") {
+        if (!_layout) {
+            _nextLayoutOpen = true;
+            _effect = Effect::Layout;
+            _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
+        }
+    } else if (source == "gateway-layout" && action == "close") {
+        _nextLayoutOpen = false;
+        _effect = Effect::Layout;
+        _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
+    } else if (source == "finance" && action == "account") {
+        if (!accountAvailable())
+            stageMessage("desktop.destination.unavailable");
+        else {
+            prepareAccountDial();
+            _effect = Effect::Dial;
+        }
+    } else if (source == "bank") {
+        if (!bankAvailable())
+            stageMessage("desktop.destination.unavailable");
+        else if (action == "account" || action == "menu") {
+            _nextBank = action;
+            _effect = Effect::BankPage;
+        } else
+            stageMessage("desktop.bank.unavailable");
+    } else if (source == "gateway") {
+        if (!_gateway)
+            throw std::runtime_error("Gateway action requires its current page");
+        if (_gateway->kind == "started" && action == "continue") {
+            prepareGateway("setup");
+            _effect = Effect::Gateway;
+        } else if ((_gateway->kind == "login" || _gateway->kind == "disconnected") && action == "continue") {
+            prepareLinks();
+        } else if (_gateway->kind == "setup" && (action == "skip" || action == "tutorial")) {
+            prepareLinks(action == "tutorial");
+        }
+    } else if (source == "links" && action == "connect") {
+        const auto address = linkAddress();
+        if (destination(address) == "unavailable")
+            stageMessage("desktop.destination.unavailable");
+        else {
+            const auto &model = *_session->state();
+            auto candidate = model;
+            candidate.connected = false;
+            candidate.route.resize(1);
+            candidate.validate(*_shared->content);
+            _nextConnection = std::make_unique<Connection>(
+                Connection{candidate, model.route, _header->prepareLocation(candidate),
+                           _map->connectionCaption(false), model.connected});
+            _nextDialRoute = model.route;
+            _nextDialTarget = address;
+            _nextDialMode = DialMode::Link;
+            _effect = Effect::Dial;
+        }
+    } else if (source == "map" && action == "connect") {
+        if (_session->state()->connected)
+            throw std::runtime_error("Map dial requires a disconnected route");
+        if (destination() == "unavailable")
+            stageMessage("desktop.destination.unavailable");
+        else {
+            _nextDialMode = DialMode::Map;
+            _nextDialRoute = _session->state()->route;
+            _effect = Effect::Dial;
+        }
+    } else if (source == "connection") {
+        if (!_finishingDial || _session->state()->connected)
+            throw std::runtime_error("Connection publication requires dialler completion");
+        if (action == "account-complete" && _dialMode == DialMode::Account) {
+            if (!accountAvailable())
+                stageMessage("desktop.destination.unavailable");
+            else {
+                prepareAccountConnection();
+                _effect = Effect::Bank;
+            }
+        } else if ((action == "quick-complete" && _dialMode == DialMode::Link) ||
+                   (action == "complete" && _dialMode == DialMode::Map)) {
+            const auto kind = _dialMode == DialMode::Link ? destination(linkAddress()) : destination();
+            if (kind == "unavailable")
+                stageMessage("desktop.destination.unavailable");
+            else {
+                prepareConnection(kind == "gateway" ? "links" : "about");
+                _effect = Effect::Connect;
+            }
+        } else
+            throw std::runtime_error("Connection completion mode changed");
+    } else if (source == "public-server") {
+        if (!_session->state()->connected || destination() != "public-server")
+            throw std::runtime_error("Public navigation requires the connected public server");
+        if (action == "registration")
+            stageMessage("desktop.public.registration.unavailable");
+        else if (action == "about" || action == "menu" || action == "membership") {
+            _nextPublic = action;
+            _effect = Effect::Public;
+        } else
+            throw std::runtime_error("Unknown public-server page");
+    } else if (source == "map" && action == "disconnect") {
+        prepareDisconnect();
+    } else if (source == "map" && (action == "expand" || action == "close")) {
+        _nextExpanded = action == "expand";
+        _effect = Effect::Map;
+        _sounds.stage(PlaySound{"sounds/close.wav", 0.25f});
+    } else if (action != "none" && action != "close") {
+        stageMessage("desktop.unavailable");
+    }
+}
+void Desktop::prepareGateway(std::string_view kind) {
     auto page = std::make_unique<Gateway>();
-    page->kind = std::get<std::string>(args[0]);
+    page->kind = kind;
     const bool disconnected = page->kind == "disconnected" && _nextDisconnect;
     if (page->kind != "started" && page->kind != "setup" && page->kind != "login" && !disconnected)
         throw std::runtime_error("Unknown gateway page kind");
@@ -619,19 +440,40 @@ void Desktop::prepareGateway(std::span<const ScriptValue> args) {
     const std::array styles{RemoteTextStyle::Title, RemoteTextStyle::Subtitle,
                             setup || disconnected ? RemoteTextStyle::Body : RemoteTextStyle::Text,
                             RemoteTextStyle::Button, RemoteTextStyle::Button};
-    const std::array<unsigned, 5> indices{1, 2, 3, 4, 6};
-    page->second = !std::get<std::string>(args[6]).empty();
-    if (page->second != setup)
-        throw std::runtime_error("Gateway setup requires two choices; other pages require one");
-    for (unsigned i = 0; i < (page->second ? 5U : 4U); ++i)
-        page->text[i] = prepareRemoteText(
-            _shared->data, _shared->assets->fonts,
-            _shared->content->lookup(behavior, _shared->locale, std::get<std::string>(args[indices[i]])), styles[i],
-            bounds[i], !_shared->localized && _shared->locale == "en");
-    for (unsigned i = 0; i < (page->second ? 2U : 1U); ++i) {
-        page->tips[i] =
-            _shared->content->lookup(behavior, _shared->locale, std::get<std::string>(args[i ? 7 : 5])).message.text;
+    page->second = setup;
+    const std::array<std::string_view, 5> keys{started || disconnected ? "blank" : "title",
+                                               disconnected || started ? "blank"
+                                               : setup                 ? "setup.subtitle"
+                                                                       : "login.subtitle",
+                                               disconnected ? "disconnected.body"
+                                               : started    ? "started"
+                                               : setup      ? "setup.body"
+                                                            : "login.body",
+                                               setup ? "yes" : "ok", "no"};
+    const auto lookup = [&](std::string_view suffix) {
+        return _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:desktop.gateway." +
+                                                                        std::string(suffix));
+    };
+    for (unsigned i = 0; i < (setup ? 5U : 4U); ++i)
+        page->text[i] = prepareRemoteText(_shared->data, _shared->assets->fonts, lookup(keys[i]), styles[i],
+                                          bounds[i], !_shared->localized && _shared->locale == "en");
+    for (unsigned i = 0; i < (setup ? 2U : 1U); ++i) {
+        const auto key = i              ? "skip.tooltip"
+                         : disconnected ? "disconnected.tooltip"
+                         : setup        ? "tutorial.tooltip"
+                                        : "continue.tooltip";
+        page->tips[i] = lookup(key).message.text;
         _buttons.validateTooltip(page->tips[i]);
+    }
+    if (disconnected) {
+        page->message = lookup("disconnected.body");
+        if (page->message->message.text.empty())
+            throw std::runtime_error("Disconnect message must not be empty");
+        page->reveal = std::make_unique<CaptionReveal>(_shared->data);
+        page->reveal->start(page->message->message.text, _now, 2000);
+        page->text[2].text.clear();
+        page->text[2].lines.clear();
+        page->text[2].shaped.reset();
     }
     drawGateway(*page);
     _nextGateway = std::move(page);
@@ -776,7 +618,7 @@ void Desktop::installBankPage(std::uint32_t now) {
         _dialler->raise();
 }
 bool Desktop::accountAvailable() const {
-    if (!_invoking || _candidate || !live())
+    if (!_dispatching || _candidate || !live())
         throw std::runtime_error("Account lookup requires a live navigation call");
     const auto &account = _session->state()->account;
     if (_session->state()->route.empty() || account.bank == _session->state()->route.front() ||
@@ -868,7 +710,7 @@ std::string Desktop::destination(std::string_view address) const {
     return address == "234.773.0.666" ? "public-server" : "unavailable";
 }
 std::string Desktop::linkAddress() const {
-    if (!_invoking || _candidate || !live())
+    if (!_dispatching || _candidate || !live())
         throw std::runtime_error("Link address requires a live released-row/completion call");
     if (_linkRequest) {
         const auto &links = _session->state()->links;
@@ -1088,12 +930,9 @@ void Desktop::updateDialler(std::uint32_t now) {
         Completion(const Completion &) = delete;
         ~Completion() { owner._finishingDial = false; }
     } completion(*this);
-    const std::array<ScriptValue, 2> args{std::string("connection"),
-                                          std::string(_dialMode == DialMode::Map    ? "complete"
-                                                      : _dialMode == DialMode::Link ? "quick-complete"
-                                                                                    : "account-complete")};
     // A pending completion still routes beneath an existing Desktop-owned dialog.
-    invoke("request", args, now);
+    dispatch("connection", _dialMode == DialMode::Map ? "complete" :
+                           _dialMode == DialMode::Link ? "quick-complete" : "account-complete", now);
     if (_dialler.get() == finished) {
         _dialler.reset();
         _dialTarget.clear();
@@ -1378,10 +1217,12 @@ void Desktop::installEffect(std::uint32_t now) {
     }
     if (_effect != Effect::Gateway)
         return;
+    ButtonManager::Replacement replacement(_buttons, remoteRegistrations());
+    registerGateway(*_nextGateway);
     installMap(false);
     clearRemote();
     _gateway = std::move(_nextGateway);
-    registerGateway(*_gateway);
+    replacement.commit();
 }
 void Desktop::registerGateway(Gateway &page) {
     const auto create = [this, &page](std::string id, SDL_Rect bounds) {

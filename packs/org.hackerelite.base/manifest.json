@@ -9,27 +9,14 @@
     "session-initialize-v1",
     "session-clock-v1",
     "desktop-links-v1",
-    "desktop-navigation-v1",
     "session-autosave-v1",
     "menu-music-v1",
     "ui-click-v1",
-    "desktop-disconnect-v1",
-    "desktop-map-v1",
-    "desktop-connection-v1",
-    "desktop-quick-link-v1",
-    "desktop-public-server-v1",
-    "desktop-local-v1",
-    "desktop-account-v1",
-    "desktop-bank-pages-v1",
     "desktop-bank-account-v1",
-    "desktop-links-filter-v1",
-    "desktop-layout-v1",
-    "desktop-software-v1",
-    "desktop-mail-v1",
-    "desktop-compose-v1"
+    "desktop-links-filter-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.89.0",
+  "version": "0.90.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -133,27 +120,6 @@
             "string"
           ],
           "result": "boolean"
-        }
-      },
-      "state_schema": null
-    },
-    "desktop.navigation": {
-      "script": "scripts/desktop_navigation.lua",
-      "exports": {
-        "start": {
-          "function": "start",
-          "arguments": [
-            "string"
-          ],
-          "result": "nil"
-        },
-        "request": {
-          "function": "request",
-          "arguments": [
-            "string",
-            "string"
-          ],
-          "result": "nil"
         }
       },
       "state_schema": null

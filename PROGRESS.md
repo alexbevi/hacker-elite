@@ -120,11 +120,11 @@ remain open.
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0 and L1a through L1d15 complete locally. Four C++ controllers/services, two L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1d16 Desktop navigation is next |
+| Lua/gameplay ownership correction | L0 and L1a through L1d16 complete locally. Three C++ services, two L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1d17 autosave scheduling is next |
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
-before exiting. The current ownership checkpoint is L1d16 Desktop navigation.
+before exiting. The current ownership checkpoint is L1d17 autosave scheduling.
 
 ## M0, 2026-11-01
 
@@ -10393,3 +10393,69 @@ custom-rule/save/reload acceptance remain open; neither plan is closed.
 Next: **L1d16 Desktop navigation**, completing the single C++ dispatcher and
 retiring its UX hosts/examples before tutorial execution. Then continue the
 remaining ownership/rule and tutorial slices through the active execution queue.
+
+### L1d16 C++ Desktop navigation, complete locally, 2026-11-09
+
+Desktop now owns fixed gateway/pane/map, dial-completion, public/bank and
+mail/composer routing in one C++ dispatcher. Captured link/account/message
+identities, dial modes, grants, shared dialogs, staged audio and component
+publication retain their mechanisms. Gateway controls register before old-page
+retirement; a collision preserves Started and foreign controls. Tutorial notice
+text preflights before Links replaces Setup. Existing native text remains in
+catalogs, and combining translations preserve gameplay identity.
+
+Retire desktop.navigation, scripts/desktop_navigation.lua, two exports, 28 hosts
+and thirteen shared UI feature flags under base 0.90.0/runtime
+org.hackerelite.lua-5.5.1.v90. Nine providers remain: four game rules/data, three
+pending C++ services and two mixed cases. API 1 and saved fields/schema/wire
+formats remain unchanged; v89 saves reject read-only without conversion.
+Obsolete navigation-VM suppression/redirection/module/budget fixtures retire.
+Real text, resource, stale-control and publication failures remain checked, with
+retired flag/target admission checks covering every removed feature. Thirty-seven
+other fixture/example files change only exact dependency/runtime versions.
+
+Fresh native recovery and [eleven source paths](docs/source-revisions/2026-11-09-cpp-desktop-navigation.json)
+map gateway page generation/callbacks, local/HUD routing, map/remote handoff,
+account dial/completion and update order. [Evidence](docs/evidence/cpp-desktop-navigation.md)
+records identity, native anchors and retained source-model adapters. Manager
+status/instances and exact-path MCP reads work; doctor retains its known
+basename/qualified-program mismatch. No Ghidra mutations, native execution or new
+source imports occurred. Original HEAD/status and all 153 captured hashes stay
+unchanged.
+
+Checks on macOS/AppleClang:
+
+- `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  passes for all application, probe and contract targets.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --output-on-failure --parallel 2`
+  passes **140/140**, including routing, map/dial/identity, bank, mail/drafts,
+  save/reload, audio mechanisms, localization and lifecycle checks. Earlier
+  focused runs exposed two obsolete feature-error expectations and a missing
+  update in the removed-dialler-control fixture; both are corrected and pass.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/desktop.py build/dev/desktop-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes component/app startup/close plus all thirteen retired flags and target
+  rejection. Disposable profile bytes/mtimes and preferences remain unchanged.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/desktop.py build/dev/desktop-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes with Cocoa/Metal and no video/render overrides.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker elite L1d16 install'`
+  passes. Installed application/content match the build/source; the retired
+  navigation script is absent. Source/installed selections agree on nine
+  providers and SHA-256
+  df155ce36d964b55e195c818f389f9234116261d678f2e3da93ffc9e53932e5b.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/desktop.py build/dev/desktop-contract '/tmp/hacker elite L1d16 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker elite L1d16 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker elite L1d16 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes installed-content/app checks using the built contract executable.
+- The retained v89 installation creates/reloads a generation-1 session. v90
+  rejects it with gameplay-mismatch, preserving all 81 file hashes and nanosecond
+  mtimes. Python/JSON, CI YAML/embedded Python, local links, host/feature/provider
+  inventories, installed files, source hashes and complete/staged diff checks pass.
+
+These tests do not prove native interactive/full-retail, font/OpenGL, audible,
+physical-input or other-platform parity. Linux/GCC, Windows/MSVC and hosted CI
+were not run for v90. CI now checks installed Desktop app admission and module
+absence. Existing allocation/GPU, authentication/world and gameplay limits remain.
+
+Tutorial T2a routing is complete locally. Gateway Yes still reports unavailable
+until T3b supplies the real task; the tutorial runtime and L3 recurring custom-rule
+save/restart acceptance remain open. Both plans stay active. Next: **L1d17 autosave
+scheduling**, followed by menu music/click, L2 rule splits and the remaining
+execution queue. Do not close the original migration before its actual gates pass.
