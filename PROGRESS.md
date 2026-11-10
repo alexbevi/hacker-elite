@@ -10874,3 +10874,74 @@ run for v96. Task registry/daemon, mission pane, chapters 2/3, hacking/copy/miss
 mechanics, durable recurring rules and broader acceptance remain open. Both plans
 remain active. Next: **T3a shared task ownership**, then T3b daemon launch and the
 remaining execution queue.
+
+### T3a1 portable task arithmetic, complete locally, 2026-11-10
+
+ExtendedFloat supplies finite binary80 values with 64-bit-significand nearest-even
+arithmetic, explicit binary64 stores and signed-32 truncation. Software modes and
+exception flags are per-thread; hardware rounding/exception state is untouched,
+including rejected signaling NaN input. Signed zero, gradual underflow and wider
+intermediate range remain supported. Invalid/nonfinite and unrepresentable
+conversions throw without changing input values. There are no task constants,
+allocation rules, clocks, Lua bindings or registry operations in this helper.
+
+CMake pins the official Berkeley SoftFloat 3e archive by SHA-256
+21130ce885d35c1fe73fc1e1bf2244178167e05c6747cad5f450cc991714c746. Its 43-file C11
+subset uses standard 64-bit integer operations, 8086 specialization and target
+byte order, without compiler int128/intrinsic helpers. C++ constinit TLS
+references match constant C definitions; no C++ initialization wrapper is
+required. Existing compiler/toolchain floors stay fixed. The exact upstream
+license installs in shared and macOS bundle paths; NOTICE records the dependency.
+
+[Evidence](docs/evidence/task-arithmetic.md) records fresh native identity,
+full SvbCycle and add/remove/change/compensate disassembly, explicit stores and
+redistribution's multiplication order. A live total can exceed one while its
+stored double equals one; using the latter would delay dispatch. The recovered
+1/.05 constants were read from the hash-verified ELF. The chosen numeric profile
+passes exact-rational and independent hardware x87 checks. The ambient FPU mode
+of a running retail process remains unmeasured; no native runtime parity is
+claimed. Ghidra was read-only and doctor's known path/basename mismatch remains.
+[Source comparison](docs/source-revisions/2026-11-10-task-arithmetic.json) imports
+no implementation. Original source HEAD/status and all 153 hashes stay unchanged.
+
+Base 0.96.0/runtime v96, seven providers, script hosts, saved fields/schema/wire
+formats and resolved gameplay identity remain unchanged. T3a2 must expose the
+needed numeric operations through a bounded, versioned selected Lua policy
+contract. T3a3 must implement shared task ownership/dispatch and CPU controls.
+The live Tutorial launcher remains unavailable. Both plans stay open.
+
+Checks on Intel macOS/AppleClang:
+
+- `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --preset dev -DFETCHCONTENT_FULLY_DISCONNECTED=OFF`
+  fetches/verifies the new archive. After population, the same configure with
+  -DFETCHCONTENT_FULLY_DISCONNECTED=ON passes. The dev tree is left offline.
+- `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  passes all targets with the final adapter. Offline reconfiguration/rebuild
+  also passes; all 451 extracted upstream files match the pinned archive bytes.
+- `caffeinate -is python3 tests/extended_float.py build/dev/extended-float-contract`
+  passes exact Fraction references for 500 arithmetic triples and 505 work cases,
+  full result bits/double stores, strict work boundary, truncation, rounding,
+  errors, signed zero and four concurrent threads. Final focused rebuild/recheck
+  also passes extended overflow and gradual-underflow boundaries. The independent
+  x87 oracle executes under explicit 0x037f and agrees. It is test-only hardware
+  arithmetic, not retail game execution or a production long-double dependency.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --test-dir build/dev -R '^(extended-float-contract|tutorial-progression-contract|session-opening-contract|session-record-contract|session-storage-contract|behavior-selection|gameplay-pack-probe|base-catalog-contract|default-launch-contract)$' --output-on-failure --parallel 2`
+  passes all nine focused checks, including the final signaling-NaN guard.
+  This is not a fresh full-suite result.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker elite T3a1 install'`
+  passes. App/base bytes match build/source; shared and bundle SoftFloat license
+  bytes match upstream COPYING.txt. Installed asset-free --smoke-test passes
+  with dummy/software video and dummy audio.
+- Retained pre-slice v96 tools create/reload a generation-1 save. New probes load
+  it successfully with all 81 file hashes and nanosecond mtimes unchanged. The
+  selection still has seven providers and SHA-256
+  0009ed420e589e4c5527c8e3783eb290875d3869d87b416d96452667855099ec.
+  Python/JSON/local links, CI YAML/embedded Python, source/dependency/license
+  checks and full/staged diff checks pass. CI adds the arithmetic contract and
+  installed-license check; no hosted job ran.
+
+No Linux/GCC, Windows/MSVC, Apple Silicon or native retail process execution was
+run for this slice. Numeric/headless/shell checks prove no live task scheduling,
+physical-input, visual/audio or recurring-gameplay/save/restart acceptance.
+T3a is still in progress. Next: **T3a2 selected Lua CPU policy**, then shared task
+registry/dispatch and the remaining tutorial/migration queue.

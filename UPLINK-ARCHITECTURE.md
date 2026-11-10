@@ -7554,3 +7554,22 @@ Chapters 2/3, mission pane and underlying hacking/copy/mission mechanics remain
 open. The recurring custom gameplay/restart gate remains separate. No native
 execution, Ghidra mutation, visible/audible tutorial or other-platform parity
 is claimed by this mapping.
+
+## Standalone T3a1: task arithmetic prerequisite, 2026-11-10
+
+[The arithmetic ledger](docs/evidence/task-arithmetic.md) rechecks native
+SvbCycle and add/remove/change/compensate priority operations. It records every
+binary64 store and live x87 boundary, including redistribution's actual
+multiply order and deficit-only compensation. Comparing a stored double can
+change strict work dispatch relative to the live intermediate.
+
+ExtendedFloat provides finite binary80 operations with a 64-bit significand,
+nearest-even arithmetic, explicit binary64 storage and signed-32 truncation,
+using hash-pinned Berkeley SoftFloat 3e. Exact-rational vectors and a separate
+x87 hardware oracle pass locally. The retail process's ambient control word
+has not been observed; this validates the chosen numeric profile, not native
+runtime parity. T3a2 must keep allocation/work rules in selected Lua and use
+these numeric boundaries. Shared task ownership/dispatch and live controls
+remain T3a3. Base/runtime/providers and saved formats/identity stay unchanged.
+No task behavior, new Lua host, recurring-state acceptance or other-platform
+execution is established by this prerequisite.

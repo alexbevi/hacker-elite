@@ -17,8 +17,9 @@ remain open. The user has activated execution of this plan and the outstanding
 migration work. Follow [the execution queue](WORK_QUEUE.md); L1d15 bank-menu
 ownership, Desktop routing, autosave, menu music and click feedback are complete
 locally through L1d19. L2a/L2b bank/link rule-view splits are complete locally.
-T2b chapter-1 rule/state is complete locally. T3a task ownership is next; L3
-recurring gameplay remains queued.
+T2b chapter-1 rule/state and T3a1 portable task arithmetic are complete locally.
+T3a2 selected Lua CPU policy is next; shared ownership/dispatch remains T3a3.
+L3 recurring gameplay stays queued.
 Neither plan closes until its own acceptance criteria are verified.
 
 ## Put the behavior in Lua
@@ -107,7 +108,10 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T1b: task lifecycle, complete | T1a | [Recovered](evidence/tutorial-task-lifecycle.md): native launch/admission, initialization, priorities, CPU/time arithmetic, pause/speed, mutation during dispatch, target/movement, hide/show/recreate, save/load and teardown. Specify clock and restore contracts before creating their engine equivalents. |
 | T2a: C++ Desktop routing, complete locally | T1a | L1d16 supplies the single C++ dispatcher, fixed gateway setup, launcher routing and retired UX contract under base 0.90.0/runtime v90. Catalog/control/resource failures preserve preparation boundaries. Actual Tutorial launch remains T3b; bank/economic rules stay separate. |
 | T2b: selected tutorial rule/state, complete locally | T1a, T1b | A game-owned selected Lua rule advances all chapter-1 branches against semantic observations and actual session mail/mission references. Headless contracts check bounded transient state, provider identity, failure atomicity and context invalidation on restore/restart at 1.1. Task-registry drop-on-load remains T3a; durable world state stays separate. No public UI host is added. |
-| T3a: task ownership | T1b, T2b | The shared task registry starts/stops Tutorial through canonical installed title/version selection. It supplies real CPU/task-column state, target ownership and stale-handle cancellation. Implement the recovered Lua allocation policy and characterize x87 boundary arithmetic through portable numeric primitives where needed; reuse them for later tools. |
+| T3a1: portable arithmetic, complete locally | T1b | Finite binary80 helper, pinned dependency and exact-rational/x87 checks preserve intermediate rounding, double stores and truncation. No Lua or live task API changes. |
+| T3a2: Lua CPU policy | T3a1 | Selected Lua owns add/remove/priority redistribution, compensation and work eligibility/count. Narrow numeric bindings preserve the assembly's evaluation/store order. Check default native vectors separately from custom policy and atomic failures. |
+| T3a3: registry and dispatch | T2b, T3a2 | Implement shared task handles, ordered dispatch, canonical installed title/version admission, Tutorial context lifetime/targets, CPU column state and native save/load teardown. No per-Tutorial timer or duplicate scheduler. |
+| T3a: task ownership, in progress | T3a3 | The shared task registry starts/stops Tutorial through canonical installed title/version selection. It supplies real CPU/task-column state, target ownership and stale-handle cancellation. Implement the recovered Lua allocation policy and characterize x87 boundary arithmetic through portable numeric primitives where needed; reuse them for later tools. |
 | T3b: launch the daemon | T2a, T3a | Gateway Yes and the software launcher start the same selected task; No remains a skip. The C++ daemon shows the initial Lua-selected lesson, supports Next/Skip/chapter menu/Close and native movement. Hint ownership cleans up on close/replacement/error. Unsupported chapters remain explicitly unavailable at this checkpoint. |
 | T4: mission details | T2a | A C++ mission pane reads the existing real test mission, displays producer-scoped text and supports Close/Reply without inventing mission success. It is also reachable through the existing notification path. |
 | T5: finish chapter 1 | T3b, T4 | The desktop tour reaches its real chapter-menu endpoint using existing panes/maps/mail and new task/mission views. Missing/deleted welcome mail or test mission follows recovered branches. Complete this playable checkpoint before starting the hack. |
@@ -167,8 +171,9 @@ Remove no existing migration/acceptance documents when only chapter 1 works.
 
 Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
-skills. Complete T3a shared task ownership from T1b evidence and the T2b rule
-context. Keep allocation policy in Lua and task handles, deterministic dispatch,
-validated publication and lifetime in C++. Live daemon presentation/launch is
-T3b. Continue the queued dependencies; T1a/T1b, L1/L2 and T2b are complete locally.
-Commit each verified slice and retain both plans until their real gates pass.
+skills. Complete T3a2 selected Lua CPU policy from T1b and the T3a1 numeric
+rounding ledger. Keep allocation/work decisions in Lua and precise arithmetic,
+staging/validation and bounded transport in C++. Version new VM bindings and
+check default/custom providers through the same API. T3a3 adds registry/dispatch;
+T3b adds live daemon presentation/launch. Continue queued dependencies and commit
+each verified slice. Retain both plans until their actual gates pass.

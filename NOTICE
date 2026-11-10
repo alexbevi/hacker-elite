@@ -11,6 +11,12 @@ from that checkout. Retain original authorship and license notices in copied
 files and record the source revision when importing code or tests. Third-party
 components keep their own licenses and notices.
 
+Berkeley SoftFloat Release 3e by John R. Hauser is pinned in cmake/SoftFloat.cmake.
+Its integer-based binary80 arithmetic supports portable native numeric contracts.
+The Regents of the University of California retain the upstream copyright and
+three-clause redistribution terms. Installation preserves the complete notice
+as SoftFloat-LICENSE.txt in shared licenses and the macOS application bundle.
+
 Caption reveal timing and regression cases adapt the GPL ScummVM Uplink
 button_animation.cpp and caption_animation.h at source revision
 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e. Their notices remain in the adapted

@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-10",
+  "scope": "T3a1 task arithmetic prerequisite; no source implementation imported",
+  "source_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/hud.cpp",
+      "sha256": "c70213863d45b61322e860117139411832f7b5423b6127c1d30e8cf28887c8bb"
+    }
+  ],
+  "native": {
+    "SvbCycle": "0x0817b060",
+    "SvbChangePriority": "0x0817b150",
+    "SvbCompensatePriorities": "0x0817b380",
+    "SvbCalculatePriorities_Remove": "0x0817b4b0",
+    "SvbCalculatePriorities_Add": "0x0817b590"
+  },
+  "adapters": "Portable finite binary80 arithmetic with explicit nearest-even 64-bit-significand operations, double stores and signed-32 truncation. This is numeric support only; Lua task allocation and shared registry remain pending. Native ambient FPU state has not been observed in a running retail process."
+}

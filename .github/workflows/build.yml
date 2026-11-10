@@ -330,6 +330,10 @@ jobs:
           assert not (base_pack / "scripts" / "desktop_links.lua").exists()
           assert (base_pack / "scripts" / "world_link_policy.lua").is_file()
           assert (base_pack / "scripts" / "tutorial.lua").is_file()
+          arithmetic_contract = contract_dir / ("extended-float-contract.exe" if os.name == "nt" else "extended-float-contract")
+          arithmetic_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "extended_float.py"
+          subprocess.run([sys.executable, str(arithmetic_checks), str(arithmetic_contract)], check=True, timeout=60)
+          assert (Path(os.environ["INSTALL_PREFIX"]) / "share" / "licenses" / "hacker-elite" / "SoftFloat-LICENSE.txt").is_file()
           tutorial_contract = contract_dir / ("tutorial-progression-contract.exe" if os.name == "nt" else "tutorial-progression-contract")
           tutorial_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "tutorial_progression.py"
           tutorial_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.tutorial"

@@ -206,6 +206,7 @@ or a successful C++ UI migration.
 
 ## Next slice
 
-L2a/L2b and T2b headless tutorial progression are complete locally. T3a shared
-task ownership is next; L3 recurring gameplay remains required and queued. See
+L2a/L2b, T2b progression and T3a1 numeric support are complete locally. T3a2
+selected Lua CPU policy is next, followed by registry/dispatch. L3 recurring
+gameplay remains required and queued. See
 [the plan](../PLAN.md#lua-ownership-correction).

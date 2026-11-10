@@ -27,7 +27,8 @@ as T0/T1a. [T1b task/lifecycle recovery](docs/evidence/tutorial-task-lifecycle.m
 is also complete; L1d15 bank-menu ownership is complete locally. Desktop
 navigation, autosave, menu-music and click ownership are complete locally. The
 L2a bank terms/account and L2b Links policy/view are complete locally. Selected
-tutorial rule/state (T2b) is complete locally; T3a shared task ownership is next.
+tutorial rule/state (T2b) and T3a1 numeric support are complete locally. T3a2 Lua
+CPU policy is next, followed by shared task ownership/dispatch.
 L3 recurring gameplay remains queued.
 The tutorial reuses required ownership/state work instead of adding a second
 dispatcher or tutorial-only game model. It does not complete M14 or replace the
@@ -101,7 +102,8 @@ L1d15 completes the bank menu and L1d16 completes Desktop navigation. L1d17
 completes autosave; L1d18 completes menu music and L1d19 completes click feedback.
 L2a bank terms/account and L2b Links policy/view are complete locally. With T2b,
 all seven providers are game rules/data. T2b headless chapter-1 progression is
-complete locally. T3a shared tasks are next; L3 remains queued.
+complete locally. T3a1 numeric support is also complete; T3a2 Lua CPU policy is
+next, followed by shared tasks. L3 remains queued.
 The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,

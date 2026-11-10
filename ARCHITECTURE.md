@@ -254,6 +254,35 @@ transfer and mission dispatch remain dependencies. Enhanced task resume requires
 an explicitly versioned extension. This slice does not satisfy L3 or tutorial
 interactive/platform acceptance.
 
+## Portable task arithmetic
+
+T3a1 adds [ExtendedFloat](src/math/extended_float.h) with pinned Berkeley
+SoftFloat 3e to preserve recovered x87 intermediate precision independently
+of host long double formats. Values are finite binary80, with a 64-bit
+significand and nearest-even rounding after each operation. Binary64 storage
+and signed-32 truncation are explicit. Per-thread software modes and flags
+never change hardware FPU state. Invalid/nonfinite results and out-of-range
+conversions throw; inexact and gradual-underflow results remain supported.
+The public value contains no task constants, allocation, timing or registry
+policy. Its bits are numeric fields, not a serialized task or save schema.
+
+The C11 dependency uses the 8086 specialization and standard 64-bit integer
+implementation, without compiler int128/intrinsic optimizations. CMake derives
+target byte order, builds only the required operations/support and installs
+the unmodified upstream license in shared and macOS bundle paths. Existing
+compiler floors remain unchanged. [Official source guidance](https://www.jhauser.us/arithmetic/SoftFloat-3/doc/SoftFloat-source.html)
+explains the platform header and specialization contract. The chosen archive
+URL/SHA-256 and adapter are in [SoftFloat.cmake](cmake/SoftFloat.cmake).
+
+[Evidence](docs/evidence/task-arithmetic.md) identifies native rounding/store
+sites and the decompiler's hidden multiplication order. Exact-rational tests
+and an x87 hardware oracle validate this numeric profile locally; no running
+retail FPU mode, Windows/macOS binary equivalence or live task behavior is
+established. Base 0.96.0/runtime v96, seven providers, VM hosts, record fields
+and gameplay identity stay fixed. This helper is not exposed to Lua yet.
+T3a2 will define the selected Lua allocation/work contract using it; T3a3 must
+supply actual task ownership, dispatch and CPU controls before T3a completes.
+
 ## Default game launch
 
 No arguments select the live game with `./game-data` relative to the working
@@ -322,6 +351,7 @@ and record the reason beside it.
 | ICU4C 79.1, stable MessageFormat 1 | Formatter implemented in M4c1 | Typed named arguments, CLDR plurals and explicit locale/data ownership. Catalog formatting, grapheme editing/reveal, bidi/line analysis and the static catalog preview are implemented through M4d2. |
 | Explicit retail dataset variants | Implemented in M2b | Nine Windows/Linux or six macOS archives, independent of host OS; loose files precede ordered archives. Failed loads clear the dataset. |
 | Standard types instead of ScummVM Common/OSystem | Accepted | Port the required contracts without bringing over an engine framework. |
+| Berkeley SoftFloat 3e | Numeric prerequisite implemented in T3a1 | Official hash-pinned C11 subset, 8086 specialization, standard integer operations and per-thread modes. Finite binary80 support preserves explicit precision/storage boundaries; selected Lua allocation remains T3a2. |
 | PicoSHA2 v1.0.1, commit 161cb3fc | Implemented in M5b1 | Hash-pinned header-only SHA-256 for retained code/canonical gameplay records. No system crypto or extra toolchain. |
 | Lua 5.5.1 with two upstream numeric fixes | Context/probe implemented in M5a | Hash-pinned static C11; independent VMs, protected C bridge, typed primitive host calls and resource limits. M5b2 resolves/activates providers; M5c2 connects live base/custom help. |
 | External UTF-8 catalogs addressed by semantic IDs | Plain JSON catalogs implemented in M4a | Translations are editable without rebuilding C++. Typed formatting/plurals and static login integration are implemented through M4d2. |
@@ -346,7 +376,7 @@ Other library choices remain to be demonstrated by their named slices.
 | Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | M4d2 integrates native base catalogs with the preview. Synthetic shaping/pixel tests do not prove whole-language UI support. |
 | Audio | UN05/WAV ownership and SDL dummy-device mixing complete locally through M10c | Owned streams, bounded source queues with independent refill, drained completion and validated independent gain inputs are checked. Selected main music policy/execution is implemented in M10d1. Frontend menu music is integrated through M10d2. Shared-control click policy/playback is integrated through M10d3. Initial connection and gateway/boot cues are integrated through M10d4a/b. Saved audio controls are implemented through M10d5. Other UI consumers and physical/audible/platform acceptance remain M10 work. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode static login integration is implemented in M4d2. |
-| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU, Lua, PicoSHA2 and MikMod | Local macOS and x86_64 Linux/GCC setup/install are checked. Hosted CI and Windows execution remain pending; the Linux execution record notes a verified Lua download-cache exception. |
+| Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU, Lua, PicoSHA2, MikMod and SoftFloat | Earlier dependencies have macOS/Linux setup records. SoftFloat is checked only on Intel macOS in T3a1. Hosted CI and Windows remain pending; the Linux record notes a verified Lua download-cache exception. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
 
 [HarfBuzz's manual](https://harfbuzz.github.io/what-does-harfbuzz-do.html) describes
@@ -367,6 +397,7 @@ layout, not a set of empty modules to generate now.
 | `src/resources/` | Resource identity, archive mounting, stream ownership and format decoding. |
 | `src/ui/` | Rendering, text layout, controls, focus, screen lifetime and input dispatch. |
 | `src/game/` | Session state, validated game operations, serialization and deterministic time/RNG. |
+| `src/math/` | Portable finite numeric operations needed by recovered native contracts. No game policy or storage ownership. |
 | `src/scripts/` | Lua runtime, narrow C++ bindings, script error/cancellation handling. |
 | `src/content/` | Pack manifests, dependency/replacement resolution and the immutable active gameplay selection. |
 | `src/i18n/` | Catalog lookup, formatting and locale selection. |

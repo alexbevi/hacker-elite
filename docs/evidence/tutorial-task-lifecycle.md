@@ -173,3 +173,13 @@ cancellation cannot be counted as that proof or used to close the original plan.
 This completes T1b recovery. Full tool-specific mechanics, exact portable
 arithmetic and runtime checks belong to their implementation slices. No Windows/
 macOS binary or native execution comparison is claimed by these Linux findings.
+
+## T3a1 implementation follow-up, 2026-11-10
+
+[The task arithmetic ledger](task-arithmetic.md) now records the assembly's
+exact evaluation/store order and the portable finite binary80 implementation.
+Redistribution multiplies actual_change * other_priority first, then the
+negative extended ratio; add/remove ratios and compensation deficits have
+explicit double stores. The numeric helper is checked against exact rational
+and independent x87 references. It adds no task or Lua policy yet. The ambient
+FPU mode of a running retail process remains unmeasured; T3a2/T3a3 remain open.

@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#cmakedefine HE_SOFTFLOAT_LITTLE_ENDIAN
+#ifdef HE_SOFTFLOAT_LITTLE_ENDIAN
+#define LITTLEENDIAN 1
+#endif
+
+// FAST_INT64 uses standard 64-bit integer arithmetic, not a compiler int128 type.
+#define SOFTFLOAT_FAST_INT64 1
+#define INLINE_LEVEL 0
+#define INLINE static inline
+#if defined(__cplusplus)
+// The C definitions have constant TLS initializers; no C++ init wrapper exists.
+#define THREAD_LOCAL thread_local constinit
+#elif defined(_MSC_VER)
+#define THREAD_LOCAL __declspec(thread)
+#else
+#define THREAD_LOCAL _Thread_local
+#endif

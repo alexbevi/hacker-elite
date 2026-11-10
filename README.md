@@ -269,12 +269,13 @@ Visual Studio Release build, pass `--config Release` to build/install and
 Sanitizer builds need the compiler's sanitizer runtime and are for development.
 
 Configure downloads SDL 3.4.18, miniz 3.1.2, libtiff 4.7.2, FreeType 2.15.0,
-HarfBuzz 15.0.0, nlohmann/json 3.12.0, ICU4C 79.1 and libmikmod 3.3.16 and verifies
-the SHA-256 pins in [SDL.cmake](cmake/SDL.cmake),
+HarfBuzz 15.0.0, nlohmann/json 3.12.0, ICU4C 79.1, libmikmod 3.3.16 and Berkeley
+SoftFloat 3e. It verifies the SHA-256 pins in [SDL.cmake](cmake/SDL.cmake),
 [Miniz.cmake](cmake/Miniz.cmake), [TIFF.cmake](cmake/TIFF.cmake),
 [FreeType.cmake](cmake/FreeType.cmake), [JSON.cmake](cmake/JSON.cmake),
-[ICU.cmake](cmake/ICU.cmake), [HarfBuzz.cmake](cmake/HarfBuzz.cmake) and
-[MikMod.cmake](cmake/MikMod.cmake). Lua/PicoSHA2 pins are recorded below. JSON is
+[ICU.cmake](cmake/ICU.cmake), [HarfBuzz.cmake](cmake/HarfBuzz.cmake),
+[MikMod.cmake](cmake/MikMod.cmake) and [SoftFloat.cmake](cmake/SoftFloat.cmake).
+Lua/PicoSHA2 pins are recorded below. JSON is
 header-only; the other dependencies are built
 statically; no system library fallback is selected. Build products, downloaded
 sources and installation trees stay under ignored `build/` and `out/` directories.
@@ -291,6 +292,24 @@ the populated dependency directory for offline rebuilds. Use `CMakeUserPresets.j
 compiler/SDK choices; keep it untracked. If configuring through a temporary
 Python environment, select a persistent test interpreter with
 `-DPython3_EXECUTABLE=/absolute/path/to/python3`.
+
+## Task arithmetic prerequisite
+
+T3a1 adds [ExtendedFloat](src/math/extended_float.h), a finite binary80 value
+backed by the hash-pinned official Berkeley SoftFloat 3e archive. It uses standard
+64-bit integer arithmetic and isolated per-thread modes, with explicit double
+storage and signed-32 truncation. It does not rely on the host's long double,
+change hardware rounding or implement task policy. The existing compiler floors
+and C11/C++20 requirements are unchanged. No system SoftFloat package is needed.
+Its complete upstream license installs as SoftFloat-LICENSE.txt in shared
+licenses and, on macOS, the application bundle.
+
+Run `ctest --preset dev -R '^extended-float-contract$' --output-on-failure` after
+building. The test uses Python's exact Fraction arithmetic and checks an
+independent x87 oracle on supported x86 GCC/Clang hosts. The native ambient FPU
+mode has not been observed in a running retail process. Lua allocation, the
+shared registry/CPU rows and visible Tutorial launch remain pending. See
+[task arithmetic evidence](docs/evidence/task-arithmetic.md).
 
 ## Lifecycle checks and installation
 

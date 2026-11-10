@@ -33,6 +33,7 @@ include(cmake/PicoSHA2.cmake)
 include(cmake/ICU.cmake)
 include(cmake/Lua.cmake)
 include(cmake/MikMod.cmake)
+include(cmake/SoftFloat.cmake)
 include(CTest)
 
 add_library(hacker-elite-frontend STATIC src/app/startup_policy.cpp src/app/desktop.cpp src/app/registration_screen.cpp src/app/login_screen.cpp src/app/catalog_login_options.cpp src/app/frontend.cpp)
@@ -115,6 +116,10 @@ target_link_libraries(hacker-elite-message-probe PRIVATE hacker-elite-i18n hacke
 add_executable(hacker-elite-text-probe tools/text_probe.cpp)
 target_link_libraries(hacker-elite-text-probe PRIVATE hacker-elite-i18n hacker-elite-resources nlohmann_json::nlohmann_json)
 
+add_library(hacker-elite-math STATIC src/math/extended_float.cpp)
+target_include_directories(hacker-elite-math PUBLIC src)
+target_link_libraries(hacker-elite-math PRIVATE he-softfloat)
+
 add_library(hacker-elite-calendar STATIC src/game/game_date.cpp src/game/game_date_text.cpp)
 target_include_directories(hacker-elite-calendar PUBLIC src)
 target_link_libraries(hacker-elite-calendar PRIVATE hacker-elite-content)
@@ -124,7 +129,7 @@ target_link_libraries(hacker-elite-date-probe PRIVATE hacker-elite-calendar nloh
 add_library(hacker-elite-session STATIC src/game/tutorial_progression.cpp src/game/world_link_policy.cpp src/game/bank_loan_terms.cpp src/game/session_autosave.cpp src/game/session_random.cpp src/game/session_start_date.cpp
     src/game/gateway_locations.cpp src/game/session_state.cpp src/game/session_creation.cpp src/game/session_record.cpp src/game/session_storage.cpp src/game/game_session.cpp src/game/session_clock.cpp)
 target_include_directories(hacker-elite-session PUBLIC src)
-target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime hacker-elite-profiles miniz nlohmann_json::nlohmann_json)
+target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime hacker-elite-profiles hacker-elite-math miniz nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-session-probe tools/session_probe.cpp)
 target_link_libraries(hacker-elite-session-probe PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
 add_executable(hacker-elite-session-storage-probe tools/session_storage_probe.cpp)
@@ -157,7 +162,7 @@ target_link_libraries(hacker-elite-menu-music-probe PRIVATE hacker-elite-audio-c
 add_executable(hacker-elite-audio-probe tools/audio_probe.cpp)
 target_link_libraries(hacker-elite-audio-probe PRIVATE hacker-elite-audio hacker-elite-resources SDL3::SDL3-static nlohmann_json::nlohmann_json)
 
-set(project_targets hacker-elite hacker-elite-resources hacker-elite-ui hacker-elite-probe
+set(project_targets hacker-elite-math hacker-elite hacker-elite-resources hacker-elite-ui hacker-elite-probe
     hacker-elite-fonts hacker-elite-font-probe hacker-elite-content hacker-elite-catalog-probe
     hacker-elite-i18n hacker-elite-message-probe hacker-elite-text-probe hacker-elite-shape-probe hacker-elite-layout hacker-elite-login hacker-elite-scripts hacker-elite-script-probe hacker-elite-pack-probe)
 list(APPEND project_targets hacker-elite-audio-content hacker-elite-menu-music-probe hacker-elite-audio hacker-elite-music-probe hacker-elite-sound-probe hacker-elite-audio-probe)
@@ -285,6 +290,9 @@ if(BUILD_TESTING)
     add_executable(hud-header-contract tests/hud_header.cpp)
     target_link_libraries(hud-header-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets hud-header-contract)
+    add_executable(extended-float-contract tests/extended_float.cpp)
+    target_link_libraries(extended-float-contract PRIVATE hacker-elite-math nlohmann_json::nlohmann_json Threads::Threads)
+    list(APPEND project_targets extended-float-contract)
     add_executable(tutorial-progression-contract tests/tutorial_progression.cpp)
     target_link_libraries(tutorial-progression-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets tutorial-progression-contract)
@@ -511,7 +519,7 @@ if(HACKER_ELITE_SANITIZERS)
     if(MSVC OR NOT CMAKE_CXX_COMPILER_ID MATCHES "^(AppleClang|Clang|GNU)$")
         message(FATAL_ERROR "Sanitizers require GCC or Clang")
     endif()
-    foreach(target IN ITEMS ${project_targets} miniz tiff freetype harfbuzz he-icu-common he-icu-i18n he-lua mikmod-static)
+    foreach(target IN ITEMS ${project_targets} miniz tiff freetype harfbuzz he-icu-common he-icu-i18n he-lua mikmod-static he-softfloat)
         target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PRIVATE -fsanitize=address,undefined)
     endforeach()
@@ -551,6 +559,12 @@ foreach(directory IN LISTS mikmod_license_directories)
         DESTINATION "${directory}" RENAME MikMod-AUTHORS.txt)
 endforeach()
 
+install(FILES "${softfloat_source_SOURCE_DIR}/COPYING.txt"
+    DESTINATION share/licenses/hacker-elite RENAME SoftFloat-LICENSE.txt)
+if(APPLE)
+    install(FILES "${softfloat_source_SOURCE_DIR}/COPYING.txt"
+        DESTINATION "${license_directory}" RENAME SoftFloat-LICENSE.txt)
+endif()
 install(FILES LICENSES/ScummVM-COPYRIGHT.txt DESTINATION share/licenses/hacker-elite)
 install(FILES LICENSES/SGI-B-2.0.txt DESTINATION "${license_directory}")
 install(FILES "${picosha2_source_SOURCE_DIR}/LICENSE" DESTINATION share/licenses/hacker-elite RENAME PicoSHA2-LICENSE.txt)
@@ -730,6 +744,9 @@ if(BUILD_TESTING)
     add_test(NAME hud-header-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/hud_header.py"
         "$<TARGET_FILE:hud-header-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(hud-header-contract PROPERTIES TIMEOUT 150 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
+    add_test(NAME extended-float-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/extended_float.py"
+        "$<TARGET_FILE:extended-float-contract>")
+    set_tests_properties(extended-float-contract PROPERTIES TIMEOUT 60)
     add_test(NAME tutorial-progression-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/tutorial_progression.py"
         "$<TARGET_FILE:tutorial-progression-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(tutorial-progression-contract PROPERTIES TIMEOUT 120)

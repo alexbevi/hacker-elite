@@ -14,9 +14,10 @@ the goal remains active.
    through L1d19. L2a bank terms/account and L2b link policy/view are complete.
    No mixed/UI Lua providers remain.
    Keep game rules in selected Lua providers while moving their views to C++.
-3. T2b headless chapter-1 progression is complete locally. Execute T3a through
-   T13 in dependency order, reusing the same session, state, task and rule owners. Overlap L3 with task/trace/copy work only when its
-   required recurring-gameplay/save/restart evidence passes.
+3. T2b progression and T3a1 numeric support are complete locally. Execute T3a2
+   Lua CPU policy, T3a3 registry/dispatch, then the remaining tutorial dependencies
+   through T13, reusing session/task/rule owners. Overlap L3 with task/trace/copy
+   work only when its required recurring-gameplay/save/restart evidence passes.
 4. Run L4 and the remaining M14 acceptance on the resulting implementation.
    Preserve separate native, localization, platform and listening results.
 5. Close the original migration only after every original gate and accepted
@@ -43,5 +44,5 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Current action: tutorial T3a shared task ownership. L3 recurring gameplay remains
+Current action: tutorial T3a2 selected Lua CPU policy. L3 recurring gameplay remains
 queued. PROGRESS.md records finished slices and the next action.

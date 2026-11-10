@@ -29,6 +29,19 @@ UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
 
+## Task arithmetic prerequisite
+
+T3a1 supplies a C++ finite binary80 helper, documented in
+[the arithmetic evidence](evidence/task-arithmetic.md), for the upcoming selected
+Lua CPU allocation/work policy. Arithmetic uses explicit 64-bit-significand
+nearest-even operations, binary64 stores and signed-32 truncation. No task
+policy, Lua numeric host, provider, feature or state schema is introduced here.
+The existing seven providers and base 0.96.0/runtime v96 identity remain fixed;
+pre-slice v96 saves load unchanged. Do not use this helper to move allocation
+or work eligibility into C++. T3a2 must define the bounded primitive bindings,
+selection and failure/publication contract, versioning the actual new VM API.
+T3a3 remains responsible for registry/dispatch/lifetime and live CPU controls.
+
 ## Tutorial progression, chapter 1
 
 Target `org.hackerelite.base:tutorial.progression` requires behaviors-v1 and
