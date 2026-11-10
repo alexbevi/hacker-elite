@@ -11189,3 +11189,39 @@ The checks ran on Intel macOS with CMake/CTest 3.28.4 through
 
 Validation covers synthetic input and rendering on Intel macOS. The next
 scheduled tutorial slice is T3a3b CPU controls and view recreation.
+
+### T3b2 chapter-one flashing hints, complete locally, 2026-11-10
+
+The selected Lua lesson publishes up to eight distinct semantic hint targets.
+C++ binds the targets to live controls and draws the Ghidra-backed three-pixel
+halo with a shared two-second pulse. The effect follows control bounds and
+clears with lesson changes, Skip, Close or task retirement. The custom Finance
+provider uses the same contract. CPU priority and mission Close await their
+views. See [tutorial hint evidence](docs/evidence/tutorial-hints.md).
+
+Base 0.98.0 and runtime v98 introduce `tutorial-progression-v2` and `hint(string)`.
+The v98 default gameplay identity has eight providers and SHA-256
+`0d9d78601ab5f7cc2699a9e8e1d592bbb07dae47ed028c3c78ff63bbd1db27a7`.
+A v97 save fixture returned `gameplay-mismatch` and all 83 files retained their
+hashes and modification times. Source comparison verified the original
+ScummVM checkout, including all 153 captured hashes.
+
+The checks ran on Intel macOS with CMake/CTest 3.28.4 through
+`uv run --no-project --with cmake==3.28.4`.
+
+- `cmake --build --preset dev --parallel 4` passed.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy ctest --test-dir build/dev --output-on-failure --parallel 4`
+  passed all 145 tests. The tutorial checks cover Lua publication and rollback,
+  the Hardware and Finance pulses, pause, moved and replaced controls, and
+  overlapping hint owners.
+- `SDL_VIDEO_DRIVER=cocoa SDL_RENDER_DRIVER=metal SDL_AUDIO_DRIVER=dummy python3 tests/tutorial_replay.py build/dev/tutorial-replay-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passed with synthetic SDL input and pixel checks on Metal.
+- `cmake --install build/dev` refreshed `out/dev`. The installed binary and pack
+  selection matched the build. The replay test passed with the installed ICU,
+  base and examples, and the installed asset-free startup smoke test passed.
+- Python syntax, JSON, documentation links, exact pack dependency updates and
+  staged diff checks passed.
+
+Validation covers Intel macOS and synthetic input. CPU controls and view
+recreation are the next scheduled slice, followed by ordinary tutorial launch
+routing. Full retail walkthrough and other platforms remain open.

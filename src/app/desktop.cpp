@@ -1672,6 +1672,9 @@ void Desktop::draw() {
     // starts a new encoder without resetting its cached sampler bindings.
     check(SDL_FlushRenderer(_renderer));
     check(SDL_RenderClear(_renderer));
+    std::vector<SDL_Rect> flashBounds;
+    for (const auto &tutorial : _tutorials) tutorial->appendHintBounds(flashBounds);
+    _buttonFlash.draw(*_renderer, flashBounds, _now);
     if (!_layout)
         _mapView->draw(*_map);
     _toolbarView->draw(*_toolbar);

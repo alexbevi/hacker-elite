@@ -41,5 +41,13 @@
     "date": "2026-11-10",
     "evidence": "docs/evidence/task-registry.md",
     "scope": "T3a3a session-owned transient task dispatch and native drop-on-load. Existing Lua API/script bytes and v97 identity stay fixed. Desktop clock/CPU controls/view/target wiring remain T3a3b; visible daemon remains T3b."
+  },
+  "hint_followup": {
+    "base_version": "0.98.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v98",
+    "feature": "tutorial-progression-v2",
+    "host": "hint(string) -> nil",
+    "owner": "TutorialDaemon resolves semantic targets. ButtonFlash owns timing and drawing.",
+    "evidence": "docs/evidence/tutorial-hints.md"
   }
 }

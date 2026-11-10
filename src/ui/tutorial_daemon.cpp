@@ -60,6 +60,7 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
     std::array<std::shared_ptr<Button>, 11> controls;
     std::array<RemoteText, 11> labels;
     std::array<std::string, 3> menuTips;
+    std::array<std::weak_ptr<Button>, maxTutorialHints> hintButtons;
     std::array<std::unique_ptr<ImageTexture>, 3> close;
     std::unique_ptr<CaptionReveal> reveal;
     CatalogSelection narrative;
@@ -105,6 +106,7 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
         cancelled = true;
         pending = Intent::None;
         movement = {};
+        hintButtons = {};
         if (reveal)
             reveal->cancel();
         for (const auto &control : controls)
@@ -212,6 +214,20 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
         if (controls[4])
             controls[4]->bounds = next.bounds;
     }
+    void setHints(const TutorialLesson &lesson) {
+        constexpr std::array<std::string_view, 19> controlIds{
+            "", "hud_hardware", "hud_memory", "hud_status", "hud_finance", "hud_sendmail", "hud_software",
+            "hud_date", "hud_location", "hud_speed 0", "hud_speed 1", "hud_speed 2", "hud_speed 3",
+            "svb_priority_mask 0", "worldmap_smallmap", "worldmap_close", "hud_message 0", "hud_mission 0", "mission_close"};
+        hintButtons = {};
+        for (std::size_t i = 0; i < lesson.hints.size(); ++i) {
+            const auto hint = lesson.hints[i];
+            hintButtons[i] = hint == TutorialHint::Body ? controls[3] : buttons.get(controlIds[static_cast<std::size_t>(hint)]);
+        }
+    }
+    bool visibleHint(const std::shared_ptr<Button> &button) const {
+        return button && button->bounds.w > 0 && button->bounds.h > 0 && buttons.contains(button);
+    }
     void synchronize(std::uint32_t now) {
         const auto &snapshot = *session.tutorial(handle);
         if (snapshot.revision != outcomeRevision) {
@@ -239,8 +255,10 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
                 narrative = lesson.narrative;
                 reveal = std::move(next);
                 canContinue = lesson.canContinue;
+                setHints(lesson);
             } else {
                 menuControls(true);
+                hintButtons = {};
                 resizeBody(50);
                 if (reveal)
                     reveal->cancel();
@@ -310,7 +328,9 @@ TutorialDaemon::~TutorialDaemon() { cancel(); }
 TaskHandle TutorialDaemon::task() const { return _state->handle; }
 bool TutorialDaemon::active() const { return _state->live(); }
 bool TutorialDaemon::animating() const {
-    return active() && !_state->menu && _state->reveal && _state->reveal->active();
+    return active() && !_state->menu &&
+           ((_state->reveal && _state->reveal->active()) || std::ranges::any_of(_state->hintButtons,
+               [this](const auto &hint) { return _state->visibleHint(hint.lock()); }));
 }
 bool TutorialDaemon::takeUnavailableRequest() { return std::exchange(_state->unavailable, false); }
 std::optional<std::string> TutorialDaemon::takeError() { return std::exchange(_state->error, {}); }
@@ -399,6 +419,15 @@ void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) 
     } catch (const std::exception &error) {
         s.error = error.what();
         s.retire();
+    }
+}
+void TutorialDaemon::appendHintBounds(std::vector<SDL_Rect> &bounds) const {
+    if (!active()) return;
+    for (const auto &hint : _state->hintButtons) {
+        const auto button = hint.lock();
+        if (_state->visibleHint(button) && !std::ranges::any_of(bounds,
+                [&](const auto &rect) { return SDL_RectsEqual(&rect, &button->bounds); }))
+            bounds.push_back(button->bounds);
     }
 }
 void TutorialDaemon::draw() {

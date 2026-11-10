@@ -23,6 +23,7 @@ public:
     void pointerEvent(const SDL_Event &event, bool inputBlocked);
     bool capturingPointer() const;
     void draw();
+    void appendHintBounds(std::vector<SDL_Rect> &bounds) const;
     void raise();
     bool active() const;
     bool animating() const;

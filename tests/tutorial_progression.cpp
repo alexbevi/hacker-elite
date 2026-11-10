@@ -88,7 +88,8 @@ void reach(TutorialProgression &rule, std::string_view destination) {
 bool same(const TutorialSnapshot &a, const TutorialSnapshot &b) {
     return a.state == b.state && a.revision == b.revision && a.lesson.has_value() == b.lesson.has_value() &&
         (!a.lesson || (a.lesson->id == b.lesson->id && a.lesson->narrativeId == b.lesson->narrativeId &&
-                      a.lesson->narrative.message.text == b.lesson->narrative.message.text && a.lesson->canContinue == b.lesson->canContinue));
+                      a.lesson->narrative.message.text == b.lesson->narrative.message.text && a.lesson->canContinue == b.lesson->canContinue &&
+                      a.lesson->hints == b.lesson->hints));
 }
 void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, const fs::path &example) {
     const IcuData data(dataPath);
@@ -99,6 +100,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     const auto world = encodeSessionRecord(*session.state(), content);
     TutorialProgression rule(content, session, "en");
     require(rule.provider() == "org.hackerelite.base:tutorial.progression" && at(rule, "desktop.welcome"), "Wrong initial selected lesson");
+    require(rule.snapshot().lesson->hints == std::vector{TutorialHint::Body}, "Welcome omitted its body hint");
     rule.update(TutorialEvent::Tick);
     require(rule.snapshot().revision == 1, "Unlatched Tick advanced");
     rule.update(TutorialEvent::Continue);
@@ -106,7 +108,9 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     require(at(rule, "desktop.welcome") && rule.snapshot().revision == 1, "Repeated Next skipped lessons");
     rule.update(TutorialEvent::Tick, {TutorialPane::Hardware});
     require(at(rule, "desktop.move"), "One Tick cascaded through satisfied objectives");
+    require(rule.snapshot().lesson->hints.empty(), "Move lesson retained welcome hint");
     next(rule, {TutorialPane::Hardware});
+    require(rule.snapshot().lesson->hints == std::vector{TutorialHint::Hardware}, "Hardware objective omitted its hint");
     require(at(rule, "desktop.hardware.open") && !rule.snapshot().lesson->canContinue, "Hardware objective entry changed");
     rule.update(TutorialEvent::Continue);
     rule.update(TutorialEvent::Tick);
@@ -115,10 +119,14 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     require(at(rule, "desktop.hardware.gateway"), "Already-open pane did not satisfy next eligible Tick");
     rule.update(TutorialEvent::Tick, {TutorialPane::Hardware});
     require(at(rule, "desktop.hardware.gateway"), "New narrative inherited a stale latch");
+    reach(rule, "desktop.clock.speed");
+    require(rule.snapshot().lesson->hints == std::vector{TutorialHint::Pause, TutorialHint::NormalSpeed,
+        TutorialHint::FastSpeed, TutorialHint::FastestSpeed}, "Clock lesson lost its four native hints");
     reach(rule, "desktop.map.close");
     rule.update(TutorialEvent::Tick, {TutorialPane::None, TutorialMap::Hidden});
     require(at(rule, "desktop.map.close"), "Hidden map was treated as compact");
     rule.update(TutorialEvent::Tick);
+    require(rule.snapshot().lesson->hints == std::vector{TutorialHint::FirstMail}, "Welcome mail omitted its hint");
     require(at(rule, "desktop.mail.open") && !rule.snapshot().lesson->canContinue, "Welcome mail branch lost inherited Next flag");
     rule.update(TutorialEvent::Continue);
     rule.update(TutorialEvent::Tick);
@@ -162,6 +170,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         rule.update(TutorialEvent::Recreate);
         reach(rule, "desktop.mail.open");
         require(rule.snapshot().lesson->canContinue && rule.snapshot().lesson->narrativeId.ends_with("mail.none.prompt"), "Missing/other mail branch changed");
+        require(rule.snapshot().lesson->hints.empty(), "Generic mail lesson hinted at a welcome message");
         next(rule);
         require(at(rule, missing ? "desktop.missions.queue" : "desktop.mail.welcome"), "Mail entry redirect changed");
     }
@@ -202,6 +211,7 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     const auto customWorld = encodeSessionRecord(*customFixture.session.state(), custom);
     TutorialProgression replacement(custom, customFixture.session, "en");
     require(replacement.provider() == "org.example.tutorial:tutorial" && lesson(replacement) == "org.example.tutorial:inspect-finance", "Custom provider was not selected");
+    require(replacement.snapshot().lesson->hints == std::vector{TutorialHint::Finance}, "Custom provider did not choose Finance hint");
     require(replacement.snapshot().lesson->narrative.provider == "org.example.tutorial", "Custom narrative ownership changed");
     replacement.update(TutorialEvent::Tick, {TutorialPane::Hardware});
     replacement.update(TutorialEvent::Continue);
@@ -210,7 +220,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     require(!replacement.snapshot().lesson && encodeSessionRecord(*customFixture.session.state(), custom) == customWorld, "Custom observation/effect contract failed");
 
     for (const auto variant : {"error", "negative", "fraction", "wrong", "duplicate", "missing-text", "foreign-text",
-                              "invalid-id", "oversized-id", "formatted-text", "host", "budget"}) {
+                              "invalid-id", "oversized-id", "formatted-text", "host", "budget",
+                              "unknown-hint", "orphan-hint", "duplicate-hint", "hint-failure", "hint-limit"}) {
         const auto selected = ContentSet::load({base, root / variant}, &data);
         Fixture invalid(selected, root / (std::string(variant) + "-active"));
         const auto beforeDisk = files(invalid.home);

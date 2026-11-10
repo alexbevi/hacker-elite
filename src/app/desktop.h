@@ -5,6 +5,7 @@
 #include "game/game_session.h"
 #include "ui/bank_account.h"
 #include "ui/bank_menu.h"
+#include "ui/button_flash.h"
 #include "ui/compact_map.h"
 #include "ui/desktop_dialler.h"
 #include "ui/expanded_map.h"
@@ -180,6 +181,7 @@ private:
     bool _nextSoftwareOpen = false;
     std::unique_ptr<SoftwareLauncher> _software;
     std::vector<std::unique_ptr<TutorialDaemon>> _tutorials;
+    ButtonFlash _buttonFlash;
     std::unique_ptr<MailReader> _mail;
     std::unique_ptr<MailComposer> _composer;
     std::optional<NotificationIdentity> _mailRequest;

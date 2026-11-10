@@ -2,6 +2,7 @@
 #include "game/tutorial_progression.h"
 #include "game/game_session.h"
 #include "profiles/onboarding_identity.h"
+#include <algorithm>
 #include <array>
 #include <limits>
 #include <stdexcept>
@@ -12,6 +13,10 @@ constexpr std::string_view target = "org.hackerelite.base:tutorial.progression";
 constexpr std::array<std::string_view, 8> panes{"none", "hardware", "memory", "status", "finance", "mail", "mission", "other"};
 constexpr std::array<std::string_view, 3> maps{"hidden", "compact", "expanded"};
 constexpr std::array<std::string_view, 5> events{"tick", "continue", "skip", "select-desktop", "recreate"};
+constexpr std::array<std::string_view, 19> hints{
+    "tutorial-body", "hardware", "memory", "status", "finance", "compose", "software", "date", "location",
+    "pause", "normal-speed", "fast-speed", "fastest-speed", "first-task-priority", "open-map", "close-map",
+    "first-mail", "first-mission", "close-mission"};
 template <class E, std::size_t N> std::string_view name(E value, const std::array<std::string_view, N> &names) {
     const auto index = static_cast<std::size_t>(value);
     if (index >= N)
@@ -41,10 +46,10 @@ TutorialProgression::TutorialProgression(const ContentSet &content, const GameSe
     const auto operation = selected.declaration.exports.find("advance");
     const std::vector signature{ScriptKind::Integer, ScriptKind::String, ScriptKind::String,
                                 ScriptKind::String, ScriptKind::String, ScriptKind::String};
-    if (!selected.requirements.contains("tutorial-progression-v1") || selected.declaration.stateSchema ||
+    if (!selected.requirements.contains("tutorial-progression-v2") || selected.declaration.stateSchema ||
         selected.declaration.exports.size() != 1 || operation == selected.declaration.exports.end() ||
         operation->second.arguments != signature || operation->second.result != ScriptKind::Integer)
-        throw std::runtime_error("Tutorial requires tutorial-progression-v1 and advance(integer,string,string,string,string,string) -> integer");
+        throw std::runtime_error("Tutorial requires tutorial-progression-v2 and advance(integer,string,string,string,string,string) -> integer");
     std::vector<ScriptHostFunction> hosts;
     hosts.push_back({"lesson", {ScriptKind::String, ScriptKind::String, ScriptKind::Boolean}, ScriptKind::Nil,
         [this](std::span<const ScriptValue> values) -> ScriptValue {
@@ -52,7 +57,20 @@ TutorialProgression::TutorialProgression(const ContentSet &content, const GameSe
             const auto &narrative = std::get<std::string>(values[1]);
             if (!qualifiedId(id) || !qualifiedId(narrative))
                 throw std::runtime_error("Tutorial lesson requires bounded qualified IDs");
-            stage(TutorialLesson{id, narrative, _content.lookup(target, _locale, narrative), std::get<bool>(values[2])});
+            stage(TutorialLesson{id, narrative, _content.lookup(target, _locale, narrative), std::get<bool>(values[2]), {}});
+            return {};
+        }});
+    hosts.push_back({"hint", {ScriptKind::String}, ScriptKind::Nil,
+        [this](std::span<const ScriptValue> values) -> ScriptValue {
+            if (!_invoking || !_pending)
+                throw std::runtime_error("Tutorial hint requires a lesson in this invocation");
+            const auto found = std::ranges::find(hints, std::get<std::string>(values[0]));
+            if (found == hints.end()) throw std::runtime_error("Unknown tutorial hint target");
+            const auto hint = static_cast<TutorialHint>(found - hints.begin());
+            auto &targets = _pending->hints;
+            if (targets.size() == maxTutorialHints || std::ranges::find(targets, hint) != targets.end())
+                throw std::runtime_error("Tutorial lesson has too many or duplicate hints");
+            targets.push_back(hint);
             return {};
         }});
     hosts.push_back({"suspend", {}, ScriptKind::Nil, [this](std::span<const ScriptValue>) -> ScriptValue {

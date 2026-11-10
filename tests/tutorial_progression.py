@@ -15,7 +15,7 @@ from gameplay_pack_fixture import gameplay_pack
 def fixtures(root, base):
     declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["tutorial.progression"]
     source = (base / "scripts/tutorial.lua").read_text()
-    start = 'host.lesson("org.example.flow:lesson", "org.hackerelite.base:tutorial.desktop.welcome.prompt", true)'
+    start = 'host.lesson("org.example.flow:lesson", "org.hackerelite.base:tutorial.desktop.welcome.prompt", true); host.hint("tutorial-body")'
     variants = {
         "error": 'host.suspend(); error("tutorial fault")',
         "negative": "host.suspend(); return -1",
@@ -28,6 +28,11 @@ def fixtures(root, base):
         "oversized-id": 'host.lesson(string.rep("x",258), "org.hackerelite.base:tutorial.desktop.welcome.prompt", true); return 1',
         "formatted-text": 'host.lesson("org.example.flow:lesson", "org.example.flow:formatted", true); return 1',
         "host": "host.open_pane(); return 1",
+        "unknown-hint": start + '; host.hint("hud_hardware"); return 1',
+        "orphan-hint": 'host.hint("hardware"); return 1',
+        "duplicate-hint": start + '; host.hint("tutorial-body"); return 1',
+        "hint-failure": start + '; host.hint("finance"); error("hint failure")',
+        "hint-limit": start + '; for _, target in ipairs({"hardware", "memory", "status", "finance", "compose", "software", "date", "location"}) do host.hint(target) end; return 1',
         "budget": "host.suspend(); while true do end",
     }
     for name, body in variants.items():
@@ -41,9 +46,9 @@ def fixtures(root, base):
     for name, script in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.97.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.98.0"}
         if name != "feature":
-            manifest["requires"].append("tutorial-progression-v1")
+            manifest["requires"].append("tutorial-progression-v2")
         if name == "requires":
             manifest["requires"].remove("behaviors-v1")
         behavior = copy.deepcopy(declaration)
@@ -66,7 +71,7 @@ def fixtures(root, base):
                "tutorial.desktop.welcome.prompt": message("A\u0301 translated lesson")}
     folder = root / "translation"
     manifest, _ = translation_fixture(folder, "org.example.translation", "org.hackerelite.base", "en", entries, list(entries))
-    manifest["dependencies"]["org.hackerelite.base"] = "0.97.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.98.0"
     write_json(folder / "manifest.json", manifest)
 
 

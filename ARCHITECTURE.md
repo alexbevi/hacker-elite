@@ -19,7 +19,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.97.0/runtime v97; all eight behaviors are game rules/data. Desktop
+base 0.98.0/runtime v98. All eight behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -225,9 +225,8 @@ task/file/session operations and deterministic dispatch. This does not add
 general UI scripting hosts or move native game policy into a tutorial C++ class.
 
 T1a records every native step, string, flag and predicate in the
-[transition ledger](docs/evidence/tutorial-transitions.md). Scoped tutorial hints
-will retire with their owner; this deliberately fixes native Close leaking hints
-on surviving controls. [T1b](docs/evidence/tutorial-task-lifecycle.md) establishes
+[transition ledger](docs/evidence/tutorial-transitions.md). Each tutorial owns its
+lesson hints, including cleanup when Close removes the task. [T1b](docs/evidence/tutorial-task-lifecycle.md) establishes
 paused, ordered 100-ms CPU scheduling and transient native task lifetime.
 
 T2b implements the selected tutorial.progression rule for chapter 1 in
@@ -245,7 +244,7 @@ it; reset/republication retires it, and fresh construction/recreation restarts
 at 1.1. Tutorial state never enters records. T3a3a below now supplies registry
 ownership, headless CPU dispatch, launch admission and drop-on-load destruction.
 T3b1 below supplies Desktop clock/observations and a visible replay daemon.
-CPU controls, owned hints and ordinary launch routing remain T3a3b/T3b2.
+CPU controls and ordinary launch routing remain T3a3b/T3b2.
 Base 0.96.0/runtime v96 version the new provider/API, while save fields/formats
 remain fixed. v95 saves reject unchanged. Catalog-only contributions preserve
 gameplay identity. [Evidence](docs/evidence/tutorial-progression.md) records the
@@ -295,11 +294,21 @@ Reference English retains native five-control geometry, disabled-Next feedback,
 gradient and recovered reveal durations. Localized narrative panels can grow
 from 50 to 200 pixels using measured line metrics; Next follows the bottom.
 Single-line controls clip expansion. Text beyond the bounded panel fails with
-visible feedback. This adapter and the unimplemented hints, CPU controls,
+visible feedback. This adapter and the pending CPU controls,
 normal launch routing and mission pane are explicit in
 [the evidence](docs/evidence/tutorial-replay.md).
 Catalog-only additions preserve base 0.97.0/runtime v97, all eight providers,
 script/binding bytes, gameplay identity and existing save formats.
+
+## Tutorial button hints
+
+The selected Lua lesson can emit `hint(target)` through `tutorial-progression-v2`.
+TutorialDaemon binds the result to the current controls. Weak registrations let
+the halo follow movement and expire on retirement, even when a later control
+reuses a name. Desktop draws the shared two-second, three-pixel halo behind its
+controls. Rendering owns its clock and the layer accepts no input. A lesson
+transition or task teardown clears that owner's hints. The new binding uses base
+0.98.0 and runtime v98. See [native evidence](docs/evidence/tutorial-hints.md).
 
 ## Shared transient tasks
 

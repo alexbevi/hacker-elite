@@ -7652,3 +7652,12 @@ pickup/right-release drop. Tutorial also opts into a held-drag UX extension
 with grab-offset preservation and captured release. The controls, text and menu
 move together. Close/Yes/No boxes have fixed placement and dismiss on title click.
 See [movement evidence](docs/evidence/task-window-movement.md).
+
+## Standalone tutorial button hints, 2026-11-10
+
+Tutorial chapter one publishes semantic hint targets from Lua. Desktop draws
+native-style halos around the bound live controls. Ghidra established the
+three-pixel border, two-second pulse, background layer and per-lesson changes.
+Closing the daemon releases its hints, addressing the native leak on surviving
+buttons. The v2 binding belongs to the existing progression provider. See
+[the hint evidence](docs/evidence/tutorial-hints.md).

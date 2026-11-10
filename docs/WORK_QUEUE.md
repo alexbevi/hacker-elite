@@ -17,9 +17,8 @@ the goal remains active.
 3. T2b progression and T3a1/T3a2 numeric/CPU policy are complete locally.
    T3b1 replay/daemon and Desktop clock/observations are now complete locally,
    brought forward for the user's `--run-tutorial` request. Execute T3a3b CPU
-   controls/view recreation and T3b2 ordinary launch routing/owned hints,
-   then the remaining tutorial dependencies
-   through T13, reusing session/task/rule owners. Overlap L3 with task/trace/copy
+   controls/view recreation and T3b2 ordinary launch routing. The chapter-one hint
+   slice is implemented. Continue through T13, reusing session/task/rule owners. Overlap L3 with task/trace/copy
    work only when its required recurring-gameplay/save/restart evidence passes.
 4. Run L4 and the remaining M14 acceptance on the resulting implementation.
    Preserve separate native, localization, platform and listening results.
@@ -48,5 +47,5 @@ be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
 Current action: tutorial T3a3b CPU controls and view recreation, then T3b2 launch
-routing/hints. L3 recurring gameplay remains queued. PROGRESS.md records finished
+routing. L3 recurring gameplay remains queued. PROGRESS.md records finished
 slices and the next action.

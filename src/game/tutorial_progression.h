@@ -7,6 +7,12 @@ class GameSession;
 enum class TutorialEvent { Tick, Continue, Skip, SelectDesktop, Recreate };
 enum class TutorialPane { None, Hardware, Memory, Status, Finance, Mail, Mission, Other };
 enum class TutorialMap { Hidden, Compact, Expanded };
+enum class TutorialHint {
+    Body, Hardware, Memory, Status, Finance, Compose, Software, Date, Location,
+    Pause, NormalSpeed, FastSpeed, FastestSpeed, FirstTaskPriority, OpenMap, CloseMap,
+    FirstMail, FirstMission, CloseMission
+};
+inline constexpr std::size_t maxTutorialHints = 8;
 struct TutorialObservation {
     TutorialPane pane = TutorialPane::None;
     TutorialMap map = TutorialMap::Compact;
@@ -15,6 +21,7 @@ struct TutorialLesson {
     std::string id, narrativeId;
     CatalogSelection narrative;
     bool canContinue;
+    std::vector<TutorialHint> hints;
 };
 struct TutorialSnapshot {
     // Opaque provider token, transient and never serialized. C++ does not decode it.

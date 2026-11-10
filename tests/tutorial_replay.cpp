@@ -103,6 +103,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         event.type = SDL_EVENT_USER;
         desktop.event(event, now);
     };
+    const auto samePixel = [](Rgb a, Rgb b) { return a.r == b.r && a.g == b.g && a.b == b.b; };
+    const auto sampleHalo = [&](Desktop &desktop, const SDL_Rect &button) {
+        desktop.draw();
+        const SDL_Rect pixel{button.x + button.w / 2, button.y - 1, 1, 1};
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> image(SDL_RenderReadPixels(renderer.get(), &pixel),
+                                                                          SDL_DestroySurface);
+        check(bool(image));
+        Uint8 r, g, b, a;
+        check(SDL_ReadSurfacePixel(image.get(), 0, 0, &r, &g, &b, &a));
+        check(SDL_RenderPresent(renderer.get()));
+        return Rgb{r, g, b};
+    };
     const auto dragWindow = [&](Desktop &desktop, GameSession &session, std::uint32_t now) {
         const auto title = desktop.buttons().get("tutorial_title 1")->bounds;
         std::map<std::string, SDL_Rect> before;
@@ -265,14 +277,29 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         check(SDL_RenderClear(renderer.get()));
         desktop.draw();
         check(SDL_RenderPresent(renderer.get()));
+        const auto background = shared->assets->theme.color("Background").rgb();
         if (custom) {
-            observe(desktop, "hud_hardware", 3001);
-            desktop.update(3100);
+            const auto finance = desktop.buttons().get("hud_finance")->bounds;
+            const auto idle = sampleHalo(desktop, finance);
+            session.state()->speed = 0;
+            desktop.update(4000);
+            const auto peak = sampleHalo(desktop, finance);
+            require(peak.r > idle.r + 30 && peak.g > idle.g + 30 && peak.b < peak.r,
+                    "Custom Finance hint did not pulse during pause");
+            session.state()->speed = 1;
+            desktop.runTutorial(4000);
+            require(samePixel(sampleHalo(desktop, finance), peak), "Two owners drew the same hint twice");
+            pointer(desktop, "tutorial_close 2", 4000);
+            require(samePixel(sampleHalo(desktop, finance), peak),
+                    "Closing a sibling retired the remaining owner's hint");
+            observe(desktop, "hud_hardware", 4001);
+            desktop.update(4100);
             require(session.tutorial(handle)->lesson &&
                         session.tutorial(handle)->lesson->id == "org.example.tutorial:inspect-finance",
                     "Custom objective fell back to native Hardware");
-            observe(desktop, "hud_finance", 3101);
-            desktop.update(3200);
+            observe(desktop, "hud_finance", 4101);
+            desktop.update(4200);
+            require(samePixel(sampleHalo(desktop, finance), background), "Custom completion retained the Finance hint");
             require(!session.tutorial(handle)->lesson && desktop.buttons().get("tutorial_part1button 1 1"),
                     "Selected CPU/tutorial did not reach the real menu");
         } else {
@@ -295,26 +322,55 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(!presses && session.tutorial(handle)->lesson->id.ends_with("desktop.hardware.open"),
                     "Disabled Next had feedback or bypassed the objective");
             desktop.buttons().setPressFeedback({});
-            observe(desktop, "hud_hardware", 3301);
-            desktop.update(3400);
+            const auto hardware = desktop.buttons().get("hud_hardware");
+            const auto original = hardware->bounds;
+            desktop.update(4000);
+            const auto peak = sampleHalo(desktop, original);
+            desktop.update(4500);
+            const auto fading = sampleHalo(desktop, original);
+            desktop.update(5000);
+            const auto idle = sampleHalo(desktop, original);
+            require(peak.r > fading.r + 15 && fading.r > idle.r + 15 && peak.b < peak.r,
+                    "Hardware hint lost its native fade and two-second cadence");
+            desktop.update(6000);
+            require(samePixel(sampleHalo(desktop, original), peak), "Hardware hint did not repeat its peak");
+            hardware->bounds.x += 300;
+            const auto moved = sampleHalo(desktop, hardware->bounds);
+            const auto vacated = sampleHalo(desktop, original);
+            if (!samePixel(moved, peak) || !samePixel(vacated, background)) {
+                std::cerr << "Halo red channel peak=" << +peak.r << " moved=" << +moved.r
+                          << " background=" << +background.r << " vacated=" << +vacated.r << '\n';
+                throw std::runtime_error("Hardware hint did not follow its live control bounds");
+            }
+            hardware->bounds = original;
+            {
+                const std::array previous{hardware};
+                ButtonManager::Replacement replace(desktop.buttons(), previous);
+                desktop.buttons().add("hud_hardware", original);
+                require(samePixel(sampleHalo(desktop, original), background),
+                        "Hint followed a replacement control with the same name");
+            }
+            pointer(desktop, "hud_hardware", 6001);
+            desktop.update(6100);
+            require(samePixel(sampleHalo(desktop, original), background), "Hardware objective completion retained its hint");
             require(session.tutorial(handle)->lesson->id.ends_with("desktop.hardware.gateway"),
                     "Actual Hardware pane did not satisfy the Lua objective");
-            pointer(desktop, "tutorial_skip 1", 3401);
+            pointer(desktop, "tutorial_skip 1", 6101);
             require(!session.tutorial(handle)->lesson && desktop.buttons().get("tutorial_part1button 1 1"),
                     "Skip did not present the chapter menu");
-            pointer(desktop, "tutorial_part2button 2 1", 3402);
+            pointer(desktop, "tutorial_part2button 2 1", 6102);
             require(desktop.messages().visible() && !session.tutorial(handle)->lesson,
                     "Unsupported chapter changed rule state or silently succeeded");
             desktop.messages().close();
         }
-        pointer(desktop, "tutorial_part1button 1 1", 3500);
+        pointer(desktop, "tutorial_part1button 1 1", 7000);
         require(session.tutorial(handle)->lesson.has_value(), "Chapter One did not restart");
-        pointer(desktop, "tutorial_title 1", 3501);
+        pointer(desktop, "tutorial_title 1", 7001);
         SDL_Event move{};
         move.type = SDL_EVENT_MOUSE_MOTION;
         move.motion.windowID = SDL_GetWindowID(window.get());
         check(SDL_RenderCoordinatesToWindow(renderer.get(), 300, 300, &move.motion.x, &move.motion.y));
-        desktop.event(move, 3502);
+        desktop.event(move, 7002);
         const auto title = desktop.buttons().get("tutorial_title 1")->bounds;
         if (title.x != 304 || title.y != 301 || desktop.buttons().get("tutorial_text 1")->bounds.y != 313) {
             const auto position = desktop.buttons().pointerPosition();
@@ -328,17 +384,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         right.type = SDL_EVENT_MOUSE_BUTTON_UP;
         right.button.windowID = SDL_GetWindowID(window.get());
         right.button.button = SDL_BUTTON_RIGHT;
-        desktop.event(right, 3503);
+        desktop.event(right, 7003);
         require(!session.tasks()->selected(), "Right release retained selected task");
         check(SDL_RenderCoordinatesToWindow(renderer.get(), 400, 400, &move.motion.x, &move.motion.y));
-        desktop.event(move, 3504);
+        desktop.event(move, 7004);
         require(desktop.buttons().get("tutorial_title 1")->bounds.x == title.x,
                 "Unselected tutorial kept following the pointer");
-        pointer(desktop, "tutorial_skip 1", 3505);
-        dragWindow(desktop, session, 3510);
-        pointer(desktop, "tutorial_part1button 1 1", 3600);
+        pointer(desktop, "tutorial_skip 1", 7005);
+        dragWindow(desktop, session, 7010);
+        pointer(desktop, "tutorial_part1button 1 1", 7100);
         require(session.tutorial(handle)->lesson.has_value(), "Moved chapter controls lost their action");
-        pointer(desktop, "tutorial_close 1", 3601);
+        pointer(desktop, "tutorial_close 1", 7101);
         require(!session.tutorial(handle) && !desktop.buttons().get("tutorial_text 1"),
                 "Close retained task or controls");
         require(files(home) == saved && encodeSessionRecord(*session.state(), *shared->content) == world,

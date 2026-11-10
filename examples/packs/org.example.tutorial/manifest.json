@@ -8,10 +8,10 @@
     "license": "GPL-3.0-or-later",
     "source": "Original custom objective and narrative; contains no retail assets."
   },
-  "requires": ["catalogs-v1", "behaviors-v1", "tutorial-progression-v1"],
+  "requires": ["catalogs-v1", "behaviors-v1", "tutorial-progression-v2"],
   "default_locale": "en",
   "catalogs": {"en": "locales/en.json"},
-  "dependencies": {"org.hackerelite.base": "0.97.0"},
+  "dependencies": {"org.hackerelite.base": "0.98.0"},
   "script_api": 1,
   "lua": "5.5",
   "behaviors": {

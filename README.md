@@ -8,7 +8,7 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.97.0/v97 runtime runs login help, navigation, profile UI,
+The current base 0.98.0/v98 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
@@ -41,15 +41,18 @@ To restart the tutorial after logging into an agent, launch with:
 The flag starts a fresh selected Lua tutorial once after the Desktop opens. An
 unfinished boot completes first. It also works with `--play` or explicit `--login`
 options. Closing the daemon does not restart it until the next flagged launch;
-the request and lesson cursor are never saved. Existing agent progress is kept.
+the request and lesson cursor are never saved. Replay keeps agent progress for
+matching content.
 
 The visible chapter-1 daemon supports Next, Skip, chapter selection, Close and
 pointer following. Left-click the title, then right-click to put it down, or
 hold the title and drag, releasing to drop. Close and Yes/No boxes have fixed
 placement.
 Shared CPU dispatch advances the Lua rule, respecting pause.
-This is still an incomplete tutorial: mission details, CPU controls and hints
-are pending, and chapters 2 and 3 explicitly report unavailable. Ordinary gateway
+The tutorial flashes the relevant controls as you reach each lesson. The mission
+Close and task priority hints await their views. Chapters 2 and 3 explicitly
+report unavailable. The v98 content identity requires a matching profile and
+session. Older v97 saves are rejected with their files intact. Ordinary gateway
 Yes/software-menu routing still reports unavailable until the next launch slice.
 See [the API](docs/CONTENT_PACKS.md#tutorial-progression-chapter-1) and
 [replay evidence](docs/evidence/tutorial-replay.md).
@@ -320,8 +323,8 @@ installed title/version checks retain their separate native admission paths.
 Run `ctest --preset dev -R '^task-registry-contract$' --output-on-failure` after
 building. Its custom CPU/tutorial cases run through actual session dispatch.
 T3b1 now connects Desktop observations and the monotonic SDL clock and supplies
-the C++ daemon through `--run-tutorial`. CPU columns, owned hints and ordinary
-launcher/gateway routing remain T3a3b/T3b2. Build outputs are in `build/dev`;
+the C++ daemon through `--run-tutorial`. CPU columns and ordinary launcher/gateway
+routing remain T3a3b/T3b2. Build outputs are in `build/dev`;
 `cmake --install build/dev` refreshes the runnable install under `out/dev`.
 
 T3a2 puts CPU cadence, budget, allocation and work rules in selected Lua, backed by
@@ -333,7 +336,7 @@ registry commands. Run `ctest --preset dev -R '^task-cpu-policy-contract$' --out
 after building. The [public custom pack](examples/packs/org.example.cpu-policy/manifest.json)
 favors the newest task, uses a 5 ms cycle with CPU-speed/5 budget and doubles work
 through the same API. It installs under share/hacker-elite/examples/packs.
-Base 0.97.0/runtime v97 reject v96 saves
+T3a2 raised base to 0.97.0 and runtime to v97, rejecting v96 saves
 unchanged; translation-only packs remain gameplay-compatible.
 
 T3a1's [ExtendedFloat](src/math/extended_float.h) uses hash-pinned Berkeley

@@ -29,8 +29,9 @@ boot and Desktop header/toolbar/notifications/both maps/dialler/gateway layout/H
 and bank menu/navigation/autosave/music/click through base 0.95.0/runtime v95. L2a/L2b
 split bank terms and link permission from their views. T2b adds the headless
 chapter-1 tutorial rule under base 0.96.0/runtime v96. T3a2 adds selected CPU
-cadence/allocation/work under base 0.97.0/runtime v97. All eight providers are
-game rules/data. The table
+cadence/allocation/work under base 0.97.0/runtime v97. The v98 tutorial publishes
+semantic hints alongside its lessons. The C++ view resolves the targets and
+draws the pulse. All eight providers are game rules/data. The table
 below remains the L0 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,
 PublicServerMembership, RegistrationScreen, NearestGateway, GatewayExplanation and

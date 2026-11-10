@@ -31,6 +31,13 @@ local lessons = {
     {"desktop.mission.close", false},
     {"desktop.complete", true, false},
 }
+local lesson_hints = {
+    [1]={"tutorial-body"}, [3]={"hardware"}, [7]={"memory"}, [9]={"status"}, [12]={"finance"},
+    [14]={"compose"}, [15]={"software"}, [16]={"date", "location"},
+    [17]={"pause", "normal-speed", "fast-speed", "fastest-speed"}, [18]={"first-task-priority"},
+    [19]={"open-map"}, [21]={"close-map"}, [25]={"first-mission"}, [27]={"close-mission"},
+    [28]={"tutorial-body"},
+}
 local pane_objectives = {[3]="hardware", [7]="memory", [9]="status", [12]="finance", [25]="mission", [27]="none"}
 local function encode(step, allowed, latch)
     return step | (allowed and 256 or 0) | (latch and 512 or 0)
@@ -52,6 +59,10 @@ local function enter(step, allowed, latch, mail, mission)
         narrative = prefix .. "desktop.mail.none.prompt"
     end
     host.lesson(prefix .. lesson[1], narrative, allowed)
+    for _, target in ipairs(lesson_hints[step] or {}) do host.hint(target) end
+    if step == 22 and mail == "org.hackerelite.base:session.mail.welcome.subject" then
+        host.hint("first-mail")
+    end
     return encode(step, allowed, latch)
 end
 local function advance(state, event, pane, map, mail, mission)

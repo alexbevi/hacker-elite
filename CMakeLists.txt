@@ -57,7 +57,7 @@ add_library(hacker-elite-fonts STATIC src/ui/font.cpp src/ui/font_set.cpp src/ui
 target_include_directories(hacker-elite-fonts PUBLIC src)
 target_link_libraries(hacker-elite-fonts PRIVATE freetype harfbuzz)
 add_library(hacker-elite-ui STATIC src/ui/image_texture.cpp src/ui/text_renderer.cpp
-    src/ui/theme.cpp src/ui/login_preview.cpp src/ui/caption_reveal.cpp src/ui/button_manager.cpp
+    src/ui/theme.cpp src/ui/login_preview.cpp src/ui/caption_reveal.cpp src/ui/button_manager.cpp src/ui/button_flash.cpp
     src/ui/tooltip.cpp src/ui/text_box.cpp src/ui/legacy_text.cpp src/ui/button_background.cpp
     src/ui/world_map_viewport.cpp src/ui/world_map_layout.cpp src/ui/map_route.cpp src/ui/scroll_bar.cpp)
 if(MSVC)

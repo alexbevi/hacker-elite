@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.97.0/runtime v97 has eight game rules/data providers. All mixed/UI
+Base 0.98.0/runtime v98 has eight game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -33,8 +33,7 @@ that result.
 
 T3a3a's [TaskRegistry](../src/game/task_registry.h) consumes the CPU and Tutorial
 contracts below. It adds no Lua export, host, rule or persistent state schema.
-Base 0.97.0/runtime v97 and all eight existing scripts stay fixed. Existing
-v97 saves remain compatible; translation-only contributions keep gameplay identity.
+Base 0.97.0/runtime v97 and all eight existing scripts stay fixed. That slice retained v97 save compatibility. Translation-only contributions keep gameplay identity.
 
 GameSession prepares the empty registry before publication. Failed preparation,
 save, logoff or publication keeps live tasks. Successful restore/replacement,
@@ -239,7 +238,7 @@ contract. No live task or persistent recurring-rule acceptance is claimed.
 ## Tutorial progression, chapter 1
 
 Target `org.hackerelite.base:tutorial.progression` requires behaviors-v1 and
-`tutorial-progression-v1`, null state_schema, and exactly one export:
+`tutorial-progression-v2` and a null state schema. It exports `advance`.
 
 ```text
 advance(state: integer, event: string, pane: string, map: string,
@@ -267,10 +266,11 @@ providers may choose another encoding. VM locals are never durable state.
 | first mail subject | The first actual SessionMessage.subject.key, or empty only when there is no mail. No translated text is passed. |
 | first mission employer | The first actual SessionMission.employer.key, or empty only when there is no mission. |
 
-The two hosts stage semantic outcomes and return nil:
+The hosts stage a semantic outcome and return nil.
 
 ```text
 lesson(lesson_id: string, narrative_id: string, can_continue: boolean)
+hint(target: string)
 suspend()
 ```
 
@@ -283,8 +283,33 @@ selected provider's namespace/direct-dependency authority. It requires plain
 text without arguments. A snapshot retains owned text and catalog selection
 metadata. `can_continue` is rule eligibility, not a button or input callback.
 Suspension clears the current lesson. C++ decides whether/how to present it.
-There are no hosts for widgets, navigation, highlights, reveal timing, sound,
-storage, calendar changes, task mutation or automatic objective completion.
+Call `hint` after `lesson` in the same invocation. Use up to eight distinct
+semantic targets. Each emitted lesson replaces its entire hint list. Suspension
+clears it and an invocation with no outcome retains the accepted lesson.
+
+| Purpose | Targets |
+| --- | --- |
+| Tutorial | `tutorial-body` |
+| Toolbar | `hardware`, `memory`, `status`, `finance`, `compose`, `software` |
+| Header | `date`, `location`, `pause`, `normal-speed`, `fast-speed`, `fastest-speed` |
+| Tasks and map | `first-task-priority`, `open-map`, `close-map` |
+| Notifications and mission | `first-mail`, `first-mission`, `close-mission` |
+
+C++ resolves the named purpose to a live control and owns the pulse, geometry,
+input and cleanup. Missing controls are skipped for the current lesson. First
+task priority and mission Close await their corresponding views. Widget names,
+coordinates and visual parameters are outside the provider contract.
+
+```lua
+host.lesson("org.example.tutorial:inspect-finance", "org.example.tutorial:finance.prompt", false)
+host.hint("finance")
+```
+
+Base 0.98.0 and runtime `org.hackerelite.lua-5.5.1.v98` version the hint binding.
+The `advance` signature and saved fields retain their existing formats. Loading
+v97 profiles/sessions reports a gameplay identity mismatch and preserves the
+stored records. Use `tutorial-progression-v2` in replacement manifests and the
+new exact base dependency. See [hint evidence](evidence/tutorial-hints.md).
 
 Each call stages its outcome, invokes the exact declared export, validates the
 returned token and checks cancellation/session identity before a no-throw commit.
@@ -304,8 +329,8 @@ Native English comparisons map to stable initialized references
 paths independently of translation; custom initializers should retain those
 semantic references or replace the tutorial rule. First-list order matters.
 The 29 narrative IDs use `tutorial.desktop.*.prompt`, including the generic
-mail variant, with original English and authored en-xa catalogs. Timing/hints
-map to the C++ daemon and pending scoped-hint owner, without new Lua hosts.
+mail variant, with original English and authored en-xa catalogs. The default rule
+supplies the recovered lesson hints and C++ owns their timing.
 
 Saving leaves a context active. Session reset/republication or observed token
 cancellation retires it permanently. Reload cannot restore a token from the
@@ -318,15 +343,13 @@ after login/boot, leaving persistent world state untouched. Lua decides lesson
 IDs, objectives and Next eligibility; C++ owns controls/menu/reveal/dragging.
 `tutorial.ui.*` catalogs supply native control wording and the authored later-
 chapter notice. Localized text may grow the panel to 200 pixels; larger text
-rejects. This is presentation only: no feature, export, binding, runtime or
-schema changes, and catalog-only changes retain the v97 gameplay identity.
+rejects. The original replay slice kept the v97 gameplay identity. Translation
+contributions retain the selected gameplay identity.
 Default/custom replay contracts exercise the same selected tutorial/CPU APIs.
 See [replay evidence](evidence/tutorial-replay.md) for UI and acceptance limits.
 
-Base 0.96.0/runtime org.hackerelite.lua-5.5.1.v96 add this API and provider. API 1,
-existing saved fields/schema/wire formats and all six other rule signatures stay
-fixed. v95 saves reject unchanged without conversion; catalog-only contributions
-preserve gameplay identity. The [public example](../examples/packs/org.example.tutorial/manifest.json)
+T2b introduced the original `tutorial-progression-v1` provider in base 0.96.0
+and runtime v96. The current [public example](../examples/packs/org.example.tutorial/manifest.json)
 changes the objective to Finance and supplies its own narrative using the same
 API. The [contract](../tests/tutorial_progression.py) checks default/custom rules,
 translation identity, atomic errors and transient save/reload separately.
