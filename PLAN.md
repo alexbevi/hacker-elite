@@ -25,10 +25,10 @@ Internal Services tour. Its initial [Ghidra recovery](docs/evidence/tutorial.md)
 and [transition/string ledger](docs/evidence/tutorial-transitions.md) are complete
 as T0/T1a. [T1b task/lifecycle recovery](docs/evidence/tutorial-task-lifecycle.md)
 is also complete; L1d15 bank-menu ownership is complete locally. Desktop
-navigation ownership is complete locally; autosave is the next queued owner.
+navigation and autosave ownership are complete locally; menu music is next.
 The tutorial reuses required ownership/state work instead of adding a second
 dispatcher or tutorial-only game model. It does not complete M14 or replace the
-current autosave checkpoint. The user has now activated tutorial execution and
+current menu-music checkpoint. The user has now activated tutorial execution and
 queued the remaining migration work in [the execution queue](docs/WORK_QUEUE.md).
 
 The [L0 inventory](docs/script-boundary.md) adopts the queued user decision and
@@ -71,7 +71,8 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 | L1d14, complete locally | C++ FinancePane owns fixed framing, polling, sentinel/delta formatting and Close/Account intents. Retire its VM/feature/five hosts under base 0.88.0/runtime v88; retain staged publication, catalogs and Desktop dial/navigation. Economic rules remain separate. |
 | L1d15, complete locally | BankMenu owns fixed rows/actions, native movement and catalog preparation in C++. Retire its VM/feature/four hosts under base 0.89.0/runtime v89; preserve unavailable destinations, publication and scoped lifetime. Loan terms remain separate. |
 | L1d16, complete locally | Desktop owns one C++ dispatcher for gateway/panes/maps/public/bank/mail/composer and dial completion. Retire its VM, two exports, 28 hosts and thirteen shared UI flags under base 0.90.0/runtime v90; preserve identity, publication and failure isolation. Actual Tutorial launch remains T3b. |
-| L1d17, next | Move real-time autosave scheduling into C++ while preserving pause, elapsed-time, storage failure/retry and candidate publication. Retire the UX provider/API and version its identity atomically. |
+| L1d17, complete locally | SessionAutosave owns fixed strict whole-second timing without ContentSet/VM dependencies. Retire its provider/export/feature under base 0.91.0/runtime v91; preserve publication, pause, wrap, cancellation, checked save/retry and storage identity. |
+| L1d18, next | Move menu-music start/loop/entry policy into C++, preserving native timing, gain, decode/lifetime and failure isolation. Retire its UI Lua provider/API and version the identity atomically. |
 | L1c | Move public pages, loading/gateway connection and boot choreography into their C++ owners, one independently reviewable controller at a time. Preserve checked session publication and native timing/audio/cancellation. |
 | L1d | Retire Desktop navigation/controls/panes/mail and UI audio Lua providers in bounded slices. C++ dispatches player intent, presents game state and captures drafts. UI-only changes must not become new game-rule APIs. |
 | L2a | Split desktop.bank-account: keep displayed loan-rate thresholds in a selected bank.loan-terms game rule; move the pane/polling to C++. Share game-owned rule evaluation with future consumers, without implementing unproven charges. |
@@ -93,7 +94,7 @@ L1d2 through L1d6 complete toolbar/notifications/both maps and the Desktop diall
 L1d7 through L1d11 complete gateway layout, Hardware, Memory, Status and the Software
 launcher; L1d12 completes the mail reader and L1d13 completes the composer.
 L1d15 completes the bank menu and L1d16 completes Desktop navigation. L1d17
-continues with autosave; menu music and click follow as independent slices.
+completes autosave; menu music and click follow as independent slices.
 The next runtime-only check remains M14b5
 localized onboarding/Desktop after the ownership correction; v58 checks are
 historical evidence, not acceptance of the corrected architecture. Windows/MSVC,

@@ -120,11 +120,11 @@ remain open.
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0 and L1a through L1d16 complete locally. Three C++ services, two L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1d17 autosave scheduling is next |
+| Lua/gameplay ownership correction | L0 and L1a through L1d17 complete locally. Two C++ audio services, two L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1d18 menu music is next |
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
-before exiting. The current ownership checkpoint is L1d17 autosave scheduling.
+before exiting. The current ownership checkpoint is L1d18 menu music.
 
 ## M0, 2026-11-01
 
@@ -10459,3 +10459,64 @@ until T3b supplies the real task; the tutorial runtime and L3 recurring custom-r
 save/restart acceptance remain open. Both plans stay active. Next: **L1d17 autosave
 scheduling**, followed by menu music/click, L2 rule splits and the remaining
 execution queue. Do not close the original migration before its actual gates pass.
+
+### L1d17 C++ autosave scheduling, complete locally, 2026-11-09
+
+SessionAutosave now owns fixed strict whole-second >60 timing without ContentSet
+or VM dependencies. Post-publication start, idempotent start, fractional phase,
+wrap/backward guard and one-shot cancellation remain. Clearing a cancellation
+token or calling start cannot revive a stopped owner. Frontend/storage retain
+visible-state capture, one checked attempt, I/O-inclusive success/failure rebase,
+modal-safe feedback and deferred retry. Restore starts a fresh timer; generation,
+revision and retained boot completion keep their existing contracts.
+
+Retire session.autosave, scripts/session_autosave.lua, session-autosave-v1 and the
+single due(integer)->boolean export under base 0.91.0/runtime
+org.hackerelite.lua-5.5.1.v91. There were no hosts. Eight providers remain: four
+game rules/data, two pending C++ audio services and two mixed cases. API 1 and
+saved fields/schema/wire formats stay fixed; v90 sessions reject unchanged without
+conversion. Catalog-only translation remains compatible. Visible feedback wording
+is unchanged; context/diagnostics now describe scheduler cancellation. Forty-eight
+fixture/example files update only exact dependency/runtime versions.
+
+Fresh Game::Update/App::SaveGame reads and Update disassembly confirm autosave
+outside the positive-speed gate, strict signed JLE exclusion at equality and the
+post-attempt time refresh. [Evidence](docs/evidence/cpp-autosave.md) records native
+identity, boundaries and existing clock/storage adapters. [Three source paths](docs/source-revisions/2026-11-09-cpp-autosave.json)
+record read-only comparison; no new implementation is imported. Source HEAD/status
+and all 153 captured hashes remain unchanged. Manager status/instances and
+exact-path MCP reads succeed; doctor retains its known basename/program mismatch.
+No native execution or Ghidra mutation occurred.
+
+Checks on macOS/AppleClang:
+
+- `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  passes for the application, all probes and contract targets.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/session_autosave.py build/dev/session-autosave-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes timer/frontend checks and app startup/close plus retired feature/target
+  rejection without profile/preferences changes. Retired interval/suppression/VM
+  cases are removed; real timing, write failure, partial I/O, modal, retry,
+  pause/boot, restart and ownership checks remain.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/session_autosave.py build/dev/session-autosave-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes with Cocoa/Metal and no video/render overrides.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --test-dir build/dev -R '^(session-exit-contract|desktop-contract|session-opening-contract|session-storage-contract|session-record-contract|session-creation-probe|behavior-selection|gameplay-pack-probe|default-launch-contract)$' --output-on-failure --parallel 2`
+  passes all nine relevant regressions. The full 140-test result recorded in
+  L1d16 remains its historical result; this slice uses the focused checks above.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker elite L1d17 install'`
+  passes. Installed app/content match the build/source and session_autosave.lua
+  is absent. Source/installed selections agree on eight providers and SHA-256
+  4f3143268838c5452576459823484e4b945cf5fc27a240fd4990f49b93456943.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/session_autosave.py build/dev/session-autosave-contract '/tmp/hacker elite L1d17 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker elite L1d17 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker elite L1d17 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes installed-content/app checks using the built contract executable.
+- The retained v90 installation creates/reloads a generation-1 save. v91 rejects
+  it with gameplay-mismatch, preserving all 80 file hashes and nanosecond mtimes.
+  Python/JSON, CI YAML/embedded Python, local links, provider/export/flag inventory,
+  installed files, source hashes and complete/staged diff checks pass. CI adds
+  installed app rejection and retired module absence; hosted jobs were not run.
+
+These synthetic checks do not prove native interactive/world-save, audible,
+physical-input or other-platform parity. Linux/GCC and Windows/MSVC were not run
+for v91. Native save import and persistent recurring gameplay remain separate.
+Automatic persistence does not satisfy L3's custom game-rule/save/restart gate.
+Both plans remain active. Next: **L1d18 menu music**, then click feedback, L2 and
+the remaining tutorial/migration execution queue.

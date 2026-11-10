@@ -155,7 +155,7 @@ def fixtures(root):
     pack = root / "custom-music"
     manifest = gameplay_pack(pack)
     manifest["id"] = "org.example.audio"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.90.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.91.0"}
     manifest["requires"].append("menu-music-v1")
     manifest["behaviors"] = {
         "music": {

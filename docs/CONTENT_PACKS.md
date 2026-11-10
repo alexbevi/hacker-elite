@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.90.0/runtime v90 still implements the remaining UX replacements below.
+Base 0.91.0/runtime v91 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -63,6 +63,33 @@ running, reload drops them, and Tutorial relaunch/recreation starts at 1.1.
 Durable mission/world provider state and public signatures still require their
 own implementation slices; task cancellation does not satisfy the L3 restore
 proof. Enhanced task resume is a separately versioned extension.
+
+## L1d17 C++ autosave scheduling
+
+SessionAutosave owns the fixed strict whole-second >60 timer in C++. It has no
+ContentSet or VM dependency. Start follows session publication; repeated start
+does not rebase. Timing retains the last-attempt millisecond phase through uint32
+wrap and ignores backward/half-range observations. Pause and unfinished boot do
+not stop automatic saving. Each due update makes one checked attempt; Frontend
+rebases after either success or failure, including I/O time. Restore starts a
+fresh transient timer. Cancellation stops that owner once and reports feedback;
+a cancelled timer cannot restart by clearing its token or calling start again.
+
+Retire session.autosave, scripts/session_autosave.lua, session-autosave-v1 and
+its due(integer)->boolean export under base 0.91.0/runtime v91. It had no hosts.
+Required features and replacements for the retired API reject before startup or
+storage writes. Installed content omits the script. Eight providers remain:
+four game rules/data, two pending C++ audio services and two mixed cases. API 1
+and saved fields/schema/wire formats stay fixed; v90 sessions reject unchanged
+without conversion. Catalog-only contributions preserve gameplay identity.
+
+Existing checked storage, generation-only publication, visible draft capture,
+boot completion freshness, modal-safe failure/retry and logoff/reset lifetime
+remain C++ mechanisms. Authored failed/stopped catalog IDs and visible wording
+remain; their context now describes scheduler cancellation. Storage retry does
+not become a game rule or satisfy the L3 recurring-gameplay/save/restart gate.
+[Evidence](evidence/cpp-autosave.md) records current native checks and adapters.
+The historical M9e1 replacement API below is retired.
 
 ## L1d16 C++ Desktop navigation
 
@@ -4074,6 +4101,8 @@ stay compatible; API 1, wire versions and dependency pins remain fixed. See
 [desktop evidence](evidence/desktop.md) and [provenance](../packs/org.hackerelite.base/provenance/desktop.json).
 
 ## Implemented M9e1 session autosave
+
+Historical timing API, retired by [L1d17](#l1d17-c-autosave-scheduling).
 
 Base 0.30.0/runtime org.hackerelite.lua-5.5.1.v30 add
 `org.hackerelite.base:session.autosave`. Replacements declare catalogs-v1,

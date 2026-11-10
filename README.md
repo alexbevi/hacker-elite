@@ -8,12 +8,12 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.90.0/v90 runtime runs login help, navigation, profile UI,
+The current base 0.91.0/v91 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
 launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
-in C++.
+in C++. Autosave scheduling is also owned by C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -1459,18 +1459,19 @@ and [pack authoring](docs/CONTENT_PACKS.md#implemented-m7c3b-booted-restoration)
 ## Automatic saves
 
 Published sessions now autosave after strictly more than 60 whole real-time seconds,
-including while paused or booting. Selected Lua owns that timing rule. The SDL loop
+including while paused or booting. C++ owns that timer. The SDL loop
 wakes idle sessions for autosave without treating them as animated. Successful
 saves preserve live state and advance generation; a failed write preserves the
 session and selected files, shows feedback and waits for the next interval.
-A failed custom rule stops automatic saving with explicit feedback and no fallback.
+Observing cancellation stops the scheduler once with explicit feedback.
 
 Run `ctest --preset dev -R '^session-autosave-contract$'` for synthetic timing,
-paused scheduling, checked write/retry, restart and custom-provider checks. No
+paused scheduling, checked write/retry, restart, cancellation and retired API checks. No
 retail assets or profiles are required. Checked shutdown saving is described below.
-Base 0.31.0/runtime v31 reject preceding v30 gameplay records without rewriting them.
-See [evidence](docs/evidence/session-autosave.md),
-[authoring API](docs/CONTENT_PACKS.md#implemented-m9e1-session-autosave) and
+Base 0.91.0/runtime v91 retire session.autosave, session-autosave-v1 and its Lua
+script; v90 sessions reject unchanged. Catalog translations remain compatible.
+See [evidence](docs/evidence/cpp-autosave.md),
+[current ownership](docs/CONTENT_PACKS.md#l1d17-c-autosave-scheduling) and
 [actual platform results](PROGRESS.md).
 
 ## Inspect first-time preferences

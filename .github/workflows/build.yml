@@ -322,6 +322,7 @@ jobs:
           assert not (base_pack / "scripts" / "desktop_finance.lua").exists()
           assert not (base_pack / "scripts" / "bank_menu.lua").exists()
           assert not (base_pack / "scripts" / "desktop_navigation.lua").exists()
+          assert not (base_pack / "scripts" / "session_autosave.lua").exists()
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")
@@ -341,7 +342,7 @@ jobs:
           subprocess.run([sys.executable, str(exit_checks), str(exit_contract), str(icu_data), str(base_pack)], check=True, timeout=210)
           autosave_contract = contract_dir / ("session-autosave-contract.exe" if os.name == "nt" else "session-autosave-contract")
           autosave_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_autosave.py"
-          subprocess.run([sys.executable, str(autosave_checks), str(autosave_contract), str(icu_data), str(base_pack)], check=True, timeout=210)
+          subprocess.run([sys.executable, str(autosave_checks), str(autosave_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=210)
           desktop_contract = contract_dir / ("desktop-contract.exe" if os.name == "nt" else "desktop-contract")
           desktop_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "desktop.py"
           subprocess.run([sys.executable, str(desktop_checks), str(desktop_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)

@@ -5,35 +5,40 @@ import tempfile
 from pathlib import Path
 
 from catalog_fixture import write_json
-from desktop import behavior_pack
+from gameplay_pack_fixture import gameplay_pack
 from login_restore import fixtures as restore_fixtures
 
 
 def fixtures(root, base):
     restore_fixtures(root, base)
-    for name, source in {
-        "off": "return {due=function() return false end}",
-        "fast": "return {due=function(elapsed) return elapsed>2 end}",
-        "retained": "local n=0; return {due=function() n=n+1; return n==2 end}",
-        "wrong": "return {due=function() return 1 end}",
-        "error": 'return {due=function() error("selected autosave failed") end}',
-        "budget": "return {due=function() while true do end end}",
-        "module": "host.save(); return {due=function() return false end}",
-        "feature": "return {due=function() return true end}",
-    }.items():
-        target = root / ("autosave-" + name)
-        manifest = behavior_pack(
-            target,
-            "org.hackerelite.base:session.autosave",
-            "session-autosave-v1",
-            {"due": ["integer"]},
-            source,
-        )
-        manifest["id"] = "org.example.autosave"
-        manifest["behaviors"]["flow"]["exports"]["due"]["result"] = "boolean"
+    for name in ["feature", "target"]:
+        target = root / ("autosave-retired-" + name)
+        manifest = gameplay_pack(target)
+        manifest["dependencies"] = {"org.hackerelite.base": "0.91.0"}
         if name == "feature":
-            manifest["requires"].remove("session-autosave-v1")
+            manifest["requires"].append("session-autosave-v1")
+        else:
+            manifest["replacements"] = {"org.hackerelite.base:session.autosave": "sample.flow"}
         write_json(target / "manifest.json", manifest)
+
+
+def app_checks(app, root, data, base):
+    profiles = root / "active"
+    before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.rglob("*") if p.is_file()}
+    preferences = root / "autosave-app-preferences"
+    preferences.mkdir()
+    args = [app, "--smoke-test", "--login", "macos", str(root), data, base,
+            "--startup", "login", "--profiles", str(profiles), "--preferences", str(preferences),
+            "--fallback", str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")]
+    result = subprocess.run(args, cwd=root, capture_output=True, encoding="utf-8", timeout=40)
+    assert result.returncode == 0 and not result.stderr, result.stderr
+    for name, expected in [("feature", "session-autosave-v1"), ("target", "session.autosave")]:
+        result = subprocess.run(args + ["--pack", str(root / ("autosave-retired-" + name))],
+                                cwd=root, capture_output=True, encoding="utf-8", timeout=40)
+        assert result.returncode == 1 and expected in result.stderr, result.stderr
+    assert before == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in profiles.rglob("*") if p.is_file()}
+    assert not list(preferences.iterdir())
+    print("App startup/close and retired autosave API rejection passed")
 
 
 if __name__ == "__main__":
@@ -58,3 +63,5 @@ if __name__ == "__main__":
         print(result.stdout, end="")
         if result.returncode:
             raise RuntimeError(result.stderr)
+        if "--app" in sys.argv:
+            app_checks(str(Path(sys.argv[sys.argv.index("--app") + 1]).resolve()), Path(temp), data, base)

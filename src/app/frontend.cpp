@@ -644,7 +644,7 @@ void Frontend::serviceAutosave(std::uint32_t now) {
     } catch (const std::exception &) {
         _failed = true;
         _autosaveNotice = "org.hackerelite.base:session.autosave.stopped";
-        std::fputs("Hacker Elite: session.autosave rule failed; automatic saving stopped\n", stderr);
+        std::fputs("Hacker Elite: Autosave scheduler stopped; automatic saving disabled\n", stderr);
     }
     if (due) {
         const auto started = static_cast<std::uint32_t>(SDL_GetTicks());

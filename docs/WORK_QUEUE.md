@@ -10,7 +10,8 @@ the goal remains active.
 
 1. T1a/T1b native lesson/task recovery is complete.
 2. Action the remaining migration ownership slices. L1d15 bank menu is complete.
-   L1d16 Desktop navigation is complete. Retire autosave next. Keep bank/link rule extraction
+   L1d16 Desktop navigation and L1d17 autosave are complete. Retire menu music next.
+   Keep bank/link rule extraction
    separate from UI removal. Retire the remaining autosave/music/click UX APIs.
 3. Execute tutorial T2b through T13 in dependency order, reusing the same session,
    state, task and rule owners. Overlap L3 with task/trace/copy work only when its
@@ -27,7 +28,8 @@ the goal remains active.
 | --- | --- | --- |
 | L1d15 bank menu, complete locally | PLAN.md ownership correction | C++ rows/actions, translations, lifetime/failure contracts; retired VM/API under base 0.89.0/runtime v89. See PROGRESS.md. |
 | Desktop navigation, complete locally | PLAN.md L1d16; tutorial T2a | One C++ dispatcher and retired UX hosts/shared flags under base 0.90.0/runtime v90. Tutorial task launch remains T3b. |
-| Autosave, menu music, click | PLAN.md L1d; script-boundary.md | C++ service/presentation owners preserve timing, gain and failure contracts; no UX Lua providers remain. |
+| Autosave, complete locally | PLAN.md L1d17 | C++ timer and existing checked storage/lifetime; retired provider/export/flag under base 0.91.0/runtime v91. |
+| Menu music, click | PLAN.md L1d18 and remaining L1d; script-boundary.md | C++ audio owners preserve timing, gain and failure contracts; no UX Lua providers remain. |
 | L2a bank terms/account | PLAN.md L2a | Selected Lua loan terms, C++ account presentation and native numeric boundary checks; no invented interest transactions. |
 | L2b link policy/view | PLAN.md L2b | Selected Lua protected-link permission, C++ list/navigation and validated mutation. |
 | L3 recurring gameplay | PLAN.md L3a..c; script-boundary.md | Native-backed default and distinct custom rule; uninterrupted/restarted state, RNG, schedule, effects and existing UI agree. |
@@ -39,5 +41,5 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Current action: L1d17 autosave scheduling. PROGRESS.md records finished slices
+Current action: L1d18 menu music. PROGRESS.md records finished slices
 and the next action.

@@ -119,8 +119,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         return now + static_cast<std::uint32_t>(SDL_GetTicks() - started);
     };
     {
-        auto [shared, profiles] = sharedData();
-        SessionAutosave timer(*shared->content);
+        SessionAutosave timer;
         require(!timer.due(999999), "Unpublished autosave ran");
         timer.start(1999);
         timer.start(50000);
@@ -129,39 +128,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         timer.attempted(64250);
         require(!timer.due(124999) && timer.due(125000),
                 "Attempt completion did not consume I/O time or failed-write interval");
-        SessionAutosave wrapped(*shared->content);
+        SessionAutosave wrapped;
         const std::uint32_t at = UINT32_MAX - 500;
         wrapped.start(at);
         require(!wrapped.due(at + 60000) && wrapped.due(at + 60205), "Autosave tick wrap lost whole-second phase");
         auto token = std::make_shared<std::atomic_bool>(false);
-        SessionAutosave canceled(*shared->content, token);
+        SessionAutosave canceled(token);
         canceled.start(0);
         token->store(true);
         rejects([&] { canceled.due(61000); });
         require(!canceled.running() && !canceled.due(100000), "Canceled autosave survived or retried");
-    }
-    {
-        auto [shared, profiles] = sharedData("retained");
-        SessionAutosave timer(*shared->content);
-        timer.start(0);
-        require(!timer.due(0) && timer.due(0), "Selected autosave locals were not retained");
-    }
-    for (const auto variant : {"wrong", "error", "budget"}) {
-        auto [shared, profiles] = sharedData(variant);
-        SessionAutosave timer(*shared->content);
-        timer.start(0);
-        rejects([&] { timer.due(61000); });
-        require(!timer.running() && !timer.due(100000), "Failed autosave rule retried or fell back");
-    }
-    for (const auto variant : {"module", "feature"}) {
-        auto [shared, profiles] = sharedData(variant);
-        rejects([&] { SessionAutosave timer(*shared->content); });
-        const auto profile = put(*shared);
-        const auto files = snapshot(profiles);
-        Frontend frontend(*window, *renderer, *shared, 0);
-        open(frontend);
-        require(frontend.login() && !frontend.session() && snapshot(profiles) == files,
-                "Invalid autosave provider published a session");
+        token->store(false);
+        canceled.start(200000);
+        require(!canceled.running() && !canceled.due(300000), "Stopped scheduler restarted after cancellation");
     }
     {
         auto [shared, profiles] = sharedData();
@@ -270,29 +249,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.session()->generation == 2, "Partial autosave could not retry");
     }
 #endif
-    for (const auto variant : {"off", "fast", "error"}) {
-        auto [shared, profiles] = sharedData(variant);
-        put(*shared);
-        Frontend frontend(*window, *renderer, *shared, 0);
-        const auto entered = open(frontend);
-        const auto before = snapshot(profiles);
-        frontend.update(entered + (std::string_view(variant) == "fast" ? 4000 : 100000));
-        if (std::string_view(variant) == "fast")
-            require(frontend.session()->generation == 2, "Custom interval was replaced by native policy");
-        else {
-            require(snapshot(profiles) == before && frontend.session()->generation == 1,
-                    "Custom suppression/failure fell back to a default save");
-            if (std::string_view(variant) == "error") {
-                require(frontend.failed() && frontend.desktop()->messages().visible(),
-                        "Provider failure was not visible");
-                frontend.desktop()->messages().close();
-                frontend.update(entered + 200000);
-                require(!frontend.desktop()->messages().visible() && frontend.waitTimeout(entered + 200001) == 16 &&
-                            snapshot(profiles) == before,
-                        "Failed autosave provider retried or fell back; audio wake lost");
-            }
-        }
-    }
     {
         auto [shared, profiles] = sharedData();
         const auto profile = put(*shared, false);
@@ -323,7 +279,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())
               << '\n';
-    std::cout << "Autosave timing, checked writes, paused wake, retry, provider and lifetime contracts passed\n";
+    std::cout << "Autosave timing, checked writes, paused wake, retry and lifetime contracts passed\n";
 }
 } // namespace
 int main(int argc, char **argv) {

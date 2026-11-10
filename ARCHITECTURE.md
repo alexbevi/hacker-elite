@@ -14,13 +14,13 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d16 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d17 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.90.0/runtime v90; nine behaviors remain. Desktop navigation now also
-belongs to C++.
+base 0.91.0/runtime v91; eight behaviors remain. Desktop navigation and
+autosave scheduling now also belong to C++.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -30,6 +30,14 @@ save/reload, displayed by the existing C++ UI without modification. Current
 initialization/clock customization and transient UI replacements do not meet
 that condition. [The plan](PLAN.md#lua-ownership-correction) puts this work before
 further acceptance and retirement; existing platform gates remain open.
+
+L1d17 removes the autosave VM/export/feature. SessionAutosave is a C++ timer
+without a ContentSet or VM dependency. It retains strict whole-second >60 timing,
+phase through tick wrap, post-publication start and one-shot cancellation.
+Frontend still captures visible state, performs one checked save and rebases after
+successful or failed I/O. Restore starts a fresh timer; persisted gameplay and
+its selected rules keep their owners. [Evidence](docs/evidence/cpp-autosave.md)
+records the native speed-independent boundary and storage adapters.
 
 L1d16 removes the Desktop navigation VM, two exports, 28 hosts and thirteen
 navigation/shared UI feature flags. Desktop stages fixed gateway, pane, map, connection,

@@ -7443,3 +7443,17 @@ thirteen shared UI flags. Bank terms/protected-link policy remain separate Lua
 rules pending L2. Native Yes starts Tutorial before opening Links; the standalone
 still reports unavailable until T3b supplies that task. No tutorial execution,
 new world/authentication model or native interactive parity is claimed.
+
+## Standalone L1d17 autosave ownership, 2026-11-09
+
+[Current autosave evidence](docs/evidence/cpp-autosave.md) records fresh Game
+Update/App SaveGame recovery and Update disassembly. Native autosave is outside
+the positive-speed gate, requires strict current time > last+60, and refreshes its
+boundary after the attempt. SessionAutosave now implements the fixed timer in
+C++ without ContentSet/VM dependency. Existing monotonic phase/wrap, published
+session ownership, checked storage, cancellation and modal-safe retry adapters
+remain. This changes automatic persistence ownership and adds no game rule.
+
+Base 0.91.0/runtime v91 retire the autosave provider/export/feature; no saved
+field/schema/wire change or native runtime/save-format parity is claimed. The
+required recurring custom-gameplay/save/restart acceptance remains open.

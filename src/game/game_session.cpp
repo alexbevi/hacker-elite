@@ -61,7 +61,7 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     disconnect(*state);
     state->validate(content);
     auto clock = std::make_unique<SessionClock>(content, cancellation);
-    auto autosave = std::make_unique<SessionAutosave>(content, cancellation);
+    auto autosave = std::make_unique<SessionAutosave>(cancellation);
     checkCancellation(cancellation);
     return SessionOpening(storage, std::move(state), origin, std::move(original), std::move(clock), std::move(autosave));
 }

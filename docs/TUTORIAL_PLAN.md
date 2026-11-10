@@ -15,7 +15,8 @@ underlying tool/security/mission mechanics still need their own recovery.
 The original migration and its pending [ownership correction](../PLAN.md#lua-ownership-correction)
 remain open. The user has activated execution of this plan and the outstanding
 migration work. Follow [the execution queue](WORK_QUEUE.md); L1d15 bank-menu
-ownership and L1d16 Desktop routing are complete locally. L1d17 autosave is next.
+ownership, L1d16 Desktop routing and L1d17 autosave are complete locally. Menu
+music is next.
 Neither plan closes until its own acceptance criteria are verified.
 
 ## Put the behavior in Lua
@@ -163,8 +164,8 @@ Remove no existing migration/acceptance documents when only chapter 1 works.
 
 Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
-skills. Complete queued L1d17 autosave scheduling in C++, including native checks,
-retired API/identity/examples and focused service/storage/app tests. Keep actual
+skills. Complete queued L1d18 menu music in C++, including native checks,
+retired API/identity/examples and focused playback/app tests. Keep actual
 Tutorial/task execution and loan terms separate. Then continue the queued ownership
 work and tutorial dependencies; T1a/T1b recovery is complete. Commit each verified
 slice and retain both plans until their actual acceptance gates pass.

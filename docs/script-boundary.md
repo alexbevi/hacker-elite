@@ -23,18 +23,18 @@ range, reference, lifetime and supported-operation checks remain in C++.
 
 ## Current inventory at 411a0b7
 
-L1a through L1d16 retire help, Exit, navigation, profile UI, startup, public-server
+L1a through L1d17 retire help, Exit, navigation, profile UI, startup, public-server
 pages, registration, gateway selection, explanation, connection, initial loading,
 boot and Desktop header/toolbar/notifications/both maps/dialler/gateway layout/Hardware/Memory/Status/software/mail/composer/Finance
-and bank menu/navigation under base 0.90.0/runtime v90. The manifest has nine
-behaviors: four game rules/data providers, three pending
+and bank menu/navigation/autosave under base 0.91.0/runtime v91. The manifest has
+eight behaviors: four game rules/data providers, two pending
 C++ controllers/services and two mixed cases. The table below remains the L0
 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,
 PublicServerMembership, RegistrationScreen, NearestGateway, GatewayExplanation and
 both kinds of LoadingSequence, GatewayBoot, HudHeader, HudToolbar, HudNotifications,
-CompactMap, ExpandedMap, DesktopDialler, GatewayLayout, HardwarePane, MemoryPane, StatusPane, SoftwareLauncher, MailReader, MailComposer, FinancePane, BankMenu and Desktop navigation are C++ owners.
-[Desktop navigation](evidence/cpp-desktop-navigation.md), [Bank menu](evidence/cpp-bank-menu.md), [Finance](evidence/cpp-finance-pane.md), [Composer](evidence/cpp-mail-composer.md), [Mail reader](evidence/cpp-mail-reader.md), [Software](evidence/cpp-software-launcher.md), [Status](evidence/cpp-status-pane.md), [Memory](evidence/cpp-memory-pane.md), [Hardware](evidence/cpp-hardware-pane.md), [Help](evidence/cpp-login-help.md),
+CompactMap, ExpandedMap, DesktopDialler, GatewayLayout, HardwarePane, MemoryPane, StatusPane, SoftwareLauncher, MailReader, MailComposer, FinancePane, BankMenu, Desktop navigation and SessionAutosave are C++ owners.
+[Autosave](evidence/cpp-autosave.md), [Desktop navigation](evidence/cpp-desktop-navigation.md), [Bank menu](evidence/cpp-bank-menu.md), [Finance](evidence/cpp-finance-pane.md), [Composer](evidence/cpp-mail-composer.md), [Mail reader](evidence/cpp-mail-reader.md), [Software](evidence/cpp-software-launcher.md), [Status](evidence/cpp-status-pane.md), [Memory](evidence/cpp-memory-pane.md), [Hardware](evidence/cpp-hardware-pane.md), [Help](evidence/cpp-login-help.md),
 [Exit](evidence/cpp-login-exit.md),
 [navigation](evidence/cpp-login-navigation.md), [roster](evidence/cpp-login-roster.md),
 [retirement](evidence/cpp-login-retirement.md), [loading](evidence/cpp-login-loading.md),
@@ -203,8 +203,7 @@ or a successful C++ UI migration.
 
 ## Next slice
 
-L1d16 Desktop navigation is complete locally, including the explicit unavailable
-Tutorial entry. L1d17 retires autosave scheduling into C++; actual Tutorial/task
-execution remains separate.
+L1d17 autosave ownership is complete locally. L1d18 retires menu music into C++,
+then click feedback follows. Actual Tutorial/task execution remains separate.
 Bank-account loan terms remain a separate mixed-rule split. See
 [the plan](../PLAN.md#lua-ownership-correction).
