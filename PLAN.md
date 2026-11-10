@@ -23,7 +23,8 @@ The separate [tutorial plan](docs/TUTORIAL_PLAN.md) covers new gameplay beyond
 the source migration: a first runnable desktop tour, the real test hack and the
 Internal Services tour. Its initial [Ghidra recovery](docs/evidence/tutorial.md)
 and [transition/string ledger](docs/evidence/tutorial-transitions.md) are complete
-as T0/T1a; T1b task/lifecycle recovery is next before runtime work.
+as T0/T1a. [T1b task/lifecycle recovery](docs/evidence/tutorial-task-lifecycle.md)
+is also complete; queued ownership work starts with L1d15.
 The tutorial reuses required ownership/state work instead of adding a second
 dispatcher or tutorial-only game model. It does not complete M14 or replace the
 current L1d15 checkpoint. The user has now activated tutorial execution and

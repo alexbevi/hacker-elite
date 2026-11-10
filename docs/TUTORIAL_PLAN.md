@@ -10,11 +10,12 @@ hacking, file transfer or mission submission.
 This is planned new gameplay work. Both current checkouts explicitly reject
 Tutorial execution. [The initial recovery](evidence/tutorial.md) verifies the
 retail Linux binary and maps entry, chapter branches, observations and task
-cadence. The transition/string ledger is now complete; task lifecycle and the
-underlying gameplay mechanics still require their own recovery.
+cadence. Transition/string and task-lifecycle recovery is complete; the
+underlying tool/security/mission mechanics still need their own recovery.
 The original migration and its pending [ownership correction](../PLAN.md#lua-ownership-correction)
 remain open. The user has activated execution of this plan and the outstanding
-migration work. Follow [the execution queue](WORK_QUEUE.md); T1b is next.
+migration work. Follow [the execution queue](WORK_QUEUE.md); the queued L1d15
+bank-menu ownership slice is next.
 Neither plan closes until its own acceptance criteria are verified.
 
 ## Put the behavior in Lua
@@ -60,16 +61,16 @@ evidence mapping while giving content stable semantic IDs.
   complete candidate and commit only after successful invocation/cancellation
   checks. Failure preserves prior committed state, reports the selected provider
   and disables the failed instance without calling a default provider.
-- Add provider-scoped state and task scheduling records to the session contract
-  before depending on them. Persist provider/schema identity, semantic state,
-  pending task work and ordering needed for deterministic continuation. Bound
-  keys, values, counts and bytes. Reconstruct a fresh VM from validated records.
-- Native task/lesson save and recreate behavior still needs recovery. In
-  particular, CreateInterface starts chapter 1.1. Decide native restart versus
-  resume in T1b; do not silently promise mid-lesson continuation. Preserve already
-  committed purchases, files, messages and mission outcomes whichever lesson
-  restart behavior the default provider requires. Any enhanced resume is an
-  explicitly documented extension.
+- T1b establishes transient native tasks: save leaves them running, reload drops
+  them, and relaunching Tutorial begins at 1.1. Interface recreation also restarts
+  it. Use null state_schema for these transient instances; do not serialize a
+  tutorial bookmark or pending tool buffer as if it were native behavior.
+- Implement bounded provider-scoped state before relying on durable mission/world
+  rules. Persist provider/schema identity, state, schedule and ordering needed for
+  their deterministic continuation. Bound keys, values, counts and bytes and
+  reconstruct fresh VMs from validated records. Already committed purchases,
+  files, messages and mission outcomes survive separately from transient tasks.
+  Enhanced task resume would require an explicit extension, not a default change.
 - Use separate clock domains where native requires them. Recover the task
   wall-clock cadence, pause/speed gates, CPU arithmetic, RNG and ordering; do not
   reuse calendar advancement by assumption. Persist/rebase relative timing as
@@ -99,10 +100,10 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | --- | --- | --- |
 | T0, complete | None | This plan and initial Ghidra evidence are recorded. No tutorial runtime is enabled. |
 | T1a: lesson ledger, complete | T0 | [The ledger](evidence/tutorial-transitions.md) inventories all 29/75/29 chapter branches, inherited Next flags, skips/retries, observations, strings/durations, hints and menu/close cleanup. Record unknowns and confirm ambiguous predicates against disassembly. No strings or mechanics are inferred from a walkthrough. |
-| T1b: task lifecycle | T1a | Trace native launch/admission, initialization, priorities, CPU/time arithmetic, pause/speed, mutation during dispatch, target/movement, hide/show/recreate, save/load and teardown. Specify clock and restore contracts before creating their engine equivalents. |
+| T1b: task lifecycle, complete | T1a | [Recovered](evidence/tutorial-task-lifecycle.md): native launch/admission, initialization, priorities, CPU/time arithmetic, pause/speed, mutation during dispatch, target/movement, hide/show/recreate, save/load and teardown. Specify clock and restore contracts before creating their engine equivalents. |
 | T2a: C++ Desktop routing | T1a | Finish the existing Desktop navigation ownership work needed by gateway setup and tool launch. Retire affected UX Lua contracts/examples/hosts and version their identity together. Keep one active dispatcher and existing failure isolation. Bank/economic work that is not needed by this tutorial stays separate. |
-| T2b: selected tutorial rule/state | T1a, T1b | A game-owned selected rule advances the first native lessons against real semantic observations in a headless contract. Its bounded state, provider identity, failure atomicity and restore/restart behavior survive the specified session lifecycle. No public UI host is added. |
-| T3a: task ownership | T1b, T2b | The shared task registry starts/stops Tutorial through canonical installed title/version selection. It supplies real CPU/task-column state, target ownership and stale-handle cancellation. Recover/implement the minimal Lua allocation policy required for this task; reuse it for later tools. |
+| T2b: selected tutorial rule/state | T1a, T1b | A game-owned selected rule advances the first native lessons against real semantic observations in a headless contract. Check bounded transient state, provider identity, failure atomicity and native restart/drop-on-load behavior. Durable world state remains a separate contract. No public UI host is added. |
+| T3a: task ownership | T1b, T2b | The shared task registry starts/stops Tutorial through canonical installed title/version selection. It supplies real CPU/task-column state, target ownership and stale-handle cancellation. Implement the recovered Lua allocation policy and characterize x87 boundary arithmetic through portable numeric primitives where needed; reuse them for later tools. |
 | T3b: launch the daemon | T2a, T3a | Gateway Yes and the software launcher start the same selected task; No remains a skip. The C++ daemon shows the initial Lua-selected lesson, supports Next/Skip/chapter menu/Close and native movement. Hint ownership cleans up on close/replacement/error. Unsupported chapters remain explicitly unavailable at this checkpoint. |
 | T4: mission details | T2a | A C++ mission pane reads the existing real test mission, displays producer-scoped text and supports Close/Reply without inventing mission success. It is also reachable through the existing notification path. |
 | T5: finish chapter 1 | T3b, T4 | The desktop tour reaches its real chapter-menu endpoint using existing panes/maps/mail and new task/mission views. Missing/deleted welcome mail or test mission follows recovered branches. Complete this playable checkpoint before starting the hack. |
@@ -120,7 +121,7 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T11: finish chapter 2 | T7b, T8b, T9c, T10b | Run the entire direct-failure/bounced-success/copy/submission lesson through the real engine, including native wrong-site/route retries. Mission outcome is verified independently of the tutorial's potentially optimistic narrative gates. |
 | T12a: Internal Services tour pages | T6a, T11 | C++ presents the real mission-list, Help and gateway-upgrade catalogue pages required by chapter 3, with Lua-owned mission/catalogue data and localizable text. Split these page families into independent commits. Do not add gateway purchasing or future mission generation solely because the narration mentions them. |
 | T12b: finish chapter 3 | T12a | Actual authenticated page changes satisfy the recovered observations and return to the chapter menu. An empty mission list is not replaced with fabricated work merely to make the tour pass. |
-| T13: end-to-end/custom acceptance | T5, T11, T12b | Installed default content completes all three chapters. A custom tutorial changes objectives/text through the same API. A separate custom gameplay provider changes real cracking/copy/mission consequences without C++ UI edits. Check save/restart, localization, failure/identity and supported platforms separately. |
+| T13: end-to-end/custom acceptance | T5, T11, T12b | Installed default content completes all three chapters. A custom tutorial changes objectives/text through the same API. A separate custom gameplay provider changes real cracking/copy/mission consequences without C++ UI edits. Check native transient-task cancellation and durable world state separately from the required L3 recurring-rule restore proof; cover localization, failure/identity and supported platforms. |
 
 T2a can reuse the existing ownership-correction slice rather than maintaining a
 second migration. L1d15 bank-menu and the unrelated L2 bank/link policies remain
@@ -137,10 +138,11 @@ state/RNG/order checks. A scripted tutorial window alone does not satisfy L3.
   route reset, already-completed actions, removed mail/mission, task closure and
   repeated Next must not skip arbitrary lessons or mutate unrelated game state.
   Preserve native lesson predicates even when stronger backend validation exists.
-- Compare uninterrupted and restarted task/trace runs across multiple work
-  boundaries. Include copy buffer/file publication, submission/reward/mail
-  exactly-once behavior and provider state. Label any native restart behavior or
-  deliberate modern extension rather than claiming unproven resume parity.
+- Verify that default reload drops transient tasks/buffers and relaunch restarts
+  Tutorial, while committed files/purchases/mission effects survive. Separately
+  compare the L3 persistent recurring rule across uninterrupted and restored runs
+  over multiple due boundaries, including state/RNG/order and exactly-once effects.
+  Transient-task cancellation cannot replace or satisfy that restore proof.
 - Change a recurring gameplay rule in a custom pack, then save/restart and verify
   changed game consequences through the existing C++ views. Instruction timing,
   a changed clock increment or different tutorial wording is insufficient.
@@ -160,11 +162,9 @@ Remove no existing migration/acceptance documents when only chapter 1 works.
 ## Current implementation handoff
 
 Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
-docs/TUTORIAL_PLAN.md and docs/evidence/tutorial.md. Use the Ghidra and
-migration-slice skills. Implement only T1b: recover task admission, CPU/time and
-priority arithmetic, update order, pause/speed, movement, save/load/recreate and
-teardown. Use the completed T1a ledger rather than rebuilding it. Verify the
-exact binary again, update the evidence and progress, inspect the documentation
-diff and commit it.
-Do not enable Tutorial, add Lua hosts or start task/mission implementation in
-that recovery slice. T1a is complete and the active next slice is T1b.
+docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
+skills. Complete the queued L1d15 bank-menu C++ ownership slice, including its
+native checks, retired API/identity/examples and focused component/app tests.
+Keep loan terms/economic rules separate. Then continue the queued ownership
+work and tutorial dependencies; T1a/T1b recovery is complete. Commit each verified
+slice and retain both plans until their actual acceptance gates pass.

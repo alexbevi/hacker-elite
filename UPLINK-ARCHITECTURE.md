@@ -7400,3 +7400,18 @@ caption completion. The [evidence](docs/evidence/tutorial.md#t1a-complete-transi
 separates structural extraction/disassembly checks from native execution.
 Native task Close can leak hints on other controls; scoped presentation cleanup
 is a documented standalone adapter. Task scheduling and restore remain T1b.
+
+### Tutorial T1b task lifecycle
+
+[The recovered task contract](docs/evidence/tutorial-task-lifecycle.md) identifies
+TaskManager/Svb CPU dispatch, allocation, target and view ownership. Positive
+speed gates tasks; one eligible 100-ms wall-clock cycle uses CPU speed/10 without
+catch-up. x87 conversion truncates and dispatch requires work strictly above one;
+priority compensation is not normalization. Portable numeric boundary checks
+remain required during implementation.
+
+TaskManager Save/Load 0x080dbaf0/0x080dbb30 contain no task payload. Game load
+constructs/reset tasks and connection state. Default tasks are transient and a
+later Tutorial launch starts at 1.1; durable provider-world state is separate.
+Enhanced tool resume would be an explicit extension. T1b recovery is complete;
+no runtime task, hacking or tutorial parity is claimed by this documentation.

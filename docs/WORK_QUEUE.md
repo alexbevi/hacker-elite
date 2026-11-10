@@ -8,7 +8,7 @@ the goal remains active.
 
 ## Order
 
-1. T1a is complete. Finish T1b native task/lifecycle recovery.
+1. T1a/T1b native lesson/task recovery is complete.
 2. Action the remaining migration ownership slices. Start with L1d15 bank menu;
    retire Desktop navigation before tutorial T3b. Keep bank/link rule extraction
    separate from UI removal. Retire the remaining autosave/music/click UX APIs.
@@ -39,4 +39,5 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Current action: T1b. PROGRESS.md records finished slices and the next action.
+Current action: L1d15 bank menu. PROGRESS.md records finished slices and the next
+action.

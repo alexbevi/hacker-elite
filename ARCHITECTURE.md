@@ -166,13 +166,16 @@ general UI scripting hosts or move native game policy into a tutorial C++ class.
 T1a records every native step, string, flag and predicate in the
 [transition ledger](docs/evidence/tutorial-transitions.md). Scoped tutorial hints
 will retire with their owner; this deliberately fixes native Close leaking hints
-on surviving controls. T1b still establishes scheduling and restore contracts.
+on surviving controls. [T1b](docs/evidence/tutorial-task-lifecycle.md) establishes
+paused, ordered 100-ms CPU scheduling and transient native task lifetime.
 
 The proposed tutorial.progression provider uses ContentSet::activate like any
-custom replacement. Persistent provider/task state, software catalogue,
-authentication, tracing, file transfer and mission dispatch are dependencies,
-not existing APIs. Recover native cadence and restore semantics before fixing
-their contracts. [Initial native findings](docs/evidence/tutorial.md) distinguish
+custom replacement. Native tasks are transient: save leaves them running, load
+drops them and Tutorial relaunch/recreation starts at 1.1. Use null state_schema
+for the tutorial instance. Durable world/provider state, software catalogue,
+authentication, tracing, file transfer and mission dispatch remain dependencies.
+Any enhanced task resume requires an explicitly versioned extension.
+[Initial native findings](docs/evidence/tutorial.md) distinguish
 proven tutorial predicates from untraced gameplay effects. Runtime/base identity
 and saves are unchanged by this plan; implementation slices version them when
 they add public contracts or persisted state.

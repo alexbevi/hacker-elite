@@ -10294,3 +10294,39 @@ no dummy tests or application build are needed for this recovery slice.
 Next: **T1b native task/lifecycle recovery**, then action the queued ownership
 work beginning with L1d15 and required Desktop routing. Continue automatically
 through verified slices while the goal remains active.
+
+### Tutorial T1b task/lifecycle recovery, complete, 2026-11-09
+
+[The task evidence](docs/evidence/tutorial-task-lifecycle.md) now specifies native
+admission/identity, duplicate instances and first-match name lookup, ordered
+CPU dispatch/priority operations, pause/speed, targeting/movement, hide/show,
+recreation, save/load and teardown. The exact retail Linux identity and saved
+Ghidra revision remain unchanged.
+
+Key findings: Interface updates local then remote then tasks only while game
+speed is positive. TaskManager admits one CPU cycle after trunc(elapsed)>99 ms,
+uses summed CPU speed/10 and does not catch up missed intervals. Disassembly
+proves Ghidra ROUND is x87 truncation here. Work dispatch is strictly >1, retains
+explicit binary64 spills and makes one Tutorial transition per eligible call.
+Priority compensation is not normalization and does not fix over-allocation.
+These are Lua-owned policies with a bounded C++ transport/numeric boundary.
+
+Native TaskManager Save/Load contain only markers. Game load constructs an
+Interface/TaskManager, resets the task list and resets the connection. Saving
+leaves tasks live; reloading drops them; Tutorial relaunch starts at 1.1.
+Recreating hidden controls also restarts; coherent menu reset and scoped hints
+are explicit standalone lifetime adapters. The plan now specifies null-schema
+transient Tutorial/tasks, without silently inventing native resume. Durable
+mission/world provider-state work and the original L3 recurring-rule restore
+proof remain required; cancellation cannot satisfy or close that gate.
+
+Validation: decompilation of launch, scheduler/priority, view/input, target,
+constructor/save/load/removal paths; vtable memory reads resolving indirect
+calls; scheduling/conversion/compensation/PID disassembly; current C++ caller
+order inspection; local documentation links, source hashes and staged diff.
+This is native contract recovery, not executable/runtime or platform parity.
+No runtime/API/pack/save changes and no dummy tests. Source remains read-only.
+
+Next: action **L1d15 bank menu**, then the remaining queued ownership/tutorial
+slices. The old ownership handoff now links the live execution queue. Both plans
+remain open; automatic local commits and continued execution remain authorized.

@@ -57,7 +57,12 @@ T1a supplies the [native transition/string ledger](evidence/tutorial-transitions
 Its numeric screen IDs and native widget names are evidence, not public host
 parameters. Entry inheritance/redirects belong in the lesson rule. C++ will own
 scoped hint lifetime, including an explicit fix for native leaked highlights.
-Task timing, provider state and public signatures still await their slices.
+[T1b](evidence/tutorial-task-lifecycle.md) establishes task timing and native
+transience. Tutorial/task instances use null state_schema: save leaves them
+running, reload drops them, and Tutorial relaunch/recreation starts at 1.1.
+Durable mission/world provider state and public signatures still require their
+own implementation slices; task cancellation does not satisfy the L3 restore
+proof. Enhanced task resume is a separately versioned extension.
 
 ## L1d14 C++ Finance pane
 
