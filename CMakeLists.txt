@@ -39,6 +39,9 @@ add_library(hacker-elite-frontend STATIC src/app/startup_policy.cpp src/app/desk
 target_include_directories(hacker-elite-frontend PUBLIC src)
 target_link_libraries(hacker-elite-frontend PUBLIC hacker-elite-login PRIVATE hacker-elite-session hacker-elite-preferences PUBLIC hacker-elite-audio-content)
 add_executable(hacker-elite WIN32 MACOSX_BUNDLE src/app/main.cpp src/app/unicode_preview.cpp)
+add_library(hacker-elite-launch STATIC src/app/default_launch.cpp)
+target_include_directories(hacker-elite-launch PUBLIC src)
+target_link_libraries(hacker-elite-launch PUBLIC hacker-elite-resources SDL3::SDL3-static)
 add_library(hacker-elite-resources STATIC
     src/resources/archive.cpp src/resources/detail.cpp src/resources/resources.cpp src/resources/gateway_definitions.cpp
     src/resources/image.cpp src/resources/scale.cpp src/resources/tiff.cpp)
@@ -162,7 +165,11 @@ list(APPEND project_targets hacker-elite-content-runtime hacker-elite-calendar h
 list(APPEND project_targets hacker-elite-session hacker-elite-session-probe)
 list(APPEND project_targets hacker-elite-session-storage-probe)
 list(APPEND project_targets hacker-elite-profiles hacker-elite-profile-probe hacker-elite-frontend)
+list(APPEND project_targets hacker-elite-launch)
 if(BUILD_TESTING)
+    add_executable(default-launch-contract tests/default_launch.cpp)
+    target_link_libraries(default-launch-contract PRIVATE hacker-elite-launch)
+    list(APPEND project_targets default-launch-contract)
     add_executable(notification-sounds-contract tests/notification_sounds.cpp)
     target_link_libraries(notification-sounds-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets notification-sounds-contract)
@@ -480,7 +487,21 @@ set_target_properties(hacker-elite PROPERTIES
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
 )
-target_link_libraries(hacker-elite PRIVATE hacker-elite-frontend)
+target_link_libraries(hacker-elite PRIVATE hacker-elite-frontend hacker-elite-launch)
+
+add_custom_target(hacker-elite-runtime-data
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/share/hacker-elite/icu"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${icu_data_file}" "${CMAKE_CURRENT_BINARY_DIR}/share/hacker-elite/icu/"
+    COMMAND ${CMAKE_COMMAND} -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/share/hacker-elite/packs/org.hackerelite.base"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base"
+        "${CMAKE_CURRENT_BINARY_DIR}/share/hacker-elite/packs/org.hackerelite.base"
+    VERBATIM)
+add_dependencies(hacker-elite hacker-elite-runtime-data)
+if(APPLE)
+    add_custom_command(TARGET hacker-elite POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:hacker-elite>/Resources"
+        VERBATIM)
+endif()
 
 option(HACKER_ELITE_SANITIZERS "Enable address and undefined-behavior sanitizers" OFF)
 if(HACKER_ELITE_SANITIZERS)
@@ -811,6 +832,10 @@ if(BUILD_TESTING)
         TIMEOUT 10
         ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software"
     )
+    add_test(NAME default-launch-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/default_launch.py"
+        "$<TARGET_FILE:hacker-elite>" "$<TARGET_FILE:default-launch-contract>" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(default-launch-contract PROPERTIES TIMEOUT 120
+        ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software;SDL_AUDIO_DRIVER=dummy")
     add_test(NAME archive-probe
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/archive_probe.py"
             "$<TARGET_FILE:hacker-elite-probe>")

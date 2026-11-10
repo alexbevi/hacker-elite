@@ -153,6 +153,31 @@ dialogs retain their contracts. Desktop keeps positive-speed gating, navigation,
 account dial and sibling lifetime. [Evidence](docs/evidence/cpp-finance-pane.md)
 records native recovery and the one-account/UI-clock/rendering adapters.
 
+## Default game launch
+
+No arguments select the live game with `./game-data` relative to the working
+directory. The repository's `hacker-elite` helper runs the current dev build.
+Built and installed applications resolve their ICU/base-pack pair from supported
+build, bin or macOS bundle layouts, without embedding checkout paths. CMake
+refreshes a build-local runtime copy when building the app; install retains the
+shared runtime layout. No retail files are copied or modified.
+
+Any patch archive selects Windows/Linux resource precedence and the DEFCON map;
+a six-archive dataset uses the macOS layout and original map. Partial patch sets
+still fail through the normal loader. Explicit `--login`/preview paths retain
+their controls. `--play` accepts the existing optional login settings, and
+`--smoke-test --play` exercises default discovery. `--smoke-test` alone retains
+the asset-free shell for lifecycle checks.
+
+Default saves/retirement use profiles/retired-profiles beneath SDL_GetPrefPath;
+settings use that application directory. Explicit profile/preferences paths keep
+their existing behavior. Missing game-data rejects before creating user storage.
+Bootstrap failures use SDL's blocking native error dialog with one OK action,
+then exit with status 1. Its English title/message/button are a bootstrap-text
+exception: retail fonts and catalogs may be unavailable. SDL display failures
+also report to stderr. This application startup change does not alter Lua APIs,
+pack identity, native game rules or save formats.
+
 ## Implementation history
 
 This file records Hacker Elite's design decisions. M1 implements the application
@@ -432,7 +457,7 @@ than a global rendering mode.
 
 The application composes resources, decoding and this UI target through an
 explicit `--preview` mode. CPU pixels are released after upload. The texture
-is destroyed before the renderer/window. The no-argument shell remains asset
+is destroyed before the renderer/window. The explicit smoke shell remains asset
 independent. Preview uses a fixed 1024x768 logical canvas with letterboxing;
 final login layout/scaling belongs to its own slice.
 
@@ -653,7 +678,7 @@ and is not authentication for data supplied by an untrusted party.
 
 The installed formatter probe and data resource work outside the checkout.
 M4c3b5 also links ICU into the application for explicit Unicode preview input;
-ordinary startup still needs no data file. Full ICU notices install in the
+the explicit smoke shell needs no data file. Full ICU notices install in the
 shared license directory and inside the macOS bundle. The data package remains
 an explicit shared installation resource. No compiler,
 CMake or macOS floor changes. [Formatting evidence](docs/evidence/message-formatting.md)
@@ -947,7 +972,7 @@ The preview is left-aligned and shows the first visible lines without scrolling.
 
 No dependency pin/floor, pack schema, Lua API or native rule changed. ICU now
 links into the app and its notices also install in the macOS bundle; data remains
-an explicit shared installation input. No-argument startup still needs no assets
+an explicit shared installation input. The explicit smoke shell needs no assets
 or ICU file. [Drawing evidence](docs/evidence/unicode-drawing.md) records pixel/
 lifecycle checks and limits. Next are pseudo-locales, then M4d's native base
 strings and catalog preview integration; visual carets/IME remain later work.

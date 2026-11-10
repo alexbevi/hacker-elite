@@ -9,6 +9,7 @@
 #include "app/catalog_login_options.h"
 #include "ui/text_renderer.h"
 #include "app/frontend.h"
+#include "app/default_launch.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -51,7 +52,8 @@ int runApp(int argc, char *argv[]) {
     const bool unicodeMode = remaining >= 8 && std::string_view(argv[first]) == "--unicode-preview";
     if ((!previewMode && !textMode && !loginMode && !unicodeMode && (remaining != 0 || blend || options.size || options.opacity))
         || ((textMode || loginMode || unicodeMode) && (blend || options.size || options.opacity))) {
-        std::fputs("Usage: hacker-elite [--smoke-test] [--blend] [--scale WIDTH HEIGHT] [--alpha OPACITY]\n"
+        std::fputs("Usage: hacker-elite [--play [login options]]\n"
+                   "       hacker-elite [--smoke-test] [--blend] [--scale WIDTH HEIGHT] [--alpha OPACITY]\n"
                    "                    [--preview windows-linux|macos DIRECTORY MEMBER]\n"
                    "       hacker-elite [--smoke-test] --text-preview windows-linux|macos DIRECTORY POINTS HEX_BYTES\n"
                    "       hacker-elite [--smoke-test] --login-preview windows-linux|macos DIRECTORY ICU_DATA_FILE PACK_DIRECTORY [--locale LOCALE] [--pack DIRECTORY] [--fallback FONT_FILE] [--localized]\n"
@@ -213,10 +215,35 @@ int runApp(int argc, char *argv[]) {
 } // namespace
 
 int main(int argc, char *argv[]) {
+    const bool smoke = argc > 1 && std::string_view(argv[1]) == "--smoke-test";
+    const int first = smoke ? 2 : 1;
+    const bool play = argc == 1 || (first < argc && std::string_view(argv[first]) == "--play");
     try {
+        if (play) {
+            const auto base = SDL_GetBasePath();
+            if (!base) throw std::runtime_error(SDL_GetError());
+            const std::string_view encoded(base);
+            const auto launch = HackerElite::findDefaultLaunch(std::filesystem::current_path(),
+                std::filesystem::path(std::u8string(encoded.begin(), encoded.end())));
+            std::vector<std::string> options;
+            for (int i = first + 1; i < argc; ++i) options.emplace_back(argv[i]);
+            std::filesystem::path user;
+            if (!HackerElite::hasLaunchOption(options, "--profiles")) {
+                std::unique_ptr<char, decltype(&SDL_free)> directory(SDL_GetPrefPath("HackerElite", "HackerElite"), SDL_free);
+                if (!directory) throw std::runtime_error(SDL_GetError());
+                const std::string_view value(directory.get());
+                user = std::filesystem::path(std::u8string(value.begin(), value.end()));
+            }
+            auto args = HackerElite::defaultLaunchArguments(launch, options, user);
+            args.insert(args.begin(), argv[0]);
+            if (smoke) args.insert(args.begin() + 1, "--smoke-test");
+            std::vector<char *> command;
+            for (auto &arg : args) command.push_back(arg.data());
+            return runApp(static_cast<int>(command.size()), command.data());
+        }
         return runApp(argc, argv);
     } catch (const std::exception &error) {
         std::fprintf(stderr, "Hacker Elite: %s\n", error.what());
-        return 1;
+        return play ? HackerElite::showStartupError(error.what()) : 1;
     }
 }

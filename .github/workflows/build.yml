@@ -197,6 +197,9 @@ jobs:
           contract_dir = Path(os.environ["GITHUB_WORKSPACE"]) / "build" / "${{ matrix.preset }}"
           if os.name == "nt":
               contract_dir /= "Debug"
+          launch_contract = contract_dir / ("default-launch-contract.exe" if os.name == "nt" else "default-launch-contract")
+          launch_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "default_launch.py"
+          subprocess.run([sys.executable, str(launch_checks), str(executable), str(launch_contract), str(base_pack)], check=True, timeout=120)
           scrollbar_contract = contract_dir / ("scroll-bar-contract.exe" if os.name == "nt" else "scroll-bar-contract")
           subprocess.run([str(scrollbar_contract)], check=True, timeout=60)
           expanded_map_contract = contract_dir / ("expanded-map-contract.exe" if os.name == "nt" else "expanded-map-contract")

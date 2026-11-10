@@ -27,6 +27,23 @@ presentation uses separately supplied retail data. The migration starts from the
 ScummVM Uplink implementation, including its captured pending work. Original game
 data is not included.
 
+From a built checkout, start the game with:
+
+```sh
+./hacker-elite
+```
+
+The launcher uses the development build and looks for retail files in
+`./game-data`, relative to your current directory. If that directory is missing,
+a native error dialog explains where to put the files; click **OK** to exit.
+ICU and the base pack are found beside the executable. Saves, retired profiles
+and settings use SDL's application user-data directory. No arguments are needed
+for installed executables either. Windows uses `hacker-elite.exe`.
+
+Use `--play` when supplying optional login settings such as `--locale` or
+`--profiles`. `--smoke-test --play` checks game startup with these defaults;
+`--smoke-test` alone remains the asset-free developer shell.
+
 The message-box contract uses original synthetic fonts and strings. Run its
 normal dummy/software check with `ctest --preset dev -R '^message-box-contract$'`.
 To exercise the host window/renderer from the checkout:
@@ -263,8 +280,9 @@ This checks startup, event handling and teardown without needing a display serve
 It does not establish native visual or game behavior parity.
 
 Run the installed executable from a directory outside the checkout to check its
-independence. Pass `--smoke-test` for a bounded lifecycle check, or omit it to
-inspect the native window. Installation includes the application and project/SDL
+independence. Pass `--smoke-test` for an asset-free lifecycle check, or run
+without arguments from a directory containing `game-data` to start the game.
+Installation includes the application and project/SDL
 license notices. The probe and its miniz/libtiff/project notices install under `bin/`
 and `share/licenses/hacker-elite/` on all platforms. macOS installs an `.app`;
 other platforms install into `bin/`.
@@ -578,7 +596,7 @@ On Linux use `out/dev/bin/hacker-elite`; on Windows use
 `out/windows/bin/hacker-elite.exe` and select the asset variant explicitly.
 Preview draws the image at the top-left of a 1024x768 logical canvas and
 letterboxes resized windows. Close the window to exit. Prefix `--smoke-test`
-for a bounded upload/present/close check. The no-argument shell still needs no
+for a bounded upload/present/close check. The explicit `--smoke-test` shell needs no
 retail assets. This preview does not implement the login screen yet.
 
 CTest also checks rendered RGB/clipping with an in-memory software renderer and
@@ -705,8 +723,8 @@ out/dev/hacker-elite.app/Contents/MacOS/hacker-elite --login-preview macos /path
 ```
 
 Select `windows-linux` for that dataset. Linux/Windows use the installed `bin`
-application path. Prefix `--smoke-test` to draw, present and close. The no-argument
-shell still needs no files. The temporary nine-line input has been removed.
+application path. Prefix `--smoke-test` to draw, present and close. The explicit
+`--smoke-test` shell needs no files. The temporary nine-line input has been removed.
 
 Default base-owned `en` preserves the reference rendering and retail artwork.
 For authored expanded text, append:

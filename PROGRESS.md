@@ -122,6 +122,10 @@ remain open.
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
 | Lua/gameplay ownership correction | L0 and L1a through L1d14 complete locally. Five C++ controllers/services, two L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1d15 bank menu is next |
 
+Default startup also opens the game without arguments, using `./game-data` and
+the executable's runtime files. Missing data shows a native OK error dialog
+before exiting. This user-requested startup slice leaves L1d15 next.
+
 ## M0, 2026-11-01
 
 Created the independent Git repository and copied the native/ScummVM reference
@@ -10108,3 +10112,57 @@ Windows/MSVC and hosted jobs were not run for v88. The broader plan stays active
 Next: **L1d15 bank menu**, moving desktop.bank-menu row movement, fixed actions,
 localization and unavailable destinations into C++. Bank-account loan terms and
 economic rules remain separate.
+
+### Default game launch, complete locally, 2026-11-09
+
+`./hacker-elite` runs the current dev build and starts the live game without
+arguments. The built/installed executable finds retail files in the working
+directory's `game-data` and its ICU/base-pack pair through the build/install
+layout. Patch presence selects Windows/Linux precedence and the DEFCON map;
+the six-archive layout selects macOS precedence and the original map. Strict
+archive validation still rejects incomplete datasets. Default profiles,
+retired profiles and settings use SDL's application user-data directory.
+
+Missing data shows a blocking native error with one OK action, then exits 1.
+It rejects before creating default user storage. Bootstrap English is an
+explicit architecture exception because catalogs/fonts may be unavailable.
+`--play` accepts existing optional login settings. Explicit login/preview modes
+and the asset-free `--smoke-test` shell retain their contracts.
+
+This is a user-requested C++ application startup contract, not recovered native
+game logic. No source implementation is imported; Lua APIs, base 0.88.0/runtime
+v88, eleven providers and save compatibility remain unchanged. Runtime content
+is refreshed into the build tree and is located without checkout paths.
+
+Verification on the local macOS/AppleClang build:
+
+- `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target hacker-elite default-launch-contract --parallel 2`
+  passes, including the final UTF-8 entry-point change in the contract executable.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --output-on-failure -R '^(startup-routing-contract|window-lifecycle|preview-lifecycle|default-launch-contract|catalog-login-preview|login-help-contract)$'`
+  was run as two focused batches. All six tests pass after correcting the new
+  test's option-list assertion. The final `-R '^default-launch-contract$'` run
+  passes again in 16.95 seconds. Checks cover missing data/runtime, build/bin/
+  MSVC Debug/bundle lookup, case-insensitive patch detection, overrides/default
+  storage, OK callback/exit status and both synthetic resource layouts.
+- `env -u SDL_VIDEO_DRIVER -u SDL_RENDER_DRIVER SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/default_launch.py build/dev/hacker-elite.app/Contents/MacOS/hacker-elite build/dev/default-launch-contract packs/org.hackerelite.base --native`
+  passes both synthetic layouts and explicit smoke startup with Cocoa/Metal.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker elite default launch install'`
+  passes. Installed executable bytes match the build. Build runtime pack bytes
+  match source exactly; installed pack inputs match, with the expected added
+  license/provenance files. The default-launch driver passes against the
+  installed app/base pack outside the checkout with dummy/software drivers.
+- The root launcher passes `--smoke-test --play` against existing retail
+  `./game-data`, with disposable profiles/preferences and automatic first-time
+  routing on Cocoa. Retail archive hashes remain unchanged. A temporary in-app
+  Cocoa harness presses the real missing-data alert's OK button: bare startup
+  from an empty directory exits 1 and leaves that directory empty.
+- Python syntax, CI YAML/embedded Python, shell syntax, local documentation
+  links and diff checks pass. Source HEAD/status and all 153 recorded file
+  hashes remain unchanged. CI now runs the installed default-startup contract.
+
+Linux/GCC, Windows/MSVC and hosted CI were not run for this slice. Synthetic
+layouts do not establish retail Windows/Linux gameplay parity. Cocoa checks
+cover bounded startup and acknowledgement, not full interactive, visual or
+physical-input parity; audio used the dummy driver.
+
+Next: **L1d15 bank menu**, unchanged from the ownership plan.
