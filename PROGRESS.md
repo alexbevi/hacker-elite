@@ -10166,3 +10166,54 @@ cover bounded startup and acknowledgement, not full interactive, visual or
 physical-input parity; audio used the dummy driver.
 
 Next: **L1d15 bank menu**, unchanged from the ownership plan.
+
+### Audio refill during intro stalls, complete locally, 2026-11-09
+
+The user reported music skipping during the new-agent intro. The audio owner
+only queued 100 ms of source input and depended on UI-thread updates to refill.
+A new synthetic postmix regression deliberately withholds updates for 800 ms;
+the old implementation fails with `Music underruns while the UI thread is
+stalled`. This reproduces a starvation path, without claiming which individual
+intro frame caused the reported symptom.
+
+AudioOutput now owns a refill worker with a 10-ms wake target. It shares one
+mutex with control commands, keeping decoder/voice/stream access serialized.
+Game state, Lua, resource lookup and rendering remain on their existing thread.
+Pause suspends refill; destruction wakes and joins the worker before releasing
+streams/device/decoder. Worker failures are latched and rethrown by control-thread
+update/start. CMake links Threads::Threads for production builds too.
+
+[The evidence record](docs/evidence/audio-refill.md) records the scheduling
+contract, official SDL thread guidance and limits. No native game rules, Lua
+APIs, pack inputs/identity or save compatibility change. Base 0.88.0/runtime v88
+and the eleven providers remain unchanged; no ScummVM implementation is copied.
+
+Verification on local macOS/AppleClang:
+
+- `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target audio-output-contract hacker-elite-audio-probe frontend-music-contract menu-music-contract audio-preferences-contract initial-loading-contract gateway-boot-contract hacker-elite hacker-elite-menu-music-probe --parallel 2`
+  passes. The normal root launcher now uses the corrected executable.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset dev --parallel 2 --output-on-failure -R '^(audio-output-contract|menu-music-contract|frontend-music-contract|audio-preferences-contract|initial-loading-contract|gateway-boot-contract|default-launch-contract)$'`
+  passes all seven tests in 94.29 seconds. Existing gain/mute, replacement,
+  pause/drain, observer lifetime and repeated teardown checks remain intact.
+  The stall regression now observes continuing signal and no silent buffers.
+- The same audio-output contract passes using CoreAudio with the original
+  WAV/UN05 fixture builders, through a disposable local driver. This exercises
+  the CoreAudio backend/postmix path, not a recorded listening comparison.
+- `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset asan --target audio-output-contract hacker-elite-audio-probe --parallel 2`
+  and `SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --preset asan --output-on-failure -R '^audio-output-contract$'`
+  pass. The ASan/UBSan contract completes in 9.93 seconds; no ThreadSanitizer
+  result is claimed.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker elite audio refill install'`
+  passes. Installed app/probe bytes match the build.
+  `caffeinate -is python3 tests/audio_output.py '/tmp/hacker elite audio refill install/bin/hacker-elite-audio-probe' build/dev/audio-output-contract`
+  passes installed-probe drain/backend failure and the built contract.
+- Local documentation links, Python syntax and staged diff checks pass. Source
+  HEAD/status and all 153 recorded source hashes remain unchanged. Existing CI
+  audio tests include the new regression; hosted jobs were not run.
+
+Linux/GCC and Windows/MSVC were not tested for this correction. The regression
+establishes continuity across the deliberate UI stall, not hard real-time
+scheduling, all devices, native mixing parity or listening through the complete
+retail intro. Long audio operations holding the mutex can still delay refill.
+
+Next: **L1d15 bank menu**, unchanged from the ownership plan.

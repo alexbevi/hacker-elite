@@ -32,6 +32,7 @@ struct Tap {
     float left = 0, right = 0;
     bool varying = false, above = false, below = false;
     unsigned matched = 0;
+    unsigned silentBuffers = 0, signalBuffers = 0;
     void expect(float l, float r, bool variation = false) {
         std::lock_guard lock(mutex);
         left = l;
@@ -39,6 +40,7 @@ struct Tap {
         varying = variation;
         above = below = false;
         matched = 0;
+        silentBuffers = signalBuffers = 0;
     }
     bool ready() {
         std::lock_guard lock(mutex);
@@ -51,12 +53,16 @@ struct Tap {
         if (spec->channels != 2)
             return;
         const auto count = length / sizeof(float);
+        bool signal = false;
         for (std::size_t i = 0; i + 1 < count; i += 2) {
+            signal |= std::abs(samples[i]) > 0.0001f || std::abs(samples[i + 1]) > 0.0001f;
             if (std::abs(samples[i] - tap.left) < 0.0001f && std::abs(samples[i + 1] - tap.right) < 0.0001f)
                 ++tap.matched;
             tap.above |= samples[i] > tap.left + 0.0001f;
             tap.below |= samples[i] < tap.left - 0.0001f;
         }
+        if (signal) ++tap.signalBuffers;
+        else ++tap.silentBuffers;
     }
     void attach(AudioOutput &output) {
         require(SDL_SetAudioPostmixCallback(output.deviceId(), observe, this), "Postmix observation failed");
@@ -171,6 +177,19 @@ void run(const std::vector<std::uint8_t> &wav, const std::vector<std::uint8_t> &
         play(output, "stereo");
         expectSignal(output, tap, 0.25f, -0.25f);
         output.stopEffects();
+        output.setMusicGain(0.5f);
+        output.playMusic(uni, MusicRepeat::forever);
+        expectSignal(output, tap, 0, 0, true);
+        // Let existing device/source buffers drain before measuring a UI stall.
+        SDL_Delay(300);
+        tap.expect(0, 0, true);
+        SDL_Delay(500);
+        {
+            std::lock_guard lock(tap.mutex);
+            require(tap.signalBuffers >= 3 && tap.silentBuffers == 0,
+                    "Music underruns while the UI thread is stalled");
+        }
+        output.stopMusic();
         output.setEffectGain(0);
         output.setMusicGain(0);
         auto final = play(output, "short");

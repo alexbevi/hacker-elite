@@ -6,7 +6,12 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <chrono>
+#include <condition_variable>
+#include <exception>
+#include <mutex>
 #include <stdexcept>
+#include <thread>
 
 namespace HackerElite {
 namespace {
@@ -96,8 +101,21 @@ struct AudioOutput::State {
     std::array<std::optional<EffectStream>, effectVoiceCount> voices;
     std::unique_ptr<Stream> musicStream;
     MusicRepeat repeat = MusicRepeat::once;
-    explicit State(AudioOutputOptions options) : device(options), music(options.rate), rate(options.rate) {}
+    std::mutex mutex;
+    std::condition_variable wake;
+    bool running = false, closing = false;
+    std::exception_ptr failure;
+    std::thread feeder;
+    explicit State(AudioOutputOptions options) : device(options), music(options.rate), rate(options.rate) {
+        feeder = std::thread([this] { feed(); });
+    }
     ~State() {
+        {
+            std::lock_guard lock(mutex);
+            closing = true;
+        }
+        wake.notify_one();
+        feeder.join();
         SDL_PauseAudioDevice(device.id);
         SDL_SetAudioPostmixCallback(device.id, nullptr, nullptr);
         musicStream.reset();
@@ -105,6 +123,27 @@ struct AudioOutput::State {
         for (auto &voice : voices)
             voice.reset();
         effects.stopAll();
+    }
+    void stopMusic() {
+        musicStream.reset();
+        music.stop();
+    }
+    void rethrowFailure() const {
+        if (failure) std::rethrow_exception(failure);
+    }
+    void feed() {
+        std::unique_lock lock(mutex);
+        while (!closing) {
+            wake.wait(lock, [this] { return closing || running; });
+            if (closing) break;
+            try {
+                pump();
+            } catch (...) {
+                failure = std::current_exception();
+                running = false;
+            }
+            wake.wait_for(lock, std::chrono::milliseconds(10), [this] { return closing || !running; });
+        }
     }
     void bind(Stream &stream) { check(SDL_BindAudioStream(device.id, stream.stream), "Audio stream binding failed"); }
     void fillEffect(EffectVoice handle, Stream &stream) {
@@ -151,6 +190,28 @@ struct AudioOutput::State {
             }
         }
     }
+    void pump() {
+        if (musicStream) {
+            try {
+                fillMusic(*musicStream);
+                if (musicStream->drained()) stopMusic();
+            } catch (...) {
+                stopMusic();
+                throw;
+            }
+        }
+        pruneEffects();
+        for (auto &voice : voices) {
+            if (!voice) continue;
+            try {
+                fillEffect(voice->handle, *voice->output);
+            } catch (...) {
+                effects.stop(voice->handle);
+                voice.reset();
+                throw;
+            }
+        }
+    }
 };
 AudioOutput::AudioOutput(AudioOutputOptions options) {
     if (options.rate < 8000 || options.rate > 65535)
@@ -158,14 +219,30 @@ AudioOutput::AudioOutput(AudioOutputOptions options) {
     _state = std::make_unique<State>(options);
 }
 AudioOutput::~AudioOutput() = default;
-void AudioOutput::start() { check(SDL_ResumeAudioDevice(_state->device.id), "Audio device resume failed"); }
-void AudioOutput::pause() { check(SDL_PauseAudioDevice(_state->device.id), "Audio device pause failed"); }
+void AudioOutput::start() {
+    std::lock_guard lock(_state->mutex);
+    _state->rethrowFailure();
+    check(SDL_ResumeAudioDevice(_state->device.id), "Audio device resume failed");
+    _state->running = true;
+    _state->wake.notify_one();
+}
+void AudioOutput::pause() {
+    std::lock_guard lock(_state->mutex);
+    check(SDL_PauseAudioDevice(_state->device.id), "Audio device pause failed");
+    _state->running = false;
+    _state->wake.notify_one();
+}
 void AudioOutput::loadEffect(std::string name, std::span<const std::uint8_t> wav) {
+    std::lock_guard lock(_state->mutex);
     _state->effects.load(std::move(name), wav);
     _state->pruneEffects();
 }
-bool AudioOutput::hasEffect(std::string_view name) const { return _state->effects.hasSample(name); }
+bool AudioOutput::hasEffect(std::string_view name) const {
+    std::lock_guard lock(_state->mutex);
+    return _state->effects.hasSample(name);
+}
 std::optional<EffectVoice> AudioOutput::playEffect(std::string_view name, float sampleGain) {
+    std::lock_guard lock(_state->mutex);
     validateGain(sampleGain);
     _state->pruneEffects();
     const auto handle = _state->effects.play(name);
@@ -184,20 +261,26 @@ std::optional<EffectVoice> AudioOutput::playEffect(std::string_view name, float 
     }
     return handle;
 }
-bool AudioOutput::effectActive(EffectVoice handle) const { return _state->effects.info(handle).has_value(); }
+bool AudioOutput::effectActive(EffectVoice handle) const {
+    std::lock_guard lock(_state->mutex);
+    return _state->effects.info(handle).has_value();
+}
 void AudioOutput::stopEffect(EffectVoice handle) {
+    std::lock_guard lock(_state->mutex);
     if (_state->effects.info(handle)) {
         _state->voices[handle.slot].reset();
         _state->effects.stop(handle);
     }
 }
 void AudioOutput::stopEffects() {
+    std::lock_guard lock(_state->mutex);
     for (auto &voice : _state->voices)
         voice.reset();
     _state->effects.stopAll();
 }
 void AudioOutput::playMusic(std::vector<std::uint8_t> uni, MusicRepeat repeat, float trackGain) {
-    stopMusic();
+    std::lock_guard lock(_state->mutex);
+    _state->stopMusic();
     try {
         validateGain(trackGain);
         _state->music.replace(std::move(uni));
@@ -208,40 +291,25 @@ void AudioOutput::playMusic(std::vector<std::uint8_t> uni, MusicRepeat repeat, f
         _state->bind(*stream);
         _state->musicStream = std::move(stream);
     } catch (...) {
-        stopMusic();
+        _state->stopMusic();
         throw;
     }
 }
-bool AudioOutput::musicFinished() const { return !_state->musicStream; }
+bool AudioOutput::musicFinished() const {
+    std::lock_guard lock(_state->mutex);
+    return !_state->musicStream;
+}
 void AudioOutput::stopMusic() {
-    _state->musicStream.reset();
-    _state->music.stop();
+    std::lock_guard lock(_state->mutex);
+    _state->stopMusic();
 }
 void AudioOutput::update() {
-    if (_state->musicStream) {
-        try {
-            _state->fillMusic(*_state->musicStream);
-            if (_state->musicStream->drained())
-                stopMusic();
-        } catch (...) {
-            stopMusic();
-            throw;
-        }
-    }
-    _state->pruneEffects();
-    for (auto &voice : _state->voices) {
-        if (!voice)
-            continue;
-        try {
-            _state->fillEffect(voice->handle, *voice->output);
-        } catch (...) {
-            _state->effects.stop(voice->handle);
-            voice.reset();
-            throw;
-        }
-    }
+    std::lock_guard lock(_state->mutex);
+    _state->rethrowFailure();
+    _state->pump();
 }
 void AudioOutput::setEffectGain(float gain) {
+    std::lock_guard lock(_state->mutex);
     validateGain(gain);
     for (const auto &voice : _state->voices)
         if (voice)
@@ -249,6 +317,7 @@ void AudioOutput::setEffectGain(float gain) {
     _state->effectGain = gain;
 }
 void AudioOutput::setMusicGain(float gain) {
+    std::lock_guard lock(_state->mutex);
     validateGain(gain);
     if (_state->musicStream)
         check(SDL_SetAudioStreamGain(_state->musicStream->stream, gain * _state->trackGain),

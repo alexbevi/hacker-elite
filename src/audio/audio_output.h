@@ -10,9 +10,10 @@ struct AudioOutputOptions {
     // Zero selects SDL's default playback device; nonzero is an SDL device ID.
     std::uint32_t device = 0;
 };
-// One control-thread owner. SDL mixes/resamples bound streams; game state and
-// decoding never run on the audio thread. Starts paused. Call update frequently
-// while running; its source queues target 100 ms and each fill is bounded.
+// One control-thread owner with a serialized PCM refill worker. SDL mixes and
+// resamples; neither the worker nor SDL accesses game/VM state. Starts paused.
+// update() surfaces worker failures and services completion synchronously too.
+// Source queues target 100 ms and each fill is bounded.
 class AudioOutput {
 public:
     explicit AudioOutput(AudioOutputOptions options = {});

@@ -243,7 +243,7 @@ Other library choices remain to be demonstrated by their named slices.
 | --- | --- | --- |
 | Fonts | FreeType 2.15.0, implemented in M3c/M3d | Hash-pinned static source, owned bytes/glyph masks and explicit legacy bounds/kerning. SDL text drawing and the startup font set are checked in the static login preview. |
 | Shaping and international layout | HarfBuzz/FreeType/ICU analysis, SDL drawing and pseudo-locale checks complete locally through M4c3c | M4d2 integrates native base catalogs with the preview. Synthetic shaping/pixel tests do not prove whole-language UI support. |
-| Audio | UN05/WAV ownership and SDL dummy-device mixing complete locally through M10c | Owned streams, bounded control-thread queues, drained completion and validated independent gain inputs are checked. Selected main music policy/execution is implemented in M10d1. Frontend menu music is integrated through M10d2. Shared-control click policy/playback is integrated through M10d3. Initial connection and gateway/boot cues are integrated through M10d4a/b. Saved audio controls are implemented through M10d5. Other UI consumers and physical/audible/platform acceptance remain M10 work. |
+| Audio | UN05/WAV ownership and SDL dummy-device mixing complete locally through M10c | Owned streams, bounded source queues with independent refill, drained completion and validated independent gain inputs are checked. Selected main music policy/execution is implemented in M10d1. Frontend menu music is integrated through M10d2. Shared-control click policy/playback is integrated through M10d3. Initial connection and gateway/boot cues are integrated through M10d4a/b. Saved audio controls are implemented through M10d5. Other UI consumers and physical/audible/platform acceptance remain M10 work. |
 | Catalogs | JSON plain/ICU catalogs with typed signatures | M4c2 validates translated signatures against owner defaults and formats with the selected entry's locale. Unicode static login integration is implemented in M4d2. |
 | Dependencies | CMake FetchContent with release URL/SHA-256, implemented for SDL, miniz, libtiff, FreeType, HarfBuzz, JSON, ICU, Lua, PicoSHA2 and MikMod | Local macOS and x86_64 Linux/GCC setup/install are checked. Hosted CI and Windows execution remain pending; the Linux execution record notes a verified Lua download-cache exception. |
 | Tests | CTest; Python 3.10+ fixtures and a small C++ lifecycle executable | Independent ZIP/deflate expectations exercise the real probe. The C++ executable checks reload/lifetime contracts in one process, without a third-party framework. |
@@ -2935,7 +2935,7 @@ Rewind reloads retained bytes and resets mixer state. Only the UNI loader and
 no-sound software driver are registered; no audio device or frontend owner exists
 yet. Whole stereo blocks use signed-16 samples, caller-selected 8,000..65,535 Hz
 and at most 16,384 frames. Input is capped at 32 MiB; this is not a decoded-memory
-budget. Calls are confined to one thread, and a second owner rejects explicitly.
+budget. Calls are serialized externally, and a second owner rejects explicitly.
 The mechanism decodes one pass. Native infinite repeat, playlists and gain/mute
 belong to later playback/policy slices.
 
@@ -2975,7 +2975,7 @@ a game action requests. Preparation failure preserves the old cache/voices;
 successful replacement stops only voices using the replaced key. Cache limits
 are 256 keys and 64 MiB retained PCM, with up to 1,024-byte internal keys. Temporary
 decode/replacement allocations are additional. Generational handles prevent stale
-reads/stops from affecting reused slots. Calls stay on one thread. Whole-frame
+reads/stops from affecting reused slots. Callers serialize access. Whole-frame
 reads return available frames and zero their unused tail; natural end frees the
 slot. No callback/device or wall-clock scheduling exists yet.
 
@@ -2994,20 +2994,28 @@ SDL_ConvertAudioSamples calls.
 
 `AudioOutput` composes the M10a/b mechanisms with one owned SDL logical playback
 device, fifteen bound effect streams and one music stream. SDL owns resampling
-and mixing. The control thread owns resource/cache changes, decoding, queue refill
-and completion. No game/VM state or decoder runs on SDL's audio thread. Constructor
+and mixing. Public commands stay on the control thread. A private worker refills
+PCM queues independently of UI work; one mutex serializes all decoder, cache,
+voice and stream access between commands and the worker. No game/VM state or
+decoder runs on SDL's audio thread. Constructor
 setup retains its own audio subsystem reference and starts paused. A live output
 reserves the process-wide MikMod owner; a second AudioOutput rejects. Separate
 unowned SDL logical devices remain valid. Default s16 stereo at 22,050 Hz follows
 the native request; SDL can negotiate another physical
 format. No native 512-frame device-buffer guarantee is claimed.
 
-Update targets 100 ms of source input per stream, with at most 32 fills of up to
+Refill targets 100 ms of source input per stream, with at most 32 fills of up to
 512 frames each. Source format/rate remains fixed within each stream; SDL binding
 adjusts its output to the device. Initial input is prepared before binding. These
 are bounded scheduling/resource choices, not native latency or total-heap claims.
-The caller must pump frequently. Long control-thread stalls can underrun; frontend
-wake scheduling remains integration work.
+While playback runs, the worker services these queues every 10 ms. It sleeps
+while paused and joins before stream/device/decoder destruction. These intervals
+are scheduling targets, not real-time guarantees. `update()` also services queues
+and rethrows a latched worker failure on the control thread; a failed worker
+stops refilling and requires a new output owner. No exception escapes its thread.
+This replaces the original UI-thread-only refill, which could underrun during
+intro rendering/loading. [The regression record](docs/evidence/audio-refill.md)
+separates the reproduced underrun from physical listening acceptance.
 
 `EffectEnd::retainUntilDrained` keeps a logical effect slot after decoded EOF.
 The slot releases only when queued input and flushed output are empty. Device-free reads
@@ -3067,10 +3075,11 @@ M10d2 connects normal frontend music; effects and settings remain later M10d sli
 Frontend owns AudioOutput before MenuMusic; both outlive its screens and borrow
 shared content/resources. Startup services one selected request before first draw
 and resumes the prepared logical device. Login/loading entry and Load navigation
-set pending intent; the next service pass coalesces it. Each frontend update pumps
+set pending intent; the next service pass coalesces it. Each frontend update checks
 audio after its screen work, independently of session speed, before autosave and
 preferences. An active provider limits event waits to 16 ms, including an idle
-or silent custom rule. This is a wake target, not a scheduling guarantee.
+or silent custom rule. PCM refill runs independently in AudioOutput's worker;
+the UI wake target no longer determines playback continuity.
 
 Accepted close cancels music after the required save succeeds. Rejected close
 retains playback. Initialization/runtime music errors end the run and unwind the
@@ -3351,7 +3360,8 @@ Retain source class names when their responsibility still fits.
 - An audio owner controls voices and decoded-buffer lifetime. Game flows request
   sounds and playlist changes without owning device callbacks.
 
-Keep the first runtime single-threaded except library/device internals. A frame
+Game/UI/VM work stays on the main thread. AudioOutput's serialized PCM worker and
+library/device internals run independently without accessing that state. A frame
 collects input, dispatches actions, advances due work and renders. This outline
 does not replace native ordering: verify whether a screen observes input,
 timers or drawing first before wiring it. Separate monotonic UI time from the

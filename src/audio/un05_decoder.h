@@ -13,7 +13,7 @@ struct TrackerInfo {
 };
 class Un05Decoder {
 public:
-    // Device-free, one process-wide MikMod owner. Confine calls to one thread.
+    // Device-free, one process-wide MikMod owner. Serialize all calls externally.
     // A second owner fails without touching the first. Rates are 8000..65535 Hz.
     explicit Un05Decoder(unsigned rate);
     ~Un05Decoder();

@@ -23,7 +23,7 @@ struct EffectInfo {
     unsigned rate, channels;
     std::size_t frames;
 };
-// Confine all cache and voice calls to one thread. No device or mixer is owned.
+// Serialize all cache and voice calls externally. No device or mixer is owned.
 class EffectVoices {
 public:
     EffectVoices() = default;
