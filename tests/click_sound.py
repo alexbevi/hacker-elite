@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Selected shared-control clicks with synthetic PCM and live frontend inputs."""
+"""Fixed shared-control clicks with synthetic PCM and live frontend inputs."""
 
 import os
 import struct
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
+from archive_probe import archive
 from catalog_fixture import write_json
 from effect_voices import wav
 from gameplay_pack_fixture import gameplay_pack
@@ -28,58 +30,20 @@ def fixtures(root):
     tone = wav(struct.pack("<h", 16384) * 66150, bits=16)
     for name in ["mouseclick", "custom"]:
         (root / "sounds" / (name + ".wav")).write_bytes(tone)
-    (root / "sounds/broken.wav").write_bytes(b"broken")
-    sources = {
-        "custom": 'host.click_sound("sounds/custom.wav",0.5)',
-        "silent": "",
-        "missing": 'host.click_sound("sounds/missing.wav",0.25)',
-        "corrupt": 'host.click_sound("sounds/broken.wav",0.25)',
-        "double": 'host.click_sound("sounds/custom.wav",0.5);host.click_sound("sounds/custom.wav",0.25)',
-        "error": 'host.click_sound("sounds/custom.wav",0.5);error("private-click-rule")',
-        "traversal": 'host.click_sound("../custom.wav",0.5)',
-        "absolute": 'host.click_sound("/custom.wav",0.5)',
-        "nan": 'host.click_sound("sounds/custom.wav",0/0)',
-        "large": 'host.click_sound("sounds/custom.wav",1.1)',
-        "integer": 'host.click_sound("sounds/custom.wav",1)',
-        "budget": "while true do end",
-        "result": "do return 1 end",
-        "host": "host.read_file()",
-        "module": "",
-        "feature": "",
-        "schema": "",
-        "signature": "",
-    }
-    for name, body in sources.items():
-        pack = root / name
-        m = gameplay_pack(pack)
-        m["id"] = "org.example.click"
-        m["dependencies"] = {"org.hackerelite.base": "0.92.0"}
-        m["requires"].append("ui-click-v1")
-        m["behaviors"] = {
-            "click": {
-                "script": "scripts/flow.lua",
-                "state_schema": None,
-                "exports": {
-                    "configure": {
-                        "function": "configure",
-                        "arguments": [],
-                        "result": "nil",
-                    }
-                },
-            }
-        }
-        m["replacements"] = {"org.hackerelite.base:ui.click": "click"}
+    # Remove the archived click so a missing loose sample cannot fall back to it.
+    with zipfile.ZipFile(root / "sounds.dat") as reader:
+        entries = [(name, reader.read(name)) for name in reader.namelist()
+                   if name != "sounds/mouseclick.wav"]
+    (root / "sounds.dat").write_bytes(archive(entries))
+    for name in ["feature", "target"]:
+        pack = root / ("retired-" + name)
+        manifest = gameplay_pack(pack)
+        manifest["dependencies"] = {"org.hackerelite.base": "0.93.0"}
         if name == "feature":
-            m["requires"].remove("ui-click-v1")
-        if name == "schema":
-            m["behaviors"]["click"]["state_schema"] = 1
-        if name == "signature":
-            m["behaviors"]["click"]["exports"]["configure"]["arguments"] = ["boolean"]
-        write_json(pack / "manifest.json", m)
-        source = "return {configure=function() " + body + ";return nil end}"
-        if name == "module":
-            source = 'host.click_sound("sounds/custom.wav",0.5);' + source
-        (pack / "scripts/flow.lua").write_text(source, encoding="utf-8")
+            manifest["requires"].append("ui-click-v1")
+        else:
+            manifest["replacements"] = {"org.hackerelite.base:ui.click": "sample.flow"}
+        write_json(pack / "manifest.json", manifest)
     quiet_help(root / "quiet-help")
 
 
@@ -117,24 +81,30 @@ if __name__ == "__main__":
             "--pack",
             str(root / "quiet-help"),
         ]
-        for name in [None, "custom", "silent", "missing", "corrupt", "module", "error"]:
-            result = subprocess.run(
-                cmd + (["--pack", str(root / name)] if name else []),
-                env=env,
-                cwd=root,
-                capture_output=True,
-                text=True,
-                timeout=25,
-                check=False,
-            )
-            assert (result.returncode == 0) == (name not in ["module", "error"]), (
-                name,
-                result.stderr,
-            )
-            assert "private-click-rule" not in result.stdout + result.stderr
-            assert result.stderr.count("Click sound unavailable") == int(
-                name in ["missing", "corrupt"]
-            )
-        print(
-            "Live default/custom/silent/unavailable click configuration and sanitized failures passed"
-        )
+        def launch(extra=()):
+            return subprocess.run(cmd + list(extra), env=env, cwd=root,
+                                  capture_output=True, text=True, timeout=25, check=False)
+
+        result = launch()
+        assert result.returncode == 0 and "Click sound unavailable" not in result.stderr, result.stderr
+        def snapshot():
+            return {p: (p.read_bytes(), p.stat().st_mtime_ns)
+                    for folder in [root / "active", root / "prefs"]
+                    for p in folder.rglob("*") if p.is_file()}
+        before = snapshot()
+        for name, expected in [("feature", "ui-click-v1"), ("target", "ui.click")]:
+            result = launch(["--pack", str(root / ("retired-" + name))])
+            assert result.returncode == 1 and expected in result.stderr, result.stderr
+            assert snapshot() == before
+        sample = root / "sounds/mouseclick.wav"
+        original = sample.read_bytes()
+        for missing in [False, True]:
+            if missing:
+                sample.unlink()
+            else:
+                sample.write_bytes(b"invalid WAV")
+            result = launch()
+            assert result.returncode == 0, result.stderr
+            assert result.stderr.count("Click sound unavailable") == 1, result.stderr
+            sample.write_bytes(original)
+        print("Live fixed clicks, real unavailable samples and retired API rejection without writes passed")

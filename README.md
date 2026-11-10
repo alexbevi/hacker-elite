@@ -8,13 +8,14 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.92.0/v92 runtime runs login help, navigation, profile UI,
+The current base 0.93.0/v93 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
 launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
-in C++. Autosave scheduling and menu music are also owned by C++.
-Other Lua UI providers are being retired.
+in C++. Autosave, menu music and click feedback are also owned by C++.
+The remaining mixed bank-account and Links controllers still need their Lua
+game-rule/C++ view split.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.
@@ -1805,20 +1806,21 @@ seams or physical-device parity. Audible acceptance remains open.
 
 ## Shared-control click sound
 
-Live controls now play the selected click sample on valid mouse-down paths,
-including repeated presses. Hover, release, keyboard activation and passive
-controls stay silent. Samples preload once and use the same fifteen effect
-voices as other sounds. A missing/corrupt click logs once and stays unavailable;
-an invalid script/contract fails startup without fallback.
+Live shared controls play sounds/mouseclick.wav at native 32/128 gain on valid
+mouse-down paths, including repeated presses. Hover, release, keyboard activation
+and passive controls stay silent. C++ preloads the sample once and uses the same
+fifteen effect voices as other sounds. Missing/corrupt click data logs once and
+stays unavailable until a fresh owner retries; gameplay can continue without it.
+Accepted close blocks late feedback after required saving.
 
 Run `ctest --preset dev -R '^click-sound-contract$' --output-on-failure` for
-synthetic PCM, gain, replacement, routing and lifetime checks. Custom packs can
-replace ui.click with another Resources key/gain or intentional silence through
-[the public contract](docs/CONTENT_PACKS.md#implemented-m10d3-shared-control-click).
-Base 0.35.0/runtime v35 rejects older gameplay records read-only. No new launch
-flags, display text or saved audio settings are added. Dummy-device checks do not
-prove physical/listening or native sample/latency parity. Connection/boot cues and
-saved audio controls are described below.
+synthetic PCM, gain, cached playback, resource failure, press routing and lifetime
+checks. Base 0.93.0/runtime v93 retire ui.click, ui-click-v1, configure/click_sound
+and the Lua file. Prior v92 sessions reject unchanged. No catalog or save schema
+changes. [The current contract](docs/CONTENT_PACKS.md#l1d19-c-click-feedback)
+and [evidence](docs/evidence/cpp-click-sound.md) describe ownership and the source
+preload adapter. Dummy output does not prove listening or native sample/latency
+parity; other-platform execution remains separate.
 
 ## Initial connection sounds
 

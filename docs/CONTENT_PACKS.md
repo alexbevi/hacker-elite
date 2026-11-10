@@ -9,8 +9,9 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.92.0/runtime v92 still implements the remaining UX replacements below.
-They are scheduled for retirement, not the intended extension model. Add no new
+Base 0.93.0/runtime v93 has six providers: four game rules/data and two mixed
+controllers awaiting their rule/view split. Pure UX providers are retired.
+Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
 was documentation-only in L0; L1a below implements the first API removal.
@@ -63,6 +64,32 @@ running, reload drops them, and Tutorial relaunch/recreation starts at 1.1.
 Durable mission/world provider state and public signatures still require their
 own implementation slices; task cancellation does not satisfy the L3 restore
 proof. Enhanced task resume is a separately versioned extension.
+
+## L1d19 C++ click feedback
+
+ClickSound preloads fixed sounds/mouseclick.wav once at native 32/128 gain.
+It has no ContentSet/VM dependency. ButtonManager requests feedback after a valid
+pressed-state update, including repeated presses. Hover/release, keyboard
+activation, passive and stale controls add no click. Frontend binds the active
+manager before dispatch and blocks feedback after accepted close/required saving.
+
+Retire ui.click, scripts/click_sound.lua, ui-click-v1, configure() and the
+click_sound host under base 0.93.0/runtime v93. Required-feature/replacement
+requests reject before startup or profile/preferences writes; installed content
+omits the script. Six providers remain, four game rules/data and two mixed cases.
+The bank-account and Links game rules stay in Lua when their views move to C++.
+API 1 and saved fields/schema/wire formats remain fixed. v92 sessions reject
+unchanged without conversion; catalog-only contributions preserve gameplay identity.
+
+Resources resolves retail precedence independently of pack selection. Ready and
+Unavailable are the only click states. Missing/corrupt samples skip without
+repeated lookup; repair needs a new owner. Preparation cancellation rejects before
+sample replacement and preserves existing voices/music. AudioOutput keeps owned
+bytes, per-sample/effects-master gain and the shared fifteen-voice budget; clicks
+neither steal voices nor change music. Output outlives ClickSound; existing
+frontend lifetime guards own post-preparation cancellation. No catalog text,
+gameplay rule or persisted provider state is added. [Evidence](evidence/cpp-click-sound.md)
+records fresh native checks, the retained preload adapter and validation limits.
 
 ## L1d18 C++ menu music
 
@@ -4403,6 +4430,8 @@ additional hosts/exports, content bytes or gameplay identity change. Effects
 and saved audio settings remain later slices. See [frontend evidence](evidence/frontend-music.md).
 
 ## Implemented M10d3 shared-control click
+
+Historical click API, retired by [L1d19](#l1d19-c-click-feedback).
 
 Feature ui-click-v1 requires behaviors-v1. The target
 org.hackerelite.base:ui.click uses configure() -> nil with no arguments and null

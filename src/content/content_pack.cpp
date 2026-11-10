@@ -292,7 +292,7 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     std::set<std::string> features;
     for (const auto &value : requirements) {
         const auto feature = text(value, context + " required feature", 32);
-        if ((feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "session-start-date-v1" && feature != "gateway-locations-v1" && feature != "session-initialize-v1" && feature != "session-clock-v1" && feature != "desktop-bank-account-v1" && feature != "desktop-links-filter-v1" && feature != "desktop-links-v1" && feature != "ui-click-v1") || !features.insert(feature).second)
+        if ((feature != "catalogs-v1" && feature != "translations-v1" && feature != "messageformat-v1" && feature != "behaviors-v1" && feature != "session-start-date-v1" && feature != "gateway-locations-v1" && feature != "session-initialize-v1" && feature != "session-clock-v1" && feature != "desktop-bank-account-v1" && feature != "desktop-links-filter-v1" && feature != "desktop-links-v1") || !features.insert(feature).second)
             fail(context, "unsupported or duplicate required feature '" + feature + "'");
     }
     if (!features.contains("catalogs-v1"))
@@ -301,7 +301,6 @@ ContentPack ContentPack::load(const std::filesystem::path &directory, const IcuD
     const bool gameplay = features.contains("behaviors-v1");
     for (const auto feature : {"gateway-locations-v1", "session-initialize-v1"})
         if (features.contains(feature) && !gameplay) fail(context, std::string(feature) + " requires behaviors-v1");
-    if (features.contains("ui-click-v1") && !gameplay) fail(context, "ui-click-v1 requires behaviors-v1");
     if (features.contains("desktop-bank-account-v1") && (!gameplay || !features.contains("messageformat-v1"))) fail(context, "desktop-bank-account-v1 requires behaviors-v1 and messageformat-v1");
     if (features.contains("desktop-links-filter-v1") && !features.contains("desktop-links-v1")) fail(context, "desktop-links-filter-v1 requires desktop-links-v1");
     if (features.contains("desktop-links-v1") && !gameplay) fail(context, "desktop-links-v1 requires behaviors-v1");

@@ -6346,6 +6346,9 @@ listening, effects and saved audio options remain separate acceptance work.
 
 ## Standalone M10d3 shared-control click, 2026-11-04
 
+Historical mapping; [L1d19](docs/evidence/cpp-click-sound.md) retires the Lua
+configuration and records fixed C++ ownership.
+
 [ClickSound](src/audio/click_sound.h) activates selected ui.click configuration
 through ContentSet, validates one staged resource/gain choice, preloads it and
 releases the VM. Base Lua chooses sounds/mouseclick.wav at exact native 32/128.
@@ -7474,3 +7477,17 @@ Base 0.92.0/runtime v92 retire menu.music, three exports/two hosts/feature and i
 Lua file. The resource-only probe uses the same C++ owner. Native fade/failed-load
 retry, decoder/loop-seam adapters, listening and platform limits remain explicit;
 no gameplay rule or saved field/schema/wire change is added by this slice.
+
+## Standalone L1d19 click ownership, 2026-11-09
+
+[Current click evidence](docs/evidence/cpp-click-sound.md) records fresh mouse,
+button_click/EclClickButton, callback registration and sound/channel reads.
+ClickSound now preloads fixed sounds/mouseclick.wav at exact 32/128 gain in C++.
+ButtonManager/Frontend keep press order/repeats, passive/keyboard silence and
+accepted-close guards. Resources/AudioOutput keep precedence, owned decoding,
+independent gains, cache and the shared fifteen voices. Missing/corrupt data stays
+unavailable until a fresh owner retries, retaining the source preload adapter.
+
+Base 0.93.0/runtime v93 retire ui.click, configure/click_sound, ui-click-v1 and its
+Lua file. No catalog, game rule, saved field/schema/wire change is added. Physical
+playback/listening, native failed-load retry and platform parity remain separate.

@@ -1,32 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "audio/audio_output.h"
-#include "content/content_set.h"
 #include "resources/resources.h"
+#include <atomic>
+#include <memory>
+#include <optional>
+#include <string>
 
 namespace HackerElite {
 struct ClickSelection {
     std::string resource;
     float gain;
 };
-enum class ClickAvailability { Silent, Ready, Unavailable };
-// Resolves the selected transient configuration once, then preloads its sample.
-// Output outlives this owner; no resource I/O or VM execution occurs during play.
+enum class ClickAvailability { Ready, Unavailable };
+// Preloads the native shared-control sample once. Output outlives this owner;
+// play performs no resource I/O. Frontend guards feedback after accepted close.
 class ClickSound {
 public:
-    ClickSound(const ContentSet &content, const Resources &resources, AudioOutput &output,
-               ScriptCancellation cancellation = {});
+    ClickSound(const Resources &resources, AudioOutput &output,
+               std::shared_ptr<const std::atomic_bool> cancellation = {});
     ClickSound(const ClickSound &) = delete;
     ClickSound &operator=(const ClickSound &) = delete;
     std::optional<EffectVoice> play();
     ClickAvailability availability() const { return _availability; }
-    const std::optional<ClickSelection> &selection() const { return _selection; }
-    const std::string &provider() const { return _provider; }
+    const ClickSelection &selection() const { return _selection; }
 
 private:
     AudioOutput &_output;
-    std::string _provider;
-    std::optional<ClickSelection> _selection;
-    ClickAvailability _availability = ClickAvailability::Silent;
+    const ClickSelection _selection{"sounds/mouseclick.wav", 0.25f};
+    ClickAvailability _availability = ClickAvailability::Unavailable;
 };
 } // namespace HackerElite

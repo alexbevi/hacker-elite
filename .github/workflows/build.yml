@@ -324,6 +324,7 @@ jobs:
           assert not (base_pack / "scripts" / "desktop_navigation.lua").exists()
           assert not (base_pack / "scripts" / "session_autosave.lua").exists()
           assert not (base_pack / "scripts" / "menu_music.lua").exists()
+          assert not (base_pack / "scripts" / "click_sound.lua").exists()
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")

@@ -10,10 +10,9 @@ the goal remains active.
 
 1. T1a/T1b native lesson/task recovery is complete.
 2. Action the remaining migration ownership slices. L1d15 bank menu is complete.
-   L1d16 Desktop navigation, L1d17 autosave and L1d18 menu music are complete.
-   Retire click feedback next.
-   Keep bank/link rule extraction
-   separate from UI removal. Retire the remaining autosave/music/click UX APIs.
+   Desktop navigation, autosave, menu music and click feedback are complete
+   through L1d19. Split bank terms/account next, then protected-link policy/view.
+   Keep game rules in selected Lua providers while moving their views to C++.
 3. Execute tutorial T2b through T13 in dependency order, reusing the same session,
    state, task and rule owners. Overlap L3 with task/trace/copy work only when its
    required recurring-gameplay/save/restart evidence passes.
@@ -31,7 +30,7 @@ the goal remains active.
 | Desktop navigation, complete locally | PLAN.md L1d16; tutorial T2a | One C++ dispatcher and retired UX hosts/shared flags under base 0.90.0/runtime v90. Tutorial task launch remains T3b. |
 | Autosave, complete locally | PLAN.md L1d17 | C++ timer and existing checked storage/lifetime; retired provider/export/flag under base 0.91.0/runtime v91. |
 | Menu music, complete locally | PLAN.md L1d18 | Fixed C++ order/gain/repeat, scoped lifetime and retired UI API under base 0.92.0/runtime v92. |
-| Click feedback | PLAN.md L1d19; script-boundary.md | C++ press/effect owner preserves native gain, resource failures and cancellation; no UX Lua providers remain. |
+| Click feedback, complete locally | PLAN.md L1d19; script-boundary.md | Fixed C++ sample/gain, press/preload/failure/lifetime checks; retired UI API under base 0.93.0/runtime v93. |
 | L2a bank terms/account | PLAN.md L2a | Selected Lua loan terms, C++ account presentation and native numeric boundary checks; no invented interest transactions. |
 | L2b link policy/view | PLAN.md L2b | Selected Lua protected-link permission, C++ list/navigation and validated mutation. |
 | L3 recurring gameplay | PLAN.md L3a..c; script-boundary.md | Native-backed default and distinct custom rule; uninterrupted/restarted state, RNG, schedule, effects and existing UI agree. |
@@ -43,5 +42,5 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Current action: L1d19 click feedback. PROGRESS.md records finished slices
+Current action: L2a bank terms/account. PROGRESS.md records finished slices
 and the next action.

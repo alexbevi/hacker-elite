@@ -14,13 +14,15 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d18 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d19 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.92.0/runtime v92; seven behaviors remain. Desktop navigation,
-autosave scheduling and menu music now also belong to C++.
+base 0.93.0/runtime v93; six behaviors remain, four game rules/data and two
+mixed controllers. Desktop navigation, autosave, menu music and click feedback
+now also belong to C++. Pure UI Lua providers are retired; the two mixed
+controllers still need their rule/view split.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -30,6 +32,14 @@ save/reload, displayed by the existing C++ UI without modification. Current
 initialization/clock customization and transient UI replacements do not meet
 that condition. [The plan](PLAN.md#lua-ownership-correction) puts this work before
 further acceptance and retirement; existing platform gates remain open.
+
+L1d19 removes the click configuration VM/export/host/feature. ClickSound preloads
+fixed sounds/mouseclick.wav at native quarter gain without ContentSet/VM inputs.
+Unavailable samples stay unavailable until a fresh owner retries. ButtonManager
+and Frontend retain press order, repeated feedback, passive/keyboard silence,
+shared voice limits and accepted-close cancellation. No catalog or gameplay rule
+is added. The audio-content CMake target no longer links the content runtime.
+[Evidence](docs/evidence/cpp-click-sound.md) records native checks.
 
 L1d18 removes the menu-music VM, command-policy class and two hosts. MenuMusic
 owns pending request, enabled state, six-track index and native gain/repeat in
@@ -3151,6 +3161,9 @@ records native/source order, ownership, custom checks and remaining acceptance.
 Effects, saved audio settings and physical/audible checks remain later work.
 
 ## M10d3 shared-control click
+
+Historical selected API; [L1d19](docs/evidence/cpp-click-sound.md) replaces its VM
+with fixed C++ ownership.
 
 The hacker-elite-audio-content CMake target owns selected music/click bridges;
 hacker-elite-audio remains the device/decoder mechanism.

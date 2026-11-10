@@ -149,7 +149,7 @@ target_link_libraries(hacker-elite-sound-probe PRIVATE hacker-elite-audio hacker
 
 add_library(hacker-elite-audio-content STATIC src/audio/menu_music.cpp src/audio/click_sound.cpp src/audio/effect_playback.cpp)
 target_include_directories(hacker-elite-audio-content PUBLIC src)
-target_link_libraries(hacker-elite-audio-content PUBLIC hacker-elite-audio hacker-elite-content-runtime hacker-elite-resources SDL3::SDL3-static)
+target_link_libraries(hacker-elite-audio-content PUBLIC hacker-elite-audio hacker-elite-resources SDL3::SDL3-static)
 
 add_executable(hacker-elite-menu-music-probe tools/menu_music_probe.cpp)
 target_link_libraries(hacker-elite-menu-music-probe PRIVATE hacker-elite-audio-content nlohmann_json::nlohmann_json)

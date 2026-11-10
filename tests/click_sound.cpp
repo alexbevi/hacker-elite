@@ -3,6 +3,7 @@
 #include <SDL3/SDL_main.h>
 #include <atomic>
 #include <cmath>
+#include <fstream>
 #include <iostream>
 #include <limits>
 namespace {
@@ -56,18 +57,16 @@ std::string utf8(const fs::path &p) {
     auto s = p.u8string();
     return {s.begin(), s.end()};
 }
-void run(const fs::path &root, const fs::path &data, const fs::path &base) {
+void run(const fs::path &root) {
     const Sdl sdl;
-    IcuData icu(data);
-    const auto content = ContentSet::load({base}, &icu);
     Resources resources;
     resources.load(root, ResourceVariant::MacOS);
     Tap tap;
     {
         AudioOutput output;
-        ClickSound click(content, resources, output);
+        ClickSound click(resources, output);
         require(click.availability() == ClickAvailability::Ready &&
-                    click.selection()->resource == "sounds/mouseclick.wav" && click.selection()->gain == 0.25f,
+                    click.selection().resource == "sounds/mouseclick.wav" && click.selection().gain == 0.25f,
                 "Native click selection changed");
         check(SDL_SetAudioPostmixCallback(output.deviceId(), Tap::observe, &tap));
         const auto file = root / "sounds/mouseclick.wav", backup = root / "sounds/click.backup";
@@ -96,38 +95,39 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
             require(click.play().has_value(), "Click did not use shared voice budget");
         require(!click.play() && !output.playEffect("other"), "Click created another voice pool");
         output.stopEffects();
-        for (const auto *name : {"custom", "silent", "missing", "corrupt"}) {
-            const auto custom = ContentSet::load({base, root / name}, &icu);
-            ClickSound selected(custom, resources, output);
-            require(selected.provider() == "org.example.click:click", "Custom click bypassed selection");
-            if (std::string_view(name) == "custom")
-                require(selected.selection()->gain == 0.5f && selected.play().has_value(),
-                        "Custom click configuration not applied");
-            else if (std::string_view(name) == "silent")
-                require(selected.availability() == ClickAvailability::Silent && !selected.play(),
-                        "Silent click fell back");
-            else
-                require(selected.availability() == ClickAvailability::Unavailable && !selected.play(),
-                        "Unavailable click fell back/reported ready");
-            if (std::string_view(name) == "missing") {
-                fs::copy_file(root / "sounds/custom.wav", root / "sounds/missing.wav");
-                require(!selected.play(), "Unavailable configuration retried resource lookup");
-                fs::remove(root / "sounds/missing.wav");
+        const auto retained = output.playEffect("other");
+        require(retained.has_value(), "Missing retained effect for failed preparation");
+        const auto music = resources.read("music/bluevalley.uni");
+        output.playMusic(music, MusicRepeat::forever, 0);
+        const auto original = resources.read("sounds/mouseclick.wav");
+        for (const bool missing : {false, true}) {
+            if (missing) fs::rename(file, backup);
+            else std::ofstream(file, std::ios::binary) << "invalid WAV";
+            ClickSound unavailable(resources, output);
+            require(unavailable.availability() == ClickAvailability::Unavailable && !unavailable.play(),
+                    "Failed sample preparation reported ready or used an old cached sample");
+            if (missing) fs::rename(backup, file);
+            else {
+                std::ofstream restore(file, std::ios::binary);
+                restore.write(reinterpret_cast<const char *>(original.data()), static_cast<std::streamsize>(original.size()));
             }
-            output.stopEffects();
-        }
-        const auto retained = output.playEffect("sounds/custom.wav");
-        require(retained.has_value(), "Missing retained voice for failed configuration");
-        for (const auto *name : {"double", "error", "traversal", "absolute", "nan", "large", "integer", "budget",
-                                 "result", "host", "module", "feature", "schema", "signature"}) {
-            rejects([&] {
-                const auto custom = ContentSet::load({base, root / name}, &icu);
-                ClickSound invalid(custom, resources, output);
-            });
-            require(output.effectActive(*retained), "Failed configuration replaced an active sample");
+            require(!unavailable.play() && output.effectActive(*retained) && !output.musicFinished(),
+                    "Unavailable click retried or affected unrelated playback");
         }
         auto flag = std::make_shared<std::atomic_bool>(true);
-        rejects([&] { ClickSound cancelled(content, resources, output, flag); });
+        const auto activeClick = click.play();
+        require(bool(activeClick), "Missing retained click for cancelled preparation");
+        rejects([&] { ClickSound cancelled(resources, output, flag); });
+        require(output.effectActive(*activeClick) && output.effectActive(*retained) && !output.musicFinished(),
+                "Cancelled preparation changed active playback");
+        {
+            ClickSound retry(resources, output);
+            require(retry.availability() == ClickAvailability::Ready && retry.play().has_value(),
+                    "Fresh owner did not retry a repaired sample");
+        }
+        require(output.effectActive(*retained) && !output.musicFinished(),
+                "Click retirement affected unrelated playback");
+
     }
     ButtonManager buttons;
     auto b = buttons.add("active", {0, 0, 20, 20});
@@ -152,7 +152,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     buttons.press(b);
     require(calls == 3, "clear discarded feedback configuration");
     std::cout
-        << "Click config, canonical input, owned sample, exact gain product, shared budget and press routing passed\n";
+        << "C++ click preload, exact gain product, shared budget, resource failures, preparation and press routing passed\n";
 }
 void frontend(const fs::path &root, const fs::path &data, const fs::path &base) {
     const Sdl sdl;
@@ -222,7 +222,7 @@ int main(int argc, char **argv) {
             std::string_view s(p);
             return fs::path(std::u8string(s.begin(), s.end()));
         };
-        run(path(argv[1]), path(argv[2]), path(argv[3]));
+        run(path(argv[1]));
         frontend(path(argv[1]), path(argv[2]), path(argv[3]));
         return 0;
     } catch (const std::exception &e) {

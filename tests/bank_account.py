@@ -44,7 +44,7 @@ def fixtures(root, base):
         folder = root / ("account-" + name)
         m = gameplay_pack(folder)
         m["id"] = "org.example.account"
-        m["dependencies"] = {"org.hackerelite.base": "0.92.0"}
+        m["dependencies"] = {"org.hackerelite.base": "0.93.0"}
         target = "desktop.bank-account"
         m["requires"] += ["messageformat-v1"]
         if name != "feature":

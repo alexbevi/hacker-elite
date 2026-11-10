@@ -120,11 +120,11 @@ remain open.
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0 and L1a through L1d18 complete locally. One C++ click service, two L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1d19 click feedback is next |
+| Lua/gameplay ownership correction | L0 and L1a through L1d19 complete locally. Two L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L2a bank terms/account is next |
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
-before exiting. The current ownership checkpoint is L1d19 click feedback.
+before exiting. The current ownership checkpoint is L2a bank terms/account.
 
 ## M0, 2026-11-01
 
@@ -10594,3 +10594,65 @@ variant. Linux/GCC and Windows/MSVC were not run for v92. Native fades/automatic
 failed-load retry and decoder adapters remain explicit. Tutorial execution, L3's
 recurring gameplay/save/restart proof and broader acceptance remain open.
 Next: **L1d19 click feedback**, followed by L2 and the remaining execution queue.
+
+### L1d19 C++ click feedback, complete locally, 2026-11-09
+
+ClickSound now preloads fixed sounds/mouseclick.wav at exact native 32/128 gain
+without ContentSet/VM inputs. Ready/Unavailable replace the selected silent state.
+Real missing/corrupt samples remain unavailable after repair; a fresh owner can
+retry. Preparation cancellation preserves existing clicks, other effects and
+music. ButtonManager/Frontend retain pressed-state order, repeats, passive/
+keyboard silence, stale-control guards, binding across screens and accepted-close
+cancellation after required saving. AudioOutput keeps the shared fifteen voices,
+owned bytes, sample/master gains and feeder. The audio-content CMake target no
+longer links the content runtime; its music probe has no Lua symbols.
+
+Retire ui.click, ui-click-v1, configure/click_sound and scripts/click_sound.lua
+under base 0.93.0/runtime org.hackerelite.lua-5.5.1.v93. Six providers remain:
+four game rules/data and two mixed bank/Links controllers. Their rules must stay
+in Lua when their views move to C++. No catalog, game rule, saved field/schema/
+wire change is added. v92 identities reject unchanged without a converter;
+catalog-only contributions preserve gameplay identity. Forty-seven other fixture/
+example files change only exact dependency/runtime versions. CI checks installed
+module absence and reuses the revised click driver; no hosted job was run.
+
+[Evidence](docs/evidence/cpp-click-sound.md) records fresh mouse, button_click,
+EclClickButton, default callbacks, SgPlaySound and SgInitialise reads. Imported and
+disk identity agree; saved revision remains unchanged. Manager status/instances
+and exact MCP reads work; doctor retains the known basename/path mismatch.
+[Four source paths](docs/source-revisions/2026-11-09-cpp-click-sound.json) were
+compared read-only, with no source implementation imported. Original HEAD/status
+and all 153 captured file hashes remain unchanged. The retained preload-once
+adapter differs from native failed-load retry on later clicks.
+
+Checks on macOS/AppleClang:
+
+- `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  passes all application/probe/contract targets, including the subsequent relink
+  after removing the audio target's content-runtime dependency.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/click_sound.py build/dev/click-sound-contract build/dev/hacker-elite.app/Contents/MacOS/hacker-elite build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes real PCM quarter/sample/master gain, cached playback, shared exhaustion,
+  resource failure/repair, preparation cancellation and control/frontend lifetime.
+  Live checks pass fixed startup, one unavailable diagnostic and retired feature/
+  target rejection without profile/preferences writes. The same command without
+  video/render overrides passes with Cocoa/Metal. Both use dummy audio.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --test-dir build/dev -R '^(audio-preferences-contract|frontend-music-contract|menu-music-contract|audio-output-contract|notification-sounds-contract|loading-sounds-contract|gateway-sounds-contract|effect-voices-contract|desktop-contract|login-restore-contract|behavior-selection|session-record-contract|default-launch-contract)$' --output-on-failure --parallel 2`
+  passes all thirteen regressions, including the existing UI-stall/refill check.
+  This is a focused result, not a fresh full-suite result.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker elite L1d19 install'`
+  passes; installed app/content match build/source and click_sound.lua is absent.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/click_sound.py build/dev/click-sound-contract '/tmp/hacker elite L1d19 install/hacker-elite.app/Contents/MacOS/hacker-elite' '/tmp/hacker elite L1d19 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker elite L1d19 install/share/hacker-elite/packs/org.hackerelite.base'`
+  passes installed app/content checks using the built contract executable.
+- Retained v92 tools create/reload a generation-1 save. v93 rejects it with
+  gameplay-mismatch, preserving all 78 file hashes and nanosecond mtimes.
+  Source/installed selection agrees on six providers/scripts and SHA-256
+  3131690f2ff3e89fc3b626a7747983c1f6b05d451cb95e8d48cb98975df409ea.
+  Changed/new Python/JSON/local links, retained provenance, CI YAML/embedded Python,
+  API inventory, source hashes and complete/staged diff checks pass.
+
+These synthetic PCM/Cocoa checks do not prove physical playback/listening, native
+sample/mix/latency, every retail variant or Linux/GCC/Windows/MSVC execution.
+No native runtime or Ghidra mutation was used. Tutorial execution, persistent
+recurring custom gameplay and broader migration acceptance remain open. Both
+plans remain active. Next: **L2a bank terms/account**, then L2b and the remaining
+tutorial/migration execution queue.

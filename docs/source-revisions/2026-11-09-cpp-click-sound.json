@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-09",
+  "scope": "L1d19 C++ shared-control clicks; no source implementation imported",
+  "source_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/audio.cpp",
+      "sha256": "06b998b0f21f4262b9f0ffc4057dfa0432d4dd0a7bb2ad171cdb95afc24e56a6"
+    },
+    {
+      "path": "engines/uplink/audio.h",
+      "sha256": "18d9a0dbe5ded3b4e63b5dce53a7f7408df4197ad25fe701df0f28da9eb348ba"
+    },
+    {
+      "path": "engines/uplink/button_manager.cpp",
+      "sha256": "018bbc29f0becd533648aabbaae01937f8baccb6980105b2620dbd97eff2fb6e"
+    },
+    {
+      "path": "engines/uplink/button_manager.h",
+      "sha256": "ad6bc84d20c062e64bdafd19d1e223725bb79512fab90cf3454c75832b07be70"
+    }
+  ],
+  "native": "Fresh button_click, EclClickButton, mouse, SgPlaySound/SgInitialise and default callback registration reads. Saved revision 1792877132011:770c9b27:3.",
+  "adapters": "Retain source preload-once unavailable state rather than native failed-load retry on later clicks. Fixed native gain 32/128 replaces source mixer approximation 64/255. Existing SDL voices/refill/gains and frontend lifetime remain unchanged."
+}
