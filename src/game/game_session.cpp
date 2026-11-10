@@ -35,9 +35,9 @@ void disconnect(SessionState &state) {
 }
 SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
                                SessionOrigin origin, std::vector<std::uint8_t> original, std::unique_ptr<SessionClock> clock,
-                               std::unique_ptr<SessionAutosave> autosave)
+                               std::unique_ptr<SessionAutosave> autosave, std::unique_ptr<BankLoanTerms> loanTerms)
     : _storage(std::move(storage)), _state(std::move(state)), _origin(origin), _original(std::move(original)),
-      _clock(std::move(clock)), _autosave(std::move(autosave)) {}
+      _clock(std::move(clock)), _autosave(std::move(autosave)), _loanTerms(std::move(loanTerms)) {}
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -62,8 +62,9 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     state->validate(content);
     auto clock = std::make_unique<SessionClock>(content, cancellation);
     auto autosave = std::make_unique<SessionAutosave>(cancellation);
+    auto loanTerms = std::make_unique<BankLoanTerms>(content, cancellation);
     checkCancellation(cancellation);
-    return SessionOpening(storage, std::move(state), origin, std::move(original), std::move(clock), std::move(autosave));
+    return SessionOpening(storage, std::move(state), origin, std::move(original), std::move(clock), std::move(autosave), std::move(loanTerms));
 }
 SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -85,11 +86,16 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     _state = std::move(opening._state);
     _clock = std::move(opening._clock);
     _autosave = std::move(opening._autosave);
+    _loanTerms = std::move(opening._loanTerms);
     ++_revision;
     return result;
 }
 void GameSession::updateClock(std::uint32_t now) {
     if (_state && _state->bootComplete && _clock) _clock->update(_state->date, _state->speed, now);
+}
+std::int32_t GameSession::bankLoanRate(std::int32_t loan) {
+    if (!_state || !_loanTerms) throw std::logic_error("Loan terms require an active session");
+    return _loanTerms->annualRate(loan);
 }
 SessionCompletion GameSession::prepareCompletion(const ContentSet &content) const {
     if (!_state || _state->bootComplete)

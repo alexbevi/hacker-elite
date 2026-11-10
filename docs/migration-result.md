@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v93 runtime retains two mixed rule/view providers inventoried below.
+v94 runtime retains one mixed Links provider; bank loan terms are game-owned.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.93.0, runtime contract org.hackerelite.lua-5.5.1.v93.
+The current base is 0.94.0, runtime contract org.hackerelite.lua-5.5.1.v94.
 Its resolved gameplay SHA-256 is
-`3131690f2ff3e89fc3b626a7747983c1f6b05d451cb95e8d48cb98975df409ea`.
+`03cc36efd7c4d625bbd645384e9b81854cd88230380645db8a4192ab568d0a46`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -82,7 +82,8 @@ a successful synthetic run does not establish native executable parity.
 | menu.music, retired by L1d18 | [menu_music.cpp](../src/audio/menu_music.cpp) | [menu-music-contract](../tests/menu_music.py), [evidence](evidence/cpp-menu-music.md) |
 | ui.click, retired by L1d19 | [click_sound.cpp](../src/audio/click_sound.cpp) | [click-sound-contract](../tests/click_sound.py), [evidence](evidence/cpp-click-sound.md) |
 | desktop.bank-menu, retired by L1d15 | [bank_menu.cpp](../src/ui/bank_menu.cpp) | [bank-contract](../tests/bank.py), [evidence](evidence/cpp-bank-menu.md) |
-| [desktop.bank-account](../packs/org.hackerelite.base/scripts/bank_account.lua) | [bank_account.cpp](../src/ui/bank_account.cpp) | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-account.md) |
+| desktop.bank-account, retired by L2a | [bank_account.cpp](../src/ui/bank_account.cpp) | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-loan-terms.md) |
+| [bank.loan-terms](../packs/org.hackerelite.base/scripts/bank_loan_terms.lua) | [bank_loan_terms.cpp](../src/game/bank_loan_terms.cpp), GameSession | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-loan-terms.md) |
 
 Desktop navigation additionally uses the [connection](../tests/desktop_connection.py),
 [quick-link](../tests/desktop_quick_link.py), [bank](../tests/bank.py),

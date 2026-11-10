@@ -8,14 +8,14 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.93.0/v93 runtime runs login help, navigation, profile UI,
+The current base 0.94.0/v94 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
 launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
 in C++. Autosave, menu music and click feedback are also owned by C++.
-The remaining mixed bank-account and Links controllers still need their Lua
-game-rule/C++ view split.
+The account view is C++, with selected Lua bank loan terms owned by the session.
+The mixed Links controller still needs its game-rule/view split.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.
@@ -2102,23 +2102,33 @@ and [evidence](docs/evidence/bank-menu.md).
 
 ## Bank account overview
 
-Choose View Account to see the current owner, account number, balance, loan and
-APR. The first poll is immediate; later polls require more than five whole
-seconds and pause with the session. OK or Escape returns to the bank management
-menu without closing local finance. This page does not modify balances or loans.
+Choose View Account to see owner, number, balance, loan and APR. C++ owns the
+page, immediate first poll, strict >5-whole-second refresh and OK/Escape return.
+Later polls pause with the session. Lua bank.loan-terms owns the rate thresholds:
+20% through 3000 credits, 40% through 7000, 70% through 10000, otherwise 100%.
+The session owns that rule independently of the view. This page changes no funds
+and does not charge interest.
 
-Run `ctest --preset dev -R '^(bank-account-contract|bank-contract|desktop-contract)$' --output-on-failure`.
-Synthetic English/en-xa checks cover full dial/menu/page routing, all APR
-thresholds and strict timing. Separate custom-provider checks cover policy/text
-replacement, suppression, cancellation and failed publication. Configured CI
-also runs the driver with installed content; actual platform results are recorded
-in [PROGRESS.md](PROGRESS.md).
+[The custom example](examples/packs/org.example.loan-terms/manifest.json) replaces
+annual_rate(loan) with a 17% introductory rate. Enable its directory with --pack;
+create a profile using that gameplay selection. Its rate appears in the same C++
+account view. Account text is translated through the existing base catalogs,
+independently of the selected terms. Custom rules have no presentation hosts.
 
-Current base 0.46.0/runtime v46 rejects earlier gameplay identities read-only.
-API 1 and save formats stay fixed. Other bank pages, arbitrary bank login,
-transactions, interest and native security/world effects remain unsupported.
-See [pack API](docs/CONTENT_PACKS.md#implemented-m11b3d3-account-overview) and
-[evidence](docs/evidence/bank-account.md).
+Run `ctest --preset dev -R '^(bank-account-contract|bank-contract|desktop-contract|session-opening-contract)$' --output-on-failure`.
+Synthetic English/en-xa checks cover dial/menu/page routing, native thresholds,
+strict/paused polling and unchanged profile storage. Rule checks cover the custom
+example without a page, invalid results, cancellation and latched errors. View
+checks cover independent translations, rollback and control lifetime. The account
+driver accepts --app for built/installed startup and retired-API rejection.
+
+Base 0.94.0/runtime v94 retire desktop.bank-account, its seven hosts and three
+exports, desktop-bank-account-v1 and bank_account.lua. v93 sessions reject
+unchanged; API 1 and save fields/formats stay fixed. [The new API](docs/CONTENT_PACKS.md#l2a-bank-loan-terms-and-c-account-view)
+and [evidence](docs/evidence/bank-loan-terms.md) describe stateless terms and
+source timing adapters. Other bank pages, interest transactions, arbitrary bank
+login and native security/world effects remain unsupported. Platform, native
+interactive and physical/audible acceptance remain separate.
 
 ## Prepared scrollbar
 

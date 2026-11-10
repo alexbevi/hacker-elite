@@ -6,14 +6,14 @@ Lua packs own game rules/data, gameplay timing and semantic outcomes. C++ owns
 UI/UX flow and functional mechanisms. Display text stays in catalogs. Rules can
 select game-authored narrative content; C++ owns its presentation, navigation,
 animation, focus and UI sound. [The ownership inventory](script-boundary.md)
-classifies every current behavior and its host surface, including the mixed
-bank terms and protected-link decisions.
+classifies every current behavior and its host surface, including
+bank terms and the protected-link decision.
 
-Base 0.93.0/runtime v93 has six providers: four game rules/data and two mixed
-controllers awaiting their rule/view split. Pure UX providers are retired.
+Base 0.94.0/runtime v94 has six providers: five game rules/data and the mixed
+Links controller awaiting its rule/view split. Pure UX providers are retired.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
-versions; current L1 sections identify retired APIs. This decision
+versions; current L1/L2 sections identify retired APIs. This decision
 was documentation-only in L0; L1a below implements the first API removal.
 
 For new Ghidra work, map game decisions to selected default/custom providers,
@@ -64,6 +64,57 @@ running, reload drops them, and Tutorial relaunch/recreation starts at 1.1.
 Durable mission/world provider state and public signatures still require their
 own implementation slices; task cancellation does not satisfy the L3 restore
 proof. Enhanced task resume is a separately versioned extension.
+
+## L2a bank loan terms and C++ account view
+
+Target org.hackerelite.base:bank.loan-terms requires behaviors-v1 and
+bank-loan-terms-v1. It declares null state_schema and exactly
+annual_rate(loan: integer) -> integer. The host supplies a validated nonnegative
+signed-32-bit principal and accepts a nonnegative signed-32-bit whole percentage.
+There is no float coercion, implicit percent division, account mutation or host
+function. The default Lua rule uses inclusive thresholds 3000/7000/10000 for
+20/40/70, then 100. These are recovered displayed terms, not an implemented
+interest charge or proven accrual schedule.
+
+BankLoanTerms activates the selected rule through ContentSet::activate. Prepare
+one owner with SessionOpening for created and restored sessions. Checked publish
+transfers it to GameSession alongside state/clock/autosave; failed preparation or
+publication preserves the old session. GameSession::bankLoanRate supplies the same
+rule to game consumers and the account page. Closing a page cannot cancel or
+reactivate it. Invalid results, execution errors, budget failure or cancellation
+latch that owner inactive without fallback. Invalid caller principal rejects
+before execution and does not poison the owner. Reset/logoff or a new published
+session retires it. The VM owns its selected program after activation.
+
+Providers must compute terms from the supplied principal. They receive no UI,
+wall clock, RNG or storage access and declare no persistent state. VM locals are
+not serialized; restore creates a fresh VM. A stateful economy needs the later
+explicit provider-state/scheduling contract. This slice does not satisfy L3's
+recurring gameplay/save/restart gate. Custom percentages deliberately differ
+from native; [the example](../examples/packs/org.example.loan-terms/manifest.json)
+uses 17% through 3000, with the other thresholds unchanged. It uses the same
+public activation/evaluation path as base content.
+
+BankAccountPage owns fixed catalogs/layout, an immediate first poll, strict
+whole-second >5 refresh, snapshots, Close/Escape, dialogs and staged publication
+in C++. Desktop retains pause/access/connection and page replacement guards.
+Each refresh evaluates terms from the captured loan and prepares balance/loan/APR
+before replacing accepted text. Rule or formatting failure retains that text and
+latches the page; preparation failure publishes no controls. UI-only failure
+never cancels the session rule. Fixed owner/number, button identities and borrowed
+callback lifetimes stay independent of translated text.
+
+Retire desktop.bank-account, scripts/bank_account.lua, desktop-bank-account-v1,
+start/advance/activate and seven hosts: present, field, balance, loan, update,
+request and show_message. No presentation API replaces them. Base 0.94.0/runtime
+v94 adds bank.loan-terms/bank-loan-terms-v1 and annual_rate. Six providers remain:
+five game rules/data and one mixed Links controller. API 1, catalogs and saved
+fields/schema/wire formats stay fixed. v93 sessions reject unchanged without a
+converter; translation-only contributions preserve gameplay identity. Account
+text remains under org.hackerelite.base:desktop.bank.account. and resolves through
+CatalogSet, independent of terms selection. Replacements use explicit gameplay
+selection; translations use catalog contributions. [Evidence](evidence/bank-loan-terms.md)
+records native/source contracts, error ownership and checks.
 
 ## L1d19 C++ click feedback
 
@@ -5260,6 +5311,8 @@ simulation remains unsupported. See [evidence](evidence/bank-menu.md) and
 [custom fixtures](../tests/bank.py).
 
 ## Implemented M11b3d3 account overview
+
+Historical mixed API, retired by [L2a](#l2a-bank-loan-terms-and-c-account-view).
 
 Current replacement examples pin base **0.46.0**. desktop-bank-pages-v1 requires
 desktop-account-v1. desktop-bank-account-v1 requires behaviors-v1 and

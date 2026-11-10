@@ -19,10 +19,10 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.93.0/runtime v93; six behaviors remain, four game rules/data and two
-mixed controllers. Desktop navigation, autosave, menu music and click feedback
-now also belong to C++. Pure UI Lua providers are retired; the two mixed
-controllers still need their rule/view split.
+base 0.94.0/runtime v94; six behaviors remain, five game rules/data and one
+mixed Links controller. Desktop navigation, autosave, menu music and click feedback
+now also belong to C++. L2a separates Lua loan terms from the C++ account view;
+Links still needs its rule/view split.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -32,6 +32,15 @@ save/reload, displayed by the existing C++ UI without modification. Current
 initialization/clock customization and transient UI replacements do not meet
 that condition. [The plan](PLAN.md#lua-ownership-correction) puts this work before
 further acceptance and retirement; existing platform gates remain open.
+
+L2a replaces the mixed account provider with selected bank.loan-terms. A prepared
+session owns BankLoanTerms and transfers it only after checked publication.
+GameSession::bankLoanRate evaluates whole-percent terms without a page, UI hosts,
+clock or RNG. Failures latch that rule until session replacement. C++ BankAccountPage
+owns fixed catalogs, immediate/strict polling, Close/Escape and atomic presentation.
+Page cancellation does not cancel the session's rule. No interest is charged and
+no durable provider state is added. [Evidence](docs/evidence/bank-loan-terms.md)
+records the native thresholds, supported stateless API and preparation/restore limits.
 
 L1d19 removes the click configuration VM/export/host/feature. ClickSound preloads
 fixed sounds/mouseclick.wav at native quarter gain without ContentSet/VM inputs.
@@ -3712,6 +3721,9 @@ native callback/security/menu contracts from the one-account adapter and source
 mode lifetime. No generic remote-screen framework or ScummVM layer is introduced.
 
 ## M11b3d3 account overview
+
+Historical mixed API; [L2a](docs/evidence/bank-loan-terms.md) separates the selected
+loan-terms rule from the C++ account view.
 
 BankAccountPage/View composes the read-only account page behind Desktop's existing
 current-account grant. Selected navigation show_bank(account/menu) prepares the

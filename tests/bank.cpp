@@ -263,7 +263,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "View Account did not replace only the bank remote");
         require(desktop.buttons().get("accountscreen_accountname")->caption ==
                         shared->content
-                            ->format("org.hackerelite.base:desktop.bank-account", locale,
+                            ->catalogs().format(locale,
                                      "org.hackerelite.base:desktop.bank.account.owner",
                                      {{"owner", model.profile.registration.name}})
                             .message.text &&
@@ -272,7 +272,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Account page confused human owner, number or native bounds");
         const auto expected = [&](std::string key, std::string arg, std::int64_t value) {
             return shared->content
-                ->format("org.hackerelite.base:desktop.bank-account", locale,
+                ->catalogs().format(locale,
                          "org.hackerelite.base:desktop.bank.account." + key, {{std::move(arg), value}})
                 .message.text;
         };

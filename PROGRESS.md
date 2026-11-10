@@ -120,11 +120,11 @@ remain open.
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0 and L1a through L1d19 complete locally. Two L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L2a bank terms/account is next |
+| Lua/gameplay ownership correction | L0, L1a through L1d19 and L2a complete locally. L2b Links policy/view, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L2b is next |
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
-before exiting. The current ownership checkpoint is L2a bank terms/account.
+before exiting. The current ownership checkpoint is L2b Links policy/view.
 
 ## M0, 2026-11-01
 
@@ -10656,3 +10656,78 @@ No native runtime or Ghidra mutation was used. Tutorial execution, persistent
 recurring custom gameplay and broader migration acceptance remain open. Both
 plans remain active. Next: **L2a bank terms/account**, then L2b and the remaining
 tutorial/migration execution queue.
+
+### L2a bank loan terms/account split, complete locally, 2026-11-09
+
+Selected bank.loan-terms now exposes host-free annual_rate(integer) -> integer.
+Default Lua preserves the native inclusive 3000/7000/10000 thresholds for
+20/40/70%, otherwise 100%. Principal and whole-percent result are nonnegative
+int32, without float coercion. SessionOpening prepares BankLoanTerms for new and
+restored sessions; checked publish transfers it to GameSession. The game API
+works before page creation and after page cancellation. Failed replacement
+preparation preserves live state, revision and selected terms. Rule errors latch
+until session replacement; page reopening cannot select a fallback or revive it.
+
+BankAccountPage owns fixed catalogs/layout, immediate/strict >5-whole-second
+polling, captured values, Close/Escape and staged text publication in C++.
+Desktop retains pause, transient bank access and page replacement. Rule/text/
+registration failures retain accepted presentation; UI-only failure/cancellation
+does not cancel the game rule. The public custom example supplies 17% through
+3000 via the same API and appears in the unchanged C++ account view. Translation
+contributions remain separate and preserve gameplay identity. No interest charge,
+persistent provider state or recurring-gameplay acceptance is claimed.
+
+Base 0.94.0/runtime org.hackerelite.lua-5.5.1.v94 retire desktop.bank-account,
+bank_account.lua, its three exports/seven hosts and desktop-bank-account-v1;
+add bank.loan-terms, bank-loan-terms-v1 and annual_rate. Six providers remain:
+five game rules/data and the mixed Links case. API 1, catalog IDs and saved
+fields/schema/wire formats stay fixed. v93 sessions reject unchanged without
+conversion. Forty-seven other fixtures/examples change only exact version pins.
+CI uses the account driver's --app checks and tests retired/new module presence;
+configured jobs are not executed-platform evidence.
+
+[Evidence](docs/evidence/bank-loan-terms.md) records fresh AccountScreenInterface
+Create/Update/Close/Escape and signed threshold/strict-time disassembly. The
+source immediate-first-poll/UI-uptime adapter remains explicit. Manager status/
+instances and exact MCP reads work; doctor retains its known basename/path
+mismatch. Binary identity and saved revision agree with earlier evidence; no
+native execution or Ghidra mutation occurred. [Two source paths](docs/source-revisions/2026-11-09-bank-loan-terms.json)
+were compared read-only with no new implementation imported. Original HEAD/status
+and all 153 captured hashes remain unchanged; notices/provenance are preserved.
+
+Checks on macOS/AppleClang:
+
+- `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  passes all targets. The final account ownership fixture also passes its focused
+  rebuild with --target bank-account-contract. No dependency/toolchain changes.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/bank_account.py build/dev/bank-account-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes exact default boundaries and the actual custom example, contract/result/
+  host/budget/module errors, cancellation/latching, translation identity, game/view
+  ownership, failed preparation, first/later errors, foreign registration and
+  text/tooltip rollback. Live startup/retired API checks preserve profile/
+  preferences bytes/mtimes. The final fixture configures real tooltip preflight
+  and shares the existing ICU owner. The same command without video/render
+  overrides passes on Cocoa/Metal, with dummy audio.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/bank.py build/dev/bank-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes English/en-xa dial/menu/account painting, native APR boundaries,
+  immediate/strict/paused polling, OK/Escape/dialog handling and app checks.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --test-dir build/dev -R '^(session-opening-contract|session-clock-contract|session-exit-contract|session-autosave-contract|desktop-contract|finance-contract|login-restore-contract|session-record-contract|behavior-selection|gameplay-pack-probe|default-launch-contract)$' --output-on-failure --parallel 2`
+  passes all eleven focused regressions; this is not a fresh full-suite result.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker elite L2a install'`
+  passes. Installed app/content match build/source; bank_account.lua is absent
+  and bank_loan_terms.lua is present. Source/installed selection agrees on six
+  providers/scripts and SHA-256
+  03cc36efd7c4d625bbd645384e9b81854cd88230380645db8a4192ab568d0a46.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/bank_account.py build/dev/bank-account-contract '/tmp/hacker elite L2a install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker elite L2a install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker elite L2a install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes installed content/app checks with the built contract executable.
+- Retained v93 tools create/reload a generation-1 save. v94 rejects it with
+  gameplay-mismatch, preserving all 77 file hashes and nanosecond mtimes.
+  Changed/new Python/JSON/local links, CI YAML/embedded Python, API inventory,
+  retained provenance, installed files, source hashes and full/staged diff checks
+  pass. No hosted job ran.
+
+Synthetic rule/UI checks do not prove native interactive/world/save, physical
+input/IME, listening or other-platform parity. Linux/GCC and Windows/MSVC were
+not run for v94. Tutorial/task execution, durable recurring game rules and broader
+acceptance remain open. Both plans remain active. Next: **L2b Links policy/view**,
+then the remaining tutorial/migration execution queue.

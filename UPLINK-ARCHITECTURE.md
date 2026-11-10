@@ -6537,6 +6537,9 @@ or unverified. Synthetic and installed checks do not establish native execution.
 
 ## Standalone M11b3d3 account overview, 2026-11-05
 
+Historical mixed mapping; [L2a](docs/evidence/bank-loan-terms.md) separates selected
+loan terms from C++ polling/presentation/actions.
+
 Fresh Linux AccountScreenInterface Create 0x0808a4a0, Update 0x0808a0a0,
 CloseClick 0x0808ab00 and EscapeKeyPressed 0x0808ab70 prove page-12 layout,
 owner/number identity, strict >5-second polling and return to generated page 3.
@@ -7491,3 +7494,19 @@ unavailable until a fresh owner retries, retaining the source preload adapter.
 Base 0.93.0/runtime v93 retire ui.click, configure/click_sound, ui-click-v1 and its
 Lua file. No catalog, game rule, saved field/schema/wire change is added. Physical
 playback/listening, native failed-load retry and platform parity remain separate.
+
+## Standalone L2a bank loan terms/account ownership, 2026-11-09
+
+[Current evidence](docs/evidence/bank-loan-terms.md) records fresh account
+Create/Update/Close/Escape and signed threshold/strict time disassembly.
+Session-owned BankLoanTerms activates selected bank.loan-terms with host-free
+annual_rate(integer) -> integer. Default Lua retains 3000/7000/10000 inclusive
+thresholds for 20/40/70, otherwise 100. GameSession supplies the same terms outside
+the view. C++ BankAccountPage owns fixed catalogs, first/strict refresh and actions,
+retaining native geometry and the source's immediate-first/UI-uptime adapter.
+
+Base 0.94.0/runtime v94 retire the mixed bank-account VM/API and add the game rule.
+No interest is charged, no persisted rule state or native save import is added,
+and catalog-only changes preserve gameplay identity. Default/native numeric
+checks remain separate from the custom 17% example. Broader native/physical/
+platform and recurring gameplay/save/restart acceptance remain open.

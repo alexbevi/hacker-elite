@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "game/session_storage.h"
+#include "game/bank_loan_terms.h"
 #include "game/session_clock.h"
 #include "game/session_autosave.h"
 #include "scripts/program.h"
@@ -29,13 +30,14 @@ private:
         const OnboardingProfile &, const NewSessionFactory &, ScriptCancellation);
     SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
                    SessionOrigin origin, std::vector<std::uint8_t> original, std::unique_ptr<SessionClock> clock,
-                   std::unique_ptr<SessionAutosave> autosave);
+                   std::unique_ptr<SessionAutosave> autosave, std::unique_ptr<BankLoanTerms> loanTerms);
     SessionStorage _storage;
     std::unique_ptr<SessionState> _state;
     SessionOrigin _origin;
     std::vector<std::uint8_t> _original;
     std::unique_ptr<SessionClock> _clock;
     std::unique_ptr<SessionAutosave> _autosave;
+    std::unique_ptr<BankLoanTerms> _loanTerms;
 };
 // Read before considering creation. The synchronous factory is called only for
 // absent slots and is not retained. Preparation never saves or changes live state.
@@ -72,7 +74,7 @@ public:
     const SessionState *state() const { return _state.get(); }
     // Transient ownership revision; RNG/save generations may change within a session.
     std::uint64_t revision() const noexcept { return _revision; }
-    void reset() { _autosave.reset(); _clock.reset(); _state.reset(); ++_revision; }
+    void reset() { _loanTerms.reset(); _autosave.reset(); _clock.reset(); _state.reset(); ++_revision; }
     void startAutosave(std::uint32_t now) noexcept { if (_autosave) _autosave->start(now); }
     bool autosaveRunning() const { return _state && _autosave && _autosave->running(); }
     bool autosaveDue(std::uint32_t now) { return _state && _autosave && _autosave->due(now); }
@@ -82,6 +84,8 @@ public:
     // Before interface updates; boot-incomplete state never invokes the rule.
     // Provider failure throws once and freezes this clock until reset/publication.
     void updateClock(std::uint32_t now);
+    // Shared game-rule evaluation, independent of any account page.
+    std::int32_t bankLoanRate(std::int32_t loan);
     // Recheck restored state or save the prepared new state before replacing
     // live ownership. Failure retains both old live state and the preparation.
     // Cancellation is checked before commit; successful storage is not cancelled.
@@ -98,6 +102,7 @@ private:
     std::unique_ptr<SessionState> _state;
     std::unique_ptr<SessionClock> _clock;
     std::unique_ptr<SessionAutosave> _autosave;
+    std::unique_ptr<BankLoanTerms> _loanTerms;
     std::uint64_t _revision = 0;
 };
 }

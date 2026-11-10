@@ -1,5 +1,8 @@
 # Read-only bank account overview
 
+Historical mixed API; [L2a](bank-loan-terms.md) replaces it with session-owned
+loan terms and a fixed C++ view.
+
 M11b3d3 implements native bank page 12 behind the existing current-account grant.
 [Nine reference paths](../source-revisions/2026-11-05-bank-account.json) identify
 read-only ScummVM revision 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e.

@@ -246,7 +246,7 @@ jobs:
           subprocess.run([sys.executable, str(finance_checks), str(finance_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
           account_contract = contract_dir / ("bank-account-contract.exe" if os.name == "nt" else "bank-account-contract")
           account_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "bank_account.py"
-          subprocess.run([sys.executable, str(account_checks), str(account_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+          subprocess.run([sys.executable, str(account_checks), str(account_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
           bank_contract = contract_dir / ("bank-contract.exe" if os.name == "nt" else "bank-contract")
           bank_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "bank.py"
           subprocess.run([sys.executable, str(bank_checks), str(bank_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
@@ -325,6 +325,8 @@ jobs:
           assert not (base_pack / "scripts" / "session_autosave.lua").exists()
           assert not (base_pack / "scripts" / "menu_music.lua").exists()
           assert not (base_pack / "scripts" / "click_sound.lua").exists()
+          assert not (base_pack / "scripts" / "bank_account.lua").exists()
+          assert (base_pack / "scripts" / "bank_loan_terms.lua").is_file()
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")

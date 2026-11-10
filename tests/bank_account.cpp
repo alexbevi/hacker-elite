@@ -4,6 +4,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <array>
 #include <iostream>
 #include <limits>
 #include <map>
@@ -30,6 +31,49 @@ Files snapshot(const fs::path &root) {
             result[e.path().lexically_relative(root)] = {Detail::readFile(e.path(), 4 * 1024 * 1024),
                                                          e.last_write_time()};
     return result;
+}
+template <typename Operation> void rejects(Operation operation) {
+    try { operation(); }
+    catch (const std::exception &) { return; }
+    throw std::runtime_error("Expected loan-terms rejection");
+}
+void rules(const fs::path &root, const fs::path &icu, const fs::path &base) {
+    IcuData data(icu);
+    const auto content = ContentSet::load({base}, &data);
+    BankLoanTerms terms(content);
+    for (const auto [loan, rate] : std::array<std::pair<std::int32_t, int>, 8>{{{0,20},{3000,20},{3001,40},
+            {7000,40},{7001,70},{10000,70},{10001,100},{2147483647,100}}})
+        require(terms.annualRate(loan) == rate, "Default loan-rate threshold differs from native");
+    rejects([&] { terms.annualRate(-1); });
+    require(terms.annualRate(0) == 20, "Invalid caller input poisoned the terms owner");
+    const auto selected = ContentSet::load({base, root / "account-custom"}, &data);
+    BankLoanTerms custom(selected);
+    require(custom.annualRate(3000) == 17 && custom.annualRate(3001) == 40,
+            "Custom terms used default policy");
+    const auto translated = ContentSet::load({base, root / "account-translation"}, &data);
+    require(translated.sha256() == content.sha256(), "Account translation changed gameplay identity");
+    for (const auto *name : {"feature", "requires", "schema", "signature", "module", "retired-feature", "retired-target"})
+        rejects([&] {
+            const auto invalid = ContentSet::load({base, root / ("account-" + std::string(name))}, &data);
+            BankLoanTerms rule(invalid);
+        });
+    for (const auto *name : {"negative", "large", "fraction", "wrong", "host", "budget", "first-error"}) {
+        const auto invalid = ContentSet::load({base, root / ("account-" + std::string(name))}, &data);
+        BankLoanTerms rule(invalid);
+        rejects([&] { rule.annualRate(3000); });
+        rejects([&] { rule.annualRate(0); });
+        require(terms.annualRate(0) == 20, "Failed replacement damaged a separate rule owner");
+    }
+    auto token = std::make_shared<std::atomic_bool>(false);
+    BankLoanTerms cancelled(content, token);
+    require(cancelled.annualRate(0) == 20, "Prepared terms were unusable");
+    token->store(true);
+    rejects([&] { cancelled.annualRate(0); });
+    token->store(false);
+    rejects([&] { cancelled.annualRate(0); });
+    token->store(true);
+    rejects([&] { BankLoanTerms denied(content, token); });
+    std::cout << "Host-free default/custom terms, numeric boundaries, identity and latched failures passed\n";
 }
 void run(const fs::path &root, const fs::path &icu, const fs::path &base, const fs::path &font) {
     check(SDL_Init(SDL_INIT_VIDEO));
@@ -58,27 +102,28 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         return shared;
     };
     unsigned serial = 0;
-    const auto prepare = [&](const CatalogLoginData &shared, GameSession &session) {
+    const auto prepare = [&](const CatalogLoginData &shared, GameSession &session, const ContentSet *selection = nullptr) {
+        const auto &content = selection ? *selection : *shared.content;
         OnboardingProfile profile{{"Bank" + std::to_string(++serial), "bank-private-key"},
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
-                                  captureOnboardingIdentity(*shared.content)};
+                                  captureOnboardingIdentity(content)};
         require(shared.onboarding->create(profile).succeeded() && shared.onboarding->complete(profile).succeeded(),
                 "Cannot create bank checkpoint");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        auto opening = prepareSession(*shared.sessions, *shared.content, profile, [&](ScriptCancellation token) {
-            return createSession(*shared.content, profile,
+        auto opening = prepareSession(*shared.sessions, content, profile, [&](ScriptCancellation token) {
+            return createSession(content, profile,
                                  Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
                                  std::move(token));
         });
-        session.publish(opening, *shared.content);
+        session.publish(opening, content);
         auto &model = *session.state();
         model.bootComplete = true;
         model.speed = 1;
         model.route = {"127.0.0.1"};
         model.connected = false;
         model.links = {model.account.bank, "234.773.0.666"};
-        model.validate(*shared.content);
+        model.validate(content);
     };
     const auto click = [&](Desktop &desktop, std::string_view id, std::uint32_t now) {
         auto b = desktop.buttons().get(id);
@@ -92,88 +137,98 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                                             &e.button.y));
         desktop.event(e, now);
     };
-    for (const auto variant : {"custom", "start-error", "first-error", "advance-error", "silent", "action-error",
-                               "duplicate", "feature", "requires", "conflict", "cancel"}) {
+    for (const auto variant : {"custom", "translation", "first-error", "later-error", "bad-title", "bad-tip",
+                               "bad-apr", "conflict", "cancel", "foreign"}) {
         const bool conflict = variant == std::string_view("conflict"), cancel = variant == std::string_view("cancel");
-        std::unique_ptr<CatalogLoginData> shared;
-        if (variant == std::string_view("requires")) {
-            bool rejected = false;
-            try {
-                shared = sharedData(variant);
-            } catch (const std::exception &) {
-                rejected = true;
-            }
-            require(rejected, "Account feature accepted without MessageFormat");
-            continue;
-        }
-        shared = sharedData(conflict || cancel ? "" : variant);
+        const bool foreignChange = variant == std::string_view("foreign");
+        auto shared = sharedData(conflict || cancel || foreignChange ? "" : variant);
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
+        if (variant == std::string_view("custom")) {
+            require(session.bankLoanRate(3000) == 17, "Custom game-owned terms require an account view");
+            const auto revision = session.revision();
+            const auto accepted = encodeSessionRecord(model, *shared->content);
+            const auto invalid = ContentSet::load({base, root / "account-module"}, &shared->data);
+            rejects([&] { prepare(*shared, session, &invalid); });
+            require(session.revision() == revision && encodeSessionRecord(*session.state(), *shared->content) == accepted &&
+                        session.bankLoanRate(3000) == 17,
+                    "Failed session preparation replaced live state or its selected terms");
+        }
         model.route.push_back(model.account.bank);
         model.connected = true;
         const auto files = snapshot(root / "active");
         ButtonManager buttons;
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
         auto foreign = buttons.add(conflict ? "accountscreen_subtitle" : "unrelated", {1, 700, 2, 2});
         auto token = std::make_shared<std::atomic_bool>(cancel);
         std::unique_ptr<BankAccountPage> account;
         bool rejected = false;
+        std::string failure;
         try {
             account = std::make_unique<BankAccountPage>(shared->data, *shared->content, "en", shared->assets->fonts,
                                                         buttons, messages, session, 1000, false, token);
-        } catch (const std::exception &) {
-            rejected = true;
-        }
-        const bool failing = conflict || cancel || variant == std::string_view("start-error") ||
-                             variant == std::string_view("first-error") || variant == std::string_view("duplicate") ||
-                             variant == std::string_view("feature");
-        require(rejected == failing, "Account preparation result differs");
+        } catch (const std::exception &error) { rejected = true; failure = error.what(); }
+        const bool failing = conflict || cancel || variant == std::string_view("first-error") ||
+            variant == std::string_view("bad-title") || variant == std::string_view("bad-tip") ||
+            variant == std::string_view("bad-apr");
+        if (rejected != failing)
+            throw std::runtime_error("Account preparation " + std::string(variant) + ": " +
+                                     (rejected ? failure : "unexpected success"));
         require(buttons.contains(foreign), "Account preparation removed a foreign control");
         if (!failing) {
             BankAccountView view(*renderer, shared->assets->fonts, shared->assets->theme);
             view.draw(*account);
             check(SDL_RenderPresent(renderer.get()));
             if (variant == std::string_view("custom"))
+                require(buttons.get("accountscreen_loanrate")->caption == "(17% apr)",
+                        "Custom terms did not reach the unchanged C++ view");
+            if (variant == std::string_view("translation"))
                 require(buttons.get("accountscreen_subtitle")->caption == "Custom account" &&
-                            buttons.get("accountscreen_loanrate")->caption == "17%",
-                        "Custom account policy/catalogs fell back");
+                            buttons.get("accountscreen_loanrate")->caption == "20%",
+                        "Translation resolution depended on the retired UI provider");
             const auto old = buttons.get("accountscreen_balance")->caption;
             model.account.balance = 777;
+            model.account.loan = 7001;
+            std::shared_ptr<Button> replacement;
+            if (foreignChange) {
+                buttons.remove(buttons.get("accountscreen_loan"));
+                replacement = buttons.add("accountscreen_loan", {1, 700, 2, 2});
+            }
             account->update(7000);
-            if (variant == std::string_view("advance-error")) {
-                require(buttons.get("accountscreen_balance")->caption == old && account->takeError() &&
-                            messages.visible(),
+            if (variant == std::string_view("later-error") || foreignChange) {
+                require(buttons.get("accountscreen_balance")->caption == old && account->takeError() && messages.visible(),
                         "Failed account poll published its attempt");
                 messages.close();
+                model.account.loan = 0;
                 account->update(13000);
                 require(buttons.get("accountscreen_balance")->caption == old && !account->takeError(),
-                        "Failed account provider retried");
+                        "Failed account page retried");
+                account->escape();
+                require(!account->takeMenuRequest(), "Failed account page leaked close intent");
+                if (!foreignChange) rejects([&] { session.bankLoanRate(0); });
             } else {
-                require(buttons.get("accountscreen_balance")->caption == "777",
-                        "Account advance did not publish snapshot");
+                require(buttons.get("accountscreen_balance")->caption == "777", "Account poll did not publish snapshot");
                 account->setEventTime(7001);
                 account->escape();
-                if (variant == std::string_view("silent"))
-                    require(!account->takeMenuRequest() && !messages.visible(), "Silent account action fell back");
-                else if (variant == std::string_view("action-error"))
-                    require(!account->takeMenuRequest() && account->takeError() && messages.visible(),
-                            "Failed close leaked intent");
-                else
-                    require(account->takeMenuRequest(), "Custom close intent was not delivered");
+                require(account->takeMenuRequest(), "C++ close intent was not delivered");
             }
             auto retired = buttons.get("accountscreen_close");
             account->cancel();
             require(!buttons.contains(retired) && buttons.contains(foreign) && !messages.visible(),
                     "Account cancellation retired foreign ownership or retained its dialog");
+            if (replacement) require(buttons.contains(replacement), "Cancellation removed a replacement control");
+            if (variant != std::string_view("later-error"))
+                require(session.bankLoanRate(3000) == (variant == std::string_view("custom") ? 17 : 20),
+                        "Closing an account view cancelled its game-owned terms");
         } else
-            require(!buttons.get("accountscreen_close") && !messages.visible(),
-                    "Failed preparation published controls/dialog");
+            require(!buttons.get("accountscreen_close") && !messages.visible(), "Failed preparation published controls/dialog");
         require(snapshot(root / "active") == files, "Read-only account page changed storage");
     }
     // Failed account preparation preserves the accepted menu and its grant.
     for (const auto variant :
-         {"start-error", "first-error", "conflict"}) {
+         {"bad-title", "bad-tip", "bad-apr", "first-error", "conflict"}) {
         const bool conflict = variant == std::string_view("conflict");
         auto shared = sharedData(conflict ? "" : variant);
         GameSession session;
@@ -219,6 +274,7 @@ int main(int argc, char **argv) {
             const std::string_view s(value);
             return fs::path(std::u8string(s.begin(), s.end()));
         };
+        rules(path(argv[1]), path(argv[2]), path(argv[3]));
         run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]));
         return 0;
     } catch (const std::exception &e) {

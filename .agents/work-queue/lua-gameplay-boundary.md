@@ -1,9 +1,9 @@
 # Keep Lua focused on game logic
 
-Status: ownership correction is complete through L1d19. The user has activated
+Status: ownership correction is complete through L1d19 and L2a. The user has activated
 tutorial execution and all outstanding migration work. The maintained
-[execution queue](../../docs/WORK_QUEUE.md) now orders these slices; L2a bank
-terms/account is next. Tutorial T1a/T1b recovery and T2a routing are complete locally. The
+[execution queue](../../docs/WORK_QUEUE.md) now orders these slices; L2b Links
+policy/view is next. Tutorial T1a/T1b recovery and T2a routing are complete locally. The
 [audit](../../docs/script-boundary.md) and
 [plan](../../PLAN.md#lua-ownership-correction) retain their acceptance contracts.
 This note preserves the original ownership decision rather than an obsolete

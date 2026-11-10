@@ -1,0 +1,22 @@
+{
+  "behavior": "org.hackerelite.base:bank.loan-terms",
+  "script": "scripts/bank_loan_terms.lua",
+  "owner": "GameSession via BankLoanTerms",
+  "base_version": "0.94.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v94",
+  "feature": "bank-loan-terms-v1",
+  "export": "annual_rate(integer) -> integer",
+  "hosts": [],
+  "state_schema": null,
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "revision": "1792877132011:770c9b27:3",
+  "native": {
+    "AccountScreenInterface::Create": "0x0808a4a0",
+    "AccountScreenInterface::Update": "0x0808a0a0",
+    "AccountScreenInterface::CloseClick": "0x0808ab00",
+    "AccountScreenInterface::EscapeKeyPressed": "0x0808ab70"
+  },
+  "rule": "Whole percent 20 for loan <=3000, 40 through 7000, 70 through 10000, otherwise 100. Inputs/outputs nonnegative int32; pure terms query, no interest transaction or persistent state.",
+  "evidence": "docs/evidence/bank-loan-terms.md"
+}
