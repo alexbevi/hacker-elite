@@ -8,11 +8,11 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.88.0/v88 runtime runs login help, navigation, profile UI,
+The current base 0.89.0/v89 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
-launcher, Mail reader/composer and Finance pane in C++.
+launcher, Mail reader/composer, Finance pane and bank menu in C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -2076,6 +2076,13 @@ Click the current FINANCIAL row to dial its bank and open Manage Existing Accoun
 The dial retains account identity independently of the pane and live route edits.
 Closing finance keeps the keypad alive; completion preserves an open local pane.
 The bank menu shows its company heading and five animated icon/text choices.
+L1d15 moves this presentation and fixed actions into C++ under base 0.89.0/runtime
+v89. Labels, tooltips and the formatted company heading still use catalogs.
+The retired desktop.bank-menu replacement, desktop-bank-menu-v1 feature and
+scripts/bank_menu.lua are no longer accepted or installed. v88 sessions reject
+unchanged; catalog-only translations preserve gameplay identity. Loan terms
+remain in Lua for the separate rule/view split. [Evidence](docs/evidence/cpp-bank-menu.md)
+records the contract and retained limits.
 
 Run `ctest --preset dev -R '^(bank-contract|finance-contract|desktop-contract|desktop-connection-contract|desktop-quick-link-contract)$' --output-on-failure`.
 The synthetic checks cover default/custom Lua/catalogs, identity and mode lifetime,

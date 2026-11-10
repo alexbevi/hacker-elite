@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.88.0/runtime v88 still implements the remaining UX replacements below.
+Base 0.89.0/runtime v89 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -63,6 +63,35 @@ running, reload drops them, and Tutorial relaunch/recreation starts at 1.1.
 Durable mission/world provider state and public signatures still require their
 own implementation slices; task cancellation does not satisfy the L3 restore
 proof. Enhanced task resume is a separately versioned extension.
+
+## L1d15 C++ bank menu
+
+BankMenu owns the supported current account's fixed five-option menu in C++.
+Titles, labels and tooltips resolve directly from the frozen base-qualified
+catalogs; title formatting keeps the named bank argument and producer-owned
+company text. The existing fourteen contextualized keys remain translatable.
+Catalog edits cannot change action identities, order or movement durations and
+do not change gameplay identity.
+
+Retire desktop.bank-menu, scripts/bank_menu.lua, desktop-bank-menu-v1 and its
+start/activate exports and present/option/request/show_message hosts under base
+0.89.0/runtime v89. Installed content omits the script; retired feature requests
+and replacement targets reject before startup/storage writes. Ten providers
+remain: four game rules/data, four pending C++ controllers/services and two mixed
+cases. No new UI Lua API replaces this one. v88 saves reject read-only without
+conversion; API 1 and saved fields/schema/wire formats are unchanged.
+
+Native rows start offscreen and reach their fixed destinations over successive
+200-ms intervals. Preparation validates every label/tooltip and image before
+registration. Modal/pending actions block another request; lost registration
+fails once without emitting navigation. Cancellation removes only owned controls
+and dialogs. Desktop retains authenticated account identity, dial completion,
+remote/map handoff and unavailable-page feedback. View Account opens the existing
+overview; statement/transfer/loans/Done remain unavailable. General bank security,
+transactions and interest are unsupported. Loan-rate policy stays in the selected
+bank-account provider until L2a splits the rule/view. [Evidence](evidence/cpp-bank-menu.md)
+records the recovered contract and focused checks. The historical M11b3d2 menu
+API below describes its earlier implementation only.
 
 ## L1d14 C++ Finance pane
 
@@ -5026,6 +5055,9 @@ interest are implemented. Account dial and the bank menu are implemented below. 
 [custom fixtures](../tests/finance.py).
 
 ## Implemented M11b3d2 account dial and bank menu
+
+The menu provider described here is historical and retired by
+[L1d15](#l1d15-c-bank-menu). Desktop account navigation remains pending retirement.
 
 Current replacements pin base **0.45.0**. desktop-account-v1 requires
 desktop-connection-v1; desktop-bank-menu-v1 requires behaviors-v1 and

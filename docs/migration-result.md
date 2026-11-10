@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v88 runtime still has the remaining legacy UI providers inventoried below.
+v89 runtime still has the remaining legacy UI providers inventoried below.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.88.0, runtime contract org.hackerelite.lua-5.5.1.v88.
+The current base is 0.89.0, runtime contract org.hackerelite.lua-5.5.1.v89.
 Its resolved gameplay SHA-256 is
-`b7c36dc4d65aa399da9ed38c7f2240e4967ffb1d7014cd4564c859cd4c976521`.
+`f10b6fdf06161e6c1e484b0b5eda64a2e527a2d00f276e16255e2e0a5820048b`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -81,7 +81,7 @@ a successful synthetic run does not establish native executable parity.
 | [session.autosave](../packs/org.hackerelite.base/scripts/session_autosave.lua) | [session_autosave.cpp](../src/game/session_autosave.cpp) | [session-autosave-contract](../tests/session_autosave.py), [evidence](evidence/session-autosave.md) |
 | [menu.music](../packs/org.hackerelite.base/scripts/menu_music.lua) | [menu_music.cpp](../src/audio/menu_music.cpp) | [menu-music-contract](../tests/menu_music.py), [evidence](evidence/menu-music.md) |
 | [ui.click](../packs/org.hackerelite.base/scripts/click_sound.lua) | [click_sound.cpp](../src/audio/click_sound.cpp) | [click-sound-contract](../tests/click_sound.py), [evidence](evidence/click-sound.md) |
-| [desktop.bank-menu](../packs/org.hackerelite.base/scripts/bank_menu.lua) | [bank_menu.cpp](../src/ui/bank_menu.cpp) | [bank-contract](../tests/bank.py), [evidence](evidence/bank-menu.md) |
+| desktop.bank-menu, retired by L1d15 | [bank_menu.cpp](../src/ui/bank_menu.cpp) | [bank-contract](../tests/bank.py), [evidence](evidence/cpp-bank-menu.md) |
 | [desktop.bank-account](../packs/org.hackerelite.base/scripts/bank_account.lua) | [bank_account.cpp](../src/ui/bank_account.cpp) | [bank-account-contract](../tests/bank_account.py), [evidence](evidence/bank-account.md) |
 
 Desktop navigation additionally uses the [connection](../tests/desktop_connection.py),

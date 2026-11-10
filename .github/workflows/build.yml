@@ -249,7 +249,7 @@ jobs:
           subprocess.run([sys.executable, str(account_checks), str(account_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
           bank_contract = contract_dir / ("bank-contract.exe" if os.name == "nt" else "bank-contract")
           bank_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "bank.py"
-          subprocess.run([sys.executable, str(bank_checks), str(bank_contract), str(icu_data), str(base_pack)], check=True, timeout=300)
+          subprocess.run([sys.executable, str(bank_checks), str(bank_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=300)
           desktop_dialler_contract = contract_dir / ("desktop-dialler-contract.exe" if os.name == "nt" else "desktop-dialler-contract")
           desktop_dialler_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "desktop_dialler.py"
           subprocess.run([sys.executable, str(desktop_dialler_checks), str(desktop_dialler_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
@@ -320,6 +320,7 @@ jobs:
           assert not (base_pack / "scripts" / "desktop_mail.lua").exists()
           assert not (base_pack / "scripts" / "desktop_compose.lua").exists()
           assert not (base_pack / "scripts" / "desktop_finance.lua").exists()
+          assert not (base_pack / "scripts" / "bank_menu.lua").exists()
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")

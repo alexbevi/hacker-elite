@@ -39,8 +39,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Bank", 1024, 768, 0),
                                                                      SDL_DestroyWindow);
     check(bool(window));
-    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr),
-                                                                           SDL_DestroyRenderer);
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(
+        SDL_CreateRenderer(window.get(), nullptr), SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
     const auto sharedData = [&](std::string_view variant = {}, std::string locale = "en") {
@@ -63,14 +63,16 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                                   {3, true},
                                   OnboardingProfile::Stage::GatewaySelected,
                                   captureOnboardingIdentity(*shared.content)};
-        require(shared.onboarding->create(profile).succeeded() && shared.onboarding->complete(profile).succeeded(),
+        require(shared.onboarding->create(profile).succeeded() &&
+                    shared.onboarding->complete(profile).succeeded(),
                 "Cannot create bank checkpoint");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        auto opening = prepareSession(*shared.sessions, *shared.content, profile, [&](ScriptCancellation token) {
-            return createSession(*shared.content, profile,
-                                 Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}, SessionRandom(12345),
-                                 std::move(token));
-        });
+        auto opening =
+            prepareSession(*shared.sessions, *shared.content, profile, [&](ScriptCancellation token) {
+                return createSession(*shared.content, profile,
+                                     Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                                     SessionRandom(12345), std::move(token));
+            });
         session.publish(opening, *shared.content);
         auto &model = *session.state();
         model.bootComplete = true;
@@ -100,8 +102,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     };
     const auto frame = [&](Desktop &desktop) {
         desktop.draw();
-        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> p(SDL_RenderReadPixels(renderer.get(), nullptr),
-                                                                      SDL_DestroySurface);
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> p(
+            SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
         check(bool(p));
         check(SDL_RenderPresent(renderer.get()));
         return p;
@@ -127,6 +129,56 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(now + 1000);
         return now + 1000;
     };
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        const auto &model = *session.state();
+        ButtonManager buttons;
+        buttons.enableTooltips(shared->data, shared->assets->fonts, "en", 768, true);
+        MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en",
+                            1024, 768);
+        const auto owner = model.findHost(model.account.bank)->owner;
+        constexpr std::uint32_t start = 0xffffff00U;
+        BankMenu menu(shared->data, *shared->content, "en", shared->assets->fonts, buttons, messages,
+                      *shared->resources, owner, start);
+        menu.update(start - 1);
+        require(buttons.get("bank_icon0")->bounds.x == -350, "Backward clock moved bank row");
+        menu.update(start + 100);
+        require(buttons.get("bank_icon0")->bounds.x == -125 && buttons.get("bank_option0")->bounds.x == -80 &&
+                    buttons.get("bank_icon0")->bounds.y == 125 &&
+                    buttons.get("bank_option0")->bounds.y == 120,
+                "Bank movement lost native rates/truncation");
+        menu.update(start + 1000);
+        require(!menu.animating() && buttons.get("bank_option4")->bounds.x == 140 &&
+                    buttons.get("bank_icon4")->bounds.y == 250,
+                "Bank rows did not settle across clock wrap");
+        const auto label =
+            shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.action.failed.title");
+        require(messages.show(label, label, start + 1001), "Cannot prepare foreign bank modal");
+        buttons.activate("bank_option0");
+        require(!menu.takeRequest(), "Shared modal allowed bank navigation");
+        messages.close();
+        buttons.activate("bank_icon0");
+        buttons.activate("bank_option1");
+        require(menu.takeRequest() == "account" && !menu.takeRequest(),
+                "Pending bank action was overwritten");
+        const auto retained = buttons.get("bank_option0");
+        buttons.remove(retained);
+        const auto foreign = buttons.add("bank_option0", {1, 1, 2, 2});
+        menu.update(start + 1002);
+        require(menu.takeError() && !menu.takeError() && messages.visible() && !menu.animating(),
+                "Lost bank registration did not fail once");
+        buttons.activate("bank_icon0");
+        require(!menu.takeRequest(), "Failed menu emitted navigation");
+        messages.close();
+        require(messages.show(label, label, start + 1003), "Cannot replace bank failure dialog");
+        const auto foreignDialog = buttons.get("msgbox_title");
+        menu.cancel();
+        require(buttons.contains(foreign) && buttons.contains(foreignDialog) && messages.visible() &&
+                    !buttons.get("bank_icon0"),
+                "Bank cancellation removed foreign controls or dialog");
+    }
     for (const auto locale : {"en", "en-xa"}) {
         auto shared = sharedData({}, locale);
         GameSession session;
@@ -168,9 +220,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto ready = finish(desktop, 101000);
         require(model.connected && model.route == std::vector<std::string>{"127.0.0.1", bank} &&
                     model.savedRoute == saved && !desktop.buttons().contains(remote) &&
-                    desktop.buttons().get("finance_title") == local && desktop.buttons().get("bank_maintitle") &&
-                    !desktop.buttons().get("dialler.number") && !desktop.buttons().get("worldmap_largemap"),
-                "Account callback lost its retained identity or independent local pane");
+                    desktop.buttons().get("finance_title") == local &&
+                    desktop.buttons().get("bank_maintitle") && !desktop.buttons().get("dialler.number") &&
+                    !desktop.buttons().get("worldmap_largemap"),
+                "Account callback lost its retained identity or independent local "
+                "pane");
         auto title = desktop.buttons().get("bank_maintitle");
         require(locale != std::string_view("en") || title->caption == "Uplink",
                 "Bank heading used full host name instead of company owner");
@@ -184,14 +238,17 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             title = desktop.buttons().get("bank_maintitle");
             require(title && title != previous && !desktop.buttons().contains(previous) &&
                         !desktop.messages().visible(),
-                    "Bank replacement retained its old message or removed the replacement page");
+                    "Bank replacement retained its old message or removed the "
+                    "replacement page");
         }
         for (unsigned i = 1; i < 5; ++i) {
             const auto b = desktop.buttons().get("bank_option" + std::to_string(i));
             require(b && b->bounds.x == 140 && b->bounds.y == 125 + static_cast<int>(i) * 30,
                     "Bank menu movement geometry differs");
-            click(desktop, i % 2 ? "bank_icon" + std::to_string(i) : "bank_option" + std::to_string(i), ready + 1 + i);
-            require(desktop.messages().visible() && desktop.buttons().get("bank_maintitle") == title && model.connected,
+            click(desktop, i % 2 ? "bank_icon" + std::to_string(i) : "bank_option" + std::to_string(i),
+                  ready + 1 + i);
+            require(desktop.messages().visible() && desktop.buttons().get("bank_maintitle") == title &&
+                        model.connected,
                     "Unsupported bank choice fabricated success or retired the menu");
             if (locale == std::string_view("en"))
                 require(desktop.buttons().get("msgbox_title")->caption == "Bank page unavailable",
@@ -249,7 +306,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             ready += 6000;
             desktop.update(ready);
             require(desktop.buttons().get("accountscreen_loan")->caption == expected("loan", "loan", loan) &&
-                        desktop.buttons().get("accountscreen_loanrate")->caption == expected("apr", "rate", rate),
+                        desktop.buttons().get("accountscreen_loanrate")->caption ==
+                            expected("apr", "rate", rate),
                     "Account loan/APR threshold differs");
         }
         SDL_Event blockedEscape{};
@@ -257,7 +315,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         blockedEscape.key.key = SDLK_ESCAPE;
         desktop.messages().show(
             shared->content->catalogs().lookup(locale, "org.hackerelite.base:desktop.bank.unavailable.title"),
-            shared->content->catalogs().lookup(locale, "org.hackerelite.base:desktop.bank.unavailable.body"), ready);
+            shared->content->catalogs().lookup(locale, "org.hackerelite.base:desktop.bank.unavailable.body"),
+            ready);
         desktop.event(blockedEscape, ready);
         require(bool(desktop.buttons().get("accountscreen_close")), "Escape routed through an active dialog");
         desktop.messages().close();
@@ -295,7 +354,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Local close retired bank remote");
         click(desktop, "worldmap_smallmap", ready + 101);
         click(desktop, "worldmap_connect", ready + 102);
-        require(!model.connected && !desktop.buttons().get("bank_maintitle"), "Disconnection retained the bank page");
+        require(!model.connected && !desktop.buttons().get("bank_maintitle"),
+                "Disconnection retained the bank page");
         require(snapshot(root / "active") == files, "Read-only bank navigation wrote session/profile files");
     }
     for (const bool changeAgent : {false, true}) {
@@ -308,7 +368,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "finance_account 0", 1002);
         const auto keypad = desktop.buttons().get("dialler.number");
         click(desktop, "finance_title", 1003);
-        require(desktop.buttons().get("dialler.number") == keypad, "Local retirement cancelled the owned account dial");
+        require(desktop.buttons().get("dialler.number") == keypad,
+                "Local retirement cancelled the owned account dial");
         if (changeAgent)
             model.profile.registration.name += "Other";
         else
@@ -317,8 +378,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(!model.connected && !desktop.buttons().get("bank_maintitle") && desktop.messages().visible(),
                 "Changed account owner/number inherited captured authentication");
     }
-    for (const auto variant : {"start-error", "start-silent", "duplicate-row", "custom", "action-error", "silent",
-                               "dial-error", "connect-error", "wrong-mode", "suppress", "feature", "conflict"}) {
+    for (const auto variant : {"bad-title", "bad-label", "bad-tooltip", "custom", "dial-error",
+                               "connect-error", "wrong-mode", "suppress", "feature", "conflict"}) {
         auto shared = sharedData(variant == std::string_view("conflict") ? std::string_view{} : variant);
         GameSession session;
         prepare(*shared, session);
@@ -336,40 +397,40 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                         desktop.buttons().contains(remote),
                     "Silent account navigation fell back");
         } else if (std::string_view(variant) == "dial-error" || std::string_view(variant) == "feature") {
-            require(!desktop.buttons().get("dialler.number") && desktop.messages().visible() && desktop.takeError() &&
-                        desktop.buttons().contains(remote),
+            require(!desktop.buttons().get("dialler.number") && desktop.messages().visible() &&
+                        desktop.takeError() && desktop.buttons().contains(remote),
                     "Failed account dial published its attempt");
         } else {
             const auto ready = finish(desktop, 2000);
-            const bool failed = std::string_view(variant).starts_with("start-") ||
-                                std::string_view(variant) == "duplicate-row" ||
+            const bool failed = std::string_view(variant).starts_with("bad-") ||
                                 std::string_view(variant) == "connect-error" ||
-                                std::string_view(variant) == "wrong-mode" || variant == std::string_view("conflict");
+                                std::string_view(variant) == "wrong-mode" ||
+                                variant == std::string_view("conflict");
             if (failed) {
                 require(!model.connected && !desktop.buttons().get("bank_maintitle") &&
-                            desktop.buttons().contains(remote) && desktop.messages().visible() && desktop.takeError(),
-                        "Failed bank preparation/completion published state or removed remote");
+                            desktop.buttons().contains(remote) && desktop.messages().visible() &&
+                            desktop.takeError(),
+                        "Failed bank preparation/completion published state or removed "
+                        "remote");
             } else {
                 require(model.connected && desktop.buttons().get("bank_maintitle"),
                         "Selected bank menu did not publish");
-                if (std::string_view(variant) == "custom")
+                if (std::string_view(variant) == "custom") {
                     require(desktop.buttons().get("bank_maintitle")->caption == "Vault: Uplink" &&
-                                desktop.buttons().get("bank_option0")->caption == "My account",
+                                desktop.buttons().get("bank_option0")->caption == "My account e\u0301",
                             "Custom menu did not own its catalogs");
+                    require(shared->content->sha256() == ContentSet::load({base}, &shared->data).sha256(),
+                            "Bank translation changed gameplay identity");
+                }
                 click(desktop, "bank_option0", ready + 1);
-                if (std::string_view(variant) == "action-error")
-                    require(desktop.messages().visible() && desktop.takeError(),
-                            "Failed menu action published a request");
-                else if (std::string_view(variant) == "silent")
-                    require(!desktop.messages().visible() && !desktop.takeError(), "Silent menu action fell back");
-                else
-                    require(desktop.buttons().get("accountscreen_close") && !desktop.messages().visible(),
-                            "Selected bank action was not delivered");
+                require(desktop.buttons().get("accountscreen_close") && !desktop.messages().visible(),
+                        "C++ bank action was not delivered");
                 frame(desktop);
             }
         }
         if (foreign)
-            require(desktop.buttons().get("bank_subtitle") == foreign, "Bank preparation removed a foreign control");
+            require(desktop.buttons().get("bank_subtitle") == foreign,
+                    "Bank preparation removed a foreign control");
         require(snapshot(root / "active") == files, "Bank provider altered profile files");
     }
     bool rejected = false;
@@ -379,6 +440,15 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         rejected = true;
     }
     require(rejected, "Account feature accepted without connection prerequisite");
+    for (const auto variant : {"retired-feature", "retired-target"}) {
+        bool rejected = false;
+        try {
+            auto shared = sharedData(variant);
+        } catch (const std::exception &) {
+            rejected = true;
+        }
+        require(rejected, "Retired bank menu contract was accepted");
+    }
     std::cout << "Renderer: " << SDL_GetRendererName(renderer.get())
               << "\nAccount dial and bank menu contracts passed\n";
 }

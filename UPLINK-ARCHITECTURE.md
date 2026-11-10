@@ -7415,3 +7415,15 @@ constructs/reset tasks and connection state. Default tasks are transient and a
 later Tutorial launch starts at 1.1; durable provider-world state is separate.
 Enhanced tool resume would be an explicit extension. T1b recovery is complete;
 no runtime task, hacking or tutorial parity is claimed by this documentation.
+
+## Standalone L1d15 bank-menu ownership, 2026-11-09
+
+[The bank-menu evidence](docs/evidence/cpp-bank-menu.md) records fresh Linux
+MenuScreenInterface Create/click/draw and bank-generation reads at the verified
+reference revision. BankMenu now owns fixed row/action preparation, native
+movement geometry and scoped controls/dialogs in C++. Catalog IDs remain
+translatable; Desktop retains the supported authenticated-account adapter and
+remote handoff. View Account opens the overview; other bank destinations remain
+explicitly unavailable. Loan terms remain in Lua pending their separate split.
+Base 0.89.0/runtime v89 retire the menu VM, feature and four hosts; no saved
+field/schema/wire change or native interactive parity is claimed.

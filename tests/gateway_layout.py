@@ -34,7 +34,7 @@ def fixtures(root, base):
         directory = root / ("layout-" + name)
         model = gameplay_pack(directory)
         model["id"] = "org.example.layout"
-        model["dependencies"] = {"org.hackerelite.base": "0.88.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.89.0"}
         model["requires"] += features
         declaration = copy.deepcopy(declaration)
         declaration["script"] = "scripts/flow.lua"
@@ -70,12 +70,12 @@ def fixtures(root, base):
         model, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                        messages=translated, replaces=list(entries))
         model["requires"].append("messageformat-v1")
-        model["dependencies"]["org.hackerelite.base"] = "0.88.0"
+        model["dependencies"]["org.hackerelite.base"] = "0.89.0"
         write_json(directory / "manifest.json", model)
     for name, feature in [("feature", "desktop-gateway-layout-v1"), ("target", None)]:
         directory = root / ("layout-retired-" + name)
         model = gameplay_pack(directory)
-        model["dependencies"] = {"org.hackerelite.base": "0.88.0"}
+        model["dependencies"] = {"org.hackerelite.base": "0.89.0"}
         if feature:
             model["requires"].append(feature)
         model["behaviors"] = {"old.layout": {

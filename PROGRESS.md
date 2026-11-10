@@ -120,11 +120,11 @@ remain open.
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0 and L1a through L1d14 complete locally. Five C++ controllers/services, two L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1d15 bank menu is next |
+| Lua/gameplay ownership correction | L0 and L1a through L1d15 complete locally. Four C++ controllers/services, two L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1d16 Desktop navigation is next |
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
-before exiting. This user-requested startup slice leaves L1d15 next.
+before exiting. The current ownership checkpoint is L1d16 Desktop navigation.
 
 ## M0, 2026-11-01
 
@@ -10330,3 +10330,66 @@ No runtime/API/pack/save changes and no dummy tests. Source remains read-only.
 Next: action **L1d15 bank menu**, then the remaining queued ownership/tutorial
 slices. The old ownership handoff now links the live execution queue. Both plans
 remain open; automatic local commits and continued execution remain authorized.
+
+### L1d15 C++ bank menu, complete locally, 2026-11-09
+
+BankMenu now owns the supported account's fixed titles, five rows, movement and
+action intents in C++. Catalogs keep the named company argument, labels and
+tooltips; a combining-mark translation preserves gameplay identity. All text,
+tooltips and images prepare before remote publication. Weak callbacks, shared
+modal/pending-action guards, registration-loss failure and scoped cancellation
+preserve remote/control/dialog ownership. Desktop retains account capture,
+authentication adapter, map handoff and unavailable feedback. View Account opens
+the overview; other bank choices remain unavailable. Loan terms stay in Lua.
+
+Retire desktop.bank-menu, scripts/bank_menu.lua, desktop-bank-menu-v1, two exports
+and four hosts under base 0.89.0/runtime org.hackerelite.lua-5.5.1.v89. Ten providers
+remain: four game rules/data, four pending C++ owners and two mixed cases. API 1
+and saved fields/schema/wire formats are unchanged. v88 sessions reject read-only
+without conversion. Exact fixture/example dependency/runtime requirements update
+with this contract. CI now checks installed app rejection and script absence;
+no hosted job was run.
+
+Fresh read-only MenuScreenInterface Create/click/draw and bank generation reads
+confirm geometry, five actions/page identities, 200..1000-ms movement and security
+branches against the verified Linux program. [Evidence](docs/evidence/cpp-bank-menu.md)
+records native identity, source adapters and failure boundaries.
+[Eight source paths](docs/source-revisions/2026-11-09-cpp-bank-menu.json) record the
+comparison; no new implementation was copied. Source HEAD/status and all 153
+captured hashes remain unchanged.
+
+Checks on macOS/AppleClang:
+
+- `uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target hacker-elite bank-contract bank-account-contract finance-contract desktop-contract desktop-connection-contract hacker-elite-pack-probe hacker-elite-session-probe hacker-elite-session-storage-probe session-record-contract session-storage-contract session-opening-contract default-launch-contract --parallel 2`
+  passes across the focused build commands.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/bank.py build/dev/bank-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base --app build/dev/hacker-elite.app/Contents/MacOS/hacker-elite`
+  passes component/default/translation checks and app startup/close plus retired
+  feature/target rejection. Intermediate movement, wrap/backward clock, modal and
+  pending action, missing registration, foreign dialog/control retirement and
+  invalid title/label/tooltip rollback are checked. Profile bytes/mtimes stay fixed.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/bank.py build/dev/bank-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes with Cocoa/Metal; video/render overrides are absent.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --test-dir build/dev -R '^(bank-account-contract|finance-contract|desktop-contract|desktop-connection-contract|behavior-selection|session-record-contract|session-storage-contract|session-opening-contract)$' --output-on-failure`
+  passes all eight relevant regressions. After rebuilding the probes,
+  `ctest --test-dir build/dev -R '^(session-record-contract|session-storage-contract|session-opening-contract|default-launch-contract|gameplay-pack-probe|window-lifecycle)$' --output-on-failure`
+  passes six checks under the same dummy/software environment.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker elite L1d15 install'`
+  passes. Installed app/pack bytes match the build/source, bank_menu.lua is absent
+  and source/installed selections agree on ten providers and SHA-256
+  f10b6fdf06161e6c1e484b0b5eda64a2e527a2d00f276e16255e2e0a5820048b.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/bank.py build/dev/bank-contract '/tmp/hacker elite L1d15 install/share/hacker-elite/icu/icudt79l.dat' '/tmp/hacker elite L1d15 install/share/hacker-elite/packs/org.hackerelite.base' --app '/tmp/hacker elite L1d15 install/hacker-elite.app/Contents/MacOS/hacker-elite'`
+  passes installed-content/app checks using the built contract executable.
+- The retained v88 installation creates/reloads an independent generation-1 save.
+  v89 rejects it with gameplay-mismatch, preserving all 82 file hashes and
+  nanosecond mtimes. Python/JSON, CI YAML/embedded Python, local links, registry,
+  installed files, source hashes and complete/staged diff checks pass.
+
+These synthetic/component checks do not establish native interactive/full-retail,
+font/OpenGL, physical-input, audible or other-platform parity. Linux/GCC,
+Windows/MSVC and hosted CI were not run for v89. General bank security/accounts,
+transactions and interest remain unsupported. Tutorial runtime and L3's recurring
+custom-rule/save/reload acceptance remain open; neither plan is closed.
+
+Next: **L1d16 Desktop navigation**, completing the single C++ dispatcher and
+retiring its UX hosts/examples before tutorial execution. Then continue the
+remaining ownership/rule and tutorial slices through the active execution queue.

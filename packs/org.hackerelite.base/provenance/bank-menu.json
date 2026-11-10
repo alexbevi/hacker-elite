@@ -1,18 +1,15 @@
 {
   "behaviors": [
-    "org.hackerelite.base:desktop.navigation",
-    "org.hackerelite.base:desktop.bank-menu"
+    "org.hackerelite.base:desktop.navigation"
   ],
   "scripts": [
-    "scripts/desktop_navigation.lua",
-    "scripts/bank_menu.lua"
+    "scripts/desktop_navigation.lua"
   ],
   "features": [
-    "desktop-account-v1",
-    "desktop-bank-menu-v1"
+    "desktop-account-v1"
   ],
-  "base_version": "0.45.0",
-  "runtime_contract": "org.hackerelite.lua-5.5.1.v45",
+  "base_version": "0.89.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v89",
   "state_schema": null,
   "native": {
     "click": "FinanceInterface::ClickAccountButton 0x08068aa0",
@@ -27,7 +24,7 @@
   "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
   "revision": "1792877132011:770c9b27:3",
   "source": "Read-only 46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e; docs/source-revisions/2026-11-05-bank-menu.json",
-  "evidence": "docs/evidence/bank-menu.md",
+  "evidence": "docs/evidence/cpp-bank-menu.md",
   "catalog_ids": [
     "org.hackerelite.base:desktop.bank.menu.title",
     "org.hackerelite.base:desktop.bank.menu.subtitle",
@@ -47,7 +44,19 @@
   "limits": [
     "The retained agent/bank/number grant represents only the supported current account, not native RecordBank/security simulation.",
     "Source expanded-map lifetime is preserved during account dial and collapses on accepted remote publication.",
-    "View Account, statement, transfer, loans and Done destinations currently report an authored unavailable boundary; the account overview is next.",
+    "View Account opens the existing overview. Statement, transfer, loans and Done remain explicitly unavailable; loan terms remain in the separate bank-account provider.",
     "Ordinary bank quick links/map targets remain unavailable. No new persisted field, schema, wire version or immediate save."
-  ]
+  ],
+  "retired": {
+    "behavior": "org.hackerelite.base:desktop.bank-menu",
+    "script": "scripts/bank_menu.lua",
+    "feature": "desktop-bank-menu-v1",
+    "hosts": [
+      "present",
+      "option",
+      "request",
+      "show_message"
+    ],
+    "owner": "src/ui/bank_menu.cpp"
+  }
 }

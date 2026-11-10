@@ -14,8 +14,8 @@ cadence. Transition/string and task-lifecycle recovery is complete; the
 underlying tool/security/mission mechanics still need their own recovery.
 The original migration and its pending [ownership correction](../PLAN.md#lua-ownership-correction)
 remain open. The user has activated execution of this plan and the outstanding
-migration work. Follow [the execution queue](WORK_QUEUE.md); the queued L1d15
-bank-menu ownership slice is next.
+migration work. Follow [the execution queue](WORK_QUEUE.md); L1d15 bank-menu
+ownership is complete locally and L1d16 Desktop navigation is next.
 Neither plan closes until its own acceptance criteria are verified.
 
 ## Put the behavior in Lua
@@ -124,8 +124,8 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T13: end-to-end/custom acceptance | T5, T11, T12b | Installed default content completes all three chapters. A custom tutorial changes objectives/text through the same API. A separate custom gameplay provider changes real cracking/copy/mission consequences without C++ UI edits. Check native transient-task cancellation and durable world state separately from the required L3 recurring-rule restore proof; cover localization, failure/identity and supported platforms. |
 
 T2a can reuse the existing ownership-correction slice rather than maintaining a
-second migration. L1d15 bank-menu and the unrelated L2 bank/link policies remain
-tracked in PLAN.md. Task/trace/copy scheduling may supply the real recurring-rule
+second migration. L1d15 bank-menu is complete locally; the unrelated L2 bank/link
+policies remain tracked in PLAN.md. Task/trace/copy scheduling may supply the real recurring-rule
 proof required by L3, but only after satisfying its uninterrupted-versus-restored
 state/RNG/order checks. A scripted tutorial window alone does not satisfy L3.
 
@@ -163,8 +163,8 @@ Remove no existing migration/acceptance documents when only chapter 1 works.
 
 Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
-skills. Complete the queued L1d15 bank-menu C++ ownership slice, including its
-native checks, retired API/identity/examples and focused component/app tests.
-Keep loan terms/economic rules separate. Then continue the queued ownership
+skills. Complete queued L1d16 Desktop navigation in C++, including native checks,
+retired API/identity/examples and focused component/app tests. Keep actual
+Tutorial/task execution and loan terms separate. Then continue the queued ownership
 work and tutorial dependencies; T1a/T1b recovery is complete. Commit each verified
 slice and retain both plans until their actual acceptance gates pass.

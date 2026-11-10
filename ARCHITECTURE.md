@@ -14,12 +14,12 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d14 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d15 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
-panes, Software launcher, Mail reader/composer and Finance under base 0.88.0/runtime v88;
-11 behaviors remain.
+panes, Software launcher, Mail reader/composer, Finance and bank menu under
+base 0.89.0/runtime v89; ten behaviors remain.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -29,6 +29,14 @@ save/reload, displayed by the existing C++ UI without modification. Current
 initialization/clock customization and transient UI replacements do not meet
 that condition. [The plan](PLAN.md#lua-ownership-correction) puts this work before
 further acceptance and retirement; existing platform gates remain open.
+
+L1d15 removes the bank-menu VM and four presentation/action hosts. BankMenu owns
+five fixed rows, movement and typed navigation intents in C++. Catalogs remain
+translatable independently of the retired provider. Complete text/tooltip/image
+preparation precedes remote publication; callbacks, modal blocking and scoped
+cancellation preserve ownership. Loan terms and Desktop navigation remain
+separate. [Evidence](docs/evidence/cpp-bank-menu.md) records the native contract
+and supported-account adapter.
 
 L1c8 removes the remaining LoadingSequence VM and presentation hosts. Fixed C++
 phases share the digit mechanism while keeping Initial/Gateway timing and audio
