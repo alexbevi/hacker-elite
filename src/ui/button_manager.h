@@ -20,6 +20,8 @@ class FontSet;
 class Tooltip;
 class TooltipView;
 
+enum class PointerRouting { Dispatch, TrackOnly };
+
 enum class PointerAction { Move, Down, Up };
 enum class ButtonState { Normal, Highlighted, Pressed };
 
@@ -113,8 +115,9 @@ public:
     void updateTooltip(std::uint32_t now, bool animations = true);
     bool tooltipAnimating() const;
     // Copies the event before SDL conversion. Only this renderer's window and left-button
-    // input participate. Motion still updates hover while a button is held.
-    bool event(SDL_Renderer &renderer, SDL_Event event);
+    // input participate. TrackOnly updates position/release state for an owner
+    // capturing a gesture; it dispatches no hit callback.
+    bool event(SDL_Renderer &renderer, SDL_Event event, PointerRouting routing = PointerRouting::Dispatch);
     ButtonState state(const std::shared_ptr<Button> &button) const;
     std::vector<ButtonPresentation> drawing() const;
     // Last request, with one-space clearing exposed as empty; not the visible prefix.

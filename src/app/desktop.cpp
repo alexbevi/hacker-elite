@@ -1468,6 +1468,15 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.button == SDL_BUTTON_RIGHT &&
         event.button.windowID == SDL_GetWindowID(SDL_GetRenderWindow(_renderer)) &&
         _session->state()->speed && _session->tasks()) _session->tasks()->deselect();
+    const auto window = SDL_GetWindowID(SDL_GetRenderWindow(_renderer));
+    const bool capturedEvent = (event.type == SDL_EVENT_MOUSE_MOTION && event.motion.windowID == window) ||
+        (event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.windowID == window && event.button.button == SDL_BUTTON_LEFT);
+    if (capturedEvent && std::ranges::any_of(_tutorials, [](const auto &view) { return view->capturingPointer(); })) {
+        _buttons.event(*_renderer, event, PointerRouting::TrackOnly);
+        for (const auto &view : _tutorials) view->pointerEvent(event, _messages.visible());
+        serviceTutorials(now);
+        return;
+    }
     _header->setEventTime(now);
     _notifications->setEventTime(now);
     _map->setEventTime(now);
@@ -1528,6 +1537,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _links->event(event, now);
     else
         _buttons.event(*_renderer, event);
+    for (const auto &view : _tutorials) view->pointerEvent(event, _messages.visible());
     if (_composer) _composer->synchronizeInput();
     consume(now);
     serviceErrors(now);

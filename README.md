@@ -44,7 +44,10 @@ options. Closing the daemon does not restart it until the next flagged launch;
 the request and lesson cursor are never saved. Existing agent progress is kept.
 
 The visible chapter-1 daemon supports Next, Skip, chapter selection, Close and
-pointer following. Shared CPU dispatch advances the Lua rule, respecting pause.
+pointer following. Left-click the title, then right-click to put it down, or
+hold the title and drag, releasing to drop. Close and Yes/No boxes have fixed
+placement.
+Shared CPU dispatch advances the Lua rule, respecting pause.
 This is still an incomplete tutorial: mission details, CPU controls and hints
 are pending, and chapters 2 and 3 explicitly report unavailable. Ordinary gateway
 Yes/software-menu routing still reports unavailable until the next launch slice.

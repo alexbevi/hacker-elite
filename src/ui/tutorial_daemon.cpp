@@ -2,6 +2,7 @@
 #include "ui/tutorial_daemon.h"
 #include "resources/image.h"
 #include "ui/caption_reveal.h"
+#include "ui/task_window_movement.h"
 #include <algorithm>
 #include <utility>
 
@@ -52,7 +53,8 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
     GameSession &session;
     TaskHandle handle;
     std::uint64_t sessionRevision, outcomeRevision = 0;
-    bool reference, cancelled = false, following = false, menu = false, canContinue = false, unavailable = false;
+    bool reference, cancelled = false, menu = false, canContinue = false, unavailable = false;
+    TaskWindowMovement movement;
     Intent pending = Intent::None;
     std::optional<std::string> error;
     std::array<std::shared_ptr<Button>, 11> controls;
@@ -102,6 +104,7 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
             return;
         cancelled = true;
         pending = Intent::None;
+        movement = {};
         if (reveal)
             reveal->cancel();
         for (const auto &control : controls)
@@ -110,9 +113,19 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
     void bind(std::size_t i, Intent intent) {
         const auto weak = weak_from_this();
         controls[i]->on(PointerAction::Up, [weak, intent](Button &) {
-            if (auto s = weak.lock(); s && s->live() && (intent != Intent::Next || s->canContinue))
+            if (auto s = weak.lock(); s && s->live() && (intent != Intent::Next || s->canContinue) &&
+                                      (intent != Intent::Title || !s->movement.dragging()))
                 s->pending = intent;
         });
+        if (i == 0) {
+            controls[i]->on(PointerAction::Down, [weak](Button &b) {
+                if (auto s = weak.lock(); s && s->live()) {
+                    s->buttons.press(s->buttons.get(b.id()));
+                    if (const auto pointer = s->buttons.pointerPosition(); pointer && s->session.state()->speed)
+                        s->movement.press(*pointer, {s->labels[0].bounds.x - 1, s->labels[0].bounds.y - 1});
+                }
+            });
+        }
         if (i == 4) {
             controls[i]->on(PointerAction::Down, [weak](Button &b) {
                 if (auto s = weak.lock(); s && s->live() && s->canContinue)
@@ -153,15 +166,17 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
             }
         menu = visible;
     }
-    void move(SDL_Point pointer) {
-        const int x = pointer.x + 3, y = pointer.y;
+    void moveTo(SDL_Point origin) {
+        const int x = origin.x, y = origin.y;
+        const SDL_Point translation{x + 1 - labels[0].bounds.x, y + 1 - labels[0].bounds.y};
         constexpr std::array positions{SDL_Point{1, 1},    SDL_Point{236, 1}, SDL_Point{276, 1}, SDL_Point{1, 13},
                                        SDL_Point{247, 47}, SDL_Point{10, 15}, SDL_Point{90, 15}, SDL_Point{10, 31},
                                        SDL_Point{90, 31},  SDL_Point{10, 47}, SDL_Point{90, 47}};
         for (std::size_t i = 0; i < labels.size(); ++i) {
             auto &text = labels[i];
             const int offsetY = i == 4 ? labels[3].bounds.h - 3 : positions[i].y;
-            const int dx = x + positions[i].x - text.bounds.x, dy = y + offsetY - text.bounds.y;
+            const int dx = movement.dragging() ? translation.x : x + positions[i].x - text.bounds.x;
+            const int dy = movement.dragging() ? translation.y : y + offsetY - text.bounds.y;
             text.bounds.x += dx;
             text.bounds.y += dy;
             if (text.shaped) {
@@ -310,6 +325,42 @@ void TutorialDaemon::raise() {
         if (_state->buttons.contains(control))
             _state->buttons.bringToFront(control->id());
 }
+bool TutorialDaemon::capturingPointer() const { return active() && _state->movement.capturing(); }
+void TutorialDaemon::pointerEvent(const SDL_Event &event, bool inputBlocked) {
+    auto &s = *_state;
+    if (!s.live())
+        return;
+    const auto window = SDL_GetWindowID(SDL_GetRenderWindow(&s.renderer));
+    const bool motion = event.type == SDL_EVENT_MOUSE_MOTION && event.motion.windowID == window;
+    const bool release = event.type == SDL_EVENT_MOUSE_BUTTON_UP && event.button.windowID == window &&
+                         event.button.button == SDL_BUTTON_LEFT;
+    const bool lostFocus = event.type == SDL_EVENT_WINDOW_FOCUS_LOST && event.window.windowID == window;
+    const auto drop = [&] {
+        if (s.movement.release() && s.session.tasks()->selected() == s.handle)
+            s.session.tasks()->deselect();
+    };
+    if (inputBlocked || lostFocus || !s.session.state()->speed) {
+        drop();
+        return;
+    }
+    if (release) {
+        if (const auto pointer = s.buttons.pointerPosition();
+            pointer && !s.movement.dragging() && s.movement.capturing() && s.buttons.findAt(*pointer) == s.controls[0])
+            s.pending = Intent::Title;
+        if (const auto origin =
+                s.movement.destination(s.buttons.pointerPosition(), s.session.tasks()->selected() == s.handle);
+            s.movement.dragging() && origin)
+            s.moveTo(*origin);
+        drop();
+    } else if (motion) {
+        if (!(event.motion.state & SDL_BUTTON_LMASK)) {
+            drop();
+            return;
+        }
+        if (const auto pointer = s.buttons.pointerPosition(); pointer && s.movement.motion(*pointer))
+            s.session.tasks()->select(s.handle);
+    }
+}
 void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) {
     auto &s = *_state;
     if (!s.live()) {
@@ -320,7 +371,7 @@ void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) 
         switch (std::exchange(s.pending, Intent::None)) {
         case Intent::Title:
             s.session.tasks()->select(s.handle);
-            s.following = true;
+            s.movement.pickUp();
             break;
         case Intent::Next:
             s.session.tutorialEvent(s.handle, TutorialEvent::Continue, observation);
@@ -341,9 +392,9 @@ void TutorialDaemon::update(std::uint32_t now, TutorialObservation observation) 
         case Intent::None:
             break;
         }
-        if (s.following && s.session.state()->speed && s.session.tasks()->selected() == s.handle)
-            if (auto pointer = s.buttons.pointerPosition())
-                s.move(*pointer);
+        if (const auto origin = s.movement.destination(
+                s.buttons.pointerPosition(), s.session.tasks()->selected() == s.handle && s.session.state()->speed > 0))
+            s.moveTo(*origin);
         s.synchronize(now);
     } catch (const std::exception &error) {
         s.error = error.what();

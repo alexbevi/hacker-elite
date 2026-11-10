@@ -19,4 +19,4 @@ if __name__ == "__main__":
         assert "replay-private-key" not in result.stdout + result.stderr
         print(result.stdout, end="")
         if result.returncode:
-            raise RuntimeError(result.stderr)
+            raise RuntimeError(f"Tutorial replay exited {result.returncode}: {result.stderr}")

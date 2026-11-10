@@ -217,7 +217,7 @@ bool ButtonManager::pointerOutside(PointerAction action) {
     return false;
 }
 
-bool ButtonManager::event(SDL_Renderer &renderer, SDL_Event event) {
+bool ButtonManager::event(SDL_Renderer &renderer, SDL_Event event, PointerRouting routing) {
     if (event.type == SDL_EVENT_WINDOW_MOUSE_LEAVE &&
         event.window.windowID == SDL_GetWindowID(SDL_GetRenderWindow(&renderer)))
         return pointerOutside(PointerAction::Move);
@@ -246,6 +246,11 @@ bool ButtonManager::event(SDL_Renderer &renderer, SDL_Event event) {
     if (!SDL_GetRenderLogicalPresentation(&renderer, &width, &height, &mode)) throw std::runtime_error(SDL_GetError());
     if (mode != SDL_LOGICAL_PRESENTATION_DISABLED
         && (pixelX < 0 || pixelY < 0 || pixelX >= width || pixelY >= height)) return pointerOutside(action);
+    if (routing == PointerRouting::TrackOnly) {
+        _pointer = SDL_Point{pixelX, pixelY};
+        if (action == PointerAction::Up) _pressed.reset();
+        return true;
+    }
     return pointer(action, pixelX, pixelY);
 }
 ButtonState ButtonManager::state(const std::shared_ptr<Button> &button) const {

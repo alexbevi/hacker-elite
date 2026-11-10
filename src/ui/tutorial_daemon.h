@@ -19,6 +19,9 @@ public:
     // Processes UI intents and displays the last accepted rule outcome. Never
     // ticks the rule.
     void update(std::uint32_t now, TutorialObservation observation);
+    // After shared pointer dispatch, including releases outside the title.
+    void pointerEvent(const SDL_Event &event, bool inputBlocked);
+    bool capturingPointer() const;
     void draw();
     void raise();
     bool active() const;

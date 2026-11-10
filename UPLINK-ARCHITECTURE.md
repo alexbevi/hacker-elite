@@ -7643,3 +7643,12 @@ CPU columns, hide/show recreation, scoped highlights, ordinary gateway/software
 launch and mission details remain queued. Later chapters are explicitly
 unavailable. Synthetic UI/SDL checks do not prove retail visual/audio parity,
 physical input, other-platform behavior or the complete chapter-1 walkthrough.
+
+## Standalone movable task windows, 2026-11-10
+
+Ghidra reads cover Tutorial, TaskManager update, mouse input, two other task
+title callbacks and fixed message-box registration. C++ TaskWindowMovement preserves native title-click
+pickup/right-release drop. Tutorial also opts into a held-drag UX extension
+with grab-offset preservation and captured release. The controls, text and menu
+move together. Close/Yes/No boxes have fixed placement and dismiss on title click.
+See [movement evidence](docs/evidence/task-window-movement.md).

@@ -281,6 +281,16 @@ viewport clears them. Selected views are drawn and hit-tested last, with modal
 dialogs above them. Positive game speed gates pointer following/right-release
 selection clearing, while caption reveal uses the presentation clock.
 
+`TaskWindowMovement` provides C++ gesture state
+for movable task views. Tutorial keeps native title-click pickup/right-release
+drop and also supports held title drag with a preserved grab point. Desktop
+captures that gesture's motion/left release through ButtonManager's TrackOnly
+routing, so dropping over another control cannot activate it. The view moves its
+whole control/text group and cancels held drag on pause, focus loss or a modal.
+MessageBox retains fixed native placement and title-to-dismiss behavior. This
+is a C++ UI extension with transient position state. See
+[the movement evidence](docs/evidence/task-window-movement.md).
+
 Reference English retains native five-control geometry, disabled-Next feedback,
 gradient and recovered reveal durations. Localized narrative panels can grow
 from 50 to 200 pixels using measured line metrics; Next follows the bottom.

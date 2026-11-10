@@ -103,6 +103,96 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         event.type = SDL_EVENT_USER;
         desktop.event(event, now);
     };
+    const auto dragWindow = [&](Desktop &desktop, GameSession &session, std::uint32_t now) {
+        const auto title = desktop.buttons().get("tutorial_title 1")->bounds;
+        std::map<std::string, SDL_Rect> before;
+        for (const auto *id :
+             {"tutorial_title 1", "tutorial_skip 1", "tutorial_close 1", "tutorial_text 1", "tutorial_next 1",
+              "tutorial_part1button 1 1", "tutorial_part1 1 1", "tutorial_part2button 2 1", "tutorial_part2 2 1",
+              "tutorial_part3button 3 1", "tutorial_part3 3 1"})
+            if (const auto button = desktop.buttons().get(id))
+                before.emplace(id, button->bounds);
+        const auto shifted = [&](int dx, int dy) {
+            for (const auto &[id, original] : before) {
+                const auto button = desktop.buttons().get(id);
+                require(bool(button), "Dropping the window activated or removed a control");
+                const auto current = button->bounds;
+                require(current.x == original.x + dx && current.y == original.y + dy && current.w == original.w &&
+                            current.h == original.h,
+                        "Task window controls did not move together");
+            }
+        };
+        const auto mouse = [&](SDL_EventType type, int x, int y, SDL_WindowID windowId, bool held = true) {
+            SDL_Event event{};
+            event.type = type;
+            if (type == SDL_EVENT_MOUSE_MOTION) {
+                event.motion.windowID = windowId;
+                event.motion.state = held ? SDL_BUTTON_LMASK : 0;
+                check(SDL_RenderCoordinatesToWindow(renderer.get(), float(x), float(y), &event.motion.x,
+                                                    &event.motion.y));
+            } else {
+                event.button.windowID = windowId;
+                event.button.button = SDL_BUTTON_LEFT;
+                check(SDL_RenderCoordinatesToWindow(renderer.get(), float(x), float(y), &event.button.x,
+                                                    &event.button.y));
+            }
+            desktop.event(event, ++now);
+        };
+        const auto windowId = SDL_GetWindowID(window.get());
+        const int x = title.x + 40, y = title.y + 5;
+        mouse(SDL_EVENT_MOUSE_BUTTON_DOWN, x, y, windowId);
+        shifted(0, 0);
+        mouse(SDL_EVENT_MOUSE_MOTION, x + 80, y + 40, windowId);
+        shifted(80, 40);
+        require(session.tasks()->selected() == session.tasks()->first("Tutorial"), "Held drag did not select its task");
+        mouse(SDL_EVENT_MOUSE_BUTTON_UP, x + 80, y + 40, windowId + 1);
+        require(bool(session.tasks()->selected()), "Foreign-window release dropped the task");
+        // Release outside the old title without an intervening motion event.
+        mouse(SDL_EVENT_MOUSE_BUTTON_UP, x + 100, y + 60, windowId);
+        shifted(100, 60);
+        require(!session.tasks()->selected(), "Held drag release left the task selected");
+        mouse(SDL_EVENT_MOUSE_MOTION, 20, 20, windowId, false);
+        shifted(100, 60);
+        desktop.draw();
+        check(SDL_RenderPresent(renderer.get()));
+
+        mouse(SDL_EVENT_MOUSE_BUTTON_DOWN, x + 100, y + 60, windowId);
+        mouse(SDL_EVENT_MOUSE_MOTION, x + 110, y + 65, windowId);
+        shifted(110, 65);
+        SDL_Event focus{};
+        focus.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+        focus.window.windowID = windowId;
+        desktop.event(focus, ++now);
+        require(!session.tasks()->selected(), "Focus loss retained held drag");
+        mouse(SDL_EVENT_MOUSE_MOTION, x + 120, y + 70, windowId);
+        shifted(110, 65);
+        mouse(SDL_EVENT_MOUSE_BUTTON_UP, 20, 20, windowId);
+
+        mouse(SDL_EVENT_MOUSE_BUTTON_DOWN, x + 110, y + 65, windowId);
+        mouse(SDL_EVENT_MOUSE_MOTION, x + 120, y + 70, windowId);
+        shifted(120, 70);
+        session.state()->speed = 0;
+        mouse(SDL_EVENT_MOUSE_MOTION, x + 130, y + 75, windowId);
+        shifted(120, 70);
+        require(!session.tasks()->selected(), "Pause retained held drag");
+        session.state()->speed = 1;
+        mouse(SDL_EVENT_MOUSE_BUTTON_UP, 20, 20, windowId);
+
+        // A complete click without motion retains native pickup/right-drop.
+        const auto current = desktop.buttons().get("tutorial_title 1")->bounds;
+        mouse(SDL_EVENT_MOUSE_BUTTON_DOWN, current.x + 40, current.y + 5, windowId);
+        mouse(SDL_EVENT_MOUSE_BUTTON_UP, current.x + 40, current.y + 5, windowId);
+        mouse(SDL_EVENT_MOUSE_MOTION, 100, 100, windowId, false);
+        require(desktop.buttons().get("tutorial_title 1")->bounds.x == 104 &&
+                    desktop.buttons().get("tutorial_title 1")->bounds.y == 101 && session.tasks()->selected(),
+                "Held-drag support changed native click pickup");
+        SDL_Event right{};
+        right.type = SDL_EVENT_MOUSE_BUTTON_UP;
+        right.button.windowID = windowId;
+        right.button.button = SDL_BUTTON_RIGHT;
+        desktop.event(right, ++now);
+        require(!session.tasks()->selected(), "Native right-drop failed after held drag");
+    };
     const auto login = [&](Frontend &front, bool booted = true) {
         require(front.login() && front.login()->input.replace("userid_name", "Replay") &&
                     front.login()->input.replace("userid_code", "unused"),
@@ -204,6 +294,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             desktop.update(3300);
             require(!presses && session.tutorial(handle)->lesson->id.ends_with("desktop.hardware.open"),
                     "Disabled Next had feedback or bypassed the objective");
+            desktop.buttons().setPressFeedback({});
             observe(desktop, "hud_hardware", 3301);
             desktop.update(3400);
             require(session.tutorial(handle)->lesson->id.ends_with("desktop.hardware.gateway"),
@@ -243,7 +334,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         desktop.event(move, 3504);
         require(desktop.buttons().get("tutorial_title 1")->bounds.x == title.x,
                 "Unselected tutorial kept following the pointer");
-        pointer(desktop, "tutorial_close 1", 3505);
+        pointer(desktop, "tutorial_skip 1", 3505);
+        dragWindow(desktop, session, 3510);
+        pointer(desktop, "tutorial_part1button 1 1", 3600);
+        require(session.tutorial(handle)->lesson.has_value(), "Moved chapter controls lost their action");
+        pointer(desktop, "tutorial_close 1", 3601);
         require(!session.tutorial(handle) && !desktop.buttons().get("tutorial_text 1"),
                 "Close retained task or controls");
         require(files(home) == saved && encodeSessionRecord(*session.state(), *shared->content) == world,
@@ -283,6 +378,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 desktop.buttons().get("tutorial_title 1")->caption.starts_with("⟦") &&
                 desktop.buttons().get("tutorial_text 1")->bounds.h > 50,
             "Pseudo-locale daemon did not expand its narrative panel");
+
+    check(SDL_SetWindowSize(window.get(), 1600, 900));
+    SDL_PumpEvents();
+    dragWindow(desktop, session, 3001);
 
     std::vector<std::string> invalid{"test",     "--login-preview", "macos",         utf8(root),
                                      utf8(data), utf8(base),        "--run-tutorial"};

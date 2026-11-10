@@ -11153,3 +11153,39 @@ still needs CPU/hint/mission views; chapters 2/3 and L3 durable recurring-rule/
 save/restart acceptance remain open. Both plans and migration acceptance stay
 active. Next: **T3a3b CPU controls and view recreation**, then **T3b2 ordinary
 launch routing and owned hints**.
+
+### Tutorial title dragging, complete locally, 2026-11-10
+
+Tutorial supports two C++ gestures. A title click picks up the task window and
+right release drops it, as recovered in Ghidra. Holding the title and moving
+starts a drag that preserves the grab point and the spacing between controls.
+Left release drops the window at its last valid logical position. Desktop
+captures the gesture so that dropping over a chapter button or another control
+leaves that control idle. Focus loss, pause and a blocking modal end the drag.
+The C++ view owns the transient position and gesture state.
+
+The Ghidra reads confirmed native task movement and fixed Close/Yes/No boxes
+whose titles dismiss them. Source comparison verified the original ScummVM
+checkout at `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e` and all 153 captured hashes.
+The selected v97 gameplay digest still matches
+`1d411e4d5389d972fbf165a95f262590084eaf812e9534691309961d53e0415f`.
+See [task window movement evidence](docs/evidence/task-window-movement.md).
+
+The checks ran on Intel macOS with CMake/CTest 3.28.4 through
+`uv run --no-project --with cmake==3.28.4`.
+
+- `cmake --build --preset dev --parallel 2` passed.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy ctest --test-dir build/dev -R '^(tutorial-replay-contract|message-box-contract|login-pointer-contract|hud-header-contract|desktop-contract|mail-composer-contract|links-contract|expanded-map-contract|map-handoff-contract|software-launcher-contract|task-registry-contract|tutorial-progression-contract|configured-input-contract|session-startup-contract|login-restore-contract)$' --output-on-failure --parallel 2`
+  passed all 15 checks. The replay contract covers native pickup/drop, captured
+  release over the chapter menu, pause, focus loss, foreign-window input and
+  en-xa text in a resized window.
+- `SDL_VIDEO_DRIVER=cocoa SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy python3 tests/tutorial_replay.py build/dev/tutorial-replay-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passed with a Cocoa window and synthetic events.
+- `cmake --install build/dev` refreshed `out/dev`. The installed binary matches
+  the build. Its asset-free `--smoke-test` passed from a temporary directory.
+  The replay driver passed with the installed ICU, base pack and examples.
+- Python syntax, local documentation links, source hashes and staged diff
+  checks passed.
+
+Validation covers synthetic input and rendering on Intel macOS. The next
+scheduled tutorial slice is T3a3b CPU controls and view recreation.

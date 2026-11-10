@@ -110,3 +110,7 @@ comparison, Windows/MSVC, Linux/GCC, Apple Silicon or hosted job was run here.
 CPU columns/hide-show recreation, owned hints, normal gateway/software launch,
 mission details and later chapter mechanics remain open. The complete chapter-1
 walkthrough and L3 durable recurring-rule/save/restart acceptance are not complete.
+
+The subsequent [movement slice](task-window-movement.md) retains this native
+pickup mode and adds held title dragging with captured release. It also records
+which native task windows opt into movement and why MessageBox remains fixed.
