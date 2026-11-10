@@ -8,15 +8,15 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.95.0/v95 runtime runs login help, navigation, profile UI,
+The current base 0.96.0/v96 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
 launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
 in C++. Autosave, menu music and click feedback are also owned by C++.
 The account view is C++, with selected Lua bank loan terms owned by the session.
-Links is C++, with selected Lua removal permission owned by the session. All six
-remaining providers are game rules/data.
+Links is C++, with selected Lua removal permission owned by the session. All seven
+providers are game rules/data, including the headless chapter-1 tutorial rule.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.
@@ -29,6 +29,24 @@ explicit. Probes and synthetic checks can run without retail assets; actual game
 presentation uses separately supplied retail data. The migration starts from the
 ScummVM Uplink implementation, including its captured pending work. Original game
 data is not included.
+
+The [tutorial plan](docs/TUTORIAL_PLAN.md) covers all three native chapters.
+Chapter 1's selected Lua rule now passes headless progression, real session
+mail/mission branch, custom objective/text and failure/restore checks. The daemon,
+task registry and live launcher remain unfinished, so Tutorial still reports
+unavailable in the game. See [the API](docs/CONTENT_PACKS.md#tutorial-progression-chapter-1)
+and [native mapping](docs/evidence/tutorial-progression.md).
+
+After building, run its asset-free contract with:
+
+```sh
+ctest --preset dev -R '^tutorial-progression-contract$' --output-on-failure
+```
+
+[The custom tutorial example](examples/packs/org.example.tutorial/manifest.json)
+replaces the rule with a Finance objective and its own catalog. It is installed
+under `share/hacker-elite/examples/packs`. These checks establish rule/state
+behavior, not visible or audible tutorial parity.
 
 From a built checkout, start the game with:
 

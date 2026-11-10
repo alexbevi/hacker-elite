@@ -17,7 +17,8 @@ remain open. The user has activated execution of this plan and the outstanding
 migration work. Follow [the execution queue](WORK_QUEUE.md); L1d15 bank-menu
 ownership, Desktop routing, autosave, menu music and click feedback are complete
 locally through L1d19. L2a/L2b bank/link rule-view splits are complete locally.
-T2b selected tutorial rule/state is next; L3 recurring gameplay remains queued.
+T2b chapter-1 rule/state is complete locally. T3a task ownership is next; L3
+recurring gameplay remains queued.
 Neither plan closes until its own acceptance criteria are verified.
 
 ## Put the behavior in Lua
@@ -46,11 +47,11 @@ references, stale task results, overlapping memory allocations or partial saves.
 
 ## Content and state contract to implement
 
-Use a selected `org.hackerelite.base:tutorial.progression` behavior, proposed at
-`scripts/tutorial.lua`, with semantic catalog IDs such as
-`org.hackerelite.base:tutorial.desktop.hardware.prompt`. These names are planning
-choices, not registered APIs today. Keep native chapter/step numbers in the
-evidence mapping while giving content stable semantic IDs.
+T2b implements selected `org.hackerelite.base:tutorial.progression` at
+`scripts/tutorial.lua` for chapter 1. The [public contract](CONTENT_PACKS.md#tutorial-progression-chapter-1)
+defines its primitive inputs, opaque transient token, semantic outcomes and
+catalog lookup. Stable lesson IDs map to native numbers in the evidence ledger.
+The remaining points apply as later task/mechanic slices extend this foundation.
 
 - Activate through ContentSet::activate. Base and explicit custom replacements
   receive the same public observations, operations and limits. Use provider-
@@ -80,7 +81,8 @@ evidence mapping while giving content stable semantic IDs.
 - Bump the runtime contract, base requirements/gameplay identity and session
   schema when their implemented contracts change. Reject incompatible saves
   unchanged unless the slice supplies a tested converter. Translation-only packs
-  must remain gameplay-compatible. This planning commit changes none of these.
+  must remain gameplay-compatible. T2b versions runtime/base identity, without
+  changing saved fields or formats.
 - Give dynamic narrative values named catalog arguments where appropriate. Keep
   selected prices/versions/file names separate from translated text and preserve
   the recovered base wording. Translations never determine objective identity.
@@ -104,7 +106,7 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T1a: lesson ledger, complete | T0 | [The ledger](evidence/tutorial-transitions.md) inventories all 29/75/29 chapter branches, inherited Next flags, skips/retries, observations, strings/durations, hints and menu/close cleanup. Record unknowns and confirm ambiguous predicates against disassembly. No strings or mechanics are inferred from a walkthrough. |
 | T1b: task lifecycle, complete | T1a | [Recovered](evidence/tutorial-task-lifecycle.md): native launch/admission, initialization, priorities, CPU/time arithmetic, pause/speed, mutation during dispatch, target/movement, hide/show/recreate, save/load and teardown. Specify clock and restore contracts before creating their engine equivalents. |
 | T2a: C++ Desktop routing, complete locally | T1a | L1d16 supplies the single C++ dispatcher, fixed gateway setup, launcher routing and retired UX contract under base 0.90.0/runtime v90. Catalog/control/resource failures preserve preparation boundaries. Actual Tutorial launch remains T3b; bank/economic rules stay separate. |
-| T2b: selected tutorial rule/state | T1a, T1b | A game-owned selected rule advances the first native lessons against real semantic observations in a headless contract. Check bounded transient state, provider identity, failure atomicity and native restart/drop-on-load behavior. Durable world state remains a separate contract. No public UI host is added. |
+| T2b: selected tutorial rule/state, complete locally | T1a, T1b | A game-owned selected Lua rule advances all chapter-1 branches against semantic observations and actual session mail/mission references. Headless contracts check bounded transient state, provider identity, failure atomicity and context invalidation on restore/restart at 1.1. Task-registry drop-on-load remains T3a; durable world state stays separate. No public UI host is added. |
 | T3a: task ownership | T1b, T2b | The shared task registry starts/stops Tutorial through canonical installed title/version selection. It supplies real CPU/task-column state, target ownership and stale-handle cancellation. Implement the recovered Lua allocation policy and characterize x87 boundary arithmetic through portable numeric primitives where needed; reuse them for later tools. |
 | T3b: launch the daemon | T2a, T3a | Gateway Yes and the software launcher start the same selected task; No remains a skip. The C++ daemon shows the initial Lua-selected lesson, supports Next/Skip/chapter menu/Close and native movement. Hint ownership cleans up on close/replacement/error. Unsupported chapters remain explicitly unavailable at this checkpoint. |
 | T4: mission details | T2a | A C++ mission pane reads the existing real test mission, displays producer-scoped text and supports Close/Reply without inventing mission success. It is also reachable through the existing notification path. |
@@ -165,9 +167,8 @@ Remove no existing migration/acceptance documents when only chapter 1 works.
 
 Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
-skills. Complete T2b selected tutorial rule/state against the recovered native
-ledger and semantic observations. Keep the lesson graph/objectives in Lua and
-presentation in C++; implement bounded transient state, identity and failure
-atomicity without UI hosts. Task registry/live launch remain T3a/T3b. Continue
-the queued gameplay/tutorial dependencies; T1a/T1b and L1/L2 are complete locally. Commit each verified
-slice and retain both plans until their actual acceptance gates pass.
+skills. Complete T3a shared task ownership from T1b evidence and the T2b rule
+context. Keep allocation policy in Lua and task handles, deterministic dispatch,
+validated publication and lifetime in C++. Live daemon presentation/launch is
+T3b. Continue the queued dependencies; T1a/T1b, L1/L2 and T2b are complete locally.
+Commit each verified slice and retain both plans until their real gates pass.

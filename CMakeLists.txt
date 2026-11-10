@@ -121,7 +121,7 @@ target_link_libraries(hacker-elite-calendar PRIVATE hacker-elite-content)
 add_executable(hacker-elite-date-probe tools/date_probe.cpp)
 target_link_libraries(hacker-elite-date-probe PRIVATE hacker-elite-calendar nlohmann_json::nlohmann_json)
 
-add_library(hacker-elite-session STATIC src/game/world_link_policy.cpp src/game/bank_loan_terms.cpp src/game/session_autosave.cpp src/game/session_random.cpp src/game/session_start_date.cpp
+add_library(hacker-elite-session STATIC src/game/tutorial_progression.cpp src/game/world_link_policy.cpp src/game/bank_loan_terms.cpp src/game/session_autosave.cpp src/game/session_random.cpp src/game/session_start_date.cpp
     src/game/gateway_locations.cpp src/game/session_state.cpp src/game/session_creation.cpp src/game/session_record.cpp src/game/session_storage.cpp src/game/game_session.cpp src/game/session_clock.cpp)
 target_include_directories(hacker-elite-session PUBLIC src)
 target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime hacker-elite-profiles miniz nlohmann_json::nlohmann_json)
@@ -285,6 +285,9 @@ if(BUILD_TESTING)
     add_executable(hud-header-contract tests/hud_header.cpp)
     target_link_libraries(hud-header-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets hud-header-contract)
+    add_executable(tutorial-progression-contract tests/tutorial_progression.cpp)
+    target_link_libraries(tutorial-progression-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets tutorial-progression-contract)
     add_executable(session-clock-contract tests/session_clock.cpp)
     target_link_libraries(session-clock-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets session-clock-contract)
@@ -727,6 +730,9 @@ if(BUILD_TESTING)
     add_test(NAME hud-header-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/hud_header.py"
         "$<TARGET_FILE:hud-header-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(hud-header-contract PROPERTIES TIMEOUT 150 ENVIRONMENT "SDL_VIDEO_DRIVER=dummy;SDL_RENDER_DRIVER=software")
+    add_test(NAME tutorial-progression-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/tutorial_progression.py"
+        "$<TARGET_FILE:tutorial-progression-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(tutorial-progression-contract PROPERTIES TIMEOUT 120)
     add_test(NAME session-clock-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/session_clock.py"
         "$<TARGET_FILE:session-clock-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(session-clock-contract PROPERTIES TIMEOUT 120)

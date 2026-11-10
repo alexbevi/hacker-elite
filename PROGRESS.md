@@ -10803,3 +10803,74 @@ listening or other-platform parity. Linux/GCC, Windows/MSVC and hosted CI were
 not run for v95. Tutorial/task execution, L3 recurring state/RNG/order and broader
 acceptance remain open. Both plans remain active. Next: **T2b selected tutorial
 rule/state**, followed by task ownership/live launch and the remaining queue.
+
+### T2b chapter-1 tutorial rule/state, complete locally, 2026-11-10
+
+Selected tutorial.progression now implements all 29 native chapter-1 branches
+in base Lua. Next sets a latch; eligible Tick advances once. Lua preserves
+inherited flags, real pane/map predicates, missing-mail/mission redirects,
+Skip/menu suspension and restart at 1.1. Native subject/employer comparisons
+map explicitly to stable initialized SessionText keys, independent of language.
+The 29 English narratives match the ledger and hash-verified ELF bytes; en-xa
+entries are authored separately. Original wording is not re-licensed.
+
+Game-owned TutorialProgression borrows a booted GameSession and frozen content
+selection. It stages an opaque nonnegative int64 token and at most one semantic
+lesson/suspension outcome, validates catalog authority and cancellation/session
+identity, then commits without throwing. Errors preserve the accepted snapshot
+and retire the instance without fallback. No UI/navigation/reveal/hint/audio
+host is added. Saving keeps the context alive; session reset/republication
+invalidates it, and a new context starts 1.1. Shared task ownership, automatic
+load teardown, CPU scheduling and live daemon launch remain T3a/T3b. The visible
+launcher still reports unavailable.
+
+Base 0.96.0/runtime org.hackerelite.lua-5.5.1.v96 add tutorial-progression-v1,
+tutorial.progression and its advance export with lesson/suspend hosts. All seven
+providers are game rules/data. API 1, saved fields/schema/wire formats and the
+six other rules' signatures stay fixed. v95 saves reject unchanged without
+conversion. Fifty existing test/example files change only exact version pins.
+The installed public tutorial example uses a Finance objective and owned text
+through the same API. This transient rule does not satisfy L3 recurring gameplay.
+
+[Evidence](docs/evidence/tutorial-progression.md) records fresh exact-path MCP
+identity/analysis and chapter/completion/Tick/Next/menu reads. Manager remains
+ready; doctor retains its basename/full-path mismatch. No native execution or
+Ghidra mutation occurred. [Read-only source comparison](docs/source-revisions/2026-11-10-tutorial-progression.json)
+imports no implementation. Original HEAD/status and 153 baseline hashes remain
+unchanged. Architecture, pack contract, source mapping, registry, README and
+both plan checkpoints identify the implemented boundary and next dependencies.
+
+Checks on macOS/AppleClang:
+
+- `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  passes all targets, including the final borrowed-owner header refinement.
+  No dependency/toolchain change.
+- `caffeinate -is python3 tests/tutorial_progression.py build/dev/tutorial-progression-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes default/custom graph objectives, repeated/disabled Next, one-step Tick,
+  branch/deletion/map/entry inheritance, catalog/pseudo/translation identity,
+  staged errors/types/budgets/duplicate effects, cancellation/identity/lifetime,
+  unchanged world/RNG/profile/storage, ordinary save and transient restore.
+  Final `ctest --test-dir build/dev -R '^tutorial-progression-contract$' --output-on-failure`
+  also passes through pinned CMake 3.28.4.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --test-dir build/dev -R '^(tutorial-progression-contract|session-opening-contract|session-clock-contract|session-exit-contract|session-autosave-contract|session-record-contract|session-storage-contract|session-creation-contract|login-restore-contract|behavior-selection|behavior-lifecycle|gameplay-pack-probe|gameplay-pack-contract|base-catalog-contract|catalog-selection|default-launch-contract|desktop-contract|bank-account-contract|links-contract)$' --output-on-failure --parallel 2`
+  passes all nineteen focused checks. This is not a fresh full-suite result.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker elite T2b install'`
+  passes. Installed app, base pack and examples match build/source. Installed
+  base/custom content passes the same tutorial driver with the built contract
+  executable and explicit --example installed path. Installed asset-free
+  --smoke-test passes with dummy/software video and dummy audio.
+- Retained v95 tools create/reload a generation-1 save. v96 rejects it with
+  gameplay-mismatch, preserving all 79 file hashes and nanosecond mtimes.
+  Source/installed selection agrees on seven rules/scripts and SHA-256
+  0009ed420e589e4c5527c8e3783eb290875d3869d87b416d96452667855099ec.
+- Changed/new Python/JSON/local links, CI YAML/embedded installed-check Python,
+  version-only fixture diffs, narrative/ELF hashes, provenance, source hashes,
+  installed files and complete/staged diff checks pass. CI config adds the
+  installed tutorial contract/example; no hosted job ran.
+
+Headless state checks and shell smoke prove no visual, audible, physical-input,
+native-world/save or other-platform parity. Linux/GCC and Windows/MSVC were not
+run for v96. Task registry/daemon, mission pane, chapters 2/3, hacking/copy/mission
+mechanics, durable recurring rules and broader acceptance remain open. Both plans
+remain active. Next: **T3a shared task ownership**, then T3b daemon launch and the
+remaining execution queue.

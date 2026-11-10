@@ -1,15 +1,29 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.72.0` contains recovered game rules, catalogs
-and the remaining legacy UX providers. C++ now owns login help's trigger,
-qualified catalog lookup and fixed 50-ms-per-grapheme cadence. Its Lua behavior
-and `login-help-v1` host are retired. [Provenance](provenance/login-help.json)
-retains the native mapping and identifies the C++ owner. Catalog-only help
-translations remain supported without changing gameplay identity.
+`org.hackerelite.base` version `0.96.0`, runtime contract v96, contains seven
+selected game rules/data providers and separately localizable catalogs. UI/UX
+flow, presentation timing and audio belong to C++. Sections below retain the
+ownership migrations and their historical contract versions.
 
-Runtime contract v72 changes the resolved gameplay identity; preceding v71
-profiles/sessions reject unchanged. Remaining UX providers below retain their
-versioned implementation history and will move to C++ under the ownership plan.
+The chapter-1 tutorial rule owns the graph, objective predicates, Next latch,
+entry redirects and narrative IDs in scripts/tutorial.lua. Its game context
+validates selected-provider outcomes against actual session mail/mission
+references and typed pane/map observations. Saving keeps it live; replacement
+or reset retires it, and a fresh context starts at 1.1. No tutorial bookmark or VM
+is saved. Live task ownership and the visible daemon remain T3a/T3b, so the
+application still reports Tutorial unavailable. Provenance/tutorial-progression.json
+maps all 29 branches and the original English narratives to Ghidra evidence.
+The authored en-xa catalog and public custom objective use the same lookup/API.
+
+Runtime v96 versions the new tutorial provider/API; preceding v95 profiles and
+sessions reject unchanged. Translation-only contributions preserve gameplay
+identity. Persistent recurring world rules and their restart proof remain open.
+Original native wording is not re-licensed; see licenses/NOTICE and provenance.
+
+C++ owns login help's trigger, qualified catalog lookup and fixed
+50-ms-per-grapheme cadence. Its Lua behavior and login-help-v1 host are retired.
+[Provenance](provenance/login-help.json) retains the native mapping and C++ owner.
+Catalog-only help translations remain supported without changing gameplay identity.
 
 C++ LoginExit owns immediate login close through both controls. Its behavior,
 login-exit-v1 host and reminder example are retired. [Exit provenance](provenance/login-exit.json)

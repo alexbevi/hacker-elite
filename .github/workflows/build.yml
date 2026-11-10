@@ -329,6 +329,11 @@ jobs:
           assert (base_pack / "scripts" / "bank_loan_terms.lua").is_file()
           assert not (base_pack / "scripts" / "desktop_links.lua").exists()
           assert (base_pack / "scripts" / "world_link_policy.lua").is_file()
+          assert (base_pack / "scripts" / "tutorial.lua").is_file()
+          tutorial_contract = contract_dir / ("tutorial-progression-contract.exe" if os.name == "nt" else "tutorial-progression-contract")
+          tutorial_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "tutorial_progression.py"
+          tutorial_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.tutorial"
+          subprocess.run([sys.executable, str(tutorial_checks), str(tutorial_contract), str(icu_data), str(base_pack), "--example", str(tutorial_example)], check=True, timeout=120)
           connection_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "gateway_connection.py"
           subprocess.run([sys.executable, str(connection_checks), str(connection_contract), str(icu_data), str(base_pack), "--app", str(executable)], check=True, timeout=180)
           startup_contract = contract_dir / ("session-startup-contract.exe" if os.name == "nt" else "session-startup-contract")

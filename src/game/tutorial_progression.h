@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "content/content_set.h"
+
+namespace HackerElite {
+class GameSession;
+enum class TutorialEvent { Tick, Continue, Skip, SelectDesktop, Recreate };
+enum class TutorialPane { None, Hardware, Memory, Status, Finance, Mail, Mission, Other };
+enum class TutorialMap { Hidden, Compact, Expanded };
+struct TutorialObservation {
+    TutorialPane pane = TutorialPane::None;
+    TutorialMap map = TutorialMap::Compact;
+};
+struct TutorialLesson {
+    std::string id, narrativeId;
+    CatalogSelection narrative;
+    bool canContinue;
+};
+struct TutorialSnapshot {
+    // Opaque provider token, transient and never serialized. C++ does not decode it.
+    std::int64_t state = 0;
+    std::optional<TutorialLesson> lesson;
+    // Changes only when the rule emits an outcome, not on every observation/Next.
+    std::uint64_t revision = 0;
+};
+// Game-owned transient rule context. Borrowed content/session must outlive it.
+// It owns no widgets, task scheduling, RNG, world mutations or storage callbacks.
+class TutorialProgression {
+public:
+    TutorialProgression(const ContentSet &content, const GameSession &session, std::string locale,
+                        TutorialObservation observation = {}, ScriptCancellation cancellation = {});
+    TutorialProgression(const TutorialProgression &) = delete;
+    TutorialProgression &operator=(const TutorialProgression &) = delete;
+    void update(TutorialEvent event, TutorialObservation observation = {});
+    const TutorialSnapshot &snapshot() const { return _snapshot; }
+    const std::string &provider() const { return _instance->provider(); }
+    bool checkActive();
+
+private:
+    void advance(std::string_view event, TutorialObservation observation, bool starting = false);
+    void stage(std::optional<TutorialLesson> lesson);
+    const ContentSet &_content;
+    const GameSession &_session;
+    std::string _locale, _identity;
+    std::uint64_t _sessionRevision;
+    ScriptCancellation _cancellation;
+    std::unique_ptr<BehaviorInstance> _instance;
+    TutorialSnapshot _snapshot;
+    std::optional<TutorialLesson> _pending;
+    bool _invoking = false, _emitted = false, _failed = false;
+};
+} // namespace HackerElite

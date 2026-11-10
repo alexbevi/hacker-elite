@@ -19,8 +19,8 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.95.0/runtime v95; all six behaviors are game rules/data. Desktop navigation, autosave, menu music and click feedback
-now also belong to C++. L2a separates loan terms from the account view; L2b
+base 0.96.0/runtime v96; all seven behaviors are game rules/data. Desktop
+navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
@@ -214,7 +214,7 @@ dialogs retain their contracts. Desktop keeps positive-speed gating, navigation,
 account dial and sibling lifetime. [Evidence](docs/evidence/cpp-finance-pane.md)
 records native recovery and the one-account/UI-clock/rendering adapters.
 
-## Planned tutorial gameplay
+## Tutorial gameplay
 
 [The tutorial plan](docs/TUTORIAL_PLAN.md) targets all three native chapters,
 with a runnable chapter 1 checkpoint before implementing the real test hack.
@@ -230,16 +230,29 @@ will retire with their owner; this deliberately fixes native Close leaking hints
 on surviving controls. [T1b](docs/evidence/tutorial-task-lifecycle.md) establishes
 paused, ordered 100-ms CPU scheduling and transient native task lifetime.
 
-The proposed tutorial.progression provider uses ContentSet::activate like any
-custom replacement. Native tasks are transient: save leaves them running, load
-drops them and Tutorial relaunch/recreation starts at 1.1. Use null state_schema
-for the tutorial instance. Durable world/provider state, software catalogue,
-authentication, tracing, file transfer and mission dispatch remain dependencies.
-Any enhanced task resume requires an explicitly versioned extension.
-[Initial native findings](docs/evidence/tutorial.md) distinguish
-proven tutorial predicates from untraced gameplay effects. Runtime/base identity
-and saves are unchanged by this plan; implementation slices version them when
-they add public contracts or persisted state.
+T2b implements the selected tutorial.progression rule for chapter 1 in
+[TutorialProgression](src/game/tutorial_progression.h) and
+[base Lua](packs/org.hackerelite.base/scripts/tutorial.lua). Lua owns the lesson
+graph, predicates, inherited eligibility/latch state, entry redirects and narrative
+IDs. C++ supplies typed pane/map observations and the first actual mail/mission
+semantic references. It owns bounded staging, provider/catalog authority,
+session identity and failure/cancellation integrity, with no presentation hosts.
+The [pack contract](docs/CONTENT_PACKS.md#tutorial-progression-chapter-1) defines
+the primitive signature, two semantic outcome hosts and opaque transient token.
+
+The game-owned context borrows the ContentSet and GameSession. Saving preserves
+it; reset/republication retires it, and fresh construction/recreation restarts
+at 1.1. Tutorial state never enters records. T3a must add shared task ownership,
+CPU scheduling, launcher admission and actual drop-on-load destruction; T3b adds
+the daemon and scoped hint/input lifetime. Live Tutorial remains unavailable.
+Base 0.96.0/runtime v96 version the new provider/API, while save fields/formats
+remain fixed. v95 saves reject unchanged. Catalog-only contributions preserve
+gameplay identity. [Evidence](docs/evidence/tutorial-progression.md) records the
+native mapping and headless checks, including the custom objective/narrative.
+Durable provider/world state, software catalogue, authentication, tracing, file
+transfer and mission dispatch remain dependencies. Enhanced task resume requires
+an explicitly versioned extension. This slice does not satisfy L3 or tutorial
+interactive/platform acceptance.
 
 ## Default game launch
 

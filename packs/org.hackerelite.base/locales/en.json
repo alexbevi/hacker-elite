@@ -2603,6 +2603,151 @@
       "format": "plain",
       "text": "Attach this file to the mail message",
       "context": "Select attachment metadata; this does not send mail or copy file data."
+    },
+    "tutorial.desktop.clock.speed.prompt": {
+      "format": "plain",
+      "text": "These buttons can be used to accelerate time.\nThis can be useful when you're waiting\nfor something to happen.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.complete.prompt": {
+      "format": "plain",
+      "text": "That is the end of Tutorial One.  You should have\nan overview by now of the basic functions\non screen. Click next to continue.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.cpu.tasks.prompt": {
+      "format": "plain",
+      "text": "This column shows all currently running programs,\nand how much CPU time is used by each.\nYou can see this tutorial program in the list.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.finance.balance.prompt": {
+      "format": "plain",
+      "text": "Here you can see how much money you have\nin your bank accounts.\n",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.finance.open.prompt": {
+      "format": "plain",
+      "text": "Click on the flashing FINANCE button.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.hardware.gateway.prompt": {
+      "format": "plain",
+      "text": "This screen shows the status of your GATEWAY.\nYour gateway is the link between your home PC\nand the rest of the Net.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.hardware.location.prompt": {
+      "format": "plain",
+      "text": "In reality, the gateway is a computer sitting in\none of our offices.  You'll dial into this Gateway\nautomatically every time you start Uplink.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.hardware.open.prompt": {
+      "format": "plain",
+      "text": "We're going to start by looking at some of the\nfacilities available on your screen.\nClick on the flashing HARDWARE button.\n",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.hardware.upgrades.prompt": {
+      "format": "plain",
+      "text": "At the moment your Gateway is very basic.\nIt has a slow processor and very little memory.\nYou'll be able to upgrade later.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.location.prompt": {
+      "format": "plain",
+      "text": "These two boxes show the date and time,\nand your current location on the Net.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.mail.compose.prompt": {
+      "format": "plain",
+      "text": "The final button allows you to compose a\nnew email and send it.  We don't need to\ndo this at the moment.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.mail.none.prompt": {
+      "format": "plain",
+      "text": "New emails will queue up in the bottom right\nof the screen.\n",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.mail.open.prompt": {
+      "format": "plain",
+      "text": "New emails will queue up in the bottom right\nof the screen.  Click on the email to read it.\n",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.mail.welcome.prompt": {
+      "format": "plain",
+      "text": "This is an email from Uplink Corporation.\nIts basically a welcome message.  You should take\nthe time to read it at some point.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.map.close.prompt": {
+      "format": "plain",
+      "text": "We'll come back here later.\nClick the close button to return\nto the main screen.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.map.connections.prompt": {
+      "format": "plain",
+      "text": "This screen allows you to set up long distance\nconnections that bounce around the world.\nYou'll make extensive use of this screen.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.map.open.prompt": {
+      "format": "plain",
+      "text": "Bring up the Global Communications screen\nby clicking on the world map.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.memory.contents.prompt": {
+      "format": "plain",
+      "text": "This screen shows all of the files you have stored\nin your memory banks.  At the moment you only have\nthis tutorial and a couple of file utilites.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.memory.open.prompt": {
+      "format": "plain",
+      "text": "Click on the flashing MEMORY BANKS button.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.mission.close.prompt": {
+      "format": "plain",
+      "text": "You'll learn how to complete missions like this in\npart 2 of the tutorial.  For now, click on the\nclose button.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.mission.details.prompt": {
+      "format": "plain",
+      "text": "This screen shows you all the information you need\non how to complete the mission.  You should always\nstudy this in depth before beginning work.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.mission.open.prompt": {
+      "format": "plain",
+      "text": "The only mission you have at the moment is a\ntest mission from Uplink.  Click on it to read\nthe details.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.missions.queue.prompt": {
+      "format": "plain",
+      "text": "As well as mail, you'll also get missions\nqueuing up at the bottom right of the screen.\nThey'll remain here until you complete them.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.move.prompt": {
+      "format": "plain",
+      "text": "First things first - you can move this tutorial\non the screen by left-clicking on the title bar.\nRight click to put it down again.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.software.run.prompt": {
+      "format": "plain",
+      "text": "The big button to the left allows you to\nrun the software tools on your Gateway.\nYou can start any program from here.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.status.open.prompt": {
+      "format": "plain",
+      "text": "Click on the flashing PERSONAL STATUS button.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.status.ratings.prompt": {
+      "format": "plain",
+      "text": "This screen shows your official ratings.\nThese reflect your skill and success, and will\nno doubt increase with time.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.status.work.prompt": {
+      "format": "plain",
+      "text": "As your rating increases, you'll find more\ninteresting and profitable avenues of work\nbecome available to you.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
+    },
+    "tutorial.desktop.welcome.prompt": {
+      "format": "plain",
+      "text": "Welcome to the Uplink Tutorial.\nThis program should help you to get started.\nClick next to continue.",
+      "context": "Tutorial chapter 1 narrative. Native wording and lesson mapping: docs/evidence/tutorial-steps.json."
     }
   }
 }

@@ -26,9 +26,10 @@ range, reference, lifetime and supported-operation checks remain in C++.
 L1a through L1d19 retire help, Exit, navigation, profile UI, startup, public-server
 pages, registration, gateway selection, explanation, connection, initial loading,
 boot and Desktop header/toolbar/notifications/both maps/dialler/gateway layout/Hardware/Memory/Status/software/mail/composer/Finance
-and bank menu/navigation/autosave/music/click under base 0.95.0/runtime v95. L2a/L2b
-split bank terms and link permission from their views. All six remaining
-providers are game rules/data. The table
+and bank menu/navigation/autosave/music/click through base 0.95.0/runtime v95. L2a/L2b
+split bank terms and link permission from their views. T2b adds the headless
+chapter-1 tutorial rule under base 0.96.0/runtime v96. All seven providers are game
+rules/data. The table
 below remains the L0 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,
 PublicServerMembership, RegistrationScreen, NearestGateway, GatewayExplanation and
@@ -205,6 +206,6 @@ or a successful C++ UI migration.
 
 ## Next slice
 
-L2a/L2b are complete locally. T2b selected tutorial rule/state is next; L3
-recurring gameplay remains required and queued. See
+L2a/L2b and T2b headless tutorial progression are complete locally. T3a shared
+task ownership is next; L3 recurring gameplay remains required and queued. See
 [the plan](../PLAN.md#lua-ownership-correction).

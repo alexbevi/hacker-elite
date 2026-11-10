@@ -1,0 +1,40 @@
+{
+  "behavior": "org.hackerelite.base:tutorial.progression",
+  "script": "scripts/tutorial.lua",
+  "owner": "game-owned TutorialProgression context; live task registry remains T3a",
+  "base_version": "0.96.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v96",
+  "feature": "tutorial-progression-v1",
+  "exports": {
+    "advance": {
+      "function": "advance",
+      "arguments": [
+        "integer",
+        "string",
+        "string",
+        "string",
+        "string",
+        "string"
+      ],
+      "result": "integer"
+    }
+  },
+  "hosts": [
+    "lesson(string,string,boolean) -> nil",
+    "suspend() -> nil"
+  ],
+  "state_schema": null,
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "Tutorial::RunTutorial1": "0x080e14f0",
+    "Tutorial::HasCompletedCurrentSection": "0x080ddd40",
+    "Tutorial::Tick": "0x080e2000",
+    "Tutorial::NextClick": "0x080e2e80",
+    "Tutorial::RunMenu": "0x080dfc50",
+    "Tutorial::CreateInterface": "0x080e2850"
+  },
+  "evidence": "docs/evidence/tutorial-progression.md",
+  "narrative_source": "docs/evidence/tutorial-steps.json chapter 1; original native wording is not re-licensed",
+  "adapters": "Native literal mail subject/employer comparisons become stable qualified SessionText keys in Lua; pane/map enums become semantic observations. Recreate clears menu mode explicitly. Task registry and visible launcher remain unimplemented."
+}

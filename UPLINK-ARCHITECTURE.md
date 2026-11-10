@@ -7528,3 +7528,29 @@ All six providers are game rules/data. The custom example changes protection
 through the same game API; ordinary save/reload persists its accepted deletion.
 No world host, catalog or saved schema/wire format changes. This one-shot rule
 is separate from recurring gameplay/save/restart and full tutorial acceptance.
+
+## Standalone T2b: chapter-1 tutorial rule, 2026-11-10
+
+[The progression evidence](docs/evidence/tutorial-progression.md) rechecks the
+retail Linux project/program identity and RunTutorial1, completion predicates,
+Tick, NextClick and RunMenu. Base Lua implements all 29 chapter-1 branches,
+inherited flags, one-transition Tick, Next latching and missing-mail/mission
+redirects. Semantic lesson/narrative outcomes replace native caption/button
+calls. C++ validates/stages an opaque transient token and catalog-authorized
+outcome, tied to the borrowed GameSession revision and frozen content identity.
+
+Native subject/employer literals map explicitly to stable qualified SessionText
+keys, keeping objective decisions independent of translation. All 29 narrative
+catalog entries match the ledger and original ELF bytes, with authored en-xa
+entries. Original wording is not re-licensed. Reveal durations and widget hints
+remain evidence for the later C++ daemon, with no presentation Lua hosts.
+
+Base 0.96.0/runtime v96 add tutorial.progression/tutorial-progression-v1 and the
+public default/custom API. Saves keep their fields/formats; v95 rejects unchanged.
+Saving preserves a live rule context, session publication retires it and fresh
+construction/recreation starts 1.1. These headless contracts do not implement
+task registry destruction, scheduling or live launch, which remain T3a/T3b.
+Chapters 2/3, mission pane and underlying hacking/copy/mission mechanics remain
+open. The recurring custom gameplay/restart gate remains separate. No native
+execution, Ghidra mutation, visible/audible tutorial or other-platform parity
+is claimed by this mapping.

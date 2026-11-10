@@ -2,8 +2,10 @@
 
 Status: ownership correction is complete through L1d19 and L2a/L2b. The user has activated
 tutorial execution and all outstanding migration work. The maintained
-[execution queue](../../docs/WORK_QUEUE.md) now orders these slices; tutorial T2b
-selected rule/state is next. L3 recurring gameplay remains required. Tutorial T1a/T1b recovery and T2a routing are complete locally. The
+[execution queue](../../docs/WORK_QUEUE.md) now orders these slices; T2b
+headless rule/state is complete locally and T3a task ownership is next. L3
+recurring gameplay remains required. Tutorial T1a/T1b recovery and T2a routing
+are complete locally. The
 [audit](../../docs/script-boundary.md) and
 [plan](../../PLAN.md#lua-ownership-correction) retain their acceptance contracts.
 This note preserves the original ownership decision rather than an obsolete

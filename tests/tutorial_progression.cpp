@@ -1,0 +1,285 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/tutorial_progression.h"
+#include "game/game_session.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include <iostream>
+#include <map>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+void require(bool value, const char *reason) {
+    if (!value) throw std::runtime_error(reason);
+}
+template <class F> void rejects(F operation, std::string_view expected = {}) {
+    try { operation(); }
+    catch (const std::exception &error) {
+        require(std::string_view(error.what()).find(expected) != std::string_view::npos, "Unexpected tutorial error");
+        return;
+    }
+    throw std::runtime_error("Expected tutorial rejection");
+}
+using Files = std::map<fs::path, std::pair<std::vector<std::uint8_t>, fs::file_time_type>>;
+Files files(const fs::path &root) {
+    Files result;
+    for (const auto &entry : fs::directory_iterator(root)) {
+        require(entry.is_regular_file(), "Tutorial left staging entries");
+        result.emplace(entry.path().filename(), std::pair{Detail::readFile(entry.path(), maxSessionRecordBytes), entry.last_write_time()});
+    }
+    return result;
+}
+struct Fixture {
+    const ContentSet &content;
+    fs::path home;
+    GameSession session;
+    OnboardingProfile profile;
+    Fixture(const ContentSet &selected, fs::path path) : content(selected), home(std::move(path)) {
+        fs::create_directory(home);
+        profile = {{{"Agent"}, {"tutorial-private-key"}}, {3, true}, OnboardingProfile::Stage::GatewaySelected,
+                   captureOnboardingIdentity(content)};
+        const OnboardingProfiles profiles(home);
+        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Tutorial fixture checkpoint failed");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        const Image mask{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)};
+        auto opening = prepareSession(SessionStorage(home), content, profile, [&](ScriptCancellation token) {
+            return createSession(content, profile, mask, SessionRandom(12345), std::move(token));
+        });
+        session.publish(opening, content);
+        session.state()->bootComplete = true;
+    }
+};
+std::string lesson(const TutorialProgression &rule) {
+    return rule.snapshot().lesson ? rule.snapshot().lesson->id : std::string{};
+}
+bool at(const TutorialProgression &rule, std::string_view id) {
+    return lesson(rule) == "org.hackerelite.base:tutorial." + std::string(id);
+}
+void next(TutorialProgression &rule, TutorialObservation observation = {}) {
+    const auto before = rule.snapshot().revision;
+    rule.update(TutorialEvent::Continue, observation);
+    require(rule.snapshot().revision == before, "Next emitted a lesson or advanced immediately");
+    rule.update(TutorialEvent::Tick, observation);
+    require(rule.snapshot().revision == before + 1, "Eligible Tick did not publish exactly one lesson");
+}
+// Follow the public lesson/outcome contract, stopping at an observable checkpoint.
+// No test-side numeric cursor or copy of the Lua graph is used.
+void reach(TutorialProgression &rule, std::string_view destination) {
+    for (unsigned n = 0; n < 40; ++n) {
+        if (at(rule, destination)) return;
+        require(rule.snapshot().lesson.has_value(), "Tutorial suspended before checkpoint");
+        if (rule.snapshot().lesson->canContinue) { next(rule); continue; }
+        TutorialObservation observation;
+        if (at(rule, "desktop.hardware.open")) observation.pane = TutorialPane::Hardware;
+        else if (at(rule, "desktop.memory.open")) observation.pane = TutorialPane::Memory;
+        else if (at(rule, "desktop.status.open")) observation.pane = TutorialPane::Status;
+        else if (at(rule, "desktop.finance.open")) observation.pane = TutorialPane::Finance;
+        else if (at(rule, "desktop.map.open")) observation.map = TutorialMap::Expanded;
+        else if (at(rule, "desktop.mail.open")) observation.pane = TutorialPane::Mail;
+        else if (at(rule, "desktop.mission.open")) observation.pane = TutorialPane::Mission;
+        else require(at(rule, "desktop.map.close") || at(rule, "desktop.mission.close"), "Unknown tutorial objective");
+        const auto before = rule.snapshot().revision;
+        rule.update(TutorialEvent::Tick, observation);
+        require(rule.snapshot().revision == before + 1, "Real semantic observation did not satisfy objective");
+    }
+    throw std::runtime_error("Tutorial checkpoint was not reached");
+}
+bool same(const TutorialSnapshot &a, const TutorialSnapshot &b) {
+    return a.state == b.state && a.revision == b.revision && a.lesson.has_value() == b.lesson.has_value() &&
+        (!a.lesson || (a.lesson->id == b.lesson->id && a.lesson->narrativeId == b.lesson->narrativeId &&
+                      a.lesson->narrative.message.text == b.lesson->narrative.message.text && a.lesson->canContinue == b.lesson->canContinue));
+}
+void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, const fs::path &example) {
+    const IcuData data(dataPath);
+    const auto content = ContentSet::load({base}, &data);
+    Fixture fixture(content, root / "active");
+    auto &session = fixture.session;
+    const auto disk = files(fixture.home);
+    const auto world = encodeSessionRecord(*session.state(), content);
+    TutorialProgression rule(content, session, "en");
+    require(rule.provider() == "org.hackerelite.base:tutorial.progression" && at(rule, "desktop.welcome"), "Wrong initial selected lesson");
+    rule.update(TutorialEvent::Tick);
+    require(rule.snapshot().revision == 1, "Unlatched Tick advanced");
+    rule.update(TutorialEvent::Continue);
+    rule.update(TutorialEvent::Continue);
+    require(at(rule, "desktop.welcome") && rule.snapshot().revision == 1, "Repeated Next skipped lessons");
+    rule.update(TutorialEvent::Tick, {TutorialPane::Hardware});
+    require(at(rule, "desktop.move"), "One Tick cascaded through satisfied objectives");
+    next(rule, {TutorialPane::Hardware});
+    require(at(rule, "desktop.hardware.open") && !rule.snapshot().lesson->canContinue, "Hardware objective entry changed");
+    rule.update(TutorialEvent::Continue);
+    rule.update(TutorialEvent::Tick);
+    require(at(rule, "desktop.hardware.open"), "Disabled Next/inherited latch bypassed Hardware");
+    rule.update(TutorialEvent::Tick, {TutorialPane::Hardware});
+    require(at(rule, "desktop.hardware.gateway"), "Already-open pane did not satisfy next eligible Tick");
+    rule.update(TutorialEvent::Tick, {TutorialPane::Hardware});
+    require(at(rule, "desktop.hardware.gateway"), "New narrative inherited a stale latch");
+    reach(rule, "desktop.map.close");
+    rule.update(TutorialEvent::Tick, {TutorialPane::None, TutorialMap::Hidden});
+    require(at(rule, "desktop.map.close"), "Hidden map was treated as compact");
+    rule.update(TutorialEvent::Tick);
+    require(at(rule, "desktop.mail.open") && !rule.snapshot().lesson->canContinue, "Welcome mail branch lost inherited Next flag");
+    rule.update(TutorialEvent::Continue);
+    rule.update(TutorialEvent::Tick);
+    require(at(rule, "desktop.mail.open"), "Welcome mail accepted disabled Next");
+    reach(rule, "desktop.mission.open");
+    rule.update(TutorialEvent::Continue);
+    rule.update(TutorialEvent::Tick);
+    require(at(rule, "desktop.mission.open"), "Mission gate accepted the inherited Next latch");
+    reach(rule, "desktop.mission.close");
+    rule.update(TutorialEvent::Tick, {TutorialPane::Mission});
+    require(at(rule, "desktop.mission.close"), "Mission-close gate ignored pane state");
+    reach(rule, "desktop.complete");
+    next(rule);
+    require(!rule.snapshot().lesson, "Chapter did not suspend at its native endpoint");
+    const auto suspended = rule.snapshot();
+    rule.update(TutorialEvent::Continue);
+    rule.update(TutorialEvent::Tick, {TutorialPane::Mission});
+    require(same(suspended, rule.snapshot()), "Suspended tutorial advanced");
+    rule.update(TutorialEvent::SelectDesktop);
+    next(rule);
+    rule.update(TutorialEvent::Skip);
+    require(!rule.snapshot().lesson, "Skip did not suspend");
+    rule.update(TutorialEvent::Recreate);
+    require(at(rule, "desktop.welcome"), "Recreation did not clear menu mode/restart");
+    rule.update(TutorialEvent::Tick);
+    require(at(rule, "desktop.welcome"), "Recreation retained Next latch");
+    const auto valid = rule.snapshot();
+    rejects([&] { rule.update(static_cast<TutorialEvent>(99)); }, "Invalid tutorial");
+    rejects([&] { rule.update(TutorialEvent::Tick, {static_cast<TutorialPane>(99)}); }, "Invalid tutorial");
+    rejects([&] { rule.update(TutorialEvent::Tick, {TutorialPane::None, static_cast<TutorialMap>(99)}); }, "Invalid tutorial");
+    require(rule.checkActive() && same(valid, rule.snapshot()), "Bad caller observations poisoned the rule");
+    require(encodeSessionRecord(*session.state(), content) == world && files(fixture.home) == disk,
+            "Tutorial changed world, RNG, profile or storage");
+
+    const auto mail = session.state()->messages;
+    const auto missions = session.state()->missions;
+    for (const bool missing : {false, true}) {
+        session.state()->messages = mail;
+        if (missing) session.state()->messages.clear();
+        else session.state()->messages.front().subject.key = "org.hackerelite.base:session.mail.welcome.from";
+        rule.update(TutorialEvent::Recreate);
+        reach(rule, "desktop.mail.open");
+        require(rule.snapshot().lesson->canContinue && rule.snapshot().lesson->narrativeId.ends_with("mail.none.prompt"), "Missing/other mail branch changed");
+        next(rule);
+        require(at(rule, missing ? "desktop.missions.queue" : "desktop.mail.welcome"), "Mail entry redirect changed");
+    }
+    session.state()->messages = mail;
+    rule.update(TutorialEvent::Recreate);
+    reach(rule, "desktop.mail.open");
+    session.state()->messages.clear();
+    rule.update(TutorialEvent::Tick, {TutorialPane::Mail});
+    require(at(rule, "desktop.missions.queue"), "Mail deleted during the lesson did not redirect on entry");
+    session.state()->messages = mail;
+    for (const bool missing : {false, true}) {
+        session.state()->missions = missions;
+        if (missing) session.state()->missions.clear();
+        else session.state()->missions.front().employer.key = "org.hackerelite.base:session.mail.welcome.from";
+        rule.update(TutorialEvent::Recreate);
+        reach(rule, "desktop.missions.queue");
+        next(rule);
+        require(at(rule, "desktop.complete"), "Missing/other mission did not redirect to the ending");
+    }
+    session.state()->missions = missions;
+
+    const auto translated = ContentSet::load({base, root / "translation"}, &data);
+    require(translated.sha256() == content.sha256(), "Translation changed gameplay identity");
+    require(formatSessionText(translated, "en", session.state()->messages.front().subject) == "Localized welcome" &&
+            formatSessionText(translated, "en", session.state()->missions.front().employer) == "Localized employer", "Translation fixture was not active");
+    TutorialProgression localized(translated, session, "en");
+    require(localized.snapshot().lesson->narrative.message.text == "A\u0301 translated lesson", "Rule bypassed translation selection");
+    reach(localized, "desktop.mail.open");
+    require(!localized.snapshot().lesson->canContinue, "Translated subject changed objective identity");
+    reach(localized, "desktop.mission.open");
+    TutorialProgression pseudo(content, session, "en-xa");
+    require(pseudo.snapshot().lesson->narrative.message.locale == "en-xa" && pseudo.snapshot().lesson->narrative.message.text.starts_with("⟦"), "Pseudo narrative was not selected");
+    reach(pseudo, "desktop.complete");
+
+    const auto custom = ContentSet::load({base, example}, &data);
+    rejects([&] { TutorialProgression wrong(custom, session, "en"); }, "gameplay identity");
+    Fixture customFixture(custom, root / "custom-active");
+    const auto customWorld = encodeSessionRecord(*customFixture.session.state(), custom);
+    TutorialProgression replacement(custom, customFixture.session, "en");
+    require(replacement.provider() == "org.example.tutorial:tutorial" && lesson(replacement) == "org.example.tutorial:inspect-finance", "Custom provider was not selected");
+    require(replacement.snapshot().lesson->narrative.provider == "org.example.tutorial", "Custom narrative ownership changed");
+    replacement.update(TutorialEvent::Tick, {TutorialPane::Hardware});
+    replacement.update(TutorialEvent::Continue);
+    require(replacement.snapshot().lesson.has_value(), "Custom objective fell back to native Next/Hardware");
+    replacement.update(TutorialEvent::Tick, {TutorialPane::Finance});
+    require(!replacement.snapshot().lesson && encodeSessionRecord(*customFixture.session.state(), custom) == customWorld, "Custom observation/effect contract failed");
+
+    for (const auto variant : {"error", "negative", "fraction", "wrong", "duplicate", "missing-text", "foreign-text",
+                              "invalid-id", "oversized-id", "formatted-text", "host", "budget"}) {
+        const auto selected = ContentSet::load({base, root / variant}, &data);
+        Fixture invalid(selected, root / (std::string(variant) + "-active"));
+        const auto beforeDisk = files(invalid.home);
+        const auto beforeWorld = encodeSessionRecord(*invalid.session.state(), selected);
+        TutorialProgression broken(selected, invalid.session, "en");
+        const auto accepted = broken.snapshot();
+        rejects([&] { broken.update(TutorialEvent::Tick); }, "org.example.flow:tutorial");
+        require(!broken.checkActive() && same(accepted, broken.snapshot()), "Failed provider published partial state/outcome");
+        rejects([&] { broken.update(TutorialEvent::Recreate); }, "inactive");
+        require(encodeSessionRecord(*invalid.session.state(), selected) == beforeWorld && files(invalid.home) == beforeDisk, "Provider failure mutated world/storage");
+    }
+    for (const auto variant : {"feature", "signature", "schema", "module", "module-host", "no-start"}) {
+        rejects([&] {
+            const auto selected = ContentSet::load({base, root / variant}, &data);
+            // Match the in-memory identity to reach tutorial admission without
+            // publishing an invalid provider in a saved session.
+            session.state()->profile.identity = captureOnboardingIdentity(selected);
+            TutorialProgression invalid(selected, session, "en");
+        });
+    }
+    session.state()->profile = fixture.profile;
+    rejects([&] { ContentSet::load({base, root / "requires"}, &data); }, "requires behaviors-v1");
+    require(encodeSessionRecord(*session.state(), content) == world && files(fixture.home) == disk, "Rejected activation changed session/storage");
+
+    auto token = std::make_shared<std::atomic_bool>(false);
+    TutorialProgression cancelled(content, session, "en", {}, token);
+    const auto accepted = cancelled.snapshot();
+    token->store(true);
+    rejects([&] { cancelled.update(TutorialEvent::Continue); }, "inactive");
+    token->store(false);
+    require(!cancelled.checkActive() && same(accepted, cancelled.snapshot()), "Cancellation did not latch");
+    rejects([&] { cancelled.update(TutorialEvent::Recreate); }, "inactive");
+    token->store(true);
+    rejects([&] { TutorialProgression invalid(content, session, "en", {}, token); });
+    token->store(false);
+    session.state()->bootComplete = false;
+    rejects([&] { TutorialProgression invalid(content, session, "en"); }, "booted session");
+    session.state()->bootComplete = true;
+
+    TutorialProgression live(content, session, "en");
+    reach(live, "desktop.hardware.open");
+    const SessionStorage storage(fixture.home);
+    const auto beforeSave = live.snapshot();
+    session.save(storage, content);
+    require(live.checkActive() && same(beforeSave, live.snapshot()), "Ordinary save stopped or restarted live tutorial");
+    const auto saved = files(fixture.home);
+    auto opening = prepareSession(storage, content, fixture.profile, {});
+    session.publish(opening, content);
+    require(!live.checkActive(), "Restored session kept old task context active");
+    rejects([&] { live.update(TutorialEvent::Tick, {TutorialPane::Hardware}); }, "inactive");
+    TutorialProgression restarted(content, session, "en");
+    require(at(restarted, "desktop.welcome") && restarted.snapshot().revision == 1 && files(fixture.home) == saved, "Restored relaunch resumed a bookmark or wrote storage");
+    session.reset();
+    require(!restarted.checkActive(), "Reset retained tutorial ownership");
+    rejects([&] { TutorialProgression invalid(content, session, "en"); }, "booted session");
+    std::cout << "Tutorial default/custom lessons, branches, catalogs, transactions, cancellation and transient restore passed\n";
+}
+}
+#ifdef _WIN32
+int wmain(int argc, wchar_t *argv[]) {
+#else
+int main(int argc, char *argv[]) {
+#endif
+    try {
+        if (argc != 5) return 2;
+        run(fs::path(argv[1]), fs::path(argv[2]), fs::path(argv[3]), fs::path(argv[4]));
+        return 0;
+    } catch (const std::exception &error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.95.0/runtime v95 has six game rules/data providers. All mixed/UI
+Base 0.96.0/runtime v96 has seven game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -29,41 +29,96 @@ UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
 
-## Planned tutorial rules
+## Tutorial progression, chapter 1
 
-[The tutorial plan](TUTORIAL_PLAN.md) proposes
-`org.hackerelite.base:tutorial.progression` for the lesson graph, objective
-conditions, retry/skip branches and instructional catalog IDs. It is not yet
-declared in the base pack. Activate it through ContentSet::activate with the same
-observations and validated game operations for default/custom providers.
+Target `org.hackerelite.base:tutorial.progression` requires behaviors-v1 and
+`tutorial-progression-v1`, null state_schema, and exactly one export:
 
-Tutorial objectives can observe semantic pane/host/task/file state. C++ maps
-instructional attention cues to its own controls and owns presentation, movement,
-focus, reveal and navigation. Do not expose raw buttons, arbitrary UI commands or
-localized captions as rule identities. Cracking, trace, purchase, copy and mission
-consequences belong in selected Lua game rules, with shared C++ state-integrity
-operations. Tutorial progression must observe those real outcomes.
+```text
+advance(state: integer, event: string, pane: string, map: string,
+        first_mail_subject_id: string, first_mission_employer_id: string) -> integer
+```
 
-Provider-state and scheduling persistence need implementation; a state_schema
-manifest field alone does not serialize VM locals or make restore work. Freeze
-primitive signatures, state limits, ordering, candidate/publication failure and
-native restart/resume behavior in the corresponding slices. Version runtime,
-base requirements and save compatibility when they change; catalog-only changes
-remain independent. Custom tutorial text/objectives and custom recurring gameplay
-must be checked separately. No schema, public host or runtime identity changes
-in this planning slice. [Evidence](evidence/tutorial.md) records the native scope
-and the mechanics still requiring recovery.
+[TutorialProgression](../src/game/tutorial_progression.h) activates the selected
+provider through ContentSet::activate. It is a game-owned transient context,
+borrowing a booted GameSession and its immutable ContentSet. Both must outlive
+it. The session's gameplay identity must match. No UI owns this VM. T3a will
+supply the task registry that owns live contexts; T3b will connect the daemon.
+The live launcher remains unavailable at this checkpoint.
 
-T1a supplies the [native transition/string ledger](evidence/tutorial-transitions.md).
-Its numeric screen IDs and native widget names are evidence, not public host
-parameters. Entry inheritance/redirects belong in the lesson rule. C++ will own
-scoped hint lifetime, including an explicit fix for native leaked highlights.
-[T1b](evidence/tutorial-task-lifecycle.md) establishes task timing and native
-transience. Tutorial/task instances use null state_schema: save leaves them
-running, reload drops them, and Tutorial relaunch/recreation starts at 1.1.
-Durable mission/world provider state and public signatures still require their
-own implementation slices; task cancellation does not satisfy the L3 restore
-proof. Enhanced task resume is a separately versioned extension.
+The integer is an opaque nonnegative signed-64-bit token. C++ starts with zero,
+passes each accepted result into the next invocation and never interprets it.
+It is eight bounded transient bytes, not a persisted schema or serialized VM.
+Default Lua privately packs its cursor, Next eligibility and latch. Custom
+providers may choose another encoding. VM locals are never durable state.
+
+| Input | Values and ownership |
+| --- | --- |
+| event | `start` is constructor-only. Typed caller events are `tick`, `continue`, `skip`, `select-desktop`, `recreate`. Later chapters are unsupported. |
+| pane | C++ reports `none`, `hardware`, `memory`, `status`, `finance`, `mail`, `mission` or `other`. These are observations, not navigation commands. |
+| map | C++ reports `hidden`, `compact` or `expanded`. Hidden does not satisfy the default close-map objective. |
+| first mail subject | The first actual SessionMessage.subject.key, or empty only when there is no mail. No translated text is passed. |
+| first mission employer | The first actual SessionMission.employer.key, or empty only when there is no mission. |
+
+The two hosts stage semantic outcomes and return nil:
+
+```text
+lesson(lesson_id: string, narrative_id: string, can_continue: boolean)
+suspend()
+```
+
+An invocation may emit at most one outcome. Start must emit one. A later call
+may emit none, retaining the current lesson and outcome revision while accepting
+its new token. A lesson carries stable qualified IDs of at most 257 ASCII bytes,
+with a single colon, nonempty sides and letters/digits/dot/hyphen/underscore.
+Narrative lookup additionally enforces the catalog's full ID grammar and the
+selected provider's namespace/direct-dependency authority. It requires plain
+text without arguments. A snapshot retains owned text and catalog selection
+metadata. `can_continue` is rule eligibility, not a button or input callback.
+Suspension clears the current lesson. C++ decides whether/how to present it.
+There are no hosts for widgets, navigation, highlights, reveal timing, sound,
+storage, calendar changes, task mutation or automatic objective completion.
+
+Each call stages its outcome, invokes the exact declared export, validates the
+returned token and checks cancellation/session identity before a no-throw commit.
+The outcome revision changes only for an emitted outcome, so an unmet Tick or
+latched Next cannot restart presentation. Wrong types, negative state, duplicate
+outcomes, inaccessible/formatted text, module/host/budget failures or cancellation
+preserve the last accepted snapshot and retire the context. No default fallback
+or retry occurs. An explicit fresh context is required. Invalid typed caller
+events/observations reject before invocation without poisoning a valid context.
+
+Default [tutorial.lua](../packs/org.hackerelite.base/scripts/tutorial.lua) owns
+all 29 chapter-1 branches, including one transition per eligible Tick, inherited
+flags, Next latching, missing-mail/mission entry redirects and menu suspension.
+Native English comparisons map to stable initialized references
+`org.hackerelite.base:session.mail.welcome.subject` and
+`org.hackerelite.base:session.owner.uplink`. This adapter preserves default entry
+paths independently of translation; custom initializers should retain those
+semantic references or replace the tutorial rule. First-list order matters.
+The 29 narrative IDs use `tutorial.desktop.*.prompt`, including the generic
+mail variant, with original English and authored en-xa catalogs. Timing/hints
+stay in the evidence ledger for the later C++ view.
+
+Saving leaves a context active. Session reset/republication or observed token
+cancellation retires it permanently. Reload cannot restore a token from the
+unchanged save format; an explicitly constructed replacement starts at 1.1.
+Recreate and desktop selection also restart at 1.1, fixing native menu-mode
+incoherence. Registry-driven task destruction/drop-on-load remains T3a. This
+headless rule does not claim that live task cancellation or scheduling exists.
+
+Base 0.96.0/runtime org.hackerelite.lua-5.5.1.v96 add this API and provider. API 1,
+existing saved fields/schema/wire formats and all six other rule signatures stay
+fixed. v95 saves reject unchanged without conversion; catalog-only contributions
+preserve gameplay identity. The [public example](../examples/packs/org.example.tutorial/manifest.json)
+changes the objective to Finance and supplies its own narrative using the same
+API. The [contract](../tests/tutorial_progression.py) checks default/custom rules,
+translation identity, atomic errors and transient save/reload separately.
+[Evidence](evidence/tutorial-progression.md) maps native branches and limits.
+
+Durable provider state, recurring world dispatch, later chapters and underlying
+hacking/copy/mission mechanics remain separate slices in [the plan](TUTORIAL_PLAN.md).
+Transient tutorial checks do not satisfy L3's persistent recurring-rule proof.
 
 ## L2b link permission and C++ Links view
 

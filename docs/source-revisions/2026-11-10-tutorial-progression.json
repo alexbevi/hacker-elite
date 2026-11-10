@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-10",
+  "scope": "T2b selected headless chapter-1 tutorial progression; no source implementation imported",
+  "source_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/desktop.cpp",
+      "sha256": "f831df5facec294b325813dc127ae01be7d2610e056e32fab84b2756b7baf8fe"
+    },
+    {
+      "path": "engines/uplink/interfaces/software.cpp",
+      "sha256": "99e36c85a951365e63591c8afb5ab9ff5d6bbee51e543798ca8bd6c21fdeaefe"
+    }
+  ],
+  "native": {
+    "Tutorial::RunTutorial1": "0x080e14f0",
+    "Tutorial::HasCompletedCurrentSection": "0x080ddd40",
+    "Tutorial::Tick": "0x080e2000",
+    "Tutorial::NextClick": "0x080e2e80",
+    "Tutorial::RunMenu": "0x080dfc50",
+    "Tutorial::CreateInterface": "0x080e2850"
+  },
+  "adapters": "Native literal mail subject/employer comparisons become stable qualified SessionText keys in Lua; pane/map enums become semantic observations. Recreate clears menu mode explicitly. Task registry and visible launcher remain unimplemented."
+}
