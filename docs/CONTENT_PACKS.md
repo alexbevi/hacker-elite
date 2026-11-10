@@ -53,6 +53,12 @@ must be checked separately. No schema, public host or runtime identity changes
 in this planning slice. [Evidence](evidence/tutorial.md) records the native scope
 and the mechanics still requiring recovery.
 
+T1a supplies the [native transition/string ledger](evidence/tutorial-transitions.md).
+Its numeric screen IDs and native widget names are evidence, not public host
+parameters. Entry inheritance/redirects belong in the lesson rule. C++ will own
+scoped hint lifetime, including an explicit fix for native leaked highlights.
+Task timing, provider state and public signatures still await their slices.
+
 ## L1d14 C++ Finance pane
 
 FinancePane owns fixed framing, loading text, first poll, strict polling interval,

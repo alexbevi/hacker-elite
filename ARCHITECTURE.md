@@ -163,6 +163,11 @@ C++ owns the daemon view, semantic hint presentation, input/navigation, checked
 task/file/session operations and deterministic dispatch. This does not add
 general UI scripting hosts or move native game policy into a tutorial C++ class.
 
+T1a records every native step, string, flag and predicate in the
+[transition ledger](docs/evidence/tutorial-transitions.md). Scoped tutorial hints
+will retire with their owner; this deliberately fixes native Close leaking hints
+on surviving controls. T1b still establishes scheduling and restore contracts.
+
 The proposed tutorial.progression provider uses ContentSet::activate like any
 custom replacement. Persistent provider/task state, software catalogue,
 authentication, tracing, file transfer and mission dispatch are dependencies,

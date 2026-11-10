@@ -7387,3 +7387,16 @@ copy and mission/mail systems, not narration-driven success. Task cadence and
 native restore details require further recovery before implementation. Both
 checkouts still leave Tutorial unavailable; no tutorial runtime or native parity
 is claimed by the planning slice.
+
+### Tutorial T1a ledger
+
+[The complete transition index](docs/evidence/tutorial-transitions.md) and
+[JSON inventory](docs/evidence/tutorial-steps.json) record 133 step branches,
+141 entry variants and 150 hash/address-checked original strings. Completion
+predicates preserve inherited flags, actual cursor redirects, optional-mail and
+mission skips, route-reset retries and the native version-at-least/negative-version
+ContainsData contract. Tick is suppressed in menu mode; Next does not wait for
+caption completion. The [evidence](docs/evidence/tutorial.md#t1a-complete-transitionstring-ledger-2026-11-09)
+separates structural extraction/disassembly checks from native execution.
+Native task Close can leak hints on other controls; scoped presentation cleanup
+is a documented standalone adapter. Task scheduling and restore remain T1b.

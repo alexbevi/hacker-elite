@@ -10,10 +10,12 @@ hacking, file transfer or mission submission.
 This is planned new gameplay work. Both current checkouts explicitly reject
 Tutorial execution. [The initial recovery](evidence/tutorial.md) verifies the
 retail Linux binary and maps entry, chapter branches, observations and task
-cadence. It is not yet the complete transition/string/mechanics specification.
+cadence. The transition/string ledger is now complete; task lifecycle and the
+underlying gameplay mechanics still require their own recovery.
 The original migration and its pending [ownership correction](../PLAN.md#lua-ownership-correction)
-remain open. This plan does not mark them complete or automatically implement
-anything. When tutorial implementation starts, begin with T1a below.
+remain open. The user has activated execution of this plan and the outstanding
+migration work. Follow [the execution queue](WORK_QUEUE.md); T1b is next.
+Neither plan closes until its own acceptance criteria are verified.
 
 ## Put the behavior in Lua
 
@@ -96,7 +98,7 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | Slice | Depends on | Observable result and acceptance |
 | --- | --- | --- |
 | T0, complete | None | This plan and initial Ghidra evidence are recorded. No tutorial runtime is enabled. |
-| T1a: lesson ledger | T0 | Inventory all 29/75/29 chapter branches, inherited Next flags, skips/retries, observations, strings/durations, hints and menu/close cleanup. Record unknowns and confirm ambiguous predicates against disassembly. No strings or mechanics are inferred from a walkthrough. |
+| T1a: lesson ledger, complete | T0 | [The ledger](evidence/tutorial-transitions.md) inventories all 29/75/29 chapter branches, inherited Next flags, skips/retries, observations, strings/durations, hints and menu/close cleanup. Record unknowns and confirm ambiguous predicates against disassembly. No strings or mechanics are inferred from a walkthrough. |
 | T1b: task lifecycle | T1a | Trace native launch/admission, initialization, priorities, CPU/time arithmetic, pause/speed, mutation during dispatch, target/movement, hide/show/recreate, save/load and teardown. Specify clock and restore contracts before creating their engine equivalents. |
 | T2a: C++ Desktop routing | T1a | Finish the existing Desktop navigation ownership work needed by gateway setup and tool launch. Retire affected UX Lua contracts/examples/hosts and version their identity together. Keep one active dispatcher and existing failure isolation. Bank/economic work that is not needed by this tutorial stays separate. |
 | T2b: selected tutorial rule/state | T1a, T1b | A game-owned selected rule advances the first native lessons against real semantic observations in a headless contract. Its bounded state, provider identity, failure atomicity and restore/restart behavior survive the specified session lifecycle. No public UI host is added. |
@@ -155,12 +157,14 @@ simulation, later mission families and actual gateway purchases outside this
 plan unless a traced tutorial dependency requires a separate explicit slice.
 Remove no existing migration/acceptance documents when only chapter 1 works.
 
-## First implementation handoff
+## Current implementation handoff
 
 Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/evidence/tutorial.md. Use the Ghidra and
-migration-slice skills. Implement only T1a: complete the native tutorial transition/string/observation ledger,
-including inherited flags, skips and cleanup. Verify the exact binary again,
-update the evidence and progress, check the documentation diff and commit it.
+migration-slice skills. Implement only T1b: recover task admission, CPU/time and
+priority arithmetic, update order, pause/speed, movement, save/load/recreate and
+teardown. Use the completed T1a ledger rather than rebuilding it. Verify the
+exact binary again, update the evidence and progress, inspect the documentation
+diff and commit it.
 Do not enable Tutorial, add Lua hosts or start task/mission implementation in
-that recovery slice.
+that recovery slice. T1a is complete and the active next slice is T1b.

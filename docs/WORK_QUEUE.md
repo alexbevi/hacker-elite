@@ -1,0 +1,42 @@
+# Execution queue
+
+The active goal is to execute [the tutorial plan](TUTORIAL_PLAN.md) and finish
+outstanding migration work. This queue orders those existing contracts; it does
+not replace their acceptance criteria or mark them complete. Each verified slice
+gets its own local commit and progress entry. Continue after a checkpoint while
+the goal remains active.
+
+## Order
+
+1. T1a is complete. Finish T1b native task/lifecycle recovery.
+2. Action the remaining migration ownership slices. Start with L1d15 bank menu;
+   retire Desktop navigation before tutorial T3b. Keep bank/link rule extraction
+   separate from UI removal. Retire the remaining autosave/music/click UX APIs.
+3. Execute tutorial T2b through T13 in dependency order, reusing the same session,
+   state, task and rule owners. Overlap L3 with task/trace/copy work only when its
+   required recurring-gameplay/save/restart evidence passes.
+4. Run L4 and the remaining M14 acceptance on the resulting implementation.
+   Preserve separate native, localization, platform and listening results.
+5. Close the original migration only after every original gate and accepted
+   ownership correction is verified. Keep PLAN.md/PROGRESS.md until then; move
+   durable decisions/evidence into their permanent docs before removing them.
+
+## Outstanding migration work
+
+| Work | Existing authority | Completion evidence |
+| --- | --- | --- |
+| L1d15 bank menu | PLAN.md ownership correction | C++ rows/actions, translations, lifetime/failure contracts; retired VM/API and versioned identity. |
+| Desktop navigation | PLAN.md L1d; tutorial T2a | One C++ dispatcher owns pane/remote routing, including gateway/tutorial entry; obsolete UX hosts/examples retire. |
+| Autosave, menu music, click | PLAN.md L1d; script-boundary.md | C++ service/presentation owners preserve timing, gain and failure contracts; no UX Lua providers remain. |
+| L2a bank terms/account | PLAN.md L2a | Selected Lua loan terms, C++ account presentation and native numeric boundary checks; no invented interest transactions. |
+| L2b link policy/view | PLAN.md L2b | Selected Lua protected-link permission, C++ list/navigation and validated mutation. |
+| L3 recurring gameplay | PLAN.md L3a..c; script-boundary.md | Native-backed default and distinct custom rule; uninterrupted/restarted state, RNG, schedule, effects and existing UI agree. |
+| L4 and inventory | PLAN.md L4; migration-result.md | Current provider/host/string/provenance audit and installed default/custom acceptance. |
+| M14b5 onward | PLAN.md acceptance slices | Localized onboarding/Desktop, explicit expansion/fallback limits, Cocoa and actual Windows/MSVC/hosted results; physical input/IME and audible gates recorded separately. |
+
+Tutorial is new gameplay beyond the source migration. Completing either plan
+alone does not silently satisfy the other. If an external platform gate cannot
+be run locally, retain it as unverified and continue independent work; do not
+claim a configured workflow ran. Automatic commits do not authorize pushes.
+
+Current action: T1b. PROGRESS.md records finished slices and the next action.

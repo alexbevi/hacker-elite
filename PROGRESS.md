@@ -10257,3 +10257,40 @@ Neither a playable tutorial nor new gameplay mechanics are complete.
 Next tutorial slice: **T1a native transition/string ledger**. The separate
 migration checkpoint remains **L1d15 bank menu**; no implementation starts as
 part of this planning request. The plan includes a bounded T1a handoff prompt.
+
+### Tutorial T1a native ledger, complete, 2026-11-09
+
+The user activated execution of the tutorial plan and all remaining migration
+work. [The execution queue](docs/WORK_QUEUE.md) retains the five pending C++ UX
+owners, two mixed-rule splits, recurring-gameplay proof, L4/M14 audits and real
+platform/localization/input/audio acceptance. It orders their dependencies with
+tutorial work. PLAN/PROGRESS remain active until the original gates actually
+pass; nothing is silently retired or counted complete by the tutorial plan.
+
+[The transition ledger](docs/evidence/tutorial-transitions.md) and its JSON
+inventory now cover 133 native steps, 141 conditional entry variants and 150
+original strings: 132 narrative variants plus 18 controls/tooltips. Each caption
+has verified executable addresses/bytes and a UTF-8 hash. Entry records preserve
+explicit/inherited Next and latch writes, caption duration, ordered highlights
+and cursor redirects. Completion predicates preserve actual local/remote/task/
+file observations, route reset and ContainsData version semantics.
+
+Fresh read-only Ghidra checks confirm the expected retail Linux identity and
+saved program revision. Chapter/completion/callback/menu/removal and destructor
+paths were decompiled. Completion-string equality was checked in disassembly;
+ContainsData accepts at-least versions or negative stored versions. Close can
+leave other controls highlighted: the planned scoped C++ hint cleanup is now
+an explicit standalone lifetime adapter. No general UI scripting API is added.
+
+Validation: a disposable structural extractor exercised each entry with both
+incoming flag values and all distinct conditional branches; this is not native
+execution. All 150 extracted NUL-terminated strings match the hash-verified ELF.
+JSON checks cover complete chapter ranges, unique IDs, 141 entries, caption
+references and string hashes. Documentation links and staged diff checks pass.
+Source HEAD/status and all 153 recorded file hashes remain unchanged. No Ghidra
+program changes were made. No runtime code, pack identity or save format changes;
+no dummy tests or application build are needed for this recovery slice.
+
+Next: **T1b native task/lifecycle recovery**, then action the queued ownership
+work beginning with L1d15 and required Desktop routing. Continue automatically
+through verified slices while the goal remains active.

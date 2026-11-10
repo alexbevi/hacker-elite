@@ -1,0 +1,5432 @@
+{
+  "schema": "tutorial-evidence-1",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "functions": {
+    "1": "0x080e14f0",
+    "2": "0x080e03d0",
+    "3": "0x080dfd10",
+    "completion": "0x080ddd40"
+  },
+  "text_origin": "Introversion Software Uplink text; not re-licensed by this evidence record. IDs are proposed, not runtime catalog entries.",
+  "predicate_scope": "Native observations; numeric screen types and widget names are evidence, not a public scripting API. Entry redirects change the cursor before the next completion query.",
+  "strings": {
+    "tutorial.desktop.welcome.prompt": {
+      "text": "Welcome to the Uplink Tutorial.\nThis program should help you to get started.\nClick next to continue.",
+      "addresses": [
+        "0x081a7684"
+      ],
+      "sha256_utf8": "f922ba0822f329e34c4858730633caf768be5eda55b886bd7e571c1e74ce8ca6"
+    },
+    "tutorial.desktop.move.prompt": {
+      "text": "First things first - you can move this tutorial\non the screen by left-clicking on the title bar.\nRight click to put it down again.",
+      "addresses": [
+        "0x081a76ec"
+      ],
+      "sha256_utf8": "3f26450cd5a4c3a00676e6568cbbbbe8a7b0b609fce00ad2cec078bcb8848cbb"
+    },
+    "tutorial.desktop.hardware.open.prompt": {
+      "text": "We're going to start by looking at some of the\nfacilities available on your screen.\nClick on the flashing HARDWARE button.\n",
+      "addresses": [
+        "0x081a7770"
+      ],
+      "sha256_utf8": "25b24de5c6b2c29f270b3e6d8fc79f9d9838adaf8625d24c5ba4e8b37fdd07d1"
+    },
+    "tutorial.desktop.hardware.gateway.prompt": {
+      "text": "This screen shows the status of your GATEWAY.\nYour gateway is the link between your home PC\nand the rest of the Net.",
+      "addresses": [
+        "0x081a77ec"
+      ],
+      "sha256_utf8": "0d92a74c98c27c8dbf85b57884bbd1eac8896ed466298ca48a83243256bbde39"
+    },
+    "tutorial.desktop.hardware.location.prompt": {
+      "text": "In reality, the gateway is a computer sitting in\none of our offices.  You'll dial into this Gateway\nautomatically every time you start Uplink.",
+      "addresses": [
+        "0x081a7864"
+      ],
+      "sha256_utf8": "bd92b4a2255e11485969daa46e04ba5e6266a99d7704b25599dd4fe0ba473095"
+    },
+    "tutorial.desktop.hardware.upgrades.prompt": {
+      "text": "At the moment your Gateway is very basic.\nIt has a slow processor and very little memory.\nYou'll be able to upgrade later.",
+      "addresses": [
+        "0x081a78f4"
+      ],
+      "sha256_utf8": "b64c8a2fb364526df64416a4f4bd645d6ffc58df8961d0d9cd7abcb22ec67fa2"
+    },
+    "tutorial.desktop.memory.open.prompt": {
+      "text": "Click on the flashing MEMORY BANKS button.",
+      "addresses": [
+        "0x081a7970"
+      ],
+      "sha256_utf8": "821ed7eec7a2979b6511fdcdc9639b61df4ba60d8b0b6cfb397c61ea2879bb7c"
+    },
+    "tutorial.desktop.memory.contents.prompt": {
+      "text": "This screen shows all of the files you have stored\nin your memory banks.  At the moment you only have\nthis tutorial and a couple of file utilites.",
+      "addresses": [
+        "0x081a799c"
+      ],
+      "sha256_utf8": "5985d0f717d7a9f86a33b5d1018b28c8dc1cb7735ab9b3cb97d7cb43668a14db"
+    },
+    "tutorial.desktop.status.open.prompt": {
+      "text": "Click on the flashing PERSONAL STATUS button.",
+      "addresses": [
+        "0x081a7a30"
+      ],
+      "sha256_utf8": "ed95bddbb8111fa245f84de1395beac75fe8113eb60777c3b519b4325059a15b"
+    },
+    "tutorial.desktop.status.ratings.prompt": {
+      "text": "This screen shows your official ratings.\nThese reflect your skill and success, and will\nno doubt increase with time.",
+      "addresses": [
+        "0x081a7a60"
+      ],
+      "sha256_utf8": "316d7c3658b19a2e9f78a574406f472fd85788bf56bac30bbdd4dda32743db5b"
+    },
+    "tutorial.desktop.status.work.prompt": {
+      "text": "As your rating increases, you'll find more\ninteresting and profitable avenues of work\nbecome available to you.",
+      "addresses": [
+        "0x081a7ad8"
+      ],
+      "sha256_utf8": "2c8810843bd741c9b12544d1dea4af73acb33234b9164a8859ea89a53c672ff3"
+    },
+    "tutorial.desktop.finance.open.prompt": {
+      "text": "Click on the flashing FINANCE button.",
+      "addresses": [
+        "0x081a7b48"
+      ],
+      "sha256_utf8": "30e38220fe0e79126e22ba4eae3c1c948ab48b05fb54ab48b22640c748112b6d"
+    },
+    "tutorial.desktop.finance.balance.prompt": {
+      "text": "Here you can see how much money you have\nin your bank accounts.\n",
+      "addresses": [
+        "0x081a7b70"
+      ],
+      "sha256_utf8": "b81908a28285f4460916977a927a27beeee93b9ca37163c37aa2dd1487f60503"
+    },
+    "tutorial.desktop.mail.compose.prompt": {
+      "text": "The final button allows you to compose a\nnew email and send it.  We don't need to\ndo this at the moment.",
+      "addresses": [
+        "0x081a7bb4"
+      ],
+      "sha256_utf8": "239d2cc38c3f37e62c78689eba0d49801374bc75135fcd3ecc90ec7c5c448f0f"
+    },
+    "tutorial.desktop.software.run.prompt": {
+      "text": "The big button to the left allows you to\nrun the software tools on your Gateway.\nYou can start any program from here.",
+      "addresses": [
+        "0x081a7c20"
+      ],
+      "sha256_utf8": "d954182fe125d0a6f502686d4794a93e6db0a0c9c1c7a641d56b50db67f3da43"
+    },
+    "tutorial.desktop.location.prompt": {
+      "text": "These two boxes show the date and time,\nand your current location on the Net.",
+      "addresses": [
+        "0x081a7c98"
+      ],
+      "sha256_utf8": "696e448cda37e567df6157f9eea7d51d0a6f4a5f1e2627528a4989e3445e474e"
+    },
+    "tutorial.desktop.clock.speed.prompt": {
+      "text": "These buttons can be used to accelerate time.\nThis can be useful when you're waiting\nfor something to happen.",
+      "addresses": [
+        "0x081a7ce8"
+      ],
+      "sha256_utf8": "ff310245d8d3dc5f81337ec2e1de43bddcd539122a9e42629d7621aed65e0a64"
+    },
+    "tutorial.desktop.cpu.tasks.prompt": {
+      "text": "This column shows all currently running programs,\nand how much CPU time is used by each.\nYou can see this tutorial program in the list.",
+      "addresses": [
+        "0x081a7d58"
+      ],
+      "sha256_utf8": "00b2455cab24562ed04b2207712052e7f6e6d3a55a1aa23c614aafea057bdb3f"
+    },
+    "tutorial.desktop.map.open.prompt": {
+      "text": "Bring up the Global Communications screen\nby clicking on the world map.",
+      "addresses": [
+        "0x081a7de0"
+      ],
+      "sha256_utf8": "5cb5b5085b6f347ec106a8c4960b39faeae42833ba42175d7f01e0f767a0df40"
+    },
+    "tutorial.desktop.map.connections.prompt": {
+      "text": "This screen allows you to set up long distance\nconnections that bounce around the world.\nYou'll make extensive use of this screen.",
+      "addresses": [
+        "0x081a7e28"
+      ],
+      "sha256_utf8": "7dcf15fa045f224152f46bd62562ca1f39f14ffa76f02fb8cb33844e7d4a8e3f"
+    },
+    "tutorial.desktop.map.close.prompt": {
+      "text": "We'll come back here later.\nClick the close button to return\nto the main screen.",
+      "addresses": [
+        "0x081a7eac"
+      ],
+      "sha256_utf8": "9c56940e00ae6ee2002909a6e4434c69464e5e680bf7a0836ed0d85bb8e6295c"
+    },
+    "tutorial.desktop.mail.open.prompt": {
+      "text": "New emails will queue up in the bottom right\nof the screen.  Click on the email to read it.\n",
+      "addresses": [
+        "0x081a7f00"
+      ],
+      "sha256_utf8": "f8c576e16b71796b9e74d44522e423fdbf582e59a8404eeabff41e819485bb62"
+    },
+    "tutorial.desktop.mail.none.prompt": {
+      "text": "New emails will queue up in the bottom right\nof the screen.\n",
+      "addresses": [
+        "0x081a81ec"
+      ],
+      "sha256_utf8": "9696af0585fa3d5184db0c8ff5fdd468059f0713bae8e86813d1a4e3c63cbe83"
+    },
+    "tutorial.desktop.mail.welcome.prompt": {
+      "text": "This is an email from Uplink Corporation.\nIts basically a welcome message.  You should take\nthe time to read it at some point.",
+      "addresses": [
+        "0x081a7f60"
+      ],
+      "sha256_utf8": "52e33b810959ac386dcb9a067943fcbba29af61c1a5b2beb94a6cc7e4c4c443d"
+    },
+    "tutorial.desktop.missions.queue.prompt": {
+      "text": "As well as mail, you'll also get missions\nqueuing up at the bottom right of the screen.\nThey'll remain here until you complete them.",
+      "addresses": [
+        "0x081a7fe0"
+      ],
+      "sha256_utf8": "f8e209f5e5a3d75f5a532f9653249058ff68d182c824843d5522826005cc27d0"
+    },
+    "tutorial.desktop.mission.open.prompt": {
+      "text": "The only mission you have at the moment is a\ntest mission from Uplink.  Click on it to read\nthe details.",
+      "addresses": [
+        "0x081a822c"
+      ],
+      "sha256_utf8": "25640146af6a96dc76658bdc3713fff451550e7e97e6f9fdde64c5f550c5ba0e"
+    },
+    "tutorial.desktop.complete.prompt": {
+      "text": "That is the end of Tutorial One.  You should have\nan overview by now of the basic functions\non screen. Click next to continue.",
+      "addresses": [
+        "0x081a816c"
+      ],
+      "sha256_utf8": "1c74b8c5bbc8160a72aeedf4db81a2090113384b70b8a50cc231673241f57c08"
+    },
+    "tutorial.desktop.mission.details.prompt": {
+      "text": "This screen shows you all the information you need\non how to complete the mission.  You should always\nstudy this in depth before beginning work.",
+      "addresses": [
+        "0x081a8068"
+      ],
+      "sha256_utf8": "a4d91ac5441522c1fcc60c54a09d24504051ae7d2a9b68c59906ea3cf53de861"
+    },
+    "tutorial.desktop.mission.close.prompt": {
+      "text": "You'll learn how to complete missions like this in\npart 2 of the tutorial.  For now, click on the\nclose button.",
+      "addresses": [
+        "0x081a80fc"
+      ],
+      "sha256_utf8": "58cc3fa8ab08e7da0422da3a91e942e4eeb104450ff1249427acfc4199859bdd"
+    },
+    "tutorial.hack.welcome.prompt": {
+      "text": "Welcome to Part 2 of the tutorial.\nWe will now show you how to complete your\nfirst hack for Uplink.",
+      "addresses": [
+        "0x081a59a4"
+      ],
+      "sha256_utf8": "08ed2bf1e4866e7f56466c26cc6551bc2824d873b3d5cb1e28e5a468be6774af"
+    },
+    "tutorial.hack.mission.open.prompt": {
+      "text": "Your first hack will be the Uplink test mission.\nClick on the mission description to read the\ndetails.",
+      "addresses": [
+        "0x081a5a08"
+      ],
+      "sha256_utf8": "f2fbe4566b170497f4d2a5f974e5b57d618fe61f249edbfbf486845e53a118dd"
+    },
+    "tutorial.hack.mission.aim.prompt": {
+      "text": "Your should read the description carefully, but\nthe basic aim is to break into the Uplink Test\nMachine and steal a file.",
+      "addresses": [
+        "0x081a5a70"
+      ],
+      "sha256_utf8": "ba47ad91ecc3856c3a9babe47d529bddbbdf633aa131b212667eda23cd33acea"
+    },
+    "tutorial.hack.connection.disconnect.prompt": {
+      "text": "Disconnect from your current site.",
+      "addresses": [
+        "0x081a5aec"
+      ],
+      "sha256_utf8": "3e721c60595ad23f9f2a3b1f88e9127c2fee36113bc96a42f07e8060bbd2b46c"
+    },
+    "tutorial.hack.connection.test.prompt": {
+      "text": "We're going to start by connecting to the target.\nSelect 'Uplink Test Machine' from the list\nof bookmarked links on screen.",
+      "addresses": [
+        "0x081a5b10"
+      ],
+      "sha256_utf8": "cb90b0c797a7ce56d8b4596e50d09841c6081120224df18e5ca9919b24eecf6a"
+    },
+    "tutorial.hack.connection.verify.prompt": {
+      "text": "We're now dialled in to the Test Machine.\nYou should read the opening text message\nbefore clicking next.",
+      "addresses": [
+        "0x081a5b8c"
+      ],
+      "sha256_utf8": "17163bd7d228acfcee6f2abea22baaae6d41fc2fe16d8dc9171cf863068d9544"
+    },
+    "tutorial.hack.connection.wrong-site.prompt": {
+      "text": "You've connected to the wrong site.\nThe one we want is the 'Uplink Test Machine'.\nClick next to try again.",
+      "addresses": [
+        "0x081a5bf8"
+      ],
+      "sha256_utf8": "c822b961612f5f399780b346424104f4ff26c3228cf8892b9a1d9f3cfb29441b"
+    },
+    "tutorial.hack.connection.opening.prompt": {
+      "text": "Click on the 'Start the test' button\nto bypass this screen.\n",
+      "addresses": [
+        "0x081a5c64"
+      ],
+      "sha256_utf8": "bb035aff6f673e8c48346359981b0b220d9910a48a9124f59c4290e03b90d2bf"
+    },
+    "tutorial.hack.authentication.user-id.prompt": {
+      "text": "This is a User ID screen.  You will need\na username and password to get past,\nwhich we don't have.",
+      "addresses": [
+        "0x081a5ca4"
+      ],
+      "sha256_utf8": "7eec74c941a6d2695ba959d3947880910fd7762a39e75eb3a93a9219bd960b4c"
+    },
+    "tutorial.hack.authentication.hack.prompt": {
+      "text": "In reality, you will almost never have a\ngenuine username and password.\nYou'll have to hack your way in.",
+      "addresses": [
+        "0x081a5d08"
+      ],
+      "sha256_utf8": "fbd8db481c7baf7d3006123ac7a4c84726d50881592db29ea9a4f0c6a7cfa2ff"
+    },
+    "tutorial.hack.software.disconnect.prompt": {
+      "text": "In order to hack our way in, we'll need to\nbuy some software.\nDisconnect from this machine.",
+      "addresses": [
+        "0x081a5d74"
+      ],
+      "sha256_utf8": "400906217e9e1162c1fe940a4a94757201681ecf59e0363ff80cf8c236872628"
+    },
+    "tutorial.hack.software.internal.prompt": {
+      "text": "The best place to buy software for hacking\nIs the 'Uplink Internal Services System'.\nConnect to that site.",
+      "addresses": [
+        "0x081a5dd0"
+      ],
+      "sha256_utf8": "2597e6f05fe5ebff59321f9333a2d3c3b344ca8a7c526ba83635bb42be7a93bf"
+    },
+    "tutorial.hack.internal.credentials.prompt": {
+      "text": "Unlike most sites, you do have a valid\nUsername and password because you are a\nregistered Uplink Agent.",
+      "addresses": [
+        "0x081a5e3c"
+      ],
+      "sha256_utf8": "2ba89631468403db0b3637dfdab6358669c0f695512708a4f6748fff25261bf2"
+    },
+    "tutorial.hack.internal.login.prompt": {
+      "text": "You can either type your username/password\nor just click on them to enter automatically.\nDo this now then click on proceed.",
+      "addresses": [
+        "0x081a5ea4"
+      ],
+      "sha256_utf8": "1b1aa0f1bc903491078fc4f06c093de517580003b3e82e428d108f8605516dab"
+    },
+    "tutorial.hack.internal.accepted.prompt": {
+      "text": "We're in.  Your authorisation has been accepted\nand your actions are being monitored by Uplink's\ncentral computer system.",
+      "addresses": [
+        "0x081a5f20"
+      ],
+      "sha256_utf8": "5cc53b9e86c0eb9f7c2a8ff0aecb3ce759a950291467660f923f3656db4d53ec"
+    },
+    "tutorial.hack.internal.services.prompt": {
+      "text": "This computer system provides a number of\nvaluable services to the hacker community,\nincluding software tools which we need.",
+      "addresses": [
+        "0x081a5f9c"
+      ],
+      "sha256_utf8": "8ae25b748d98f9795c527d229e5cbf95e1001984dd9e41d3057e7620aaef8012"
+    },
+    "tutorial.hack.internal.work.prompt": {
+      "text": "You can access Uplink-related news stories,\naccept work from contractors, and upgrade your\ncomputer system.",
+      "addresses": [
+        "0x081a601c"
+      ],
+      "sha256_utf8": "62be88cf5634416c47ee3a7b23340539d32c54fab98f942d48863528087a3eca"
+    },
+    "tutorial.hack.software.upgrades.prompt": {
+      "text": "We want to upgrade our software so we can\nhack UserID screens.  Click on 'Software\nUpgrades' from the menu.",
+      "addresses": [
+        "0x081a6088"
+      ],
+      "sha256_utf8": "648d0bc82fff98bc0b610727cf2da37a88192e372560d9415138b4d161ce5ebe"
+    },
+    "tutorial.hack.software.sales.prompt": {
+      "text": "This screen lists all of the software tools\nthat Uplink currently has for sale.  Items\nin grey are out of your price range.",
+      "addresses": [
+        "0x081a60f4"
+      ],
+      "sha256_utf8": "b0503499f63078dd4df236af64eb034d614331fc76f4356c3d01bd3bbf594fba"
+    },
+    "tutorial.hack.software.password.prompt": {
+      "text": "The first tool you will need is one of the\nbasic Uplink Agent tools - \nthe Password Breaker.",
+      "addresses": [
+        "0x081a6170"
+      ],
+      "sha256_utf8": "7d014f0f288ec5dc4105244f216b0f0bcaf2d36c41d45c263195d72b06dc3600"
+    },
+    "tutorial.hack.software.buy-password.prompt": {
+      "text": "Scroll down the list and select the Password\nBreaker.  The current price for this tool is\n1500 credits.  Click 'purchase'.",
+      "addresses": [
+        "0x081a61d0"
+      ],
+      "sha256_utf8": "5fbc35721e80dcebe8d6a21a9d4631627619a71d4281b7fa4353b0e57363ae1f"
+    },
+    "tutorial.hack.software.password-installed.prompt": {
+      "text": "That software tool has now been uploaded into\nyour memory banks, and 1500c has been deducted.\nWe can now try breaking that password.",
+      "addresses": [
+        "0x081a624c"
+      ],
+      "sha256_utf8": "47b635770ce4c7d5e2459ec08844d6ede6140df9ed28de2c075eb94fed197248"
+    },
+    "tutorial.hack.connection.return.prompt": {
+      "text": "Disconnect from here and connect to the Uplink\nTest machine.  Bypass the opening text screen.",
+      "addresses": [
+        "0x081a62d4"
+      ],
+      "sha256_utf8": "b53cf995647b1bca5d1f0ae78bda70c8aa039e77073d8c37ce5a49e331a55311"
+    },
+    "tutorial.hack.software.run-menu.prompt": {
+      "text": "We want to run our Password Breaker software\non this screen.  Our new software will appear\nin our Software menu.",
+      "addresses": [
+        "0x081a6334"
+      ],
+      "sha256_utf8": "a3be929464f977dc325d4d90f9d35498f35a7eb1c479bbf1dbe721fe16aede0c"
+    },
+    "tutorial.hack.software.open-menu.prompt": {
+      "text": "Click on the software Run button.",
+      "addresses": [
+        "0x081a63a8"
+      ],
+      "sha256_utf8": "0b7b56e54678e3ce10cffc31338ed18a79bddebb4fa29cd86c46466e59344cf4"
+    },
+    "tutorial.hack.software.launch-password.prompt": {
+      "text": "Start your new Password Breaker by selecting it\nfrom the menu.  It will be under the 'Crackers'\nsub-menu.",
+      "addresses": [
+        "0x081a63cc"
+      ],
+      "sha256_utf8": "3877c57e2381c5c0d30e2257f502fd2a47158fafc06f029950929220891d91e7"
+    },
+    "tutorial.hack.software.password-running.prompt": {
+      "text": "The Password Breaker is now running.\nWe now need to give it a target.",
+      "addresses": [
+        "0x081a6438"
+      ],
+      "sha256_utf8": "110765edc5dc43eabd4d62e7bdccd0ee0a06ac1c015d9bc468b437f74f693c52"
+    },
+    "tutorial.hack.password.target.prompt": {
+      "text": "Click on the one of the text boxes\nlabelled NAME or CODE.  This will start\nthe hack attempt.",
+      "addresses": [
+        "0x081a6480"
+      ],
+      "sha256_utf8": "c4c82c48c5950eeff27731908615c98ea1a92ac760d86a33130d08609ec57bb5"
+    },
+    "tutorial.hack.trace.disconnected.prompt": {
+      "text": "Oh dear. You've been disconnected by the\ncomputer you were trying to hack in to.\n",
+      "addresses": [
+        "0x081a64e0"
+      ],
+      "sha256_utf8": "cb265aa51b7b56d164f46cd9d5c6bc976711902634546d4b222e9b27fad8e8ac"
+    },
+    "tutorial.hack.trace.detected.prompt": {
+      "text": "They noticed the fact that you were trying\nto hack their password screen, and kicked you\noff their system.",
+      "addresses": [
+        "0x081a6534"
+      ],
+      "sha256_utf8": "594afc1bb56a00aa4bccb1ebb8e930926274f26c2b0c72c8785acbf715cdfbbb"
+    },
+    "tutorial.hack.trace.test-exception.prompt": {
+      "text": "Because this is a TEST machine, you won't be\npunished in any way.  In the real world, you\ncould now face a fine or even jail time.",
+      "addresses": [
+        "0x081a65a0"
+      ],
+      "sha256_utf8": "3646df8747bedbf0365fee8d19b881bdcc11d4adf15e4ac8971f9211d21f7cb8"
+    },
+    "tutorial.hack.hack.prepare.prompt": {
+      "text": "This tutorial will now show you how to hack\ninto a computer without being caught in\nany way.",
+      "addresses": [
+        "0x081a6624"
+      ],
+      "sha256_utf8": "6bf769e0cf00bc5249cb82137da47848d6fcffdd402279125e7947bfc2494593"
+    },
+    "tutorial.hack.trace.warning.prompt": {
+      "text": "The first thing we need is a warning system,\nso we can tell if they are about to catch us.\nWe can buy software that will do this.",
+      "addresses": [
+        "0x081a6684"
+      ],
+      "sha256_utf8": "f6455e7ab984f1d7210cf4a1269fd34d1b35a37dfc1555acaf32cbfcb3b54408"
+    },
+    "tutorial.hack.trace.shop.prompt": {
+      "text": "Connect to the Uplink Internal Services System\nand go to the Software Sales menu, as before.",
+      "addresses": [
+        "0x081a6708"
+      ],
+      "sha256_utf8": "72269219aeaa3a8a8c8a462126b7470d127757ad0455c65fc6608576e409b775"
+    },
+    "tutorial.hack.trace.select.prompt": {
+      "text": "Scroll down the list and click on\n'Trace Tracker'.  This item of software can tell\nyou how close you are to being traced.",
+      "addresses": [
+        "0x081a6768"
+      ],
+      "sha256_utf8": "a58774d1dded1c50b5560c22252c6541d94bd58e03ae92436a9a0fd13c775bc3"
+    },
+    "tutorial.hack.trace.versions.prompt": {
+      "text": "There are several Versions of this item.\nHigher versions have more features but\nare more expensive.",
+      "addresses": [
+        "0x081a67e4"
+      ],
+      "sha256_utf8": "22e7e2978920e2ff89e9291105bd28bb344b73ef546972baa88f7f0395175dac"
+    },
+    "tutorial.hack.trace.buy.prompt": {
+      "text": "You can afford a Trace Tracker V2.0.  Use the\n'Next Version' button to select Version 2.0, then\nclick on 'purchase'.",
+      "addresses": [
+        "0x081a6848"
+      ],
+      "sha256_utf8": "ac2f5fd1934ae7f2a7e8989183fa7a0e626c2aa0905ce04bf8cbe122d30a6b02"
+    },
+    "tutorial.hack.trace.launch.prompt": {
+      "text": "You've now bought that item of software.\nYou should run it straight away from the\nsoftware menu, under 'Security'.",
+      "addresses": [
+        "0x081a68c0"
+      ],
+      "sha256_utf8": "22a0e94ea356369bd9b69bb8d30610a96a2b52a8a27ebf8e77aab6df8209463b"
+    },
+    "tutorial.hack.trace.running.prompt": {
+      "text": "The Trace Tracker is now running.  It is\ncurrently telling you that nobody is trying\nto trace your location at this time.",
+      "addresses": [
+        "0x081a6934"
+      ],
+      "sha256_utf8": "0868d54cabefa302500ef0baccbff8cca7d85cc30bccc3548ad62e93e62435d6"
+    },
+    "tutorial.hack.route.prepare.prompt": {
+      "text": "Having a warning system is a step in the right\ndirection. We also need to slow down any traces\nthat are being performed on us.",
+      "addresses": [
+        "0x081a69b0"
+      ],
+      "sha256_utf8": "815f18fd9c75988062ad422412066a8783939633f9aa7a324d7962d6edc70384"
+    },
+    "tutorial.hack.route.bounce.prompt": {
+      "text": "We do this by 'Call Bouncing'. This involves\nextending our connection aroung the world, to\nconfuse the opponent.\n",
+      "addresses": [
+        "0x081a6a30"
+      ],
+      "sha256_utf8": "5194a5df97b4d0e34316be4a303cd402ccfc962393f2b585bc863c19a4ee4fb6"
+    },
+    "tutorial.hack.route.disconnect.prompt": {
+      "text": "First, disconnect from this system.",
+      "addresses": [
+        "0x081a6aa4"
+      ],
+      "sha256_utf8": "322296364ccc8a9ae862a982b8fc688ed41f48a48bfdb4f6161be05159b092b2"
+    },
+    "tutorial.hack.route.map.prompt": {
+      "text": "Bring up the Global Communications map.",
+      "addresses": [
+        "0x081a6ac8"
+      ],
+      "sha256_utf8": "dbb494279016c49f1e6783d4b4dbe942286545972698e18f69f111738d6f83dc"
+    },
+    "tutorial.hack.route.explain.prompt": {
+      "text": "We need to establish a long distance connection\nto our target (the Uplink Test Machine), bounced\nthrough several intermediate systems.",
+      "addresses": [
+        "0x081a6af0"
+      ],
+      "sha256_utf8": "1509c0033eb0a2689fc8af7b6e9f8d055517af6f12a263b9a47a3e1b46429a0c"
+    },
+    "tutorial.hack.route.internic.prompt": {
+      "text": "We build this connection by clicking on each\nof the intermediate nodes in sequence.\nClick on the location 'InterNIC'.",
+      "addresses": [
+        "0x081a6b78"
+      ],
+      "sha256_utf8": "57406f6bdbd686762b3be18fc53cebbacc2964de88a1ea98f058c834628d537e"
+    },
+    "tutorial.hack.route.public.prompt": {
+      "text": "Click on the location\n'Uplink Public Access Server'.\nClick 'Cancel' if you make a mistake.",
+      "addresses": [
+        "0x081a6bf0"
+      ],
+      "sha256_utf8": "3afa37bf4dd6b926a2150810d23aac37d7146cb136bbce38c66bf519309abe54"
+    },
+    "tutorial.hack.route.internal.prompt": {
+      "text": "Click on the location\n'Uplink Internal Services System'.\nClick 'Cancel' if you make a mistake.",
+      "addresses": [
+        "0x081a6c4c"
+      ],
+      "sha256_utf8": "e1eaffce95345a57e62c51479683ab169adc8cffc2e89d38a964b476aa130deb"
+    },
+    "tutorial.hack.route.target.prompt": {
+      "text": "Finally, click on the target\n'Uplink Test Machine'.\nClick 'Cancel' if you make a mistake.",
+      "addresses": [
+        "0x081a6cac"
+      ],
+      "sha256_utf8": "23df350abe183bcb22d87c975b63fd8ef8964aa1d07a620ef4361af3f6b8e988"
+    },
+    "tutorial.hack.route.ready.prompt": {
+      "text": "We've now set up a long distance connection\nto the target, bounced through three\nintermediate nodes.",
+      "addresses": [
+        "0x081a6d08"
+      ],
+      "sha256_utf8": "7f20923959c385d2587fd1576c8967b72ee4d4a7c7a93a311c9c923641a6616b"
+    },
+    "tutorial.hack.route.connect.prompt": {
+      "text": "It will take the opponent a lot longer to\ntrace and disconnect us this time.  Click on\n'Connect' to establish the link.",
+      "addresses": [
+        "0x081a6d70"
+      ],
+      "sha256_utf8": "05b7b2fa60ffdce85ddfe222805624e238d29a5e7de8140a3cfac59aa551292d"
+    },
+    "tutorial.hack.connection.bypass.prompt": {
+      "text": "Bypass the opening screen.",
+      "addresses": [
+        "0x081a4d76"
+      ],
+      "sha256_utf8": "4ddb6157dd25ac20ba12455c2e79536b102be563e6dd794666dde82cd024c7d2"
+    },
+    "tutorial.hack.password.start.prompt": {
+      "text": "Start the password breaker now.",
+      "addresses": [
+        "0x081a6de8"
+      ],
+      "sha256_utf8": "cabfdba749abfed62168596b45cdf0e444d456d64c7bbe156798954cced3f171"
+    },
+    "tutorial.hack.password.target-again.prompt": {
+      "text": "Target the password box. As soon as you do this,\nthey will begin tracing you. Click on Proceed\nwhen it has finished.",
+      "addresses": [
+        "0x081a6e08"
+      ],
+      "sha256_utf8": "9444e05365982aef6e94c3a42860dfc09ad1dc591e66a37287529f0bbb53d931"
+    },
+    "tutorial.hack.authentication.success.prompt": {
+      "text": "The password has been broken and we're in.\nNote the trace is now in progress. This is only\na test machine so it will be a slow trace.",
+      "addresses": [
+        "0x081a6e80"
+      ],
+      "sha256_utf8": "26155d600976ccaacd2d9967e4dd79d9aa40e37858594223ab975c673605fa0d"
+    },
+    "tutorial.hack.files.open.prompt": {
+      "text": "If you recall the mission description, we have to\nsteal a file from this system. Click on\n'Access File Server'.",
+      "addresses": [
+        "0x081a6f08"
+      ],
+      "sha256_utf8": "3af366be7c37e8e3ede6ae1614cd5b3ee0ec25b4ef30df4723fc4f1f531cb837"
+    },
+    "tutorial.hack.files.objective.prompt": {
+      "text": "The file we have to steal is named\n'Uplink Test Data'. We'll need to use a\nFile Copier to download the file.",
+      "addresses": [
+        "0x081a6f78"
+      ],
+      "sha256_utf8": "446b515ee2fb47d61b9590cb3ebbf39c5000d9447f97ca3b3b882ca56130b2e3"
+    },
+    "tutorial.hack.files.copier-start.prompt": {
+      "text": "Start the File Copier utility from your\nsoftware menu, under 'File Utilities'",
+      "addresses": [
+        "0x081a6fe8"
+      ],
+      "sha256_utf8": "8371e17bb0da87d6872c35304960b35dabdb88d42adc366df4a7ae9db6816c9d"
+    },
+    "tutorial.hack.files.target.prompt": {
+      "text": "Target the file in question by clicking on it.\n(Uplink Test Data)",
+      "addresses": [
+        "0x081a7038"
+      ],
+      "sha256_utf8": "ed2ea6258e784f84a875a24d83cd775d3d8dbc29aea42051f4bf21fc19b9b3c1"
+    },
+    "tutorial.hack.files.copying.prompt": {
+      "text": "The file is now being copied.\nYou can speed this up by clicking on this button\nat the top to divert more CPU time to this task.",
+      "addresses": [
+        "0x081a707c"
+      ],
+      "sha256_utf8": "10f975982fef7018dca231bd2add24e32e5ba8e1580f6eebcb7f2a6e1ac57980"
+    },
+    "tutorial.hack.files.memory.prompt": {
+      "text": "We've finished copying the file. We now want\nto dump it into our memory banks. Bring up the\nMemory banks screen.",
+      "addresses": [
+        "0x081a70fc"
+      ],
+      "sha256_utf8": "9c0d58cd9eba6d0003d19329246ff3e9a15f973e42ce34a0a913026e6fdb60a3"
+    },
+    "tutorial.hack.files.pickup.prompt": {
+      "text": "Pick up the File Copier by clicking on it",
+      "addresses": [
+        "0x081a7170"
+      ],
+      "sha256_utf8": "0d227a1b5a7b8bb063172f49c79fb781d09fbb38811548af98712649a9168eef"
+    },
+    "tutorial.hack.files.store.prompt": {
+      "text": "Now click on a clear area of memory\nto dump the file in to.",
+      "addresses": [
+        "0x081a719c"
+      ],
+      "sha256_utf8": "b74b86eba2c531bff6f63ea05a8017978f718d7eb694e42f667deca635129384"
+    },
+    "tutorial.hack.connection.leave.prompt": {
+      "text": "We've now got the file. Disconnect from\nthis computer system.",
+      "addresses": [
+        "0x081a71d8"
+      ],
+      "sha256_utf8": "9eab02771f12da2d40702f333bf9dda676ba26c1d6d0d3d979365b42013db637"
+    },
+    "tutorial.hack.logs.cleanup.prompt": {
+      "text": "In a real-world hack, we'd now have to\nmake some attempt to delete the access logs\nthat we've just left behind.",
+      "addresses": [
+        "0x081a7218"
+      ],
+      "sha256_utf8": "39f31fa689df969bdbfba2c26a78cb31b35369b3a39063a1e1534921d8c08d39"
+    },
+    "tutorial.hack.logs.records.prompt": {
+      "text": "Every time you log on to a system, copy\na file or make any changes, you leave\nbehind access logs.",
+      "addresses": [
+        "0x081a7288"
+      ],
+      "sha256_utf8": "bf33b2ee79e7d6d6bb8316b6ce7e778601d9b13bba6f1debad95db9ed480a35c"
+    },
+    "tutorial.hack.logs.traces.prompt": {
+      "text": "These logs can be used by other Agents\nto trace you and put you in jail. You may\neven end up tracing another Agent one day.",
+      "addresses": [
+        "0x081a72ec"
+      ],
+      "sha256_utf8": "30ddf37fd3bd98b86ef0cc96425d2cc35a8193a1713981d45c7f248da917413f"
+    },
+    "tutorial.hack.mission.reopen.prompt": {
+      "text": "Back to the mission. Our final task is to\nsend the copied file back to the customer.\nBring up the mission description.",
+      "addresses": [
+        "0x081a7368"
+      ],
+      "sha256_utf8": "647e7b92bedfefc86c75a00d9108629c3f250e78edef94a89e3f1c9165248806"
+    },
+    "tutorial.hack.mission.reply.prompt": {
+      "text": "Click on 'reply'.",
+      "addresses": [
+        "0x081a4da0"
+      ],
+      "sha256_utf8": "8d19eacab2ba2cf4265f92096b9a367516f497ad09355128a70c8d06fcf43379"
+    },
+    "tutorial.hack.mission.attach.prompt": {
+      "text": "We need to attach the stolen file to this\nemail before we send it. Click on the File\nbutton and select 'Uplink Test Data'.",
+      "addresses": [
+        "0x081a73e0"
+      ],
+      "sha256_utf8": "c6ef709036c58c679d419a87741fa0e2948797251a9fc43cad5ada6c86f42dcd"
+    },
+    "tutorial.hack.mission.send.prompt": {
+      "text": "Now click on send.",
+      "addresses": [
+        "0x081a4db2"
+      ],
+      "sha256_utf8": "24cc868918ac0b1d90f71b01df6ecec8fb903af974e45d9ffafd900162201d5e"
+    },
+    "tutorial.hack.mission.complete.prompt": {
+      "text": "The mission has now been completed.\nYou'll receive two emails, both from Uplink.",
+      "addresses": [
+        "0x081a745c"
+      ],
+      "sha256_utf8": "dec04392a1c4bb688acdce91b3f5c0673dda9f9f102f7ab3bc913b35bd5b8803"
+    },
+    "tutorial.hack.mission.payment.prompt": {
+      "text": "The first is congratulating you on completing\nthe mission, and informing you that you've been\npaid. (In this case, nothing).",
+      "addresses": [
+        "0x081a74b0"
+      ],
+      "sha256_utf8": "290785f3ecd5fd2cee0b9be7500fa3f105ebb0b219433a5707334bab019f632d"
+    },
+    "tutorial.hack.mission.rating.prompt": {
+      "text": "The second is informing you that your rating\nhas gone up, and you'll now be able to do some\nmore dangerous/profitable work.",
+      "addresses": [
+        "0x081a7530"
+      ],
+      "sha256_utf8": "42811e4cfa2b43971f27dbbb311b9034324ed31385044c05308af0140cfab868"
+    },
+    "tutorial.hack.mission.future.prompt": {
+      "text": "You should now go to the Uplink Internal\nServices System and look through the work\navailable to you.",
+      "addresses": [
+        "0x081a75ac"
+      ],
+      "sha256_utf8": "a342f0e50f6e8c67ea6061ca8ded39260907500b2e32cd89abd25030315c20a0"
+    },
+    "tutorial.hack.complete.prompt": {
+      "text": "This is the end of Part2 of the tutorial.\nIn part3 you'll learn how to start making\nmoney as an Uplink agent.",
+      "addresses": [
+        "0x081a7614"
+      ],
+      "sha256_utf8": "660e385b529d0283c60c7e98a602a57198099f76030dbcce1de03496d7eca4f6"
+    },
+    "tutorial.future.welcome.prompt": {
+      "text": "Welcome to Part 3 of the Tutorial.\nHopefully you've finished the Test mission.\nThis part will show you what to do next.",
+      "addresses": [
+        "0x081a4e70"
+      ],
+      "sha256_utf8": "f9daeaa69d56ad4dbbc12f47b8d2e369c586e69fded049db4b7e892be122aee6"
+    },
+    "tutorial.future.internal.connect.prompt": {
+      "text": "The Uplink Internal Services system is the place\nwhere you will find all of your future work.\nConnect there now.",
+      "addresses": [
+        "0x081a4ee8"
+      ],
+      "sha256_utf8": "d21a469677d91c0a26f4aaa88552aae3bee5a89075cdf79a8bb59ccc0e26f184"
+    },
+    "tutorial.future.internal.login.prompt": {
+      "text": "Log in with your username and password.\n",
+      "addresses": [
+        "0x081a4f5c"
+      ],
+      "sha256_utf8": "09abe9107f0ed371640de36cccec46f06b939c12c693c2d98c86e65a27bfb286"
+    },
+    "tutorial.future.missions.open.prompt": {
+      "text": "Uplink maintains a list of available missions.\nYou can access this list by selecting\n'Mission List' from the menu.",
+      "addresses": [
+        "0x081a4f88"
+      ],
+      "sha256_utf8": "0ee3f960fbe7b099a46675c8a9bef32cc1cb8db9ab0191d03c2e4462df69cc88"
+    },
+    "tutorial.future.missions.available.prompt": {
+      "text": "You should see a few missions that are available\nNow. If you don't see any available missions,\nyou can accelerate time until some appear.",
+      "addresses": [
+        "0x081a4ffc"
+      ],
+      "sha256_utf8": "bd45742dc44af8565f1744214ee490eb7edc7c479f0c583856691d099de188ba"
+    },
+    "tutorial.future.clock.accelerate.prompt": {
+      "text": "You can use these buttons at the top of the screen\nto accelerate time until a mission becomes\navailable.",
+      "addresses": [
+        "0x081a5088"
+      ],
+      "sha256_utf8": "78135f03defa1e3d87e1b03b91bd1c2d105ac476d76d9fc16d2b1f5a0b6948b3"
+    },
+    "tutorial.future.missions.payment.prompt": {
+      "text": "Each time you successfully complete a mission,\nyou'll be paid and your Uplink rating will go up.",
+      "addresses": [
+        "0x081a50f4"
+      ],
+      "sha256_utf8": "d990def34121a47aa17f1e7085e0867c799082f342af6807eba9f75a21df67ef"
+    },
+    "tutorial.future.missions.rating.prompt": {
+      "text": "As your rating goes up, more missions will appear.\nEmployers are more likely to offer more dangerous\nmissions and more pay as your rating gets higher.",
+      "addresses": [
+        "0x081a5158"
+      ],
+      "sha256_utf8": "58039c89a3602d8a6f5a0e0152c0e8b69349fa21f75091773c3c8634feb15a53"
+    },
+    "tutorial.future.missions.neuromancer.prompt": {
+      "text": "In addition, your Neuromancer rating is affected\nby the types of missions you do. This rating\nis effectivly a record of your moral values.",
+      "addresses": [
+        "0x081a51f0"
+      ],
+      "sha256_utf8": "ed799b6a0b448b507cd2526b152daf00d560650cc0e969f959b2d05d52569c3a"
+    },
+    "tutorial.future.missions.eligibility.prompt": {
+      "text": "You may find employees are unwilling to give you\ncertain missions if your Neuromancer rating\nis too low.",
+      "addresses": [
+        "0x081a527c"
+      ],
+      "sha256_utf8": "f5dded2d9c244ac8d3a9fb26d1e0edbe16361c6e4e206428e25461c51e94136e"
+    },
+    "tutorial.future.missions.close.prompt": {
+      "text": "Exit out from the Mission screen.",
+      "addresses": [
+        "0x081a52e8"
+      ],
+      "sha256_utf8": "fbbde5f1d88345d1d96abd24ca86da273d8067bbf6561aed167fe78cf85e21f9"
+    },
+    "tutorial.future.help.intro.prompt": {
+      "text": "Uplink Corporation maintains a large database\nof useful information on the subject of hacking\nand computer security.",
+      "addresses": [
+        "0x081a530c"
+      ],
+      "sha256_utf8": "3bfaf7952f505fe942d4d5ede286fce69ecc1edcfc6a320af6f66b69a387247e"
+    },
+    "tutorial.future.help.open.prompt": {
+      "text": "Select 'Help' from the menu.",
+      "addresses": [
+        "0x081a4d35"
+      ],
+      "sha256_utf8": "8b3fc43646e46c92c85410beb7f5fb30dcf85ae8acde919b7597d8049e680167"
+    },
+    "tutorial.future.help.security.prompt": {
+      "text": "As you attempt more complex missions,\nyou will undoubtably run into more complex\nsecurity systems.",
+      "addresses": [
+        "0x081a5384"
+      ],
+      "sha256_utf8": "d718aa891d813b07d7ceae111f82bd43bf271e78dbddb53aa299a6e9d703edf6"
+    },
+    "tutorial.future.help.reference.prompt": {
+      "text": "All of the information we have on these systems\nis kept in these help pages. If you get stuck,\nthis is the place to look for data.",
+      "addresses": [
+        "0x081a53e8"
+      ],
+      "sha256_utf8": "efcc20c9e982e11da1f2d15783ba949531698d8addef8e15b1466bc0aba204cc"
+    },
+    "tutorial.future.help.tools.prompt": {
+      "text": "You may learn that you need some new software\nor a hardware upgrade.",
+      "addresses": [
+        "0x081a546c"
+      ],
+      "sha256_utf8": "defb722c3332471863ebe05bc45bc459052ed698795634a8b24836ffa0b8f7bf"
+    },
+    "tutorial.future.help.close.prompt": {
+      "text": "Exit out from the Help screen.",
+      "addresses": [
+        "0x081a54b4"
+      ],
+      "sha256_utf8": "e6b42f9176a3bce0107826a715c71fd077bfbeeba56957c17bdc27957efe4757"
+    },
+    "tutorial.future.gateway.intro.prompt": {
+      "text": "Once you are working on the harder missions,\nyou will find your current Gateway is too\nlimiting.",
+      "addresses": [
+        "0x081a54d4"
+      ],
+      "sha256_utf8": "c245adbad767ea93bc436a189b3dcfe9c684f74ee31fe41b4ada12cfe361a373"
+    },
+    "tutorial.future.gateway.capacity.prompt": {
+      "text": "You may need faster CPU capabilities,\nmore memory capacity or bandwidth,\nor more personal security.",
+      "addresses": [
+        "0x081a5538"
+      ],
+      "sha256_utf8": "e929c2abc5a9f373c09cd849c18b9024592e8c5bec0b38c3a318e51d7ef07192"
+    },
+    "tutorial.future.gateway.open.prompt": {
+      "text": "Select 'Gateway Upgrades' from the menu.",
+      "addresses": [
+        "0x081a559c"
+      ],
+      "sha256_utf8": "b43d6d08d1e45b6a8040d6cdc19c60c628170a95b5e835dad238ffec3d854680"
+    },
+    "tutorial.future.gateway.options.prompt": {
+      "text": "This screen shows all of the Gateways\nthat you can buy from Uplink Corporation.\nCurrently you have the first one off the list.",
+      "addresses": [
+        "0x081a55c8"
+      ],
+      "sha256_utf8": "93d82e560b9f7ae46d92c71b91ea652fc9044af67853315044db17e48ee4ee96"
+    },
+    "tutorial.future.gateway.exchange.prompt": {
+      "text": "After a few missions you'll be able to afford\nto upgrade. Your old Gateway is part-exchanged,\nso you can work up the list slowly.",
+      "addresses": [
+        "0x081a5648"
+      ],
+      "sha256_utf8": "95630c4672e9f0c53a0f23b48a29972e06716403f56d559c97b72c505130d58c"
+    },
+    "tutorial.future.gateway.privacy.prompt": {
+      "text": "Uplink Corporation does not store any records\non who is using which Gateway. This means that\nyour Gateway can be traced, but you are safe.",
+      "addresses": [
+        "0x081a56cc"
+      ],
+      "sha256_utf8": "75ad94d269686b2fdbb6c9f02244767f65b4649d4285ceb7ad6d088c07a42154"
+    },
+    "tutorial.future.gateway.seizure.prompt": {
+      "text": "If you are traced during a hack, we will be\nforced to sieze your accounts and Gateway.",
+      "addresses": [
+        "0x081a5758"
+      ],
+      "sha256_utf8": "a8155ab36224afade3e034a6023d0614a206eb4e70e029ce7addb6c8a9254786"
+    },
+    "tutorial.future.gateway.restart.prompt": {
+      "text": "This means you'll have to start from the bottom\nof the Gateway list again when you rejoin.\n",
+      "addresses": [
+        "0x081a57b0"
+      ],
+      "sha256_utf8": "e33e2329b5007d7c308321cc888aa6367ee0557d66f16ac6c53f71aa0fd73b7e"
+    },
+    "tutorial.future.gateway.security.prompt": {
+      "text": "Later gateways have room for your own Security.\nYou can install cameras and motion sensors which\nwill give you early warning of trouble.",
+      "addresses": [
+        "0x081a580c"
+      ],
+      "sha256_utf8": "f420727735db152d40835154c1178b619dfce1987908a7735c4bb09af0ab7697"
+    },
+    "tutorial.future.gateway.destroy.prompt": {
+      "text": "If you destroy your gateway before it is siezed,\nyou can normally save your accounts and name.\nHowever you will of course lose your Gateway.",
+      "addresses": [
+        "0x081a5898"
+      ],
+      "sha256_utf8": "63542b933bb9213322603ed6487968d1cb40b5e7fd61dc1e24361c529e3b07a4"
+    },
+    "tutorial.future.complete.prompt": {
+      "text": "This is the end of Tutorial 3.\nYou should have a good idea of what to do next.\nUplink Corp. wishes you luck for the future.",
+      "addresses": [
+        "0x081a5928"
+      ],
+      "sha256_utf8": "ba6589df1f0e09a526468a2b2cc3e9d685cc4139ef6871946b7c941ee0b23bc0"
+    },
+    "tutorial.ui.title": {
+      "text": "Tutorial Daemon",
+      "addresses": [
+        "0x081a4e0f"
+      ],
+      "sha256_utf8": "467b2851032da90cfee7f69cda2be9a6c1b537d0b85b25fdb8a79899ad5ac381"
+    },
+    "tutorial.ui.title.tooltip": {
+      "text": "The tutorial software",
+      "addresses": [
+        "0x081a4df9"
+      ],
+      "sha256_utf8": "18695e5ab3791786336a9b1b9f8c4ad8d63fa3ccfaca9120a88726f8857899cb"
+    },
+    "tutorial.ui.skip": {
+      "text": "Skip",
+      "addresses": [
+        "0x081a4e1f"
+      ],
+      "sha256_utf8": "28d03596d24eeb4eab2d6fe21ca1cb95be7cb1fa6f92933db05e2cc4f4cdfa06"
+    },
+    "tutorial.ui.skip.tooltip": {
+      "text": "Skip this section of the tutorial",
+      "addresses": [
+        "0x081a82d0"
+      ],
+      "sha256_utf8": "7bbc069d0e29bb3dd8dc8413c4cbb0effdafb81fdf73cfc3b609669150b1e2d3"
+    },
+    "tutorial.ui.close": {
+      "text": "Close",
+      "addresses": [
+        "0x08049d11",
+        "0x0818e8f5",
+        "0x081d7099"
+      ],
+      "sha256_utf8": "7d9eb7acb13e24625c404401d8e88b2350e32162455885f18276cf802f7701ed"
+    },
+    "tutorial.ui.close.tooltip": {
+      "text": "Close the tutorial software",
+      "addresses": [
+        "0x081a4e24"
+      ],
+      "sha256_utf8": "1bc9d44c46ba6c1da1a814ecc276e9db32a3940dbe2a70e7c886eec105464988"
+    },
+    "tutorial.ui.starting": {
+      "text": "Starting...",
+      "addresses": [
+        "0x081a4e40"
+      ],
+      "sha256_utf8": "82b93630a921dddf9537234a46a389a16a25711d2def80b8c41cc53489f4513a"
+    },
+    "tutorial.ui.next": {
+      "text": "Next",
+      "addresses": [
+        "0x081a027b"
+      ],
+      "sha256_utf8": "1ff57a29d7c9d11bdf61c1b80f2b289b44c1ea844824d4b94a0d52b6ba5fc858"
+    },
+    "tutorial.ui.next.tooltip": {
+      "text": "Click to go on to the next stage",
+      "addresses": [
+        "0x081a82f4"
+      ],
+      "sha256_utf8": "5a66fa77cde96776b80be78bbb9885800a877e644dafe5bd991deb96729e6eb1"
+    },
+    "tutorial.ui.menu.one": {
+      "text": "Tutorial One",
+      "addresses": [
+        "0x081a4c92"
+      ],
+      "sha256_utf8": "06148cbe902d477395bd47768bd462fdeddf56445400525524a94db4a1288c12"
+    },
+    "tutorial.ui.menu.one.tooltip": {
+      "text": "Run the first tutorial",
+      "addresses": [
+        "0x081a4c7b"
+      ],
+      "sha256_utf8": "f94b4d547ed3336499fbd40cb8146ca27ea0efe22b255e387ae645cc556bfc43"
+    },
+    "tutorial.ui.menu.one.description": {
+      "text": "The basics of your screen",
+      "addresses": [
+        "0x081a4cea"
+      ],
+      "sha256_utf8": "0134975f29240408d280b91ef7e983b0add0a30870f7f279ccc123a5960c1437"
+    },
+    "tutorial.ui.menu.two": {
+      "text": "Tutorial Two",
+      "addresses": [
+        "0x081a4cb7"
+      ],
+      "sha256_utf8": "f49020c48166d878ed758aad4ef6e4047298e65bb8bf527381c6ab984894bda9"
+    },
+    "tutorial.ui.menu.two.tooltip": {
+      "text": "Run the second tutorial",
+      "addresses": [
+        "0x081a4c9f"
+      ],
+      "sha256_utf8": "7dc2a2a3059bcc298517ea7d16bbd4198e38e8991f42111309d3fd87577c1c6f"
+    },
+    "tutorial.ui.menu.two.description": {
+      "text": "Completing the first mission",
+      "addresses": [
+        "0x081a4d04"
+      ],
+      "sha256_utf8": "c45f104b8c528dffc74d40e04ff9308a43127cdd79c25d106dd6d1b197c81c28"
+    },
+    "tutorial.ui.menu.three": {
+      "text": "Tutorial Three",
+      "addresses": [
+        "0x081a4cdb"
+      ],
+      "sha256_utf8": "880e34f942c694f70ffe36ef652e63785da8de2dfc754856bba6a6bf15bc3ce9"
+    },
+    "tutorial.ui.menu.three.tooltip": {
+      "text": "Run the third tutorial",
+      "addresses": [
+        "0x081a4cc4"
+      ],
+      "sha256_utf8": "6576ddd1f3f7cd3bcea9cc3b7ae6b862be93f008ce0a38323015c662889a01ca"
+    },
+    "tutorial.ui.menu.three.description": {
+      "text": "Working as an Agent",
+      "addresses": [
+        "0x081a4d21"
+      ],
+      "sha256_utf8": "a35d68cc209d48dd0e304fd880bd03e648fcf1f58564291b0befba9c305899d9"
+    }
+  },
+  "steps": [
+    {
+      "chapter": 1,
+      "step": 1,
+      "id": "desktop.welcome",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            1,
+            1
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.welcome.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "highlight",
+              "name": "tutorial_text {pid}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 2,
+      "id": "desktop.move",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            1,
+            2
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.move.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "tutorial_text {pid}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 3,
+      "id": "desktop.hardware.open",
+      "complete_when": {
+        "equals": {
+          "local_screen": 3
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            1,
+            3
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.hardware.open.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_hardware"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 4,
+      "id": "desktop.hardware.gateway",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            1,
+            4
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.hardware.gateway.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_hardware"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 5,
+      "id": "desktop.hardware.location",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            1,
+            5
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.hardware.location.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 6,
+      "id": "desktop.hardware.upgrades",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            1,
+            6
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.hardware.upgrades.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 7,
+      "id": "desktop.memory.open",
+      "complete_when": {
+        "equals": {
+          "local_screen": 6
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            1,
+            7
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.memory.open.prompt",
+              "duration_ms": 1000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "tutorial_text {pid}"
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_memory"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 8,
+      "id": "desktop.memory.contents",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            1,
+            8
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.memory.contents.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_memory"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 9,
+      "id": "desktop.status.open",
+      "complete_when": {
+        "equals": {
+          "local_screen": 7
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            1,
+            9
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.status.open.prompt",
+              "duration_ms": 1000
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_status"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 10,
+      "id": "desktop.status.ratings",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            1,
+            10
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.status.ratings.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_status"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 11,
+      "id": "desktop.status.work",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            1,
+            11
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.status.work.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 12,
+      "id": "desktop.finance.open",
+      "complete_when": {
+        "equals": {
+          "local_screen": 9
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            1,
+            12
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.finance.open.prompt",
+              "duration_ms": 1000
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_finance"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 13,
+      "id": "desktop.finance.balance",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            1,
+            13
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.finance.balance.prompt",
+              "duration_ms": 2000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_finance"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 14,
+      "id": "desktop.mail.compose",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            1,
+            14
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.mail.compose.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_sendmail"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 15,
+      "id": "desktop.software.run",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            1,
+            15
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.software.run.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_sendmail"
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_software"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 16,
+      "id": "desktop.location",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            1,
+            16
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.location.prompt",
+              "duration_ms": 2000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_software"
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_date"
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_location"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 17,
+      "id": "desktop.clock.speed",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            1,
+            17
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.clock.speed.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_date"
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_location"
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_speed 0"
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_speed 1"
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_speed 2"
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_speed 3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 18,
+      "id": "desktop.cpu.tasks",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            1,
+            18
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.cpu.tasks.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_speed 0"
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_speed 1"
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_speed 2"
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_speed 3"
+            },
+            {
+              "kind": "highlight",
+              "name": "svb_priority_mask 0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 19,
+      "id": "desktop.map.open",
+      "complete_when": {
+        "equals": {
+          "world_map_visibility": 2
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            1,
+            19
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.map.open.prompt",
+              "duration_ms": 2000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "svb_priority_mask 0"
+            },
+            {
+              "kind": "highlight",
+              "name": "worldmap_smallmap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 20,
+      "id": "desktop.map.connections",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            1,
+            20
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.map.connections.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "worldmap_smallmap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 21,
+      "id": "desktop.map.close",
+      "complete_when": {
+        "equals": {
+          "world_map_visibility": 1
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            1,
+            21
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.map.close.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "highlight",
+              "name": "worldmap_close"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 22,
+      "id": "desktop.mail.open",
+      "complete_when": {
+        "any": [
+          {
+            "equals": {
+              "local_screen": 8
+            }
+          },
+          {
+            "equals": {
+              "next_latch": true
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "messages.nonempty && first_message.subject == \"Uplink public access system\"",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            1,
+            22
+          ],
+          "events": [
+            {
+              "kind": "unhighlight",
+              "name": "worldmap_close"
+            },
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.mail.open.prompt",
+              "duration_ms": 2000
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_message 0"
+            }
+          ]
+        },
+        {
+          "when": "otherwise",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            1,
+            22
+          ],
+          "events": [
+            {
+              "kind": "unhighlight",
+              "name": "worldmap_close"
+            },
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.mail.none.prompt",
+              "duration_ms": 2000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 23,
+      "id": "desktop.mail.welcome",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "messages.nonempty",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            1,
+            23
+          ],
+          "events": [
+            {
+              "kind": "unhighlight",
+              "name": "hud_message 0"
+            },
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.mail.welcome.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        },
+        {
+          "when": "messages.empty",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            1,
+            24
+          ],
+          "events": [
+            {
+              "kind": "unhighlight",
+              "name": "hud_message 0"
+            },
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.missions.queue.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 24,
+      "id": "desktop.missions.queue",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            1,
+            24
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.missions.queue.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 25,
+      "id": "desktop.mission.open",
+      "complete_when": {
+        "equals": {
+          "local_screen": 10
+        }
+      },
+      "entry": [
+        {
+          "when": "missions.nonempty && first_mission.employer == \"Uplink\"",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            1,
+            25
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.mission.open.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_mission 0"
+            }
+          ]
+        },
+        {
+          "when": "otherwise",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            1,
+            28
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.complete.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "mission_close"
+            },
+            {
+              "kind": "highlight",
+              "name": "tutorial_text {pid}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 26,
+      "id": "desktop.mission.details",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            1,
+            26
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.mission.details.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_mission 0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 27,
+      "id": "desktop.mission.close",
+      "complete_when": {
+        "equals": {
+          "local_screen": 0
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            1,
+            27
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.mission.close.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "highlight",
+              "name": "mission_close"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 28,
+      "id": "desktop.complete",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            1,
+            28
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.desktop.complete.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "mission_close"
+            },
+            {
+              "kind": "highlight",
+              "name": "tutorial_text {pid}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 1,
+      "step": 29,
+      "id": "desktop.menu",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            0,
+            0
+          ],
+          "events": [
+            {
+              "kind": "unhighlight",
+              "name": "tutorial_text {pid}"
+            },
+            {
+              "kind": "menu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 1,
+      "id": "hack.welcome",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            1
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.welcome.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 2,
+      "id": "hack.mission.open",
+      "complete_when": {
+        "equals": {
+          "local_screen": 10
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": false,
+          "cursor": [
+            2,
+            2
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.mission.open.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_mission 0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 3,
+      "id": "hack.mission.aim",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            3
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.mission.aim.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_mission 0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 4,
+      "id": "hack.connection.disconnect",
+      "complete_when": {
+        "equals": {
+          "connected": false
+        }
+      },
+      "entry": [
+        {
+          "when": "connected",
+          "next": false,
+          "next_latch": false,
+          "cursor": [
+            2,
+            4
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.connection.disconnect.prompt",
+              "duration_ms": 1000
+            },
+            {
+              "kind": "highlight",
+              "name": "worldmap_connect"
+            }
+          ]
+        },
+        {
+          "when": "not connected",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            4
+          ],
+          "events": []
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 5,
+      "id": "hack.connection.test",
+      "complete_when": {
+        "equals": {
+          "connected": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": false,
+          "cursor": [
+            2,
+            5
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.connection.test.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "worldmap_connect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 6,
+      "id": "hack.connection.verify",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "remote_host == \"128.185.0.4\"",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            6
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.connection.verify.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        },
+        {
+          "when": "otherwise",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            3
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.connection.wrong-site.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 7,
+      "id": "hack.connection.opening",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "remote_host": "128.185.0.4"
+            }
+          },
+          {
+            "equals": {
+              "computer_screen_type": 37
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": false,
+          "cursor": [
+            2,
+            7
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.connection.opening.prompt",
+              "duration_ms": 2000
+            },
+            {
+              "kind": "highlight",
+              "name": "messagescreen_click 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 8,
+      "id": "hack.authentication.user-id",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            8
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.authentication.user-id.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "messagescreen_click 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 9,
+      "id": "hack.authentication.hack",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            9
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.authentication.hack.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 10,
+      "id": "hack.software.disconnect",
+      "complete_when": {
+        "equals": {
+          "connected": false
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": false,
+          "cursor": [
+            2,
+            10
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.software.disconnect.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "highlight",
+              "name": "worldmap_connect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 11,
+      "id": "hack.software.internal",
+      "complete_when": {
+        "equals": {
+          "remote_host": "128.185.0.8"
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            11
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.software.internal.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "worldmap_connect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 12,
+      "id": "hack.internal.credentials",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            12
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.internal.credentials.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 13,
+      "id": "hack.internal.login",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "remote_host": "128.185.0.8"
+            }
+          },
+          {
+            "equals": {
+              "computer_screen_type": 33
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": false,
+          "cursor": [
+            2,
+            13
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.internal.login.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 14,
+      "id": "hack.internal.accepted",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            14
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.internal.accepted.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 15,
+      "id": "hack.internal.services",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            2,
+            15
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.internal.services.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 16,
+      "id": "hack.internal.work",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            2,
+            16
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.internal.work.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 17,
+      "id": "hack.software.upgrades",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "remote_host": "128.185.0.8"
+            }
+          },
+          {
+            "equals": {
+              "remote_interface_type": 9
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": false,
+          "cursor": [
+            2,
+            17
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.software.upgrades.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 18,
+      "id": "hack.software.sales",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            18
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.software.sales.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 19,
+      "id": "hack.software.password",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            19
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.software.password.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 20,
+      "id": "hack.software.buy-password",
+      "complete_when": {
+        "data_title_exists": "Password_Breaker"
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": false,
+          "cursor": [
+            2,
+            20
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.software.buy-password.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 21,
+      "id": "hack.software.password-installed",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            21
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.software.password-installed.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 22,
+      "id": "hack.connection.return",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "remote_host": "128.185.0.4"
+            }
+          },
+          {
+            "equals": {
+              "computer_screen_type": 37
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": false,
+          "cursor": [
+            2,
+            22
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.connection.return.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 23,
+      "id": "hack.software.run-menu",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            23
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.software.run-menu.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 24,
+      "id": "hack.software.open-menu",
+      "complete_when": {
+        "equals": {
+          "software_menu_visible": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": false,
+          "cursor": [
+            2,
+            24
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.software.open-menu.prompt",
+              "duration_ms": 1000
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_software"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 25,
+      "id": "hack.software.launch-password",
+      "complete_when": {
+        "task_exists": "Password_Breaker"
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            25
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.software.launch-password.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_software"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 26,
+      "id": "hack.software.password-running",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            26
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.software.password-running.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 27,
+      "id": "hack.password.target",
+      "complete_when": {
+        "equals": {
+          "connected": false
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            27
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.password.target.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 28,
+      "id": "hack.trace.disconnected",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            28
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.trace.disconnected.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 29,
+      "id": "hack.trace.detected",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            29
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.trace.detected.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 30,
+      "id": "hack.trace.test-exception",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            30
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.trace.test-exception.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 31,
+      "id": "hack.hack.prepare",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            31
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.hack.prepare.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 32,
+      "id": "hack.trace.warning",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            32
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.trace.warning.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 33,
+      "id": "hack.trace.shop",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "remote_host": "128.185.0.8"
+            }
+          },
+          {
+            "equals": {
+              "remote_interface_type": 9
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            33
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.trace.shop.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 34,
+      "id": "hack.trace.select",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            34
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.trace.select.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 35,
+      "id": "hack.trace.versions",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            35
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.trace.versions.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 36,
+      "id": "hack.trace.buy",
+      "complete_when": {
+        "data_contains": {
+          "title": "Trace_Tracker",
+          "requested_version": 2.0,
+          "accept_negative_version": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            36
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.trace.buy.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 37,
+      "id": "hack.trace.launch",
+      "complete_when": {
+        "task_exists": "Trace_Tracker"
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": false,
+          "cursor": [
+            2,
+            37
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.trace.launch.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_software"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 38,
+      "id": "hack.trace.running",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            38
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.trace.running.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_software"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 39,
+      "id": "hack.route.prepare",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            39
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.route.prepare.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 40,
+      "id": "hack.route.bounce",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            40
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.route.bounce.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 41,
+      "id": "hack.route.disconnect",
+      "complete_when": {
+        "equals": {
+          "connected": false
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            41
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.route.disconnect.prompt",
+              "duration_ms": 1000
+            },
+            {
+              "kind": "highlight",
+              "name": "worldmap_connect"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 42,
+      "id": "hack.route.map",
+      "complete_when": {
+        "equals": {
+          "world_map_visibility": 2
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            42
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.route.map.prompt",
+              "duration_ms": 1000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "worldmap_connect"
+            },
+            {
+              "kind": "highlight",
+              "name": "worldmap_smallmap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 43,
+      "id": "hack.route.explain",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            43
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.route.explain.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "worldmap_smallmap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 44,
+      "id": "hack.route.internic",
+      "complete_when": {
+        "route_contains": "458.615.48.651"
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            44
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.route.internic.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 45,
+      "id": "hack.route.public",
+      "complete_when": {
+        "any": [
+          {
+            "route_contains": "234.773.0.666"
+          },
+          {
+            "equals": {
+              "route_size": 1
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            45
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.route.public.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 46,
+      "id": "hack.route.internal",
+      "complete_when": {
+        "any": [
+          {
+            "route_contains": "128.185.0.8"
+          },
+          {
+            "equals": {
+              "route_size": 1
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "route_size != 1",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            46
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.route.internal.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        },
+        {
+          "when": "route_size == 1",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            43
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.route.explain.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "worldmap_smallmap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 47,
+      "id": "hack.route.target",
+      "complete_when": {
+        "any": [
+          {
+            "route_contains": "128.185.0.4"
+          },
+          {
+            "equals": {
+              "route_size": 1
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "route_size != 1",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            47
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.route.target.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        },
+        {
+          "when": "route_size == 1",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            43
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.route.explain.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "worldmap_smallmap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 48,
+      "id": "hack.route.ready",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "route_size != 1",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            48
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.route.ready.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        },
+        {
+          "when": "route_size == 1",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            43
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.route.explain.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "worldmap_smallmap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 49,
+      "id": "hack.route.connect",
+      "complete_when": {
+        "equals": {
+          "remote_host": "128.185.0.4"
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            49
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.route.connect.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 50,
+      "id": "hack.connection.bypass",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "remote_host": "128.185.0.4"
+            }
+          },
+          {
+            "equals": {
+              "computer_screen_type": 37
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            50
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.connection.bypass.prompt",
+              "duration_ms": 1000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 51,
+      "id": "hack.password.start",
+      "complete_when": {
+        "task_exists": "Password_Breaker"
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            51
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.password.start.prompt",
+              "duration_ms": 1000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 52,
+      "id": "hack.password.target-again",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "remote_host": "128.185.0.4"
+            }
+          },
+          {
+            "equals": {
+              "computer_screen_type": 33
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            52
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.password.target-again.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 53,
+      "id": "hack.authentication.success",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            53
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.authentication.success.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 54,
+      "id": "hack.files.open",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "remote_host": "128.185.0.4"
+            }
+          },
+          {
+            "equals": {
+              "remote_interface_type": 6
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            54
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.files.open.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 55,
+      "id": "hack.files.objective",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            55
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.files.objective.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 56,
+      "id": "hack.files.copier-start",
+      "complete_when": {
+        "task_exists": "File_Copier"
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            56
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.files.copier-start.prompt",
+              "duration_ms": 1500
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 57,
+      "id": "hack.files.target",
+      "complete_when": {
+        "all": [
+          {
+            "task_exists": "File_Copier"
+          },
+          {
+            "equals": {
+              "file_copier_phase": 1
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            57
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.files.target.prompt",
+              "duration_ms": 1500
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 58,
+      "id": "hack.files.copying",
+      "complete_when": {
+        "all": [
+          {
+            "task_exists": "File_Copier"
+          },
+          {
+            "equals": {
+              "file_copier_phase": 2
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            58
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.files.copying.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "highlight",
+              "name": "svb_increase 2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 59,
+      "id": "hack.files.memory",
+      "complete_when": {
+        "equals": {
+          "local_screen": 6
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            59
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.files.memory.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "svb_increase 2"
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_memory"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 60,
+      "id": "hack.files.pickup",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "target_program_exists": true
+            }
+          },
+          {
+            "equals": {
+              "target_program_name": "File_Copier"
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            60
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.files.pickup.prompt",
+              "duration_ms": 1000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_memory"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 61,
+      "id": "hack.files.store",
+      "complete_when": {
+        "data_title_exists": "Uplink test data"
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            61
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.files.store.prompt",
+              "duration_ms": 1500
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 62,
+      "id": "hack.connection.leave",
+      "complete_when": {
+        "equals": {
+          "connected": false
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            62
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.connection.leave.prompt",
+              "duration_ms": 1500
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 63,
+      "id": "hack.logs.cleanup",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            63
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.logs.cleanup.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 64,
+      "id": "hack.logs.records",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            64
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.logs.records.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 65,
+      "id": "hack.logs.traces",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            2,
+            65
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.logs.traces.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 66,
+      "id": "hack.mission.reopen",
+      "complete_when": {
+        "equals": {
+          "local_screen": 10
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            66
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.mission.reopen.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_mission 0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 67,
+      "id": "hack.mission.reply",
+      "complete_when": {
+        "equals": {
+          "local_screen": 11
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            67
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.mission.reply.prompt",
+              "duration_ms": 1000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_mission 0"
+            },
+            {
+              "kind": "highlight",
+              "name": "mission_reply"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 68,
+      "id": "hack.mission.attach",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "local_screen": 11
+            }
+          },
+          {
+            "equals": {
+              "composer_message_exists": true
+            }
+          },
+          {
+            "equals": {
+              "composer_attachment_exists": true
+            }
+          },
+          {
+            "equals": {
+              "composer_attachment_title": "Uplink test data"
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            68
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.mission.attach.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "mission_reply"
+            },
+            {
+              "kind": "highlight",
+              "name": "sendmail_file"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 69,
+      "id": "hack.mission.send",
+      "complete_when": {
+        "equals": {
+          "local_screen": 0
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            2,
+            69
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.mission.send.prompt",
+              "duration_ms": 1000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "sendmail_file"
+            },
+            {
+              "kind": "highlight",
+              "name": "sendmail_send"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 70,
+      "id": "hack.mission.complete",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            2,
+            70
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.mission.complete.prompt",
+              "duration_ms": 1500
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 71,
+      "id": "hack.mission.payment",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            2,
+            71
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.mission.payment.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 72,
+      "id": "hack.mission.rating",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            2,
+            72
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.mission.rating.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 73,
+      "id": "hack.mission.future",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            2,
+            73
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.mission.future.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 74,
+      "id": "hack.complete",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            2,
+            74
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.hack.complete.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 2,
+      "step": 75,
+      "id": "hack.menu",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            0,
+            0
+          ],
+          "events": [
+            {
+              "kind": "menu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 1,
+      "id": "future.welcome",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            3,
+            1
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.welcome.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 2,
+      "id": "future.internal.connect",
+      "complete_when": {
+        "equals": {
+          "remote_host": "128.185.0.8"
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            3,
+            2
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.internal.connect.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 3,
+      "id": "future.internal.login",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "remote_host": "128.185.0.8"
+            }
+          },
+          {
+            "equals": {
+              "computer_screen_type": 33
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            3,
+            3
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.internal.login.prompt",
+              "duration_ms": 1000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 4,
+      "id": "future.missions.open",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "remote_host": "128.185.0.8"
+            }
+          },
+          {
+            "equals": {
+              "remote_interface_type": 4
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": "inherit",
+          "cursor": [
+            3,
+            4
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.missions.open.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 5,
+      "id": "future.missions.available",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            3,
+            5
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.missions.available.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 6,
+      "id": "future.clock.accelerate",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            3,
+            6
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.clock.accelerate.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_speed 0"
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_speed 1"
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_speed 2"
+            },
+            {
+              "kind": "highlight",
+              "name": "hud_speed 3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 7,
+      "id": "future.missions.payment",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            3,
+            7
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.missions.payment.prompt",
+              "duration_ms": 3000
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_speed 0"
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_speed 1"
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_speed 2"
+            },
+            {
+              "kind": "unhighlight",
+              "name": "hud_speed 3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 8,
+      "id": "future.missions.rating",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            3,
+            8
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.missions.rating.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 9,
+      "id": "future.missions.neuromancer",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            3,
+            9
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.missions.neuromancer.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 10,
+      "id": "future.missions.eligibility",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            3,
+            10
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.missions.eligibility.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 11,
+      "id": "future.missions.close",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "remote_host": "128.185.0.8"
+            }
+          },
+          {
+            "equals": {
+              "computer_screen_type": 33
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            3,
+            11
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.missions.close.prompt",
+              "duration_ms": 1000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 12,
+      "id": "future.help.intro",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            3,
+            12
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.help.intro.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 13,
+      "id": "future.help.open",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "remote_host": "128.185.0.8"
+            }
+          },
+          {
+            "equals": {
+              "computer_screen_name": "Help/"
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            3,
+            13
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.help.open.prompt",
+              "duration_ms": 1000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 14,
+      "id": "future.help.security",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            3,
+            14
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.help.security.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 15,
+      "id": "future.help.reference",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            3,
+            15
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.help.reference.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 16,
+      "id": "future.help.tools",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            3,
+            16
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.help.tools.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 17,
+      "id": "future.help.close",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "remote_host": "128.185.0.8"
+            }
+          },
+          {
+            "equals": {
+              "computer_screen_name": "Internal Services Main Menu"
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            3,
+            17
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.help.close.prompt",
+              "duration_ms": 1000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 18,
+      "id": "future.gateway.intro",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            3,
+            18
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.gateway.intro.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 19,
+      "id": "future.gateway.capacity",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            3,
+            19
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.gateway.capacity.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 20,
+      "id": "future.gateway.open",
+      "complete_when": {
+        "all": [
+          {
+            "equals": {
+              "remote_host": "128.185.0.8"
+            }
+          },
+          {
+            "equals": {
+              "remote_interface_type": 32
+            }
+          }
+        ]
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            3,
+            20
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.gateway.open.prompt",
+              "duration_ms": 1000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 21,
+      "id": "future.gateway.options",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": true,
+          "next_latch": false,
+          "cursor": [
+            3,
+            21
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.gateway.options.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 22,
+      "id": "future.gateway.exchange",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            3,
+            22
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.gateway.exchange.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 23,
+      "id": "future.gateway.privacy",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            3,
+            23
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.gateway.privacy.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 24,
+      "id": "future.gateway.seizure",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            3,
+            24
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.gateway.seizure.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 25,
+      "id": "future.gateway.restart",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            3,
+            25
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.gateway.restart.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 26,
+      "id": "future.gateway.security",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            3,
+            26
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.gateway.security.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 27,
+      "id": "future.gateway.destroy",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            3,
+            27
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.gateway.destroy.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 28,
+      "id": "future.complete",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": "inherit",
+          "next_latch": false,
+          "cursor": [
+            3,
+            28
+          ],
+          "events": [
+            {
+              "kind": "caption",
+              "string": "tutorial.future.complete.prompt",
+              "duration_ms": 3000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "chapter": 3,
+      "step": 29,
+      "id": "future.menu",
+      "complete_when": {
+        "equals": {
+          "next_latch": true
+        }
+      },
+      "entry": [
+        {
+          "when": "always",
+          "next": false,
+          "next_latch": "inherit",
+          "cursor": [
+            0,
+            0
+          ],
+          "events": [
+            {
+              "kind": "menu"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tick_guard": {
+    "equals": {
+      "chapter_menu": false
+    }
+  }
+}

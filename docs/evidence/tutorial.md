@@ -109,3 +109,72 @@ Only the retail Linux binary was inspected here. There was no native execution,
 Windows/macOS tutorial comparison or standalone runtime test in this planning
 slice. The full transition ledger, string inventory and mechanism contracts are
 explicit remaining work, not inferred from an address list or narration.
+
+## T1a complete transition/string ledger, 2026-11-09
+
+[The transition index](tutorial-transitions.md) covers all 133 native step
+branches. [The JSON inventory](tutorial-steps.json) records 141 entry variants,
+150 unique original captions/control strings, native string addresses and UTF-8
+hashes, exact reveal durations, explicit/inherited Next and latch writes,
+ordered highlight effects, cursor redirects and completion predicates.
+Catalog IDs are proposed semantic names; nothing is registered in a runtime pack.
+Original text remains Introversion Software text, not GPL-relicensed content.
+
+Entry effects were cross-checked by executing temporary normalized copies of the
+three decompiled chapter functions against observation/recording stubs: all
+steps, both incoming Next values, both incoming latch values and each distinct
+mail/mission/connection/route branch. This is a structural extraction aid, not
+native binary execution or gameplay validation. Pointer carriers were widened
+for the local extraction process; it establishes no native numeric ABI. All
+extracted strings were independently matched to NUL-terminated bytes in the
+hash-verified ELF load segments. Completion predicates were transcribed from
+HasCompletedCurrentSection and checked against its disassembly. REPE CMPSB and
+SETZ paths confirm equality, including the terminator in the fixed-length Help
+and host comparisons; Help/ is an exact screen name here, not a path prefix.
+
+Important implementation contracts:
+
+- Next draw/press/hover/release depend on byte 0x24. Next release sets byte 0x25;
+  it does not advance the cursor directly. Tick advances once when the current
+  predicate succeeds and chapter-menu byte 0x26 is false. Caption completion is
+  not a Next gate. The inventory's tick guard applies before step predicates.
+- Entry writes marked inherit really retain prior values. Preserve those values
+  across entry, and evaluate the predicate using any redirected cursor. Do not
+  infer button availability from an instruction's prose or reveal duration.
+- 1.22 has welcome-at-index-zero and generic-mail variants. Its predicate is
+  local email screen OR Next latch. 1.23 skips to 1.24 if mail is empty; 1.25
+  skips directly to 1.28 unless the first mission has employer Uplink.
+- 2.4 produces no new caption or flags when already disconnected. 2.6 at the
+  wrong host presents retry text and stores cursor 2.3, so Next leads to 2.4.
+  2.46/47/48 with a route of size 1 immediately re-enter 2.43. Route gates at
+  2.45/46/47 accept their required node OR that size-1 reset state.
+- DataBank::ContainsData at 0x08112ea0 accepts a matching title with version at
+  least the requested version, or a negative stored version. Thus 2.36 does not
+  require exactly Trace_Tracker 2.0. The predicate retains that native exception.
+- 2.69 observes local screen 0, not delivery/payment. The following narrative
+  must not implement or substitute for mission evaluation. 3.5 advances by Next,
+  not by the presence of generated work. None of the chapter-menu choices require
+  completing an earlier chapter.
+
+RunMenu sets chapter/step to zero, disables Next, marks menu mode, clears the
+caption immediately and calls EclSuperUnHighlightAll. Menu labels and tooltips
+come from CreateMenuInterface at 0x080df670; either label in each row starts
+that chapter at step 1. Disabled Next input/draw paths were checked at
+0x080e2e80/0x080e2f00/0x080e2f80/0x080e3080.
+
+CloseClick removes the task. SvbRemoveTask calls interface removal before task
+teardown. Tutorial/UplinkTask/Task destructors at
+0x080e3240/0x080e5380/0x0817ab60 do not clear global highlights.
+The Tutorial vtable at 0x081a8328 confirms offset 0x14 is RemoveInterface.
+EclRemoveButton at 0x081790e0 clears that removed button's highlight and named
+animations; it does not clear hints on surviving HUD/remote buttons. Native Close
+can therefore leave those hints behind. The standalone lifetime adapter will
+release only the closing tutorial's hints on Close/error/session retirement and
+menu entry, preserving other owners. This deliberately fixes leaked presentation
+state instead of copying a global cleanup hazard. It is not a new Lua UI API.
+
+T1a is complete as recovery documentation. T1b still owns native scheduling,
+priority arithmetic, pause/speed, target movement and session save/load/recreate
+contracts; the underlying purchase/security/copy/mission implementations remain
+in their later slices. No standalone tutorial code or parity claim follows from
+this ledger alone.
