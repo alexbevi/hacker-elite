@@ -8,15 +8,16 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.96.0/v96 runtime runs login help, navigation, profile UI,
+The current base 0.97.0/v97 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
 launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
 in C++. Autosave, menu music and click feedback are also owned by C++.
 The account view is C++, with selected Lua bank loan terms owned by the session.
-Links is C++, with selected Lua removal permission owned by the session. All seven
-providers are game rules/data, including the headless chapter-1 tutorial rule.
+Links is C++, with selected Lua removal permission owned by the session. All eight
+providers are game rules/data, including headless tutorial progression and CPU
+cadence/allocation/work rules.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.
@@ -293,23 +294,35 @@ compiler/SDK choices; keep it untracked. If configuring through a temporary
 Python environment, select a persistent test interpreter with
 `-DPython3_EXECUTABLE=/absolute/path/to/python3`.
 
-## Task arithmetic prerequisite
+## Task CPU policy and arithmetic
 
-T3a1 adds [ExtendedFloat](src/math/extended_float.h), a finite binary80 value
-backed by the hash-pinned official Berkeley SoftFloat 3e archive. It uses standard
-64-bit integer arithmetic and isolated per-thread modes, with explicit double
-storage and signed-32 truncation. It does not rely on the host's long double,
-change hardware rounding or implement task policy. The existing compiler floors
-and C11/C++20 requirements are unchanged. No system SoftFloat package is needed.
-Its complete upstream license installs as SoftFloat-LICENSE.txt in shared
-licenses and, on macOS, the application bundle.
+T3a2 puts CPU cadence, budget, allocation and work rules in selected Lua, backed by
+[TaskCpuPolicy](src/game/task_cpu_policy.h). Default rules preserve recovered
+100 ms eligibility, CPU-speed/10 budget, redistribution, deficit-only compensation
+and strict work boundaries. C++ stages validated candidates and supplies precise
+numeric operations, with no UI or
+registry commands. Run `ctest --preset dev -R '^task-cpu-policy-contract$' --output-on-failure`
+after building. The [public custom pack](examples/packs/org.example.cpu-policy/manifest.json)
+favors the newest task, uses a 5 ms cycle with CPU-speed/5 budget and doubles work
+through the same API. It installs under share/hacker-elite/examples/packs.
+Base 0.97.0/runtime v97 reject v96 saves
+unchanged; translation-only packs remain gameplay-compatible.
 
-Run `ctest --preset dev -R '^extended-float-contract$' --output-on-failure` after
-building. The test uses Python's exact Fraction arithmetic and checks an
-independent x87 oracle on supported x86 GCC/Clang hosts. The native ambient FPU
-mode has not been observed in a running retail process. Lua allocation, the
-shared registry/CPU rows and visible Tutorial launch remain pending. See
-[task arithmetic evidence](docs/evidence/task-arithmetic.md).
+T3a1's [ExtendedFloat](src/math/extended_float.h) uses hash-pinned Berkeley
+SoftFloat 3e for finite binary80 operations. The new CPU context exposes bounded
+per-invocation numeric references, preserving intermediate precision until an
+explicit double store. Standard integer arithmetic and per-thread modes avoid
+host long double/rounding dependencies. Existing compiler floors and C11/C++20
+requirements stay fixed. No system SoftFloat package is needed; its complete
+license installs in shared and macOS bundle paths.
+
+`ctest --preset dev -R '^extended-float-contract$' --output-on-failure` checks
+exact rational arithmetic and, on supported x86 GCC/Clang hosts, an independent
+x87 oracle. The retail ambient FPU mode remains unmeasured. Shared task ownership,
+CPU rows, actual dispatch and the visible Tutorial daemon remain T3a3/T3b. These
+headless checks do not establish live or persistent recurring gameplay. See
+[CPU policy evidence](docs/evidence/task-cpu-policy.md) and
+[the numeric ledger](docs/evidence/task-arithmetic.md).
 
 ## Lifecycle checks and installation
 

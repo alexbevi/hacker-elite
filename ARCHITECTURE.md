@@ -19,7 +19,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.96.0/runtime v96; all seven behaviors are game rules/data. Desktop
+base 0.97.0/runtime v97; all eight behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -254,6 +254,43 @@ transfer and mission dispatch remain dependencies. Enhanced task resume requires
 an explicitly versioned extension. This slice does not satisfy L3 or tutorial
 interactive/platform acceptance.
 
+## Selected task CPU policy
+
+T3a2 activates `org.hackerelite.base:tasks.cpu-policy` through
+[TaskCpuPolicy](src/game/task_cpu_policy.h). Lua owns allocation, +/-0.2 priority
+changes, native redistribution/compensation, cycle eligibility/budget and per-task
+work counts. The default requires positive game speed and 100 ms elapsed, with
+integer CPU-speed/10 budget. Positive speeds share that rate; there is no catch-up.
+C++ supplies bounded ordered snapshots and per-task inputs, stages complete
+outcomes and rejects invalid values/cancellation without changing caller state.
+It neither normalizes priority totals nor reimplements the default formulas.
+The [public contract](docs/CONTENT_PACKS.md#task-cpu-policy) specifies three exports,
+four read/outcome hosts and ten numeric hosts, with one-based Lua indices.
+
+[ScriptExtendedMath](src/scripts/extended_math.h) retains finite binary80 scratch
+values for each invocation. Positive integer references expire after the call
+and are never reused by the owner. Arithmetic/store/truncation use ExtendedFloat,
+not host long double or ordinary Lua number intermediates. The arena has an
+independent 16384-value bound. Task lists are capped at 256 entries; fractions
+are individually [0,1] while native over-allocation remains legal. Work state
+and counts have explicit finite/signed-32 bounds. These are documented engine
+resource/integrity constraints, not claims about a native task-count cap.
+
+Work evaluates one current task per invocation, retaining accumulated and
+post-Tick remainder separately. T3a3 must add actual stable handles, admission,
+ordered publication/callbacks, stale-target guards, monotonic clock transport,
+shared timestamp publication, CPU rows and save/load destruction. There is no
+live dispatch or Tutorial launch yet.
+Selected failures discard candidates/arena and latch without default fallback.
+Activation owns the selected program, independent of the ContentSet afterward.
+
+Base 0.97.0/runtime v97 version the rule and numeric bindings. All eight providers
+are game rules/data; catalogs, API 1 and saved fields/formats stay fixed. v96
+saves reject unchanged. A custom pack changes cadence/rate/allocation/work
+through this same API; it does not satisfy L3 without actual recurring consequences and restart
+proof. [Evidence](docs/evidence/task-cpu-policy.md) records native mapping,
+precision limits, default/custom checks and the unmeasured retail FPU mode.
+
 ## Portable task arithmetic
 
 T3a1 adds [ExtendedFloat](src/math/extended_float.h) with pinned Berkeley
@@ -278,10 +315,9 @@ URL/SHA-256 and adapter are in [SoftFloat.cmake](cmake/SoftFloat.cmake).
 sites and the decompiler's hidden multiplication order. Exact-rational tests
 and an x87 hardware oracle validate this numeric profile locally; no running
 retail FPU mode, Windows/macOS binary equivalence or live task behavior is
-established. Base 0.96.0/runtime v96, seven providers, VM hosts, record fields
-and gameplay identity stay fixed. This helper is not exposed to Lua yet.
-T3a2 will define the selected Lua allocation/work contract using it; T3a3 must
-supply actual task ownership, dispatch and CPU controls before T3a completes.
+established. T3a1 introduced no VM or save change. T3a2 now exposes its operations
+through the selected CPU context above; T3a3 must supply actual task ownership,
+dispatch and CPU controls before T3a completes.
 
 ## Default game launch
 

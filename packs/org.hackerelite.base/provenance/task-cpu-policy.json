@@ -1,0 +1,71 @@
+{
+  "behavior": "org.hackerelite.base:tasks.cpu-policy",
+  "script": "scripts/task_cpu_policy.lua",
+  "owner": "TaskCpuPolicy candidate evaluator; shared registry remains T3a3",
+  "base_version": "0.97.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v97",
+  "feature": "task-cpu-policy-v1",
+  "exports": {
+    "allocate": {
+      "function": "allocate",
+      "arguments": [
+        "string",
+        "integer",
+        "integer",
+        "number"
+      ],
+      "result": "nil"
+    },
+    "work": {
+      "function": "work",
+      "arguments": [
+        "integer",
+        "number",
+        "number"
+      ],
+      "result": "nil"
+    },
+    "cycle": {
+      "function": "cycle",
+      "arguments": [
+        "integer",
+        "integer",
+        "integer"
+      ],
+      "result": "nil"
+    }
+  },
+  "hosts": [
+    "priority(integer) -> number",
+    "publish_priority(integer,number) -> nil",
+    "publish_work(number,integer,number) -> nil",
+    "publish_cycle(boolean,integer) -> nil",
+    "ext_number(number) -> integer",
+    "ext_integer(integer) -> integer",
+    "ext_add(integer,integer) -> integer",
+    "ext_sub(integer,integer) -> integer",
+    "ext_mul(integer,integer) -> integer",
+    "ext_div(integer,integer) -> integer",
+    "ext_neg(integer) -> integer",
+    "ext_compare(integer,integer) -> integer",
+    "ext_store(integer) -> number",
+    "ext_truncate(integer) -> integer"
+  ],
+  "state_schema": null,
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "SvbCycle": "0x0817b060",
+    "SvbChangePriority": "0x0817b150",
+    "SvbCompensatePriorities": "0x0817b380",
+    "SvbCalculatePriorities_Remove": "0x0817b4b0",
+    "SvbCalculatePriorities_Add": "0x0817b590",
+    "Svb_increase_click": "0x0817c5e0",
+    "Svb_decrease_click": "0x0817c670",
+    "TaskManager::Update": "0x080dbbf0",
+    "Game::Update": "0x0805ab80"
+  },
+  "evidence": "docs/evidence/task-cpu-policy.md",
+  "numeric_ledger": "docs/evidence/task-arithmetic.md",
+  "adapters": "Selected Lua policy owns cycle eligibility/budget, allocation and per-task work. C++ supplies bounded immutable inputs/staged outputs and temporary extended arithmetic references. The 256 task/16384 numeric-value bounds are engine limits. Shared clock transport/registry/dispatch/CPU rows and retail FPU-mode observation remain pending."
+}

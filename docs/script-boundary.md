@@ -28,8 +28,9 @@ pages, registration, gateway selection, explanation, connection, initial loading
 boot and Desktop header/toolbar/notifications/both maps/dialler/gateway layout/Hardware/Memory/Status/software/mail/composer/Finance
 and bank menu/navigation/autosave/music/click through base 0.95.0/runtime v95. L2a/L2b
 split bank terms and link permission from their views. T2b adds the headless
-chapter-1 tutorial rule under base 0.96.0/runtime v96. All seven providers are game
-rules/data. The table
+chapter-1 tutorial rule under base 0.96.0/runtime v96. T3a2 adds selected CPU
+cadence/allocation/work under base 0.97.0/runtime v97. All eight providers are
+game rules/data. The table
 below remains the L0 snapshot; LoginHelp, LoginExit, LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,
 PublicServerMembership, RegistrationScreen, NearestGateway, GatewayExplanation and
@@ -206,7 +207,7 @@ or a successful C++ UI migration.
 
 ## Next slice
 
-L2a/L2b, T2b progression and T3a1 numeric support are complete locally. T3a2
-selected Lua CPU policy is next, followed by registry/dispatch. L3 recurring
+L2a/L2b, T2b progression and T3a1/T3a2 numeric/CPU policy are complete locally.
+T3a3 registry/dispatch is next. L3 recurring
 gameplay remains required and queued. See
 [the plan](../PLAN.md#lua-ownership-correction).

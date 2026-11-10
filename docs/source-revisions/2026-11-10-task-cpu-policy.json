@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-10",
+  "scope": "T3a2 selected Lua CPU cadence/allocation/work; no source implementation imported",
+  "source_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/hud.cpp",
+      "sha256": "c70213863d45b61322e860117139411832f7b5423b6127c1d30e8cf28887c8bb"
+    }
+  ],
+  "native": {
+    "SvbCycle": "0x0817b060",
+    "SvbChangePriority": "0x0817b150",
+    "SvbCompensatePriorities": "0x0817b380",
+    "SvbCalculatePriorities_Remove": "0x0817b4b0",
+    "SvbCalculatePriorities_Add": "0x0817b590",
+    "Svb_increase_click": "0x0817c5e0",
+    "Svb_decrease_click": "0x0817c670",
+    "TaskManager::Update": "0x080dbbf0",
+    "Game::Update": "0x0805ab80"
+  },
+  "adapters": "Selected Lua policy owns cycle eligibility/budget, allocation and per-task work. C++ supplies bounded immutable inputs/staged outputs and temporary extended arithmetic references. The 256 task/16384 numeric-value bounds are engine limits. Shared clock transport/registry/dispatch/CPU rows and retail FPU-mode observation remain pending."
+}

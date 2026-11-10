@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.96.0/runtime v96 has seven game rules/data providers. All mixed/UI
+Base 0.97.0/runtime v97 has eight game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -29,18 +29,158 @@ UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
 
-## Task arithmetic prerequisite
+## Task CPU policy
 
-T3a1 supplies a C++ finite binary80 helper, documented in
-[the arithmetic evidence](evidence/task-arithmetic.md), for the upcoming selected
-Lua CPU allocation/work policy. Arithmetic uses explicit 64-bit-significand
-nearest-even operations, binary64 stores and signed-32 truncation. No task
-policy, Lua numeric host, provider, feature or state schema is introduced here.
-The existing seven providers and base 0.96.0/runtime v96 identity remain fixed;
-pre-slice v96 saves load unchanged. Do not use this helper to move allocation
-or work eligibility into C++. T3a2 must define the bounded primitive bindings,
-selection and failure/publication contract, versioning the actual new VM API.
-T3a3 remains responsible for registry/dispatch/lifetime and live CPU controls.
+Target `org.hackerelite.base:tasks.cpu-policy` requires behaviors-v1 and
+`task-cpu-policy-v1`, null state_schema, and exactly these exports:
+
+```text
+allocate(event: string, count: integer, index: integer, removed_priority: number) -> nil
+work(budget: integer, priority: number, accumulator: number) -> nil
+cycle(cpu_speed: integer, elapsed_ms: integer, game_speed: integer) -> nil
+```
+
+Return explicit `nil`; returning no values is a contract error. The game-owned
+[TaskCpuPolicy](../src/game/task_cpu_policy.h) selects/activates through
+ContentSet::activate. It owns a VM and numeric scratch arena, independent of
+views and of the selection/files after activation. It computes checked
+candidates without changing caller state or invoking tasks. T3a3 must publish
+those candidates with actual task/session ownership and ordered dispatch.
+There is no new scheduler, timer, registry, CPU row or live launcher in T3a2.
+
+### Cycle, allocation and work outcomes
+
+Cycle receives nonnegative signed-32 CPU speed, uint32 elapsed milliseconds since
+the shared dispatch timestamp, and game speed 0..4. Its only outcome host is:
+
+```text
+publish_cycle(due: boolean, budget: integer) -> nil
+```
+
+Emit exactly once, with a nonnegative signed-32 budget. A non-due outcome must
+have budget zero. A due outcome can also have zero budget. The default Lua rule
+requires positive game speed and elapsed >= 100, then grants cpu_speed // 10.
+Positive game speeds do not multiply the budget. Lua owns these thresholds and
+rates; C++ only transports clock/hardware inputs and validates the outcome.
+T3a3 must dispatch at most once per update and publish the shared timestamp after
+dispatch, including an empty list. Pause retains that timestamp. Resume can
+therefore produce one due cycle, without catching up missed periods. Monotonic
+clock wrapping/rebase transport and registry publication remain T3a3.
+
+C++ accepts at most 256 entries. This is a standalone resource bound, not a
+recovered native task limit. Each priority is a finite fraction in [0,1]; their
+sum may exceed one, as native redistribution can over-allocate. Each accumulator
+is finite in [0,2147483647]. These are integrity bounds, not a C++ clamp or
+normalization rule. Invalid caller count/index/enum/numeric input rejects before
+execution without poisoning a valid policy.
+
+The C++ add/remove/change methods create a post-operation ordered snapshot.
+Add appends one zero-priority/zero-work slot. Remove omits the chosen slot and
+passes its former priority. Change retains the list. Existing accumulated work
+is preserved across all allocation operations. C++ indices are zero-based;
+Lua indices and publication rows are one-based. The allocation inputs are:
+
+| Input | Meaning |
+| --- | --- |
+| event | `add`, `remove`, `increase`, `decrease`, chosen through typed C++ operations. Lua owns the adjustment amount and allocation policy. |
+| count | Snapshot entry count after add/removal, otherwise current count. |
+| index | Chosen one-based index for increase/decrease; zero for add/remove. |
+| removed_priority | Removed task's fraction for remove; 0.0 otherwise. |
+
+Allocation-only hosts:
+
+```text
+priority(index: integer) -> number
+publish_priority(index: integer, priority: number) -> nil
+```
+
+Reads always observe the immutable input snapshot, never earlier staged output.
+Publish every row exactly once. Missing, duplicate, invalid or out-of-phase
+writes fail the whole call; zero survivors require zero writes and explicit nil.
+Lua can compute working arrays locally. C++ validates complete output before
+returning it, preserving accumulated work and ordered cardinality.
+
+Work receives one task's current priority/accumulator and a nonnegative signed-32
+work budget. Evaluate one current task per call so later registry dispatch can
+observe callback priority changes before evaluating the following task. Its
+work-only host is:
+
+```text
+publish_work(accumulated: number, units: integer, remainder: number) -> nil
+```
+
+Emit exactly once. Both accumulators obey the bound above; units are in
+[0,2147483647]. Zero units require identical accumulated/remainder double bits,
+so an undispatched second value cannot be silently ignored. For a due task,
+T3a3 must publish accumulated before calling Tick once with units, then publish
+remainder only if the same task still exists. This API does not invoke callbacks
+or determine list mutation order. A custom policy may grant a different count;
+there is no C++ permission or fallback calculation hiding behind this host.
+
+### Extended numeric operations
+
+T3a1's [finite binary80 helper](evidence/task-arithmetic.md) now has narrow
+primitive bindings in [ScriptExtendedMath](../src/scripts/extended_math.h).
+They are supplied only to this selected CPU context, not added to Lua globals
+or other behaviors. Numeric IDs refer to scratch values, not tasks or pointers:
+
+| Host | Signature and result |
+| --- | --- |
+| ext_number | `(value: number) -> integer`, exact finite double promotion. |
+| ext_integer | `(value: integer) -> integer`, exact signed-32 promotion. |
+| ext_add, ext_sub, ext_mul, ext_div | `(left: integer, right: integer) -> integer`, 64-bit-significand nearest-even operation. |
+| ext_neg | `(value: integer) -> integer`, sign negation. |
+| ext_compare | `(left: integer, right: integer) -> integer`, -1/0/1 numeric ordering, with signed zeros equivalent. |
+| ext_store | `(value: integer) -> number`, explicit nearest-even binary64 store. |
+| ext_truncate | `(value: integer) -> integer`, signed-32 truncation toward zero. |
+
+IDs are positive signed-64 integers, local to the owner and valid only during
+one exported invocation. At most 16384 values may be created per call. All
+numeric values are cleared on success or failure; IDs never reset/reuse within
+that owner. A stale, forged, exhausted or out-of-phase reference fails. Preserve
+intermediates through these operations until an explicit store is required.
+Integer and number arguments do not coerce into one another. Division by zero,
+nonfinite input and unrepresentable conversion fail through the selected rule.
+No numeric token or VM heap is serialized.
+
+Default [task_cpu_policy.lua](../packs/org.hackerelite.base/scripts/task_cpu_policy.lua)
+owns cycle eligibility/budget, add/remove redistribution, +/-0.2 change/clamping,
+deficit-only compensation and strict work dispatch/truncation. The numeric ledger
+fixes evaluation/store order, including multiplying actual_delta * other_priority before the negative
+ratio. Tutorial remains one transition per eligible Tick, not one per work unit.
+The chosen x87 precision profile is checked independently; the retail process's
+ambient FPU mode remains unmeasured. Do not equate these vectors with native
+runtime parity.
+
+### Failure, identity and extension checks
+
+Host writes remain staged until the declared export returns exactly nil and
+all output/cancellation checks succeed. On selected module/type/host/budget/
+math/publication failure, discard candidates and numeric values, retire that
+instance and report its provider. There is no default fallback or automatic
+retry. Observed cancellation latches even if a caller clears its token. Construct
+an explicit fresh context for retry. VM locals are transient; these exports
+compute candidates from supplied state, not a supported persisted provider heap.
+Registry lifetime and drop-on-load remain T3a3; durable world/provider state is
+still separate and required for L3.
+
+The default declares 32768 host calls, 500000 instructions and 8 MiB Lua heap
+per invocation. The independent C++ scratch/count bounds apply even when a
+custom provider chooses other valid VM limits. Maximum-size default add/change/
+remove calls are tested within these budgets.
+
+Base 0.97.0/runtime org.hackerelite.lua-5.5.1.v97 add this feature, selected rule,
+three exports and fourteen context hosts. All eight providers are game rules/data.
+API 1, existing saved fields/schema/wire formats, catalogs and seven other rule
+signatures stay fixed. v96 saves reject unchanged without conversion; catalog-
+only contributions preserve gameplay identity. The [installed custom example](../examples/packs/org.example.cpu-policy/manifest.json)
+gives a new task all CPU, leaves other allocations unchanged, uses a 5 ms cycle
+with cpu_speed // 5 budget and doubles per-task work within the host's numeric
+bounds. It deliberately differs from native. The
+[contract](../tests/task_cpu_policy.py) checks exact-rational default outcomes,
+that actual example, translation identity, complete candidates, numeric lifetime,
+errors and cancellation. [Evidence](evidence/task-cpu-policy.md) maps the native
+contract. No live task or persistent recurring-rule acceptance is claimed.
 
 ## Tutorial progression, chapter 1
 

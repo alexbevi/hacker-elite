@@ -330,6 +330,11 @@ jobs:
           assert not (base_pack / "scripts" / "desktop_links.lua").exists()
           assert (base_pack / "scripts" / "world_link_policy.lua").is_file()
           assert (base_pack / "scripts" / "tutorial.lua").is_file()
+          assert (base_pack / "scripts" / "task_cpu_policy.lua").is_file()
+          cpu_contract = contract_dir / ("task-cpu-policy-contract.exe" if os.name == "nt" else "task-cpu-policy-contract")
+          cpu_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "task_cpu_policy.py"
+          cpu_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.cpu-policy"
+          subprocess.run([sys.executable, str(cpu_checks), str(cpu_contract), str(icu_data), str(base_pack), "--example", str(cpu_example)], check=True, timeout=120)
           arithmetic_contract = contract_dir / ("extended-float-contract.exe" if os.name == "nt" else "extended-float-contract")
           arithmetic_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "extended_float.py"
           subprocess.run([sys.executable, str(arithmetic_checks), str(arithmetic_contract)], check=True, timeout=60)

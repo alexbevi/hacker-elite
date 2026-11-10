@@ -10945,3 +10945,70 @@ run for this slice. Numeric/headless/shell checks prove no live task scheduling,
 physical-input, visual/audio or recurring-gameplay/save/restart acceptance.
 T3a is still in progress. Next: **T3a2 selected Lua CPU policy**, then shared task
 registry/dispatch and the remaining tutorial/migration queue.
+
+### T3a2 selected Lua CPU policy, complete locally, 2026-11-10
+
+TaskCpuPolicy activates org.hackerelite.base:tasks.cpu-policy through the public
+selection API. Lua owns cycle eligibility/budget, allocation, +/-0.2 priority
+adjustments, redistribution/compensation and per-task work eligibility/counts.
+The default preserves positive-speed/100 ms cadence, integer CPU-speed/10 budget,
+no speed multiplier, exact extended arithmetic/store order, deficit-only
+compensation and strict >1 work dispatch. It does not normalize priority totals.
+One invocation computes one current task so later dispatch can observe callback
+changes before evaluating the next task.
+
+C++ supplies immutable inputs, complete staged candidates, validation and ten
+bounded binary80 operations. Scratch IDs expire after each call and never reset
+within their owner. Partial, invalid, cancelled or failed selected output latches
+the instance inactive without publishing or falling back. Caller input errors
+reject before Lua without poisoning a valid owner. The 256-task/16384-value
+limits are engine resource bounds, not native caps. No registry, clock owner,
+callbacks, CPU control wiring or live Tutorial launch is implemented yet.
+
+[Evidence](docs/evidence/task-cpu-policy.md) records fresh exact native identity,
+full timing/cycle/priority/click disassembly, the one-ULP redistribution
+counterexample and lower-clamp signed-zero detail. The chosen p64 arithmetic
+profile passes rational/x87 checks; running-retail ambient FPU mode remains
+unmeasured. Ghidra was read-only. [Source comparison](docs/source-revisions/2026-11-10-task-cpu-policy.json)
+imports no implementation; source HEAD/status and all 153 hashes stay fixed.
+
+Base 0.97.0/runtime v97 add the eighth game-rule provider, three exports and
+fourteen context hosts. API 1, saved fields/schema/wire formats, catalogs and
+seven other rule signatures stay fixed. 48 existing test drivers and four
+existing public examples only repin their exact base dependency. The new
+org.example.cpu-policy example changes cadence/budget/allocation/work through
+the same installed API. Translation-only contributions preserve gameplay identity.
+v96 saves reject unchanged; no converter is supplied.
+
+Checks on Intel macOS/AppleClang:
+
+- `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  passes all targets with the final cycle API. The populated dev tree remains
+  configured with FETCHCONTENT_FULLY_DISCONNECTED=ON; no dependency/toolchain
+  floor changed in this slice.
+- `caffeinate -is python3 tests/task_cpu_policy.py build/dev/task-cpu-policy-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes 434 allocation and 505 work cases against exact Fraction references,
+  full double bits, cadence/pause/speeds/budget boundaries, maximum-size default
+  calls, actual custom policy, translation identity, input/staging/type/numeric
+  lifetime errors, budgets, retained owner and cancellation/failure latching.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --test-dir build/dev -R '^(task-cpu-policy-contract|extended-float-contract|tutorial-progression-contract|session-opening-contract|session-clock-contract|session-exit-contract|session-autosave-contract|session-record-contract|session-storage-contract|session-creation-contract|login-restore-contract|behavior-selection|behavior-lifecycle|gameplay-pack-probe|gameplay-pack-contract|base-catalog-contract|catalog-selection|default-launch-contract|desktop-contract|bank-account-contract|links-contract)$' --output-on-failure --parallel 2`
+  passes all 21 focused checks. This is not a fresh full-suite result.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker elite T3a2 install'`
+  passes. Installed app/base/examples match build/source. The same CPU driver
+  passes against installed base/ICU and --example installed custom pack, using
+  the built contract executable. Installed asset-free --smoke-test passes with
+  dummy/software video and dummy audio.
+- Retained v96 tools create/reload a generation-1 save. v97 rejects it with
+  gameplay-mismatch, preserving all 81 file hashes and nanosecond mtimes.
+  Source/installed selection agrees on eight rules/scripts and SHA-256
+  1d411e4d5389d972fbf165a95f262590084eaf812e9534691309961d53e0415f.
+- Changed/new Python/JSON/local links, CI YAML/embedded Python, version-only
+  repins, provenance, source inventory, installed files and full/staged diff
+  checks pass. CI now checks the installed CPU script/example contract; no hosted
+  job ran.
+
+No Linux/GCC, Windows/MSVC, Apple Silicon or retail process execution ran for
+this slice. Headless policy and shell smoke establish no live task ordering,
+physical-input, visual/audio or durable recurring-gameplay/save/restart parity.
+Both plans remain open. Next: **T3a3 shared task ownership/dispatch**, then T3b
+daemon launch and the remaining tutorial/migration queue.

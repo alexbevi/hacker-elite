@@ -1,6 +1,6 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.96.0`, runtime contract v96, contains seven
+`org.hackerelite.base` version `0.97.0`, runtime contract v97, contains eight
 selected game rules/data providers and separately localizable catalogs. UI/UX
 flow, presentation timing and audio belong to C++. Sections below retain the
 ownership migrations and their historical contract versions.
@@ -15,10 +15,19 @@ application still reports Tutorial unavailable. Provenance/tutorial-progression.
 maps all 29 branches and the original English narratives to Ghidra evidence.
 The authored en-xa catalog and public custom objective use the same lookup/API.
 
-Runtime v96 versions the new tutorial provider/API; preceding v95 profiles and
-sessions reject unchanged. Translation-only contributions preserve gameplay
-identity. Persistent recurring world rules and their restart proof remain open.
-Original native wording is not re-licensed; see licenses/NOTICE and provenance.
+The selected tasks.cpu-policy rule owns 100 ms cycle eligibility, CPU-speed/10
+budget, allocation, player priority adjustment,
+redistribution/compensation and per-task work eligibility/count. The C++ owner
+stages complete bounded candidates and supplies scratch binary80 operations,
+without normalizing totals or hiding default rules in the engine. See
+provenance/task-cpu-policy.json. Shared task ownership/dispatch and CPU controls
+remain T3a3, so the live Tutorial launcher stays unavailable.
+
+Runtime v97 versions the CPU/numeric API; preceding v96 profiles/sessions reject
+unchanged. Existing catalogs, saved fields/formats and seven other rule signatures
+stay fixed. Translation-only contributions preserve gameplay identity. Persistent
+recurring rules and restart acceptance remain open. Original native wording is
+not re-licensed; see licenses/NOTICE and provenance.
 
 C++ owns login help's trigger, qualified catalog lookup and fixed
 50-ms-per-grapheme cadence. Its Lua behavior and login-help-v1 host are retired.

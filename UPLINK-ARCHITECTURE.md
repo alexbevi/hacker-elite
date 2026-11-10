@@ -7573,3 +7573,28 @@ these numeric boundaries. Shared task ownership/dispatch and live controls
 remain T3a3. Base/runtime/providers and saved formats/identity stay unchanged.
 No task behavior, new Lua host, recurring-state acceptance or other-platform
 execution is established by this prerequisite.
+
+## Standalone T3a2: selected Lua CPU policy, 2026-11-10
+
+[The CPU policy evidence](docs/evidence/task-cpu-policy.md) rechecks native
+Game/TaskManager updates, SvbCycle, allocation/compensation and priority clicks
+against the exact retail Linux identity. Lua now owns positive-speed/100 ms
+eligibility, CPU-speed/10 budget, add/remove redistribution, +/-0.2 adjustment,
+deficit-only compensation and per-task work eligibility/count. The numeric
+ledger preserves explicit stores and multiplication order, including a fixed
+one-ULP redistribution counterexample. Retail ambient FPU mode is unmeasured.
+
+TaskCpuPolicy activates tasks.cpu-policy through ContentSet::activate. Its three
+exports stage bounded candidates; C++ supplies numeric mechanisms, immutable
+inputs, validation and cancellation. Fourteen hosts include ten expiring numeric
+operations. Base 0.97.0/runtime v97 add the eighth game-rule provider; saved
+fields/formats stay fixed and v96 saves reject unchanged. No new display text
+or persisted rule state is introduced. The installed custom example separately
+changes cadence/rate/allocation/work through the same API.
+
+Local headless policy, focused regressions, installation and shell smoke pass.
+No live task registry/dispatch, CPU-row wiring, visible Tutorial launch or durable
+recurring-gameplay/restart acceptance is established. T3a3 owns shared handles,
+ordered callbacks/publication, monotonic clock transport/shared timestamps and
+reset/load teardown. T3b owns the C++ daemon. Both plans remain open; there is
+no other-platform, audible or full native runtime parity claim.
