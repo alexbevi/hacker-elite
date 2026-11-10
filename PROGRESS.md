@@ -120,11 +120,11 @@ remain open.
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0 and L1a through L1d17 complete locally. Two C++ audio services, two L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1d18 menu music is next |
+| Lua/gameplay ownership correction | L0 and L1a through L1d18 complete locally. One C++ click service, two L2 mixed-rule splits, L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; L1d19 click feedback is next |
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
-before exiting. The current ownership checkpoint is L1d18 menu music.
+before exiting. The current ownership checkpoint is L1d19 click feedback.
 
 ## M0, 2026-11-01
 
@@ -10520,3 +10520,77 @@ for v91. Native save import and persistent recurring gameplay remain separate.
 Automatic persistence does not satisfy L3's custom game-rule/save/restart gate.
 Both plans remain active. Next: **L1d18 menu music**, then click feedback, L2 and
 the remaining tutorial/migration execution queue.
+
+### L1d18 C++ menu music, complete locally, 2026-11-09
+
+MenuMusic now owns pending request, enabled state, native six-track order/index,
+exact 85/128 gain and infinite current-track repeat in C++. It has no ContentSet
+or VM dependency; the command-policy class and staged UI-host interface retire.
+Resources/AudioOutput keep owned bytes, decoding, repeat/refill, effect voices and
+master gains. Repeated request/enable preserves playback; disable/reset retains
+intent. Actual missing/corrupt resources close the owner without stopping effects
+or retrying after repair. Cancellation remains scoped/idempotent; denied
+preparation and old cancelled destruction preserve newer playback.
+
+Frontend retains pre-first-draw setup, idle/paused service, one device across
+screens, saved controls and close-after-save lifetime. The probe now accepts only
+resource variant/directory, needs no ICU/pack and reports selection/finished state.
+CMake/CI/docs use that CLI. Real resource failures replace obsolete custom/silent,
+host/signature/gain/budget VM cases; native PCM/master-gain/preference checks remain.
+The frontend fixture removes its archived song copy so missing loose data actually
+exercises failure, preserving the loader's legitimate archive fallback behavior.
+
+Retire menu.music, scripts/menu_music.lua, menu-music-v1, three exports and two
+hosts under base 0.92.0/runtime org.hackerelite.lua-5.5.1.v92. Seven providers
+remain: four game rules/data, one C++ click-service migration and two mixed cases.
+API 1 and saved fields/schema/wire formats stay fixed; v91 saves reject unchanged
+without conversion. Catalog-only translations preserve gameplay identity. No
+catalog text, gameplay rule or persistent provider state is added. Forty-seven
+other fixture/example files change only exact dependency/runtime versions.
+
+[Evidence](docs/evidence/cpp-menu-music.md) records fresh Init_Music, append/list,
+playlist Play/Next/Update/Stop, Finished/PlayMod and options reads. musicVol
+assembly and exact raw float/double constants prove native truncation to 85 of
+128. [Three source paths](docs/source-revisions/2026-11-09-cpp-menu-music.json)
+record read-only comparison; no source implementation was imported. Original
+HEAD/status and all 153 captured hashes remain unchanged. Manager status/instances
+and exact MCP identity/reads work; doctor retains its known basename/program
+mismatch. No native execution or Ghidra mutation occurred.
+
+Checks on macOS/AppleClang:
+
+- `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  passes for the application, all probes and contract targets.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/menu_music.py build/dev/menu-music-contract build/dev/hacker-elite-menu-music-probe`
+  passes actual native order/wrap/gain/gates, retained-byte repeat with its file
+  unavailable, explicit finish, resource/decode failure, effect independence and
+  scoped cancellation plus probe selection and bounded decoder error.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/frontend_music.py build/dev/frontend-music-contract build/dev/hacker-elite.app/Contents/MacOS/hacker-elite build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes first-draw/idle/screen/close, startup/later failures, audio teardown,
+  retired feature/target rejection without writes and static/shell independence.
+  The same command without video/render overrides passes with Cocoa/Metal.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/audio_preferences.py build/dev/audio-preferences-contract build/dev/hacker-elite-preferences-probe build/dev/hacker-elite.app/Contents/MacOS/hacker-elite build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes PCM gain products, mute, music disable/reset, independent effects, saved
+  settings, failure/retry and strict first-time state.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --test-dir build/dev -R '^(click-sound-contract|notification-sounds-contract|loading-sounds-contract|un05-contract|effect-voices-contract|desktop-contract|login-restore-contract|startup-routing-contract|behavior-selection|session-record-contract|default-launch-contract)$' --output-on-failure --parallel 2`
+  passes all eleven regressions. The separate audio-output-contract check passes,
+  retaining the independent refill/UI-stall contract from the earlier audio fix.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker elite L1d18 install'`
+  passes. Installed app/content match build/source; menu_music.lua is absent.
+  Source/installed probes agree on seven providers/scripts and SHA-256
+  609034d5650b230327b3aebf62c66a6c50f63eb054f953f704d80575b80d673a.
+- `SDL_AUDIO_DRIVER=dummy caffeinate -is python3 tests/menu_music.py build/dev/menu-music-contract '/tmp/hacker elite L1d18 install/bin/hacker-elite-menu-music-probe'`
+  passes. The frontend driver also passes with installed app/ICU/pack paths and
+  the built frontend contract executable under the dummy/software environment.
+- Retained v91 tools create/reload a generation-1 save. v92 rejects it with
+  gameplay-mismatch, preserving all 79 file hashes and nanosecond mtimes.
+  Python/JSON, CI YAML/embedded Python, local links, provider/host/flag inventory,
+  installed files, source hashes and complete/staged diff checks pass. Configured
+  CI uses the new probe CLI and checks retired module absence; no hosted job ran.
+
+Dummy PCM, bounded fixtures and Cocoa UI checks do not prove physical playback,
+listening, native song/loop-seam/mix timing, hotplug or every retail/platform
+variant. Linux/GCC and Windows/MSVC were not run for v92. Native fades/automatic
+failed-load retry and decoder adapters remain explicit. Tutorial execution, L3's
+recurring gameplay/save/restart proof and broader acceptance remain open.
+Next: **L1d19 click feedback**, followed by L2 and the remaining execution queue.

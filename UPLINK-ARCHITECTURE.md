@@ -6307,9 +6307,12 @@ remains read-only. No dependency, pack API, catalog, runtime or save identity ch
 
 ## Standalone M10d1 selected menu music, 2026-11-04
 
+Historical mapping; [L1d18](docs/evidence/cpp-menu-music.md) retires the policy VM
+and Lua file and records current C++ ownership.
+
 [MenuMusicPolicy/MenuMusic](src/audio/menu_music.h) activate selected menu.music
 through ContentSet and execute staged commands with Resources/AudioOutput. The
-base [Lua provider](packs/org.hackerelite.base/scripts/menu_music.lua) owns the six
+base Lua provider scripts/menu_music.lua owned the six
 track keys, request/enabled/index rule and exact 85/128 infinite-current-track
 request. C++ repeats retained input in the same SDL stream without selecting a
 track or reopening resources. Inactive/external-stop advances; same-main requests
@@ -7457,3 +7460,17 @@ remain. This changes automatic persistence ownership and adds no game rule.
 Base 0.91.0/runtime v91 retire the autosave provider/export/feature; no saved
 field/schema/wire change or native runtime/save-format parity is claimed. The
 required recurring custom-gameplay/save/restart acceptance remains open.
+
+## Standalone L1d18 menu-music ownership, 2026-11-09
+
+[Current music evidence](docs/evidence/cpp-menu-music.md) records fresh main-list,
+append, playback/update/stop, volume/options recovery, raw gain constants and x87
+truncation. MenuMusic now owns fixed C++ request/enabled/index/order and exact
+85/128 infinite current-track repeat. Resources and AudioOutput retain decoding,
+owned input, independent refill, effects and master gain. Real failures/cancellation
+close only the music owner; Frontend retains pre-first-draw and screen/close lifetime.
+
+Base 0.92.0/runtime v92 retire menu.music, three exports/two hosts/feature and its
+Lua file. The resource-only probe uses the same C++ owner. Native fade/failed-load
+retry, decoder/loop-seam adapters, listening and platform limits remain explicit;
+no gameplay rule or saved field/schema/wire change is added by this slice.

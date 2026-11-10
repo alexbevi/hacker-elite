@@ -34,7 +34,7 @@ def translation(root, label="Retour", tooltip="Informations"):
         "requires": ["catalogs-v1", "translations-v1"],
         "default_locale": None,
         "catalogs": {},
-        "dependencies": {"org.hackerelite.base": "0.91.0"},
+        "dependencies": {"org.hackerelite.base": "0.92.0"},
         "translations": [{"namespace": "org.hackerelite.base", "locale": "fr",
                           "path": "locales/fr.json", "replaces": []}],
     })
@@ -45,7 +45,7 @@ def translation(root, label="Retour", tooltip="Informations"):
 def retired_menu(root, feature=False):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.menu"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.91.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.92.0"}
     if feature:
         manifest["requires"].append("public-server-menu-v1")
     manifest["behaviors"] = {"old.menu": {

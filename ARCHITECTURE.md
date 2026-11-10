@@ -14,13 +14,13 @@ This accepted decision supersedes the earlier use of replaceable Lua UI flows.
 
 [The L0 ownership audit](docs/script-boundary.md) classifies the 43 baseline
 behavior IDs and host surfaces, assigns C++ destinations and identifies two
-mixed rules that must be split. L1a through L1d17 retire help, Exit, navigation,
+mixed rules that must be split. L1a through L1d18 retire help, Exit, navigation,
 profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.91.0/runtime v91; eight behaviors remain. Desktop navigation and
-autosave scheduling now also belong to C++.
+base 0.92.0/runtime v92; seven behaviors remain. Desktop navigation,
+autosave scheduling and menu music now also belong to C++.
 Historical sections below describe their landed contracts, not permission to
 extend the legacy UI scripting surface.
 
@@ -30,6 +30,14 @@ save/reload, displayed by the existing C++ UI without modification. Current
 initialization/clock customization and transient UI replacements do not meet
 that condition. [The plan](PLAN.md#lua-ownership-correction) puts this work before
 further acceptance and retirement; existing platform gates remain open.
+
+L1d18 removes the menu-music VM, command-policy class and two hosts. MenuMusic
+owns pending request, enabled state, six-track index and native gain/repeat in
+C++ without ContentSet/VM dependency. Resources and AudioOutput retain loading,
+owned decoder input, repeat/refill and independent effect/master-gain mechanisms.
+Real resource/decode failure closes the owner; cancellation remains scoped and
+idempotent. The music probe now takes resource variant/directory only.
+[Evidence](docs/evidence/cpp-menu-music.md) records current native reads and limits.
 
 L1d17 removes the autosave VM/export/feature. SessionAutosave is a C++ timer
 without a ContentSet or VM dependency. It retains strict whole-second >60 timing,

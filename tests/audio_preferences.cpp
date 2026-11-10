@@ -228,26 +228,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     {
         const auto directory = config();
         Preferences prefs(directory);
-        AudioPreferences audio{.musicVolume = 128, .effectsVolume = 0};
-        prefs.setAudio(audio);
-        Tap tap;
-        auto shared = sharedData(directory);
-        shared->content = std::make_unique<const ContentSet>(
-            ContentSet::load({base, root / "quiet-help", root / "custom-music"}, &shared->data));
-        Frontend f(*window, *renderer, *shared, 0);
-        check(SDL_SetAudioPostmixCallback(f.audioOutput().deviceId(), Tap::observe, &tap));
-        tap.expect(f.audioOutput(), peak * 0.5f * 0.5f);
-        audio.musicEnabled = false;
-        f.setAudioPreferences(audio);
-        tap.expect(f.audioOutput(), 0);
-        require(!f.audioOutput().musicFinished(), "Custom provider's ignored disable was replaced with default policy");
-        audio.musicEnabled = true;
-        f.setAudioPreferences(audio);
-        tap.expect(f.audioOutput(), peak * 0.5f * 0.5f);
-    }
-    {
-        const auto directory = config();
-        Preferences prefs(directory);
         const AudioPreferences audio{.musicVolume = 32, .effectsVolume = 64, .muted = true, .musicEnabled = false};
         prefs.setAudio(audio);
         auto shared = sharedData(directory, false);

@@ -20,7 +20,7 @@ bool sameCheckpoint(const OnboardingProfile &left, const OnboardingProfile &righ
 }
 Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now)
     : _window(&window), _renderer(&renderer), _shared(&shared),
-      _music(*shared.content, frontendResources(shared), _audio),
+      _music(frontendResources(shared), _audio),
       _click(*shared.content, frontendResources(shared), _audio),
       _sounds(frontendResources(shared), _audio),
       _login(std::make_unique<LoginScreen>(window, renderer, shared, now)) {

@@ -9,9 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from catalog_fixture import write_json
 from effect_voices import wav
-from gameplay_pack_fixture import gameplay_pack
 from initial_loading import dialler_images, scene_images
 from login_fixture import login_dataset
 from login_text_fixture import quiet_help
@@ -152,33 +150,6 @@ def fixtures(root):
     (root / "music").mkdir()
     (root / "music/bluevalley.uni").write_bytes(un05(True))
     quiet_help(root / "quiet-help")
-    pack = root / "custom-music"
-    manifest = gameplay_pack(pack)
-    manifest["id"] = "org.example.audio"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.91.0"}
-    manifest["requires"].append("menu-music-v1")
-    manifest["behaviors"] = {
-        "music": {
-            "script": "scripts/flow.lua",
-            "state_schema": None,
-            "exports": {
-                name: {"function": name, "arguments": args, "result": "nil"}
-                for name, args in [
-                    ("request", []),
-                    ("enabled", ["boolean"]),
-                    ("update", ["boolean", "boolean"]),
-                ]
-            },
-        }
-    }
-    manifest["replacements"] = {"org.hackerelite.base:menu.music": "music"}
-    write_json(pack / "manifest.json", manifest)
-    (pack / "scripts/flow.lua").write_text(
-        "return {request=function() return nil end,enabled=function(value) return nil end,"
-        "update=function(ready,finished) if ready and finished then "
-        'host.music_start("music/bluevalley.uni",0.5,true) end;return nil end}',
-        encoding="utf-8",
-    )
 
 
 if __name__ == "__main__":

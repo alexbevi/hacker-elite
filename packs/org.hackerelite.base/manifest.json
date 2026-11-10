@@ -9,13 +9,12 @@
     "session-initialize-v1",
     "session-clock-v1",
     "desktop-links-v1",
-    "menu-music-v1",
     "ui-click-v1",
     "desktop-bank-account-v1",
     "desktop-links-filter-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.91.0",
+  "version": "0.92.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -119,32 +118,6 @@
             "string"
           ],
           "result": "boolean"
-        }
-      },
-      "state_schema": null
-    },
-    "menu.music": {
-      "script": "scripts/menu_music.lua",
-      "exports": {
-        "request": {
-          "function": "request",
-          "arguments": [],
-          "result": "nil"
-        },
-        "enabled": {
-          "function": "enabled",
-          "arguments": [
-            "boolean"
-          ],
-          "result": "nil"
-        },
-        "update": {
-          "function": "update",
-          "arguments": [
-            "boolean",
-            "boolean"
-          ],
-          "result": "nil"
         }
       },
       "state_schema": null

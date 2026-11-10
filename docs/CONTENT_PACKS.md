@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including the mixed
 bank terms and protected-link decisions.
 
-Base 0.91.0/runtime v91 still implements the remaining UX replacements below.
+Base 0.92.0/runtime v92 still implements the remaining UX replacements below.
 They are scheduled for retirement, not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1 sections identify retired APIs. This decision
@@ -63,6 +63,38 @@ running, reload drops them, and Tutorial relaunch/recreation starts at 1.1.
 Durable mission/world provider state and public signatures still require their
 own implementation slices; task cancellation does not satisfy the L3 restore
 proof. Enhanced task resume is a separately versioned extension.
+
+## L1d18 C++ menu music
+
+MenuMusic owns fixed native track order, pending request, enabled state, index and
+85/128 infinite-repeat selection in C++. It has no ContentSet/VM dependency.
+Repeated request/enable preserves playback; disable stops and resets the index
+while retaining intent. Re-enable starts the first track on a subsequent eligible
+update. AudioOutput retains owned bytes, decoder/refill, current-track repetition
+and independent effects/master gains. Ordinary module EOF loops the same track;
+an inactive music stream permits the next native playlist entry.
+
+Retire menu.music, scripts/menu_music.lua, menu-music-v1, request/enabled/update
+exports and music_start/music_stop hosts under base 0.92.0/runtime v92. No Lua UI
+API replaces them. Required features and replacements reject before startup or
+writes; installed content omits the script. Seven providers remain: four game
+rules/data, one pending C++ click service and two mixed cases. API 1 and saved
+fields/schema/wire formats remain fixed; v91 sessions reject unchanged without
+conversion. Catalog-only contributions preserve gameplay identity.
+
+Resources/output outlive their control-thread owner. Resource/decode failure
+stops music, clears selection and closes that owner without affecting effects;
+repair alone cannot retry it. Cancellation is observed once; already-cancelled
+preparation leaves existing playback alone and an old cancelled owner's destructor
+cannot stop newer music. Frontend retains pre-first-draw setup, one device across
+screens, preferences and checked-close lifetime. Refill stays independent of UI
+updates. No gameplay rule, catalog text or persistent provider state is added.
+
+The menu-music probe now takes only resource variant/directory and reports the
+last selection/finished state; provider/gameplay-digest fields retire with the
+UI API. It uses the same C++ owner as Frontend. [Evidence](evidence/cpp-menu-music.md)
+records native ordering/gain, source adapters and tested limits. Historical
+M10d1/M10d2 APIs below no longer describe current authoring capabilities.
 
 ## L1d17 C++ autosave scheduling
 
@@ -4293,6 +4325,8 @@ enough without turning device time into the session clock. See
 remaining live/audible boundaries.
 
 ## Implemented M10d1 menu music
+
+Historical music API, retired by [L1d18](#l1d18-c-menu-music).
 
 Feature menu-music-v1 requires behaviors-v1. Target org.hackerelite.base:menu.music
 uses one transient selected VM with null state_schema. Base 0.32.0/runtime v32

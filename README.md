@@ -8,12 +8,12 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.91.0/v91 runtime runs login help, navigation, profile UI,
+The current base 0.92.0/v92 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
 launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
-in C++. Autosave scheduling is also owned by C++.
+in C++. Autosave scheduling and menu music are also owned by C++.
 Other Lua UI providers are being retired.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
@@ -1768,49 +1768,40 @@ validation. Local checks cover Intel macOS with dummy audio. Hardware/listening,
 native mix/latency, hotplug and other-platform execution remain unverified. The
 existing minimum toolchains, base pack and gameplay identity remain unchanged.
 
-## Selected menu music
+## Menu music
 
-M10d1 moves main playlist state/order, enabled gating and native gain/repeat into
-org.hackerelite.base:menu.music. The installed probe executes the selected base or
-replacement provider through Resources and AudioOutput:
+C++ MenuMusic owns the native six-track order, request/enabled state and exact
+85/128 gain. Repeated requests preserve playback. Disabling stops music and resets
+the index; re-enabling starts bluevalley on the next update. Current-track EOF
+loops the retained module in the same SDL stream. Playback must report finished
+before the playlist advances. AudioOutput owns decoding, refill and master gain.
 
 ```sh
-ctest --preset dev -R '^menu-music-contract$' --output-on-failure
+ctest --preset dev -R '^(menu-music-contract|frontend-music-contract|audio-preferences-contract)$' --output-on-failure
 SDL_AUDIO_DRIVER=dummy out/dev/bin/hacker-elite-menu-music-probe \
-  windows-linux /path/to/resources /path/to/icudt79l.dat /path/to/base-pack
+  windows-linux /path/to/resources
 ```
 
-Use macos for the six-archive retail dataset, independently of host OS. Append
-custom pack directories after the base. The probe is always silent and runs for
-2.4 seconds; JSON reports selected provider, gameplay digest and the last applied
-resource/gain/repeat command. The public driver authors its own resources. Native
-current-track repeat keeps owned input and the same SDL stream, rather than
-advancing the playlist at ordinary module EOF.
+Use macos for the six-archive retail dataset, independently of host OS. The probe
+is silent and runs for 2.4 seconds; JSON reports finished state and the last
+resource/gain/repeat selection. It needs no ICU data or content pack. Public
+checks use authored UN05/WAV data and real missing/corrupt resource failures.
 
-The current base 0.37.0/runtime v37 rejects older gameplay records read-only.
-API/wire versions stay fixed; existing examples pin the current base. [Pack contract](docs/CONTENT_PACKS.md#implemented-m10d1-menu-music)
-and [evidence](docs/evidence/menu-music.md) describe commands, custom replacement,
-failure/cancellation and limits. M10d2 connects the live frontend to the same
-selected music instance. Effects, settings and physical/audible acceptance remain
-later work.
+Base 0.92.0/runtime v92 retire menu.music, menu-music-v1, three exports, two hosts
+and scripts/menu_music.lua. v91 sessions reject unchanged; catalog-only
+translations preserve gameplay identity. [Current ownership](docs/CONTENT_PACKS.md#l1d18-c-menu-music)
+and [evidence](docs/evidence/cpp-menu-music.md) record the contract and adapters.
 
 ## Live menu music
 
-Live `--login` now starts selected menu music before its first draw and keeps the
-same device/provider across onboarding, boot, Desktop and logoff. Idle and paused
-screens wake at 16 ms to service audio; session speed does not change playback.
-An accepted close stops music after any required save. Audio/provider failures
-end the run with an error. Shell and static preview modes need no audio backend.
-
-Run `ctest --preset dev -R '^frontend-music-contract$' --output-on-failure` for
-synthetic frontend, custom/silent provider and failure checks. Tests use SDL dummy
-audio, so they do not prove listening or physical-device behavior. Existing live
-login commands use the default SDL output; no new launch flags or persisted audio
-settings are introduced by M10d2. M10d3 adds selected clicks under base
-0.33.0/runtime v33.
-[Frontend evidence](docs/evidence/frontend-music.md) records scope and limits.
-Selected effects and saved audio controls are described below. Audible acceptance
-remains open.
+Live --login starts music before first draw and retains one device/owner across
+onboarding, boot, Desktop and logoff. Idle and paused screens wake at 16 ms to
+service audio; session speed does not change playback. Accepted close stops music
+after any required save. Resource/device failures end the run with an error;
+failed owners do not retry automatically. Shell/static previews need no audio
+backend. Saved music enable/volume, mute and effect controls keep their independent
+owners. Dummy playback and component checks do not prove listening, native loop
+seams or physical-device parity. Audible acceptance remains open.
 
 ## Shared-control click sound
 

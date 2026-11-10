@@ -8,6 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from archive_probe import archive
 from initial_loading import dialler_images, scene_images
 from login_fixture import login_dataset
 from login_text_fixture import quiet_help
@@ -20,6 +21,8 @@ if __name__ == "__main__":
         login_dataset(
             root, (Path(__file__).parent / "fixtures/pseudo-primary.ttf").read_bytes()
         )
+        # Keep songs loose so missing-file checks cannot use an archive fallback.
+        (root / "music.dat").write_bytes(archive([]))
         scene_images(root)
         dialler_images(root)
         (root / "active").mkdir()
@@ -33,13 +36,8 @@ if __name__ == "__main__":
         (root / "music").mkdir()
         for path in (game / "music").iterdir():
             (root / "music" / path.name).write_bytes(path.read_bytes())
-        for name in ["custom", "silent", "module", "missing"]:
+        for name in ["retired-feature", "retired-target"]:
             shutil.copytree(music / name, root / name)
-        shutil.copytree(music / "custom", root / "later")
-        (root / "later/scripts/flow.lua").write_text(
-            'local calls=0; return {request=function() return nil end,enabled=function() return nil end,update=function() calls=calls+1; if calls>1 then error("private-music-rule") end; host.music_start("music/custom.uni",0.5,true);return nil end}',
-            encoding="utf-8",
-        )
         env = os.environ | {"SDL_AUDIO_DRIVER": "dummy"}
         result = subprocess.run(
             [contract, str(root), data, base],
@@ -67,21 +65,24 @@ if __name__ == "__main__":
             "--startup",
             "login",
         ]
-        for pack in [None, "custom", "silent", "module", "missing", "later"]:
-            result = subprocess.run(
-                command + (["--pack", str(root / pack)] if pack else []),
-                env=env,
-                cwd=root,
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=30,
-            )
-            assert (result.returncode == 0) == (pack in [None, "custom", "silent"]), (
-                pack,
-                result.stderr,
-            )
-            assert "private-music-rule" not in result.stdout + result.stderr
+        result = subprocess.run(command, env=env, cwd=root, capture_output=True, text=True, timeout=30)
+        assert result.returncode == 0, result.stderr
+        def snapshot():
+            return {p: (p.read_bytes(), p.stat().st_mtime_ns)
+                    for folder in [root / "active", root / "preferences"]
+                    for p in folder.rglob("*") if p.is_file()}
+        before = snapshot()
+        for name, expected in [("retired-feature", "menu-music-v1"), ("retired-target", "menu.music")]:
+            result = subprocess.run(command + ["--pack", str(root / name)], env=env, cwd=root,
+                                    capture_output=True, text=True, timeout=30)
+            assert result.returncode == 1 and expected in result.stderr, result.stderr
+            assert snapshot() == before
+        song = root / "music/bluevalley.uni"
+        original = song.read_bytes()
+        song.write_bytes(b"invalid module")
+        result = subprocess.run(command, env=env, cwd=root, capture_output=True, text=True, timeout=30)
+        assert result.returncode != 0, result.stderr
+        song.write_bytes(original)
         result = subprocess.run(
             command,
             env=env | {"SDL_AUDIO_DRIVER": "hacker-elite-invalid"},
@@ -108,5 +109,5 @@ if __name__ == "__main__":
             )
             assert result.returncode == 0, result.stderr
         print(
-            "Live app selected music/errors and asset-free/static audio independence passed"
+            "Live app music/resources, retired API rejection and asset-free/static audio independence passed"
         )

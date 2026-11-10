@@ -3,6 +3,7 @@
 #include <SDL3/SDL_main.h>
 #include <atomic>
 #include <iostream>
+#include <fstream>
 
 namespace {
 using namespace HackerElite;
@@ -37,7 +38,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
                                                                            SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    const auto shared = [&](std::string_view variant = {}) {
+    const auto shared = [&] {
         std::vector<std::string> args{"test",     "--login",  "macos",      utf8(root),
                                       utf8(data), utf8(base), "--profiles", utf8(root / "active")};
         std::vector<char *> argv;
@@ -45,8 +46,6 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
             argv.push_back(s.data());
         auto result = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
         std::vector<fs::path> packs{base, root / "quiet-help"};
-        if (!variant.empty())
-            packs.push_back(root / variant);
         result->content = std::make_unique<const ContentSet>(ContentSet::load(packs, &result->data));
         return result;
     };
@@ -100,38 +99,39 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base) {
     }
     require(!(SDL_WasInit(SDL_INIT_AUDIO) & SDL_INIT_AUDIO), "Frontend leaked audio subsystem");
     common.reset();
-    for (const auto *variant : {"custom", "silent"}) {
-        auto custom = shared(variant);
-        Frontend f(*window, *renderer, *custom, 0);
-        require(f.menuMusic().provider() == "org.example.music:music", "Frontend bypassed selected provider");
-        if (std::string_view(variant) == "silent")
-            require(!f.menuMusic().selection(), "Silent provider fell back");
-        else
-            require(f.menuMusic().selection()->resource == "music/custom.uni", "Custom resource did not execute");
-    }
-    for (const auto *variant : {"module", "missing"}) {
-        auto custom = shared(variant);
+    const auto song = root / "music/bluevalley.uni", parked = root / "music/bluevalley.parked";
+    const auto bytes = shared()->resources->read("music/bluevalley.uni");
+    for (const bool missing : {false, true}) {
+        if (missing) fs::rename(song, parked);
+        else std::ofstream(song, std::ios::binary) << "invalid module";
+        auto input = shared();
         bool rejected = false;
-        try {
-            Frontend f(*window, *renderer, *custom, 0);
-        } catch (const std::exception &) {
-            rejected = true;
+        try { Frontend f(*window, *renderer, *input, 0); }
+        catch (const std::exception &) { rejected = true; }
+        if (missing) fs::rename(parked, song);
+        else {
+            std::ofstream restore(song, std::ios::binary);
+            restore.write(reinterpret_cast<const char *>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
         }
-        require(rejected && !(SDL_WasInit(SDL_INIT_AUDIO) & SDL_INIT_AUDIO), "Failed startup leaked audio/fell back");
+        if (!rejected || (SDL_WasInit(SDL_INIT_AUDIO) & SDL_INIT_AUDIO))
+            throw std::runtime_error(std::string(missing ? "Missing" : "Corrupt") +
+                " startup: rejected=" + std::to_string(rejected) +
+                ", audio=" + std::to_string(SDL_WasInit(SDL_INIT_AUDIO)));
     }
-    auto bad = shared("later");
+    auto input = shared();
     {
-        Frontend f(*window, *renderer, *bad, 0);
+        Frontend f(*window, *renderer, *input, 0);
+        const auto next = root / "music/serenity.uni", backup = root / "music/serenity.parked";
+        fs::rename(next, backup);
+        f.audioOutput().stopMusic();
         bool rejected = false;
-        try {
-            f.update(16);
-        } catch (const std::exception &) {
-            rejected = true;
-        }
+        try { f.update(16); }
+        catch (const std::exception &) { rejected = true; }
+        fs::rename(backup, next);
         require(rejected && !f.menuMusic().active() && f.audioOutput().musicFinished(),
-                "Runtime provider failure retained/fell back to audio");
+                "Later resource failure retained music or retried");
     }
-    std::cout << "Frontend first-draw setup, idle refill/repeat, screen lifetime, selected replacement, failure and "
+    std::cout << "Frontend first-draw setup, idle refill/repeat, screen lifetime, real failures and "
                  "close passed\n";
 }
 } // namespace
