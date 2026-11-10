@@ -15,7 +15,8 @@ the goal remains active.
    No mixed/UI Lua providers remain.
    Keep game rules in selected Lua providers while moving their views to C++.
 3. T2b progression and T3a1/T3a2 numeric/CPU policy are complete locally. Execute
-   T3a3 registry/dispatch, then the remaining tutorial dependencies
+   T3a3b Desktop wiring/CPU controls after completed T3a3a registry/session dispatch,
+   then the remaining tutorial dependencies
    through T13, reusing session/task/rule owners. Overlap L3 with task/trace/copy
    work only when its required recurring-gameplay/save/restart evidence passes.
 4. Run L4 and the remaining M14 acceptance on the resulting implementation.
@@ -44,5 +45,5 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Current action: tutorial T3a3 shared task ownership/dispatch. L3 recurring gameplay remains
+Current action: tutorial T3a3b Desktop task wiring and CPU controls. L3 recurring gameplay remains
 queued. PROGRESS.md records finished slices and the next action.

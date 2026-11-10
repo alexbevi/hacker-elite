@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "game/task_cpu_policy.h"
+#include <functional>
+
+namespace HackerElite {
+struct TaskHandle {
+    std::uint64_t owner = 0, instance = 0;
+    explicit operator bool() const { return owner && instance; }
+    bool operator==(const TaskHandle &) const = default;
+};
+struct TaskRecord {
+    TaskHandle handle;
+    std::string title;
+    float version;
+    TaskCpuState cpu;
+};
+class Task {
+public:
+    virtual ~Task() = default;
+    virtual void tick(std::int32_t units) = 0;
+    // Invalidate owned work without calling back into the registry.
+    virtual void cancel() noexcept = 0;
+};
+using TaskClock = std::function<std::uint32_t()>;
+// Thread-confined ownership and dispatch. Rules remain in TaskCpuPolicy.
+// The caller keeps this registry alive until update and its callbacks return.
+class TaskRegistry {
+public:
+    explicit TaskRegistry(const ContentSet &content, ScriptCancellation cancellation = {});
+    ~TaskRegistry();
+    TaskRegistry(const TaskRegistry &) = delete;
+    TaskRegistry &operator=(const TaskRegistry &) = delete;
+    TaskHandle add(std::string title, float version, std::unique_ptr<Task> task);
+    bool remove(TaskHandle handle);
+    void changePriority(TaskHandle handle, TaskPriorityChange change);
+    std::vector<TaskRecord> snapshot() const;
+    std::optional<TaskRecord> record(TaskHandle handle) const;
+    TaskHandle first(std::string_view title) const;
+    void select(TaskHandle handle);
+    TaskHandle selected() const { return _selected; }
+    void deselect() noexcept { _selected = {}; }
+    // Samples a monotonic uint32 clock before policy evaluation and again after
+    // one due dispatch, including an empty list. No per-task clocks or catch-up.
+    void update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskClock &clock);
+    bool active();
+    void cancel() noexcept;
+
+private:
+    friend class GameSession;
+    struct Entry {
+        TaskRecord record;
+        std::unique_ptr<Task> task;
+    };
+    std::shared_ptr<Entry> find(TaskHandle handle) const;
+    std::vector<TaskCpuState> inputs() const;
+    void publish(std::span<const TaskCpuState> states) noexcept;
+    void requireActive();
+    void observe(std::uint32_t now) noexcept;
+    template <class F> auto evaluate(F operation) {
+        try { return operation(); }
+        catch (...) { if (!_policy.checkActive()) _failed = true; throw; }
+    }
+    TaskCpuPolicy _policy;
+    // A dispatch retains its current entry across self-removal/reset. Task
+    // payloads still have unique ownership inside each entry.
+    std::vector<std::shared_ptr<Entry>> _entries;
+    std::uint64_t _owner, _next = 1;
+    TaskHandle _selected;
+    std::uint32_t _lastSample = 0, _elapsed = 0;
+    bool _sampled = false, _updating = false, _stopped = false, _failed = false;
+};
+} // namespace HackerElite

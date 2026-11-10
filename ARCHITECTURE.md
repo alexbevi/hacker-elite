@@ -242,9 +242,10 @@ the primitive signature, two semantic outcome hosts and opaque transient token.
 
 The game-owned context borrows the ContentSet and GameSession. Saving preserves
 it; reset/republication retires it, and fresh construction/recreation restarts
-at 1.1. Tutorial state never enters records. T3a must add shared task ownership,
-CPU scheduling, launcher admission and actual drop-on-load destruction; T3b adds
-the daemon and scoped hint/input lifetime. Live Tutorial remains unavailable.
+at 1.1. Tutorial state never enters records. T3a3a below now supplies registry
+ownership, headless CPU dispatch, launch admission and drop-on-load destruction.
+Desktop clock/observation wiring and CPU controls remain T3a3b; T3b adds the
+daemon and scoped hint/input lifetime. Live Tutorial remains unavailable.
 Base 0.96.0/runtime v96 version the new provider/API, while save fields/formats
 remain fixed. v95 saves reject unchanged. Catalog-only contributions preserve
 gameplay identity. [Evidence](docs/evidence/tutorial-progression.md) records the
@@ -253,6 +254,55 @@ Durable provider/world state, software catalogue, authentication, tracing, file
 transfer and mission dispatch remain dependencies. Enhanced task resume requires
 an explicitly versioned extension. This slice does not satisfy L3 or tutorial
 interactive/platform acceptance.
+
+## Shared transient tasks
+
+T3a3a adds [TaskRegistry](src/game/task_registry.h), prepared alongside the other
+session rules before storage/publication. Successful publication cancels the old
+registry and transfers the empty new owner. Failed preparation/publication keeps
+live tasks. Save preserves them; reset, successful restore/logoff and destruction
+cancel all payloads. No task, clock, handle or Tutorial cursor enters save records.
+
+Each handle carries a process-unique registry identity and increasing instance
+number. Names may repeat; first-name lookup retains list order. Removal clears
+that selected handle, and a new registry can never accept an old one. Payloads
+have unique ownership inside entries. The registry and active dispatch share
+the current entry only while a callback might remove it. GameSession similarly
+retains its registry during update, allowing a callback to reset the session
+without destroying its own stack. The caller keeps GameSession alive throughout.
+
+The selected Lua CPU policy supplies all allocation, cadence and work candidates.
+The C++ dispatcher visits a live list by increasing index. Callback removal may
+therefore skip a shifted entry, as native does; appended entries may run later
+in the same cycle. The 256-entry bound also bounds traversal. Each task sees its
+stored accumulated work before one Tick; only the same surviving handle receives
+the remainder. A later task sees current priorities after earlier callbacks.
+No batch precomputation, per-unit Tutorial loop or second scheduler is added.
+
+TaskClock supplies monotonic uint32 samples before evaluation and after a due
+dispatch, including an empty list. The clock adapter preserves wrap and paused
+elapsed time, saturates the uint32 interval and rebases ambiguous backward/half-
+range jumps without granting work. Lua chooses due/budget; C++ consumes the
+timestamp once after dispatch. A callback failure removes that task and reports
+once; surviving tasks resume at the next due boundary. CPU-provider failure
+freezes dispatch without fallback. Post-dispatch clock failure also freezes it,
+preventing already committed callbacks from replaying. Reentrant update rejects.
+Frozen registries reject Tutorial intents and new launches before rule execution.
+
+GameSession starts a selected Tutorial context through either the direct native
+Script43 path or live installed-title/finite exact-float-version admission.
+Unsupported tools return unavailable. Task construction is a C++ capability;
+software catalogue/pricing remain later Lua work. Each task has an independent
+transient TutorialProgression. C++ UI intents cannot inject Tick. Shared dispatch
+supplies typed observations and ignores units for Tutorial's one-transition rule.
+Selected content and GameSession outlive launched Tutorial contexts.
+
+Base 0.97.0/runtime v97, all eight scripts/providers, bindings and saved formats
+remain fixed; existing v97 saves still load unchanged. Default/custom registry
+and session contracts run headlessly. [Evidence](docs/evidence/task-registry.md)
+records native order, safety adapters and checks. Desktop clock/observation wiring,
+CPU rows and view/target lifecycle remain T3a3b; the visible daemon is T3b.
+This does not establish L3's durable recurring-rule/restart acceptance.
 
 ## Selected task CPU policy
 
@@ -277,10 +327,10 @@ and counts have explicit finite/signed-32 bounds. These are documented engine
 resource/integrity constraints, not claims about a native task-count cap.
 
 Work evaluates one current task per invocation, retaining accumulated and
-post-Tick remainder separately. T3a3 must add actual stable handles, admission,
-ordered publication/callbacks, stale-target guards, monotonic clock transport,
-shared timestamp publication, CPU rows and save/load destruction. There is no
-live dispatch or Tutorial launch yet.
+post-Tick remainder separately. T3a3a now supplies stable handles, admission,
+ordered publication/callbacks, monotonic clock transport/shared timestamp
+publication and save/load destruction. Desktop wiring, CPU rows and view/target
+lifecycle remain T3a3b. There is no visible Tutorial launch yet.
 Selected failures discard candidates/arena and latch without default fallback.
 Activation owns the selected program, independent of the ContentSet afterward.
 
@@ -316,8 +366,8 @@ sites and the decompiler's hidden multiplication order. Exact-rational tests
 and an x87 hardware oracle validate this numeric profile locally; no running
 retail FPU mode, Windows/macOS binary equivalence or live task behavior is
 established. T3a1 introduced no VM or save change. T3a2 now exposes its operations
-through the selected CPU context above; T3a3 must supply actual task ownership,
-dispatch and CPU controls before T3a completes.
+through the selected CPU context above. T3a3a supplies task ownership/dispatch;
+Desktop wiring and CPU controls remain T3a3b before T3a completes.
 
 ## Default game launch
 

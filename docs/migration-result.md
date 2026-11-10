@@ -39,6 +39,13 @@ bounded binary80 operations. Default/custom headless checks and installed
 content pass locally; actual task ownership/dispatch remain T3a3. v96 saves
 reject unchanged. This also does not satisfy the recurring-gameplay/restart gate.
 
+T3a3a supplies actual session-owned Tutorial tasks and ordered headless dispatch
+through the selected CPU policy. Save preserves live tasks; successful restore,
+reset/logoff and destruction retire them. Default/custom dispatch and previous
+v97 save compatibility pass locally without changing the eight scripts, bindings,
+base/runtime identity or saved formats. Desktop wiring/CPU controls and visible
+daemon remain T3a3b/T3b; the persistent recurring-rule gate remains open.
+
 ## Source families and standalone owners
 
 Source filenames below are relative to engines/uplink. Integration-only detection,
@@ -87,8 +94,8 @@ a successful synthetic run does not establish native executable parity.
 | [session.clock](../packs/org.hackerelite.base/scripts/session_clock.lua) | [session_clock.cpp](../src/game/session_clock.cpp) | [session-clock-contract](../tests/session_clock.py), [evidence](evidence/session-clock.md) |
 | desktop.links, retired by L2b | [links.cpp](../src/ui/links.cpp) | [links-contract](../tests/links.py), [evidence](evidence/world-link-policy.md) |
 | [world.link-policy](../packs/org.hackerelite.base/scripts/world_link_policy.lua) | [world_link_policy.cpp](../src/game/world_link_policy.cpp), GameSession | [links-contract](../tests/links.py), [evidence](evidence/world-link-policy.md) |
-| [tutorial.progression](../packs/org.hackerelite.base/scripts/tutorial.lua) | [tutorial_progression.cpp](../src/game/tutorial_progression.cpp), game context; registry remains T3a | [tutorial-progression-contract](../tests/tutorial_progression.py), [evidence](evidence/tutorial-progression.md) |
-| [tasks.cpu-policy](../packs/org.hackerelite.base/scripts/task_cpu_policy.lua) | [task_cpu_policy.cpp](../src/game/task_cpu_policy.cpp), candidate evaluator; registry remains T3a3 | [task-cpu-policy-contract](../tests/task_cpu_policy.py), [evidence](evidence/task-cpu-policy.md) |
+| [tutorial.progression](../packs/org.hackerelite.base/scripts/tutorial.lua) | [tutorial_progression.cpp](../src/game/tutorial_progression.cpp), independent GameSession task context | [tutorial-progression-contract](../tests/tutorial_progression.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |
+| [tasks.cpu-policy](../packs/org.hackerelite.base/scripts/task_cpu_policy.lua) | [task_cpu_policy.cpp](../src/game/task_cpu_policy.cpp), consumed by session-owned TaskRegistry | [task-cpu-policy-contract](../tests/task_cpu_policy.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |
 | desktop.navigation, retired by L1d16 | [desktop.cpp](../src/app/desktop.cpp) | [desktop-contract](../tests/desktop.py), [evidence](evidence/cpp-desktop-navigation.md) |
 | session.autosave, retired by L1d17 | [session_autosave.cpp](../src/game/session_autosave.cpp) | [session-autosave-contract](../tests/session_autosave.py), [evidence](evidence/cpp-autosave.md) |
 | menu.music, retired by L1d18 | [menu_music.cpp](../src/audio/menu_music.cpp) | [menu-music-contract](../tests/menu_music.py), [evidence](evidence/cpp-menu-music.md) |

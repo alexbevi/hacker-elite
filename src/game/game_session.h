@@ -5,6 +5,8 @@
 #include "game/world_link_policy.h"
 #include "game/session_clock.h"
 #include "game/session_autosave.h"
+#include "game/task_registry.h"
+#include "game/tutorial_progression.h"
 #include "scripts/program.h"
 #include <functional>
 #include <utility>
@@ -32,7 +34,8 @@ private:
         const OnboardingProfile &, const NewSessionFactory &, ScriptCancellation);
     SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
                    SessionOrigin origin, std::vector<std::uint8_t> original, std::unique_ptr<SessionClock> clock,
-                   std::unique_ptr<SessionAutosave> autosave, std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy);
+                   std::unique_ptr<SessionAutosave> autosave, std::unique_ptr<BankLoanTerms> loanTerms,
+                   std::unique_ptr<WorldLinkPolicy> linkPolicy, std::shared_ptr<TaskRegistry> tasks);
     SessionStorage _storage;
     std::unique_ptr<SessionState> _state;
     SessionOrigin _origin;
@@ -41,6 +44,7 @@ private:
     std::unique_ptr<SessionAutosave> _autosave;
     std::unique_ptr<BankLoanTerms> _loanTerms;
     std::unique_ptr<WorldLinkPolicy> _linkPolicy;
+    std::shared_ptr<TaskRegistry> _tasks;
 };
 // Read before considering creation. The synchronous factory is called only for
 // absent slots and is not retained. Preparation never saves or changes live state.
@@ -89,6 +93,7 @@ private:
 class GameSession {
 public:
     GameSession() = default;
+    ~GameSession();
     GameSession(const GameSession &) = delete;
     GameSession &operator=(const GameSession &) = delete;
     GameSession(GameSession &&) = delete;
@@ -99,7 +104,7 @@ public:
     const SessionState *state() const { return _state.get(); }
     // Transient ownership revision; RNG/save generations may change within a session.
     std::uint64_t revision() const noexcept { return _revision; }
-    void reset() { _linkPolicy.reset(); _loanTerms.reset(); _autosave.reset(); _clock.reset(); _state.reset(); ++_revision; }
+    void reset();
     void startAutosave(std::uint32_t now) noexcept { if (_autosave) _autosave->start(now); }
     bool autosaveRunning() const { return _state && _autosave && _autosave->running(); }
     bool autosaveDue(std::uint32_t now) { return _state && _autosave && _autosave->due(now); }
@@ -109,6 +114,21 @@ public:
     // Before interface updates; boot-incomplete state never invokes the rule.
     // Provider failure throws once and freezes this clock until reset/publication.
     void updateClock(std::uint32_t now);
+    // Borrowed until reset/publication; callbacks should resolve current handles
+    // through this session instead of retaining a registry pointer.
+    TaskRegistry *tasks() { return _tasks.get(); }
+    const TaskRegistry *tasks() const { return _tasks.get(); }
+    // Script43's direct path has no installed-file check. The software launcher
+    // uses the separate live title/version admission below.
+    // Selected content outlives the Tutorial contexts launched here.
+    TaskHandle startTutorial(const ContentSet &content, std::string locale);
+    std::optional<TaskHandle> runInstalledSoftware(std::string_view title, float version,
+                                                 const ContentSet &content, std::string locale);
+    // Borrowed until the next task operation/update or session replacement.
+    const TutorialSnapshot *tutorial(TaskHandle handle) const;
+    // UI intents only. Tick is reserved for shared CPU dispatch.
+    void tutorialEvent(TaskHandle handle, TutorialEvent event, TutorialObservation observation = {});
+    void updateTasks(const TaskClock &clock, TutorialObservation observation = {});
     // Shared game-rule evaluation, independent of any account page.
     std::int32_t bankLoanRate(std::int32_t loan);
     // Null means denied. Unknown/stale saved identity rejects before rule execution.
@@ -134,6 +154,10 @@ private:
     std::unique_ptr<SessionAutosave> _autosave;
     std::unique_ptr<BankLoanTerms> _loanTerms;
     std::unique_ptr<WorldLinkPolicy> _linkPolicy;
+    TutorialObservation _taskObservation;
+    // An active update retains this owner if a task callback resets the session.
+    // Payloads borrow this GameSession, which must outlive the update call.
+    std::shared_ptr<TaskRegistry> _tasks;
     std::uint64_t _revision = 0;
 };
 }

@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/task_registry.h"
+#include <algorithm>
+#include <cmath>
+#include <exception>
+#include <limits>
+#include <stdexcept>
+
+namespace HackerElite {
+namespace {
+std::uint64_t nextOwner() {
+    static std::atomic<std::uint64_t> next{1};
+    auto value = next.load();
+    do {
+        if (value == UINT64_MAX) throw std::runtime_error("Task registry identity exhausted");
+    } while (!next.compare_exchange_weak(value, value + 1));
+    return value;
+}
+}
+TaskRegistry::TaskRegistry(const ContentSet &content, ScriptCancellation cancellation)
+    : _policy(content, std::move(cancellation)), _owner(nextOwner()) {
+    _entries.reserve(TaskCpuPolicy::maxTasks);
+}
+TaskRegistry::~TaskRegistry() { cancel(); }
+bool TaskRegistry::active() {
+    if (!_stopped && !_failed && !_policy.checkActive()) _failed = true;
+    return !_stopped && !_failed;
+}
+void TaskRegistry::requireActive() {
+    if (!active()) throw std::runtime_error("Task registry is inactive");
+}
+std::shared_ptr<TaskRegistry::Entry> TaskRegistry::find(TaskHandle handle) const {
+    if (handle.owner != _owner || !handle.instance) return {};
+    const auto found = std::ranges::find_if(_entries, [&](const auto &entry) { return entry->record.handle == handle; });
+    return found == _entries.end() ? nullptr : *found;
+}
+std::vector<TaskCpuState> TaskRegistry::inputs() const {
+    std::vector<TaskCpuState> result;
+    result.reserve(_entries.size());
+    for (const auto &entry : _entries) result.push_back(entry->record.cpu);
+    return result;
+}
+void TaskRegistry::publish(std::span<const TaskCpuState> states) noexcept {
+    for (std::size_t i = 0; i < _entries.size(); ++i) _entries[i]->record.cpu = states[i];
+}
+TaskHandle TaskRegistry::add(std::string title, float version, std::unique_ptr<Task> task) {
+    requireActive();
+    if (!task || title.empty() || title.size() > 63 || !std::isfinite(version) || version <= 0 || version > 1000 ||
+        std::ranges::any_of(title, [](unsigned char c) { return c <= 32 || c >= 127; }))
+        throw std::invalid_argument("Task requires a canonical title, finite version and owned implementation");
+    if (_next == UINT64_MAX) throw std::runtime_error("Task instance identity exhausted");
+    const TaskHandle handle{_owner, _next};
+    auto entry = std::make_shared<Entry>(Entry{{handle, std::move(title), version, {}}, std::move(task)});
+    const auto states = evaluate([&] { return _policy.add(inputs()); });
+    _entries.push_back(std::move(entry));
+    publish(states);
+    ++_next;
+    _selected = handle;
+    return handle;
+}
+bool TaskRegistry::remove(TaskHandle handle) {
+    const auto entry = find(handle);
+    if (!entry) return false;
+    requireActive();
+    const auto index = static_cast<std::size_t>(std::ranges::find(_entries, entry) - _entries.begin());
+    const auto states = evaluate([&] { return _policy.remove(inputs(), index); });
+    _entries.erase(_entries.begin() + static_cast<std::ptrdiff_t>(index));
+    publish(states);
+    if (_selected == handle) deselect();
+    entry->task->cancel();
+    return true;
+}
+void TaskRegistry::changePriority(TaskHandle handle, TaskPriorityChange change) {
+    const auto entry = find(handle);
+    if (!entry) throw std::invalid_argument("Task handle is stale or foreign");
+    requireActive();
+    const auto index = static_cast<std::size_t>(std::ranges::find(_entries, entry) - _entries.begin());
+    publish(evaluate([&] { return _policy.change(inputs(), index, change); }));
+}
+std::vector<TaskRecord> TaskRegistry::snapshot() const {
+    std::vector<TaskRecord> result;
+    result.reserve(_entries.size());
+    for (const auto &entry : _entries) result.push_back(entry->record);
+    return result;
+}
+std::optional<TaskRecord> TaskRegistry::record(TaskHandle handle) const {
+    if (const auto entry = find(handle)) return entry->record;
+    return {};
+}
+TaskHandle TaskRegistry::first(std::string_view title) const {
+    const auto found = std::ranges::find_if(_entries, [&](const auto &entry) { return entry->record.title == title; });
+    return found == _entries.end() ? TaskHandle{} : (*found)->record.handle;
+}
+void TaskRegistry::select(TaskHandle handle) {
+    if (!find(handle)) throw std::invalid_argument("Task handle is stale or foreign");
+    requireActive();
+    _selected = handle;
+}
+void TaskRegistry::observe(std::uint32_t now) noexcept {
+    if (!_sampled) {
+        _elapsed = now;
+        _sampled = true;
+    } else {
+        const auto delta = now - _lastSample;
+        // A backward jump or gap of at least half a uint32 cycle is ambiguous.
+        // Rebase instead of turning a clock reset into gameplay work.
+        _elapsed = delta >= 0x80000000U ? 0 : static_cast<std::uint32_t>(
+            std::min(std::uint64_t(_elapsed) + delta, std::uint64_t(UINT32_MAX)));
+    }
+    _lastSample = now;
+}
+void TaskRegistry::update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskClock &clock) {
+    if (_updating) throw std::logic_error("Task dispatch cannot be reentered");
+    if (!active()) return;
+    if (cpuSpeed < 0 || gameSpeed > 4 || !clock) throw std::invalid_argument("Invalid task update inputs");
+    _updating = true;
+    struct Leave { bool &flag; ~Leave() { flag = false; } } leave{_updating};
+    observe(clock());
+    const auto cycle = evaluate([&] { return _policy.cycle(cpuSpeed, _elapsed, gameSpeed); });
+    if (!cycle.due) return;
+    std::exception_ptr failure;
+    for (std::size_t i = 0; i < _entries.size() && active(); ++i) {
+        const auto entry = _entries[i];
+        const auto work = evaluate([&] { return _policy.work(cycle.budget, entry->record.cpu); });
+        entry->record.cpu.accumulator = work.accumulated;
+        if (!work.units) continue;
+        try { entry->task->tick(work.units); }
+        catch (...) {
+            failure = std::current_exception();
+            if (find(entry->record.handle)) remove(entry->record.handle);
+            break;
+        }
+        if (find(entry->record.handle)) entry->record.cpu.accumulator = work.remainder;
+    }
+    // A callback may cancel/reset this owner. Never resume it or sample another
+    // owner on its behalf. The caller's retained registry keeps this frame safe.
+    if (active()) {
+        try { _lastSample = clock(); _elapsed = 0; }
+        catch (...) { _failed = true; throw; }
+    }
+    if (failure) std::rethrow_exception(failure);
+}
+void TaskRegistry::cancel() noexcept {
+    if (_stopped) return;
+    _stopped = true;
+    deselect();
+    for (const auto &entry : _entries) entry->task->cancel();
+    _entries.clear();
+}
+} // namespace HackerElite

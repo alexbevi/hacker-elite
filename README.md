@@ -294,7 +294,17 @@ compiler/SDK choices; keep it untracked. If configuring through a temporary
 Python environment, select a persistent test interpreter with
 `-DPython3_EXECUTABLE=/absolute/path/to/python3`.
 
-## Task CPU policy and arithmetic
+## Shared tasks and CPU policy
+
+T3a3a adds session-owned [TaskRegistry](src/game/task_registry.h) and headless
+Tutorial dispatch through the selected Lua CPU and tutorial rules. Stable handles
+survive list changes, while saving preserves live tasks and reloading drops them.
+Relaunch starts the tutorial at 1.1. Direct Script43 launch and software-menu
+installed title/version checks retain their separate native admission paths.
+Run `ctest --preset dev -R '^task-registry-contract$' --output-on-failure` after
+building. Its custom CPU/tutorial cases run through actual session dispatch.
+Desktop clock/observation wiring, CPU controls and the visible daemon remain
+T3a3b/T3b. Launching the application still reports Tutorial unavailable.
 
 T3a2 puts CPU cadence, budget, allocation and work rules in selected Lua, backed by
 [TaskCpuPolicy](src/game/task_cpu_policy.h). Default rules preserve recovered
@@ -318,9 +328,9 @@ license installs in shared and macOS bundle paths.
 
 `ctest --preset dev -R '^extended-float-contract$' --output-on-failure` checks
 exact rational arithmetic and, on supported x86 GCC/Clang hosts, an independent
-x87 oracle. The retail ambient FPU mode remains unmeasured. Shared task ownership,
-CPU rows, actual dispatch and the visible Tutorial daemon remain T3a3/T3b. These
-headless checks do not establish live or persistent recurring gameplay. See
+x87 oracle. The retail ambient FPU mode remains unmeasured. These headless checks
+do not establish visible or persistent recurring gameplay. See
+[registry evidence](docs/evidence/task-registry.md),
 [CPU policy evidence](docs/evidence/task-cpu-policy.md) and
 [the numeric ledger](docs/evidence/task-arithmetic.md).
 

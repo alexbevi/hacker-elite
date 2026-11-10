@@ -1,7 +1,7 @@
 {
   "behavior": "org.hackerelite.base:tutorial.progression",
   "script": "scripts/tutorial.lua",
-  "owner": "game-owned TutorialProgression context; live task registry remains T3a",
+  "owner": "GameSession TaskRegistry payload, independent TutorialProgression context",
   "base_version": "0.96.0",
   "runtime_contract": "org.hackerelite.lua-5.5.1.v96",
   "feature": "tutorial-progression-v1",
@@ -36,5 +36,10 @@
   },
   "evidence": "docs/evidence/tutorial-progression.md",
   "narrative_source": "docs/evidence/tutorial-steps.json chapter 1; original native wording is not re-licensed",
-  "adapters": "Native literal mail subject/employer comparisons become stable qualified SessionText keys in Lua; pane/map enums become semantic observations. Recreate clears menu mode explicitly. Task registry and visible launcher remain unimplemented."
+  "adapters": "Native literal mail subject/employer comparisons become stable qualified SessionText keys in Lua; pane/map enums become semantic observations. Recreate clears menu mode explicitly. Task registry and visible launcher remain unimplemented.",
+  "registry_followup": {
+    "date": "2026-11-10",
+    "evidence": "docs/evidence/task-registry.md",
+    "scope": "T3a3a session-owned transient task dispatch and native drop-on-load. Existing Lua API/script bytes and v97 identity stay fixed. Desktop clock/CPU controls/view/target wiring remain T3a3b; visible daemon remains T3b."
+  }
 }

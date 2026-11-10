@@ -29,6 +29,60 @@ UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
 
+## Session-owned transient tasks
+
+T3a3a's [TaskRegistry](../src/game/task_registry.h) consumes the CPU and Tutorial
+contracts below. It adds no Lua export, host, rule or persistent state schema.
+Base 0.97.0/runtime v97 and all eight existing scripts stay fixed. Existing
+v97 saves remain compatible; translation-only contributions keep gameplay identity.
+
+GameSession prepares the empty registry before publication. Failed preparation,
+save, logoff or publication keeps live tasks. Successful restore/replacement,
+reset/logoff and destruction cancel them all. Ordinary save leaves priorities,
+work and independent Tutorial cursors running. No task/clock/handle/VM is saved;
+relaunch starts a fresh rule. Selected content must outlive its Tutorial contexts.
+
+C++ handles contain a registry identity and increasing instance number, never
+Lua pointers or list indices. Duplicate names remain distinct; first-name lookup
+uses current order. Add/remove/priority changes publish complete selected-policy
+outcomes. Stale/foreign handles cannot affect another instance. Selection follows
+launch and explicit valid selection; removing that instance clears it.
+Generic C++ admission requires a nonempty canonical ASCII title of at most
+63 bytes without whitespace and a finite version in (0,1000], matching the
+supported session-software domain. These are engine bounds, not native caps.
+
+Dispatch samples a monotonic uint32 clock, asks selected cycle once, then visits
+the live list in increasing index order. Each task gets current priority/work
+inputs immediately before selected work. C++ publishes accumulated work before
+one callback and the remainder only if that handle survives. Removal can skip
+an entry shifted behind the current index; appending can run a new entry later
+in the same cycle. Entries remain alive through their own callback even after
+removal/reset. The count bound also bounds traversal. Update cannot reenter.
+
+After one due dispatch, including an empty list, C++ samples time again and
+consumes the shared timestamp. It preserves elapsed time through pause and uint32
+wrap, saturates the input interval and rebases ambiguous backward/half-range
+jumps. Lua still chooses cadence, rate and pause behavior. A task callback error
+removes that task and reports once; already completed callbacks stay committed,
+and survivors resume at the next due cycle. CPU-provider failure freezes the
+registry without fallback. A failed post-dispatch clock sample also freezes it
+so completed callbacks cannot replay.
+Tutorial intents and new launches reject while that registry is inactive.
+
+GameSession's direct Tutorial launch preserves Script43's lack of an installed
+file check. Software-menu admission checks the live canonical title and finite
+exact float version before dispatch; unsupported tools remain unavailable.
+Tutorial ignores work units and updates once with current typed pane/map and real
+session message/mission observations. UI intents cannot call Tick. There are no
+new task mutation, widget or clock hosts in Lua.
+
+[The registry contract](../tests/task_registry.py) checks actual default/custom
+dispatch, callback mutation/lifetime, time, selected failures and session
+save/load teardown. [Evidence](evidence/task-registry.md) records the native
+mapping. Desktop clock/observation wiring, CPU-column/view/target lifecycle and
+the visible daemon remain T3a3b/T3b. These transient checks do not satisfy L3's
+durable recurring-gameplay/restart requirement.
+
 ## Task CPU policy
 
 Target `org.hackerelite.base:tasks.cpu-policy` requires behaviors-v1 and
@@ -44,9 +98,9 @@ Return explicit `nil`; returning no values is a contract error. The game-owned
 [TaskCpuPolicy](../src/game/task_cpu_policy.h) selects/activates through
 ContentSet::activate. It owns a VM and numeric scratch arena, independent of
 views and of the selection/files after activation. It computes checked
-candidates without changing caller state or invoking tasks. T3a3 must publish
-those candidates with actual task/session ownership and ordered dispatch.
-There is no new scheduler, timer, registry, CPU row or live launcher in T3a2.
+candidates without changing caller state or invoking tasks. T3a3a's registry
+publishes them with session ownership and ordered headless dispatch. Desktop
+wiring, CPU rows and a visible launcher remain T3a3b/T3b.
 
 ### Cycle, allocation and work outcomes
 
@@ -62,10 +116,10 @@ have budget zero. A due outcome can also have zero budget. The default Lua rule
 requires positive game speed and elapsed >= 100, then grants cpu_speed // 10.
 Positive game speeds do not multiply the budget. Lua owns these thresholds and
 rates; C++ only transports clock/hardware inputs and validates the outcome.
-T3a3 must dispatch at most once per update and publish the shared timestamp after
-dispatch, including an empty list. Pause retains that timestamp. Resume can
+The registry dispatches at most once per update and publishes the shared timestamp
+after dispatch, including an empty list. Pause retains that timestamp. Resume can
 therefore produce one due cycle, without catching up missed periods. Monotonic
-clock wrapping/rebase transport and registry publication remain T3a3.
+clock wrapping/rebase transport and registry publication are implemented in T3a3a.
 
 C++ accepts at most 256 entries. This is a standalone resource bound, not a
 recovered native task limit. Each priority is a finite fraction in [0,1]; their
@@ -111,8 +165,8 @@ publish_work(accumulated: number, units: integer, remainder: number) -> nil
 
 Emit exactly once. Both accumulators obey the bound above; units are in
 [0,2147483647]. Zero units require identical accumulated/remainder double bits,
-so an undispatched second value cannot be silently ignored. For a due task,
-T3a3 must publish accumulated before calling Tick once with units, then publish
+so an undispatched second value cannot be silently ignored. For a due task, the
+registry publishes accumulated before calling Tick once with units, then publishes
 remainder only if the same task still exists. This API does not invoke callbacks
 or determine list mutation order. A custom policy may grant a different count;
 there is no C++ permission or fallback calculation hiding behind this host.
@@ -161,8 +215,8 @@ instance and report its provider. There is no default fallback or automatic
 retry. Observed cancellation latches even if a caller clears its token. Construct
 an explicit fresh context for retry. VM locals are transient; these exports
 compute candidates from supplied state, not a supported persisted provider heap.
-Registry lifetime and drop-on-load remain T3a3; durable world/provider state is
-still separate and required for L3.
+Registry lifetime and drop-on-load are implemented in T3a3a; durable world/provider
+state is still separate and required for L3.
 
 The default declares 32768 host calls, 500000 instructions and 8 MiB Lua heap
 per invocation. The independent C++ scratch/count bounds apply even when a
@@ -195,8 +249,8 @@ advance(state: integer, event: string, pane: string, map: string,
 [TutorialProgression](../src/game/tutorial_progression.h) activates the selected
 provider through ContentSet::activate. It is a game-owned transient context,
 borrowing a booted GameSession and its immutable ContentSet. Both must outlive
-it. The session's gameplay identity must match. No UI owns this VM. T3a will
-supply the task registry that owns live contexts; T3b will connect the daemon.
+it. The session's gameplay identity must match. No UI owns this VM. T3a3a's
+registry now owns contexts; T3b will connect the daemon.
 The live launcher remains unavailable at this checkpoint.
 
 The integer is an opaque nonnegative signed-64-bit token. C++ starts with zero,
@@ -257,8 +311,8 @@ Saving leaves a context active. Session reset/republication or observed token
 cancellation retires it permanently. Reload cannot restore a token from the
 unchanged save format; an explicitly constructed replacement starts at 1.1.
 Recreate and desktop selection also restart at 1.1, fixing native menu-mode
-incoherence. Registry-driven task destruction/drop-on-load remains T3a. This
-headless rule does not claim that live task cancellation or scheduling exists.
+incoherence. T3a3a implements registry-driven destruction/drop-on-load and headless
+scheduling; Desktop/view wiring and visible launch remain T3a3b/T3b.
 
 Base 0.96.0/runtime org.hackerelite.lua-5.5.1.v96 add this API and provider. API 1,
 existing saved fields/schema/wire formats and all six other rule signatures stay

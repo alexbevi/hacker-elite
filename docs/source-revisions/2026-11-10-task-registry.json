@@ -1,0 +1,47 @@
+{
+  "date": "2026-11-10",
+  "scope": "T3a3a shared task registry/session dispatch; no source implementation imported",
+  "source_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "status": "clean",
+  "files": [
+    {
+      "path": "engines/uplink/game_session.cpp",
+      "sha256": "85aec2def449b3dabf4c57ebc78760989c122349ae5daa6edc4fde1f4a3de733"
+    },
+    {
+      "path": "engines/uplink/game_session.h",
+      "sha256": "382aab54e04a47498c9a8290ef7d22fe90d3b3aaf748e8a64895e2054ef4773f"
+    },
+    {
+      "path": "engines/uplink/desktop.cpp",
+      "sha256": "f831df5facec294b325813dc127ae01be7d2610e056e32fab84b2756b7baf8fe"
+    },
+    {
+      "path": "engines/uplink/desktop.h",
+      "sha256": "61d46703eeabb41b96c13e55924d038227bcd1db12833d25b4d1e0a38fd7540c"
+    },
+    {
+      "path": "engines/uplink/interfaces/hud.cpp",
+      "sha256": "c70213863d45b61322e860117139411832f7b5423b6127c1d30e8cf28887c8bb"
+    },
+    {
+      "path": "engines/uplink/interfaces/hud.h",
+      "sha256": "2923bc8a355bcf1a61ddca0a558185ec08ff163c0dc212d7746444df59cc2748"
+    }
+  ],
+  "native": {
+    "SvbCycle": "0x0817b060",
+    "SvbRegisterTask": "0x0817bd00",
+    "SvbRemoveTask": "0x0817b860",
+    "SvbReset": "0x0817bdd0",
+    "TaskManager::RunSoftware": "0x080dbd50",
+    "TaskManager::Update": "0x080dbbf0",
+    "TaskManager::TaskManager": "0x080dc4d0",
+    "TaskManager::Save": "0x080dbaf0",
+    "TaskManager::Load": "0x080dbb30",
+    "SWInterface::SoftwareClick": "0x080812f0",
+    "Tutorial::Initialise": "0x080ddcc0",
+    "Tutorial::CreateInterface": "0x080e2850"
+  },
+  "adapters": "Session-owned transient registry with owner/instance handles, callback-retained entries, live-index traversal and monotonic uint32 clock transport. Selected Lua CPU/Tutorial contracts stay v97. Native dangling post-callback access and reset leaks are replaced by checked ownership. UI clocks/CPU columns/daemon/target objects remain later slices."
+}

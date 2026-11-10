@@ -335,6 +335,10 @@ jobs:
           cpu_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "task_cpu_policy.py"
           cpu_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.cpu-policy"
           subprocess.run([sys.executable, str(cpu_checks), str(cpu_contract), str(icu_data), str(base_pack), "--example", str(cpu_example)], check=True, timeout=120)
+          registry_contract = contract_dir / ("task-registry-contract.exe" if os.name == "nt" else "task-registry-contract")
+          registry_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "task_registry.py"
+          examples = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs"
+          subprocess.run([sys.executable, str(registry_checks), str(registry_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=120)
           arithmetic_contract = contract_dir / ("extended-float-contract.exe" if os.name == "nt" else "extended-float-contract")
           arithmetic_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "extended_float.py"
           subprocess.run([sys.executable, str(arithmetic_checks), str(arithmetic_contract)], check=True, timeout=60)

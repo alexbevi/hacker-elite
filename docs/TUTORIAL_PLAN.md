@@ -19,7 +19,8 @@ ownership, Desktop routing, autosave, menu music and click feedback are complete
 locally through L1d19. L2a/L2b bank/link rule-view splits are complete locally.
 T2b chapter-1 rule/state and T3a1 portable task arithmetic are complete locally.
 T3a2 selected Lua CPU policy is also complete locally; shared ownership/dispatch
-is next in T3a3.
+is complete headlessly in T3a3a. Desktop clock/observation wiring and CPU controls
+are next in T3a3b.
 L3 recurring gameplay stays queued.
 Neither plan closes until its own acceptance criteria are verified.
 
@@ -111,7 +112,9 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T2b: selected tutorial rule/state, complete locally | T1a, T1b | A game-owned selected Lua rule advances all chapter-1 branches against semantic observations and actual session mail/mission references. Headless contracts check bounded transient state, provider identity, failure atomicity and context invalidation on restore/restart at 1.1. Task-registry drop-on-load remains T3a; durable world state stays separate. No public UI host is added. |
 | T3a1: portable arithmetic, complete locally | T1b | Finite binary80 helper, pinned dependency and exact-rational/x87 checks preserve intermediate rounding, double stores and truncation. No Lua or live task API changes. |
 | T3a2: Lua CPU policy, complete locally | T3a1 | Selected Lua owns cycle eligibility/budget, add/remove/priority redistribution, compensation and work counts. Narrow numeric bindings preserve the assembly's evaluation/store order. Check default native vectors separately from custom policy and atomic failures. |
-| T3a3: registry and dispatch | T2b, T3a2 | Implement shared task handles, ordered dispatch, canonical installed title/version admission, Tutorial context lifetime/targets, CPU column state and native save/load teardown. No per-Tutorial timer or duplicate scheduler. |
+| T3a3a: registry/session dispatch, complete locally | T2b, T3a2 | Session-owned handles, ordered live-list dispatch, installed title/version and direct Script43 admission, actual selected Tutorial tasks, clock transport and native save/load teardown. Headless default/custom checks; no visible launch. |
+| T3a3b: Desktop task wiring and CPU controls | T3a3a | Feed current Desktop observations and the shared monotonic clock, implement CPU columns and native view/selection/target lifetime, and check actual priority/show controls with safe handles. Task Close belongs to the T3b daemon. No per-Tutorial timer or duplicate scheduler. |
+| T3a3: registry and dispatch, in progress | T3a3b | Shared task ownership plus Desktop scheduling, CPU controls and safe view/target lifetime. |
 | T3a: task ownership, in progress | T3a3 | The shared task registry starts/stops Tutorial through canonical installed title/version selection. It supplies real CPU/task-column state, target ownership and stale-handle cancellation. Implement the recovered Lua allocation policy and characterize x87 boundary arithmetic through portable numeric primitives where needed; reuse them for later tools. |
 | T3b: launch the daemon | T2a, T3a | Gateway Yes and the software launcher start the same selected task; No remains a skip. The C++ daemon shows the initial Lua-selected lesson, supports Next/Skip/chapter menu/Close and native movement. Hint ownership cleans up on close/replacement/error. Unsupported chapters remain explicitly unavailable at this checkpoint. |
 | T4: mission details | T2a | A C++ mission pane reads the existing real test mission, displays producer-scoped text and supports Close/Reply without inventing mission success. It is also reachable through the existing notification path. |
@@ -172,8 +175,8 @@ Remove no existing migration/acceptance documents when only chapter 1 works.
 
 Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
-skills. Complete T3a3 shared task ownership/dispatch from T1b and the checked
-T2b progression/T3a2 CPU policy. Keep cadence/rate/allocation/work decisions in
+skills. Complete T3a3b Desktop task wiring and CPU controls from T1b and the
+checked T3a3a registry/session dispatch. Keep cadence/rate/allocation/work decisions in
 selected Lua; C++ owns handles, admission, ordered callbacks/publication,
 monotonic clock transport and shared timestamp publication, targets,
 CPU controls and lifetime. Preserve the numeric ledger's pre/post-Tick states,

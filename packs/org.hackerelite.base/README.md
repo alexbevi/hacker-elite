@@ -10,8 +10,9 @@ entry redirects and narrative IDs in scripts/tutorial.lua. Its game context
 validates selected-provider outcomes against actual session mail/mission
 references and typed pane/map observations. Saving keeps it live; replacement
 or reset retires it, and a fresh context starts at 1.1. No tutorial bookmark or VM
-is saved. Live task ownership and the visible daemon remain T3a/T3b, so the
-application still reports Tutorial unavailable. Provenance/tutorial-progression.json
+is saved. T3a3a supplies actual session-owned Tutorial tasks and headless selected
+CPU dispatch. Desktop wiring/CPU controls and the visible daemon remain T3a3b/T3b,
+so the application still reports Tutorial unavailable. Provenance/tutorial-progression.json
 maps all 29 branches and the original English narratives to Ghidra evidence.
 The authored en-xa catalog and public custom objective use the same lookup/API.
 
@@ -20,8 +21,9 @@ budget, allocation, player priority adjustment,
 redistribution/compensation and per-task work eligibility/count. The C++ owner
 stages complete bounded candidates and supplies scratch binary80 operations,
 without normalizing totals or hiding default rules in the engine. See
-provenance/task-cpu-policy.json. Shared task ownership/dispatch and CPU controls
-remain T3a3, so the live Tutorial launcher stays unavailable.
+provenance/task-cpu-policy.json. T3a3a adds registry/session ownership and checked
+dispatch; Desktop clock/observation wiring, CPU controls and view/target lifetime
+remain T3a3b. No new Lua API or save identity change is introduced by that slice.
 
 Runtime v97 versions the CPU/numeric API; preceding v96 profiles/sessions reject
 unchanged. Existing catalogs, saved fields/formats and seven other rule signatures

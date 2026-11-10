@@ -11012,3 +11012,75 @@ this slice. Headless policy and shell smoke establish no live task ordering,
 physical-input, visual/audio or durable recurring-gameplay/save/restart parity.
 Both plans remain open. Next: **T3a3 shared task ownership/dispatch**, then T3b
 daemon launch and the remaining tutorial/migration queue.
+
+### T3a3a shared task registry/session dispatch, complete locally, 2026-11-10
+
+TaskRegistry owns ordered transient payloads, owner/instance handles and current
+selection. Duplicate names retain independent cursors and first-name lookup.
+It consumes selected Lua CPU candidates for allocation, cadence/budget and each
+current task's work. Accumulated work publishes before one Tick, remainder only
+to the same surviving handle. Callback priority changes affect later tasks;
+live-index removal and same-cycle append order match the recovered traversal.
+Retained entries and a retained session registry defer destruction until the
+executing callback returns, including reset from inside Tick. Reentrant dispatch
+rejects. Task errors retire the offending payload; CPU/post-clock failures freeze
+dispatch without fallback or replay. Already completed callbacks stay committed.
+Frozen registries reject Tutorial intents and new launches before rule execution.
+
+GameSession prepares an empty registry before storage/publication, owns actual
+selected Tutorial tasks and supplies headless typed observations/clock inputs.
+Installed launch checks live canonical title/exact finite float version; direct
+Script43 launch preserves its lack of an installed-file check. Unsupported tools
+remain unavailable. Tutorial ignores work units and advances at most once per
+eligible callback; UI intents cannot inject Tick. The monotonic uint32 adapter
+preserves wrap/pause, samples again after one due dispatch including an empty
+list, and rebases ambiguous backward/half-range jumps. Lua keeps cadence/rates.
+
+Save and failed save/logoff/publication preserve live tasks. Successful restore,
+reset/logoff and destruction cancel them; relaunch starts lesson 1.1 with fresh
+handles. No task, timestamp, selection or VM is saved. Base 0.97.0/runtime v97,
+all eight scripts/providers, primitive bindings, catalogs and saved formats stay
+fixed. Previous v97 records remain compatible. Selected content/GameSession must
+outlive launched Tutorial contexts; borrowed snapshots expire at task changes.
+
+[Evidence](docs/evidence/task-registry.md) records fresh native identity and
+cycle/register/remove disassembly plus launch/update/constructor/Save/Load reads.
+[Six source files](docs/source-revisions/2026-11-10-task-registry.json) were
+compared; no source implementation is imported. Original source HEAD/status and
+all 153 captured hashes stay unchanged. Ghidra was read-only and retail ambient
+FPU mode remains unmeasured.
+
+Checks on Intel macOS/AppleClang:
+
+- `caffeinate -is uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  passes all targets with the final registry/session implementation. The dev tree
+  remains offline with populated dependencies; toolchain floors stay fixed.
+- `caffeinate -is python3 tests/task_registry.py build/dev/task-registry-contract build/dev/_deps/icu_source-src/source/data/in/icudt79l.dat packs/org.hackerelite.base`
+  passes default/custom actual dispatch, pre/post-work, callback priority changes,
+  live removal/append, identity/selection, empty cycles, pause/stalls/wrap/rebase,
+  reentrancy, post-clock failure, selected CPU/task failures and cancellation.
+  Real session checks cover one-transition Tutorial ticks/observations, independent
+  contexts, unchanged world/RNG bytes, save success/failure, restore preparation/
+  cancellation/publication, restart/recreation, reset inside Tick and logoff.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --test-dir build/dev -R '^(task-registry-contract|task-cpu-policy-contract|extended-float-contract|tutorial-progression-contract|session-opening-contract|session-opening-probe|session-startup-contract|session-clock-contract|session-exit-contract|session-autosave-contract|session-record-contract|session-storage-contract|session-creation-contract|login-restore-contract|gateway-boot-contract|behavior-selection|behavior-lifecycle|gameplay-pack-probe|gameplay-pack-contract|base-catalog-contract|catalog-selection|default-launch-contract|desktop-contract|bank-account-contract|links-contract)$' --output-on-failure --parallel 2`
+  passes all 25 focused checks. This is not a fresh full-suite result.
+- `uv run --no-project --with cmake==3.28.4 cmake --install build/dev --prefix '/tmp/hacker elite T3a3a install'`
+  passes. Installed app/base/examples match build/source. The registry driver
+  passes against installed base/ICU and --examples installed pack directory,
+  using the built contract executable. Installed asset-free --smoke-test passes
+  with dummy/software video and dummy audio.
+- Retained T3a2 v97 tools create/reload a generation-1 save. New probes load it
+  unchanged, preserving all 83 file hashes and nanosecond mtimes. Source/installed
+  selection agrees on eight providers and SHA-256
+  1d411e4d5389d972fbf165a95f262590084eaf812e9534691309961d53e0415f.
+  All script/manifest/runtime/catalog bytes match the pre-slice version.
+- Changed/new Python/JSON/local links, CI YAML/embedded Python, provenance,
+  source inventory, installed files and complete/staged diff checks pass. CI adds
+  installed registry/default/custom contract execution; no hosted job ran.
+
+Desktop does not yet feed the registry its clock/observations. CPU controls and
+view/target lifecycle remain **T3a3b**; the visible launcher/daemon remains T3b.
+T3a is still in progress. No Linux/GCC, Windows/MSVC, Apple Silicon or retail
+process ran. These headless/shell checks establish no physical-input, visual/audio,
+full tutorial or durable recurring-gameplay/save/restart parity. Both plans and
+the remaining migration/acceptance queue stay open.

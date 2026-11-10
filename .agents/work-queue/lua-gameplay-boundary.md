@@ -3,8 +3,8 @@
 Status: ownership correction is complete through L1d19 and L2a/L2b. The user has activated
 tutorial execution and all outstanding migration work. The maintained
 [execution queue](../../docs/WORK_QUEUE.md) now orders these slices; T2b
-headless rule/state and T3a1/T3a2 numeric/CPU policy are complete locally. T3a3
-shared registry/dispatch is next. L3
+headless rule/state, T3a1/T3a2 numeric/CPU policy and T3a3a registry/session
+dispatch are complete locally. T3a3b Desktop wiring/CPU controls are next. L3
 recurring gameplay remains required. Tutorial T1a/T1b recovery and T2a routing
 are complete locally. The
 [audit](../../docs/script-boundary.md) and

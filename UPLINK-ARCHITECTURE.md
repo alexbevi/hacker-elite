@@ -7598,3 +7598,28 @@ recurring-gameplay/restart acceptance is established. T3a3 owns shared handles,
 ordered callbacks/publication, monotonic clock transport/shared timestamps and
 reset/load teardown. T3b owns the C++ daemon. Both plans remain open; there is
 no other-platform, audible or full native runtime parity claim.
+
+## Standalone T3a3a: registry and session dispatch, 2026-11-10
+
+[The registry evidence](docs/evidence/task-registry.md) rechecks native
+registration/removal, live-index dispatch, TaskManager launch/update/constructor/
+Save/Load and SoftwareClick admission against the exact retail Linux identity.
+TaskRegistry now owns ordered transient payloads and consumes the selected Lua
+CPU policy. It publishes accumulated work before one Tick and remainder only to
+the same surviving handle. Callback priority changes affect later tasks;
+live-index removal/append order is preserved with retained callback ownership.
+Freed-wrapper access and reset leaks are deliberately replaced by safe lifetime.
+
+GameSession prepares/transfers the empty registry, owns actual selected Tutorial
+contexts and supplies headless clock/typed observations. Installed launch checks
+live canonical title/exact finite float version; Script43's direct path remains
+separate. Save preserves live work/cursors; successful restore/reset/logoff drops
+them, and relaunch starts 1.1. Owner/instance handles never cross a registry reset.
+No task state, timestamp or VM enters records. Base 0.97.0/runtime v97, all eight
+scripts/bindings and saved identity/formats remain fixed.
+
+Default/custom dispatch, mutation, clock, lifetime and save/load contracts pass
+locally. Desktop clock/observation wiring, CPU columns and view/target lifecycle
+remain T3a3b; visible launch/daemon remain T3b. The p64 arithmetic profile's retail
+ambient FPU mode is still unmeasured. No native process, other-platform,
+visual/audio or durable recurring-rule/restart acceptance is established.

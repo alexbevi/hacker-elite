@@ -21,6 +21,8 @@
 
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/game_session.h"
+#include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 namespace HackerElite {
@@ -32,12 +34,43 @@ void disconnect(SessionState &state) {
     state.connected = false;
     state.route = {"127.0.0.1"};
 }
+void validateObservation(TutorialObservation observation) {
+    if (static_cast<unsigned>(observation.pane) > static_cast<unsigned>(TutorialPane::Other) ||
+        static_cast<unsigned>(observation.map) > static_cast<unsigned>(TutorialMap::Expanded))
+        throw std::invalid_argument("Invalid task observation");
+}
+class TutorialTask final : public Task {
+public:
+    TutorialTask(const ContentSet &content, const GameSession &session, std::string locale,
+                 const TutorialObservation &observation)
+        : _cancellation(std::make_shared<std::atomic_bool>(false)),
+          _rule(content, session, std::move(locale), observation, _cancellation), _observation(observation) {}
+    void tick(std::int32_t) override { _rule.update(TutorialEvent::Tick, _observation); }
+    void cancel() noexcept override { _cancellation->store(true); }
+    void event(TutorialEvent event, TutorialObservation observation) { _rule.update(event, observation); }
+    const TutorialSnapshot &snapshot() const { return _rule.snapshot(); }
+
+private:
+    std::shared_ptr<std::atomic_bool> _cancellation;
+    TutorialProgression _rule;
+    const TutorialObservation &_observation;
+};
+}
+GameSession::~GameSession() { reset(); }
+void GameSession::reset() {
+    if (_tasks) _tasks->cancel();
+    _tasks.reset();
+    _taskObservation = {};
+    _linkPolicy.reset(); _loanTerms.reset(); _autosave.reset(); _clock.reset(); _state.reset();
+    ++_revision;
 }
 SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
                                SessionOrigin origin, std::vector<std::uint8_t> original, std::unique_ptr<SessionClock> clock,
-                               std::unique_ptr<SessionAutosave> autosave, std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy)
+                               std::unique_ptr<SessionAutosave> autosave, std::unique_ptr<BankLoanTerms> loanTerms,
+                               std::unique_ptr<WorldLinkPolicy> linkPolicy, std::shared_ptr<TaskRegistry> tasks)
     : _storage(std::move(storage)), _state(std::move(state)), _origin(origin), _original(std::move(original)),
-      _clock(std::move(clock)), _autosave(std::move(autosave)), _loanTerms(std::move(loanTerms)), _linkPolicy(std::move(linkPolicy)) {}
+      _clock(std::move(clock)), _autosave(std::move(autosave)), _loanTerms(std::move(loanTerms)), _linkPolicy(std::move(linkPolicy)),
+      _tasks(std::move(tasks)) {}
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -64,8 +97,10 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     auto autosave = std::make_unique<SessionAutosave>(cancellation);
     auto loanTerms = std::make_unique<BankLoanTerms>(content, cancellation);
     auto linkPolicy = std::make_unique<WorldLinkPolicy>(content, cancellation);
+    auto tasks = std::make_shared<TaskRegistry>(content, cancellation);
     checkCancellation(cancellation);
-    return SessionOpening(storage, std::move(state), origin, std::move(original), std::move(clock), std::move(autosave), std::move(loanTerms), std::move(linkPolicy));
+    return SessionOpening(storage, std::move(state), origin, std::move(original), std::move(clock), std::move(autosave),
+                          std::move(loanTerms), std::move(linkPolicy), std::move(tasks));
 }
 SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -84,16 +119,65 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     }
     // State allocation and destination preparation precede storage. Ownership
     // transfer cannot fail after a successful first save.
+    if (_tasks) _tasks->cancel();
     _state = std::move(opening._state);
     _clock = std::move(opening._clock);
     _autosave = std::move(opening._autosave);
     _loanTerms = std::move(opening._loanTerms);
     _linkPolicy = std::move(opening._linkPolicy);
+    _tasks = std::move(opening._tasks);
+    _taskObservation = {};
     ++_revision;
     return result;
 }
 void GameSession::updateClock(std::uint32_t now) {
     if (_state && _state->bootComplete && _clock) _clock->update(_state->date, _state->speed, now);
+}
+TaskHandle GameSession::startTutorial(const ContentSet &content, std::string locale) {
+    if (!_state || !_state->bootComplete || !_tasks)
+        throw std::logic_error("Tutorial requires an active booted session");
+    if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
+    return _tasks->add("Tutorial", 1.0f, std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
+}
+std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view title, float version,
+                                                          const ContentSet &content, std::string locale) {
+    if (!_state || !_state->bootComplete || !_tasks)
+        throw std::logic_error("Software launch requires an active booted session");
+    if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
+    if (!std::isfinite(version) || version <= 0 || version > 1000) return {};
+    const auto found = std::ranges::find_if(_state->gateway.software, [&](const auto &software) {
+        return software.title == title && software.version == version;
+    });
+    // Task construction is an engine capability. Catalogue/pricing and other
+    // tool mechanics remain separate rules; unsupported names never succeed.
+    if (found == _state->gateway.software.end() || title != "Tutorial") return {};
+    return _tasks->add(found->title, found->version, std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
+}
+const TutorialSnapshot *GameSession::tutorial(TaskHandle handle) const {
+    const auto entry = _tasks ? _tasks->find(handle) : nullptr;
+    const auto *task = entry ? dynamic_cast<const TutorialTask *>(entry->task.get()) : nullptr;
+    return task ? &task->snapshot() : nullptr;
+}
+void GameSession::tutorialEvent(TaskHandle handle, TutorialEvent event, TutorialObservation observation) {
+    validateObservation(observation);
+    if (event == TutorialEvent::Tick || static_cast<unsigned>(event) > static_cast<unsigned>(TutorialEvent::Recreate))
+        throw std::invalid_argument("Tutorial intent cannot dispatch Tick or an unknown event");
+    const auto entry = _tasks ? _tasks->find(handle) : nullptr;
+    auto *task = entry ? dynamic_cast<TutorialTask *>(entry->task.get()) : nullptr;
+    if (!task) throw std::invalid_argument("Tutorial handle is stale or foreign");
+    if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
+    try { task->event(event, observation); }
+    catch (...) { if (_tasks->active()) _tasks->remove(handle); else task->cancel(); throw; }
+}
+void GameSession::updateTasks(const TaskClock &clock, TutorialObservation observation) {
+    if (!_state || !_state->bootComplete || !_tasks) return;
+    validateObservation(observation);
+    std::uint64_t speed = 0;
+    for (const auto cpu : _state->gateway.cpus) speed += cpu;
+    if (speed > INT32_MAX) throw std::invalid_argument("Gateway CPU total exceeds task range");
+    _taskObservation = observation;
+    const auto tasks = _tasks;
+    tasks->update(static_cast<std::int32_t>(speed), _state->speed, clock);
 }
 std::int32_t GameSession::bankLoanRate(std::int32_t loan) {
     if (!_state || !_loanTerms) throw std::logic_error("Loan terms require an active session");
