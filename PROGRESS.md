@@ -125,7 +125,7 @@ remain open.
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
-before exiting. The next tutorial slice is T4 mission details.
+before exiting. The next tutorial slice is T5 chapter-one acceptance.
 
 ## M0, 2026-11-01
 
@@ -11389,3 +11389,40 @@ Checks used synthetic assets and input. Retail execution and listening remain
 separate acceptance gates. T3b2's launch routes are complete. Its Mission Close
 hint still depends on T4, which is next, followed by the T5 chapter-one
 walkthrough. Both plans and the migration acceptance queue remain active.
+
+### T4 mission details and reply, complete locally, 2026-11-10
+
+The mission notification opens MissionPane with the real contract's employer,
+payment, description, full details and attached host names. CaptionReveal,
+ScrollText and producer-scoped SessionText retain their existing mechanisms.
+Close returns to local-none. Reply checks the indexed mission ID and prepares
+the native claim draft through the existing composer. Abandon confirms on
+the second release and then reports its unsupported gameplay effects.
+[Native evidence](docs/evidence/mission-details.md) records the mapping.
+
+Desktop now reports the Mission pane to the selected Lua tutorial and supplies
+its Close control. The replay follows the complete default chapter-one route
+to the chapter menu. The Close halo remains behind the opaque mission panel.
+Fresh Ghidra rendering reads support that ordering; this is a control-flow
+inference rather than an observed retail frame.
+
+- The CMake 3.28.4 dev build and all 17 focused CTest contracts passed with SDL
+  dummy video/audio and software rendering on Intel macOS. They cover mission,
+  mail reader/composer/pickers, tutorial replay/progression, Desktop,
+  notifications/cues, map/layout, session exit/startup/autosave, login restore
+  and default launch.
+- The final mission rerun also passed its new en-xa case. The contract checks
+  reference geometry, captions/body/links, reply prefill, pane replacement,
+  shifted/deleted mission identity, pause/resume, translation/scrolling and
+  failed text/tooltip/reply preparation with unchanged profile files.
+- Mission and tutorial replay drivers passed with Cocoa/Metal using installed
+  base content and the installed custom tutorial/CPU examples.
+- Installation refreshed `out/dev`. The app matched the build and passed
+  asset-free smoke. Installed gameplay selection still matches v98. Source
+  HEAD/status, 153 baseline hashes and three mission source hashes matched.
+  Relative document links and the complete staged diff were checked.
+
+Checks used synthetic assets/input. Retail execution, listening and other
+platforms remain outside this result. T5 must finish missing/removed
+mail/mission UI branches and installed walkthrough acceptance before the hack.
+Both plans and the original migration acceptance queue remain active.

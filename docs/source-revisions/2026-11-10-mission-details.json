@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-10",
+  "scope": "T4 MissionPane and Desktop reply/observation routing. Standalone MailReader mechanisms reused, no new ScummVM implementation copied.",
+  "source_head": "46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e",
+  "status": "",
+  "files": [
+    {
+      "path": "engines/uplink/interfaces/mission.cpp",
+      "sha256": "2203e0730adffbd57ed830dfa2716ece6bcec60b5818ffdcf91eb093e53dae6b"
+    },
+    {
+      "path": "engines/uplink/interfaces/mission.h",
+      "sha256": "df9582e814155899a25e8ed1bd7640347b96a0c737a96321248f9bbe515b460a"
+    },
+    {
+      "path": "engines/uplink/interfaces/local.cpp",
+      "sha256": "577eacce341112fc6a5685b634063c39aca0d52230f1d57c7603b80721ac87c4"
+    }
+  ]
+}

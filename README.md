@@ -50,7 +50,9 @@ hold the title and drag, releasing to drop. Close and Yes/No boxes have fixed
 placement.
 Shared CPU dispatch advances the Lua rule, respecting pause.
 The tutorial flashes the relevant controls, including the first running task
-below CPU usage. The mission Close hint awaits its view. Chapters 2 and 3 explicitly
+below CPU usage. Mission details open from the mission notification and support
+Close and Reply. Reply prefills a claim draft. The mission Close halo is covered
+by the panel under the recovered native draw order. Chapters 2 and 3 explicitly
 report unavailable. Standalone saves from earlier builds can reopen if their
 format, state and saved references are supported by the current installation.
 Gateway Setup Yes starts the tutorial. To launch it from the Desktop, open
@@ -58,6 +60,10 @@ Software, move to Other, then select Tutorial. Version submenus use the selected
 installed version.
 See [the API](docs/CONTENT_PACKS.md#tutorial-progression-chapter-1) and
 [replay evidence](docs/evidence/tutorial-replay.md).
+
+The [mission pane](docs/evidence/mission-details.md) reads the current mission's
+producer-scoped text and attached host names. Abandon requires a second click
+and then reports that its gameplay effects are unavailable.
 
 After building, run its asset-free contract with:
 

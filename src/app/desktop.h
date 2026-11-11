@@ -21,6 +21,7 @@
 #include "ui/status_pane.h"
 #include "ui/software_launcher.h"
 #include "ui/mail_reader.h"
+#include "ui/mission_pane.h"
 #include "ui/mail_composer.h"
 #include "ui/public_server_about.h"
 #include "ui/public_server_membership.h"
@@ -79,6 +80,7 @@ private:
         Layout,
         Software,
         Mail,
+        Mission,
         Composer
     };
     enum class DialMode { Map, Link, Account };
@@ -121,6 +123,7 @@ private:
     void installMap(bool expanded);
     void installLocal(std::string_view page);
     void installMail(NotificationIdentity entry);
+    void installMission(NotificationIdentity entry);
     void installComposer();
     void retireComposer();
     void retireMemory();
@@ -190,6 +193,7 @@ private:
     bool _attachTaskViews = true;
     ButtonFlash _buttonFlash;
     std::unique_ptr<MailReader> _mail;
+    std::unique_ptr<MissionPane> _mission;
     std::unique_ptr<MailComposer> _composer;
     std::optional<NotificationIdentity> _mailRequest;
     std::optional<MailReplyRequest> _replyRequest;

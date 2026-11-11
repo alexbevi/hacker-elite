@@ -296,6 +296,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         desktop.draw();
         check(SDL_RenderPresent(renderer.get()));
         const auto background = shared->assets->theme.color("Background").rgb();
+        std::uint32_t afterTour = 16000;
         if (custom) {
             const auto finance = desktop.buttons().get("hud_finance")->bounds;
             const auto idle = sampleHalo(desktop, finance);
@@ -423,22 +424,47 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(session.tutorial(handle)->lesson->id.ends_with("desktop.mail.open") &&
                         !desktop.buttons().get("worldmap_close") && samePixel(sampleHalo(desktop, close), background),
                     "Map Close did not advance the lesson and clear its pulse");
-            pointer(desktop, "tutorial_skip 1", now + 1);
+            advance("hud_message 0");
+            advance("tutorial_next 1");
+            advance("tutorial_next 1");
+            require(session.tutorial(handle)->lesson->id.ends_with("desktop.mission.open"),
+                    "Mission notification lesson was skipped");
+            advance("hud_mission 0");
+            require(desktop.buttons().get("mission_title") &&
+                        session.tutorial(handle)->lesson->id.ends_with("desktop.mission.details"),
+                    "The actual mission pane did not satisfy the tutorial objective");
+            advance("tutorial_next 1");
+            const auto missionClose = desktop.buttons().get("mission_close")->bounds;
+            require(session.tutorial(handle)->lesson->id.ends_with("desktop.mission.close") &&
+                        session.tutorial(handle)->lesson->hints == std::vector{TutorialHint::CloseMission},
+                    "Mission Close lesson did not select its native hint");
+            desktop.update(now += 2000);
+            const auto missionIdle = sampleHalo(desktop, missionClose);
+            desktop.update(now += 1000);
+            require(samePixel(sampleHalo(desktop, missionClose), missionIdle),
+                    "Mission panel no longer occludes the native background hint");
+            advance("mission_close");
+            require(!desktop.buttons().get("mission_title") &&
+                        session.tutorial(handle)->lesson->id.ends_with("desktop.complete") &&
+                        samePixel(sampleHalo(desktop, missionClose), background),
+                    "Mission Close did not advance the lesson and release its hint");
+            advance("tutorial_next 1");
             require(!session.tutorial(handle)->lesson && desktop.buttons().get("tutorial_part1button 1 1"),
-                    "Skip did not present the chapter menu");
+                    "Chapter one did not finish at the real menu");
+            afterTour = std::max(afterTour, now + 10);
             pointer(desktop, "tutorial_part2button 2 1", now + 2);
             require(desktop.messages().visible() && !session.tutorial(handle)->lesson,
                     "Unsupported chapter changed rule state or silently succeeded");
             desktop.messages().close();
         }
-        pointer(desktop, "tutorial_part1button 1 1", 16000);
+        pointer(desktop, "tutorial_part1button 1 1", afterTour);
         require(session.tutorial(handle)->lesson.has_value(), "Chapter One did not restart");
-        pointer(desktop, "tutorial_title 1", 16001);
+        pointer(desktop, "tutorial_title 1", afterTour + 1);
         SDL_Event move{};
         move.type = SDL_EVENT_MOUSE_MOTION;
         move.motion.windowID = SDL_GetWindowID(window.get());
         check(SDL_RenderCoordinatesToWindow(renderer.get(), 300, 300, &move.motion.x, &move.motion.y));
-        desktop.event(move, 16002);
+        desktop.event(move, afterTour + 2);
         const auto title = desktop.buttons().get("tutorial_title 1")->bounds;
         if (title.x != 304 || title.y != 301 || desktop.buttons().get("tutorial_text 1")->bounds.y != 313) {
             const auto position = desktop.buttons().pointerPosition();
@@ -452,23 +478,23 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         right.type = SDL_EVENT_MOUSE_BUTTON_UP;
         right.button.windowID = SDL_GetWindowID(window.get());
         right.button.button = SDL_BUTTON_RIGHT;
-        desktop.event(right, 16003);
+        desktop.event(right, afterTour + 3);
         require(!session.tasks()->selected(), "Right release retained selected task");
         check(SDL_RenderCoordinatesToWindow(renderer.get(), 400, 400, &move.motion.x, &move.motion.y));
-        desktop.event(move, 16004);
+        desktop.event(move, afterTour + 4);
         require(desktop.buttons().get("tutorial_title 1")->bounds.x == title.x,
                 "Unselected tutorial kept following the pointer");
-        pointer(desktop, "tutorial_skip 1", 16005);
-        dragWindow(desktop, session, 16010);
-        pointer(desktop, "tutorial_part1button 1 1", 16100);
+        pointer(desktop, "tutorial_skip 1", afterTour + 5);
+        dragWindow(desktop, session, afterTour + 10);
+        pointer(desktop, "tutorial_part1button 1 1", afterTour + 100);
         require(session.tutorial(handle)->lesson.has_value(), "Moved chapter controls lost their action");
-        pointer(desktop, "tutorial_close 1", 16101);
+        pointer(desktop, "tutorial_close 1", afterTour + 101);
         require(!session.tutorial(handle) && !desktop.buttons().get("tutorial_text 1"),
                 "Close retained task or controls");
         require(!desktop.buttons().get("svb_priority_mask 0"), "Close retained a CPU row");
         if (!custom) {
-            desktop.runTutorial(17000);
-            desktop.runTutorial(17000);
+            desktop.runTutorial(afterTour + 1000);
+            desktop.runTutorial(afterTour + 1000);
             const auto rows = session.tasks()->snapshot();
             require(rows.size() == 2 && rows[0].cpu.priority == .5 && rows[1].cpu.priority == .5,
                     "Two running instances did not share the initial budget");
@@ -476,28 +502,28 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto second = desktop.buttons().get("svb_priority 1");
             require(first && second && first->bounds.w == 0 && second->bounds.w == 0,
                     "New priority bars did not start at zero");
-            desktop.update(17250);
+            desktop.update(afterTour + 1250);
             require(first->bounds.w == 25 && second->bounds.w == 25, "Priority bars did not resize over 500 ms");
-            desktop.update(17500);
-            pointer(desktop, "svb_increase 0", 17501);
+            desktop.update(afterTour + 1500);
+            pointer(desktop, "svb_increase 0", afterTour + 1501);
             const auto changed = session.tasks()->snapshot();
             require(changed[0].cpu.priority > .69 && changed[1].cpu.priority < .31 &&
                         first->bounds.w == 50 && second->bounds.w == 50,
                     "Increase did not apply selected allocation and preserve the starting geometry");
-            desktop.update(18001);
+            desktop.update(afterTour + 2001);
             require(first->bounds.w == 69 && second->bounds.w == 29, "Priority bars did not settle at the native widths");
-            pointer(desktop, "svb_decrease 0", 18002);
+            pointer(desktop, "svb_decrease 0", afterTour + 2002);
             const auto decreased = session.tasks()->snapshot();
             require(decreased[0].cpu.priority > .53 && decreased[0].cpu.priority < .55 &&
                         decreased[1].cpu.priority > .45 && decreased[1].cpu.priority < .46,
                     "Decrease did not redistribute and compensate through the selected allocator");
             require(session.tasks()->remove(rows[0].handle), "Could not retire the first task");
-            desktop.update(18102);
+            desktop.update(afterTour + 2102);
             require(!desktop.buttons().contains(first) && !desktop.buttons().contains(second) &&
                         desktop.buttons().get("svb_priority 0") && !desktop.buttons().get("svb_priority 1"),
                     "Compacting task rows retained a retired identity");
             require(session.tasks()->remove(rows[1].handle), "Could not retire the second task");
-            desktop.update(18202);
+            desktop.update(afterTour + 2202);
         }
         require(files(home) == saved && encodeSessionRecord(*session.state(), *shared->content) == world,
                 "Tutorial UI modified saved world or storage");

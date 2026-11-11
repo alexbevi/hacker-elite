@@ -18,8 +18,8 @@ the goal remains active.
    T3b1 replay/daemon and Desktop clock/observations are now complete locally,
    brought forward for the user's `--run-tutorial` request. T3a3b CPU rows,
    priority controls and view recreation are complete locally. T3b2 connects
-   Gateway Yes and Software menu launch. Continue with T4 mission details,
-   including the Mission Close hint, then through T13 using the shared owners.
+   Gateway Yes and Software menu launch. T4 supplies mission details and its
+   Close hint. Continue T5 chapter-one acceptance, then through T13 using the shared owners.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
 4. Run L4 and the remaining M14 acceptance on the resulting implementation.
@@ -48,6 +48,6 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is T4 mission details, then the full T5 chapter-one walkthrough.
+Next is T5 chapter-one branch and installed walkthrough acceptance.
 L3 recurring gameplay remains queued. PROGRESS.md records finished
 slices and the next action.

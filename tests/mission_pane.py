@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Check mission details and reply handoff with synthetic session data."""
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import write_json
+from catalog_selection_fixture import translation_fixture
+from desktop import fixtures
+
+
+def mission_fixtures(root, base):
+    fixtures(root, base)
+    messages = json.loads((base / "locales/en.json").read_text())["messages"]
+    for name, replacements in [
+        ("translation", {
+            "desktop.mission.title": "Contrat e\u0301",
+            "session.owner.uplink": "Société e\u0301",
+            "session.mission.test.details": "Ligne e\u0301\n" * 80 + "{target_file}\n{contact}",
+        }),
+        ("bad-title", {"desktop.mission.title": "\U0010ffff"}),
+        ("bad-body", {"desktop.mission.body": "\U0010ffff {details}"}),
+        ("bad-tip", {"desktop.mission.close.tooltip": "\U0010ffff"}),
+        ("bad-reply", {"desktop.mission.reply.body": "\U0010ffff {description}"}),
+    ]:
+        selected = {key: copy.deepcopy(messages[key]) for key in replacements}
+        for key, text in replacements.items():
+            selected[key]["text"] = text
+        path = root / ("mission-" + name)
+        manifest, _ = translation_fixture(
+            path, namespace="org.hackerelite.base", locale="en",
+            messages=selected, replaces=list(selected),
+        )
+        manifest["requires"].append("messageformat-v1")
+        manifest["dependencies"]["org.hackerelite.base"] = "0.98.0"
+        write_json(path / "manifest.json", manifest)
+
+
+if __name__ == "__main__":
+    contract, data, base = (Path(arg).resolve() for arg in sys.argv[1:4])
+    with tempfile.TemporaryDirectory(prefix="hacker élite mission ") as directory:
+        mission_fixtures(Path(directory), base)
+        result = subprocess.run(
+            [str(contract), directory, str(data), str(base),
+             str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf")],
+            cwd=directory, capture_output=True, encoding="utf-8", timeout=240,
+        )
+        assert "mission-private-key" not in result.stdout + result.stderr
+        print(result.stdout, end="")
+        if result.returncode:
+            raise RuntimeError(result.stderr)

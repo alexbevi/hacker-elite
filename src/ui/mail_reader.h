@@ -6,10 +6,6 @@
 #include "ui/mail_prefill.h"
 
 namespace HackerElite {
-struct MailReplyRequest {
-    NotificationIdentity entry;
-    MailPrefill fields;
-};
 class MailReader {
 public:
     // All shared services outlive this local pane. Mail is captured by value.

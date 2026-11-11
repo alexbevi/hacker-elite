@@ -22,7 +22,8 @@ T3a2 selected Lua CPU policy is also complete locally; shared ownership/dispatch
 is complete in T3a3a. T3b1 brings the replay flag, Desktop clock/observations and
 visible daemon forward at the user's request. T3a3b1 supplies CPU rows and priority
 controls. T3a3b restores missing task views. T3b2 connects Gateway Yes and
-Software menu launch. Mission details are next.
+Software menu launch. T4 supplies mission details, reply prefill and the
+Mission Close observation/hint. T5 chapter-one acceptance is next.
 Chapter-one hint rendering uses the semantic v2 outcome.
 L3 recurring gameplay stays queued.
 Neither plan closes until its own acceptance criteria are verified.
@@ -121,9 +122,9 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T3a3b: task view recreation, complete locally | T3a3b1 | Clicking a row attaches its missing view. Rebuilding Desktop reattaches live task views. Requests use stable handles and the selected rule resets the lesson. Tool-specific target operations remain with the tool slices. |
 | T3a3: registry and dispatch, complete for Tutorial | T3a3b | Shared task ownership, Desktop scheduling, CPU controls and view lifetime. Later tools add their own target operations. |
 | T3a: task ownership, complete locally for Tutorial | T3a3 | Shared registry, installed title/version admission, CPU rows, selected Lua allocation and portable numeric arithmetic support Tutorial. Later tools add their target operations. |
-| T3b2: ordinary launch routing and owned hints, Mission Close pending T4 | T2a, T3a, T3b1 | Launch routes are complete locally. Gateway Yes starts the selected task and opens Links. No opens Links directly. Software launch requires an installed exact version and supplies the native cue. The daemon supports Next, Skip, chapter menu, Close and movement. Existing views support chapter-one hints. T4 must connect Mission Close. Later chapters have explicit feedback. |
-| T4: mission details | T2a | A C++ mission pane reads the existing real test mission, displays producer-scoped text and supports Close/Reply without inventing mission success. It is also reachable through the existing notification path. |
-| T5: finish chapter 1 | T3b2, T4 | The desktop tour reaches its real chapter-menu endpoint using existing panes/maps/mail and new task/mission views. Missing/deleted welcome mail or test mission follows recovered branches. Complete this playable checkpoint before starting the hack. |
+| T3b2: ordinary launch routing and owned hints, complete locally | T2a, T3a, T3b1, T4 | Gateway Yes and installed Software launch use the selected task. No opens Links directly. Existing views support chapter-one hints. T4 supplies Mission Close, including its native panel occlusion. Later chapters have explicit feedback. |
+| T4: mission details, complete locally | T2a | C++ MissionPane presents the real test contract and attached links. Current-identity Reply prefills the existing composer. Close supplies the Lua observation and releases the hint. Abandonment outcomes remain unsupported. |
+| T5: finish chapter 1, in progress | T3b2, T4 | The default synthetic desktop tour reaches its chapter-menu endpoint through real panes/maps/mail/task/mission views. Check missing/deleted welcome mail or test mission through those views and finish installed walkthrough acceptance before starting the hack. |
 | T6a: Internal Services | T1b, T5 | Connect to the real initialized host, authenticate with registered credentials and present its main menu through C++ views. Lua owns authentication/permission decisions; failures do not bypass authorization. |
 | T6b: test-machine entry | T1b, T5 | Connect to the test machine, pass its opening page and reach the genuine UserID gate. Successful/failed/disconnected state is backed by the game model, not a tutorial-only mock. |
 | T7a: file identities | T1b, T3a | Introduce owned remote/local file records, stable identity and checked memory placement. Keep existing installed software, saved memory slots and composer compatibility explicit; version or convert old records deliberately. |
@@ -180,8 +181,8 @@ Remove no existing migration/acceptance documents when only chapter 1 works.
 
 Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
-skills. Continue with T4 mission details and its tutorial observation/Close hint.
-Reuse the session's real test mission and producer-scoped text. Keep cadence,
+skills. Continue T5 chapter-one acceptance, including removed/missing mail and
+mission UI branches and the installed walkthrough. Keep cadence,
 rate, allocation and work decisions in selected Lua. C++ owns handles, admission,
 ordered callbacks/publication,
 monotonic clock transport and shared timestamp publication, targets,

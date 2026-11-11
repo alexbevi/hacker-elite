@@ -37,6 +37,8 @@ LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMe
 PublicServerMembership, RegistrationScreen, NearestGateway, GatewayExplanation and
 both kinds of LoadingSequence, GatewayBoot, HudHeader, HudToolbar, HudNotifications,
 CompactMap, ExpandedMap, DesktopDialler, GatewayLayout, HardwarePane, MemoryPane, StatusPane, SoftwareLauncher, MailReader, MailComposer, FinancePane, BankMenu, Desktop navigation, SessionAutosave, MenuMusic, ClickSound and BankAccountPage are C++ owners.
+MissionPane is a C++ owner of detail presentation, current-mission checks and
+reply prefill. Selected rules retain mission data and outcomes.
 Links is also a C++ owner. GameSession owns selected BankLoanTerms and
 WorldLinkPolicy independently of their views.
 [Link permission/view](evidence/world-link-policy.md), [Bank terms/account](evidence/bank-loan-terms.md), [Click feedback](evidence/cpp-click-sound.md), [Menu music](evidence/cpp-menu-music.md), [Autosave](evidence/cpp-autosave.md), [Desktop navigation](evidence/cpp-desktop-navigation.md), [Bank menu](evidence/cpp-bank-menu.md), [Finance](evidence/cpp-finance-pane.md), [Composer](evidence/cpp-mail-composer.md), [Mail reader](evidence/cpp-mail-reader.md), [Software](evidence/cpp-software-launcher.md), [Status](evidence/cpp-status-pane.md), [Memory](evidence/cpp-memory-pane.md), [Hardware](evidence/cpp-hardware-pane.md), [Help](evidence/cpp-login-help.md),

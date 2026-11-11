@@ -132,7 +132,7 @@ Desktop::~Desktop() {
     retireMemory();
     retireStatus();
     _composer.reset();
-    _mail.reset();
+    _mail.reset(); _mission.reset();
     _hardwareView.reset();
     _hardware.reset();
     _financeView.reset();
@@ -289,8 +289,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             closeLocal();
         else
             _effect = Effect::Composer;
-    } else if ((source == "composer" || source == "notification" || source == "mail" || source == "finance" ||
-                source == "hardware" || source == "memory" || source == "status") &&
+    } else if ((source == "composer" || source == "notification" || source == "mail" || source == "mission" ||
+                source == "finance" || source == "hardware" || source == "memory" || source == "status") &&
                action == "close") {
         closeLocal();
     } else if (source == "notification" && action == "mail") {
@@ -298,9 +298,14 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             !_notifications->current(*_mailRequest))
             throw std::runtime_error("Mail selection requires its current notification");
         _effect = Effect::Mail;
-    } else if (source == "mail" && action == "reply") {
-        if (!_replyRequest || !_mail || _mail->entry() != _replyRequest->entry)
-            throw std::runtime_error("Reply requires its captured mail request");
+    } else if (source == "notification" && action == "mission") {
+        if (!_mailRequest || _mailRequest->kind != NotificationKind::Mission ||
+            !_notifications->current(*_mailRequest))
+            throw std::runtime_error("Mission selection requires its current notification");
+        _effect = Effect::Mission;
+    } else if ((source == "mail" || source == "mission") && action == "reply") {
+        if (!_replyRequest)
+            throw std::runtime_error("Reply requires its captured notification");
         _effect = Effect::Composer;
     } else if (source == "toolbar" && action == "software") {
         _nextSoftwareOpen = !_software || !_software->visible();
@@ -505,6 +510,10 @@ void Desktop::installMap(bool expanded) {
         const auto local = _composer->registrations();
         removed.insert(removed.end(), local.begin(), local.end());
     }
+    if (expanded && _mission) {
+        const auto local = _mission->registrations();
+        removed.insert(removed.end(), local.begin(), local.end());
+    }
     if (expanded && _mail) {
         const auto local = _mail->registrations();
         removed.insert(removed.end(), local.begin(), local.end());
@@ -536,7 +545,7 @@ void Desktop::installMap(bool expanded) {
         retireMemory();
         retireStatus();
         retireComposer();
-        _mail.reset();
+        _mail.reset(); _mission.reset();
         _hardwareView.reset();
         _hardware.reset();
         _expanded->clearStatus();
@@ -950,7 +959,7 @@ void Desktop::installLocal(std::string_view page) {
         retireMemory();
         retireStatus();
         retireComposer();
-        _mail.reset();
+        _mail.reset(); _mission.reset();
         _hardwareView.reset();
         _hardware.reset();
         _financeView.reset();
@@ -968,6 +977,7 @@ void Desktop::installLocal(std::string_view page) {
                          : _hardware ? _hardware->registrations()
                          : _memory   ? _memory->registrations()
                          : _composer ? _composer->registrations()
+                         : _mission  ? _mission->registrations()
                          : _mail     ? _mail->registrations()
                          : _status   ? _status->registrations()
                                      : std::vector<std::shared_ptr<Button>>{};
@@ -981,7 +991,7 @@ void Desktop::installLocal(std::string_view page) {
             retireMemory();
             retireStatus();
             retireComposer();
-            _mail.reset();
+            _mail.reset(); _mission.reset();
             _hardwareView.reset();
             _hardware.reset();
             _financeView.reset();
@@ -997,7 +1007,7 @@ void Desktop::installLocal(std::string_view page) {
             retireMemory();
             retireStatus();
             retireComposer();
-            _mail.reset();
+            _mail.reset(); _mission.reset();
             _hardwareView.reset();
             _hardware.reset();
             _financeView.reset();
@@ -1012,7 +1022,7 @@ void Desktop::installLocal(std::string_view page) {
             retireMemory();
             retireStatus();
             retireComposer();
-            _mail.reset();
+            _mail.reset(); _mission.reset();
             _hardwareView.reset();
             _hardware.reset();
             _financeView.reset();
@@ -1028,7 +1038,7 @@ void Desktop::installLocal(std::string_view page) {
             retireMemory();
             retireStatus();
             retireComposer();
-            _mail.reset();
+            _mail.reset(); _mission.reset();
             _hardwareView.reset();
             _hardware.reset();
             _financeView.reset();
@@ -1052,14 +1062,33 @@ void Desktop::installMail(NotificationIdentity entry) {
         throw std::runtime_error("Mail notification no longer matches its message");
     const auto old = _finance ? _finance->registrations() : _hardware ? _hardware->registrations()
         : _memory ? _memory->registrations() : _status ? _status->registrations()
-        : _composer ? _composer->registrations() : _mail ? _mail->registrations() : std::vector<std::shared_ptr<Button>>{};
+        : _composer ? _composer->registrations() : _mail ? _mail->registrations()
+        : _mission ? _mission->registrations() : std::vector<std::shared_ptr<Button>>{};
     ButtonManager::Replacement replacement(_buttons, old);
     auto next = std::make_unique<MailReader>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
         entry, _now, _shared->localized);
     next->draw();
     _financeView.reset(); _finance.reset(); _hardwareView.reset(); _hardware.reset();
-    retireComposer(); retireMemory(); retireStatus(); _mail = std::move(next);
+    retireComposer(); retireMemory(); retireStatus(); _mission.reset(); _mail = std::move(next);
+    _toolbar->setSelection(HudAction::None);
+    _notifications->setSelection(entry);
+    replacement.commit();
+}
+void Desktop::installMission(NotificationIdentity entry) {
+    if (!_notifications->current(entry) || entry.kind != NotificationKind::Mission)
+        throw std::runtime_error("Mission notification no longer matches its entry");
+    const auto old = _finance ? _finance->registrations() : _hardware ? _hardware->registrations()
+        : _memory ? _memory->registrations() : _status ? _status->registrations()
+        : _composer ? _composer->registrations() : _mail ? _mail->registrations()
+        : _mission ? _mission->registrations() : std::vector<std::shared_ptr<Button>>{};
+    ButtonManager::Replacement replacement(_buttons, old);
+    auto next = std::make_unique<MissionPane>(*_renderer, _shared->data, *_shared->content, _shared->locale,
+        _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
+        entry, _now, _shared->localized);
+    next->draw();
+    _financeView.reset(); _finance.reset(); _hardwareView.reset(); _hardware.reset();
+    retireComposer(); retireMemory(); retireStatus(); _mail.reset(); _mission = std::move(next);
     _toolbar->setSelection(HudAction::None);
     _notifications->setSelection(entry);
     replacement.commit();
@@ -1072,20 +1101,26 @@ void Desktop::retireComposer() {
 void Desktop::installComposer() {
     if (_replyRequest) {
         const auto &entry = _replyRequest->entry;
-        const auto &mail = _session->state()->messages;
-        if (!_mail || _mail->entry() != entry || entry.index >= mail.size() || mail[entry.index].id != entry.id)
-            throw std::runtime_error("Reply no longer matches its captured message");
+        const auto &state = *_session->state();
+        const bool current = entry.kind == NotificationKind::Message
+            ? _mail && _mail->entry() == entry && entry.index < state.messages.size() &&
+                state.messages[entry.index].id == entry.id
+            : _mission && _mission->entry() == entry && entry.index < state.missions.size() &&
+                state.missions[entry.index].id == entry.id;
+        if (!current)
+            throw std::runtime_error("Reply no longer matches its captured notification");
     }
     const auto old = _finance ? _finance->registrations() : _hardware ? _hardware->registrations()
         : _memory ? _memory->registrations() : _status ? _status->registrations()
-        : _composer ? _composer->registrations() : _mail ? _mail->registrations() : std::vector<std::shared_ptr<Button>>{};
+        : _composer ? _composer->registrations() : _mail ? _mail->registrations()
+        : _mission ? _mission->registrations() : std::vector<std::shared_ptr<Button>>{};
     ButtonManager::Replacement replacement(_buttons, old);
     auto next = std::make_unique<MailComposer>(*_renderer, _shared->data, *_shared->content, _shared->locale,
         _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, *_shared->resources,
         _composer ? _composer->draft() : _session->state()->draft, _now, _shared->localized, ScriptCancellation{},
         _replyRequest ? &_replyRequest->fields : nullptr);
     next->draw();
-    retireComposer(); retireMemory(); retireStatus(); _mail.reset();
+    retireComposer(); retireMemory(); retireStatus(); _mail.reset(); _mission.reset();
     _hardwareView.reset(); _hardware.reset(); _financeView.reset(); _finance.reset();
     _composer = std::move(next); _toolbar->setSelection(HudAction::SendMail); _notifications->setSelection({});
     replacement.commit();
@@ -1112,6 +1147,7 @@ void Desktop::installLayout(bool open) {
                        : _hardware ? _hardware->registrations()
                        : _memory   ? _memory->registrations()
                        : _composer ? _composer->registrations()
+                       : _mission  ? _mission->registrations()
                        : _mail     ? _mail->registrations()
                        : _status   ? _status->registrations()
                                    : std::vector<std::shared_ptr<Button>>{};
@@ -1127,7 +1163,7 @@ void Desktop::installLayout(bool open) {
     retireMemory();
     retireStatus();
     retireComposer();
-    _mail.reset();
+    _mail.reset(); _mission.reset();
     _hardwareView.reset();
     _hardware.reset();
     _map->setAnimation(animation);
@@ -1141,6 +1177,10 @@ void Desktop::installLayout(bool open) {
 }
 void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::Composer) { installComposer(); return; }
+    if (_effect == Effect::Mission) {
+        installMission(*_mailRequest);
+        return;
+    }
     if (_effect == Effect::Mail) {
         installMail(*_mailRequest);
         return;
@@ -1423,6 +1463,16 @@ void Desktop::consume(std::uint32_t now) {
             } else if (_mail->takeCloseRequest()) request("mail", "close", now);
         }
     }
+    if (_mission) {
+        if (auto error = _mission->takeError()) record("desktop.mission", *error);
+        if (!_messages.visible()) {
+            if (auto reply = _mission->takeReplyRequest()) {
+                _replyRequest = std::move(reply);
+                request("mission", "reply", now);
+                _replyRequest.reset();
+            } else if (_mission->takeCloseRequest()) request("mission", "close", now);
+        }
+    }
     if (_status) {
         if (auto error = _status->takeError())
             record("desktop.status", *error);
@@ -1486,6 +1536,7 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
     if (_status)
         _status->setEventTime(now);
     if (_mail) { _mail->setEventTime(now); _mail->event(event); }
+    if (_mission) { _mission->setEventTime(now); _mission->event(event); }
     if (_software) {
         _software->setEventTime(now);
         _software->event(event, now);
@@ -1559,6 +1610,8 @@ void Desktop::update(std::uint32_t now) {
         _status->update(now);
     if (_mail)
         _mail->update(now);
+    if (_mission)
+        _mission->update(now);
     if (_composer)
         _composer->update(now);
     if (_memory && _session->state()->speed)
@@ -1637,7 +1690,7 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
 }
 bool Desktop::animating() const {
     return live() && (_session->state()->speed || _cpu->animating() || std::ranges::any_of(_tutorials, [](const auto &view) { return view->animating(); }) || (_expandedActive && _expanded->animating()) ||
-                      (_composer && _composer->animating()) || (_mail && _mail->animating()) || (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() || (_public && _public->animating()) ||
+                      (_composer && _composer->animating()) || (_mail && _mail->animating()) || (_mission && _mission->animating()) || (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() || (_public && _public->animating()) ||
                       (_bank && _bank->animating()) || (_gateway && _gateway->reveal && _gateway->reveal->active()) ||
                       (_links && _links->animating()) || _messages.animating() || _buttons.tooltipAnimating());
 }
@@ -1698,6 +1751,8 @@ void Desktop::draw() {
         _memory->draw();
     if (_mail)
         _mail->draw();
+    if (_mission)
+        _mission->draw();
     if (_composer)
         _composer->draw();
     if (_layout)
@@ -1712,7 +1767,7 @@ void Desktop::draw() {
 }
 TutorialObservation Desktop::tutorialObservation() const {
     const auto pane = _hardware ? TutorialPane::Hardware : _memory ? TutorialPane::Memory : _status ? TutorialPane::Status
-        : _finance ? TutorialPane::Finance : _mail ? TutorialPane::Mail : _composer ? TutorialPane::Other : TutorialPane::None;
+        : _finance ? TutorialPane::Finance : _mail ? TutorialPane::Mail : _mission ? TutorialPane::Mission : _composer ? TutorialPane::Other : TutorialPane::None;
     return {pane, _layout ? TutorialMap::Hidden : _expandedActive ? TutorialMap::Expanded : TutorialMap::Compact};
 }
 void Desktop::runTutorial(std::uint32_t now) {

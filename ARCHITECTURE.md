@@ -4248,6 +4248,17 @@ need their previous runtime/content; translations retain gameplay identity. See
 [native/source evidence](docs/evidence/software-launcher.md) and
 [authoring API](docs/CONTENT_PACKS.md#implemented-m12c2-software-launcher).
 
+## Mission details
+
+T4 adds [MissionPane](src/ui/mission_pane.h) as another C++ local view. It uses
+CaptionReveal, ScrollText, producer-scoped SessionText and the shared composer
+prefill contract. Desktop validates the captured mission ID before replacing
+the pane with MailComposer. It also supplies the Mission observation to the
+selected tutorial and binds its Close hint. The recovered rendering order
+covers that hint with the opaque panel. Abandon confirmation reports its
+unsupported gameplay operation. [Evidence](docs/evidence/mission-details.md)
+records geometry, timing, text and ownership.
+
 ## M13a mail reader
 
 Desktop prepares MailReader and its first draw before replacing the current local

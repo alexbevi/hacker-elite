@@ -239,6 +239,16 @@ contract. No live task or persistent recurring-rule acceptance is claimed.
 
 ## Tutorial progression, chapter 1
 
+T4's C++ MissionPane presents the existing SessionMission. The initialization
+provider retains authority over employer, description, details and attached
+host names. The `desktop.mission.*` catalogs own headers, controls, reply
+formatting and unsupported-action feedback. Reply captures a current mission
+identity and prefills the existing composer. The selected tutorial observes
+`mission` and targets the live `mission_close` control through its existing
+`close-mission` hint. The opaque panel covers the halo under the recovered
+draw order. Abandonment consequences remain with the later mission rules.
+[Evidence](evidence/mission-details.md) records the native mapping and limits.
+
 Target `org.hackerelite.base:tutorial.progression` requires behaviors-v1 and
 `tutorial-progression-v2` and a null state schema. It exports `advance`.
 

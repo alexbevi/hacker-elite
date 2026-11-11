@@ -1831,6 +1831,142 @@
       "format": "plain",
       "text": "⟦Tutorial chapters 2 and 3 are not available yet.⟧",
       "context": "Explicit unsupported chapter notice; authored engine text."
+    },
+    "desktop.mission.title": {
+      "format": "plain",
+      "text": "⟦MISSION⟧",
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.title.tooltip": {
+      "format": "plain",
+      "text": "⟦Remove the mission screen⟧",
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.close": {
+      "format": "plain",
+      "text": "⟦Close⟧",
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.close.tooltip": {
+      "format": "plain",
+      "text": "⟦Close this screen⟧",
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.reply": {
+      "format": "plain",
+      "text": "⟦Reply⟧",
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.reply.tooltip": {
+      "format": "plain",
+      "text": "⟦Send a mail to the employer⟧",
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.abandon": {
+      "format": "plain",
+      "text": "⟦Abandon⟧",
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.abandon.tooltip": {
+      "format": "plain",
+      "text": "⟦Abandon this mission⟧",
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.abandon.confirm": {
+      "format": "plain",
+      "text": "⟦! ABANDON !⟧",
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.abandon.unavailable.title": {
+      "format": "plain",
+      "text": "⟦Abandon unavailable⟧",
+      "context": "Authored unsupported-action feedback. Authored pseudo-locale."
+    },
+    "desktop.mission.abandon.unavailable.body": {
+      "format": "plain",
+      "text": "⟦Abandoning missions is not available yet. Your mission has been kept.⟧",
+      "context": "Authored unsupported-action feedback. Authored pseudo-locale."
+    },
+    "desktop.mission.employer": {
+      "format": "icu-mf1",
+      "text": "⟦Employer : {employer}⟧",
+      "arguments": {
+        "employer": "string"
+      },
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.payment": {
+      "format": "icu-mf1",
+      "text": "⟦Payment : {payment,number,::precision-integer group-off} credits⟧",
+      "arguments": {
+        "payment": "integer"
+      },
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.description": {
+      "format": "icu-mf1",
+      "text": "⟦{description}⟧",
+      "arguments": {
+        "description": "string"
+      },
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.body": {
+      "format": "icu-mf1",
+      "text": "⟦{details}⟧",
+      "arguments": {
+        "details": "string"
+      },
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.links.heading": {
+      "format": "plain",
+      "text": "⟦\n\nLinks included : \n⟧",
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.link": {
+      "format": "icu-mf1",
+      "text": "⟦- {host}\n⟧",
+      "arguments": {
+        "host": "string"
+      },
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.invalid": {
+      "format": "icu-mf1",
+      "text": "⟦{address}(Invalid)⟧",
+      "arguments": {
+        "address": "string"
+      },
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.reply.subject": {
+      "format": "plain",
+      "text": "⟦Mission completed⟧",
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.reply.body": {
+      "format": "icu-mf1",
+      "text": "⟦I have completed the following mission:\n{description}\n\nPlease credit my account with the remaining payment ASAP.\nAdditional requested data:\n⟧",
+      "arguments": {
+        "description": "string"
+      },
+      "context": "MissionInterface native wording. See docs/evidence/mission-details.md. Authored pseudo-locale."
+    },
+    "desktop.mission.scroll.up": {
+      "format": "plain",
+      "text": "⟦Scroll up⟧",
+      "context": "Shared scroll-text tooltip used by MissionPane. Authored pseudo-locale."
+    },
+    "desktop.mission.scroll.track": {
+      "format": "plain",
+      "text": "⟦Scroll through this text⟧",
+      "context": "Shared scroll-text tooltip used by MissionPane. Authored pseudo-locale."
+    },
+    "desktop.mission.scroll.down": {
+      "format": "plain",
+      "text": "⟦Scroll down⟧",
+      "context": "Shared scroll-text tooltip used by MissionPane. Authored pseudo-locale."
     }
   }
 }

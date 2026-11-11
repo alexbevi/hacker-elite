@@ -7444,6 +7444,11 @@ maps the Setup Yes callback to the Script43 admission path before Links opens.
 retains the live exact version match and launch cue. Desktop attaches the same
 selected Tutorial task before the menu closes.
 
+[Standalone mission details](docs/evidence/mission-details.md) maps native
+MissionInterface geometry, captions, scrolling and current-identity reply into
+MissionPane. Desktop now supplies the Mission observation and Close control
+for chapter one. Mission-failure effects remain a separate gameplay contract.
+
 ## Standalone L1d15 bank-menu ownership, 2026-11-09
 
 [The bank-menu evidence](docs/evidence/cpp-bank-menu.md) records fresh Linux

@@ -53,7 +53,9 @@ of hit testing. The C++ clock advances during pause, and the bevel and blend
 are checked on SDL renderers. Native OpenGL rasterization remains unverified.
 
 The first task priority target resolves to the live CPU row in T3a3b1.
-Mission Close awaits the mission view. The custom Finance
+Mission Close binds to the T4 pane. Its halo is covered by the opaque panel
+under the recovered rendering order. [Mission evidence](mission-details.md#mission-close-hint)
+records the draw-order inference and the standalone check. The custom Finance
 pack chooses `finance` through the same API. The new binding is
 `tutorial-progression-v2` in base 0.98.0 and runtime v98. At landing, the
 compatibility check rejected older gameplay identities. The
