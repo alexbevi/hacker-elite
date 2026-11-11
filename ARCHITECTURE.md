@@ -355,6 +355,34 @@ Remote file-server presentation, live file operations, purchases and randomized
 placement are still later slices. This initialized world data does not satisfy
 the recurring-gameplay/save/restart acceptance gate.
 
+## Software market boundary
+
+T7b1's [native recovery](docs/evidence/software-market.md) establishes 27 software
+products and 73 versions, HUD prerequisites, ordered purchase failures and a
+saved bank-log side effect. Purchases remain unimplemented. T7b2 adds the
+selected game rule/backend; T7b3 adds the C++ sales page and real entry route.
+
+The planned software.market provider owns catalogue data, pricing, prerequisites
+and semantic outcomes. C++ owns selection/version/scroll controls, presentation
+timing, audio and navigation. Stable offers, canonical installed titles,
+translated captions and bank-local file IDs have different roles. Catalogue
+preparation on restore must not recreate inventory. The
+[pack design](docs/CONTENT_PACKS.md#software-market-planned-contract) is not yet
+an enabled API.
+
+A purchase must prepare inventory or HUD ownership, account balance and the
+bank log together. GameSession checks the live software.purchase permission,
+session/content/access identity and unchanged account/gateway before publishing
+once. Preflight the resulting presentation before commit. Selected-provider,
+stale-state, bounds or UI failures leave the whole purchase unchanged.
+
+Native sums all accounts for eligibility but debits the current account, which
+can create an overdraft fine. The current one-account model covers the tutorial
+purchase only. Do not claim multiple accounts, fines or log tools until those
+mechanisms exist. The initial saved purchase log must preserve the recovered
+date/source/owner/type/description fields; native ChangeBalance does not log the
+amount. Define its format conversion and public rule contract in T7b2.
+
 ## Tutorial gameplay
 
 [The tutorial plan](docs/TUTORIAL_PLAN.md) targets all three native chapters,

@@ -1,0 +1,848 @@
+{
+  "reference": {
+    "project": "/Users/alex/Uplink.gpr",
+    "program": "/Linux/uplink.bin.x86",
+    "language": "x86:LE:32:default",
+    "compiler": "gcc",
+    "image_base": "0x08048000",
+    "executable_sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+    "ghidra_revision": "1792877132011:770c9b27:3"
+  },
+  "table": {
+    "address": "0x0818fd00",
+    "row_count": 73,
+    "row_size_bytes": 24,
+    "byte_length": 1752,
+    "sha256": "51321621a506de9f0aad19ad69fe3d1443a8491a50487c6d97372ed01d457512",
+    "field_order": [
+      "title_pointer",
+      "software_type",
+      "cost_credits",
+      "size_gq",
+      "integer_version",
+      "description_pointer"
+    ],
+    "description_hash_encoding": "ASCII bytes before NUL"
+  },
+  "products": [
+    {
+      "title": "Decrypter",
+      "software_type": 4,
+      "versions": [
+        {
+          "table_index": 0,
+          "address": "0x0818fd00",
+          "version": 1,
+          "cost_credits": 800,
+          "size_gq": 2,
+          "description_address": "0x081905a8",
+          "description_sha256": "d53d3e57267072eb12a49a02f0d51f910b0b14bf247a3d8c0ef5ce7e87867992"
+        },
+        {
+          "table_index": 1,
+          "address": "0x0818fd18",
+          "version": 2,
+          "cost_credits": 1200,
+          "size_gq": 2,
+          "description_address": "0x08190604",
+          "description_sha256": "64a181c5fd7c4e90a23a72634b7b4060d65179b0ae759965df97c485e23cfc29"
+        },
+        {
+          "table_index": 2,
+          "address": "0x0818fd30",
+          "version": 3,
+          "cost_credits": 1600,
+          "size_gq": 2,
+          "description_address": "0x08190668",
+          "description_sha256": "a0f5addf40019fe7ef2fe2a793f0d1241ecdb4ba90e129a0ac53aa4afa4015b1"
+        },
+        {
+          "table_index": 3,
+          "address": "0x0818fd48",
+          "version": 4,
+          "cost_credits": 2200,
+          "size_gq": 2,
+          "description_address": "0x081906cc",
+          "description_sha256": "3e4af3b007269f7324bf21e3b2007d5288a024085cf6a14b4b966a29725b40ae"
+        },
+        {
+          "table_index": 4,
+          "address": "0x0818fd60",
+          "version": 5,
+          "cost_credits": 3000,
+          "size_gq": 3,
+          "description_address": "0x08190730",
+          "description_sha256": "d8b727fbb9937b298001121567895c3deca183a7d4c98ae59c91b3109ee8c5eb"
+        },
+        {
+          "table_index": 5,
+          "address": "0x0818fd78",
+          "version": 6,
+          "cost_credits": 7000,
+          "size_gq": 4,
+          "description_address": "0x08190794",
+          "description_sha256": "c620628eb7b2244a5749e39afdcde7225c0068b49f365ac85dedd6662226960f"
+        },
+        {
+          "table_index": 6,
+          "address": "0x0818fd90",
+          "version": 7,
+          "cost_credits": 15000,
+          "size_gq": 5,
+          "description_address": "0x081907f8",
+          "description_sha256": "28168efaf30b2613c4ae76c2d156493f268621f4a63f2df4f88144ada0558fd6"
+        }
+      ]
+    },
+    {
+      "title": "Decypher",
+      "software_type": 4,
+      "versions": [
+        {
+          "table_index": 7,
+          "address": "0x0818fda8",
+          "version": 1,
+          "cost_credits": 3000,
+          "size_gq": 2,
+          "description_address": "0x0819085c",
+          "description_sha256": "53c259b5e4577114814b9e2fa3efe873a0b4a354359ee97a985bce300e873a76"
+        },
+        {
+          "table_index": 8,
+          "address": "0x0818fdc0",
+          "version": 2,
+          "cost_credits": 5000,
+          "size_gq": 2,
+          "description_address": "0x08190900",
+          "description_sha256": "4e02df6ee99ea0a3d80fccaebf4c4eabfdbd7c404f36ed549210489e52294ec9"
+        },
+        {
+          "table_index": 9,
+          "address": "0x0818fdd8",
+          "version": 3,
+          "cost_credits": 8000,
+          "size_gq": 2,
+          "description_address": "0x08190990",
+          "description_sha256": "b40ca8ed6b21cf6ac0a5e3d93e8972b8ecc5fa95c89b9cc4d9ccc3f53318a237"
+        }
+      ]
+    },
+    {
+      "title": "Dictionary_Hacker",
+      "software_type": 4,
+      "versions": [
+        {
+          "table_index": 10,
+          "address": "0x0818fdf0",
+          "version": 1,
+          "cost_credits": 1000,
+          "size_gq": 4,
+          "description_address": "0x08190a10",
+          "description_sha256": "f15581936d3963bf5c96931dd267c24ec37074ef300a32eb256f2d24a9dc37ac"
+        }
+      ]
+    },
+    {
+      "title": "File_Copier",
+      "software_type": 1,
+      "versions": [
+        {
+          "table_index": 11,
+          "address": "0x0818fe08",
+          "version": 1,
+          "cost_credits": 100,
+          "size_gq": 1,
+          "description_address": "0x08190b10",
+          "description_sha256": "9f9cc09af67fad4a8b84d634793da42a67f18b50f8991bc2a3b2c24865fe8f1e"
+        }
+      ]
+    },
+    {
+      "title": "File_Deleter",
+      "software_type": 1,
+      "versions": [
+        {
+          "table_index": 12,
+          "address": "0x0818fe20",
+          "version": 1,
+          "cost_credits": 100,
+          "size_gq": 1,
+          "description_address": "0x08190ba0",
+          "description_sha256": "0f2844dbf2ab36d5e2696feb47f79defdbbcf853eabfcbdcc78f81e9e6666d7a"
+        }
+      ]
+    },
+    {
+      "title": "Defrag",
+      "software_type": 1,
+      "versions": [
+        {
+          "table_index": 13,
+          "address": "0x0818fe38",
+          "version": 1,
+          "cost_credits": 5000,
+          "size_gq": 2,
+          "description_address": "0x08190c28",
+          "description_sha256": "c756594380786f62a56816e3ad8f22145925804b6d5aed35b4466b4cfa670a0b"
+        }
+      ]
+    },
+    {
+      "title": "Firewall_Bypass",
+      "software_type": 5,
+      "versions": [
+        {
+          "table_index": 14,
+          "address": "0x0818fe50",
+          "version": 1,
+          "cost_credits": 3000,
+          "size_gq": 1,
+          "description_address": "0x08190cb8",
+          "description_sha256": "6f4651403a7a7424608b24043cd8c86d5856d181760f8794e47a486926aa4f63"
+        },
+        {
+          "table_index": 15,
+          "address": "0x0818fe68",
+          "version": 2,
+          "cost_credits": 4000,
+          "size_gq": 1,
+          "description_address": "0x08190d64",
+          "description_sha256": "39212486bac5587d75eabe766b67327716faeedfa827fe5354992508afba70bd"
+        },
+        {
+          "table_index": 16,
+          "address": "0x0818fe80",
+          "version": 3,
+          "cost_credits": 6000,
+          "size_gq": 1,
+          "description_address": "0x08190e18",
+          "description_sha256": "29bef1422537d5ccc72895a3abc61e9be4e881be8bb9636ff0cb638596aebe03"
+        },
+        {
+          "table_index": 17,
+          "address": "0x0818fe98",
+          "version": 4,
+          "cost_credits": 8000,
+          "size_gq": 1,
+          "description_address": "0x08190ecc",
+          "description_sha256": "06ee0ab0436608eb697882fa60cca2cfbcee2caf86ee499c8b30cbaa8883eaa9"
+        },
+        {
+          "table_index": 18,
+          "address": "0x0818feb0",
+          "version": 5,
+          "cost_credits": 10000,
+          "size_gq": 1,
+          "description_address": "0x08190f80",
+          "description_sha256": "23aced2781125c173bbe54f7af059eedf4e4dfad43b7019f0b97e457728cad7c"
+        }
+      ]
+    },
+    {
+      "title": "Firewall_Disable",
+      "software_type": 3,
+      "versions": [
+        {
+          "table_index": 19,
+          "address": "0x0818fec8",
+          "version": 1,
+          "cost_credits": 2000,
+          "size_gq": 1,
+          "description_address": "0x08191034",
+          "description_sha256": "fba1c2f6e69e7e971edd80f7e3a0f432ca365965b979613fe00037962de591c1"
+        },
+        {
+          "table_index": 20,
+          "address": "0x0818fee0",
+          "version": 2,
+          "cost_credits": 3000,
+          "size_gq": 1,
+          "description_address": "0x081910bc",
+          "description_sha256": "7c0b64519ab69284091d24ab350b42a7caa2ca43585b22c49c6dd0a94ddeb909"
+        },
+        {
+          "table_index": 21,
+          "address": "0x0818fef8",
+          "version": 3,
+          "cost_credits": 4000,
+          "size_gq": 1,
+          "description_address": "0x0819114c",
+          "description_sha256": "144c18a1f5000d8d76e8e9e32ef29a4bb61d421a629e9fdf1454eaa5b9aba30d"
+        },
+        {
+          "table_index": 22,
+          "address": "0x0818ff10",
+          "version": 4,
+          "cost_credits": 6000,
+          "size_gq": 2,
+          "description_address": "0x081911dc",
+          "description_sha256": "785b43a94257e5c768f1d799ba84f001d0b27e11876424cf5217bc5e73665e0e"
+        },
+        {
+          "table_index": 23,
+          "address": "0x0818ff28",
+          "version": 5,
+          "cost_credits": 8000,
+          "size_gq": 3,
+          "description_address": "0x0819126c",
+          "description_sha256": "9ebf527cad82318fe3ea547205f3361116067c3bf134566d224eb86cfe9709fe"
+        }
+      ]
+    },
+    {
+      "title": "HUD_ConnectionAnalysis",
+      "software_type": 9,
+      "versions": [
+        {
+          "table_index": 24,
+          "address": "0x0818ff40",
+          "version": 1,
+          "cost_credits": 20000,
+          "size_gq": 3,
+          "description_address": "0x081912fc",
+          "description_sha256": "5721ad9be5962a5fc78e75f56137a713436091ff270ada51d38b973b1efaf8a2"
+        }
+      ]
+    },
+    {
+      "title": "HUD_IRC-Client",
+      "software_type": 9,
+      "versions": [
+        {
+          "table_index": 25,
+          "address": "0x0818ff58",
+          "version": 1,
+          "cost_credits": 4000,
+          "size_gq": 2,
+          "description_address": "0x081913b4",
+          "description_sha256": "5c7001654357e1feab4d127d3cd37a14fadbe6ca4f24572cee3bc570a8684de8"
+        }
+      ]
+    },
+    {
+      "title": "HUD_MapShowTrace",
+      "software_type": 9,
+      "versions": [
+        {
+          "table_index": 26,
+          "address": "0x0818ff70",
+          "version": 1,
+          "cost_credits": 5000,
+          "size_gq": 1,
+          "description_address": "0x081914b0",
+          "description_sha256": "f7203a768e5ac839f9c889034f3c3adc87ad27431cbea0c96a22485f55d29dc1"
+        }
+      ]
+    },
+    {
+      "title": "HUD_LANView",
+      "software_type": 9,
+      "versions": [
+        {
+          "table_index": 27,
+          "address": "0x0818ff88",
+          "version": 1,
+          "cost_credits": 50000,
+          "size_gq": 5,
+          "description_address": "0x08191554",
+          "description_sha256": "8fc6c6ac8db9082850688390a71aa97585b28ae41fa6d1500a0a5196aa03a653"
+        }
+      ]
+    },
+    {
+      "title": "IP_Lookup",
+      "software_type": 10,
+      "versions": [
+        {
+          "table_index": 28,
+          "address": "0x0818ffa0",
+          "version": 1,
+          "cost_credits": 500,
+          "size_gq": 1,
+          "description_address": "0x08191624",
+          "description_sha256": "b9e52b791675a8d6b99d853314ec4ccfae77ddc4e5f0acce59240a9c3fdb4d39"
+        }
+      ]
+    },
+    {
+      "title": "IP_Probe",
+      "software_type": 10,
+      "versions": [
+        {
+          "table_index": 29,
+          "address": "0x0818ffb8",
+          "version": 1,
+          "cost_credits": 2000,
+          "size_gq": 3,
+          "description_address": "0x08191698",
+          "description_sha256": "524ac017ecedbaaf49652e19df04d97931c49ad99bb2ff379096edf7f42457d2"
+        },
+        {
+          "table_index": 30,
+          "address": "0x0818ffd0",
+          "version": 2,
+          "cost_credits": 4000,
+          "size_gq": 3,
+          "description_address": "0x08191708",
+          "description_sha256": "4345f231e45987595197b0a3f5a898694e06922c33928869dc481b121b5c0ae2"
+        },
+        {
+          "table_index": 31,
+          "address": "0x0818ffe8",
+          "version": 3,
+          "cost_credits": 5000,
+          "size_gq": 3,
+          "description_address": "0x08191798",
+          "description_sha256": "29b92fab51267e01cb3e851a047656051b0b490508d720e5089d8059c954810d"
+        }
+      ]
+    },
+    {
+      "title": "LAN_Probe",
+      "software_type": 6,
+      "versions": [
+        {
+          "table_index": 32,
+          "address": "0x08190000",
+          "version": 1,
+          "cost_credits": 15000,
+          "size_gq": 3,
+          "description_address": "0x08191834",
+          "description_sha256": "abbe2e9e4f5e715a3a8812835b9101932156340b21ac44fc3b383b4c8379d814"
+        },
+        {
+          "table_index": 33,
+          "address": "0x08190018",
+          "version": 2,
+          "cost_credits": 20000,
+          "size_gq": 3,
+          "description_address": "0x08191898",
+          "description_sha256": "6817215e19bad3caf689ce88bbad3f6b33d65b3f38cb0e5ff9ae857f3736f8e8"
+        },
+        {
+          "table_index": 34,
+          "address": "0x08190030",
+          "version": 3,
+          "cost_credits": 30000,
+          "size_gq": 4,
+          "description_address": "0x081918fc",
+          "description_sha256": "ae35d1c96062b0c40bb04640c5e2d697ee692586b0e59d8417d16c5627e786ae"
+        }
+      ]
+    },
+    {
+      "title": "LAN_Scan",
+      "software_type": 6,
+      "versions": [
+        {
+          "table_index": 35,
+          "address": "0x08190048",
+          "version": 1,
+          "cost_credits": 10000,
+          "size_gq": 2,
+          "description_address": "0x08191960",
+          "description_sha256": "d00d788fc9ab4baf5f324e010c43e31f189a445867d492afb1c625f95f3d94e7"
+        },
+        {
+          "table_index": 36,
+          "address": "0x08190060",
+          "version": 2,
+          "cost_credits": 15000,
+          "size_gq": 2,
+          "description_address": "0x081919ac",
+          "description_sha256": "e5b48452b56f0d7c3485674f95a743a91fd28c5f32ec6ce38a75cb68dc4a0492"
+        },
+        {
+          "table_index": 37,
+          "address": "0x08190078",
+          "version": 3,
+          "cost_credits": 25000,
+          "size_gq": 2,
+          "description_address": "0x081919f8",
+          "description_sha256": "8461d07fca6963927910b08bcef67342b4ef7a00bd548c758a053d54c9ad6ec0"
+        }
+      ]
+    },
+    {
+      "title": "LAN_Spoof",
+      "software_type": 6,
+      "versions": [
+        {
+          "table_index": 38,
+          "address": "0x08190090",
+          "version": 1,
+          "cost_credits": 20000,
+          "size_gq": 2,
+          "description_address": "0x08191a44",
+          "description_sha256": "b6a58de84f01a83795258f9e8e33db5a0958b03e942a838e289490a990d71cd2"
+        },
+        {
+          "table_index": 39,
+          "address": "0x081900a8",
+          "version": 2,
+          "cost_credits": 30000,
+          "size_gq": 3,
+          "description_address": "0x08191ae8",
+          "description_sha256": "6b060537e273b76df9fc654ccb5b3ec4ff747753f2301797f7547779ac68eb23"
+        },
+        {
+          "table_index": 40,
+          "address": "0x081900c0",
+          "version": 3,
+          "cost_credits": 45000,
+          "size_gq": 5,
+          "description_address": "0x08191b8c",
+          "description_sha256": "0d9fcb398456b42afb0f850633e5d3f2156229f7061630affea0376efd2f467d"
+        }
+      ]
+    },
+    {
+      "title": "LAN_Force",
+      "software_type": 6,
+      "versions": [
+        {
+          "table_index": 41,
+          "address": "0x081900d8",
+          "version": 1,
+          "cost_credits": 15000,
+          "size_gq": 2,
+          "description_address": "0x08191c28",
+          "description_sha256": "3b1eeb3c618003e84794ce7c524623f38428a83810c20aea90ff7f948815e4dc"
+        },
+        {
+          "table_index": 42,
+          "address": "0x081900f0",
+          "version": 2,
+          "cost_credits": 20000,
+          "size_gq": 3,
+          "description_address": "0x08191cc4",
+          "description_sha256": "07ddc8cb1272ad25bd4c0f7c5a8159271d68009ca2153b3d6f8db3916ff5f07e"
+        },
+        {
+          "table_index": 43,
+          "address": "0x08190108",
+          "version": 3,
+          "cost_credits": 25000,
+          "size_gq": 4,
+          "description_address": "0x08191d60",
+          "description_sha256": "402c57452c5c3d34c8cbefebfd6ff2274354ce1f2866383a96689e6b8ea24628"
+        }
+      ]
+    },
+    {
+      "title": "Log_Deleter",
+      "software_type": 3,
+      "versions": [
+        {
+          "table_index": 44,
+          "address": "0x08190120",
+          "version": 1,
+          "cost_credits": 500,
+          "size_gq": 1,
+          "description_address": "0x08191dfc",
+          "description_sha256": "4fe6c51a6e19f2d923e66ef66daca3744b6e00930486efd790180c46fc078f49"
+        },
+        {
+          "table_index": 45,
+          "address": "0x08190138",
+          "version": 2,
+          "cost_credits": 1000,
+          "size_gq": 1,
+          "description_address": "0x08191e78",
+          "description_sha256": "2f93f8b78b48bf01993b5d5048a82f8dc5d0a721007dcb395ce80a2c2e1a00ff"
+        },
+        {
+          "table_index": 46,
+          "address": "0x08190150",
+          "version": 3,
+          "cost_credits": 2000,
+          "size_gq": 1,
+          "description_address": "0x08191ef0",
+          "description_sha256": "86618ffe370809da570f400bf684fe8bd2303ee1a9b65382cc61fde4b26d4ac6"
+        },
+        {
+          "table_index": 47,
+          "address": "0x08190168",
+          "version": 4,
+          "cost_credits": 4000,
+          "size_gq": 1,
+          "description_address": "0x08191f80",
+          "description_sha256": "b5d1e2cc8cc2df788ffee3d6b123ae76a6a3f39184f7e3bc34f7e28bd97147f8"
+        }
+      ]
+    },
+    {
+      "title": "Log_Modifier",
+      "software_type": 3,
+      "versions": [
+        {
+          "table_index": 48,
+          "address": "0x08190180",
+          "version": 1,
+          "cost_credits": 4000,
+          "size_gq": 2,
+          "description_address": "0x08192010",
+          "description_sha256": "49dd76761e3fc57803e8573bbfe929f6613f39c4de922f1eea6e942f0beab3de"
+        },
+        {
+          "table_index": 49,
+          "address": "0x08190198",
+          "version": 2,
+          "cost_credits": 6000,
+          "size_gq": 2,
+          "description_address": "0x08192070",
+          "description_sha256": "02dce129a78f492736a4c3cb756c99f4dabd07b9f7e4c3f798ed7adebb6d9aba"
+        }
+      ]
+    },
+    {
+      "title": "Log_UnDeleter",
+      "software_type": 3,
+      "versions": [
+        {
+          "table_index": 50,
+          "address": "0x081901b0",
+          "version": 1,
+          "cost_credits": 5000,
+          "size_gq": 1,
+          "description_address": "0x081920f4",
+          "description_sha256": "c1a952f11c83020c7251c3e83226317eab820aab5cfb4ad7dbe75fe4e23d5015"
+        }
+      ]
+    },
+    {
+      "title": "Monitor_Bypass",
+      "software_type": 5,
+      "versions": [
+        {
+          "table_index": 51,
+          "address": "0x081901c8",
+          "version": 1,
+          "cost_credits": 10000,
+          "size_gq": 1,
+          "description_address": "0x08192144",
+          "description_sha256": "5b647da4fc71ecdf84911906759b7595a7097a9d848ee46998afa098e755f767"
+        },
+        {
+          "table_index": 52,
+          "address": "0x081901e0",
+          "version": 2,
+          "cost_credits": 12000,
+          "size_gq": 1,
+          "description_address": "0x081921e8",
+          "description_sha256": "4d4286e13b94485c8294fcb3b2c8635fd2de6ed96f60734407e939f440eaa8c2"
+        },
+        {
+          "table_index": 53,
+          "address": "0x081901f8",
+          "version": 3,
+          "cost_credits": 16000,
+          "size_gq": 1,
+          "description_address": "0x08192294",
+          "description_sha256": "d9594adf544f7d5102b71aeb2863d4f333a97443120958d3351ebeb18bb9ad63"
+        },
+        {
+          "table_index": 54,
+          "address": "0x08190210",
+          "version": 4,
+          "cost_credits": 20000,
+          "size_gq": 1,
+          "description_address": "0x08192340",
+          "description_sha256": "0484ad85443dceec9517b7b169afab654aba11711c8daccb2047b9a0e4b4d221"
+        },
+        {
+          "table_index": 55,
+          "address": "0x08190228",
+          "version": 5,
+          "cost_credits": 25000,
+          "size_gq": 1,
+          "description_address": "0x081923ec",
+          "description_sha256": "4c8287cd7c25f0f871705f3535b6e5a56eeb846d4bdfe40e33e05bd47102dad0"
+        }
+      ]
+    },
+    {
+      "title": "Password_Breaker",
+      "software_type": 4,
+      "versions": [
+        {
+          "table_index": 56,
+          "address": "0x08190240",
+          "version": 1,
+          "cost_credits": 1500,
+          "size_gq": 2,
+          "description_address": "0x08192498",
+          "description_sha256": "722df73ee02011a7dab971e4c0b1b036b953a851f24271b4f4a8bb2ae420d31e"
+        }
+      ]
+    },
+    {
+      "title": "Proxy_Bypass",
+      "software_type": 5,
+      "versions": [
+        {
+          "table_index": 57,
+          "address": "0x08190258",
+          "version": 1,
+          "cost_credits": 6000,
+          "size_gq": 1,
+          "description_address": "0x08192544",
+          "description_sha256": "eee3a152e8478c93aef394ab85412bff9e9ee197e65207187078981e0cd917dd"
+        },
+        {
+          "table_index": 58,
+          "address": "0x08190270",
+          "version": 2,
+          "cost_credits": 8000,
+          "size_gq": 1,
+          "description_address": "0x081925ec",
+          "description_sha256": "150ebdb29bf953490f37ea4c7ed8071603ef4a98059091b9722be9b5ed3e3bfb"
+        },
+        {
+          "table_index": 59,
+          "address": "0x08190288",
+          "version": 3,
+          "cost_credits": 12000,
+          "size_gq": 1,
+          "description_address": "0x0819269c",
+          "description_sha256": "e97d8af82f65843abe87aaf26272fa63b98d8b84903af8cdf15bd169a11f8bb7"
+        },
+        {
+          "table_index": 60,
+          "address": "0x081902a0",
+          "version": 4,
+          "cost_credits": 16000,
+          "size_gq": 1,
+          "description_address": "0x0819274c",
+          "description_sha256": "045941eef98e8847fa6393e62f9cff7fea41df34a9f5f604498b427b8a34c9c4"
+        },
+        {
+          "table_index": 61,
+          "address": "0x081902b8",
+          "version": 5,
+          "cost_credits": 20000,
+          "size_gq": 1,
+          "description_address": "0x081927fc",
+          "description_sha256": "223b2ab9b9a3fb4f0bbfcdd320b4dde086c558811995bbe53266a9952b2fffc8"
+        }
+      ]
+    },
+    {
+      "title": "Proxy_Disable",
+      "software_type": 3,
+      "versions": [
+        {
+          "table_index": 62,
+          "address": "0x081902d0",
+          "version": 1,
+          "cost_credits": 3000,
+          "size_gq": 1,
+          "description_address": "0x081928ac",
+          "description_sha256": "c28ffb0e3026a240ce9461d5261739ef4820bf6cad61991e9ef3b11d68f4b8a8"
+        },
+        {
+          "table_index": 63,
+          "address": "0x081902e8",
+          "version": 2,
+          "cost_credits": 4000,
+          "size_gq": 1,
+          "description_address": "0x08192930",
+          "description_sha256": "e6250afefcab96c7c18fbacf1f969725f208d1d0b18412aeb330990905a2d3f4"
+        },
+        {
+          "table_index": 64,
+          "address": "0x08190300",
+          "version": 3,
+          "cost_credits": 6000,
+          "size_gq": 1,
+          "description_address": "0x081929bc",
+          "description_sha256": "8fe8e9f81964e90f8f325d1a62e6b0af383bff9a9603fff6ff44c607c51e4563"
+        },
+        {
+          "table_index": 65,
+          "address": "0x08190318",
+          "version": 4,
+          "cost_credits": 8000,
+          "size_gq": 2,
+          "description_address": "0x08192a48",
+          "description_sha256": "3278e2ca6845fff402f3e72a490851d4c498603c9dc5571f6ed9321f191593df"
+        },
+        {
+          "table_index": 66,
+          "address": "0x08190330",
+          "version": 5,
+          "cost_credits": 10000,
+          "size_gq": 3,
+          "description_address": "0x08192ad4",
+          "description_sha256": "582a306aa163ec1f5a57769eec7a9094dec086279bfc516da7cf74d65ed6b88d"
+        }
+      ]
+    },
+    {
+      "title": "Trace_Tracker",
+      "software_type": 3,
+      "versions": [
+        {
+          "table_index": 67,
+          "address": "0x08190348",
+          "version": 1,
+          "cost_credits": 300,
+          "size_gq": 1,
+          "description_address": "0x08192b60",
+          "description_sha256": "ff91ddbe0cb0a948ba815027d256d9043a0de654f6405e4ab421f6d40d13596f"
+        },
+        {
+          "table_index": 68,
+          "address": "0x08190360",
+          "version": 2,
+          "cost_credits": 600,
+          "size_gq": 1,
+          "description_address": "0x08192c00",
+          "description_sha256": "d79de6ffcb9a25ceb03482291f9ed7fad27cbcc3e9b8413ccf0fd299f076f4ea"
+        },
+        {
+          "table_index": 69,
+          "address": "0x08190378",
+          "version": 3,
+          "cost_credits": 1400,
+          "size_gq": 2,
+          "description_address": "0x08192cac",
+          "description_sha256": "9aa45878161730d906e7d7a425cce8958901f4e3757cb198769e5cd0023bd5a5"
+        },
+        {
+          "table_index": 70,
+          "address": "0x08190390",
+          "version": 4,
+          "cost_credits": 2500,
+          "size_gq": 3,
+          "description_address": "0x08192d58",
+          "description_sha256": "89250400948224f67d521e9e73a04f2313dbf8d02aef29e923a60bc711cecd99"
+        }
+      ]
+    },
+    {
+      "title": "Voice_Analyser",
+      "software_type": 10,
+      "versions": [
+        {
+          "table_index": 71,
+          "address": "0x081903a8",
+          "version": 1,
+          "cost_credits": 5000,
+          "size_gq": 4,
+          "description_address": "0x08192e34",
+          "description_sha256": "bb15fb853d967c8fdd3c24571fe86b4b167898e9be8b3a762c78711bbbc62664"
+        },
+        {
+          "table_index": 72,
+          "address": "0x081903c0",
+          "version": 2,
+          "cost_credits": 10000,
+          "size_gq": 5,
+          "description_address": "0x08192ec4",
+          "description_sha256": "6f87d28499a2b509adfc8fd5a6c9e46739353c63cb7f52fd118a1239fa6c3760"
+        }
+      ]
+    }
+  ]
+}

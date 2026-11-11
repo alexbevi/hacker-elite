@@ -7820,3 +7820,22 @@ upgrade during session preparation without rerunning the world or delivery.
 Existing empty/deleted banks remain intact. The
 [evidence](docs/evidence/file-banks.md#t7a3-remote-bank-mapping) distinguishes
 native persistence from the standalone upgrade API and unsupported file tools.
+
+## Standalone software-market recovery, 2026-11-11
+
+T7b1 [records the native sales contract](docs/evidence/software-market.md) and
+the [complete ordered catalogue](docs/evidence/software-catalogue.json).
+GenerateCompanyUplink 0x081622c0 and UpdateSoftwareUpgrades 0x08154f50 build
+27 sales/73 versions from SOFTWARE_UPGRADES at 0x0818fd00. AcceptClick 0x080b5770
+checks placement, funds and category prerequisites, then installs ordinary Data
+or a HUD bit before charging. Duplicate purchases remain allowed. HUD purchases
+do not consume memory but retain the recovered placement-dependent failure quirk.
+
+Person::GetBalance 0x081642c0 totals all accounts; ChangeBalance 0x08164610
+debits the current account and can generate an overdraft fine. BankAccount::
+ChangeBalance 0x08107ff0 appends a saved AccessLog with date, source, owner,
+type/suspicious values and description, without an amount field. The current
+single-account model has no such log or purchase operation yet. Planned Lua
+catalogue/rules and atomic C++ publication are mapped in the evidence and pack
+guide. Recovery alone adds no provider, schema or functional shop. T7b2/T7b3
+remain required before the tutorial can buy or use its tools.

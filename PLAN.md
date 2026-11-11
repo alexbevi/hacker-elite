@@ -38,8 +38,12 @@ sender binding and independent sender/subject checks. T5b physical walkthrough/
 listening stays open. T6a1/T6a2 recovery and authentication/permissions now support
 T6a3's C++ Internal Services UserID/menu route. T6b adds test-machine welcome,
 UserID and its selected native account/menu. T7a1/T7a2/T7a3 now supply native-backed
-gateway/remote banks, saved consumers and one-time older-world upgrades. Next is
-T7b software purchase, then cracking, tracing and mission mechanics.
+gateway/remote banks, saved consumers and one-time older-world upgrades. T7b1
+recovers the full software market, purchase order and bank-log side effect.
+Next are T7b2's selected purchase rule/backend and T7b3's C++ sales view, then
+cracking, tracing and mission mechanics. See the
+[market evidence](docs/evidence/software-market.md) for native multi-account
+effects that the current one-account model cannot yet cover.
 The reported missing CPU row still needs installed-window verification: native
 app inventory works, but attaching to the game window timed out twice.
 Chapter-one lesson hints retain their v2 semantics under the v3 sender binding.

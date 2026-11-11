@@ -31,6 +31,57 @@ UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
 
+## Software market planned contract
+
+T7b1 [recovers the software market](evidence/software-market.md), including the
+[27-product/73-version table](evidence/software-catalogue.json). This section
+sets ownership and acceptance for T7b2/T7b3; it introduces no feature, export,
+host, provider or save field in base 0.103.0/runtime v103. Purchases still report
+unsupported. Exact primitive signatures and checked bounds must land with their
+implementation, rather than expose unused APIs from this recovery slice.
+
+The planned selected target is `org.hackerelite.base:software.market`. Default
+and explicit replacements activate through ContentSet::activate. Lua owns the
+ordered catalogue, versions, prices, prerequisites and semantic outcomes. Use
+one selected catalogue for quote and purchase. Offer IDs, canonical installed
+titles, version values and software categories are game data; localized names
+and descriptions are provider-authorized catalog references. Native list indices
+are transient selection coordinates, not persisted content identities.
+
+C++ owns the sales page and fixed UI feedback, input, selection, scrolling,
+version changes, caption timing, audio and return route. Proposed base catalog
+families are software.market.product.<offer>.name/.description.v<version>,
+software.market.feedback.<outcome> and software.market.charge.description.
+Product descriptions/names resolve under the selected market provider's catalog
+authority; fixed controls and feedback remain engine-selected base-qualified
+keys. Prices, capacities and versions format as named numeric arguments.
+Do not use translated captions to choose an offer, file or HUD capability.
+
+The session owns the market rule independently of its view. A prepared purchase
+must bind the selected content, session revision, connection/access epoch and
+software.purchase grant to the captured account and gateway. C++ validates
+supported effect kinds, arithmetic and FileBank placement. Stage installation
+or HUD ownership, debit and saved bank log together, then publish once after UI
+preflight. Wrong outcomes, provider errors, cancellation and stale candidates
+preserve all three. No default fallback is permitted.
+
+The default rule must preserve native failure order, repeated purchases and HUD
+prerequisites, including the unaffordable-HUD memory-error quirk. Custom prices
+or eligibility are intentional rule differences; they cannot bypass valid file
+ownership, current authorization or atomic publication. HUD ownership must use
+the existing gateway upgrades authority, with an explicit canonical mapping,
+rather than adding a second mutable bitset.
+
+T7b2 must version account-log persistence, convert older valid records without
+inventing purchase history, and prove default/custom purchases plus save/restart
+and failure isolation. The native log stores date, source, owner, type,
+suspicious value and description, not the charged amount. The current single
+account is a supported adapter, not native multi-account/current-account/fine
+support. T7b3 must verify real authenticated menu entry, product/version controls,
+localized feedback and live Memory/Finance/launcher consumers. Buying a tool
+does not implement that tool. Neither checkpoint alone closes L3 recurring
+gameplay or T5b's physical-window/listening acceptance.
+
 ## Remote authentication and permissions
 
 T6a2 adds `org.hackerelite.base:world.authentication`, requiring behaviors-v1,

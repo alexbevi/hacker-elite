@@ -129,7 +129,8 @@ before exiting. T5a automated chapter-one acceptance is complete locally; T5b
 walkthrough/listening remains open. T6a2/T6a3 add authentication/grant publication
 and the C++ Internal Services UserID/menu route. T6b adds the test-machine
 welcome, UserID and native account/menu. T7a2/T7a3 supply owned gateway/remote banks and one-time older-world file
-upgrades. Next is T7b software purchase.
+upgrades. T7b1 recovers the complete catalogue, purchase order and saved bank log.
+Next is T7b2's selected purchase/backend, then T7b3's C++ market.
 The reported missing CPU row remains
 queued with T5b after two game-window attachment timeouts.
 
@@ -11899,3 +11900,56 @@ L3/L4/M14 acceptance remain open. Neither plan is closed.
 
 Next: **T7b software purchase**, recovering catalogue/pricing and the atomic
 funds/capacity/inventory outcome before implementing its Lua rule and C++ view.
+
+### T7b1 software-market recovery, complete, 2026-11-11
+
+[Native evidence](docs/evidence/software-market.md) now records the complete
+27-product/73-version catalogue, grouping/version indices, selected row/version
+behavior, sales geometry/timing and purchase failure order. The
+[factual table](docs/evidence/software-catalogue.json) stores every cost, size,
+version/category and description hash with its source address. All 1,752 bytes
+of the table match between Ghidra and the pinned Linux ELF. The tutorial pair
+costs 2,100 credits and occupies 3 Gq.
+
+The purchase handler installs a program or grants a HUD bit before debiting.
+Repeated purchases remain allowed. Bypassers/LAN tools have HUD prerequisites;
+HUD sales consume no memory but retain a placement-dependent error branch.
+BankAccount::ChangeBalance also appends a saved log containing date, source,
+owner, type/suspicious values and description, without an amount field. Native
+eligibility totals all accounts while charging the current account, potentially
+creating an overdraft fine. The current single-account model has no purchase
+log. These effects cannot be replaced by an unlogged balance decrement.
+
+Architecture, pack guidance and the execution queue now split T7b into this
+recovery, T7b2's selected Lua catalogue/purchase plus atomic C++ persisted
+transaction, and T7b3's C++ market/real route. Multi-account/current-account
+charging, overdraft fines and mutable/original log tools remain explicitly queued.
+The tutorial's ordinary single-account path must still include its actual log.
+No new provider, host, feature, schema, runtime identity or working shop is
+claimed by this checkpoint; base 0.103.0/runtime v103 remain unchanged.
+
+Checks:
+
+- Fresh Ghidra project/program/metadata/options and bounded function reads verify
+  the analyzed Linux SHA-256 and saved revision. Exact program calls succeed;
+  manager doctor retains the known basename/exact-path mismatch. No annotations
+  or native executable run occurred.
+- A Python 3 ELF32 PT_LOAD comparison checks all 73 row addresses, fields,
+  canonical titles, version order, description pointers/hashes and table SHA-256
+  against the original binary. The full MCP table read matches those ELF bytes.
+  `python3 -m json.tool docs/evidence/software-catalogue.json` passes.
+- `uv run --no-project --with cmake==3.28.4 ctest --test-dir build/dev -R '^(hud-cpu-contract|tutorial-replay-contract)$' --output-on-failure`
+  passes both checks in 20.04 seconds on Intel macOS with their configured
+  dummy video/audio and software renderer. This rechecks the user's reported
+  CPU-row contract; it does not verify that row in the pictured physical window.
+- Added local links/anchors resolve. Complete/new-file and staged diff checks
+  pass. Original ScummVM HEAD/status and 153 captured hashes remain unchanged;
+  all 16 captured retail archive sizes/hashes also remain unchanged.
+
+This documentation/data slice requires no new build, install or dummy test.
+No physical walkthrough, listening, native runtime, current Linux/Windows or
+hosted-CI validation ran. T5b's missing CPU row and the remaining tutorial,
+L3/L4/M14 acceptance stay open. Neither plan is closed.
+
+Next: **T7b2 selected purchase rule and backend**, including atomic inventory/
+HUD, debit and purchase-log persistence, checked authorization and save conversion.

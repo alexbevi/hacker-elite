@@ -1,0 +1,235 @@
+# Software market
+
+T7b1 recovers the catalogue, purchase handler, payment effects and sales view.
+It changes no runtime API or saved state. T7b2 implements the selected rule and
+atomic purchase; T7b3 connects the C++ view. T7b remains incomplete until those
+operations work through the real Internal Services route.
+
+## Reference and method
+
+Read-only Ghidra inspection on 2026-11-11 uses project `/Users/alex/Uplink.gpr`,
+program `/Linux/uplink.bin.x86`, x86:LE:32:default/gcc, image base `0x08048000`,
+6,710 functions and analyzed true. Imported SHA-256 matches the original ELF:
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Saved revision is `1792877132011:770c9b27:3`, unsaved false. Manager status and
+instances identify the ready Uplink process, PID 9614. Doctor still reports its
+basename/exact-path mismatch; exact MCP project/program calls succeed.
+
+Decompiler control flow, callers and ELF32 PT_LOAD address mapping establish
+the observations below. All 1,752 table bytes read through MCP match the pinned
+ELF. Title/description pointers resolve to NUL-terminated ASCII in that ELF.
+The [catalogue record](software-catalogue.json) preserves every price, size,
+version and category in native order, with addresses and description hashes.
+It is evidence, not an active pack definition. No executable, full description
+dump, private save, Ghidra mutation or native execution is included.
+
+## Catalogue construction
+
+`SOFTWARE_UPGRADES` begins at `0x0818fd00`. Each 24-byte row has six little-endian
+32-bit fields:
+
+| Offset | Meaning |
+| --- | --- |
+| +0 | Canonical title pointer |
+| +4 | Software category |
+| +8 | Cost in credits |
+| +12 | Size in Gq |
+| +16 | Integer version, converted to binary32 for installed Data |
+| +20 | Description pointer |
+
+`WorldGenerator::GenerateCompanyUplink`, `0x081622c0`, walks 73 rows with a
+24-byte stride until offset `0x6d8`. It groups adjacent equal titles into 27
+sales, preserving table order. Each new Sale gets SaleTYPE 1 and the stored
+software category. Its version array starts with an unused index-0 entry,
+description `" "` and cost/size/version -1. Real versions begin at index 1.
+
+`Sale::AddVersion`, `0x08107250`, and `SaleVersion::Set`, `0x08106eb0`, copy the
+description and store cost, size and integer version at +8/+12/+16.
+`SaleVersion::GetDetails`, `0x08106c10`, returns that stored description.
+`CompanyUplink::CreateSWSale`, `0x08103670`, appends to the sales list;
+`GetSWSale`, `0x081033e0`, returns null for an invalid list index.
+`GetSoftwareUpgrade`, `0x0805a520`, independently scans the same 73 rows by exact
+title and returns the first match, not a selected version.
+
+`WorldGenerator::UpdateSoftwareUpgrades`, `0x08154f50`, deletes the old software
+sales and rebuilds them from the same compiled table. Its caller is
+`World::Load`, `0x08170530`. Loaded inventory is separate from the refreshed
+sales catalogue. Reopening a standalone world must not reinstall purchased or
+deleted files merely because its active catalogue is prepared again.
+
+The tutorial's immediate purchases are Password_Breaker v1, 1,500 credits and
+2 Gq, and Trace_Tracker v2, 600 credits and 1 Gq. Together they leave 900 of the
+default 3,000 credits. Those figures come from table rows 56 and 68, counting
+from zero, rather than tutorial prose. Other products and versions must remain
+available; this is not a two-item tutorial shop.
+
+## Purchase trigger and failure order
+
+`SWSalesScreenInterface::AcceptClick`, `0x080b5770`, first resolves the selected
+sale. An invalid selection returns without purchase. For a selected version it
+constructs Data with the canonical title, type 2, stored size, encryption and
+compression zero, integer version converted to float, and stored category.
+It then asks the gateway DataBank for first-fit placement and obtains the
+person's total balance.
+
+The exact branch order matters:
+
+1. Continue only if placement succeeded **or** the category is 9, a HUD upgrade.
+2. If the cost is affordable, check the category-specific prerequisite below.
+   Install the Data, or grant the HUD upgrade, before charging the account.
+3. If unaffordable and placement succeeded, report insufficient credits.
+4. Otherwise report insufficient memory.
+
+Thus ordinary programs report memory failure before funds or prerequisites.
+An unaffordable HUD upgrade also reports memory failure when its table size
+has no valid placement, despite an affordable HUD upgrade consuming no memory.
+Preserve this default-rule quirk rather than changing to a funds-first check.
+
+| Category | Additional condition or installation |
+| --- | --- |
+| 5, bypasser | Require HUD_ConnectionAnalysis, bit 2, after capacity/funds checks. |
+| 6, LAN tool | Require HUD_LANView, bit 8, after capacity/funds checks. |
+| 9, HUD | Grant the title's bit; do not insert Data or consume file memory. |
+| Other | Insert ordinary Data at the found placement. |
+
+HUD_MapShowTrace maps to bit 1, HUD_ConnectionAnalysis to 2, HUD_IRC-Client to 4
+and HUD_LANView to 8. `Gateway::GiveHUDUpgrade`, `0x08113610`, ORs the bit;
+`HasHUDUpgrade`, `0x08113620`, tests it. An unknown HUD title aborts natively;
+the new API must reject an unsupported upgrade without a partial charge.
+The table's nonzero HUD sizes are still used for the placement query but the
+sales row displays 0 Gq.
+
+There is no duplicate/upgrade ownership check, trade-in or refund. Repeated
+program purchases create distinct Data entries. Repeated HUD purchases charge
+again even though OR-ing the same bit leaves it set.
+
+Success calls `Person::ChangeBalance(-cost, description)` with the exact
+description `Uplink Corporation Software sales`, then reveals `Item purchased`.
+The handler dirties SWsale 0 through 11, regardless of the actual visible row
+count. It makes no explicit success-sound call. Failure plays
+`sounds/failure.wav` and reveals one of these captions:
+
+- `You do not have enough memory to store this program.`
+- `You do not have enough credits to purchase this program.`
+- `You require a HUD_ConnectionAnalysis upgrade before purchasing any bypasser.`
+- `You require a HUD_LanView upgrade before purchasing any LAN tools.`
+
+The last caption's spelling differs from the canonical HUD_LANView identity.
+Never derive the prerequisite or selected item from translated feedback.
+
+## Payment and saved bank log
+
+| Native function | Observed payment contract |
+| --- | --- |
+| Person::GetBalance, 0x081642c0 | Sum signed account balances across all referenced bank accounts. |
+| Person::ChangeBalance, 0x08164610 | Debit the selected current account, not the aggregate. For a negative change that leaves the player's current account overdrawn, generate a 500-credit fine due at midnight seven days later. |
+| BankAccount::ChangeBalance, 0x08107ff0 | Change balance at +0xcc, then append an AccessLog to the account's LogBank at +0xd4. |
+| BankAccount::SetOwner/Print, 0x08108180/0x08107a50 | Identify the name at +4 as the account owner, distinct from the account number at +0xc8. |
+| AccessLog::SetProperties, 0x0811aef0 | Copy world date, source `unknown`, the account owner's name, suspicious value 0 and type 1. |
+| AccessLog::SetData1, 0x0811add0 | Copy the charge description, or `Unknown` when the caller passes null. |
+| LogBank::AddLog, 0x0811b7b0 | -1 appends at array extent. Store the visible log and a separate original copy. |
+| BankAccount::Save/Load, 0x08107af0/0x08107bf0 | Serialize/restore balance, loan and the owned LogBank with account fields. |
+| AccessLog::Save/Load, 0x0811a6f0/0x0811a7d0 | Serialize/restore date, source, owner, type, suspicious value and three nullable data strings. |
+| LogBank::Save/Load, 0x0811bbb0/0x0811b450 | Preserve sparse log extent and modified originals; an unmodified original is reconstructed from its visible log. |
+
+The balance-change call does **not** put the delta or resulting balance in that
+AccessLog. Its second and third data strings remain null from the constructor,
+`0x0811b2b0`. Do not claim an amount-bearing transaction record is native.
+
+Eligibility therefore can succeed using other accounts' funds while charging
+the current account into overdraft. The standalone model currently has one
+SessionAccount and no bank log, current-account selector or fine mechanism.
+T7b2 must persist the purchase log together with the debit and item. The initial
+single-account path covers the tutorial's ordinary purchase; it does not prove
+multi-account spending, overdraft fines, log editing or bank-statement parity.
+Keep those mechanisms queued rather than silently skipping their native effects.
+
+## C++ sales view
+
+`WorldGenerator::GenerateUplinkInternalServicesSystem`, `0x0815f5e0`, connects
+the Software upgrades menu choice to page 6 at security threshold 10. That page
+is GenericScreen type 9, titles Uplink/Software sales, returning to menu page 1.
+Page number 6, screen type 9 and HUD category 9 have different roles.
+
+| Native function | View behavior |
+| --- | --- |
+| Create, 0x080b4f20; ScreenID, 0x080b4cb0 | Install the headers, sales rows, details, Purchase, Next/Prev Version, Exit Market and scrollbar; reset offset to 0 and selection to -1. Screen type is 9. |
+| NumItemsOnScreen, 0x080b4db0 | Visible row count is integer `(graphics_screenheight - 245) / 20`. At 768 pixels it is 26. |
+| ClickSWButton, 0x080b5df0 | Select absolute row index plus scroll offset, reset version to 1 and reveal the description over 2,000 ms. |
+| NextVersionClick/PrevVersionClick, 0x080b5620/0x080b54e0 | Move only to an existing version, never dummy index 0; refresh description over 2,000 ms and dirty the selected row. |
+| ScrollChange, 0x080b5440 | Change visible offset without changing absolute selection or its version. Selection can remain offscreen. |
+| DrawSWButton, 0x080b61b0 | Selected sale shows its chosen version; other rows show version 1. Dim only when cost exceeds total balance; capacity and prerequisites do not disable row selection. |
+| DrawDetails, 0x080b60d0 | Draw the bordered details panel and current revealed text. |
+| ExitClick/EscapeKeyPressed, 0x080b5d30/0x080b5dd0 | Return to the saved screen's next page on the same computer. Escape takes that route and reports handled. |
+| EclRegisterCaptionChange, 0x08178780 | Purchase feedback uses byte length times 50 ms, unlike the explicit 2,000-ms description reveal. |
+
+Reference geometry uses Name/Ver/Cost/Size headers at y=30. Rows start at
+(20,50), height 17, spaced 20 pixels. For N visible rows, details begin at
+(20,50+20N), height 110. Purchase, Next Version, Prev Version and Exit Market
+start at y=50+20N, 70+20N, 90+20N and 145+20N, all 72x15.
+Row width is GetScaledYPosition(390); button x is GetScaledYPosition(388)-32;
+details width is GetScaledYPosition(388)-55. The scrollbar starts at
+(GetScaledYPosition(390)+22,47), width 15, height 20N.
+
+These horizontal values deliberately use **Y** scaling. Init_Options at
+`0x080fe410` sets factors from width/640 and height/480 through
+SetWindowScaleFactor at `0x08052090`; GetScaledYPosition at `0x080520e0`
+converts its input multiplied by windowScaleY. Do not substitute width scaling.
+Native text offsets within a row are +5/+240/+270/+335 with baseline y+10;
+formats are canonical title, `v%d.0`, `%dc` and `%dGq`, with HUD size `0Gq`.
+Localized labels/units must keep those game values and identities independent.
+
+## Planned standalone mapping
+
+This is a design boundary for T7b2/T7b3, not a shipped API. The
+[pack guide](../CONTENT_PACKS.md#software-market-planned-contract) owns the public
+contract as implementation evolves.
+
+- Selected `org.hackerelite.base:software.market` owns product definitions,
+  versions, prices, prerequisite decisions and semantic purchase outcomes.
+  Activate through ContentSet::activate for both default and replacement packs.
+  One catalogue supplies the quote and purchase; C++ must not duplicate prices
+  or title/category prerequisite policy.
+- Stable offer IDs and canonical installed titles are distinct from transient
+  sale/version indices, bank-local file IDs and translated names. Default data
+  preserves all 27/73 rows in order. Catalog IDs cover descriptions and labels;
+  engine feedback maps semantic outcomes to fixed localizable messages.
+- C++ owns the shop page, selection, scrolling, version controls, reveal/audio
+  and return route. It validates files, supported HUD capabilities, arithmetic,
+  account/log ownership and software.purchase permission. Session preparation
+  owns the rule independently of the page.
+- A move-only prepared purchase stages inventory or HUD grant, balance and
+  saved log as one candidate. Recheck content/session revision, current access
+  epoch/route/grant, account and gateway state before a one-shot commit. Preflight
+  the resulting UI before publishing. Failure, cancellation, stale callbacks or
+  a selected-provider error must not charge, install, append a log or fall back.
+- Native modifies inventory before debiting; standalone publishes the validated
+  result atomically to avoid partial failure. Keep default decision/failure order.
+  Use the existing upgrades authority for HUD ownership rather than a parallel
+  boolean/bitset. Its canonical mapping and any save conversion must be explicit.
+- Version the saved account-log contract and convert older valid records to an
+  empty log without fabricating prior purchases or rewriting files on inspection.
+  Use provider-authorized localizable text for the charge description, retaining
+  the default native wording. The exact schema, bounds, primitive Lua signatures,
+  feature flag and runtime bump belong to T7b2, with meaningful tests.
+
+## Acceptance and remaining work
+
+T7b2 must check every default catalogue value, the tutorial's 2,100-credit
+purchase and full installed metadata, duplicate/repeated HUD purchases, memory/
+funds/prerequisite order including the HUD quirk, and the selected custom rule.
+Save/restart must retain the debit, log, file identity/placement and HUD ownership.
+Failed script, bounds, authorization, stale state and publication checks must
+leave all four unchanged. Original logs and mutable copies remain a later log
+tool contract; this slice must not claim to implement editing or recovery.
+
+T7b3 must exercise real authenticated menu entry, selection, versions, scrolling,
+feedback, localization, cancellation, return and existing Memory/Finance/launcher
+consumers, including installed default/custom content. Buying a program does not
+establish that its task runs. Password breaking, tracing and file tools remain
+T8/T9; chapter-two progression remains unimplemented until its mechanics exist.
+
+This checkpoint validates static Linux reference recovery and documentary/data
+consistency. It does not prove retail runtime, raster/audio, physical-input or
+other-platform parity. The original ScummVM checkout and retail resources stay
+unchanged. The missing CPU row remains open under T5b, independently of sales.
