@@ -22,11 +22,11 @@ endif()
 configure_file("${CMAKE_CURRENT_LIST_DIR}/softfloat/platform.h.in"
     "${softfloat_platform_directory}/platform.h" @ONLY)
 set(softfloat_files
-    f64_to_extF80 i32_to_extF80 extF80_to_f64 extF80_to_i32_r_minMag
+    f64_to_extF80 i32_to_extF80 extF80_to_f32 extF80_to_f64 extF80_to_i32_r_minMag
     extF80_add extF80_sub extF80_mul extF80_div extF80_eq extF80_lt
     s_addMagsExtF80 s_subMagsExtF80 s_normSubnormalExtF80Sig s_normSubnormalF64Sig
-    s_roundPackToExtF80 s_normRoundPackToExtF80 s_roundPackToF64
-    s_shortShiftRightJam64 s_shortShiftRightJam64Extra s_shiftRightJam64 s_shiftRightJam64Extra
+    s_roundPackToExtF80 s_normRoundPackToExtF80 s_roundPackToF32 s_roundPackToF64
+    s_shortShiftRightJam64 s_shortShiftRightJam64Extra s_shiftRightJam32 s_shiftRightJam64 s_shiftRightJam64Extra
     s_shiftRightJam128 s_shortShiftRightJam128 s_shortShiftLeft128
     s_countLeadingZeros8 s_countLeadingZeros16 s_countLeadingZeros32 s_countLeadingZeros64
     s_add128 s_sub128 s_le128 s_lt128 s_mul64To128 s_mul64ByShifted32To128
@@ -35,7 +35,7 @@ set(softfloat_sources)
 foreach(file IN LISTS softfloat_files)
     list(APPEND softfloat_sources "${softfloat_source_SOURCE_DIR}/source/${file}.c")
 endforeach()
-foreach(file IN ITEMS softfloat_raiseFlags s_f64UIToCommonNaN s_commonNaNToF64UI
+foreach(file IN ITEMS softfloat_raiseFlags s_f64UIToCommonNaN s_commonNaNToF32UI s_commonNaNToF64UI
         s_extF80UIToCommonNaN s_commonNaNToExtF80UI s_propagateNaNExtF80UI)
     list(APPEND softfloat_sources "${softfloat_source_SOURCE_DIR}/source/8086/${file}.c")
 endforeach()

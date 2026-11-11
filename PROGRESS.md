@@ -131,8 +131,9 @@ and the C++ Internal Services UserID/menu route. T6b adds the test-machine
 welcome, UserID and native account/menu. T7a2/T7a3 supply owned gateway/remote banks and one-time older-world file
 upgrades. T7b1 recovers the complete catalogue, purchase order and saved bank log.
 T7b2 implements selected Lua purchases and atomic file/HUD, debit and log state.
-T7b3 adds the authenticated C++ market and selected catalogue labels. Next is T8a
-password breaking.
+T7b3 adds the authenticated C++ market and selected catalogue labels. T8a1 recovers
+Password Breaker and adds binary32 storage. Next is T8a2's selected work rule and
+credential query.
 The reported missing CPU row remains
 queued with T5b after two game-window attachment timeouts.
 
@@ -12115,3 +12116,67 @@ L3/L4/M14 acceptance stay open. Neither plan is closed.
 
 Next: **T8a Password Breaker**, recovering native targeting, CPU-dependent work
 and authentication outcomes before adding its selected rule and C++ task view.
+
+### T8a1 Password Breaker recovery and binary32 storage, complete locally, 2026-11-11
+
+[The new native record](docs/evidence/password-breaker.md) recovers launch,
+account/field targeting, security modifiers, per-character work/RNG, retargeting,
+visibility, completion and discovery. Completion reveals the captured code,
+remembers it and removes the task. It does not authenticate or click Proceed.
+Targeting starts tracing when a monitor runs; the shared trace remains T8b.
+
+The numeric ledger distinguishes binary32 partial sums from the live twelfth x87
+sum, direct integer loads, explicit truncation and all variance/jitter draws.
+Retargeting preserves the locked cursor. Even locking the last character consumes
+another variance; completion waits for the next unit. The table's 44 bytes and
+five numeric constants match the hash-verified ELF and MCP. Font 2 follows the
+existing font-5 fallback; the tool uses its body for selection and is not draggable.
+No Ghidra changes or retail execution occurred.
+
+ExtendedFloat::toFloat now performs a direct finite binary80-to-binary32 store,
+without a binary64 intermediate or host-FPU changes. It preserves nearest-even
+rounding, signed zero and gradual underflow, rejects overflow and preserves its
+source on failure. Four unmodified files from the same pinned SoftFloat 3e archive
+bring its C11 subset to 47; the archive hash, licenses and toolchain floors stay
+fixed. No Lua binding, default rule, base/runtime identity or save schema changes.
+
+The plans now split the remaining T8a work into selected cracking/account-query
+rules, checked task/discovery publication, and C++ view/target/launcher integration.
+The reserved tasks.password-breaker provider is not yet in the manifest. The
+account authority must remain shared with authentication; one-code-per-host,
+UTF-8 credentials, numeric scratch bounds, stale fields and native libc/session
+RNG differences are explicit implementation obligations. No runnable tool or
+completed chapter-two hack is claimed.
+
+Checks on Intel macOS/AppleClang 21 with CMake/CTest 3.28.4:
+
+- `uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --target extended-float-contract task-cpu-policy-contract task-registry-contract hacker-elite --parallel 2`
+  passes. The corresponding asan build of extended-float-contract also passes.
+  Neither final build reports compiler warnings/errors. No dependency was upgraded.
+- `ctest --test-dir build/dev --output-on-failure --parallel 2 -R '^(extended-float-contract|task-cpu-policy-contract|task-registry-contract|window-lifecycle)$'`
+  passes **4/4 in 9.99 seconds**. Final expanded binary32 boundaries pass the
+  numeric contract again in 0.68 seconds. Existing 500 arithmetic and 505 CPU-work
+  vectors remain; 590 binary32 sum/store vectors add normal/subnormal, both sides
+  of even/odd midpoints and overflow boundaries. Fixed cases cover double rounding,
+  source preservation, host-rounding independence and four-thread isolation.
+- `ctest --test-dir build/asan --output-on-failure -R '^extended-float-contract$'`
+  passes with ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1. The final boundary run passes
+  in 1.05 seconds. The independent x87 FLDT/FSTPS oracle runs on this Intel host;
+  other architectures still use the exact-rational checks. Retail ambient FPU mode
+  and native random sequences are not measured by either oracle.
+- `cmake --install build/dev` refreshes out/dev. The installed app matches the
+  build and passes asset-free Cocoa/Metal smoke/clean exit. Base files and shared/
+  bundle SoftFloat licenses match their sources. All ten providers and gameplay
+  SHA-256 `91ffebbe09f4862e042aef48dc1ac934b0652cfe88809598778e404ada1a5034`
+  remain unchanged. Existing three-platform CI runs the expanded numeric contract;
+  no hosted job, Linux/GCC, Windows/MSVC or Apple Silicon execution ran here.
+- Changed Python parses and passes Ruff; new local links/anchors and complete/
+  staged diff checks pass. Original ScummVM HEAD/status and 153 captured hashes
+  remain unchanged. No personal saves or retail resources are modified.
+
+T8a remains in progress. T5b physical/listening and missing CPU-row acceptance,
+chapters 2/3, L3/L4 and M14 remain open; neither plan is closed.
+Next: **T8a2 selected cracking rule and credential query**, with a versioned
+public game API, default/native numeric vectors, staged RNG and custom-provider
+failure/outcome checks before real task/view integration.

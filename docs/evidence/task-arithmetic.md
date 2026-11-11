@@ -114,3 +114,26 @@ numeric patch, binding, schema, saved field or wire format changes in T3a1.
 The Linux/GCC and Windows/MSVC jobs are configured, not executed evidence for
 this change. No live scheduling, native FPU-mode measurement, other native-build
 equivalence, visual/audio or persistent recurring-gameplay acceptance is claimed.
+
+## Binary32 storage for Password Breaker
+
+T8a1 adds ExtendedFloat::toFloat through direct extF80_to_f32, using the same
+finite-value, nearest-even, per-thread software-mode contract. It supports signed
+zero and gradual underflow and rejects unrepresentable overflow. It does not
+convert through toDouble or alter the original value after a failed store.
+[Password Breaker's ledger](password-breaker.md#numeric-and-rng-ledger) identifies
+its binary32 accumulation stores and still-live final x87 value.
+
+The pinned 3e subset now includes extF80_to_f32, s_roundPackToF32,
+s_shiftRightJam32 and 8086/s_commonNaNToF32UI, for 47 unmodified C sources.
+No dependency version, platform/compiler floor, Lua binding, gameplay identity or
+saved format changes. The future rule must explicitly expose/version a numeric
+host; this C++ method does not add one silently.
+
+The existing exact-rational driver adds 590 binary32 sum/store cases, covering
+normal and subnormal ranges, midpoint sides, even/odd ties and overflow. The x87
+oracle independently uses FLDT/FSTPS under control word 0x037f. Fixed checks
+cover a double-rounding counterexample, signed zero, gradual underflow,
+rejection/source preservation, hardware-rounding independence and thread-local
+mode/flag isolation. PROGRESS.md records checks and platforms. This validates
+the numeric profile, not the retail process's ambient mode, libc RNG or gameplay.

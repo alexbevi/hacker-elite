@@ -31,6 +31,27 @@ UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
 
+## Password Breaker preparation
+
+[T8a1 recovery](evidence/password-breaker.md) reserves
+`org.hackerelite.base:tasks.password-breaker` and scripts/password_breaker.lua for
+future selected game logic. Neither is present in the current manifest. Lua will
+own difficulty/security modifiers, variance, work counters, retarget progress,
+RNG order and completion/retirement decisions. C++ will own stable targets,
+registry transport, numeric primitives, validated discovery/RNG publication and
+UI presentation. Use the same selected account definitions as authentication;
+known-code strings must not become account authority. Completion fills and
+remembers a code, without granting access or clicking Proceed.
+
+T8a1 implements only C++ binary32 storage. It adds no numeric host, Lua export,
+feature flag, provider state, version or saved field. T8a2 must define the public
+work/credential-query contract, budgets, staged random draws and failure handling,
+then version the changed VM surface and check default/custom rules. T8a3 must
+resolve the current one-code-per-host persistence limit before claiming general
+native code insertion. UTF-8 credential/display rules also need an explicit
+contract. Tracing, password-only screens and mutable account banks remain later
+work. This transient tool does not meet L3 recurring-rule/save/restart acceptance.
+
 ## Software market contract
 
 T7b2 adds `org.hackerelite.base:software.market` under base 0.104.0/runtime v104,

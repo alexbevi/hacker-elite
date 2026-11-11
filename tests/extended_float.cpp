@@ -76,6 +76,18 @@ void hardware(const Json &record) {
             nativeBits(quotient) == bits(record.at("div").at("bits")) &&
             nativeBits(combined) == bits(record.at("mul_add").at("bits")), "x87 and exact rational references disagree");
 }
+void hardwareSingle(const Json &record) {
+    X87Mode mode;
+    volatile long double a = input(record.at("input")[0]), b = input(record.at("input")[1]);
+    volatile long double sum = a + b;
+    float stored;
+    asm volatile("fldt %1; fstps %0" : "=m"(stored) : "m"(sum) : "st");
+    if (record.at("stored") == "overflow")
+        require(std::isinf(stored), "x87 binary32 overflow differs from rational reference");
+    else
+        require(std::bit_cast<std::uint32_t>(stored) == hex(record.at("stored").get<std::string>()),
+                "x87 binary32 store differs from rational reference");
+}
 #endif
 void contracts() {
     const auto zero = Number::fromInteger(0), one = Number::fromInteger(1);
@@ -84,6 +96,19 @@ void contracts() {
     const auto total = one + ulp;
     require(total > one && total.toDouble() == 1.0 && (total - one).truncate() + 1 == 1, "Stored double replaced the live strict comparison");
     require((one + Number::fromDouble(0x1p-53)) - one == Number::fromDouble(0x1p-53), "Binary80 rounded early to double");
+    const auto floatMidpoint = Number::fromDouble(1.0 + 0x1p-24) + ulp;
+    require(std::bit_cast<std::uint32_t>(floatMidpoint.toFloat()) == 0x3f800001 &&
+                std::bit_cast<std::uint32_t>(static_cast<float>(floatMidpoint.toDouble())) == 0x3f800000,
+            "Binary32 store rounded through binary64");
+    require(std::signbit((-zero).toFloat()) && Number::fromDouble(0x1p-149).toFloat() == 0x1p-149f &&
+                Number::fromDouble(0x1p-150).toFloat() == 0 &&
+                std::bit_cast<std::uint32_t>(Number::fromDouble(0x1.8p-149).toFloat()) == 2 &&
+                std::signbit(Number::fromDouble(-0x1p-150).toFloat()),
+            "Binary32 signed zero, subnormal or ties-to-even store changed");
+    const auto floatOverflow = Number::fromDouble(0x1p128);
+    rejects([&] { floatOverflow.toFloat(); });
+    require((floatOverflow / Number::fromInteger(2)).toFloat() == 0x1p127f,
+            "Rejected binary32 store damaged its source value");
     const auto minimum = Number::fromDouble(std::numeric_limits<double>::denorm_min());
     require(minimum.toDouble() == std::numeric_limits<double>::denorm_min() && (minimum / Number::fromInteger(2)).toDouble() == 0.0,
             "Subnormal promotion/store changed");
@@ -113,15 +138,18 @@ void contracts() {
     const auto previous = std::fegetround();
     require(std::fesetround(FE_DOWNWARD) == 0, "Cannot set independent host rounding mode");
     const auto hostIndependent = (one + halfUlp * Number::fromInteger(3)).bits();
+    const auto floatHostIndependent = std::bit_cast<std::uint32_t>(floatMidpoint.toFloat());
     std::fesetround(previous);
     require(hostIndependent == (one + ulp * Number::fromInteger(2)).bits(), "Host floating mode changed software rounding");
+    require(floatHostIndependent == 0x3f800001, "Host floating mode changed binary32 storage");
     std::array<bool, 4> passed{};
     std::array<std::thread, 4> threads;
     for (std::size_t i = 0; i < threads.size(); ++i) threads[i] = std::thread([&, i] {
         bool good = true;
         for (unsigned n = 0; n < 2000; ++n) {
             rejects([&] { one / zero; });
-            good = good && ((one + ulp) - one == ulp) && Number::fromInteger(-17).truncate() == -17;
+            good = good && ((one + ulp) - one == ulp) && Number::fromInteger(-17).truncate() == -17 &&
+                std::bit_cast<std::uint32_t>(floatMidpoint.toFloat()) == 0x3f800001;
         }
         passed[i] = good;
     });
@@ -156,6 +184,18 @@ void run(const std::filesystem::path &path) {
         require(units == record.at("units").get<std::int32_t>(), "Strict task dispatch or truncation changed");
         const auto saved = Number::fromDouble(total.toDouble());
         stored(units ? saved - Number::fromInteger(units) : saved, record.at("remainder"));
+    }
+    for (const auto &record : reference.at("single_stores")) {
+        const auto sum = Number::fromDouble(input(record.at("input")[0])) +
+                         Number::fromDouble(input(record.at("input")[1]));
+        if (record.at("stored") == "overflow")
+            rejects([&] { sum.toFloat(); });
+        else
+            require(std::bit_cast<std::uint32_t>(sum.toFloat()) == hex(record.at("stored").get<std::string>()),
+                    "Binary32 store differs from rational reference");
+#ifdef HE_X87_ORACLE
+        hardwareSingle(record);
+#endif
     }
     std::cout << "Finite binary80 arithmetic, exact rational/work boundaries, storage, truncation and thread isolation passed";
 #ifdef HE_X87_ORACLE

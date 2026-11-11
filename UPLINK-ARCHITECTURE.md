@@ -7880,3 +7880,22 @@ geometry stays fixed. Memory and Finance consume committed inventory/balance.
 No new Lua API, saved field, base/runtime or gameplay identity change is added.
 Buying a tool does not implement it, finish chapter two or prove physical/native
 raster/audio parity. Missing CPU-row acceptance remains separate under T5b.
+
+## Standalone Password Breaker recovery and storage, 2026-11-11
+
+[T8a1 evidence](docs/evidence/password-breaker.md) records the actual tool's
+account/field targeting, security modifiers, visible-only work, character counters,
+RNG order, retarget cursor, completion and known-code insertion. Tick fills the
+code field and gives the discovered code, then removes the task. It does not log
+in or open the menu. Proceed remains a separate authentication path. Targeting a
+monitored host starts the shared trace, still pending in T8b.
+
+RandomNormalNumber's first eleven sums are reloaded from binary32 stores; the
+twelfth remains live in x87 after FST. ApplyVariance uses that live result before
+signed truncation. ExtendedFloat::toFloat now supplies the direct binary32 store
+without double rounding, host-FPU changes or game policy. Exact rational/x87
+checks cover it. No Lua binding, behavior, base/runtime identity or saved field is
+added. Selected tasks.password-breaker rules/account queries, checked task/code
+publication and C++ targeting/presentation remain T8a2/T8a3/T8a4. Existing
+single-code/account limits, the session RNG adapter and native unsafe field-ID
+reuse are explicit; no runnable Password Breaker or gameplay parity is claimed.

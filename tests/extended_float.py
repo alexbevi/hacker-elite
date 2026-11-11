@@ -54,6 +54,15 @@ def stored(value):
     return double_bits(float(result))
 
 
+def single_stored(value):
+    result = rounded(value, 24, -126)
+    if abs(result) >= power(128):
+        return "overflow"
+    if not result:
+        return "80000000" if value < 0 else "00000000"
+    return struct.pack(">f", float(result)).hex()
+
+
 def result(value):
     return {"bits": extended(value), "stored": stored(value)}
 
@@ -84,7 +93,23 @@ def vectors():
         work_records.append({"work": work, "priority": double_bits(priority), "accumulator": double_bits(accumulator),
                              "total": extended(total), "stored": stored(total), "units": units,
                              "remainder": stored(remainder)})
-    return {"arithmetic": records, "cycles": work_records}
+    singles = []
+    for _ in range(500):
+        values = [math.ldexp(rng.uniform(-1.0, 1.0), rng.randint(-170, 130)) for _ in range(2)]
+        value = rounded(Fraction(values[0]) + Fraction(values[1]), 64)
+        singles.append({"input": [double_bits(x) for x in values], "stored": single_stored(value)})
+    # Values on either side of a binary32 midpoint; a binary64 store loses the side.
+    midpoints = [power(-150), power(-126) - power(-150), power(128) - power(103)]
+    for exp in [-126, -1, 0, 20, 100, 127]:
+        for low_bit in [0, 1]:
+            midpoints.append((1 + low_bit * power(-23) + power(-24)) * power(exp))
+    for sign in [-1, 1]:
+        for midpoint in midpoints:
+            for offset in [-1, 0, 1]:
+                values = [sign * float(midpoint), sign * offset * float(power(exponent(midpoint) - 63))]
+                value = rounded(Fraction(values[0]) + Fraction(values[1]), 64)
+                singles.append({"input": [double_bits(x) for x in values], "stored": single_stored(value)})
+    return {"arithmetic": records, "cycles": work_records, "single_stores": singles}
 
 
 if __name__ == "__main__":

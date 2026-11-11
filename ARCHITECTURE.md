@@ -619,7 +619,7 @@ precision limits, default/custom checks and the unmeasured retail FPU mode.
 T3a1 adds [ExtendedFloat](src/math/extended_float.h) with pinned Berkeley
 SoftFloat 3e to preserve recovered x87 intermediate precision independently
 of host long double formats. Values are finite binary80, with a 64-bit
-significand and nearest-even rounding after each operation. Binary64 storage
+significand and nearest-even rounding after each operation. Binary32/64 storage
 and signed-32 truncation are explicit. Per-thread software modes and flags
 never change hardware FPU state. Invalid/nonfinite results and out-of-range
 conversions throw; inexact and gradual-underflow results remain supported.
@@ -641,6 +641,26 @@ retail FPU mode, Windows/macOS binary equivalence or live task behavior is
 established. T3a1 introduced no VM or save change. T3a2 now exposes its operations
 through the selected CPU context above. T3a3a supplies task ownership/dispatch;
 T3b1 connects Desktop wiring. T3a3b1 and T3a3b supply CPU controls and task views.
+
+T8a1 adds direct binary80-to-binary32 storage through ExtendedFloat::toFloat.
+Password Breaker's native random distribution reloads binary32 partial sums but
+uses the live twelfth sum. The existing binary64 store cannot model those explicit
+binary32 boundaries.
+The same pinned SoftFloat archive supplies four additional unmodified C sources,
+bringing the subset to 47. Exact rational and x87 tests cover ties, signed zero,
+subnormals, overflow and double-rounding boundaries without changing host modes.
+This C++ primitive is not exposed to Lua yet; the current ten numeric bindings,
+base/runtime identity and save formats stay unchanged.
+
+[Password Breaker recovery](docs/evidence/password-breaker.md) specifies account
+targeting, character work/RNG order, retargeting, visibility, field completion and
+known-code insertion. The selected work rule remains T8a2, registry/discovery
+publication T8a3 and C++ tool/target/launcher integration T8a4. Completion reveals
+and remembers a code; it does not authenticate. Extend the existing selected
+account authority rather than adding a second credential table. Shared tracing
+and its native test-machine exception remain T8b. General account banks and the
+current one-code-per-host storage limit must be explicit. No runnable tool is
+claimed by this numeric prerequisite.
 
 ## Default game launch
 

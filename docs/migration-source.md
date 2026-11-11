@@ -1096,3 +1096,13 @@ services. No new ScummVM implementation is copied. Existing Desktop/launcher
 owners retain their notices. The original 153-file inventory stays fixed;
 [the market record](evidence/software-market.md#t7b3-c-market) separates recovered
 English behavior from the standalone localization and atomic-publication choices.
+
+### T8a1 Password Breaker recovery and binary32 storage, 2026-11-11
+
+The original checkout has only a password-breaker category tooltip, with no tool
+implementation to import. Read-only native recovery supplies the new
+[contract](evidence/password-breaker.md). The authored ExtendedFloat conversion
+and rational/x87 checks extend existing standalone arithmetic; four additional
+unmodified C files come from the already pinned SoftFloat 3e archive. No new
+ScummVM implementation or retail assets are copied. The source inventory stays
+fixed; the original HEAD/status and 153 captured hashes remain unchanged.

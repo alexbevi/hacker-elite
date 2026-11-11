@@ -11,6 +11,7 @@ extern "C" {
 namespace HackerElite {
 namespace {
 static_assert(sizeof(double) == 8 && std::numeric_limits<double>::is_iec559 && std::numeric_limits<double>::digits == 53);
+static_assert(sizeof(float) == 4 && std::numeric_limits<float>::is_iec559 && std::numeric_limits<float>::digits == 24);
 extFloat80_t raw(ExtendedFloat value) {
     extFloat80_t result{};
     result.signif = value.bits().significand;
@@ -45,6 +46,12 @@ ExtendedFloat ExtendedFloat::fromInteger(std::int32_t value) {
     beginOperation();
     const auto result = i32_to_extF80(value);
     return ExtendedFloat({result.signif, result.signExp});
+}
+float ExtendedFloat::toFloat() const {
+    beginOperation();
+    const auto result = extF80_to_f32(raw(*this));
+    checkOperation();
+    return std::bit_cast<float>(result.v);
 }
 double ExtendedFloat::toDouble() const {
     beginOperation();
