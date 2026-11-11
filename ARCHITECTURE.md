@@ -656,9 +656,10 @@ ten hosts. Save fields and formats stay unchanged.
 [Password Breaker recovery](docs/evidence/password-breaker.md) specifies account
 targeting, character work/RNG order, retargeting, visibility, field completion and
 known-code insertion. T8a2 implements the selected work rule and the shared v2 account query.
-Registry/discovery publication remains T8a3 and C++ tool/target/launcher integration
-T8a4. PasswordBreakerRule returns checked candidates using copied RNG and
-128-unit quanta with fresh numeric scratch. It has no UI or world-mutation host.
+T8a3 now connects registry admission and checked discovery publication. C++
+tool/target/launcher integration remains T8a4. PasswordBreakerRule returns checked
+candidates using copied RNG and 128-unit quanta with fresh numeric scratch.
+It has no UI or world-mutation host.
 The credential query shares login definitions without granting access.
 [The public contracts](docs/CONTENT_PACKS.md#password-breaker-rule) specify byte
 progress, budgets, cancellation, custom replacements and failure ownership. Completion reveals
@@ -681,8 +682,41 @@ HESESS01 body version 5 retains address/value fields but permits the expanded
 collection. Older versions retain their original validation and convert without
 writes. New insertion stages storage before publication, consumes no RNG and
 grants no access. Base 0.106.0/runtime v106 record the broadened initialization
-output validity; no Lua signature/source or provider-count change occurs. Task
-admission, scoped targets and accepted progress/RNG/discovery remain T8a3b.
+output validity; no Lua signature/source or provider-count change occurs. T8a3b
+uses this storage contract for accepted task discovery.
+
+## Password Breaker task ownership
+
+T8a3b adds the session-owned PasswordTask behind actual installed title/version
+admission and the shared TaskRegistry. Launch creates an independent selected
+rule and selects its stable task handle. No target means no work. Hidden or
+expired weak task views consume no cracking RNG; reattachment resumes accepted
+progress. C++ transports the selected CPU allocation and work unchanged to Lua.
+
+A C++ UserID form owns a move-only target token. It records the session's registry,
+connection/access epoch, full route, profile registration and original field
+presentation. Closing/replacing the form, reconnecting even to the same host,
+authenticating, changing registration, restoring or resetting invalidates it.
+A reused button name cannot revive it. The task captures the queried account
+and secret at targeting; later field edits do not change the discovery.
+
+[Presentation interfaces](src/game/password_task.h) prepare owned, no-throw
+publication commands. Task progress and copied RNG stay private until the window,
+optional admin-name fallback and completion field/code-bank updates prepare and
+all lifetimes are checked again. Completion/retirement first removes the task
+through the selected CPU policy; only then do no-throw moves/swaps publish world
+and view values. CPU cleanup failure cancels the registry and preserves the
+original failure. Cracking-rule and presentation failures retire only the
+offending task when allocation remains healthy. No partial RNG/code outcome is
+accepted.
+
+The selected provider may complete or retire in target as well as advance.
+Completion reveals the captured full secret, remembers its account/code and never
+grants access or invokes Proceed. Save preserves live work; restore/logoff/reset
+drop transient tasks while durable codes/RNG follow the normal save contract.
+No VM surface, base/runtime identity or record format changes in this slice.
+The real C++ window, UserID click routing, cues and launcher capability remain
+T8a4. Tracing remains T8b. These transient tasks do not satisfy L3 persistence.
 
 ## Default game launch
 

@@ -32,7 +32,8 @@ T7b1 software-market recovery, T7b2's selected purchase rule/backend and T7b3's
 C++ sales route are complete locally. T8a1 recovers Password Breaker and adds its
 binary32 numeric prerequisite. T8a2's selected work rule/account query is complete
 locally. T8a3a supplies remembered-code storage and body-5 compatibility.
-Task/discovery publication is next, then C++ tool integration and later mechanics.
+T8a3b supplies installed task ownership and checked discovery/RNG publication.
+C++ tool integration is next, then tracing and later mechanics.
 The reported missing CPU row still needs installed-window verification; attaching
 to the game window timed out twice despite working native app inventory. A later
 read-only inventory also omitted the newly running CLI-launched game. Chapter-one hint
@@ -151,9 +152,9 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T8a: password breaker | T8a4 | Launch and target the real tool, advance Lua-owned cracking work with native CPU/numeric semantics, then reveal and remember the actual code. Proceed separately authenticates. C++ owns targeting and presentation. Recovery/numeric support alone does not complete this gate. |
 | T8a1: recovery and binary32 storage, complete locally | T3a, T6b, T7b | [Native contract](evidence/password-breaker.md): account/field targeting, security modifiers, per-character work/RNG, retarget cursor, visibility and code discovery. Add direct binary80-to-binary32 stores with rational/x87 checks; no Lua API or runnable tool yet. |
 | T8a2: selected cracking rule and credential query, complete locally | T8a1 | Query the selected account authority without granting access or duplicating its definitions. Define the selected tasks.password-breaker API, exact numeric/RNG order, transient outcomes, budgets, cancellation and staged publication. Add only required numeric bindings, version the VM/API and check default/custom rules and malformed/provider failures. |
-| T8a3: task ownership and discovered codes | T8a3b | Admit actual installed title/version through the shared registry. Retain stable session/connection/target identities; commit validated progress/RNG and code discovery without an authentication grant. Resolve the supported account/code-storage scope. Check retargeting, visibility, stale completion, cancellation, errors and save/restart of durable codes/RNG while dropping active work. |
+| T8a3: task ownership and discovered codes, complete locally | T8a3b | Admit actual installed title/version through the shared registry. Retain stable session/connection/target identities; commit validated progress/RNG and code discovery without an authentication grant. Resolve the supported account/code-storage scope. Check retargeting, visibility, stale completion, cancellation, errors and save/restart of durable codes/RNG while dropping active work. |
 | T8a3a: remembered-code storage, complete locally | T8a2 | Native quote parsing, duplicate/key replacement and per-host order. Support multiple remembered accounts per host, version and preserve saves, and reuse the parser for existing UserID prefill. No task/grant or RNG publication yet. |
-| T8a3b: task ownership and checked discovery | T8a3a | Admit installed Password Breaker through the shared registry, scope targets to current session/connection/field lifetime, publish validated rule progress/RNG and discovered codes atomically, and check retargeting, hiding, stale completion, failure and save/restart. |
+| T8a3b: task ownership and checked discovery, complete locally | T8a3a | Admit installed Password Breaker through the shared registry, scope targets to current session/connection/field lifetime, publish validated rule progress/RNG and discovered codes atomically, and check retargeting, hiding, stale completion, failure and save/restart. |
 | T8a4: C++ tool and target integration | T8a3 | Native waiting/body/title/close view, body selection, UserID image/name/code targeting, CPU rows/recreation and field completion. Preflight presentation before durable publication. Use catalogs and semantic character-lock cues, with no Lua UI host. Exercise real purchase/launch/target/default/custom routes and explicit unsupported operations. |
 | T8b: tracing and tracker | T8a | Lua security/trace rules produce the native direct-attempt disconnect and bounced-connection behavior. Trace_Tracker v2 observes that same trace state. C++ reports/executes validated connection outcomes. Recover the test-machine penalty exception; do not hardcode a timed disconnect in the tutorial. |
 | T9a: remote file server | T6b, T7a, T8b | Authorized navigation lists real test-machine files with native identities. Unauthorized access remains rejected. C++ owns the view and selection. |
@@ -208,11 +209,11 @@ Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
 skills. T5a's automated mail/mission branches pass; retain T5b's installed
 physical walkthrough/listening and missing CPU-row investigation. Continue
-T8a3b from the selected Password Breaker rule, shared v2 account query and
-remembered-code storage contract.
-Add registry admission and checked discovery/RNG publication before C++
-target/view integration. T7b's real default/custom market route works; the tool
-remains unrunnable until T8a is implemented. Keep code discovery separate from
+T8a4 from the installed task owner, selected Password Breaker rule, shared v2
+account query and checked discovery/RNG publication. Add the native C++ tool
+window and actual UserID click routing, with prepared view updates and cues.
+T7b's real default/custom market route works; the player-facing tool remains
+unavailable until T8a4 is implemented. Keep code discovery separate from
 Proceed's authentication and from T8b tracing.
 Keep cadence,
 rate, allocation and work decisions in selected Lua. C++ owns handles, admission,

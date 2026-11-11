@@ -9,6 +9,7 @@
 #include "game/session_autosave.h"
 #include "game/task_registry.h"
 #include "game/tutorial_progression.h"
+#include "game/password_task.h"
 #include "scripts/program.h"
 #include <functional>
 #include <utility>
@@ -197,7 +198,7 @@ public:
     const TaskRegistry *tasks() const { return _tasks.get(); }
     // Script43's direct path has no installed-file check. The software launcher
     // uses the separate live title/version admission below.
-    // Selected content outlives the Tutorial contexts launched here.
+    // Selected content outlives all task contexts launched here.
     TaskHandle startTutorial(const ContentSet &content, std::string locale);
     std::optional<TaskHandle> runInstalledSoftware(std::string_view title, float version,
                                                  const ContentSet &content, std::string locale);
@@ -206,6 +207,14 @@ public:
     // UI intents only. Tick is reserved for shared CPU dispatch.
     void tutorialEvent(TaskHandle handle, TutorialEvent event, TutorialObservation observation = {});
     void updateTasks(const TaskClock &clock, TutorialObservation observation = {});
+    // Borrowed until the next task operation/update or session replacement.
+    const PasswordTaskSnapshot *passwordBreaker(TaskHandle handle) const;
+    // Views are weakly retained. No live view means native hidden-task behavior.
+    void attachPasswordBreaker(TaskHandle handle, std::shared_ptr<PasswordTaskPresentation> view);
+    UserIdPasswordTarget openUserIdPasswordTarget(std::shared_ptr<PasswordTargetPresentation> view);
+    // Requires the selected installed task. False means a missing account removed
+    // it; errors never publish progress/RNG/code or fall back to a default rule.
+    bool targetPasswordBreaker(TaskHandle handle, const UserIdPasswordTarget &target, std::string_view name);
     // Shared game-rule evaluation, independent of any account page.
     std::int32_t bankLoanRate(std::int32_t loan);
     SessionConnectionChange prepareConnection(std::vector<std::string> route, bool connected,
@@ -243,6 +252,9 @@ public:
     SessionPublication logoff(const SessionStorage &storage, const ContentSet &content,
                               ScriptCancellation cancellation = {});
 private:
+    class PasswordTask;
+    TaskHandle addPasswordTask(const ContentSet &content, float version);
+    bool currentPasswordTarget(const std::shared_ptr<PasswordTargetState> &target) const;
     bool currentAuthentication(const SessionAuthentication &authentication) const;
     void revokeAuthentication() noexcept;
     std::unique_ptr<SessionState> _state;

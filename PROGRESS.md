@@ -12327,3 +12327,67 @@ progress/RNG and codes atomically, then preserve native save/restart teardown.
 T8a4 supplies the C++ tool window/target route. No runnable Password Breaker is
 claimed here. T5b physical/listening and missing CPU-row acceptance, chapters
 2/3, L3/L4 and M14 remain open; neither plan is closed.
+
+### T8a3b installed Password Breaker tasks, complete locally, 2026-11-11
+
+Actual installed Password_Breaker title/version admission now creates an
+independent selected task in the shared registry. C++ scopes its UserID target
+to the current session/registry, connection/access epoch, full route, profile
+registration and original form controls. Lua still owns cracking work, numeric/
+RNG order, retarget progress and completion. Missing accounts retire the task;
+empty-name targeting prepares admin. Hidden views pause cracking and reattachment
+resumes it. No second credential table or default-provider fallback is added.
+
+Fallible window/field preparation precedes accepted progress/RNG/code publication.
+Completion prepares the captured full secret and code-bank candidate, then removes
+the task through selected CPU policy before no-throw publication. Immediate
+custom target completion/retirement uses the same path. Stale or failed preparation
+retires the task without publishing candidates; failed CPU cleanup cancels the
+old registry and preserves the original work error. Reset/restore during callbacks
+cannot mutate a new session owner. Completion never authenticates or invokes
+Proceed. See [the native and standalone mapping](docs/evidence/password-breaker.md#t8a3b-task-ownership-and-checked-discovery).
+
+Checks on Intel macOS:
+
+- Fresh read-only Ghidra Tick/SetTarget reads confirm the recovered contract at
+  revision 1792877132011:770c9b27:3, with the expected project/program and SHA-256.
+  No Ghidra mutation or retail executable execution occurred.
+- `uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 6`
+  passes. Sixteen focused CTest contracts pass with `--parallel 2` in 85.51 s:
+  password task/rule, task registry/CPU policy, authentication, software market,
+  session files/record/storage/opening/creation, tutorial replay, Desktop, HUD CPU,
+  base catalogs and window lifecycle. The separate cracking contract retains its
+  independent rational native arithmetic checks.
+- The new asset-free integration contract buys the real installed tool, checks
+  dispatched default progress/RNG, separate instances, retargeting, hiding,
+  reattachment, missing accounts, foreign/stale form/connection/profile/session
+  targets, prepared-view failures, completion atomicity and provider/CPU cleanup
+  errors. Custom account and cracking packs run together; immediate terminal
+  targets work without a default fallback. Save/failed-save/cancelled-restore
+  preserve live work, while restore/logoff/reset drop it and retain saved codes/RNG.
+- Final task contract passes in 4.31 s after the persistence check was tightened
+  to save the actual accepted RNG. AddressSanitizer passes in 8.91 s with
+  `ASAN_OPTIONS=detect_leaks=0`, including owner replacement during preparation
+  and the work-error/cleanup-error regression. No leak claim is made.
+- `cmake --install build/dev` refreshes out/dev. The installed base/ICU/custom
+  examples pass the task integration contract. Installed app/base/examples match
+  build/source, and the installed asset-free smoke exits cleanly using SDL dummy
+  video/audio and software rendering.
+- The retained actual v105 writer's body-4/generation-6 save loads and opens with
+  identical output; all four files retain bytes and mtimes. Current body-5 and
+  base/runtime v106 contracts are unchanged. No new Lua host/export or provider
+  declaration is added.
+- Changed Python, Ruff, CI YAML/embedded Python and new local Markdown links/
+  anchors pass, as do complete/staged diff checks. CI now includes the installed
+  task contract; hosted CI, Linux/GCC, Windows/MSVC and Apple Silicon were not run.
+- The original ScummVM checkout's HEAD/status and all 153 captured hashes remain
+  unchanged. All 16 checked retail archives are unchanged. No source tool,
+  personal save or retail asset is imported.
+
+T8a3 is complete locally; T8a remains in progress. Next: **T8a4 C++ tool and
+UserID click integration**, including waiting/body/close presentation, selection,
+CPU row recreation, whole-grapheme guesses, completion reveal and lock cues.
+The player-facing Password Breaker is not exposed by this backend slice.
+Tracing remains T8b. Physical input/listening, native raster/audio parity and the
+reported missing CPU row remain unverified. T5b, chapters 2/3, L3/L4 and M14 stay
+open; neither plan is closed or removed.

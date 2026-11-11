@@ -42,8 +42,9 @@ raw-byte guesses, cancellation and default/custom checks. C++ owns numeric
 primitives, stable targets, task transport and validated publication.
 
 T8a3a removes the one-code-per-host storage limit through the
-[remembered-code contract](#remembered-code-storage). Task admission, scoped
-progress/RNG/discovery and C++ tool/target presentation remain T8a3b/T8a4.
+[remembered-code contract](#remembered-code-storage). T8a3b connects installed
+tasks, scoped targets and checked progress/RNG/discovery publication. The C++
+window, click routing and launcher capability remain T8a4.
 Raw guesses are not captions; the future view must project whole graphemes.
 Tracing, password-only screens and mutable account banks remain later work.
 This transient tool does not meet L3 recurring-rule/save/restart acceptance.
@@ -526,8 +527,9 @@ durable recurring-gameplay/restart requirement.
 T8a3a adds the C++ [remembered-code mechanism](../src/game/access_codes.h) and
 [its native evidence](evidence/access-codes.md). Lua decides when a discovery
 occurs; SessionState::rememberCode operates on a prepared world candidate and
-performs no authentication, RNG consumption or disk write. Live task/target
-publication remains T8a3b. It is not a new Lua behavior or direct world-write host.
+performs no authentication, RNG consumption or disk write. T8a3b uses this on a
+prepared candidate when the selected cracking rule completes. It is not a new
+Lua behavior or direct world-write host.
 
 The player's bank can hold multiple codes per host. Exact host/value duplicates
 are unchanged. Two- or four-quote values use the first quoted field as their
@@ -560,8 +562,8 @@ row values; its existing viewport bound remains, with no new scrolling.
 T8a2 adds `org.hackerelite.base:tasks.password-breaker`, requiring behaviors-v1,
 password-breaker-v1 and null state_schema under base 0.105.0/runtime v105.
 [PasswordBreakerRule](../src/game/password_breaker.h) activates the selected
-provider through ContentSet::activate. This is candidate evaluation only. Live
-task admission/discovery and the C++ window/target route remain T8a3/T8a4.
+provider through ContentSet::activate. T8a3b consumes candidates through the live
+C++ task owner described below; the window/target click route remains T8a4.
 
 ```text
 target(secret: string, difficulty: integer, security: integer, locked: integer) -> nil
@@ -622,6 +624,38 @@ variance and next-unit completion. The [custom example](../examples/packs/org.ex
 uses two units per byte without RNG draws through the same API. Independent
 rational vectors check the default; replacement and failure checks are separate.
 Neither direct evaluation nor transient task cancellation proves L3 persistence.
+
+### Live task publication
+
+T8a3b activates the same selected tasks.password-breaker provider for each real
+installed Password_Breaker task. It also queries the active world.authentication
+provider for the named account; remembered strings never supply a secret or grant.
+The C++ host consumer keeps progress, captured account data and accepted RNG per
+instance, while the session shares CPU dispatch and the saved RNG sequence.
+Retargeting uses a fresh rule context and the accepted locked cursor.
+
+C++ presentations prepare owned publication commands before any candidate becomes
+live. The form owns a scoped target token tied to the session, connection/access
+epoch, full route, registration and original controls. Reconnecting to the same
+host, closing/replacing the form or replacing session ownership makes it stale.
+Weak task views implement hiding; hidden work does not call the cracking rule.
+An expired target retires the task when visible work resumes.
+
+Both target and advance accept active, idle, complete and retired outcomes.
+On complete, the consumer prepares the full captured field value and remembers
+that account/code through the existing bounded storage operation. It removes the
+task through selected CPU policy before publishing progress, RNG, codes and
+prepared views without failure. A failed/stale presentation discards candidates
+and retires that rule; no default provider runs as fallback. CPU cleanup failure
+cancels the affected registry rather than leaving live payloads with dead policy.
+
+Completion does not change the name field, authenticate, click Proceed or start
+a tutorial-specific trace. Only empty-name targeting requests the native admin
+fallback. Saves keep active work running; restore/logoff/reset drop it, preserving
+durable codes/RNG under the save contract. C++ tool presentation and target clicks
+remain T8a4; security tracing remains T8b. This slice adds no Lua host/export,
+behavior ID, VM contract, base version or save format. It is transient gameplay,
+not L3's recurring persisted-world acceptance.
 
 ## Task CPU policy
 

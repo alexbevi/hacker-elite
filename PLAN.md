@@ -44,8 +44,9 @@ T7b2 implements the selected rule and atomic persisted purchase. T7b3 adds the
 real C++ sales route, selected catalogue labels and live inventory/balance views.
 T8a1 recovers Password Breaker and supplies direct binary32 stores. T8a2 adds
 the selected cracking rule and shared credential query, checked against rational
-work/RNG vectors and custom providers. T8a3a adds remembered-code storage; next is T8a3b task/discovery publication,
-then C++ tool integration, tracing and mission mechanics. See the
+work/RNG vectors and custom providers. T8a3a adds remembered-code storage;
+T8a3b connects installed tasks, scoped targets and checked discovery publication.
+Next is C++ tool integration, tracing and mission mechanics. See the
 [market evidence](docs/evidence/software-market.md) for native multi-account
 effects that the current one-account model cannot yet cover.
 The reported missing CPU row still needs installed-window verification: native

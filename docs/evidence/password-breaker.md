@@ -2,7 +2,7 @@
 
 T8a1 recovers the native tool and adds the binary32 storage primitive its Lua
 rule needs. T8a2 now implements that selected rule and a shared credential query.
-Live task/discovery publication and the C++ tool remain T8a3/T8a4 in
+T8a3 now adds live task/discovery publication. The C++ tool remains T8a4 in
 [the tutorial plan](../TUTORIAL_PLAN.md); tracing remains T8b.
 
 ## Reference
@@ -282,3 +282,44 @@ is not promised; providers keep authoritative progress in supplied values, and
 failed or abandoned custom contexts cannot be retried as if they never ran.
 The two-unit custom example deliberately changes cracking speed and consumes
 no random values. Executed checks and installation limits are in PROGRESS.md.
+
+## T8a3b task ownership and checked discovery
+
+Fresh read-only Tick/SetTarget reads at the reference revision above confirm
+visibility gating, missing-field retirement, retained retarget cursor, next-unit
+completion, field reveal, GiveCode and removal. The work path does not call
+UserID Proceed or authenticate. C++ PasswordTask now consumes the selected
+cracking result through the shared registry; it creates no second game rule.
+
+Actual installed title/version admission produces independent selected tasks.
+A C++ UserID form owns a scoped token; the task borrows its original presentation
+and captures the queried account. Session registry, access epoch, full route,
+registration and original controls must still match after preparation. These
+stronger lifetime checks deliberately reject native-style field-name reuse.
+Missing account removes the task. Empty-name fallback prepares admin first.
+Retarget creates a fresh selected context with the accepted locked cursor.
+Hidden views do not evaluate cracking; stale visible targets retire without RNG.
+
+Prepared C++ publication commands separate fallible presentation work from accepted
+progress/RNG/code swaps. Complete prepares full-secret reveal and code insertion,
+then task removal through selected CPU policy, before publishing values. This
+also handles custom complete/retired target outcomes. Cleanup failure cancels the
+old registry while preserving the original work failure; restored owners are not
+touched. Other preflight failures retire the one task if CPU policy stays usable.
+These are standalone integrity/extension choices, not new native Lua APIs.
+
+The asset-free password-task contract purchases the installed tool through the
+real market, compares dispatched default progress/RNG with the selected rule,
+checks independent task instances, hiding/reattachment, retargeting, missing
+accounts, connection/form/profile/session lifetimes, presentation failures,
+custom account/work providers, immediate terminal targets and CPU cleanup errors.
+Save/failed-save/failed-restore retain live work; successful restore drops it
+while preserving durable codes/RNG. Reset/logoff and owner replacement during
+preflight are checked. Independent rational native arithmetic remains covered by
+the separate password-breaker contract; the integration test does not establish
+native RNG identity or raster/audio parity.
+
+No task window, actual UserID click routing, launcher capability, character-lock
+sound or trace is exposed here. T8a4 supplies the C++ presentation/route; T8b
+supplies security. Password-only screens and mutable account banks remain
+unsupported. Base/runtime v106 and body-5 storage stay unchanged.

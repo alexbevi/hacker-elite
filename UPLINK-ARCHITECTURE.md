@@ -7899,10 +7899,10 @@ selected tasks.password-breaker work and a shared authentication credential quer
 under base 0.105.0/runtime v105. The query shares login account definitions;
 GenerateUplinkInternalServicesSystem (0x0815f5e0) confirms difficulty 300, while
 the test machine supplies 30. C++ stages copied progress/RNG in bounded quanta;
-Lua owns numeric order, work, retargeting and outcomes. Checked task/code
-publication and C++ targeting/presentation remain T8a3/T8a4. Existing
-single-code/account limits, the session RNG adapter and native unsafe field-ID
-reuse are explicit; no runnable Password Breaker or gameplay parity is claimed.
+Lua owns numeric order, work, retargeting and outcomes. T8a3 adds checked
+task/code publication and scoped targets; C++ presentation remains T8a4. The
+limited account authority, session RNG adapter and rejection of native unsafe
+field-ID reuse are explicit; no player-facing tool or gameplay parity is claimed.
 
 ## Standalone remembered codes, 2026-11-11
 
@@ -7919,5 +7919,8 @@ text and authentication authority.
 HESESS01 body 5 keeps address/value entries and versions their expanded validity.
 Versions 1–4 retain original uniqueness validation and read without writes.
 Runtime v106 captures expanded initialized-bank output validity without new
-Lua hosts or providers. Live tool task/target/RNG publication remains T8a3b, and
-UI integration remains T8a4. No retail execution or other-binary parity is claimed.
+Lua hosts or providers. T8a3b now publishes installed task progress/RNG and
+discovered codes through the shared registry after C++ presentation preflight.
+Scoped targets reject replaced forms, connections and session owners. UI
+integration remains T8a4. See [the task mapping](docs/evidence/password-breaker.md#t8a3b-task-ownership-and-checked-discovery).
+No retail execution or other-binary parity is claimed.

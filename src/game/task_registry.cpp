@@ -127,7 +127,16 @@ void TaskRegistry::update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskC
         try { entry->task->tick(work.units); }
         catch (...) {
             failure = std::current_exception();
-            if (find(entry->record.handle)) remove(entry->record.handle);
+            try {
+                if (find(entry->record.handle)) {
+                    if (active()) remove(entry->record.handle);
+                    else cancel();
+                }
+            } catch (...) {
+                // Failed CPU redistribution cannot leave live payloads behind
+                // or replace the original work error with an inactive-owner error.
+                cancel();
+            }
             break;
         }
         if (find(entry->record.handle)) entry->record.cpu.accumulator = work.remainder;

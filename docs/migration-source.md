@@ -1123,3 +1123,11 @@ from the independent native recovery. The existing standalone UserID controller
 shares that parser; no new ScummVM implementation is copied. The frozen inventory
 stays fixed. [Evidence](evidence/access-codes.md) separates native tree/protocol
 behavior, standalone storage bounds and deferred live task publication.
+
+### T8a3b Password Breaker task ownership, 2026-11-11
+
+The task consumer, scoped UserID target and prepare/publish presentation boundary
+are authored from the native recovery and existing standalone mechanisms. No
+ScummVM tool implementation, retail resource or personal save is imported. The
+original source inventory remains fixed; native mapping and deliberate lifetime
+adapters are recorded in [the evidence](evidence/password-breaker.md#t8a3b-task-ownership-and-checked-discovery).

@@ -254,7 +254,9 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
     });
     // Task construction is an engine capability. Catalogue/pricing and other
     // tool mechanics remain separate rules; unsupported names never succeed.
-    if (found == _state->gateway.files.entries().end() || title != "Tutorial") return {};
+    if (found == _state->gateway.files.entries().end()) return {};
+    if (title == "Password_Breaker") return addPasswordTask(content, (*found)->data.version);
+    if (title != "Tutorial") return {};
     return _tasks->add((*found)->data.title, (*found)->data.version, std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
 }
 const TutorialSnapshot *GameSession::tutorial(TaskHandle handle) const {
