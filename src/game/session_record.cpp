@@ -136,11 +136,9 @@ std::vector<std::uint8_t> envelope(std::span<const std::uint8_t> header, std::st
     for (unsigned shift = 0; shift < 32; shift += 8) result.push_back(static_cast<std::uint8_t>(crc >> shift));
     return result;
 }
-void supported(const OnboardingProfile &profile, const ContentSet &content) {
+void supported(const OnboardingProfile &profile) {
     if (!validStandaloneOnboarding(profile) || profile.stage != OnboardingProfile::Stage::GatewayConnected)
         fail(SessionRecordCode::AgentMismatch);
-    if (onboardingCompatibility(profile, captureOnboardingIdentity(content)) != OnboardingCompatibility::Compatible)
-        fail(SessionRecordCode::GameplayMismatch);
     // No provider-state export/import API exists yet. Never discard required state.
     if (!profile.identity->stateSchemas.empty()) fail(SessionRecordCode::UnsupportedState);
 }
@@ -222,7 +220,6 @@ const char *sessionRecordCode(SessionRecordCode code) {
         case SessionRecordCode::Version: return "version";
         case SessionRecordCode::InvalidFields: return "invalid-fields";
         case SessionRecordCode::AgentMismatch: return "agent-mismatch";
-        case SessionRecordCode::GameplayMismatch: return "gameplay-mismatch";
         case SessionRecordCode::UnsupportedState: return "unsupported-provider-state";
     }
     return "invalid-fields";
@@ -230,7 +227,7 @@ const char *sessionRecordCode(SessionRecordCode code) {
 SessionRecordError::SessionRecordError(SessionRecordCode code) : std::runtime_error(sessionRecordCode(code)), _code(code) {}
 std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const ContentSet &content) {
     try {
-        supported(value.profile, content); value.validate(content); require(value.generation != 0);
+        supported(value.profile); value.validate(content); require(value.generation != 0);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
         const Json body{{"version", 1}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
@@ -244,7 +241,8 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
 }
 SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const OnboardingProfile &expected, const ContentSet &content) {
     try {
-        supported(expected, content);
+        supported(expected);
+        if (!captureOnboardingIdentity(content).stateSchemas.empty()) fail(SessionRecordCode::UnsupportedState);
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         if (bytes.size() < magic.size() || !std::equal(magic.begin(), magic.end(), bytes.begin())) fail(SessionRecordCode::UnsupportedFormat);
         require(bytes.size() >= 14);
@@ -262,7 +260,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         if (!decoded.succeeded()) fail();
         if (profile.registration != expected.registration || profile.gateway != expected.gateway || profile.stage != expected.stage)
             fail(SessionRecordCode::AgentMismatch);
-        supported(profile, content);
+        supported(profile);
         auto result = state(body.at("state"), std::move(profile));
         result.validate(content);
         return result;

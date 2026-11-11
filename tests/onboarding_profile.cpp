@@ -54,7 +54,7 @@ void run(const std::filesystem::path &root) {
     require(profiles.load("Agent", output).succeeded() && output.stage == OnboardingProfile::Stage::GatewaySelected, "Reader cached a removed companion");
     std::filesystem::remove(active / "Agent.usr"); output = sentinel;
     require(!profiles.load("Agent", output).succeeded() && output == sentinel, "Missing profile returned cached/partial state");
-    require(onboardingCompatibility(output, {}) == OnboardingCompatibility::LegacyImportRequired, "Legacy bytes acquired an inferred gameplay identity");
+    require(!output.identity, "Legacy bytes acquired an inferred gameplay identity");
     const auto canonical = read(root / "identity.json"), hash = read(root / "identity.sha256");
     const OnboardingIdentity identity{{canonical.begin(), canonical.end()}, {hash.begin(), hash.end()},
         {{"org.example.flow:mission", 2}}, {{"org.example.flow", "1.0.0"}}};
@@ -87,12 +87,6 @@ void run(const std::filesystem::path &root) {
 #endif
     require(profiles.create(candidate).error == OnboardingWriteError::Duplicate && read(active / "Agent.usr") == published,
         "Repeated creation replaced a checkpoint");
-    auto translations = identity; translations.releases["org.example.translation"] = "2.0.0";
-    require(onboardingCompatibility(output, translations) == OnboardingCompatibility::Compatible, "Diagnostic releases changed compatibility");
-    auto changed = identity; changed.canonical += " ";
-    require(onboardingCompatibility(output, changed) == OnboardingCompatibility::GameplayMismatch, "Changed gameplay passed compatibility");
-    changed = identity; changed.stateSchemas.begin()->second++;
-    require(onboardingCompatibility(output, changed) == OnboardingCompatibility::GameplayMismatch, "Changed state schema passed compatibility");
     auto damaged = published; damaged.back() ^= 1; output = sentinel;
     require(decodeOnboarding(damaged, "Agent", output).error == OnboardingError::Checksum && output == sentinel,
         "Damaged standalone checkpoint partially assigned state");

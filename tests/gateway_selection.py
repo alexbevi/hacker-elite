@@ -39,14 +39,6 @@ def fixtures(root, base):
         "loop": 'while true do end',
     }.items():
         coordinate_pack(root / ("gateway-" + name), 'return {coordinate=function(i,defcon,axis) ' + body + ' end}')
-    for name in ("catalog-base", "changed-base"):
-        shutil.copytree(base, root / name)
-    path = root / "catalog-base/locales/en.json"
-    catalog = json.loads(path.read_text())
-    catalog["messages"]["gateway.title"]["text"] = "Translated gateway title"
-    write_json(path, catalog)
-    path = root / "changed-base/scripts/gateway_locations.lua"
-    path.write_text(path.read_text() + "\n-- Edited gameplay source.\n")
     translation(root / "gateway-translation", {"gateway.title": "Choix local", "gateway.city.new-york": "Nouvelle York", "gateway.help": "Choisissez votre ville."})
     path = root / "gateway-translation/locales/fr.json"
     catalog = json.loads(path.read_text())

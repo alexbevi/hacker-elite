@@ -4,6 +4,4 @@
 namespace HackerElite {
 class ContentSet;
 OnboardingIdentity captureOnboardingIdentity(const ContentSet &content);
-// In-memory standalone fields/UTF-8/identity validation, without filesystem access.
-bool validStandaloneOnboarding(const OnboardingProfile &profile);
 }

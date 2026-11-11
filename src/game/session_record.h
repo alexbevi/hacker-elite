@@ -8,7 +8,7 @@ namespace HackerElite {
 inline constexpr std::size_t maxSessionRecordBytes = 4 * 1024 * 1024;
 enum class SessionRecordCode {
     UnsupportedFormat, SizeLimit, Checksum, Version, InvalidFields,
-    AgentMismatch, GameplayMismatch, UnsupportedState
+    AgentMismatch, UnsupportedState
 };
 const char *sessionRecordCode(SessionRecordCode code);
 class SessionRecordError : public std::runtime_error {

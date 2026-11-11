@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "app/login_screen.h"
-#include "profiles/onboarding_identity.h"
 
 namespace HackerElite {
 
@@ -12,7 +11,7 @@ LoginScreen::LoginScreen(SDL_Window &window, SDL_Renderer &renderer, const Catal
             shared.content->catalogs(), shared.assets->theme, shared.locale, help.scene().referenceEnglish()),
       exit(controls.buttons),
       actions(shared.data, shared.content->catalogs(), shared.locale, controls.buttons, controls.messages),
-      loading(shared.content->catalogs(), captureOnboardingIdentity(*shared.content), shared.locale, controls.buttons, controls.messages, shared.onboarding ? &*shared.onboarding : nullptr),
+      loading(shared.content->catalogs(), shared.locale, controls.buttons, controls.messages, shared.onboarding ? &*shared.onboarding : nullptr),
       roster(shared.data, shared.assets->fonts, shared.content->catalogs(), shared.locale, controls.buttons, controls.messages,
              input, shared.profiles ? shared.profiles->list() : ProfileListing{}, help.scene().referenceEnglish()),
       retirement(shared.data, shared.content->catalogs(), shared.locale, controls.buttons, controls.messages, roster,

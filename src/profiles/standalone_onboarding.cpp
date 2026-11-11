@@ -39,8 +39,7 @@ bool validIdentity(const OnboardingIdentity &identity) {
         || !selection.at("runtime_contract").is_string() || selection.at("runtime_contract").get_ref<const std::string &>().empty()
         || !selection.at("packs").is_object() || !selection.at("providers").is_object()
         || selection.dump() != identity.canonical) return false;
-    // The saved record is compared with a resolved ContentSet, never used to
-    // discover packs or execute code. Per-pack digests also cover state schemas.
+    // Saved metadata is never used to discover packs or execute code.
     for (const auto &[id, release] : identity.releases) if (id.empty() || release.empty()) return false;
     for (const auto &[id, schema] : identity.stateSchemas) if (id.empty() || !schema) return false;
     Json(identity.releases).dump();
@@ -175,10 +174,8 @@ bool validStandaloneOnboarding(const OnboardingProfile &profile) {
     } catch (const std::exception &) { return false; }
 }
 
-OnboardingCompatibility onboardingCompatibility(const OnboardingProfile &profile, const OnboardingIdentity &active) {
-    if (!profile.identity) return OnboardingCompatibility::LegacyImportRequired;
-    return profile.identity->canonical == active.canonical && profile.identity->sha256 == active.sha256
-        && profile.identity->stateSchemas == active.stateSchemas ? OnboardingCompatibility::Compatible : OnboardingCompatibility::GameplayMismatch;
+bool OnboardingIdentity::sameSavedGameplay(const OnboardingIdentity &other) const {
+    return canonical == other.canonical && sha256 == other.sha256 && stateSchemas == other.stateSchemas;
 }
 
 OnboardingWriteResult OnboardingProfiles::create(const OnboardingProfile &profile) const {
@@ -212,7 +209,7 @@ OnboardingWriteResult OnboardingProfiles::complete(const OnboardingProfile &expe
         const OnboardingProfiles saved(root);
         const auto matches = [&](const OnboardingProfile &current) {
             return current.registration == expected.registration && current.gateway == expected.gateway
-                && onboardingCompatibility(current, *expected.identity) == OnboardingCompatibility::Compatible;
+                && current.identity && current.identity->sameSavedGameplay(*expected.identity);
         };
         OnboardingProfile current; const auto read = saved.load(expected.registration.name, current);
         if (!read.succeeded()) return {OnboardingWriteError::ReadFailed, read.system, {}};

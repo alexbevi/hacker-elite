@@ -349,17 +349,21 @@ class SessionCreation(unittest.TestCase):
         pseudo = self.invoke(packs=[BASE, custom], locale="en-xa")
         self.assertEqual(without_rendering(english), without_rendering(pseudo))
 
-    def test_bad_checkpoint_and_gameplay_identity(self):
+    def test_connected_checkpoint_accepts_older_gameplay(self):
+        expected = self.invoke()
         selected = selection([BASE])
         changed = copy.deepcopy(selected["record"])
         changed["runtime_contract"] = "old-runtime"
         checkpoint(self.profiles, [BASE], gameplay=changed)
-        self.invoke(error="compatible connected")
+        expected["gameplay_sha256"] = hashlib.sha256(canonical(changed).encode()).hexdigest()
+        self.assertEqual(self.invoke(), expected)
+
+    def test_bad_checkpoint(self):
         checkpoint(self.profiles, [BASE], stage=1)
-        self.invoke(error="compatible connected")
+        self.invoke(error="connected standalone")
         for stage, suffix in [(1, "usr"), (2, "tmp")]:
             (self.profiles / f"Agent.{suffix}").write_bytes(record(stage=stage))
-        self.invoke(error="compatible connected")
+        self.invoke(error="connected standalone")
 
     def test_provider_errors_discard_the_complete_candidate(self):
         custom = self.root / "custom"

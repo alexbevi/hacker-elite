@@ -9,7 +9,6 @@
   },
   "catalog_ids": [
     "ui.load.legacy-import.body",
-    "ui.load.gameplay-mismatch.body",
     "ui.load.state-unavailable.body",
     "ui.load.destination-failed.body",
     "session.open.failed"
@@ -18,7 +17,7 @@
   "source": "src/ui/login_loading.cpp",
   "owner": "C++ LoginLoading",
   "verified_date": "2026-11-06",
-  "current_contract": "CatalogSet plus captured OnboardingIdentity; fresh checked reads map typed errors/compatibility to fixed catalog IDs or one owned restore candidate. No VM, restore opt-in, suppression or custom routing. Existing Frontend publication/retry and storage mechanisms remain unchanged.",
+  "current_contract": "Fresh checked reads map typed errors, legacy records and unsupported provider state to fixed catalog IDs. A valid standalone checkpoint produces one owned restore candidate. Saved gameplay fingerprints are recorded for diagnostics and are independent of the current content selection.",
   "retired_through_base_0_63_0": {
     "behavior": "org.hackerelite.base:login.load-feedback",
     "script": "scripts/login_load_feedback.lua",

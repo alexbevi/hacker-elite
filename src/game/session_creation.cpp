@@ -22,7 +22,6 @@
 #include "game/session_creation.h"
 #include "game/gateway_locations.h"
 #include "game/session_start_date.h"
-#include "profiles/onboarding_identity.h"
 #include "resources/resources.h"
 #include <algorithm>
 #include <cmath>
@@ -68,9 +67,8 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
                           const Image &mask, SessionRandom random, ScriptCancellation cancellation) {
     const auto stopped = [&] { if (cancellation && cancellation->load()) throw std::runtime_error("Session creation cancelled"); };
     stopped();
-    if (!validStandaloneOnboarding(profile) || profile.stage != OnboardingProfile::Stage::GatewayConnected
-        || onboardingCompatibility(profile, captureOnboardingIdentity(content)) != OnboardingCompatibility::Compatible)
-        throw std::runtime_error("Session creation requires a compatible connected standalone checkpoint");
+    if (!validStandaloneOnboarding(profile) || profile.stage != OnboardingProfile::Stage::GatewayConnected)
+        throw std::runtime_error("Session creation requires a connected standalone checkpoint");
     mask.validate();
     if (mask.width != 594 || mask.height != 315) throw std::runtime_error("Session mask must be 594 by 315");
     std::vector<WorldPoint> land;

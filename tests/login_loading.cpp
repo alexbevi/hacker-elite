@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "content/content_set.h"
-#include "profiles/onboarding_identity.h"
 #include "ui/login_actions.h"
 #include "ui/login_controls.h"
 #include "ui/login_input.h"
@@ -47,7 +46,7 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
     const auto draw = [&] { reveal(); view.draw(&buttons); input.draw(SDL_GetTicks() / 1000); dialogView.draw(messages); check(SDL_RenderPresent(renderer.get())); };
     {
         LoginActions actions(data, defaults.catalogs(), "en", buttons, messages);
-        LoginLoading loading(defaults.catalogs(), captureOnboardingIdentity(defaults), "en", buttons, messages, &profiles);
+        LoginLoading loading(defaults.catalogs(), "en", buttons, messages, &profiles);
         put("selected"); name->caption = "Agent"; code->caption = std::string(1, '\xff');
         SDL_Event key{}; key.type = SDL_EVENT_KEY_DOWN; key.key.windowID = SDL_GetWindowID(window.get()); key.key.key = SDLK_RETURN;
         check(SDL_PushEvent(&key)); bool delivered = false;
@@ -90,7 +89,7 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
         loading.load("Agent", 0); require(!loading.takeResult() && !messages.visible(), "Cancelled consumer performed a new read");
     }
     {
-        LoginLoading missing(defaults.catalogs(), captureOnboardingIdentity(defaults), "en", buttons, messages, nullptr);
+        LoginLoading missing(defaults.catalogs(), "en", buttons, messages, nullptr);
         missing.load("Agent", 0); reveal();
         require(!missing.takeResult() && messages.text() == "Choose a profile directory before loading an agent.", "Missing selection inferred a directory");
         messages.close();
@@ -99,13 +98,13 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
         require(messages.show(title, body, 0), "Could not open unrelated box"); const auto prior = buttons.get("msgbox_title");
         missing.load("Agent", 0); require(!missing.takeError() && buttons.get("msgbox_title") == prior, "Load feedback replaced an unrelated dialog");
         missing.cancel(); require(messages.visible(), "Cancellation closed another owner's dialog"); messages.close();
-        const OnboardingProfiles absent(root / "absent"); LoginLoading badRoot(defaults.catalogs(), captureOnboardingIdentity(defaults), "en", buttons, messages, &absent);
+        const OnboardingProfiles absent(root / "absent"); LoginLoading badRoot(defaults.catalogs(), "en", buttons, messages, &absent);
         badRoot.load("Agent", 0); require(badRoot.takeResult()->error == OnboardingError::Io && !fs::exists(root / "absent"), "Reader created a missing directory");
     }
     for (const auto variant : {"translation", "missing-glyph"}) {
         const auto content = ContentSet::load({base, root / variant}, &data);
         require(content.sha256() == defaults.sha256(), "Catalog contribution changed gameplay identity");
-        LoginLoading loading(content.catalogs(), captureOnboardingIdentity(content), "fr", buttons, messages, &profiles);
+        LoginLoading loading(content.catalogs(), "fr", buttons, messages, &profiles);
         loading.load("Agent", 0); reveal(); require(loading.takeResult()->succeeded(), "Translation bypassed checked record loading");
         if (std::string_view(variant) == "translation") {
             require(messages.text() == "Premier essai" && !loading.takeError(), "Translated load feedback was bypassed"); draw();
@@ -118,18 +117,18 @@ void run(const fs::path &root, const IcuData &data, const fs::path &base, const 
         }
     }
     const auto missingCatalogs = CatalogSet::load({root / "missing-catalogs"}, &data);
-    rejects([&] { LoginLoading rejected(missingCatalogs, captureOnboardingIdentity(defaults), "en", buttons, messages, &profiles); }, "no owned namespace");
+    rejects([&] { LoginLoading rejected(missingCatalogs, "en", buttons, messages, &profiles); }, "no owned namespace");
     for (const auto variant : {"retired-feedback", "retired-restore", "retired-target"})
         rejects([&] { ContentSet::load({base, root / variant}, &data); },
                 std::string_view(variant) == "retired-feedback" ? "login-load-feedback-v1" : std::string_view(variant) == "retired-restore" ? "login-restore-v1" : "login.load-feedback");
     {
-        LoginLoading loading(defaults.catalogs(), captureOnboardingIdentity(defaults), "en", buttons, messages, &profiles);
+        LoginLoading loading(defaults.catalogs(), "en", buttons, messages, &profiles);
         loading.cancel(); loading.load("Agent", 0);
         require(!loading.takeResult() && !loading.takeError() && !messages.visible(), "Cancelled load read files or showed feedback");
     }
     const CatalogLogin pseudo(data, defaults.catalogs(), "en-xa", assets.fonts);
     LoginControls localized(data, assets.fonts, defaults.catalogs(), "en-xa", pseudo);
-    LoginLoading pseudoLoad(defaults.catalogs(), captureOnboardingIdentity(defaults), "en-xa", localized.buttons, localized.messages, &profiles);
+    LoginLoading pseudoLoad(defaults.catalogs(), "en-xa", localized.buttons, localized.messages, &profiles);
     pseudoLoad.load("Agent", 0); localized.messages.update(static_cast<std::uint32_t>(SDL_GetTicks()) + 100000);
     CatalogLoginPreview pseudoView(*renderer, assets, pseudo); pseudoView.draw(&localized.buttons); dialogView.draw(localized.messages); check(SDL_RenderPresent(renderer.get()));
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get()) << '\n';

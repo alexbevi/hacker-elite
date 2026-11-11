@@ -33,13 +33,15 @@ private:
     friend SessionOpening prepareSession(const SessionStorage &, const ContentSet &,
         const OnboardingProfile &, const NewSessionFactory &, ScriptCancellation);
     SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
-                   SessionOrigin origin, std::vector<std::uint8_t> original, std::unique_ptr<SessionClock> clock,
-                   std::unique_ptr<SessionAutosave> autosave, std::unique_ptr<BankLoanTerms> loanTerms,
-                   std::unique_ptr<WorldLinkPolicy> linkPolicy, std::shared_ptr<TaskRegistry> tasks);
+                   SessionOrigin origin, std::vector<std::uint8_t> original, std::string gameplayFingerprint,
+                   std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
+                   std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy,
+                   std::shared_ptr<TaskRegistry> tasks);
     SessionStorage _storage;
     std::unique_ptr<SessionState> _state;
     SessionOrigin _origin;
     std::vector<std::uint8_t> _original;
+    std::string _gameplayFingerprint;
     std::unique_ptr<SessionClock> _clock;
     std::unique_ptr<SessionAutosave> _autosave;
     std::unique_ptr<BankLoanTerms> _loanTerms;
@@ -104,6 +106,7 @@ public:
     const SessionState *state() const { return _state.get(); }
     // Transient ownership revision; RNG/save generations may change within a session.
     std::uint64_t revision() const noexcept { return _revision; }
+    bool usesGameplay(const ContentSet &content) const { return _state && _gameplayFingerprint == content.sha256(); }
     void reset();
     void startAutosave(std::uint32_t now) noexcept { if (_autosave) _autosave->start(now); }
     bool autosaveRunning() const { return _state && _autosave && _autosave->running(); }
@@ -150,6 +153,7 @@ public:
                               ScriptCancellation cancellation = {});
 private:
     std::unique_ptr<SessionState> _state;
+    std::string _gameplayFingerprint;
     std::unique_ptr<SessionClock> _clock;
     std::unique_ptr<SessionAutosave> _autosave;
     std::unique_ptr<BankLoanTerms> _loanTerms;

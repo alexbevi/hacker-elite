@@ -21,7 +21,6 @@
 
 #include "game/session_state.h"
 #include "content/content_set.h"
-#include "profiles/onboarding_identity.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -45,8 +44,7 @@ std::string formatSessionText(const ContentSet &content, std::string_view locale
     return content.format(value.behavior, locale, value.key, value.arguments).message.text;
 }
 void SessionState::validate(const ContentSet &content) const {
-    require(validStandaloneOnboarding(profile) && profile.stage == OnboardingProfile::Stage::GatewayConnected
-        && onboardingCompatibility(profile, captureOnboardingIdentity(content)) == OnboardingCompatibility::Compatible);
+    require(validStandaloneOnboarding(profile) && profile.stage == OnboardingProfile::Stage::GatewayConnected);
     require(randomSeed && date && speed <= 4 && age <= 150 && uplinkRating <= 65535
         && neuromancerRating <= 65535 && creditRating <= 65535);
     const auto display = [&](const SessionText &value) {

@@ -14,8 +14,8 @@ const Resources &frontendResources(const CatalogLoginData &shared) {
     return *shared.resources;
 }
 bool sameCheckpoint(const OnboardingProfile &left, const OnboardingProfile &right) {
-    return left.registration==right.registration && left.gateway==right.gateway && left.stage==right.stage
-        && right.identity && onboardingCompatibility(left,*right.identity)==OnboardingCompatibility::Compatible;
+    return left.registration == right.registration && left.gateway == right.gateway && left.stage == right.stage
+        && left.identity && right.identity && left.identity->sameSavedGameplay(*right.identity);
 }
 }
 Frontend::Frontend(SDL_Window &window, SDL_Renderer &renderer, const CatalogLoginData &shared, std::uint32_t now)
@@ -527,7 +527,7 @@ void Frontend::enterSession(const OnboardingProfile &profile, std::uint32_t now)
 void Frontend::restoreProfile(OnboardingProfile profile, std::uint32_t now) {
     const auto started=static_cast<std::uint32_t>(SDL_GetTicks());
     try {
-        if (!_restoreProfile || !sameCheckpoint(*_restoreProfile,profile)) _opening.reset();
+        if (!_restoreProfile || !sameCheckpoint(*_restoreProfile, profile)) _opening.reset();
         _restoreProfile=std::move(profile);
         if (_restoreProfile->stage==OnboardingProfile::Stage::GatewayConnected) {
             enterSession(*_restoreProfile,now); return;
@@ -539,7 +539,7 @@ void Frontend::restoreProfile(OnboardingProfile profile, std::uint32_t now) {
         view->draw(*next);
         OnboardingProfile current;
         if (!_shared->onboarding || !_shared->onboarding->load(_restoreProfile->registration.name,current).succeeded()
-            || !sameCheckpoint(*_restoreProfile,current)) throw std::runtime_error("Restored checkpoint changed during preparation");
+            || !sameCheckpoint(*_restoreProfile, current)) throw std::runtime_error("Restored checkpoint changed during preparation");
         _onboardingProfile.swap(_restoreProfile); _restoreProfile.reset();
         _login.reset(); _explanation=std::move(next); _explanationView=std::move(view);
         persistPreference(StartupTransition::Resume);

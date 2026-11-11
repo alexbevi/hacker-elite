@@ -153,11 +153,11 @@ or catalog semantics need their own recovered rules rather than reuse of a view.
   the same slice. Preserve one active implementation. Port useful timing,
   cancellation, locale and ownership checks to the C++ controller; replace UX
   customization demos with game-rule replacements as the latter land.
-- Current gameplay identity includes UI Lua sources. Removing them changes the
-  canonical selection/runtime identity. Reject incompatible profiles/sessions
-  without rewriting them unless a separately implemented, tested converter
-  exists. Do not retain phantom behaviors, relabel digests or silently recreate
-  a world to make old records appear compatible. Use disposable copies in checks.
+- Retiring a Lua API changes the canonical gameplay selection or runtime
+  contract. Existing standalone saves reopen with the active rules when the
+  saved state and its references are supported. Preserve the saved metadata
+  and world. Use disposable copies in checks. See
+  [Saves and compatibility](CONTENT_PACKS.md#saves-and-compatibility).
 - Keep UI string IDs and translation-provider resolution when a behavior retires.
   C++ looks up its owned qualified UI IDs through catalogs instead of requiring
   the removed behavior's text authority. Game-produced narrative references

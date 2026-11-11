@@ -184,14 +184,6 @@ void run(const fs::path &root,const fs::path &data,const fs::path &base,const fs
         require(frontend.onboardingProfile() && frontend.onboardingProfile()->gateway==GatewaySelection{7,true} && frontend.registrationDraft()==AgentRegistration{"Draft","pw"},"Successful retry did not commit the owned checkpoint");
         OnboardingProfile saved;require(shared->onboarding->load("Draft",saved).succeeded() && saved==*frontend.onboardingProfile(),"Live choice differs from the published record");
         require(saved.identity && saved.identity->canonical==shared->content->canonical() && saved.identity->sha256==shared->content->sha256(),"Saved checkpoint lost the resolved custom gameplay identity");
-        const auto compatibility=[&](const fs::path &selectedBase, bool custom) {
-            const auto selection=ContentSet::load(custom?std::vector<fs::path>{selectedBase,root/"gateway-shared",root/"explanation-failed-start"}:std::vector<fs::path>{selectedBase},&shared->data);
-            auto expected=*saved.identity;expected.canonical=selection.canonical();expected.sha256=selection.sha256();
-            return onboardingCompatibility(saved,expected);
-        };
-        require(compatibility(root/"catalog-base",true)==OnboardingCompatibility::Compatible,"Catalog-only edits invalidated a published checkpoint");
-        require(compatibility(root/"changed-base",true)==OnboardingCompatibility::GameplayMismatch
-            && compatibility(base,false)==OnboardingCompatibility::GameplayMismatch,"Changed or missing gameplay providers matched a published checkpoint");
         const auto published=Detail::readFile(active/"Draft.usr",256*1024);
         frontend.gateway()->buttons.activate("nearestgateway_location 0");frontend.update(1113);
         require(!frontend.gateway()->takeRequest() && frontend.onboardingProfile()->gateway.index==7 && Detail::readFile(active/"Draft.usr",256*1024)==published,"Repeated marker activation changed the committed choice");

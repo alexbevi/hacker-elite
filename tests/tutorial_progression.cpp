@@ -233,16 +233,15 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         rejects([&] { broken.update(TutorialEvent::Recreate); }, "inactive");
         require(encodeSessionRecord(*invalid.session.state(), selected) == beforeWorld && files(invalid.home) == beforeDisk, "Provider failure mutated world/storage");
     }
-    for (const auto variant : {"feature", "signature", "schema", "module", "module-host", "no-start"}) {
-        rejects([&] {
-            const auto selected = ContentSet::load({base, root / variant}, &data);
-            // Match the in-memory identity to reach tutorial admission without
-            // publishing an invalid provider in a saved session.
-            session.state()->profile.identity = captureOnboardingIdentity(selected);
-            TutorialProgression invalid(selected, session, "en");
-        });
+    rejects([&] { ContentSet::load({base, root / "signature"}, &data); }, "incompatible public contract");
+    for (const auto variant : {"feature", "module", "module-host", "no-start"}) {
+        const auto selected = ContentSet::load({base, root / variant}, &data);
+        Fixture invalid(selected, root / (std::string(variant) + "-active"));
+        rejects([&] { TutorialProgression broken(selected, invalid.session, "en"); });
     }
-    session.state()->profile = fixture.profile;
+    const auto withState = ContentSet::load({base, root / "schema"}, &data);
+    rejects([&] { decodeSessionRecord(world, fixture.profile, withState); },
+            "unsupported-provider-state");
     rejects([&] { ContentSet::load({base, root / "requires"}, &data); }, "requires behaviors-v1");
     require(encodeSessionRecord(*session.state(), content) == world && files(fixture.home) == disk, "Rejected activation changed session/storage");
 

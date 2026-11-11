@@ -41,8 +41,8 @@ To restart the tutorial after logging into an agent, launch with:
 The flag starts a fresh selected Lua tutorial once after the Desktop opens. An
 unfinished boot completes first. It also works with `--play` or explicit `--login`
 options. Closing the daemon does not restart it until the next flagged launch;
-the request and lesson cursor are never saved. Replay keeps agent progress for
-matching content.
+the request and lesson cursor are never saved. Replay keeps the agent's saved
+world and uses the currently selected tutorial.
 
 The visible chapter-1 daemon supports Next, Skip, chapter selection, Close and
 pointer following. Left-click the title, then right-click to put it down, or
@@ -51,9 +51,9 @@ placement.
 Shared CPU dispatch advances the Lua rule, respecting pause.
 The tutorial flashes the relevant controls as you reach each lesson. The mission
 Close and task priority hints await their views. Chapters 2 and 3 explicitly
-report unavailable. The v98 content identity requires a matching profile and
-session. Older v97 saves are rejected with their files intact. Ordinary gateway
-Yes/software-menu routing still reports unavailable until the next launch slice.
+report unavailable. Standalone saves from earlier builds can reopen if their
+format, state and saved references are supported by the current installation.
+Ordinary gateway Yes/software-menu routing remains pending.
 See [the API](docs/CONTENT_PACKS.md#tutorial-progression-chapter-1) and
 [replay evidence](docs/evidence/tutorial-replay.md).
 

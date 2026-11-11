@@ -62,15 +62,17 @@ void GameSession::reset() {
     _tasks.reset();
     _taskObservation = {};
     _linkPolicy.reset(); _loanTerms.reset(); _autosave.reset(); _clock.reset(); _state.reset();
+    _gameplayFingerprint.clear();
     ++_revision;
 }
 SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
-                               SessionOrigin origin, std::vector<std::uint8_t> original, std::unique_ptr<SessionClock> clock,
-                               std::unique_ptr<SessionAutosave> autosave, std::unique_ptr<BankLoanTerms> loanTerms,
-                               std::unique_ptr<WorldLinkPolicy> linkPolicy, std::shared_ptr<TaskRegistry> tasks)
+                               SessionOrigin origin, std::vector<std::uint8_t> original, std::string gameplayFingerprint,
+                               std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
+                               std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy,
+                               std::shared_ptr<TaskRegistry> tasks)
     : _storage(std::move(storage)), _state(std::move(state)), _origin(origin), _original(std::move(original)),
-      _clock(std::move(clock)), _autosave(std::move(autosave)), _loanTerms(std::move(loanTerms)), _linkPolicy(std::move(linkPolicy)),
-      _tasks(std::move(tasks)) {}
+      _gameplayFingerprint(std::move(gameplayFingerprint)), _clock(std::move(clock)), _autosave(std::move(autosave)),
+      _loanTerms(std::move(loanTerms)), _linkPolicy(std::move(linkPolicy)), _tasks(std::move(tasks)) {}
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -99,12 +101,14 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     auto linkPolicy = std::make_unique<WorldLinkPolicy>(content, cancellation);
     auto tasks = std::make_shared<TaskRegistry>(content, cancellation);
     checkCancellation(cancellation);
-    return SessionOpening(storage, std::move(state), origin, std::move(original), std::move(clock), std::move(autosave),
+    return SessionOpening(storage, std::move(state), origin, std::move(original), content.sha256(), std::move(clock), std::move(autosave),
                           std::move(loanTerms), std::move(linkPolicy), std::move(tasks));
 }
 SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
     if (!opening._state) throw std::logic_error("Session preparation was already consumed");
+    if (content.sha256() != opening._gameplayFingerprint)
+        throw std::logic_error("Session preparation used different gameplay content");
     opening._state->validate(content);
     SessionOpenResult result{opening._origin, false, {}};
     if (opening._origin == SessionOrigin::Restored) {
@@ -121,6 +125,7 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     // transfer cannot fail after a successful first save.
     if (_tasks) _tasks->cancel();
     _state = std::move(opening._state);
+    _gameplayFingerprint = std::move(opening._gameplayFingerprint);
     _clock = std::move(opening._clock);
     _autosave = std::move(opening._autosave);
     _loanTerms = std::move(opening._loanTerms);

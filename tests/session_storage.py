@@ -2,7 +2,6 @@
 """Exercise session slot publication, compatibility, recovery and restart."""
 
 import copy
-import hashlib
 import json
 import os
 import stat
@@ -171,7 +170,7 @@ class SessionStorage(unittest.TestCase):
         self.invoke(error="checksum")
         self.invoke("--create", self.mask, 12345, error="checksum")
 
-    def test_incompatibility_and_valid_checksum_semantic_errors_never_fall_back(self):
+    def test_valid_checksum_semantic_errors_never_fall_back(self):
         self.write(0, 1)
         changes = []
         body = copy.deepcopy(self.body)
@@ -181,11 +180,8 @@ class SessionStorage(unittest.TestCase):
         body["profile"]["registration"]["password"] = "another code"
         changes.append((records.record(body), "agent-mismatch"))
         body = copy.deepcopy(self.body)
-        body["profile"]["gameplay"]["runtime_contract"] = "older-runtime"
-        body["profile"]["gameplay_sha256"] = hashlib.sha256(
-            fixture.canonical(body["profile"]["gameplay"]).encode()
-        ).hexdigest()
-        changes.append((records.record(body), "gameplay-mismatch"))
+        body["profile"]["gameplay"]["runtime_contract"] = "tampered-runtime"
+        changes.append((records.record(body), "invalid-fields"))
         body = copy.deepcopy(self.body)
         body["state"]["links"] = ["absent"]
         changes.append((records.record(body), "invalid-fields"))
@@ -259,7 +255,7 @@ class SessionStorage(unittest.TestCase):
         saved = self.invoke("--save-current", 1, packs=[BASE, replacement])
         for key in ["date", "random_state", "messages", "missions"]:
             self.assertEqual(loaded[key], saved[key])
-        self.invoke(error="gameplay-mismatch")
+        self.assertEqual(self.invoke(readonly=True), saved)
 
 
 if __name__ == "__main__":

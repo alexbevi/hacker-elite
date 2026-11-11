@@ -71,10 +71,11 @@ For each recovered game-logic slice:
    Update `docs/CONTENT_PACKS.md`, evidence/source mappings and migration progress
    with what is implemented, checked and still unsupported.
 
-Keep retail resource precedence separate from pack selection. Preserve the
-gameplay content identity/state contract across saves; translation-only changes
-must not invalidate gameplay. Ghidra establishes native behavior, not the meaning
-of a new modding API. Define that API explicitly from the recovered use case.
+Keep retail resource precedence separate from pack selection. Follow the
+[save contract](docs/CONTENT_PACKS.md#saves-and-compatibility) for state schemas
+and references. Saved gameplay fingerprints are diagnostic. The active selection
+owns live rules. Ghidra establishes native behavior, not the meaning of a new
+modding API. Define that API explicitly from the recovered use case.
 
 ## Code and content
 

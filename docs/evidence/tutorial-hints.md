@@ -55,8 +55,9 @@ are checked on SDL renderers. Native OpenGL rasterization remains unverified.
 The first task priority and mission Close targets resolve once the corresponding
 views exist. Their current requests have no visible target. The custom Finance
 pack chooses `finance` through the same API. The new binding is
-`tutorial-progression-v2` in base 0.98.0 and runtime v98. The compatibility
-check rejects older gameplay identities and preserves their files.
+`tutorial-progression-v2` in base 0.98.0 and runtime v98. At landing, the
+compatibility check rejected older gameplay identities. The
+[current save policy](../CONTENT_PACKS.md#saves-and-compatibility) allows them.
 
 Source comparison verified ScummVM HEAD
 `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e` and all 153 captured file hashes.

@@ -1018,11 +1018,6 @@
       "text": "This profile needs an explicit legacy conversion before it can be resumed. Saved files are unchanged.",
       "context": "Authored legacy checkpoint without gameplay identity; never assume default content."
     },
-    "ui.load.gameplay-mismatch.body": {
-      "format": "plain",
-      "text": "Gameplay or runtime differs. Use a matching installation, or migrate this agent explicitly.",
-      "context": "Authored identity/provider mismatch before restore; catalog-only changes remain compatible."
-    },
     "ui.load.state-unavailable.body": {
       "format": "plain",
       "text": "This content needs saved script state, which is not supported yet. Saved files are unchanged.",

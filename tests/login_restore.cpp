@@ -441,7 +441,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const auto profile = put(*shared, "Intent");
         Frontend frontend(*window, *renderer, *shared, 0);
         auto &login = *frontend.login();
-        LoginLoading consumer(shared->content->catalogs(), captureOnboardingIdentity(*shared->content), "en", login.controls.buttons, login.controls.messages,
+        LoginLoading consumer(shared->content->catalogs(), "en", login.controls.buttons, login.controls.messages,
                               &*shared->onboarding);
         consumer.load("Intent", 100);
         auto request = consumer.takeRestoreRequest();
@@ -457,14 +457,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             shared->content->catalogs().lookup("en", "org.hackerelite.base:login.retire.title"),
             shared->content->catalogs().lookup("en", "org.hackerelite.base:ui.retirement.unavailable.body"), 300);
         const auto prior = login.controls.buttons.get("msgbox_title");
-        LoginLoading other(shared->content->catalogs(), captureOnboardingIdentity(*shared->content), "en", login.controls.buttons, login.controls.messages,
+        LoginLoading other(shared->content->catalogs(), "en", login.controls.buttons, login.controls.messages,
                            &*shared->onboarding);
         other.load("Intent", 400);
         require(!other.takeRestoreRequest() && login.controls.buttons.get("msgbox_title") == prior,
                 "Restore bypassed an unrelated modal");
         removeAgent("Intent");
     }
-    // Legacy and mismatched records remain read-only.
     {
         auto shared = sharedData();
         Frontend frontend(*window, *renderer, *shared, 0);
@@ -476,16 +475,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     }
     {
         auto shared = sharedData();
-        put(*shared, "Mismatch");
+        const auto profile = put(*shared, "EarlierBuild", true, true, true);
         shared.reset();
-        // Change only selected gameplay source; the stored identity must reject it.
         auto changed = sharedData("changed");
+        require(changed->content->sha256() != profile.identity->sha256, "Fixture did not change selected gameplay");
+        changed->runTutorial = true;
         Frontend frontend(*window, *renderer, *changed, 0);
         const auto files = snapshot(root / "active");
-        proceed(frontend, "Mismatch", 100);
-        require(frontend.login() && !frontend.failed() && !frontend.session() && snapshot(root / "active") == files,
-                "Mismatched gameplay was restored");
-        removeAgent("Mismatch");
+        proceed(frontend, "EarlierBuild", 100);
+        require(!frontend.login() && !frontend.failed() && frontend.session() && frontend.desktop() &&
+                    frontend.session()->profile == profile && frontend.session()->age == 123 &&
+                    frontend.session()->account.balance == 4567,
+                "Changed gameplay prevented restoring saved agent state");
+        require(frontend.desktop()->buttons().get("tutorial_title 1") && snapshot(root / "active") == files,
+                "Restoring older gameplay failed to start the requested tutorial or rewrote saves");
+        removeAgent("EarlierBuild");
     }
     require(snapshot(root / "active") == original, "Restoration changed unrelated agent data");
     std::cout << "Video: " << SDL_GetCurrentVideoDriver() << "; renderer: " << SDL_GetRendererName(renderer.get())

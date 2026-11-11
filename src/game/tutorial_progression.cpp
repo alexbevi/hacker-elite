@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "game/tutorial_progression.h"
 #include "game/game_session.h"
-#include "profiles/onboarding_identity.h"
 #include <algorithm>
 #include <array>
 #include <limits>
@@ -37,10 +36,9 @@ bool qualifiedId(std::string_view id) {
 }
 TutorialProgression::TutorialProgression(const ContentSet &content, const GameSession &session, std::string locale,
                                        TutorialObservation observation, ScriptCancellation cancellation)
-    : _content(content), _session(session), _locale(std::move(locale)), _identity(content.sha256()),
+    : _content(content), _session(session), _locale(std::move(locale)),
       _sessionRevision(session.revision()), _cancellation(std::move(cancellation)) {
-    if (!session.state() || !session.state()->bootComplete ||
-        onboardingCompatibility(session.state()->profile, captureOnboardingIdentity(content)) != OnboardingCompatibility::Compatible)
+    if (!session.usesGameplay(content) || !session.state()->bootComplete)
         throw std::invalid_argument("Tutorial requires a booted session with the selected gameplay identity");
     const auto selected = content.behavior(target);
     const auto operation = selected.declaration.exports.find("advance");
@@ -89,8 +87,7 @@ void TutorialProgression::stage(std::optional<TutorialLesson> lesson) {
 bool TutorialProgression::checkActive() {
     const auto *state = _session.state();
     if (!_failed && ((_cancellation && _cancellation->load()) || _session.revision() != _sessionRevision ||
-        !state || !state->bootComplete || _content.sha256() != _identity ||
-        !state->profile.identity || state->profile.identity->sha256 != _identity)) {
+        !state || !state->bootComplete || !_session.usesGameplay(_content))) {
         _failed = true;
         _instance->cancel();
     }

@@ -93,9 +93,9 @@ sequence and historical checks; they do not authorize new UX Lua APIs.
 L2 slices must precede removal of their mixed pane consumers and can interleave
 with L1. Each implementation slice removes its obsolete UX API and updates
 manifest/features, runtime identity, save-compatibility claims, fixtures, examples
-and install/docs together. Reject old identities unchanged unless a tested
-converter exists. Preserve UI catalog IDs and translation resolution independently
-of retired behavior authority. Do not keep a second active controller.
+and install/docs together. Verify supported earlier standalone records against the
+[current save contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
+Preserve UI catalog IDs and translation resolution when retiring a behavior.
 
 L1c8 and L1c9 complete loading/boot ownership. L1d1 completes the Desktop header;
 L1d2 through L1d6 complete toolbar/notifications/both maps and the Desktop dialler.
@@ -362,15 +362,11 @@ pending. M7 next supplies roster/storage and supported load/retirement consumers
   independence and connect restoration to the M8/M9 destination dependencies.
   M7c1 supplies the read-only source-owned onboarding codec and installed probe,
   including compression and completion validation. It is complete locally.
-  M7c2 connects selected load requests to fresh validation and selected status/stage
-  feedback, complete locally. M7c3a now resumes compatible selected checkpoints
-  into explanation and connected, unbooted sessions into boot. Selected Lua can
-  suppress/defer restoration; C++ validates identity and prepares before publication.
-  Legacy records and earlier gameplay identities require an explicit migration;
-  they are preserved and rejected rather than stamped with the active selection.
-  M7c3b now restores completed sessions into prepared Desktop through the existing
-  selected Login -> Links flow, with read-only publication, retained explicit retry
-  and preserved saved state.
+  M7c2 and M7c3a/b connect login to checked restore, covering gateway explanation,
+  unfinished boot and the Desktop. C++ owns load feedback, destination preparation
+  and explicit retry. Earlier standalone profiles reopen with the current content
+  when their saved state and references are supported. Legacy records require an
+  explicit import.
   This split keeps record decoding separate from UI policy and save compatibility.
 
 M7 is complete locally for roster, retirement and supported checkpoint/session
@@ -606,9 +602,9 @@ source/native evidence before choosing exact timing or input contracts.
   decoding, rendering and state-integrity mechanisms remain in C++.
 - Default rules dispatch through the same pack API as custom rules. A small
   custom pack replaces the help flow and its text; checks cover conflicts,
-  dependencies, bounded script failures and owner cancellation. Saves validate
-  gameplay content identity without rejecting translation-only changes. Keep
-  default-pack native comparisons separate from custom-pack extension checks.
+  dependencies, bounded script failures and owner cancellation. Save checks cover
+  supported record formats, schemas and saved references across content changes.
+  Keep default-pack native comparisons separate from custom-pack extension checks.
 - A string inventory accounts for migrated display text, recovered provenance,
   placeholders and exceptions. A pseudo-locale exercises expansion/non-ASCII
   input, wrapping and reveal. A locale change does not change game identities or

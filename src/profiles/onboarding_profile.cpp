@@ -192,7 +192,7 @@ OnboardingReadResult OnboardingProfiles::load(std::string_view name, OnboardingP
             result = readFile(completion, name, completed);
             if (!result.succeeded()) { result.part = OnboardingPart::Completion; return result; }
             const bool sameIdentity = loaded.identity
-                ? onboardingCompatibility(completed, *loaded.identity) == OnboardingCompatibility::Compatible
+                ? completed.identity && completed.identity->sameSavedGameplay(*loaded.identity)
                 : !completed.identity;
             if (completed.registration != loaded.registration || completed.gateway != loaded.gateway || !sameIdentity
                 || completed.stage != OnboardingProfile::Stage::GatewayConnected)

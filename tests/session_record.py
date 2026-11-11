@@ -232,7 +232,7 @@ class SessionRecord(unittest.TestCase):
         body["profile"]["releases"]["diagnostic"] = "bad\0release"
         self.restore(body=body, error="invalid-fields")
 
-    def test_catalog_changes_are_compatible_gameplay_changes_are_not(self):
+    def test_catalog_and_gameplay_edits_preserve_saved_state(self):
         changed = self.root / "changed-base"
         shutil.copytree(BASE, changed)
         path = changed / "locales/en.json"
@@ -258,9 +258,7 @@ class SessionRecord(unittest.TestCase):
             script.read_text(encoding="utf-8") + "\n-- changed gameplay bytes\n",
             encoding="utf-8",
         )
-        self.restore(packs=[changed], error="gameplay-mismatch")
-        fixture.checkpoint(self.profiles, [changed])
-        self.restore(packs=[changed], error="gameplay-mismatch")
+        self.assertEqual(self.restore(packs=[changed]), localized)
 
     def test_restore_does_not_execute_initializer_date_or_delivery(self):
         replacement = self.root / "never-execute"
@@ -272,13 +270,18 @@ class SessionRecord(unittest.TestCase):
         fixture.checkpoint(self.profiles, [BASE, replacement])
         body = copy.deepcopy(self.body)
         body["profile"] = json.loads((self.profiles / "Agent.tmp").read_bytes()[8:-4])
-        self.restore(body=body, packs=[BASE, replacement])
-        self.restore(body=body, packs=[BASE], error="gameplay-mismatch")
+        self.assertEqual(
+            self.restore(body=body, packs=[BASE, replacement]),
+            self.restore(body=body, packs=[BASE]),
+        )
         manifest = json.loads(
             (replacement / "manifest.json").read_text(encoding="utf-8")
         )
         manifest["behaviors"]["initialize"]["state_schema"] = 1
         write_json(replacement / "manifest.json", manifest)
+        self.restore(
+            body=body, packs=[BASE, replacement], error="unsupported-provider-state"
+        )
         fixture.checkpoint(self.profiles, [BASE, replacement])
         for path in self.profiles.iterdir():
             saved = path.read_bytes()
@@ -288,7 +291,7 @@ class SessionRecord(unittest.TestCase):
             path.write_bytes(payload + struct.pack("<I", zlib.crc32(payload)))
         body["profile"] = json.loads((self.profiles / "Agent.tmp").read_bytes()[8:-4])
         self.restore(
-            body=body, packs=[BASE, replacement], error="unsupported-provider-state"
+            body=body, packs=[BASE], error="unsupported-provider-state"
         )
 
 

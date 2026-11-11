@@ -4,6 +4,19 @@ The [migration acceptance record](docs/migration-result.md) maps the current
 implemented source contracts, selected providers and remaining gates. Milestone
 sections below retain decisions and limits from the revisions when they landed.
 
+## Current save compatibility
+
+Standalone profiles and sessions reopen with the selected content. Saved
+gameplay fingerprints and release metadata are kept for diagnostics. The live
+session binds its freshly prepared rules to the current gameplay selection
+until that session ends. Opening a saved world leaves its files intact.
+
+The existing formats still validate checksums, record versions, the agent and
+gateway, and saved state references. Saved text must resolve through the active
+catalogs with the required producer authority. The current storage format
+supports stateless providers only. Legacy records still require a converter.
+See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
+
 ## Current C++ and Lua boundary
 
 Lua owns game initialization/data, simulation rules, gameplay timing and
@@ -500,7 +513,7 @@ and record the reason beside it.
 | Incremental extraction of game rules; C++ owns UI flow | Accepted; L0 inventories the correction | Recover bounded native contracts, split game decisions from presentation, and retire legacy UX Lua APIs without duplicate active rules. |
 | Default game rules and custom content use the same pack contract | Dispatch implemented; legacy UI replacements scheduled for retirement | Explicit replacements select game providers. The required acceptance is a recurring custom gameplay consequence across save/reload, not custom help or navigation. |
 | Explicit replacements and reproducible pack selection | Resolution/fingerprints implemented in M5b2 | Reject conflicts and freeze gameplay providers per session. Keep retail archive precedence independent of pack selection. |
-| Save compatibility separates gameplay from translations | Engine-created checkpoint/session compatibility and restoration implemented through M8/M9 | Resolved gameplay/provider/schema identity must match before restore. Catalog-only changes remain compatible. Unsupported formats, versions and required Lua state reject unchanged; converters and persistent mission-state APIs are not implemented. |
+| Standalone save compatibility | Engine-created checkpoints and session records | Gameplay fingerprints are diagnostic metadata. Restore validates supported formats, versions, state schemas and saved references against the current installation. |
 
 Official references for the build and embedding choices: [CMake presets](https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html),
 [SDL3 CMake support](https://wiki.libsdl.org/SDL3/README-cmake),

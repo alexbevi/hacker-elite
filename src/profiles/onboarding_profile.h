@@ -26,9 +26,11 @@ struct GatewaySelection {
 struct OnboardingIdentity {
     std::string canonical, sha256;
     std::map<std::string, std::uint32_t, std::less<>> stateSchemas;
-    // Diagnostic releases include catalog packs; compatibility uses canonical.
+    // Releases include catalog packs and are recorded for diagnostics.
     std::map<std::string, std::string, std::less<>> releases;
     bool operator==(const OnboardingIdentity &) const = default;
+    // Compares saved checkpoints while ignoring diagnostic release labels.
+    bool sameSavedGameplay(const OnboardingIdentity &other) const;
 };
 struct OnboardingProfile {
     enum class Stage { GatewaySelected = 1, GatewayConnected = 2 };
@@ -38,9 +40,8 @@ struct OnboardingProfile {
     std::optional<OnboardingIdentity> identity{};
     bool operator==(const OnboardingProfile &) const = default;
 };
-enum class OnboardingCompatibility { Compatible, LegacyImportRequired, GameplayMismatch };
-// Call only after decoding/validating the record. This does not restore VM state.
-OnboardingCompatibility onboardingCompatibility(const OnboardingProfile &profile, const OnboardingIdentity &active);
+// In-memory standalone fields/UTF-8/identity validation, without filesystem access.
+bool validStandaloneOnboarding(const OnboardingProfile &profile);
 
 enum class OnboardingWriteError { None, InvalidFields, InvalidIdentity, Duplicate, Io, ReadFailed, Mismatch };
 struct OnboardingWriteResult {

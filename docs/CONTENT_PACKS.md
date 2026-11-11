@@ -15,6 +15,8 @@ Historical UX replacements below are not the intended extension model. Add no ne
 UX Lua behavior or presentation host. Historical sections describe their landed
 versions; current L1/L2 sections identify retired APIs. This decision
 was documentation-only in L0; L1a below implements the first API removal.
+Earlier mismatch errors describe the releases when those checks landed. See
+[Saves and compatibility](#saves-and-compatibility) for current restore policy.
 
 For new Ghidra work, map game decisions to selected default/custom providers,
 validated game operations and owned narrative/catalog IDs. Map UI flow to the
@@ -248,7 +250,7 @@ advance(state: integer, event: string, pane: string, map: string,
 [TutorialProgression](../src/game/tutorial_progression.h) activates the selected
 provider through ContentSet::activate. It is a game-owned transient context,
 borrowing a booted GameSession and its immutable ContentSet. Both must outlive
-it. The session's gameplay identity must match. No UI owns this VM. T3a3a's
+it. The tutorial uses the live session's gameplay selection. No UI owns this VM. T3a3a's
 registry owns contexts; T3b1 connects the C++ daemon through `--run-tutorial`.
 Ordinary gateway/software-menu launch routing remains T3b2.
 
@@ -306,9 +308,8 @@ host.hint("finance")
 ```
 
 Base 0.98.0 and runtime `org.hackerelite.lua-5.5.1.v98` version the hint binding.
-The `advance` signature and saved fields retain their existing formats. Loading
-v97 profiles/sessions reports a gameplay identity mismatch and preserves the
-stored records. Use `tutorial-progression-v2` in replacement manifests and the
+The `advance` signature and saved fields retain their existing formats. Use
+`tutorial-progression-v2` in replacement manifests and the
 new exact base dependency. See [hint evidence](evidence/tutorial-hints.md).
 
 Each call stages its outcome, invokes the exact declared export, validates the
@@ -4097,25 +4098,23 @@ See [evidence](evidence/session-startup.md) and
 
 ## Saves and compatibility
 
-Saves record resolved gameplay pack IDs, release versions for diagnostics,
-gameplay fingerprints, provider selection, script API and persistent-state
-schema versions. Compare that record before constructing the live session.
-Missing packs, changed gameplay or unsupported state require a clear load error
-or an explicit supported migration. Do not substitute default behavior when
-opening a custom-pack save.
+Standalone records retain their original gameplay selection, SHA-256 and
+release metadata for diagnostics. Restore validates that metadata within each
+record and checks the format, version, checksum, agent and gateway. A different
+fingerprint in the current installation is allowed. Login leaves the records
+intact, and subsequent saves use the normal two-slot publication path.
+
+Current pack resolution selects the providers for the live session. Saved world
+values are restored without rerunning initialization or delivery. Any referenced
+catalog entry still needs to resolve with the expected arguments and producer
+authority. A missing pack matters when it leaves a required reference unresolved.
+Required saved or selected provider state still rejects because the current
+record format cannot transport that state. Legacy records require explicit import.
 
 The gameplay fingerprint covers scripts, gameplay data, relevant manifest/API
 contracts and resolved providers/dependencies. Catalog bytes, chosen locale,
-display metadata and translation-only packs are tracked separately. Catalog-only
-changes must not invalidate saves or alter gameplay RNG/event order. A release
-version alone is not the gameplay compatibility test. M5 defines canonical
-hashing rules; M9 implements the persisted compatibility check.
-
-Execute a fixed gameplay snapshot for the session. Local file edits apply to
-the next session; lazy module/data reads must match the recorded fingerprints.
-Locale changes can update text independently under catalog lifetime rules.
-Live script reload and removing a pack from an active mission remain outside
-the initial contract.
+display metadata and translation-only packs are tracked separately. The live
+session uses a fixed gameplay selection. Pack edits take effect on the next open.
 
 ## Implemented M9d session clock
 

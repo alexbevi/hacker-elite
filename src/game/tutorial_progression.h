@@ -48,7 +48,7 @@ private:
     void stage(std::optional<TutorialLesson> lesson);
     const ContentSet &_content;
     const GameSession &_session;
-    std::string _locale, _identity;
+    std::string _locale;
     std::uint64_t _sessionRevision;
     ScriptCancellation _cancellation;
     std::unique_ptr<BehaviorInstance> _instance;

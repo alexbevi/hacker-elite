@@ -49,18 +49,15 @@ std::string fold(std::string value) {
 void checkCheckpoint(const fs::path &root, const OnboardingProfile &expected, const ContentSet &content) {
     if (!validStandaloneOnboarding(expected) || expected.stage != OnboardingProfile::Stage::GatewayConnected)
         fail(SessionStorageCode::Checkpoint);
-    const auto identity = captureOnboardingIdentity(content);
-    if (onboardingCompatibility(expected, identity) != OnboardingCompatibility::Compatible)
-        throw SessionStorageError(SessionStorageCode::Record, {}, SessionRecordCode::GameplayMismatch);
-    if (!identity.stateSchemas.empty())
-        throw SessionStorageError(SessionStorageCode::Record, {}, SessionRecordCode::UnsupportedState);
     OnboardingProfile current;
     const auto read = OnboardingProfiles(root).load(expected.registration.name, current);
     if (!read.succeeded()) fail(SessionStorageCode::Checkpoint, read.system);
-    if (current.registration != expected.registration || current.gateway != expected.gateway || current.stage != expected.stage)
+    if (!current.identity || current.registration != expected.registration ||
+        current.gateway != expected.gateway || current.stage != expected.stage)
         fail(SessionStorageCode::Checkpoint);
-    if (onboardingCompatibility(current, identity) != OnboardingCompatibility::Compatible)
-        throw SessionStorageError(SessionStorageCode::Record, {}, SessionRecordCode::GameplayMismatch);
+    if (!current.identity->stateSchemas.empty() || !expected.identity->stateSchemas.empty() ||
+        !captureOnboardingIdentity(content).stateSchemas.empty())
+        throw SessionStorageError(SessionStorageCode::Record, {}, SessionRecordCode::UnsupportedState);
 }
 struct Slot {
     bool present = false;

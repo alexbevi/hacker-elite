@@ -92,6 +92,7 @@ replacement contracts are implemented locally. Onboarding and supported session
 records can be persisted; frontend publication, boot entry and selected/connected
 login restoration work. The owned clock now runs on Desktop after checked boot
 completion. Supported booted login restoration is implemented through M7c3b.
+Existing standalone saves now reopen across gameplay fingerprint changes.
 
 M11 now includes selected expanded-map handoff, snapshots, route editing and
 disconnection/notice acknowledgement. Live map Connect uses the selected gameplay
@@ -114,17 +115,17 @@ remain open.
 | M6 interactive login | Complete locally for controls, editing, animation and selected action requests; profile/retirement and destination flows remain M7/M8 |
 | M7 roster and profiles | Complete locally for discovery, roster/selection, checked retirement, records, feedback and selected/connected/booted restoration; native saves reject unchanged and other platform execution remains unverified |
 | M8 onboarding | Complete locally for the supported source flows, first-time policy and fresh-process checkpoint/session restoration; audio integration and other-platform acceptance remain M10/M14 |
-| M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including identity/schema checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
+| M9 session, saves and boot | Complete locally for the supported SessionState model and engine-created save alternative, including format, agent, schema and reference checks, publication/retry, restart, clock, boot and save consumers. Native/legacy conversion, persistent Lua state and full event simulation remain unsupported; audio/platform gates remain separate |
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; M10d6 notification arrival effects complete locally; remaining audible/native and platform acceptance remain pending |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; M11b3d2 account dial/bank menu complete locally; M11b3d3 account overview and M11b4a/b live Links filtering/controls complete locally; full native navigation, mission/world execution and platform acceptance remain separate |
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0, L1a through L1d19 and L2a/L2b complete locally. All six providers are game rules/data. L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open; tutorial T2b is next |
+| Lua/gameplay ownership correction | L0, L1a through L1d19 and L2a/L2b complete locally. All eight providers are game rules/data. L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open |
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
-before exiting. The next checkpoint is tutorial T2b selected rule/state.
+before exiting. The next tutorial slice is T3a3b CPU controls and view recreation.
 
 ## M0, 2026-11-01
 
@@ -11225,3 +11226,35 @@ The checks ran on Intel macOS with CMake/CTest 3.28.4 through
 Validation covers Intel macOS and synthetic input. CPU controls and view
 recreation are the next scheduled slice, followed by ordinary tutorial launch
 routing. Full retail walkthrough and other platforms remain open.
+
+### Standalone agent restore across content updates, 2026-11-10
+
+Login, session storage and tutorial start use the current content selection
+without comparing it to the saved gameplay fingerprint. The records retain
+their original metadata. Checksums, versions, agent and gateway fields, state
+schemas and saved references still validate. Session preparation binds live
+rules to its current selection. See [the save contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
+
+The retained v97 fixture produced identical state under the v97 and updated
+v98 probes. The installed probe restored it through session publication with
+an absent world mask. Save and reload on a copy advanced generation 1 to 2.
+All 83 original fixture files retained their hashes and modification times.
+The frontend regression opens the Desktop and starts the requested tutorial
+after a gameplay change, preserving saved age, balance and file bytes.
+
+This slice reuses HEONBD01, HESESS01 and base 0.98.0/runtime v98. The installed
+pack selection matches the prior v98 fingerprint. Source checkout HEAD, status
+and all 153 captured hashes match the baseline.
+
+- `cmake --build --preset dev --parallel 6` passed with CMake 3.28.4.
+- `ctest --test-dir build/dev --output-on-failure --parallel 6` passed 143 of
+  145 on the first run. After correcting the two test expectations, a final
+  rebuild and the 11-check login, session, tutorial and window lifecycle rerun
+  passed, including both earlier failures.
+- `cmake --install build/dev` refreshed `out/dev`. The installed executable
+  matches the build. Its asset-free `--smoke-test` and installed v97 fixture
+  open/save/reload checks passed.
+- Python syntax, catalog JSON, save-contract links and staged diff checks passed.
+
+Validation used disposable saves on Intel macOS with SDL dummy video and audio
+and the software renderer. Next is T3a3b CPU controls and view recreation.

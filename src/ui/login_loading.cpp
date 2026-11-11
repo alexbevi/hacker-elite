@@ -30,7 +30,6 @@ const char *failureBody(OnboardingError error) {
 
 struct LoginLoading::State {
     const CatalogSet *catalogs;
-    OnboardingIdentity identity;
     std::string locale;
     ButtonManager *buttons;
     MessageBox *messages;
@@ -54,11 +53,11 @@ struct LoginLoading::State {
     }
 };
 
-LoginLoading::LoginLoading(const CatalogSet &catalogs, OnboardingIdentity identity, std::string locale,
+LoginLoading::LoginLoading(const CatalogSet &catalogs, std::string locale,
                            ButtonManager &buttons, MessageBox &messages, const OnboardingProfiles *profiles) {
     LoadMessage failure{catalogs.lookup(locale, "org.hackerelite.base:ui.action.failed.title"),
                         catalogs.lookup(locale, "org.hackerelite.base:ui.action.failed.body")};
-    _state = std::make_unique<State>(State{&catalogs, std::move(identity), std::move(locale),
+    _state = std::make_unique<State>(State{&catalogs, std::move(locale),
                                           &buttons, &messages, profiles, std::move(failure), {}, {}, {}, {}});
 }
 LoginLoading::~LoginLoading() { cancel(); }
@@ -80,11 +79,8 @@ void LoginLoading::load(std::string_view name, std::uint32_t now) {
         const char *body = "org.hackerelite.base:ui.load.unavailable.body";
         if (state.result && !state.result->succeeded()) body = failureBody(state.result->error);
         else if (state.result) {
-            const auto compatible = onboardingCompatibility(loaded, state.identity);
-            if (compatible == OnboardingCompatibility::LegacyImportRequired)
+            if (!loaded.identity)
                 body = "org.hackerelite.base:ui.load.legacy-import.body";
-            else if (compatible == OnboardingCompatibility::GameplayMismatch)
-                body = "org.hackerelite.base:ui.load.gameplay-mismatch.body";
             else if (!loaded.identity->stateSchemas.empty())
                 body = "org.hackerelite.base:ui.load.state-unavailable.body";
             else {
