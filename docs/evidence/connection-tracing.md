@@ -1,0 +1,268 @@
+# Connection tracing and Trace Tracker
+
+T8b1 recovers the shared trace used by the tutorial's direct failure and bounced
+attempt. This is evidence and an implementation boundary, not a working trace.
+T8b2 onward must implement and check the default and replacement rules through
+the real session. [The tutorial plan](../TUTORIAL_PLAN.md) retains those gates.
+
+## Reference and anchors
+
+Read-only inspection on 2026-11-11 uses `/Users/alex/Uplink.gpr`, exact program
+`/Linux/uplink.bin.x86`, x86:LE:32:default/gcc, base 0x08048000, 6,710 functions,
+analyzed true. Imported and disk SHA-256 are
+`ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d`.
+Revision is 1792877132011:770c9b27:3, unsaved false. Manager status/instances
+identify ready PID 9614 with Ghidra 12.2/MCP 7.0.0. Doctor still reports the
+basename/exact-path mismatch; exact MCP project, metadata and option reads succeed.
+No annotations, retail executable run or retail asset changes occurred.
+
+| Qualified native function | Address | Contract |
+| --- | --- | --- |
+| Connection::Connect / BeginTrace | 0x08120520 / 0x0811fe60 | Initialize trace cursor/deadline at connection; start an eligible target's trace without resetting that deadline. |
+| Connection::Traced / EndTrace | 0x0811fa50 / 0x0811fa10 | Active and cursor equals route size minus one; EndTrace clears only the active flag. |
+| Player::Update / TimeToTrace / TimeRemaining | 0x08165760 / 0x081655c0 / 0x08165980 | Advance one eligible hop, choose its delay, and expose a separate nominal estimate. |
+| World::Update / ForceNextUpdate | 0x081702f0 / 0x081703a0 | Strict game-date sweep gate; forced updates can bring it forward. |
+| Date::After / Update | 0x08120fa0 / 0x08121e00 | Strict comparison, separate calendar advancement and event-aware fast speeds. |
+| Agent::HasAccount | 0x08101b70 | Validate remembered credentials against actual records; return the lowest matching Security or -1. |
+| SecurityMonitor::BeginAttack / Update / EndAttack | 0x0811f160 / 0x0811ec50 / 0x0811ec20 | Cycle checks of remote security; begin traces when a monitored system is disabled or bypassed. |
+| ConsequenceGenerator::CaughtHacking | 0x08122ff0 | Recent-hack counters, action-bit consequences and conditional disconnection. |
+| Connection::Disconnect / Reset | 0x0811fff0 / 0x08120a40 | Logs, monitor shutdown, account loss, return to gateway and trace reset. |
+| TraceTracker::Tick / CreateInterface / TraceDraw | 0x080dcd30 / 0x080dca00 / 0x080dd950 | Observe the connection; update captions, predicted beep timing and display. |
+| Connection::Save / Load | 0x0811fc00 / 0x0811fcf0 | Save/load owner, active flag, cursor and route, but not the trace deadline. |
+
+## Start, schedule and completion
+
+Connection::Connect sets cursor 0, active false and deadline to the current game
+date. It starts a trace if Security::IsAnythingDisabled at 0x0811e230 finds an
+actually disabled system; bypass alone does not satisfy that test. For the
+player it also starts the security and LAN monitors.
+
+BeginTrace is idempotent while active. Otherwise it starts only when the target's
+trace-action value is positive, setting active true and cursor 0. It neither
+sets a fresh deadline nor consumes RNG. Thus the first hop can already be due.
+PasswordBreaker::SetTarget at 0x080d6810 calls it after successful target setup
+when a monitor is running. Security::IsRunning_Monitor at 0x0811e3a0 uses system
+type 4, enabled and not bypassed, through IsRunning at 0x0811e310. A rejected
+missing-account target returns before that trigger. UserID Proceed at 0x080b75b0
+also calls BeginTrace after successful login for the exact name admin; that
+branch has no monitor test. Invalid credentials do not start it.
+
+World::Update first advances the calendar. Its ordinary sweep runs only when
+current date is strictly after its next-update date, then sets that date
+to current date plus two seconds. There is no elapsed-time catch-up loop.
+ForceNextUpdate instead sets the next date to current date minus one second.
+Within Player::Update, Agent::Update precedes SecurityMonitor and LanMonitor,
+which precede trace advancement. The trace uses game date, independently of CPU
+work and the task manager's wall-clock cadence.
+
+For a connected target with nonnegative trace speed, active trace, route size n
+and cursor p below n-1, a strict current-date-after-deadline test advances exactly
+one step:
+
+1. Increment p.
+2. Read route[n-p-1], working backward toward the gateway.
+3. Compute TimeToTrace(target, that address), then ApplyVariance(delay, 10).
+4. Set deadline to current game date plus that varied delay.
+5. If p equals n-1, call CaughtHacking in this same update.
+
+The terminal step still consumes the variance draws and constructs an unused
+deadline before CaughtHacking. ApplyVariance uses the same twelve-draw normal
+calculation already recovered for [Password Breaker](password-breaker.md#numeric-and-rng-ledger),
+with spread 10 instead of 15. Keep those draws in the shared session RNG order.
+Do not drain several overdue hops after a large calendar jump.
+
+A direct route has n=2 and therefore reaches CaughtHacking on its first eligible
+trace update. It does not first wait the target's nominal trace speed. Extra
+route entries add waiting steps. This proves control flow, not an exact number
+of wall-clock seconds before a live retail disconnection.
+
+## Account delay and numeric boundaries
+
+TimeToTrace takes a tracer address and a relay address. It reads speed, action
+and TYPE from the tracer's computer. HasAccount validates all stored codes for
+the relay against the current record bank and returns the lowest valid Security.
+An unverified remembered string is not an account.
+
+Start with the tracer speed and apply these branches in order:
+
+- No valid account: if tracer action is at least 5, multiply by binary64 0.1 and
+  truncate; otherwise retain the original speed. Skip the TYPE adjustments.
+- Valid account: retain speed for Security 1, otherwise multiply by binary64
+  0.7 and truncate. For tracer TYPE 4, multiply that integer by four. For Security
+  1 and tracer TYPE 8, multiply by binary64 1.6 and truncate.
+- Clamp the final integer to at least 2.
+
+The TYPE checks are on the tracer, not the relay. Do not derive them from map
+icons or reinterpret the help prose as a different formula.
+
+Disassembly at 0x0816563b..0x081656e6 loads the original integer with FILD,
+multiplies by a binary64 memory constant using x87 and selects truncation for
+FISTP, then restores the control word. There is no intervening binary64 product
+store. Decompiler ROUND means truncation here. The constants match raw MCP bytes
+and an independent ELF32 PT_LOAD lookup in the hashed disk input:
+
+| Address | Binary64 bits | Value |
+| --- | --- | --- |
+| 0x081d3620 | 3fb999999999999a | 0.1 |
+| 0x081d3628 | 3fe6666666666666 | 0.7 |
+| 0x081d3630 | 3ff999999999999a | 1.6 |
+
+Under the existing [binary80 profile](task-arithmetic.md), truncating speed 30
+times the native 0.7 gives **20**, and speed 100 gives **69**. Multiplying with
+ordinary binary64 arithmetic can round those products to 21 and 70 instead.
+An exact-rational 64-significand reference and a local Intel x87 probe under
+control word 0x037f agree for all three coefficients at speeds
+2, 5, 10, 15, 30, 100 and 300. Those 21 product checks do not observe the retail
+process's ambient FPU control word. Reuse the portable ExtendedFloat mechanism
+and explicit conversions when implementing the Lua rule; do not use Lua's normal
+multiply followed by floor for this contract.
+
+TimeRemaining sums nominal TimeToTrace values for route indices n-p-1 down to
+0 inclusive. It draws no RNG and does not subtract time already spent on the
+current hop or use its varied deadline. It is a presentation estimate, not the
+source of trace progression or terminal consequences.
+
+## Host defaults and caught effects
+
+The generators and base Computer constructor establish this initial subset.
+The generated bank address is not a fixed literal.
+
+| Generator | Address | TYPE | Speed | Action | Initial security systems |
+| --- | --- | --- | --- | --- | --- |
+| GenerateUplinkTestMachine | 0x0815efb0 | 0 | 30 | 1 | Monitor, type 4, level 1 |
+| GenerateUplinkInternalServicesSystem | 0x0815f5e0 | 0 | 5 | 9 | Types 1, 2 and 4, level 5 |
+| GenerateInterNIC | 0x0815cb20 | 0 | 15 | 3 | No AddSystem in this generator |
+| GenerateUplinkPublicAccessServer | 0x08161640 | 0 | -1 | 0 | No AddSystem in this generator |
+| GeneratePublicBankServer | 0x08157500 | 8 | 5 | 9 | Types 1 and 4, level 5 |
+
+Computer constructors at 0x0810b920/0x0810bb80 initialize TYPE, speed and action
+to zero. Security::AddSystem at 0x0811e540 constructs an unbypassed system and
+enables it. This table is a native default, not new persisted standalone state.
+
+CaughtHacking always first calls Computer::AddToRecentHacks at 0x08109a70,
+incrementing the counters at +4 and +8. Computer::Save/Load at
+0x0810a340/0x0810a570 persist both and the older counter at +0xc. Counter
+maintenance has a separate caller through CheckRecentHackCount at 0x0816c330;
+its scheduling and world effects are outside this recovery.
+
+Action values are bit sets, not an ordinal penalty level. Action bit 1
+disconnects/resets if the person's current target still matches the caught host.
+For PLAYER this runs RemoteInterface::RunNewLocation and page 2. Numeric action
+at least 4 also affects criminal/rating state. Bit 2 sends warning mail and
+changes codes; bit 4 creates a fine and changes codes; bits 8 and 16 schedule
+gateway seizure/arrest or lethal consequences. The complete implementations of
+those non-test effects remain separate work.
+
+The test machine's action 1 therefore disconnects but does not apply those
+legal, rating, fine, warning-mail or code-change branches. There is no tutorial
+flag or test-address exemption in CaughtHacking. Its recent-hack increments still
+occur. Internal Services and the bank have action 9; a disconnect-only backend
+must not claim their caught consequences are implemented.
+
+Connection::Disconnect also writes access logs, ends both monitors, can revoke
+compromised relay accounts and clears active/cursor before returning home.
+Reset retains only the owner's gateway route. Those log/account effects cannot
+be replaced by deleting remembered-code captions. Their full mutable-record/log
+requirements remain explicit alongside [the current account adapter](internal-services-entry.md).
+
+For relay revocation the initial counter is p-trunc((n-1)/2); it walks down to
+zero, checking route[n-counter-1]. Disassembly at 0x08120352 decrements the
+counter, despite the decompiler's increment. ChangeSecurityCodes at 0x0810ac40
+changes records only for TYPE 2, TYPE 4 and three special TYPE-0 addresses, then
+enables security systems on every path. The test-machine address is not one of
+those special cases. Do not invent a password change for it.
+
+## Security monitor
+
+BeginAttack allocates one flag per security system, clears them, sets index 0,
+status 1 and next date to now plus integer 30/system-count seconds. With no
+systems it does not initialize a scan. EndAttack empties the flags and sets
+status 0. All Update deadline tests are strict Date::After comparisons.
+
+At status 1, a running monitor flags the selected system, sets next date to now
+plus four seconds and enters status 2. Without a running monitor it stays in
+status 1 and reschedules 30/count seconds, or 30 when count is zero. At status 2,
+if a monitor is still running, each flagged system that is bypassed or disabled
+starts the connection trace. It then advances/wraps the index, clears flags,
+reschedules the normal interval and returns to status 1. It does not catch up
+multiple scan phases in one call. Disable and bypass are distinct states.
+
+## Trace Tracker presentation
+
+TraceTracker::Tick returns immediately when its interface is hidden. It observes
+the current connection and ignores its work-unit argument. It neither starts a
+trace nor advances a hop. Closing it removes only the task. Hiding it pauses
+its observations and beeps, not the connection trace. Multiple instances observe
+the same state; do not create a trace per tracker.
+
+On a changed active cursor it sets a predicted end to accurate wall-clock time
+plus 1000 times TimeRemaining. It emits tracebleep.wav when the next beep is due
+and audio is enabled, then schedules the next beep using truncated milliseconds
+remaining divided by 20. The instructions at 0x080dd0ab..0x080dd0c6 do not store
+the numerator to float despite the decompiler cast. Audio starts enabled and
+AudioClick at 0x080dd760 toggles it. The existing SgPlaySound contract gives
+quarter gain; the boolean does not mean looping.
+
+The previous-cursor value starts at -1 and is not reset by an inactive trace.
+Do not silently turn the prediction into a new exact deadline on every frame.
+
+Status precedence is Traced, No Traces, Trace begun at cursor 0, then a caption
+updated no faster than every 500 wall-clock milliseconds:
+
+| Installed version | Active caption |
+| --- | --- |
+| 1 | In progress until cursor reaches n-2, then Trace Imminent |
+| 2 | Trace: percentage, truncating the native binary32 numerator 100*cursor divided by n-1 |
+| 3 | Trace: nominal TimeRemaining seconds |
+| 4 | Nominal seconds and a nonnegative predicted wall-clock countdown |
+
+CreateInterface registers display (25,300,100,13), Close (125,300,13,13) and
+audio (5,300,20,13), then moves the display to screen-width minus 115 and
+screen-height minus 15 over 500 ms. Audio stays 20 pixels left and Close 100
+pixels right. Callback-free display does not select a cracking target or drag.
+TraceDraw uses a blue gradient with a beep-phase highlight, centered Small text
+and clipping. Close/audio use close and software/audioon/audiooff bitmap states.
+Do not reuse the Password Breaker body-selection or title-drag behavior here.
+
+## Standalone mapping and remaining work
+
+Proposed stable rule ID is `org.hackerelite.base:world.security`, selected through
+ContentSet::activate for both defaults and replacements. Lua owns host security
+data, trace-start eligibility, scan/trace scheduling, delay/RNG order and caught
+outcomes. C++ owns scoped connection/account snapshots, game-date dispatch,
+portable arithmetic, validation and atomic publication. No tutorial-only timer
+or hidden default-provider fallback is permitted. Export/host signatures and
+state schemas must be defined and versioned in T8b2, not inferred from function
+addresses or added as undocumented globals.
+
+Validated relay account facts must come from the existing selected account
+authority, including credential validity. Do not copy a second account table
+into security or trust SessionCode presence. The current authentication adapter
+covers initialized Internal Services/test accounts; bank and mutable records
+need explicit extension or an unsupported-operation boundary.
+
+A C++ Trace Tracker task/view observes accepted shared trace state and owns
+geometry, interpolation, caption refresh, prediction and audio. It needs no Lua
+UX provider. Proposed catalog family trace-tracker.ui owns status captions with
+named percentage/seconds/estimate arguments, tooltips and compact CPU caption.
+Canonical Trace_Tracker, resource paths, trace reasons and action bits remain
+independent of translations. Implement these IDs with the view, not in this
+recovery-only slice.
+
+Native Connection Save/Load omit its deadline and global monitor scan phase;
+do not claim native saves preserve their exact timing. The current standalone
+prepareSession explicitly disconnects restored sessions, while saving a live
+session leaves it connected. Trace restoration, durable caught counters and any
+new record conversion must be decided and checked with T8b2. No VM locals may
+substitute for required saved state. A transient trace that resets on restore
+does not complete [L3 recurring gameplay acceptance](../script-boundary.md#required-gameplay-acceptance).
+
+Next checks must cover direct and bounced routes without a tracker, repeated
+start, strict deadlines, one-hop updates after time jumps, terminal variance
+draws, native numeric boundaries, valid versus stale codes, simultaneous
+cracking/trace RNG order, monitor phases, prepared-disconnect failures and owner
+replacement. Default and custom rules need separate assertions. Tracker
+launch/hide/recreate/close/mute, localization and installed chapter-two routes
+follow. Physical/audio, other-platform and native raster comparisons remain
+unverified. This evidence adds no runtime API, catalog, save format or gameplay
+identity change.

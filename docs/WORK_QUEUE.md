@@ -33,7 +33,9 @@ the goal remains active.
    T8a2 adds selected cracking and a shared account query without granting access.
    T8a3a supplies remembered-code storage; T8a3b connects installed task ownership
    and checked discovery publication. T8a4 supplies the C++ tool/target route.
-   Continue T8b tracing and the remaining tutorial through T13.
+   T8b1 recovers shared tracing/security and the separate tracker estimate.
+   Continue T8b2 shared trace execution, T8b3's C++ tracker, T8b4 installed
+   acceptance and the remaining tutorial through T13.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -65,8 +67,10 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is T8a2's selected Password Breaker rule/account query, then checked task/
-discovery publication and its C++ view/targeting. Tracing and later mechanics follow.
+Next is T8b2's selected shared security/trace rule and session-owned publication.
+T8a's playable Password Breaker and T8b1's native recovery are complete locally.
+The tracker is an observer; it must not supply the trace timer. File/mission
+mechanics follow tracing.
 Retain the missing CPU-row/window-attachment investigation with T5b. T5b physical chapter-one
 acceptance remains open.
 L3 recurring gameplay remains queued. PROGRESS.md records finished

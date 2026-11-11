@@ -737,6 +737,23 @@ in-flight preparation retains its shared state. English ASCII cells retain nativ
 within the logical viewport and Unicode byte work projects whole graphemes.
 These documented presentation adapters do not change Lua work or RNG.
 
+## Planned shared security and tracing
+
+[T8b1 native recovery](docs/evidence/connection-tracing.md) separates the
+connection's game-date trace from Trace Tracker's wall-clock estimate and UI.
+The planned world.security provider owns host security data, start conditions,
+monitor/trace schedules, account-delay arithmetic, RNG order and caught outcomes.
+GameSession owns scoped inputs, dispatch and validated publication. The tracker
+is a C++ task/view observing accepted state; it needs no Lua UX behavior.
+
+Do not put trace progression in Tutorial or a tracker task. A direct connection
+reaches the caught branch on its first eligible hop; bounced connections add
+waiting steps. Test-machine action 1 disconnects without the legal branches,
+while still updating recent-hack counters. Native saves omit the trace deadline;
+the current standalone restore disconnects. T8b2 must define its state/restore
+and durable-counter contract explicitly. No runtime/API/save change lands in
+this recovery slice, and it does not establish L3 recurring-gameplay acceptance.
+
 ## Default game launch
 
 No arguments select the live game with `./game-data` relative to the working

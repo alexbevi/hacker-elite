@@ -49,6 +49,28 @@ Raw guesses are not captions; the view projects whole graphemes.
 Tracing, password-only screens and mutable account banks remain later work.
 This transient tool does not meet L3 recurring-rule/save/restart acceptance.
 
+## Planned security rule and tracker boundary
+
+[T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
+account-delay arithmetic, caught actions and Trace Tracker presentation. Proposed
+behavior ID `org.hackerelite.base:world.security` owns game rules and host security
+data. It is not declared or runnable yet. T8b2 must define/version its exports,
+hosts, scoped candidates and save requirements, using ContentSet::activate for
+both base and replacement providers. Preserve the recovered game-date schedule,
+one-hop updates and shared RNG order. Credential validity comes from the existing
+account authority, never a duplicate security account table or a stored-code flag.
+
+Trace Tracker will be a C++ task/view of accepted shared trace state. Captions,
+prediction, animation and beeps belong to that owner, with a trace-tracker.ui
+catalog family and named numeric arguments. No Lua tracker UX provider or
+presentation host is needed. Hiding/closing the observer cannot stop the trace.
+
+Trace state and durable recent-hack effects need an explicit storage decision;
+native Connection Save/Load do not save the deadline, and current standalone
+restore disconnects. Recovery alone does not implement provider-state storage
+or satisfy L3's recurring-rule/restart acceptance. This slice changes no pack
+manifest, host API, VM identity, catalog or save format.
+
 ## Software market contract
 
 T7b2 adds `org.hackerelite.base:software.market` under base 0.104.0/runtime v104,

@@ -7936,3 +7936,18 @@ owns prepared C++ rendering and character-lock cues; RemoteComputerPage owns
 UserID targeting and LoginInput's prepared Code reveal. Desktop uses one order
 for task drawing and hit controls. Lua retains byte work, RNG and outcomes.
 Security tracing remains T8b; no native raster/audio parity is claimed.
+
+## Connection tracing recovery, 2026-11-11
+
+[T8b1 evidence](docs/evidence/connection-tracing.md) establishes the shared
+Connection/Player trace contract, strict world-date dispatch, validated relay
+accounts, binary80 delay arithmetic, per-hop variance and terminal ordering.
+The test-machine action mask is 1, so its caught branch disconnects without
+legal penalties; recent-hack counters still change. This is not a tutorial timer.
+
+The same record separates SecurityMonitor's scan phases from Trace Tracker's
+wall-clock captions, prediction and cues. It records native save omissions,
+relay-revocation disassembly and the supported generators' default security.
+Selected Lua security rules and C++ session/view integration remain T8b2 onward.
+No runtime, retail execution, native raster/audio or other-binary parity is
+claimed by this recovery.

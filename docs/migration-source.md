@@ -1140,3 +1140,12 @@ are authored from the native recovery and existing standalone controls. No sourc
 tool implementation or retail asset is copied. The fixed source inventory stays
 unchanged. [The mapping](evidence/password-breaker.md#t8a4-c-tool-and-userid-route)
 separates native geometry/timing from Unicode and viewport adaptations.
+
+### T8b1 connection tracing recovery, 2026-11-11
+
+[The trace/security evidence](evidence/connection-tracing.md) is authored from
+fresh read-only Linux Ghidra control flow/disassembly and the hashed ELF input.
+The source checkout has no trace/monitor/tracker implementation to import.
+No source file, retail asset or personal save is copied. The source HEAD/status
+and fixed captured inventory remain unchanged. Rule/session/view integration
+is queued in the tutorial plan; this slice changes documentation only.

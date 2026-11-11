@@ -12449,3 +12449,49 @@ test-machine exception. T5b physical input/listening and the reported missing
 Tutorial CPU row remain open; the Password Breaker capture does not close that
 report. Native raster/audio parity, chapters 2/3, L3/L4 and M14 also remain open.
 Neither plan is closed or removed.
+
+### T8b1 connection tracing recovery, complete, 2026-11-11
+
+[The native evidence](docs/evidence/connection-tracing.md) now establishes trace
+start triggers, strict calendar/sweep deadlines, one-hop advancement, account
+validation and modifiers, terminal variance ordering, monitor scans, caught
+action bits, save omissions and the separate Trace Tracker presentation.
+The direct test attempt reaches the caught branch on its first eligible trace
+update. Bounced routes add delays; a tracker does not drive that progression.
+The test-machine action 1 disconnects without legal/rating branches, while
+recent-hack counters still increment. There is no tutorial-address exemption.
+
+Lua security data/rules and C++ session/view ownership are mapped explicitly.
+T8b is split into shared execution/state, C++ tracker and installed acceptance.
+The work queue's stale T8a2 handoff is corrected. Restoring a standalone session
+currently disconnects it, and native Connection Save/Load omit the trace deadline.
+The runtime slice must resolve state/restore and durable counters before claiming
+support. No recurring saved gameplay or L3 gate is completed by this recovery.
+
+Checks on Intel macOS:
+
+- `ghidra-manager status`, `instances --json` and exact-project/program doctor
+  were inspected. Ready PID 9614 uses Ghidra 12.2/MCP 7.0.0. Doctor retains its
+  basename/exact-path mismatch; exact MCP project/metadata/options and function
+  reads succeed for the expected analyzed Linux program/hash, revision
+  1792877132011:770c9b27:3, unsaved false. No mutation or retail execution occurred.
+- Decompilation and focused disassembly establish trace/monitor/update order,
+  strict comparisons and truncation. The relay-revocation loop decrements its
+  counter despite the decompiler's increment. Native generator defaults and
+  Computer/Connection Save/Load were read separately from presentation.
+- The disk ELF SHA-256 and PT_LOAD constant bytes match MCP. Twenty-one
+  binary64-coefficient products agree between the existing exact-rational
+  binary80 reference and a temporary local x87 C probe with control word 0x037f.
+  Native 0.7 times 30 truncates to 20, and times 100 to 69. This probe does not
+  execute the game or establish its ambient FPU mode.
+- New local Markdown links/anchors, complete/staged diff and source/retail
+  provenance checks pass. The original checkout's HEAD/status and 153 captured
+  hashes, and all 16 checked retail archives, remain unchanged.
+
+This slice changes documentation only. No app build, install, gameplay test,
+physical input/listening, other-platform run or CI execution was performed;
+out/dev remains the preceding playable T8a4 build. No manifest, catalog, VM or
+save identity changes. Next is **T8b2 selected shared security/trace execution
+and session state**, including default/custom checks independent of a tracker.
+T8b, T5b's missing Tutorial CPU row/physical acceptance, chapters 2/3, L3/L4 and
+M14 remain open. Neither plan is closed or removed.
