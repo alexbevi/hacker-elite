@@ -607,19 +607,19 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
         controls[8]->caption = std::move(nextCaption);
         controls[8]->tooltip = std::move(nextTip);
     }
-    void drawText(const MapText &part, SDL_Rect bounds, int baseline, Rgb color, const RenderState &outer) {
+    void drawText(const MapText &part, int x, int baseline, Rgb color) {
         if (part.text.empty())
             return;
-        SDL_Rect clip = bounds;
-        if (outer.clipped && !SDL_GetRectIntersection(&clip, &outer.clip, &clip))
-            return;
-        check(SDL_SetRenderClipRect(renderer, &clip));
         if (part.legacy)
-            legacy.drawLegacy(part.text, bounds.x, baseline, color);
+            legacy.drawLegacy(part.text, x, baseline, color);
         else {
             const auto &line = part.shaped->lines.front();
-            shaped.drawShaped(line.shaped.runs, bounds.x - line.left, baseline, color);
+            shaped.drawShaped(line.shaped.runs, x - line.left, baseline, color);
         }
+    }
+    void drawText(const MapText &part, SDL_Rect bounds, int baseline, Rgb color, RenderState &outer) {
+        if (outer.within(bounds))
+            drawText(part, bounds.x, baseline, color);
     }
     void draw() {
         if (stopped() || !buttons->contains(controls[0]) || (started && !live()))
@@ -744,8 +744,8 @@ struct ExpandedMap::State : std::enable_shared_from_this<ExpandedMap::State> {
                 const auto &part = i == 8 ? connected ? disconnectText : connectText : captions[i];
                 const int x = part.legacy ? b.x + b.w / 2 - part.width / 2 : b.x + (b.w - part.width) / 2;
                 const int baseline = part.legacy ? b.y + b.h / 2 + 2 : b.y + (b.h - part.height) / 2 + part.baseline;
-                RenderState buttonClip(*renderer);
-                drawText(part, {x, b.y, part.width, b.h}, baseline, foreground, buttonClip);
+                // Match the native button scissor. Glyph ink can extend beyond the centering width.
+                drawText(part, x, baseline, foreground);
             }
         }
     }

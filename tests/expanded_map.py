@@ -5,6 +5,7 @@ import tempfile
 from pathlib import Path
 
 from catalog_fixture import catalog_fixture, message, write_json
+from font_fixture import font_bytes
 from gameplay_pack_fixture import gameplay_pack
 from hud_header import fixtures as header_fixtures
 from tiff_probe import tiff
@@ -12,6 +13,9 @@ from tiff_probe import tiff
 
 def fixtures(root, base):
     header_fixtures(root, base)
+    fonts = root / "fonts"
+    fonts.mkdir()
+    (fonts / "dungeon.ttf").write_bytes(font_bytes(positive_bearing_caption=True))
     for name, colour in [("worldmaplarge", (20, 40, 60)), ("worldmaplarge_defcon", (70, 90, 110))]:
         (root / f"graphics/{name}.tif").write_bytes(tiff(8, 8, 3, bytes(colour) * 64))
     for name, locale, entries in [

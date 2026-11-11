@@ -10,7 +10,7 @@ def checksum(data):
     return sum(struct.unpack(f">{len(data) // 4}I", data)) & 0xFFFFFFFF
 
 
-def font_bytes():
+def font_bytes(*, positive_bearing_caption=False):
     # At 12pt/96dpi: one pixel per 64 font units. A has a negative bearing;
     # V descends below the baseline, and A/V has one pixel of unfitted kerning.
     boxes = [
@@ -48,6 +48,11 @@ def font_bytes():
         outlines += struct.pack(f">{len(points)}h", *(y for _, y in deltas))
     offsets.append(len(outlines))
     mapping = [(32, 1), (65, 2), (79, 5), (86, 3), (106, 4), (256, 2), (65535, 0)]
+    if positive_bearing_caption:
+        aliases = dict.fromkeys(range(33, 127), 5)
+        aliases.update(mapping)
+        aliases.update(dict.fromkeys(map(ord, "Cancel"), 3))
+        mapping = sorted(aliases.items())
     cmap = struct.pack(
         ">7H", 4, 16 + 8 * len(mapping), 0, len(mapping) * 2, 8, 2, len(mapping) * 2 - 8
     )

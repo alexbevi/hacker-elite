@@ -335,6 +335,20 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         buttons.activate("worldmap_close");
         require(!map->takeRequest(), "Prepared map acted before publication");
         auto image = frame(*map);
+        const auto cancel = buttons.get("worldmap_cancel");
+        require(cancel->caption == "Cancel" && buttons.get("worldmap_close")->caption.empty(),
+                "Cancel and icon-only Close captions changed");
+        const auto &font = shared->assets->fonts.get(FontRole::Small);
+        const auto caption = font.layoutLegacy(cancel->caption);
+        const auto last = caption.glyphs.back();
+        const auto &glyph = font.glyph(last.codepoint);
+        const auto b = cancel->bounds;
+        const int x = b.x + b.w / 2 - caption.width / 2;
+        const int rightmost = last.x + static_cast<int>(glyph.width) - 1;
+        require(rightmost >= caption.width, "Fixture caption must extend past its measured width");
+        require(same(pixel(image, x + rightmost, b.y + b.h / 2 + 2 + last.y + 1),
+                     shared->assets->theme.color("DefaultText").rgb()),
+                "The last glyph in Cancel was clipped");
         require(same(pixel(image, 800, 400), defcon ? Rgb{70, 90, 110} : Rgb{20, 40, 60}),
                 "Selected large bitmap changed");
         require(same(pixel(image, 349, 211), {0, 255, 0}) && same(pixel(image, 349, 376), {255, 255, 255}),

@@ -3163,6 +3163,11 @@ ROUND spelling. Controls retain fixed native coordinates below that rectangle.
 | worldmap_close | (605,575), 13x13 | Return to compact map and play close.wav |
 | worldmap address / worldmaptempcon index | Transformed host point minus (3,3), 7x7 | Hover IP/owner panel; non-localhost release edits route |
 
+The chapter-one tutorial pulses the captionless Close icon to the right of
+Connect. The Cancel button has its own route action and full caption. Native
+button drawing clips the caption to the control bounds. See
+[the map Close evidence](docs/evidence/tutorial-hints.md#expanded-map-close).
+
 Zoom clamps to [1,4], shifts both scroll fractions by half the change in visible
 fraction and clamps them to [0,1-1/zoom]. Zoom/scroll survive map-mode switches
 within a HUD instance. Pan reads EventManager's current pointer, requires strictly

@@ -62,3 +62,24 @@ compatibility check rejected older gameplay identities. The
 Source comparison verified ScummVM HEAD
 `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e` and all 153 captured file hashes.
 The implementation uses Ghidra findings and the existing standalone controls.
+
+## Expanded map Close
+
+Fresh reads from the same analyzed Linux program confirm that
+`Tutorial::RunTutorial1` at `0x080e14f0` reveals the existing “Click the close
+button” caption over 3000 ms in step 21 and calls
+`EclSuperHighlight("worldmap_close")`. The completion query at `0x080ddd40`
+waits for compact mode. Step 22 clears the highlight.
+
+`WorldMapInterface::CreateWorldMapInterface_Large` at `0x08083520` registers
+the captionless 13×13 Close icon immediately to the right of Connect and gives
+it the tooltip “Close the World Map screen.” `CloseClick` at `0x08086ba0`
+returns to compact mode and plays the close cue. The separate Cancel button
+has the full caption “Cancel” and uses `CancelClick` at `0x08086be0` for
+route changes and context-dependent closing.
+
+`button_draw` at `0x08054490` uses the measured text width for centering and
+the whole button for the scissor. The retail macOS Dungeon font at 7 pt measures
+“Cancel” as 29 px, with the last glyph at offset 29. The previous standalone
+scissor stopped before that glyph. ExpandedMap now clips to the button bounds.
+The existing Lua target `close-map` maps to `worldmap_close` in TutorialDaemon.

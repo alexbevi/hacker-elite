@@ -355,22 +355,58 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(samePixel(sampleHalo(desktop, original), background), "Hardware objective completion retained its hint");
             require(session.tutorial(handle)->lesson->id.ends_with("desktop.hardware.gateway"),
                     "Actual Hardware pane did not satisfy the Lua objective");
-            pointer(desktop, "tutorial_skip 1", 6101);
+            std::uint32_t now = 6100;
+            const auto advance = [&](std::string_view control) {
+                pointer(desktop, control, now + 1);
+                now += 101;
+                desktop.update(now);
+            };
+            for (unsigned i = 0; i < 3; ++i)
+                advance("tutorial_next 1");
+            advance("hud_memory");
+            advance("tutorial_next 1");
+            advance("hud_status");
+            advance("tutorial_next 1");
+            advance("tutorial_next 1");
+            advance("hud_finance");
+            advance("tutorial_next 1");
+            advance("tutorial_next 1");
+            pointer(desktop, "hud_software", now + 1);
+            for (unsigned i = 0; i < 4; ++i)
+                advance("tutorial_next 1");
+            advance("worldmap_smallmap");
+            advance("tutorial_next 1");
+            require(session.tutorial(handle)->lesson->id.ends_with("desktop.map.close"),
+                    "Expanded map did not reach the Close lesson");
+            const auto close = desktop.buttons().get("worldmap_close")->bounds;
+            const auto cancel = desktop.buttons().get("worldmap_cancel")->bounds;
+            desktop.update(now += 2000);
+            const auto closeIdle = sampleHalo(desktop, close);
+            const auto cancelIdle = sampleHalo(desktop, cancel);
+            desktop.update(now += 1000);
+            const auto closePeak = sampleHalo(desktop, close);
+            require(closePeak.r > closeIdle.r + 30 && samePixel(sampleHalo(desktop, cancel), cancelIdle),
+                    "Map lesson must pulse around the X to the right of Connect");
+            advance("worldmap_close");
+            require(session.tutorial(handle)->lesson->id.ends_with("desktop.mail.open") &&
+                        !desktop.buttons().get("worldmap_close") && samePixel(sampleHalo(desktop, close), background),
+                    "Map Close did not advance the lesson and clear its pulse");
+            pointer(desktop, "tutorial_skip 1", now + 1);
             require(!session.tutorial(handle)->lesson && desktop.buttons().get("tutorial_part1button 1 1"),
                     "Skip did not present the chapter menu");
-            pointer(desktop, "tutorial_part2button 2 1", 6102);
+            pointer(desktop, "tutorial_part2button 2 1", now + 2);
             require(desktop.messages().visible() && !session.tutorial(handle)->lesson,
                     "Unsupported chapter changed rule state or silently succeeded");
             desktop.messages().close();
         }
-        pointer(desktop, "tutorial_part1button 1 1", 7000);
+        pointer(desktop, "tutorial_part1button 1 1", 12000);
         require(session.tutorial(handle)->lesson.has_value(), "Chapter One did not restart");
-        pointer(desktop, "tutorial_title 1", 7001);
+        pointer(desktop, "tutorial_title 1", 12001);
         SDL_Event move{};
         move.type = SDL_EVENT_MOUSE_MOTION;
         move.motion.windowID = SDL_GetWindowID(window.get());
         check(SDL_RenderCoordinatesToWindow(renderer.get(), 300, 300, &move.motion.x, &move.motion.y));
-        desktop.event(move, 7002);
+        desktop.event(move, 12002);
         const auto title = desktop.buttons().get("tutorial_title 1")->bounds;
         if (title.x != 304 || title.y != 301 || desktop.buttons().get("tutorial_text 1")->bounds.y != 313) {
             const auto position = desktop.buttons().pointerPosition();
@@ -384,17 +420,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         right.type = SDL_EVENT_MOUSE_BUTTON_UP;
         right.button.windowID = SDL_GetWindowID(window.get());
         right.button.button = SDL_BUTTON_RIGHT;
-        desktop.event(right, 7003);
+        desktop.event(right, 12003);
         require(!session.tasks()->selected(), "Right release retained selected task");
         check(SDL_RenderCoordinatesToWindow(renderer.get(), 400, 400, &move.motion.x, &move.motion.y));
-        desktop.event(move, 7004);
+        desktop.event(move, 12004);
         require(desktop.buttons().get("tutorial_title 1")->bounds.x == title.x,
                 "Unselected tutorial kept following the pointer");
-        pointer(desktop, "tutorial_skip 1", 7005);
-        dragWindow(desktop, session, 7010);
-        pointer(desktop, "tutorial_part1button 1 1", 7100);
+        pointer(desktop, "tutorial_skip 1", 12005);
+        dragWindow(desktop, session, 12010);
+        pointer(desktop, "tutorial_part1button 1 1", 12100);
         require(session.tutorial(handle)->lesson.has_value(), "Moved chapter controls lost their action");
-        pointer(desktop, "tutorial_close 1", 7101);
+        pointer(desktop, "tutorial_close 1", 12101);
         require(!session.tutorial(handle) && !desktop.buttons().get("tutorial_text 1"),
                 "Close retained task or controls");
         require(files(home) == saved && encodeSessionRecord(*session.state(), *shared->content) == world,

@@ -11258,3 +11258,28 @@ and all 153 captured hashes match the baseline.
 
 Validation used disposable saves on Intel macOS with SDL dummy video and audio
 and the software renderer. Next is T3a3b CPU controls and view recreation.
+
+### Expanded map Close hint and caption clipping, 2026-11-10
+
+Ghidra confirms that tutorial step 21 pulses the small X to the right of Connect
+and waits for the compact map to return. The standalone lesson already targets
+that icon and uses the native wording. Cancel uses a separate callback and the
+full caption “Cancel.” ExpandedMap now clips captions to their control bounds,
+matching the native scissor and preserving the retail font's final glyph.
+See [map Close evidence](docs/evidence/tutorial-hints.md#expanded-map-close).
+
+- The retail font probe confirmed a 29 px centering width and a final glyph at
+  offset 29. A synthetic positive-bearing caption reproduced the clipped glyph
+  before the fix and passed after it.
+- `cmake --build --preset dev --parallel 6` and the six focused CTest contracts
+  for the expanded map, map handoff, route editing, Desktop and tutorial passed
+  with SDL dummy video/audio and the software renderer.
+- The tutorial replay test verified the Close pulse, the stable Cancel control
+  and the transition to mail after clicking the X. It also passed with Cocoa and
+  Metal using the installed pack and ICU data.
+- `cmake --install build/dev` refreshed `out/dev`. The installed binary matches
+  the build and passed the asset-free smoke test.
+
+Checks ran on Intel macOS with synthetic UI input. The reference executable
+was inspected in Ghidra. The next tutorial slice is CPU controls and view
+recreation.
