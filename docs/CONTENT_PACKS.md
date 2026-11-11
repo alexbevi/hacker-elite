@@ -251,7 +251,9 @@ advance(state: integer, event: string, pane: string, map: string,
 provider through ContentSet::activate. It is a game-owned transient context,
 borrowing a booted GameSession and its immutable ContentSet. Both must outlive
 it. The tutorial uses the live session's gameplay selection. No UI owns this VM. T3a3a's
-registry owns contexts; T3b1 connects the C++ daemon through `--run-tutorial`.
+registry owns contexts. T3b1 connects the C++ daemon through `--run-tutorial`.
+T3a3b emits `recreate` when Desktop attaches a missing view to a live task.
+Clicking the CPU row of a visible daemon leaves its rule state alone.
 Ordinary gateway/software-menu launch routing remains T3b2.
 
 The integer is an opaque nonnegative signed-64-bit token. C++ starts with zero,

@@ -1726,8 +1726,7 @@ void Desktop::runTutorial(std::uint32_t now) {
     try {
         handle = _session->startTutorial(*_shared->content, _shared->locale);
         _cpu->synchronize(_session->tasks()->snapshot(), now);
-        _tutorials.push_back(std::make_unique<TutorialDaemon>(*_renderer, _shared->data, *_shared->content, _shared->locale,
-            _shared->assets->fonts, _shared->assets->theme, *_shared->resources, _buttons, *_session, handle, now, _shared->localized));
+        presentTutorial(handle, now, {});
     } catch (const std::exception &error) {
         record("tutorial", error.what());
         _tutorialFailure = true;
@@ -1738,6 +1737,22 @@ void Desktop::runTutorial(std::uint32_t now) {
             }
             catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
         }
+    }
+}
+void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate) {
+    _tutorials.push_back(std::make_unique<TutorialDaemon>(*_renderer, _shared->data, *_shared->content, _shared->locale,
+        _shared->assets->fonts, _shared->assets->theme, *_shared->resources, _buttons, *_session, handle, now,
+        _shared->localized, recreate));
+}
+void Desktop::showTask(TaskHandle handle, std::uint32_t now) {
+    if (!_session->tasks()->active() || !_session->tutorial(handle) ||
+        std::ranges::any_of(_tutorials, [&](const auto &view) { return view->task() == handle; }))
+        return;
+    try {
+        presentTutorial(handle, now, tutorialObservation());
+    } catch (const std::exception &error) {
+        record("tutorial", error.what());
+        _tutorialFailure = true;
     }
 }
 void Desktop::serviceTutorials(std::uint32_t now) {
@@ -1758,10 +1773,25 @@ void Desktop::serviceTutorials(std::uint32_t now) {
     std::erase_if(_tutorials, [](const auto &view) { return !view->active(); });
     if (auto *tasks = _session->tasks()) {
         try {
-            if (const auto request = _cpu->takePriorityRequest();
-                request && tasks->active() && tasks->record(request->task) && !_messages.visible())
-                tasks->changePriority(request->task, request->change);
-            _cpu->synchronize(tasks->snapshot(), now);
+            using Action = HudCpu::TaskRequest::Action;
+            auto request = _cpu->takeTaskRequest();
+            if (_messages.visible() || !tasks->active())
+                request.reset();
+            if (request && request->action != Action::Show && tasks->record(request->task)) {
+                const auto change = request->action == Action::DecreasePriority
+                    ? TaskPriorityChange::Decrease : TaskPriorityChange::Increase;
+                tasks->changePriority(request->task, change);
+            }
+            const auto records = tasks->snapshot();
+            _cpu->synchronize(records, now);
+            const bool attach = std::exchange(_attachTaskViews, false);
+            if (attach)
+                for (const auto &task : records)
+                    showTask(task.handle, now);
+            if (request && request->action == Action::Show)
+                showTask(request->task, now);
+            if (attach || (request && request->action == Action::Show))
+                _cpu->synchronize(tasks->snapshot(), now);
         } catch (const std::exception &error) {
             record("desktop.cpu", error.what());
             _tutorialFailure = true;

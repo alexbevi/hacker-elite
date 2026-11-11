@@ -276,7 +276,7 @@ struct TutorialDaemon::State : std::enable_shared_from_this<State> {
 TutorialDaemon::TutorialDaemon(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
                                std::string locale, const FontSet &fonts, const Theme &theme, const Resources &resources,
                                ButtonManager &buttons, GameSession &session, TaskHandle handle, std::uint32_t now,
-                               bool localized)
+                               bool localized, std::optional<TutorialObservation> recreate)
     : _state(std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, buttons, session, handle,
                                      localized)) {
     auto &s = *_state;
@@ -318,6 +318,8 @@ TutorialDaemon::TutorialDaemon(SDL_Renderer &renderer, const IcuData &data, cons
         }
         for (const auto action : {PointerAction::Move, PointerAction::Down, PointerAction::Up})
             s.controls[3]->on(action, {});
+        if (recreate)
+            session.tutorialEvent(handle, TutorialEvent::Recreate, *recreate);
         s.synchronize(now);
     } catch (...) {
         s.retire();

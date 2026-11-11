@@ -60,7 +60,7 @@ HudCpu::HudCpu(const IcuData &data, const CatalogSet &catalogs, std::string_view
 HudCpu::~HudCpu() { cancel(); }
 void HudCpu::cancel() {
     _cancelled = true;
-    _priorityRequest.reset();
+    _taskRequest.reset();
     for (const auto &row : _rows)
         for (const auto &control : row.controls)
             _buttons->remove(control);
@@ -114,10 +114,11 @@ void HudCpu::synchronize(std::span<const TaskRecord> tasks, std::uint32_t now) {
             row.controls[1]->caption = row.title.text;
             row.controls[2]->caption = "<";
             row.controls[3]->caption = ">";
-            for (std::size_t j = 2; j < row.controls.size(); ++j)
-                row.controls[j]->on(PointerAction::Up, [this, handle = row.task, j](Button &) {
-                    const auto change = j == 2 ? TaskPriorityChange::Decrease : TaskPriorityChange::Increase;
-                    _priorityRequest = PriorityRequest{handle, change};
+            constexpr std::array actions{TaskRequest::Action::Show, TaskRequest::Action::DecreasePriority,
+                                         TaskRequest::Action::IncreasePriority};
+            for (std::size_t j = 1; j < row.controls.size(); ++j)
+                row.controls[j]->on(PointerAction::Up, [this, handle = row.task, action = actions[j - 1]](Button &) {
+                    _taskRequest = TaskRequest{handle, action};
                 });
             added.push_back(std::move(row));
         }
@@ -136,8 +137,8 @@ void HudCpu::synchronize(std::span<const TaskRecord> tasks, std::uint32_t now) {
         }
     }
 }
-std::optional<HudCpu::PriorityRequest> HudCpu::takePriorityRequest() {
-    return std::exchange(_priorityRequest, {});
+std::optional<HudCpu::TaskRequest> HudCpu::takeTaskRequest() {
+    return std::exchange(_taskRequest, {});
 }
 bool HudCpu::animating() const {
     return std::ranges::any_of(_rows, [](const auto &row) { return row.controls[1]->bounds.w != row.targetWidth; });

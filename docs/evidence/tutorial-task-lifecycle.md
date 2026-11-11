@@ -183,3 +183,27 @@ negative extended ratio; add/remove ratios and compensation deficits have
 explicit double stores. The numeric helper is checked against exact rational
 and independent x87 references. It adds no task or Lua policy yet. The ambient
 FPU mode of a running retail process remains unmeasured; T3a2/T3a3 remain open.
+
+## Standalone task view recreation
+
+Fresh reads of the Linux binary identified above confirm that
+`Svb_column_click` (0x0817c780) passes the row's PID to `SvbShowTask`
+(0x0817aea0). `Tutorial::CreateInterface` (0x080e2850) returns when the window
+is already visible. It calls `RunTutorial(1,1)` when creating the window.
+`Tutorial::RemoveInterface` (0x080df3a0) tears down controls and menus while
+the task stays alive. The separate `Tutorial::ShowInterface` (0x080deda0)
+raises existing controls.
+
+[HudCpu](../../src/ui/hud_cpu.cpp) passes the live handle to
+[Desktop](../../src/app/desktop.cpp) on row release. Desktop attaches a view
+only for a current Tutorial task with no view. It also attaches missing views
+on the first update after rebuilding around a live session. The daemon
+prepares controls before invoking the selected rule's existing `recreate`
+event. Default Lua resets to 1.1 and clears menu mode. A failed control
+preparation leaves the hidden task available for retry. This adds no hide
+button, target operation or save field. Tools that consume selected targets
+remain in their own mechanic slices.
+
+The synthetic replay covers visible row clicks, retry after a missing control
+image, stale requests, hidden dispatch and Desktop reconstruction around the
+same task. The native evidence comes from decompilation.

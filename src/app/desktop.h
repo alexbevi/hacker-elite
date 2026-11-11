@@ -132,6 +132,8 @@ private:
     void serviceErrors(std::uint32_t now);
     void record(std::string_view target, const std::string &why);
     TutorialObservation tutorialObservation() const;
+    void presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate);
+    void showTask(TaskHandle handle, std::uint32_t now);
     void serviceTutorials(std::uint32_t now);
     SDL_Renderer *_renderer;
     const CatalogLoginData *_shared;
@@ -181,6 +183,7 @@ private:
     bool _nextSoftwareOpen = false;
     std::unique_ptr<SoftwareLauncher> _software;
     std::vector<std::unique_ptr<TutorialDaemon>> _tutorials;
+    bool _attachTaskViews = true;
     ButtonFlash _buttonFlash;
     std::unique_ptr<MailReader> _mail;
     std::unique_ptr<MailComposer> _composer;

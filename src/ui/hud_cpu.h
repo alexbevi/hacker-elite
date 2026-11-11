@@ -9,9 +9,10 @@
 namespace HackerElite {
 class HudCpu {
 public:
-    struct PriorityRequest {
+    struct TaskRequest {
+        enum class Action { Show, DecreasePriority, IncreasePriority };
         TaskHandle task;
-        TaskPriorityChange change;
+        Action action;
     };
     // The shared manager and fonts outlive this presentation.
     HudCpu(const IcuData &data, const CatalogSet &catalogs, std::string_view locale, const FontSet &fonts,
@@ -20,7 +21,7 @@ public:
     HudCpu(const HudCpu &) = delete;
     HudCpu &operator=(const HudCpu &) = delete;
     void synchronize(std::span<const TaskRecord> tasks, std::uint32_t now);
-    std::optional<PriorityRequest> takePriorityRequest();
+    std::optional<TaskRequest> takeTaskRequest();
     bool animating() const;
     void cancel();
 
@@ -47,7 +48,7 @@ private:
     std::array<Label, 2> _labels;
     std::array<std::shared_ptr<Button>, 3> _controls;
     std::vector<Row> _rows;
-    std::optional<PriorityRequest> _priorityRequest;
+    std::optional<TaskRequest> _taskRequest;
     bool _cancelled = false;
 };
 class HudCpuView {

@@ -323,8 +323,10 @@ installed title/version checks retain their separate native admission paths.
 Run `ctest --preset dev -R '^task-registry-contract$' --output-on-failure` after
 building. Its custom CPU/tutorial cases run through actual session dispatch.
 T3b1 now connects Desktop observations and the monotonic SDL clock and supplies
-the C++ daemon through `--run-tutorial`. CPU rows and priority controls use the
-live task registry. View recreation and ordinary launch routing remain pending.
+the C++ daemon through `--run-tutorial`. Running programs appear beneath CPU
+usage in the top bar. The arrows adjust each program's CPU share. Click a task
+bar to reopen its window if the task is still running and its window is absent.
+Gateway Yes and Software menu launch are next.
 Build outputs are in `build/dev`;
 `cmake --install build/dev` refreshes the runnable install under `out/dev`.
 

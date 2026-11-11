@@ -360,6 +360,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(samePixel(sampleHalo(desktop, original), background), "Hardware objective completion retained its hint");
             require(session.tutorial(handle)->lesson->id.ends_with("desktop.hardware.gateway"),
                     "Actual Hardware pane did not satisfy the Lua objective");
+            const auto titleBeforeShow = desktop.buttons().get("tutorial_title 1");
+            const auto revisionBeforeShow = session.tutorial(handle)->revision;
+            pointer(desktop, "svb_priority 0", 6100);
+            require(desktop.buttons().get("tutorial_title 1") == titleBeforeShow &&
+                        session.tutorial(handle)->revision == revisionBeforeShow,
+                    "Clicking a visible task row recreated its daemon");
             std::uint32_t now = 6100;
             const auto advance = [&](std::string_view control) {
                 pointer(desktop, control, now + 1);
@@ -500,6 +506,66 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 "Failed daemon preparation retained task or controls");
         desktop.update(1);
         require(desktop.messages().visible(), "Failed daemon lacked visible feedback");
+    }
+    {
+        auto [shared, home] = sharedData(false);
+        const auto profile = put(*shared);
+        GameSession session;
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+        session.publish(opening, *shared->content);
+        const auto saved = files(home);
+        const auto startDesktop = [&](std::uint32_t now) {
+            auto desktop = std::make_unique<Desktop>(*renderer, *shared, session, *session.state(), now,
+                                                      Desktop::Entry::Restored);
+            desktop->start(now);
+            desktop->update(now);
+            return desktop;
+        };
+        auto desktop = startDesktop(0);
+        const auto hidden = session.startTutorial(*shared->content, "en");
+        session.tutorialEvent(hidden, TutorialEvent::Continue);
+        desktop->update(100);
+        desktop->update(600);
+        require(session.tutorial(hidden)->lesson->id.ends_with("desktop.move") &&
+                    !desktop->buttons().get("tutorial_title 1"),
+                "Hidden tutorial did not tick independently of its view");
+        session.tutorialEvent(hidden, TutorialEvent::Skip);
+        const auto menuRevision = session.tutorial(hidden)->revision;
+
+        const auto image = root / "graphics/close_h.tif", parked = root / "parked-recreate-close.tif";
+        fs::rename(image, parked);
+        pointer(*desktop, "svb_priority 0", 601);
+        fs::rename(parked, image);
+        require(desktop->takeError() && !desktop->buttons().get("tutorial_title 1") &&
+                    session.tutorial(hidden)->revision == menuRevision && !session.tutorial(hidden)->lesson,
+                "Failed Show changed the hidden task or published its controls");
+        desktop->update(602);
+        require(desktop->messages().visible(), "Failed Show did not surface an error");
+        desktop->messages().close();
+        pointer(*desktop, "svb_priority 0", 603);
+        const auto title = desktop->buttons().get("tutorial_title 1");
+        require(title && session.tutorial(hidden)->lesson->id.ends_with("desktop.welcome") &&
+                    session.tasks()->snapshot().size() == 1 && !desktop->buttons().get("tutorial_part1button 1 1"),
+                "Show did not restore the same task to the first lesson and clear the old menu");
+
+        const auto stale = session.startTutorial(*shared->content, "en");
+        desktop->update(604);
+        desktop->buttons().activate("svb_priority 1");
+        require(session.tasks()->remove(stale), "Could not retire the queued Show target");
+        desktop->update(605);
+        require(!desktop->buttons().get("tutorial_title 2") && !desktop->buttons().get("svb_priority 1"),
+                "A stale row request recreated a removed task");
+
+        desktop.reset();
+        session.tutorialEvent(hidden, TutorialEvent::Continue);
+        session.updateTasks([] { return 800u; }, {});
+        require(session.tutorial(hidden)->lesson->id.ends_with("desktop.move"),
+                "Desktop teardown stopped the task");
+        desktop = startDesktop(801);
+        const auto restored = desktop->buttons().get("tutorial_title 1");
+        require(restored && restored != title && session.tasks()->first("Tutorial") == hidden &&
+                    session.tutorial(hidden)->lesson->id.ends_with("desktop.welcome") && files(home) == saved,
+                "Replacing the Desktop did not recreate the view around the live task");
     }
     auto [pseudo, pseudoHome] = sharedData(false, "en-xa");
     const auto profile = put(*pseudo);

@@ -16,8 +16,8 @@ the goal remains active.
    Keep game rules in selected Lua providers while moving their views to C++.
 3. T2b progression and T3a1/T3a2 numeric/CPU policy are complete locally.
    T3b1 replay/daemon and Desktop clock/observations are now complete locally,
-   brought forward for the user's `--run-tutorial` request. T3a3b1 CPU rows and
-   priority controls are complete locally. Execute T3a3b view recreation and
+   brought forward for the user's `--run-tutorial` request. T3a3b CPU rows,
+   priority controls and view recreation are complete locally. Execute
    T3b2 ordinary launch routing. The chapter-one hint
    slice is implemented. Continue through T13, reusing session/task/rule owners. Overlap L3 with task/trace/copy
    work only when its required recurring-gameplay/save/restart evidence passes.
@@ -47,6 +47,6 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is tutorial T3a3b task view recreation, then T3b2 launch routing.
+Next is tutorial T3b2 launch routing, starting with Gateway Yes.
 L3 recurring gameplay remains queued. PROGRESS.md records finished
 slices and the next action.

@@ -7433,6 +7433,10 @@ later Tutorial launch starts at 1.1; durable provider-world state is separate.
 Enhanced tool resume would be an explicit extension. T1b recovery is complete;
 no runtime task, hacking or tutorial parity is claimed by this documentation.
 
+[The standalone view mapping](docs/evidence/tutorial-task-lifecycle.md#standalone-task-view-recreation)
+connects the CPU column's show action to a live handle. Desktop reattaches
+missing views and the selected Tutorial rule handles the restart.
+
 ## Standalone L1d15 bank-menu ownership, 2026-11-09
 
 [The bank-menu evidence](docs/evidence/cpp-bank-menu.md) records fresh Linux

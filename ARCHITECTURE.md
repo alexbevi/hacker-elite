@@ -257,8 +257,8 @@ it; reset/republication retires it, and fresh construction/recreation restarts
 at 1.1. Tutorial state never enters records. T3a3a below now supplies registry
 ownership, headless CPU dispatch, launch admission and drop-on-load destruction.
 T3b1 below supplies Desktop clock/observations and a visible replay daemon.
-CPU rows and priority controls land in T3a3b1. Task view recreation and
-ordinary launch routing remain T3a3b/T3b2.
+T3a3b1 adds CPU rows and priority controls. T3a3b restores missing task views.
+Ordinary launch routing remains T3b2.
 Base 0.96.0/runtime v96 version the new provider/API, while save fields/formats
 remain fixed. v95 saves reject unchanged. Catalog-only contributions preserve
 gameplay identity. [Evidence](docs/evidence/tutorial-progression.md) records the
@@ -374,8 +374,12 @@ observation wiring and daemon selection/movement. T3a3b1 presents the ordered
 registry in [HudCpu](src/ui/hud_cpu.h). Rows retain their controls while a task
 stays at the same index. Priority arrows issue handle-based requests to
 Desktop, which delegates allocation to the session's selected policy. C++ owns
-the 500 ms resize and the first-row hint target. Task view recreation remains
-T3a3b. See [CPU row evidence](docs/evidence/hud-cpu.md#running-task-rows).
+the 500 ms resize and the first-row hint target. Desktop uses the same handles
+to reopen a missing view on row click and attach views when rebuilt around a
+live session. Tutorial recreation invokes the selected rule with `recreate`
+after preparing controls. A visible daemon retains its current lesson and
+position. See [CPU row evidence](docs/evidence/hud-cpu.md#running-task-rows)
+and [task view evidence](docs/evidence/tutorial-task-lifecycle.md#standalone-task-view-recreation).
 This does not establish L3's durable recurring-rule/restart acceptance.
 
 ## Selected task CPU policy
@@ -404,7 +408,7 @@ Work evaluates one current task per invocation, retaining accumulated and
 post-Tick remainder separately. T3a3a now supplies stable handles, admission,
 ordered publication/callbacks, monotonic clock transport/shared timestamp
 publication and save/load destruction. T3b1 connects Desktop scheduling and a
-visible replay daemon. CPU rows and hide/show recreation remain T3a3b.
+visible replay daemon. T3a3b1 and T3a3b supply CPU rows and view recreation.
 Selected failures discard candidates/arena and latch without default fallback.
 Activation owns the selected program, independent of the ContentSet afterward.
 
@@ -441,7 +445,7 @@ and an x87 hardware oracle validate this numeric profile locally; no running
 retail FPU mode, Windows/macOS binary equivalence or live task behavior is
 established. T3a1 introduced no VM or save change. T3a2 now exposes its operations
 through the selected CPU context above. T3a3a supplies task ownership/dispatch;
-Desktop wiring is connected by T3b1; CPU controls remain T3a3b before T3a completes.
+T3b1 connects Desktop wiring. T3a3b1 and T3a3b supply CPU controls and task views.
 
 ## Default game launch
 

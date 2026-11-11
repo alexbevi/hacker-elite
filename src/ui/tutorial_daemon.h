@@ -11,7 +11,8 @@ class TutorialDaemon {
 public:
     TutorialDaemon(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                    const FontSet &fonts, const Theme &theme, const Resources &resources, ButtonManager &buttons,
-                   GameSession &session, TaskHandle task, std::uint32_t now, bool forceLocalized = false);
+                   GameSession &session, TaskHandle task, std::uint32_t now, bool forceLocalized,
+                   std::optional<TutorialObservation> recreate);
     ~TutorialDaemon();
     TutorialDaemon(const TutorialDaemon &) = delete;
     TutorialDaemon &operator=(const TutorialDaemon &) = delete;

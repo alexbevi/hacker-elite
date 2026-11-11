@@ -125,7 +125,8 @@ remain open.
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
-before exiting. The next tutorial slice is T3a3b CPU controls and view recreation.
+before exiting. The next tutorial slice is T3b2 ordinary launch, starting with
+Gateway Yes.
 
 ## M0, 2026-11-01
 
@@ -11309,3 +11310,27 @@ See [native geometry and width conversion](docs/evidence/hud-cpu.md#running-task
 Local execution used synthetic input on Intel macOS. Next is T3a3b task view
 recreation, then ordinary tutorial launch. The migration acceptance gates
 remain in [the queue](docs/WORK_QUEUE.md).
+
+### T3a3b task view recreation, complete locally, 2026-11-10
+
+Clicking a CPU row reopens its missing Tutorial window using the live task
+handle. A visible window keeps its lesson and position. Rebuilding Desktop
+reattaches live views. The selected rule handles `recreate` and the default
+restarts at 1.1. [Ghidra evidence](docs/evidence/tutorial-task-lifecycle.md#standalone-task-view-recreation)
+records the view callbacks and the standalone menu-mode reset.
+
+- The CMake 3.28.4 dev build and all 12 focused CTest contracts passed with
+  SDL dummy video/audio and software rendering. Coverage includes replay,
+  progression, task registry/CPU policy, HUD, Desktop, Gateway layout,
+  login restore, session exit/startup/autosave and default launch.
+- Replay covers visible row clicks, retry after missing view art, a stale row
+  request, hidden ticks and reattachment around the same task. It also passed
+  on Cocoa/Metal with synthetic input and installed content.
+- `cmake --install build/dev` refreshed `out/dev`. The installed executable
+  matched the build and passed the asset-free smoke test. The ScummVM checkout's
+  HEAD, status and all 153 recorded source hashes matched the baseline.
+
+Runtime checks used Intel macOS and synthetic assets. Ghidra supplied the
+retail Linux reference. Next is T3b2, starting with Gateway Yes and followed
+by the Software menu launch. Tool-specific target handling remains with the
+mechanics that use it.
