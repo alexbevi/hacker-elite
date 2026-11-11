@@ -11,10 +11,17 @@ from desktop import fixtures
 if __name__ == "__main__":
     contract, data, base = (Path(x).resolve() for x in sys.argv[1:4])
     examples = Path(sys.argv[sys.argv.index("--examples") + 1]).resolve() if "--examples" in sys.argv else Path(__file__).resolve().parent.parent / "examples/packs"
+    resources = []
+    if "--retail" in sys.argv:
+        index = sys.argv.index("--retail")
+        variant, directory = sys.argv[index + 1:index + 3]
+        resources = [variant, str(Path(directory).resolve(strict=True))]
     with tempfile.TemporaryDirectory(prefix="hacker élite tutorial replay ") as directory:
-        fixtures(Path(directory), base)
+        if not resources:
+            fixtures(Path(directory), base)
         result = subprocess.run([str(contract), directory, str(data), str(base),
-                                 str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"), str(examples)],
+                                 str(Path(__file__).parent.resolve() / "fixtures/calendar-fallback.ttf"), str(examples),
+                                 *resources],
                                 cwd=directory, capture_output=True, encoding="utf-8", timeout=120, check=False)
         assert "replay-private-key" not in result.stdout + result.stderr
         print(result.stdout, end="")

@@ -273,6 +273,14 @@ transfer and mission dispatch remain dependencies. Enhanced task resume requires
 an explicitly versioned extension. This slice does not satisfy L3 or tutorial
 interactive/platform acceptance.
 
+T5a checks chapter one through real Desktop panes from restored entry and
+Gateway Yes, plus a separately selected custom Tutorial through Software.
+Optional retail replay reads external resources while keeping profiles in a
+temporary directory. The default replay uses authored fixtures and checks
+missing/deleted mail and mission branches. [Acceptance evidence](docs/evidence/tutorial-chapter-one.md)
+records the native Links-row occlusion of map Close and the retained T5b
+physical walkthrough gate. No gameplay, pack API or save contract changes.
+
 ## Tutorial replay and daemon
 
 `--run-tutorial` is a one-shot Frontend request, consumed after a valid restored

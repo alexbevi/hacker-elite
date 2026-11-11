@@ -7682,3 +7682,20 @@ three-pixel border, two-second pulse, background layer and per-lesson changes.
 Closing the daemon releases its hints, addressing the native leak on surviving
 buttons. The v2 binding belongs to the existing progression provider. See
 [the hint evidence](docs/evidence/tutorial-hints.md).
+
+## Standalone chapter-one acceptance, 2026-11-10
+
+[T5a evidence](docs/evidence/tutorial-chapter-one.md) rechecks RunTutorial1's
+first-mail and first-mission branches. Desktop replay now covers missing,
+different and removed records through the actual views, including welcome-mail
+deletion, with checked world/storage effects. Complete default restored and
+Gateway Yes routes reach the chapter menu. A selected custom Tutorial launches
+through Software using the same public task/rule contracts.
+
+Native Links Create/LinkDraw/clear_draw and ECL highlight/list traversal explain
+why reserved rows obscure most of the map Close halo after Gateway Yes. Tests
+retain that layer order and verify its exposed gaps. This is an inference from
+native control flow, not an observed native frame. Optional installed-content
+replay passed on Intel macOS/Cocoa/Metal with both retail resource layouts.
+Physical walkthrough/listening remains T5b; later chapters and the original
+migration acceptance are still open.

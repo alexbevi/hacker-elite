@@ -58,6 +58,34 @@ format, state and saved references are supported by the current installation.
 Gateway Setup Yes starts the tutorial. To launch it from the Desktop, open
 Software, move to Other, then select Tutorial. Version submenus use the selected
 installed version.
+
+Chapter-one automated acceptance covers restored entry, Gateway Yes and a
+custom Lua tutorial launched through Software. It includes missing/deleted mail
+and mission branches. Run the public fixture replay with:
+
+```sh
+ctest --preset dev -R '^tutorial-replay-contract$' --output-on-failure
+```
+
+To check installed content with your own macOS retail resources on macOS:
+
+```sh
+SDL_VIDEO_DRIVER=cocoa SDL_RENDER_DRIVER=metal SDL_AUDIO_DRIVER=dummy \
+python3 tests/tutorial_replay.py build/dev/tutorial-replay-contract \
+  out/dev/share/hacker-elite/icu/icudt79l.dat \
+  out/dev/share/hacker-elite/packs/org.hackerelite.base \
+  --examples out/dev/share/hacker-elite/examples/packs \
+  --retail macos ./game-data
+```
+
+Use `--retail windows-linux /path/to/retail` for that resource layout, regardless
+of host OS. This mode reads the retail archives and creates temporary profiles.
+The default routes complete chapter one; the custom example checks its separate
+Finance objective. Both resource layouts passed locally on Intel macOS with
+scripted events and dummy audio. A physical walkthrough/listening check remains
+open. [Evidence](docs/evidence/tutorial-chapter-one.md) records the exact scope,
+including Links rows covering most of the map Close halo.
+
 See [the API](docs/CONTENT_PACKS.md#tutorial-progression-chapter-1) and
 [replay evidence](docs/evidence/tutorial-replay.md).
 

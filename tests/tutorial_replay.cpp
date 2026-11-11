@@ -42,7 +42,7 @@ struct Sdl {
     ~Sdl() { SDL_Quit(); }
 };
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
-         const fs::path &examples) {
+         const fs::path &examples, std::string_view variant, const fs::path &retail) {
     const Sdl sdl;
     check(SDL_Init(SDL_INIT_VIDEO));
     std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Tutorial replay", 1024, 768, 0),
@@ -56,9 +56,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const auto sharedData = [&](bool replay, std::string locale = "en", bool custom = false) {
         const auto home = root / ("replay-profiles-" + std::to_string(++number));
         fs::create_directory(home);
-        std::vector<std::string> args{"test",       "--login",    "macos",    utf8(root),       utf8(data),
-                                      utf8(base),   "--profiles", utf8(home), "--startup",      "login",
-                                      "--fallback", utf8(font),   "--locale", std::move(locale)};
+        const auto &resources = retail.empty() ? root : retail;
+        std::vector<std::string> args{"test", "--login", std::string(variant), utf8(resources), utf8(data),
+                                      utf8(base), "--profiles", utf8(home), "--startup", "login",
+                                      "--fallback", utf8(font), "--locale", std::move(locale)};
         if (replay)
             args.push_back("--run-tutorial");
         if (custom)
@@ -77,12 +78,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(shared.onboarding->create(profile).succeeded() && shared.onboarding->complete(profile).succeeded(),
                 "Replay checkpoint failed");
         profile.stage = OnboardingProfile::Stage::GatewayConnected;
-        auto state =
-            createSession(*shared.content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
-                          SessionRandom(12345));
+        const auto mask = retail.empty()
+            ? Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)}
+            : loadSessionMask(*shared.resources, true);
+        auto state = createSession(*shared.content, profile, mask, SessionRandom(12345));
         state.bootComplete = booted;
         state.speed = 1;
-        state.gateway.cpus = {20};
+        if (retail.empty()) state.gateway.cpus = {20};
         shared.sessions->save(state, *shared.content);
         return profile;
     };
@@ -111,9 +113,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         desktop.event(event, now);
     };
     const auto samePixel = [](Rgb a, Rgb b) { return a.r == b.r && a.g == b.g && a.b == b.b; };
-    const auto sampleHalo = [&](Desktop &desktop, const SDL_Rect &button) {
+    const auto samplePixel = [&](Desktop &desktop, SDL_Point point) {
         desktop.draw();
-        const SDL_Rect pixel{button.x + button.w / 2, button.y - 1, 1, 1};
+        const SDL_Rect pixel{point.x, point.y, 1, 1};
         std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> image(SDL_RenderReadPixels(renderer.get(), &pixel),
                                                                           SDL_DestroySurface);
         check(bool(image));
@@ -121,6 +123,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         check(SDL_ReadSurfacePixel(image.get(), 0, 0, &r, &g, &b, &a));
         check(SDL_RenderPresent(renderer.get()));
         return Rgb{r, g, b};
+    };
+    const auto sampleHalo = [&](Desktop &desktop, const SDL_Rect &button) {
+        return samplePixel(desktop, {button.x + button.w / 2, button.y - 1});
     };
     const auto dragWindow = [&](Desktop &desktop, GameSession &session, std::uint32_t now) {
         const auto title = desktop.buttons().get("tutorial_title 1")->bounds;
@@ -224,46 +229,129 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(!front.login() && (booted ? bool(front.desktop()) : bool(front.boot())),
                 "Replay login did not restore its destination");
     };
-    {
-        auto [shared, home] = sharedData(true);
-        const auto profile = put(*shared);
-        const auto saved = files(home);
-        for (unsigned restart = 0; restart < 2; ++restart) {
+    if (retail.empty()) {
+        {
+            auto [shared, home] = sharedData(true);
+            const auto profile = put(*shared);
+            const auto saved = files(home);
+            for (unsigned restart = 0; restart < 2; ++restart) {
+                Frontend front(*window, *renderer, *shared, 0);
+                login(front);
+                auto &desktop = *front.desktop();
+                require(desktop.buttons().get("tutorial_title 1") && desktop.buttons().get("tutorial_next 1"),
+                        "Replay flag did not create a visible fresh daemon");
+                pointer(desktop, "tutorial_close 1", 101);
+                front.update(102);
+                require(!desktop.buttons().get("tutorial_title 1"), "One-shot flag relaunched after Close");
+                require(files(home) == saved, "Replay flag rewrote stored session/profile files");
+            }
+            require(shared->sessions->load(profile, *shared->content)->state.bootComplete,
+                    "Replay discarded the saved agent");
+        }
+        {
+            auto [shared, home] = sharedData(false);
+            put(*shared);
             Frontend front(*window, *renderer, *shared, 0);
             login(front);
-            auto &desktop = *front.desktop();
-            require(desktop.buttons().get("tutorial_title 1") && desktop.buttons().get("tutorial_next 1"),
-                    "Replay flag did not create a visible fresh daemon");
-            pointer(desktop, "tutorial_close 1", 101);
-            front.update(102);
-            require(!desktop.buttons().get("tutorial_title 1"), "One-shot flag relaunched after Close");
-            require(files(home) == saved, "Replay flag rewrote stored session/profile files");
+            require(!front.desktop()->buttons().get("tutorial_title 1"), "Ordinary launch started the tutorial");
         }
-        require(shared->sessions->load(profile, *shared->content)->state.bootComplete,
-                "Replay discarded the saved agent");
+        {
+            auto [shared, home] = sharedData(true);
+            put(*shared, false);
+            Frontend front(*window, *renderer, *shared, 0);
+            login(front, false);
+            require(!front.desktop(), "Replay bypassed unfinished boot");
+            for (std::uint32_t now = 201; now < 30000 && !front.desktop(); now += 101)
+                front.update(now);
+            require(front.desktop() && !front.boot() && front.desktop()->buttons().get("tutorial_title 1"),
+                    "Pending replay did not start after boot publication");
+            pointer(*front.desktop(), "tutorial_close 1", 30001);
+            front.update(30002);
+            require(!front.desktop()->buttons().get("tutorial_title 1"), "Boot replay repeated after Close");
+        }
+        for (const std::string_view scenario : {"no-mail", "other-mail", "deleted-mail",
+                                                "no-mission", "other-mission", "removed-mission"}) {
+            auto [shared, home] = sharedData(false);
+            const auto profile = put(*shared);
+            GameSession session;
+            auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+            session.publish(opening, *shared->content);
+            auto &state = *session.state();
+            if (scenario == "no-mail") state.messages.clear();
+            if (scenario == "other-mail")
+                state.messages.front().subject.key = "org.hackerelite.base:session.mission.test.description";
+            if (scenario == "no-mission") state.missions.clear();
+            if (scenario == "other-mission")
+                state.missions.front().employer.key = "org.hackerelite.base:session.owner.government";
+            state.validate(*shared->content);
+            auto expected = state;
+            const auto saved = files(home);
+            Desktop desktop(*renderer, *shared, session, state, 0, Desktop::Entry::Restored);
+            desktop.start(0);
+            desktop.runTutorial(0);
+            const auto task = session.tasks()->first("Tutorial");
+            require(bool(task), "Branch tour did not start");
+            std::uint32_t now = 0;
+            const auto advance = [&](std::string_view control) {
+                pointer(desktop, control, now + 1);
+                now += 101;
+                desktop.update(now);
+                require(!desktop.takeError() && !desktop.messages().visible(), "Branch tour encountered a UI failure");
+            };
+            const auto at = [&](std::string_view suffix) {
+                const auto snapshot = session.tutorial(task);
+                return snapshot && snapshot->lesson && snapshot->lesson->id.ends_with(suffix);
+            };
+            for (const std::string_view control : {
+                     "tutorial_next 1", "tutorial_next 1", "hud_hardware",
+                     "tutorial_next 1", "tutorial_next 1", "tutorial_next 1", "hud_memory",
+                     "tutorial_next 1", "hud_status", "tutorial_next 1", "tutorial_next 1", "hud_finance",
+                     "tutorial_next 1", "tutorial_next 1", "tutorial_next 1", "tutorial_next 1",
+                     "tutorial_next 1", "tutorial_next 1", "worldmap_smallmap", "tutorial_next 1", "worldmap_close"})
+                advance(control);
+            require(at("desktop.mail.open"), "Branch tour did not reach mail through real Desktop controls");
+            if (scenario == "no-mail" || scenario == "other-mail") {
+                require(session.tutorial(task)->lesson->canContinue &&
+                            session.tutorial(task)->lesson->narrativeId.ends_with("desktop.mail.none.prompt"),
+                        "Missing or other first mail did not select the generic branch");
+                advance("tutorial_next 1");
+                if (scenario == "other-mail") {
+                    require(at("desktop.mail.welcome"), "Other first mail changed the native welcome entry branch");
+                    advance("tutorial_next 1");
+                }
+            } else {
+                advance("hud_message 0");
+                require(at("desktop.mail.welcome"), "Mail pane did not satisfy the branch tour");
+                if (scenario == "deleted-mail") {
+                    advance("email_delete");
+                    expected.messages.clear();
+                    require(state.messages.empty() && !desktop.buttons().get("email_title"),
+                            "Delete did not remove the actual welcome mail");
+                }
+                advance("tutorial_next 1");
+            }
+            require(at("desktop.missions.queue"), "Mail branch did not reach mission narration");
+            if (scenario == "removed-mission") {
+                state.missions.clear();
+                expected.missions.clear();
+            }
+            advance("tutorial_next 1");
+            if (scenario != "no-mission" && scenario != "other-mission" && scenario != "removed-mission") {
+                require(at("desktop.mission.open"), "A remaining Uplink mission was skipped");
+                advance("hud_mission 0");
+                advance("tutorial_next 1");
+                advance("mission_close");
+            }
+            require(at("desktop.complete"), "Mission branch did not reach the native chapter ending");
+            advance("tutorial_next 1");
+            require(!session.tutorial(task)->lesson && desktop.buttons().get("tutorial_part1button 1 1") &&
+                        encodeSessionRecord(state, *shared->content) == encodeSessionRecord(expected, *shared->content) &&
+                        files(home) == saved,
+                    "Branch tour failed to finish or changed unrelated state/storage");
+        }
     }
-    {
-        auto [shared, home] = sharedData(false);
-        put(*shared);
-        Frontend front(*window, *renderer, *shared, 0);
-        login(front);
-        require(!front.desktop()->buttons().get("tutorial_title 1"), "Ordinary launch started the tutorial");
-    }
-    {
-        auto [shared, home] = sharedData(true);
-        put(*shared, false);
-        Frontend front(*window, *renderer, *shared, 0);
-        login(front, false);
-        require(!front.desktop(), "Replay bypassed unfinished boot");
-        for (std::uint32_t now = 201; now < 30000 && !front.desktop(); now += 101)
-            front.update(now);
-        require(front.desktop() && !front.boot() && front.desktop()->buttons().get("tutorial_title 1"),
-                "Pending replay did not start after boot publication");
-        pointer(*front.desktop(), "tutorial_close 1", 30001);
-        front.update(30002);
-        require(!front.desktop()->buttons().get("tutorial_title 1"), "Boot replay repeated after Close");
-    }
-    for (const bool custom : {false, true}) {
+    for (unsigned route = 0; route < 3; ++route) {
+        const bool gateway = route == 1, custom = route == 2;
         auto [shared, home] = sharedData(false, "en", custom);
         const auto profile = put(*shared);
         GameSession session;
@@ -271,13 +359,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         session.publish(opening, *shared->content);
         const auto saved = files(home);
         const auto world = encodeSessionRecord(*session.state(), *shared->content);
-        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0,
+                        gateway ? Desktop::Entry::Booted : Desktop::Entry::Restored);
         desktop.start(0);
         require(!desktop.buttons().get("svb_priority_mask 0"), "An empty session published a CPU row");
         if (custom) {
             observe(desktop, "hud_software", 0);
             pointer(desktop, "hud_swmenu 10", 0, SDL_EVENT_MOUSE_MOTION);
             pointer(desktop, "hud_software 0", 0);
+        } else if (gateway) {
+            pointer(desktop, "okbutton 7 0 127.0.0.1", 0);
+            pointer(desktop, "runtutorial 43 0 127.0.0.1", 0);
+            require(bool(desktop.buttons().get("linksscreen_link 0")), "Gateway launch did not publish Links");
         } else {
             desktop.runTutorial(0);
         }
@@ -385,6 +478,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 pointer(desktop, control, now + 1);
                 now += 101;
                 desktop.update(now);
+                require(!desktop.takeError() && !desktop.messages().visible(), "Desktop tour encountered a UI failure");
             };
             for (unsigned i = 0; i < 3; ++i)
                 advance("tutorial_next 1");
@@ -413,13 +507,27 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Expanded map did not reach the Close lesson");
             const auto close = desktop.buttons().get("worldmap_close")->bounds;
             const auto cancel = desktop.buttons().get("worldmap_cancel")->bounds;
+            SDL_Point exposed{close.x + close.w / 2, close.y - 1};
+            if (gateway) {
+                // Reserved Links rows clear most of this halo. Their one-pixel gaps expose its sides.
+                const int row = (close.y - 145) / 15;
+                const auto slot = desktop.buttons().get("linksscreen_link " + std::to_string(row))->bounds;
+                require(slot.x <= close.x && slot.x + slot.w > close.x + close.w &&
+                            slot.y + slot.h >= close.y && slot.y + slot.h < close.y + close.h,
+                        "Map Close no longer overlaps the native reserved Links row");
+                exposed = {close.x - 1, slot.y + slot.h};
+            }
             desktop.update(now += 2000);
             const auto closeIdle = sampleHalo(desktop, close);
+            const auto exposedIdle = samplePixel(desktop, exposed);
             const auto cancelIdle = sampleHalo(desktop, cancel);
             desktop.update(now += 1000);
-            const auto closePeak = sampleHalo(desktop, close);
-            require(closePeak.r > closeIdle.r + 30 && samePixel(sampleHalo(desktop, cancel), cancelIdle),
-                    "Map lesson must pulse around the X to the right of Connect");
+            require(samplePixel(desktop, exposed).r > exposedIdle.r + 30 &&
+                        samePixel(sampleHalo(desktop, cancel), cancelIdle),
+                    "Map lesson must pulse around the exposed Close halo, not Cancel");
+            if (gateway)
+                require(samePixel(sampleHalo(desktop, close), closeIdle),
+                        "Reserved Links rows no longer occlude the map Close halo");
             advance("worldmap_close");
             require(session.tutorial(handle)->lesson->id.ends_with("desktop.mail.open") &&
                         !desktop.buttons().get("worldmap_close") && samePixel(sampleHalo(desktop, close), background),
@@ -527,6 +635,12 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         }
         require(files(home) == saved && encodeSessionRecord(*session.state(), *shared->content) == world,
                 "Tutorial UI modified saved world or storage");
+    }
+    if (!retail.empty()) {
+        std::cout << "Installed default chapter-one tour and custom Tutorial passed with " << variant
+                  << " resources, SDL " << SDL_GetCurrentVideoDriver() << '/' << SDL_GetRendererName(renderer.get())
+                  << '\n';
+        return;
     }
     {
         auto [shared, home] = sharedData(false);
@@ -650,13 +764,17 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
 } // namespace
 int main(int argc, char **argv) {
     try {
-        if (argc != 6)
+        if (argc != 6 && argc != 8)
             return 2;
         const auto path = [](const char *s) {
             const std::string_view v(s);
             return fs::path(std::u8string(v.begin(), v.end()));
         };
-        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), path(argv[5]));
+        const std::string_view variant = argc == 8 ? argv[6] : "macos";
+        if (variant != "macos" && variant != "windows-linux")
+            throw std::invalid_argument("Unknown tutorial resource variant");
+        run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), path(argv[5]), variant,
+            argc == 8 ? path(argv[7]) : fs::path{});
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';

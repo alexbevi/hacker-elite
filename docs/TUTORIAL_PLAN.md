@@ -23,7 +23,8 @@ is complete in T3a3a. T3b1 brings the replay flag, Desktop clock/observations an
 visible daemon forward at the user's request. T3a3b1 supplies CPU rows and priority
 controls. T3a3b restores missing task views. T3b2 connects Gateway Yes and
 Software menu launch. T4 supplies mission details, reply prefill and the
-Mission Close observation/hint. T5 chapter-one acceptance is next.
+Mission Close observation/hint. T5a chapter-one automated acceptance is complete
+locally. T5b retains physical walkthrough/listening; T6a is next independent work.
 Chapter-one hint rendering uses the semantic v2 outcome.
 L3 recurring gameplay stays queued.
 Neither plan closes until its own acceptance criteria are verified.
@@ -124,9 +125,10 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T3a: task ownership, complete locally for Tutorial | T3a3 | Shared registry, installed title/version admission, CPU rows, selected Lua allocation and portable numeric arithmetic support Tutorial. Later tools add their target operations. |
 | T3b2: ordinary launch routing and owned hints, complete locally | T2a, T3a, T3b1, T4 | Gateway Yes and installed Software launch use the selected task. No opens Links directly. Existing views support chapter-one hints. T4 supplies Mission Close, including its native panel occlusion. Later chapters have explicit feedback. |
 | T4: mission details, complete locally | T2a | C++ MissionPane presents the real test contract and attached links. Current-identity Reply prefills the existing composer. Close supplies the Lua observation and releases the hint. Abandonment outcomes remain unsupported. |
-| T5: finish chapter 1, in progress | T3b2, T4 | The default synthetic desktop tour reaches its chapter-menu endpoint through real panes/maps/mail/task/mission views. Check missing/deleted welcome mail or test mission through those views and finish installed walkthrough acceptance before starting the hack. |
-| T6a: Internal Services | T1b, T5 | Connect to the real initialized host, authenticate with registered credentials and present its main menu through C++ views. Lua owns authentication/permission decisions; failures do not bypass authorization. |
-| T6b: test-machine entry | T1b, T5 | Connect to the test machine, pass its opening page and reach the genuine UserID gate. Successful/failed/disconnected state is backed by the game model, not a tutorial-only mock. |
+| T5a: chapter-1 automated acceptance, complete locally | T3b2, T4 | Default restored/Gateway routes reach the chapter menu. Six missing/changed/deleted mail/mission cases use real Desktop controls with checked world/storage effects. Installed default/custom replay passes with both retail resource layouts on Intel macOS/Cocoa/Metal. [Evidence](evidence/tutorial-chapter-one.md) records native map halo occlusion and limits. |
+| T5b: physical chapter-1 walkthrough, pending | T5a | Run default/custom installed tours with physical input and listen to playback. Computer Use is disabled in the current session. Keep this gate open while independent mechanics proceed; scripted replay does not satisfy it. |
+| T6a: Internal Services | T1b, T5a | Connect to the real initialized host, authenticate with registered credentials and present its main menu through C++ views. Lua owns authentication/permission decisions; failures do not bypass authorization. |
+| T6b: test-machine entry | T1b, T5a | Connect to the test machine, pass its opening page and reach the genuine UserID gate. Successful/failed/disconnected state is backed by the game model, not a tutorial-only mock. |
 | T7a: file identities | T1b, T3a | Introduce owned remote/local file records, stable identity and checked memory placement. Keep existing installed software, saved memory slots and composer compatibility explicit; version or convert old records deliberately. |
 | T7b: software purchase | T6a, T7a | Lua catalogue/pricing and purchase rules install Password_Breaker and Trace_Tracker versions through atomic funds/capacity/inventory operations. C++ presents sales/version controls. Recover actual catalogue and charges; tutorial price text alone is insufficient. |
 | T8a: password breaker | T3a, T6b, T7b | Launch and target the real tool, advance Lua-owned cracking work using native CPU/numeric semantics, and apply checked authentication outcomes. C++ owns targeting and its tool display. Check invalid/stale targets and cancellation. |

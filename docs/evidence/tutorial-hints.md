@@ -85,3 +85,8 @@ the whole button for the scissor. The retail macOS Dungeon font at 7 pt measures
 “Cancel” as 29 px, with the last glyph at offset 29. The previous standalone
 scissor stopped before that glyph. ExpandedMap now clips to the button bounds.
 The existing Lua target `close-map` maps to `worldmap_close` in TutorialDaemon.
+
+With Links underneath the map, reserved row clears cover most of the Close
+halo. Its sides remain visible through the one-pixel row gaps. The restored
+welcome page leaves its top visible. [T5a evidence](tutorial-chapter-one.md#map-close-visibility)
+records the fresh native draw-order inference and checks for both routes.

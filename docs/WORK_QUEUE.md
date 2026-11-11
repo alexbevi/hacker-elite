@@ -19,7 +19,9 @@ the goal remains active.
    brought forward for the user's `--run-tutorial` request. T3a3b CPU rows,
    priority controls and view recreation are complete locally. T3b2 connects
    Gateway Yes and Software menu launch. T4 supplies mission details and its
-   Close hint. Continue T5 chapter-one acceptance, then through T13 using the shared owners.
+   Close hint. T5a automated chapter-one acceptance is complete locally. Retain
+   T5b physical walkthrough/listening while continuing independent T6a mechanics
+   and the remaining work through T13 using the shared owners.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
 4. Run L4 and the remaining M14 acceptance on the resulting implementation.
@@ -41,6 +43,7 @@ the goal remains active.
 | L2b link policy/view, complete locally | PLAN.md L2b | Session-owned selected permission, prepared/validated removal and C++ list/navigation under base 0.95.0/runtime v95. |
 | L3 recurring gameplay | PLAN.md L3a..c; script-boundary.md | Native-backed default and distinct custom rule; uninterrupted/restarted state, RNG, schedule, effects and existing UI agree. |
 | L4 and inventory | PLAN.md L4; migration-result.md | Current provider/host/string/provenance audit and installed default/custom acceptance. |
+| T5b physical chapter-one acceptance | TUTORIAL_PLAN.md T5b | Default/custom installed walkthrough with physical input and listening. Computer Use is currently disabled; automated T5a replay does not close this gate. |
 | M14b5 onward | PLAN.md acceptance slices | Localized onboarding/Desktop, explicit expansion/fallback limits, Cocoa and actual Windows/MSVC/hosted results; physical input/IME and audible gates recorded separately. |
 
 Tutorial is new gameplay beyond the source migration. Completing either plan
@@ -48,6 +51,7 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is T5 chapter-one branch and installed walkthrough acceptance.
+Next independent work is T6a Internal Services authentication/menu. T5b physical
+chapter-one acceptance remains open.
 L3 recurring gameplay remains queued. PROGRESS.md records finished
 slices and the next action.

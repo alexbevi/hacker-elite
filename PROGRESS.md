@@ -11426,3 +11426,50 @@ Checks used synthetic assets/input. Retail execution, listening and other
 platforms remain outside this result. T5 must finish missing/removed
 mail/mission UI branches and installed walkthrough acceptance before the hack.
 Both plans and the original migration acceptance queue remain active.
+
+### T5a chapter-one automated acceptance, complete locally, 2026-11-10
+
+The replay now completes the default desktop tour from restored entry and
+Gateway Yes. Six additional scenarios cover absent/different first mail,
+welcome-mail deletion through MailReader, and absent/different/removed first
+missions. Each uses real Desktop controls and the selected Lua rule. Encoded
+world comparisons account for the explicit fixture edits and actual deletion;
+saved bytes and modification times stay unchanged. Mission removal is injected
+before the gate, not claimed as implemented abandonment.
+
+The optional `--retail VARIANT DIRECTORY` mode loads external resources and
+the real initializer mask/CPU speed, with temporary profiles. It runs both
+default routes and the selected custom Tutorial through Software Other.
+[Evidence](docs/evidence/tutorial-chapter-one.md) records native branches,
+rendering, ownership and acceptance limits. No production/API/schema change.
+
+Gateway replay exposed an incorrect top-edge halo assertion. Fresh Ghidra
+Links Create/LinkDraw/clear_draw and ECL list/highlight reads show reserved
+rows clearing most of the map Close halo. The replay checks the covered top
+and exposed side at a row gap; the restored route still checks the full top
+pulse. Cancel stays unhighlighted. Native rendering remains a control-flow
+inference; no overlay change was made to force the original assertion to pass.
+
+- CMake 3.28.4 rebuilt `tutorial-replay-contract` with the dev preset. The final
+  `ctest --test-dir build/dev -R '^tutorial-replay-contract$' --output-on-failure`
+  passed with authored assets and SDL dummy video/audio/software rendering.
+- Six focused CTest contracts passed: Desktop, Links, expanded map, task CPU
+  policy, registry and tutorial progression.
+- The final replay passed with installed ICU/base/examples and both macOS
+  six-archive and Windows/Linux ten-archive retail layouts, using Cocoa/Metal
+  and dummy audio on Intel macOS. Each layout ran the restored/Gateway default
+  tours and distinct custom Finance objective. These are not Windows/Linux
+  host tests, audible checks or a physical walkthrough.
+- `cmake --install build/dev` refreshed `out/dev`; the installed executable
+  matches the build and passed asset-free smoke and both resource-layout
+  startup/close checks with empty temporary profiles/preferences. Installed
+  gameplay selection retains v98's digest.
+- The original ScummVM HEAD/status and all 153 recorded hashes match. Sizes and
+  hashes of all 16 retail archives remain unchanged. Relative doc targets and
+  the complete staged diff were checked.
+
+Computer Use is disabled. The plan now separates completed T5a automation
+from **T5b physical default/custom walkthrough and listening**, which remains
+open. Independent next work is **T6a Internal Services authentication/menu**.
+Later chapters, L3 recurring gameplay, L4 and M14 acceptance remain queued.
+Neither plan is closed or removed.
