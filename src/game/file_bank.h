@@ -39,6 +39,7 @@ class FileBank {
     const FileInstance *atMemory(std::int32_t slot) const;
     std::int32_t memoryIndex(std::int32_t index) const;
     Placement placement(const FileData &data, std::int32_t start) const;
+    std::optional<std::int32_t> findPlacement(const FileData &data) const;
     // Failure preserves the bank and counter. No automatic capacity growth.
     std::optional<FileId> insert(FileData data, std::optional<std::int32_t> start = {});
     bool erase(FileId id);

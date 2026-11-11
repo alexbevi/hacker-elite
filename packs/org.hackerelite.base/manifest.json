@@ -12,10 +12,11 @@
     "world-link-policy-v1",
     "tutorial-progression-v3",
     "task-cpu-policy-v1",
-    "world-authentication-v1"
+    "world-authentication-v1",
+    "software-market-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.103.0",
+  "version": "0.104.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -206,6 +207,34 @@
           ],
           "result": "boolean"
         }
+      }
+    },
+    "software.market": {
+      "script": "scripts/software_market.lua",
+      "state_schema": null,
+      "exports": {
+        "catalogue": {
+          "function": "catalogue",
+          "arguments": [],
+          "result": "nil"
+        },
+        "purchase": {
+          "function": "purchase",
+          "arguments": [
+            "string",
+            "integer",
+            "integer",
+            "boolean",
+            "boolean",
+            "boolean"
+          ],
+          "result": "string"
+        }
+      },
+      "limits": {
+        "host_calls": 4096,
+        "instructions": 1000000,
+        "heap_bytes": 8388608
       }
     }
   }

@@ -28,7 +28,10 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
             entries.push_back(entry ? Json{{"id",entry->id},{"data",fileData(entry->data)}} : Json(nullptr));
         return Json{{"entries",std::move(entries)},{"memory",bank.memory()},{"formatted",bank.formatted()},{"next_id",bank.nextId()}};
     };
-    auto hosts=Json::array(),entries=Json::array(),messages=Json::array(),missions=Json::array();
+    auto hosts=Json::array(),entries=Json::array(),messages=Json::array(),missions=Json::array(),logs=Json::array();
+    for (const auto &log : state.account.logs)
+        logs.push_back({{"date",log.date},{"source",log.source},{"owner",log.owner},{"type",log.type},
+            {"suspicious",log.suspicious},{"description",text(log.description)}});
     for(const auto &host:state.hosts)hosts.push_back({{"address",host.address},{"name",text(host.name)},{"owner",text(host.owner)},
         {"x",host.location.x},{"y",host.location.y},{"listed",host.listed},{"display",host.display},
         {"files",host.files ? bankJson(*host.files) : Json(nullptr)}});
@@ -46,7 +49,7 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         {"ratings",{{"uplink",state.uplinkRating},{"neuromancer",state.neuromancerRating},{"credit",state.creditRating}}},
         {"gateway",{{"definition",state.gateway.definition},{"cpus",state.gateway.cpus},{"modem",state.gateway.modem},{"memory",state.gateway.memory},
             {"security",state.gateway.security},{"upgrades",state.gateway.upgrades},{"files",{{"entries",std::move(entries)},{"memory",state.gateway.files.memory()},{"formatted",state.gateway.files.formatted()},{"next_id",state.gateway.files.nextId()}}}}},
-        {"account",{{"bank",state.account.bank},{"number",state.account.number},{"balance",state.account.balance},{"loan",state.account.loan}}},
+        {"account",{{"bank",state.account.bank},{"number",state.account.number},{"balance",state.account.balance},{"loan",state.account.loan},{"logs",std::move(logs)}}},
         {"hosts",std::move(hosts)},{"links",state.links},{"route",state.route},{"saved_route",state.savedRoute},
         {"credential_addresses",codes(state.codes)},{"messages",std::move(messages)},{"missions",std::move(missions)},
         {"draft",{{"to",state.draft.to},{"subject",state.draft.subject},{"body",state.draft.body},{"attachment",state.draft.attachment ? fileData(*state.draft.attachment) : Json(nullptr)}}}};

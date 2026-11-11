@@ -1,0 +1,17 @@
+{
+  "base_version": "0.104.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v104",
+  "behavior": "org.hackerelite.base:software.market",
+  "script": "scripts/software_market.lua",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "evidence": "docs/evidence/software-market.md",
+  "catalogue": "docs/evidence/software-catalogue.json",
+  "mapping": "Selected Lua catalogue, prices, prerequisites and purchase outcome; C++ placement, supported HUD/account/log ownership, authorization and atomic publication.",
+  "native_text": "Product titles and all 73 descriptions are transcribed from the pinned ELF table pointers. Native text is not re-licensed. English charge description follows AcceptClick. Pseudo-locale and code are authored GPL-3.0-or-later.",
+  "limits": [
+    "Single-account ordinary debits; overdraft fine and multiple/current accounts unsupported.",
+    "Immutable purchase-log subset only; data2/data3 remain null and original equals visible record.",
+    "C++ shop page and runnable tools are later slices."
+  ]
+}

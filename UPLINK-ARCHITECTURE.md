@@ -7839,3 +7839,25 @@ single-account model has no such log or purchase operation yet. Planned Lua
 catalogue/rules and atomic C++ publication are mapped in the evidence and pack
 guide. Recovery alone adds no provider, schema or functional shop. T7b2/T7b3
 remain required before the tutorial can buy or use its tools.
+
+## Standalone software purchases, 2026-11-11
+
+T7b2 implements selected software.market catalogue, pricing/prerequisites and
+semantic outcomes. The base preserves all 27 products/73 versions and native
+description bytes. C++ owns validated FileBank placement, canonical HUD ownership,
+live authorization and a prepared account/gateway transaction. Repeated HUD
+purchases charge/log again without duplicate ownership. Default failure order,
+including the unaffordable-HUD memory branch, remains in Lua.
+
+Record body version 4 adds an immutable purchase-log subset: date, source,
+owner, type/suspicious values and producer-scoped description. Native null
+data2/data3 and unchanged originals are implicit until log tools need a mutable
+model. Versions 1/2/3 decode with empty logs without inventing history or writes.
+The single-account ordinary purchase is supported; aggregate/current-account
+charging, overdraft fines and mutable/original logs remain unimplemented.
+
+[Evidence](docs/evidence/software-market.md#t7b2-implementation) and the
+[public API](docs/CONTENT_PACKS.md#software-market-contract) record the mapping.
+Default/custom headless purchases and save/restart do not establish a visible
+market, runnable tools, native runtime or other-platform parity. T7b3 owns the
+C++ sales page and full catalogue-label integration.

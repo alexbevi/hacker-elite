@@ -60,18 +60,19 @@ FileBank::Placement FileBank::placement(const FileData &data, std::int32_t start
     }
     return Placement::Free;
 }
+std::optional<std::int32_t> FileBank::findPlacement(const FileData &data) const {
+    data.validate();
+    std::int32_t free = 0;
+    for (std::size_t slot = 0; slot < _memory.size(); ++slot) {
+        free = _memory[slot] == -1 ? free + 1 : 0;
+        if (data.size == 0 || free >= data.size)
+            return data.size == 0 ? 0 : static_cast<std::int32_t>(slot) - data.size + 1;
+    }
+    return {};
+}
 std::optional<FileId> FileBank::insert(FileData data, std::optional<std::int32_t> start) {
     data.validate();
-    if (!start) {
-        std::int32_t free = 0;
-        for (std::size_t slot = 0; slot < _memory.size(); ++slot) {
-            free = _memory[slot] == -1 ? free + 1 : 0;
-            if (data.size == 0 || free >= data.size) {
-                start = data.size == 0 ? 0 : static_cast<std::int32_t>(slot) - data.size + 1;
-                break;
-            }
-        }
-    }
+    if (!start) start = findPlacement(data);
     if (!start || placement(data, *start) != Placement::Free) return {};
     const auto hole = std::ranges::find_if(_files, [](const auto &file) { return !file; });
     const auto index = static_cast<std::int32_t>(hole - _files.begin());

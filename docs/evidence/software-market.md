@@ -181,8 +181,9 @@ Localized labels/units must keep those game values and identities independent.
 
 ## Planned standalone mapping
 
-This is a design boundary for T7b2/T7b3, not a shipped API. The
-[pack guide](../CONTENT_PACKS.md#software-market-planned-contract) owns the public
+The following T7b1 design separates the later T7b2 backend from T7b3 UI.
+[T7b2 below](#t7b2-implementation) now implements its game/storage side. The
+[pack guide](../CONTENT_PACKS.md#software-market-contract) owns the public
 contract as implementation evolves.
 
 - Selected `org.hackerelite.base:software.market` owns product definitions,
@@ -233,3 +234,20 @@ This checkpoint validates static Linux reference recovery and documentary/data
 consistency. It does not prove retail runtime, raster/audio, physical-input or
 other-platform parity. The original ScummVM checkout and retail resources stay
 unchanged. The missing CPU row remains open under T5b, independently of sales.
+
+## T7b2 implementation
+
+Base 0.104.0/runtime v104 implement the selected catalogue/purchase API and
+GameSession transaction described in the [pack contract](../CONTENT_PACKS.md#software-market-contract).
+Full default catalogue metadata and description hashes are checked against the
+record above. C++ preserves first-fit placement, owned HUD strings and atomic
+account/gateway publication. Record version 4 adds the immutable purchase-log
+subset; native null data2/data3 and unchanged originals need no second mutable
+authority. Older records convert to empty logs without inventing history.
+
+This implements the tutorial's single-account ordinary purchase and HUD grants,
+with default failure order and custom prices/text. It rejects unsupported
+overdraft effects, invalid storage and stale authorization. The native
+multi-account/fine and mutable-log contracts remain unimplemented. T7b3 still
+owns real market entry, presentation/feedback and launcher label integration;
+no visual or runnable-tool result is claimed here. PROGRESS.md records checks.

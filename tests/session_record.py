@@ -66,7 +66,7 @@ def starting_body(output, profile):
     for mission in state["missions"]:
         for key in ["employer", "description", "details"]:
             mission[key] = text(mission[key])
-    return {"version": 3, "encoding": "UTF-8", "profile": profile, "state": state}
+    return {"version": 4, "encoding": "UTF-8", "profile": profile, "state": state}
 
 
 def custom(root, state_schema=None):
@@ -168,6 +168,7 @@ class SessionRecord(unittest.TestCase):
     def test_legacy_files_convert_without_reinitializing_world(self):
         body = copy.deepcopy(self.body)
         body["version"] = 1
+        body["state"]["account"].pop("logs")
         body["state"].pop("remote_files_initialized")
         for host in body["state"]["hosts"]:
             host.pop("files")
@@ -211,6 +212,20 @@ class SessionRecord(unittest.TestCase):
         body["state"]["remote_files_initialized"] = 1
         self.restore(body=body, error="invalid-fields")
 
+    def test_older_account_records_gain_empty_logs_without_history(self):
+        for version in (2, 3):
+            body = copy.deepcopy(self.body)
+            body["version"] = version
+            body["state"]["account"].pop("logs")
+            if version == 2:
+                body["state"].pop("remote_files_initialized")
+                for host in body["state"]["hosts"]:
+                    host.pop("files")
+            restored = self.restore(body=body)
+            self.assertEqual(restored["account"], self.output["account"])
+            self.assertEqual(restored["gateway"], self.output["gateway"])
+            self.assertEqual(restored["messages"], self.output["messages"])
+
     def test_file_bank_wire_integrity(self):
         corruptions = [
             lambda bank: bank["memory"].__setitem__(0, 99),
@@ -253,7 +268,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 4, "version"),
+            ("version", 5, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),

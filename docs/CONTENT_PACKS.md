@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.103.0/runtime v103 has nine game rules/data providers. All mixed/UI
+Base 0.104.0/runtime v104 has ten game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -31,56 +31,90 @@ UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
 
-## Software market planned contract
+## Software market contract
 
-T7b1 [recovers the software market](evidence/software-market.md), including the
-[27-product/73-version table](evidence/software-catalogue.json). This section
-sets ownership and acceptance for T7b2/T7b3; it introduces no feature, export,
-host, provider or save field in base 0.103.0/runtime v103. Purchases still report
-unsupported. Exact primitive signatures and checked bounds must land with their
-implementation, rather than expose unused APIs from this recovery slice.
+T7b2 adds `org.hackerelite.base:software.market` under base 0.104.0/runtime v104,
+with software-market-v1, behaviors-v1 and null state_schema. The selected
+session-owned SoftwareMarket activates through ContentSet::activate. It freezes
+one ordered catalogue during preparation, independently of any shop page.
 
-The planned selected target is `org.hackerelite.base:software.market`. Default
-and explicit replacements activate through ContentSet::activate. Lua owns the
-ordered catalogue, versions, prices, prerequisites and semantic outcomes. Use
-one selected catalogue for quote and purchase. Offer IDs, canonical installed
-titles, version values and software categories are game data; localized names
-and descriptions are provider-authorized catalog references. Native list indices
-are transient selection coordinates, not persisted content identities.
+```text
+catalogue() -> nil
+purchase(offer: string, version, balance: integer,
+         can_place, connection_analysis, lan_view: boolean) -> string
+```
 
-C++ owns the sales page and fixed UI feedback, input, selection, scrolling,
-version changes, caption timing, audio and return route. Proposed base catalog
-families are software.market.product.<offer>.name/.description.v<version>,
-software.market.feedback.<outcome> and software.market.charge.description.
-Product descriptions/names resolve under the selected market provider's catalog
-authority; fixed controls and feedback remain engine-selected base-qualified
-keys. Prices, capacities and versions format as named numeric arguments.
-Do not use translated captions to choose an offer, file or HUD capability.
+Only catalogue can use these declaration hosts; module load and purchase reject
+them. Each export uses the declared instruction/heap/host-call limits. The base
+allows 1,000,000 instructions, 8 MiB heap and 4,096 host calls per invocation.
 
-The session owns the market rule independently of its view. A prepared purchase
-must bind the selected content, session revision, connection/access epoch and
-software.purchase grant to the captured account and gateway. C++ validates
-supported effect kinds, arithmetic and FileBank placement. Stage installation
-or HUD ownership, debit and saved bank log together, then publish once after UI
-preflight. Wrong outcomes, provider errors, cancellation and stale candidates
-preserve all three. No default fallback is permitted.
+| Host | Contract |
+| --- | --- |
+| product(id, title: string, category: integer, name_id, upgrade: string) -> nil | Up to 256 unique offers and canonical titles. ID is 1..64 ASCII lowercase letters/digits/dots/hyphens. Title is UTF-8, 1..63 bytes, NUL-free. Category is nonnegative int32. name_id resolves as plain provider-authorized text. upgrade is empty for a stored program, or one of HUD_MapShowTrace, HUD_ConnectionAnalysis, HUD_IRC-Client, HUD_LANView. |
+| version(offer: string, version, cost, size: integer, description_id: string) -> nil | Existing offer only; 1..1000 version value, unique per offer. Cost 0..INT32_MAX credits, size 0..65536 Gq. Up to 256 versions per offer and 2048 overall. Description resolves as plain provider-authorized text. Preserve declaration order; numeric versions are not row indices. |
+| charge_description(id: string) -> nil | Exactly once. Plain provider-authorized catalog ID for the saved charge description. |
 
-The default rule must preserve native failure order, repeated purchases and HUD
-prerequisites, including the unaffordable-HUD memory-error quirk. Custom prices
-or eligibility are intentional rule differences; they cannot bypass valid file
-ownership, current authorization or atomic publication. HUD ownership must use
-the existing gateway upgrades authority, with an explicit canonical mapping,
-rather than adding a second mutable bitset.
+Catalogue must declare at least one product and one version per product, then
+return one explicit nil. Catalog IDs are nonempty, NUL-free and at most 255
+bytes. English resolution validates text ownership during preparation; a view
+must still preflight its selected locale/font. No constructor-local callback
+references or ContentSet borrow survive declaration. The VM retains its own
+program snapshot. The catalogue cannot change during purchases.
 
-T7b2 must version account-log persistence, convert older valid records without
-inventing purchase history, and prove default/custom purchases plus save/restart
-and failure isolation. The native log stores date, source, owner, type,
-suspicious value and description, not the charged amount. The current single
-account is a supported adapter, not native multi-account/current-account/fine
-support. T7b3 must verify real authenticated menu entry, product/version controls,
-localized feedback and live Memory/Finance/launcher consumers. Buying a tool
-does not implement that tool. Neither checkpoint alone closes L3 recurring
-gameplay or T5b's physical-window/listening acceptance.
+purchase receives the captured account balance, actual first-fit memory result
+and canonical HUD ownership. It returns exactly one semantic string: purchased,
+memory, credits, connection-analysis, lan-view or denied. It cannot mutate files,
+accounts, clocks, RNG or UI. Unknown offers/versions reject before rule execution.
+Wrong results, script/host/budget errors or observed cancellation retire the
+selected instance without default fallback. Default/custom providers use the
+same declaration and purchase API.
+
+Default data preserves all [27 products/73 versions](evidence/software-catalogue.json),
+prices, categories, description bytes and [failure order](evidence/software-market.md).
+Repeated purchases remain allowed. Product upgrades select a supported mechanism
+independently of their launcher category; defaults map native category 9 to HUD.
+C++ does not own the price table or bypasser/LAN prerequisite decisions. A custom
+provider may change prices and eligibility but cannot request invalid placement
+or an unsupported negative-balance/fine effect. Overdrafts and multiple/current
+accounts remain unimplemented. The [example](../examples/packs/org.example.software-market/README.md)
+changes two prices and owns its saved charge text.
+
+GameSession prepares a move-only SessionSoftwarePurchase only with the current
+software.purchase permission and frozen gameplay selection. The preview contains
+candidate state, semantic outcome and an optional new FileId. Preparation changes
+no live state. Catalogue references last until session reset/republication;
+preview pointers last until successful commit, move or destruction. C++ stages
+ordinary type-2 Data with full metadata, or idempotent
+canonical gateway.upgrades ownership, then the debit and log. First-fit insertion
+keeps the existing sparse bank/IDs. Repeated HUD purchases charge/log again without
+adding duplicate ownership. Full file/log/upgrade bounds fail without publication.
+
+Commit consumes the handle and rechecks owner, session revision, access epoch,
+route/connection, registration, date, account, gateway, active market, content
+and current permission. It validates against the live world before no-throw
+account/gateway swaps. It does not replace unrelated mail, RNG or save generation.
+Cancelled, stale, foreign, consumed or failed candidates cannot charge/install/log.
+The eventual C++ page must preflight presentation before commit. Declines publish
+no game-state difference. There is no forced save or UI callback in this API.
+
+HESESS01 body **version 4** adds required account.logs, up to 256 immutable
+purchase entries, each `{date:uint32, source:string, owner:string, type:int32,
+suspicious:int32, description:SessionText}`. Date is nonzero, source is unknown,
+owner nonempty UTF-8 at most 127 bytes, type 1 and suspicious 0. Description is
+engine-stamped with the selected software.market target and its authorized ID.
+It localizes when read, including after restart. There is no native amount field.
+Native data2/data3 are null, and an unedited original equals the visible record;
+editing, deletion, sparse log indices and separate modified originals are not
+implemented by this subset. Versions 1/2/3 decode with empty logs without rules,
+RNG draws, invented history or inspection writes. Normal save writes version 4.
+
+C++ shop controls, scrolling/version selection, reveal, feedback/audio and real
+menu entry remain T7b3. Product names/descriptions use
+`software.market.product.<offer>.name` and `.description.v<version>`, with provider authority independent of
+canonical titles. The three existing launcher label mappings remain until T7b3
+connects full catalogue labels. Buying a tool does not implement its task. This
+stateless one-shot rule does not close L3 recurring gameplay or T5b physical
+window/listening acceptance.
 
 ## Remote authentication and permissions
 
@@ -285,7 +319,7 @@ Composer menus include duplicate titles in file-entry order. A click searches
 the current bank for its first exact canonical title and copies all metadata.
 No match preserves the preceding attachment.
 
-HESESS01 body version 2 introduced gateway.files; current version 3 retains
+HESESS01 body version 2 introduced gateway.files; current version 4 retains
 that gateway/draft schema and adds remote state below:
 
 ```text
@@ -311,7 +345,7 @@ slot order because historical native indices were not stored. Missing metadata
 becomes type 2, encryption/compression 0, category 1 for File_Copier/File_Deleter,
 10 for Tutorial and explicitly unknown 0 otherwise. A valid occupied attachment
 slot becomes a copy; unused in-range slots become null. Invalid old fields reject.
-A normal checked save now writes version 3. Older engines reject that new format.
+A normal checked save now writes version 4. Older engines reject that new format.
 
 Persistent file state does not close the separate L3 recurring-gameplay/save/
 restart gate. Purchases, runnable file tools and the remote file server remain
@@ -367,7 +401,7 @@ missions and all existing banks, including holes, capacity and deleted/empty
 state. initialize, the date rule and deliver do not run. Failed preparation or
 cancellation leaves live owners and stored records intact. The existing stale-
 snapshot and generation checks still protect publication. No upgrade save is
-forced; normal autosave/explicit save writes version 3.
+forced; normal autosave/explicit save writes version 4.
 
 Once initialized, replacing content does not refill or resize those banks. A
 future content-state migration needs an explicit operation. Required provider
@@ -4275,8 +4309,8 @@ custom provider never invokes a default initializer or publishes a partial model
 
 ## Implemented M9b1 session records
 
-Historical version-1 codec. [The current file contract](#remote-banks-and-one-time-file-initialization) writes
-version 3, reads versions 1/2 and separates pure decoding from the one-time
+Historical version-1 codec. [The current purchase contract](#software-market-contract) writes
+version 4, reads versions 1/2/3 and separates pure decoding from the one-time
 file upgrade during session preparation.
 
 HESESS01 carries the supported SessionState independently of Lua VM instances.

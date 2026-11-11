@@ -27,7 +27,8 @@ the goal remains active.
    gateway inventory, converts old records and moves existing consumers to the bank.
    T7a3 persists remote banks and performs selected one-time upgrades of older
    worlds. T7b1 recovers the complete market and saved bank-log side effect.
-   Continue T7b2's selected purchase/backend and T7b3's C++ sales view, then the
+   T7b2 adds the selected purchase/backend, with atomic item/HUD, debit and saved
+   log. Continue T7b3's C++ sales view, then the
    remaining tutorial through T13. Preserve the native multi-account/overdraft
    and log-tool gaps instead of treating a single-account debit as full banking.
    Overlap L3 with task/trace/copy work only when its required
@@ -52,7 +53,7 @@ the goal remains active.
 | L3 recurring gameplay | PLAN.md L3a..c; script-boundary.md | Native-backed default and distinct custom rule; uninterrupted/restarted state, RNG, schedule, effects and existing UI agree. |
 | L4 and inventory | PLAN.md L4; migration-result.md | Current provider/host/string/provenance audit and installed default/custom acceptance. |
 | T5b physical chapter-one acceptance | TUTORIAL_PLAN.md T5b | Default/custom installed walkthrough with physical input and listening, including the user's missing task-row report. Native app inventory works, but two game-window attachment attempts timed out. Automated T5a replay does not close this gate. |
-| Banking and mutable logs | T7b1 software-market evidence | T7b2 must save the ordinary purchase log with the debit/item. Multiple accounts/current-account charging, overdraft fine generation and mutable visible/original log banks need their own recovery/implementation slices before those operations are supported. They are not prerequisites for the tutorial's single-account ordinary purchase. |
+| Banking and mutable logs | T7b1 software-market evidence | T7b2 saves the ordinary purchase log with the debit/item. Multiple accounts/current-account charging, overdraft fine generation and mutable visible/original log banks need their own recovery/implementation slices before those operations are supported. They are not prerequisites for the tutorial's single-account ordinary purchase. |
 | M14b5 onward | PLAN.md acceptance slices | Localized onboarding/Desktop, explicit expansion/fallback limits, Cocoa and actual Windows/MSVC/hosted results; physical input/IME and audible gates recorded separately. |
 
 Tutorial is new gameplay beyond the source migration. Completing either plan
@@ -60,7 +61,7 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is T7b2's selected purchase rule/backend, then T7b3's C++ market and the
+Next is T7b3's C++ market and the
 remaining gameplay mechanics. Retain the missing
 CPU-row/window-attachment investigation with T5b. T5b physical chapter-one
 acceptance remains open.

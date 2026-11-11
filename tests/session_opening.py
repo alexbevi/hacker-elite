@@ -147,6 +147,7 @@ class SessionOpening(unittest.TestCase):
     def test_version_two_bank_upgrade_is_readonly_and_uses_only_file_phase(self):
         body = copy.deepcopy(self.body)
         body["version"] = 2
+        body["state"]["account"].pop("logs")
         body["state"].pop("remote_files_initialized")
         for host in body["state"]["hosts"]:
             host.pop("files")

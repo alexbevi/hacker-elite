@@ -32,6 +32,7 @@ struct SessionText {
     // Engine-stamped producer target; catalog authority follows its frozen provider.
     std::string behavior, key;
     MessageArguments arguments;
+    bool operator==(const SessionText &) const = default;
 };
 struct SessionHost {
     std::string address;
@@ -48,11 +49,23 @@ struct SessionGateway {
     std::uint32_t modem = 0, memory = 0;
     std::vector<std::string> security, upgrades;
     FileBank files;
+    bool operator==(const SessionGateway &) const = default;
+};
+// Immutable purchase-log subset. Native ChangeBalance leaves data2/data3 null;
+// without editing, the original log is identical to this visible value.
+struct SessionAccountLog {
+    std::uint32_t date;
+    std::string source, owner;
+    std::int32_t type, suspicious;
+    SessionText description;
+    bool operator==(const SessionAccountLog &) const = default;
 };
 struct SessionAccount {
     std::string bank;
     std::uint32_t number = 0;
     std::int32_t balance = 0, loan = 0;
+    std::vector<SessionAccountLog> logs;
+    bool operator==(const SessionAccount &) const = default;
 };
 struct SessionMessage {
     std::uint32_t id = 0, date = 0;

@@ -212,7 +212,10 @@ FileBank legacyBank(const Json &gateway) {
     return bank;
 }
 Json stateJson(const SessionState &state) {
-    auto hosts = Json::array(), messages = Json::array(), missions = Json::array();
+    auto hosts = Json::array(), messages = Json::array(), missions = Json::array(), logs = Json::array();
+    for (const auto &log : state.account.logs)
+        logs.push_back({{"date", log.date}, {"source", log.source}, {"owner", log.owner}, {"type", log.type},
+            {"suspicious", log.suspicious}, {"description", textJson(log.description)}});
     for (const auto &host : state.hosts)
         hosts.push_back({{"address", host.address}, {"name", textJson(host.name)}, {"owner", textJson(host.owner)},
             {"x", host.location.x}, {"y", host.location.y}, {"listed", host.listed}, {"display", host.display},
@@ -232,7 +235,7 @@ Json stateJson(const SessionState &state) {
         {"ratings", {{"uplink", state.uplinkRating}, {"neuromancer", state.neuromancerRating}, {"credit", state.creditRating}}},
         {"gateway", {{"definition", state.gateway.definition}, {"cpus", state.gateway.cpus}, {"modem", state.gateway.modem},
             {"memory", state.gateway.memory}, {"security", state.gateway.security}, {"upgrades", state.gateway.upgrades}, {"files", bankJson(state.gateway.files)}}},
-        {"account", {{"bank", state.account.bank}, {"number", state.account.number}, {"balance", state.account.balance}, {"loan", state.account.loan}}},
+        {"account", {{"bank", state.account.bank}, {"number", state.account.number}, {"balance", state.account.balance}, {"loan", state.account.loan}, {"logs", std::move(logs)}}},
         {"hosts", std::move(hosts)}, {"links", state.links}, {"codes", codesJson(state.codes)}, {"route", state.route}, {"saved_route", state.savedRoute},
         {"messages", std::move(messages)}, {"missions", std::move(missions)},
         {"draft", {{"to", state.draft.to}, {"subject", state.draft.subject}, {"body", state.draft.body}, {"attachment", state.draft.attachment ? fileJson(*state.draft.attachment) : Json(nullptr)}}}};
@@ -257,8 +260,13 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
     result.gateway = {string(gateway.at("definition")), array(gateway.at("cpus"), unsigned32), unsigned32(gateway.at("modem")),
         unsigned32(gateway.at("memory")), strings(gateway.at("security")), strings(gateway.at("upgrades")),
         legacy ? legacyBank(gateway) : fileBank(gateway.at("files"))};
-    const auto &account = value.at("account"); fields(account, {"bank", "number", "balance", "loan"});
-    result.account = {string(account.at("bank")), unsigned32(account.at("number")), signed32(account.at("balance")), signed32(account.at("loan"))};
+    const auto &account = value.at("account"); fields(account, {"bank", "number", "balance", "loan"}, version >= 4 ? "logs" : nullptr);
+    result.account = {string(account.at("bank")), unsigned32(account.at("number")), signed32(account.at("balance")), signed32(account.at("loan")), {}};
+    if (version >= 4) result.account.logs = array(account.at("logs"), [](const Json &item) {
+        fields(item, {"date", "source", "owner", "type", "suspicious", "description"});
+        return SessionAccountLog{unsigned32(item.at("date")), string(item.at("source")), string(item.at("owner")),
+            signed32(item.at("type")), signed32(item.at("suspicious")), text(item.at("description"))};
+    });
     result.hosts = array(value.at("hosts"), [&](const Json &item) {
         fields(item, {"address", "name", "owner", "x", "y", "listed", "display"}, version >= 3 ? "files" : nullptr);
         return SessionHost{string(item.at("address")), text(item.at("name")), text(item.at("owner")),
@@ -306,7 +314,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         supported(value.profile); value.validate(content); require(value.generation != 0);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
-        const Json body{{"version", 3}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+        const Json body{{"version", 4}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -327,7 +335,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 3)) fail(SessionRecordCode::Version);
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 4)) fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());
         OnboardingProfile profile;

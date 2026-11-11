@@ -43,7 +43,11 @@ T6b shares that C++ owner as RemoteComputerPage across both hosts. Under base
 initialized administrator record and files/logs/console eligibility. Its welcome,
 form, menu and cue remain C++. This adds no durable provider state or recurring
 gameplay acceptance; logs, tracing and the destination operations are still open.
-All nine providers are game rules/data. The table below remains the L0 snapshot; LoginHelp, LoginExit,
+T7b2 adds selected software.market as the tenth game rule/data provider under
+base 0.104.0/runtime v104. Lua owns the frozen catalogue, prices/prerequisites
+and outcomes; GameSession owns checked item/HUD, debit and saved-log publication.
+The C++ sales page remains T7b3. This one-shot purchase does not satisfy L3.
+All ten providers are game rules/data. The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,
 PublicServerMembership, RegistrationScreen, NearestGateway, GatewayExplanation and

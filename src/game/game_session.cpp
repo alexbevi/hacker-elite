@@ -26,6 +26,7 @@
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <type_traits>
 
 namespace HackerElite {
 namespace {
@@ -64,7 +65,7 @@ void GameSession::reset() {
     _tasks.reset();
     _taskObservation = {};
     _remoteAccess.reset(); _authentication.reset(); _accessEpoch = 0;
-    _linkPolicy.reset(); _loanTerms.reset(); _autosave.reset(); _clock.reset(); _state.reset();
+    _market.reset(); _linkPolicy.reset(); _loanTerms.reset(); _autosave.reset(); _clock.reset(); _state.reset();
     _gameplayFingerprint.clear();
     ++_revision;
 }
@@ -72,11 +73,12 @@ SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionSt
                                SessionOrigin origin, std::vector<std::uint8_t> original, std::string gameplayFingerprint,
                                std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
                                std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy,
-                               std::shared_ptr<TaskRegistry> tasks, std::unique_ptr<WorldAuthentication> authentication)
+                               std::shared_ptr<TaskRegistry> tasks, std::unique_ptr<WorldAuthentication> authentication,
+                               std::unique_ptr<SoftwareMarket> market)
     : _storage(std::move(storage)), _state(std::move(state)), _origin(origin), _original(std::move(original)),
       _gameplayFingerprint(std::move(gameplayFingerprint)), _clock(std::move(clock)), _autosave(std::move(autosave)),
       _loanTerms(std::move(loanTerms)), _linkPolicy(std::move(linkPolicy)), _tasks(std::move(tasks)),
-      _authentication(std::move(authentication)) {}
+      _authentication(std::move(authentication)), _market(std::move(market)) {}
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -106,9 +108,10 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     auto linkPolicy = std::make_unique<WorldLinkPolicy>(content, cancellation);
     auto tasks = std::make_shared<TaskRegistry>(content, cancellation);
     auto authentication = std::make_unique<WorldAuthentication>(content, cancellation);
+    auto market = std::make_unique<SoftwareMarket>(content, cancellation);
     checkCancellation(cancellation);
     return SessionOpening(storage, std::move(state), origin, std::move(original), content.sha256(), std::move(clock), std::move(autosave),
-                          std::move(loanTerms), std::move(linkPolicy), std::move(tasks), std::move(authentication));
+                          std::move(loanTerms), std::move(linkPolicy), std::move(tasks), std::move(authentication), std::move(market));
 }
 SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -139,6 +142,7 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     _tasks = std::move(opening._tasks);
     _remoteAccess.reset();
     _authentication = std::move(opening._authentication);
+    _market = std::move(opening._market);
     _accessEpoch = 0;
     _taskObservation = {};
     ++_revision;
@@ -311,6 +315,69 @@ SessionCompletion GameSession::prepareCompletion(const ContentSet &content) cons
     candidate->bootComplete = true;
     candidate->validate(content);
     return SessionCompletion(std::move(candidate), encodeSessionRecord(*_state, content), _revision);
+}
+const std::vector<SoftwareProduct> &GameSession::softwareCatalogue() const {
+    if (!_state || !_market) throw std::logic_error("Software catalogue requires a prepared session");
+    return _market->products();
+}
+SessionSoftwarePurchase GameSession::prepareSoftwarePurchase(std::string_view offer, std::int32_t version,
+    const ContentSet &content, ScriptCancellation cancellation) {
+    checkCancellation(cancellation);
+    if (!_state || !_state->bootComplete || !usesGameplay(content) || !_market ||
+        !permitsRemote(RemoteOperation::PurchaseSoftware))
+        throw std::logic_error("Software purchase requires current remote authorization");
+    const auto &product = _market->product(offer);
+    const auto &selected = _market->version(product, version);
+    auto before = std::make_unique<SessionState>(*_state);
+    auto after = std::make_unique<SessionState>(*before);
+    const auto placement = after->gateway.files.findPlacement(product.file(selected));
+    const auto owns = [&](std::string_view upgrade) {
+        return std::ranges::find(before->gateway.upgrades, upgrade) != before->gateway.upgrades.end();
+    };
+    const auto result = _market->purchase(offer, version, before->account.balance, placement.has_value(),
+        owns("HUD_ConnectionAnalysis"), owns("HUD_LANView"));
+    std::optional<FileId> file;
+    if (result == SoftwarePurchaseOutcome::Purchased) {
+        // Overdraft/fine effects are not supported by the single-account adapter.
+        // A custom rule cannot request a debit whose required effects are missing.
+        if (std::int64_t(before->account.balance) - selected.cost < 0 || before->account.logs.size() >= 256)
+            throw std::runtime_error("Purchase exceeds supported account or log bounds");
+        if (product.upgrade.empty()) {
+            if (!placement || !(file = after->gateway.files.insert(product.file(selected), placement)))
+                throw std::runtime_error("Purchased software cannot be placed");
+        } else if (!owns(product.upgrade)) after->gateway.upgrades.push_back(product.upgrade);
+        after->account.balance -= selected.cost;
+        after->account.logs.push_back({before->date, "unknown", before->profile.registration.name, 1, 0,
+            {std::string(softwareMarketTarget), _market->chargeDescription(), {}}});
+    }
+    after->validate(content);
+    checkCancellation(cancellation);
+    return SessionSoftwarePurchase(this, _revision, _accessEpoch, std::move(before), std::move(after), result, file);
+}
+void GameSession::commitSoftwarePurchase(SessionSoftwarePurchase &purchase, const ContentSet &content,
+                                        ScriptCancellation cancellation) {
+    const auto owner = std::exchange(purchase._owner, nullptr);
+    checkCancellation(cancellation);
+    if (owner != this || !_state || !_state->bootComplete || purchase._revision != _revision ||
+        purchase._epoch != _accessEpoch || !usesGameplay(content) || !_market || !_market->checkActive() ||
+        !purchase._before || !purchase._after || purchase._before->route != _state->route ||
+        purchase._before->connected != _state->connected || purchase._before->profile.registration != _state->profile.registration ||
+        purchase._before->date != _state->date || purchase._before->account != _state->account ||
+        purchase._before->gateway != _state->gateway || !permitsRemote(RemoteOperation::PurchaseSoftware))
+        throw std::runtime_error("Software purchase preparation is stale, consumed or unauthorized");
+    // Validate against the current world without replacing unrelated state that
+    // may have advanced during preview, such as save generation or mail.
+    auto candidate = *_state;
+    candidate.gateway = purchase._after->gateway;
+    candidate.account = purchase._after->account;
+    candidate.validate(content);
+    checkCancellation(cancellation);
+    using std::swap;
+    static_assert(std::is_nothrow_swappable_v<SessionGateway> && std::is_nothrow_swappable_v<SessionAccount>);
+    swap(_state->gateway, candidate.gateway);
+    swap(_state->account, candidate.account);
+    purchase._after.reset();
+    purchase._before.reset();
 }
 SessionPublication GameSession::complete(SessionCompletion &completion, const SessionStorage &storage,
                                           const ContentSet &content, ScriptCancellation cancellation) {

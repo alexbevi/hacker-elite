@@ -82,6 +82,12 @@ void SessionState::validate(const ContentSet &content) const {
         for (const auto &value : *values) require(text(value, 127));
     gateway.files.validate();
     require(findHost(account.bank) && account.number <= 2147483647 && account.loan >= 0);
+    require(account.logs.size() <= 256);
+    for (const auto &log : account.logs) {
+        require(log.date && log.source == "unknown" && !log.owner.empty() && text(log.owner, 127)
+            && log.type == 1 && log.suspicious == 0);
+        display(log.description);
+    }
     addresses(links); addresses(route); addresses(savedRoute); accessCodes(codes);
     require(!route.empty() && route.front() == "127.0.0.1" && (!connected || route.size() >= 2)
         && (savedRoute.empty() || savedRoute.front() == "127.0.0.1"));

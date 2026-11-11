@@ -126,7 +126,7 @@ target_link_libraries(hacker-elite-calendar PRIVATE hacker-elite-content)
 add_executable(hacker-elite-date-probe tools/date_probe.cpp)
 target_link_libraries(hacker-elite-date-probe PRIVATE hacker-elite-calendar nlohmann_json::nlohmann_json)
 
-add_library(hacker-elite-session STATIC src/game/session_files.cpp src/game/file_bank.cpp src/game/task_registry.cpp src/game/task_cpu_policy.cpp src/game/tutorial_progression.cpp src/game/world_link_policy.cpp src/game/world_authentication.cpp src/game/bank_loan_terms.cpp src/game/session_autosave.cpp src/game/session_random.cpp src/game/session_start_date.cpp
+add_library(hacker-elite-session STATIC src/game/software_market.cpp src/game/session_files.cpp src/game/file_bank.cpp src/game/task_registry.cpp src/game/task_cpu_policy.cpp src/game/tutorial_progression.cpp src/game/world_link_policy.cpp src/game/world_authentication.cpp src/game/bank_loan_terms.cpp src/game/session_autosave.cpp src/game/session_random.cpp src/game/session_start_date.cpp
     src/game/gateway_locations.cpp src/game/session_state.cpp src/game/session_creation.cpp src/game/session_record.cpp src/game/session_storage.cpp src/game/game_session.cpp src/game/session_clock.cpp)
 target_include_directories(hacker-elite-session PUBLIC src)
 target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime hacker-elite-profiles hacker-elite-math miniz nlohmann_json::nlohmann_json)
@@ -302,6 +302,12 @@ if(BUILD_TESTING)
     add_executable(internal-services-contract tests/internal_services.cpp)
     target_link_libraries(internal-services-contract PRIVATE hacker-elite-frontend)
     list(APPEND project_targets internal-services-contract)
+    add_executable(software-market-contract tests/software_market.cpp)
+    target_link_libraries(software-market-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
+    list(APPEND project_targets software-market-contract)
+    add_test(NAME software-market-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/software_market.py"
+        "$<TARGET_FILE:software-market-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(software-market-contract PROPERTIES TIMEOUT 180)
     add_executable(session-files-contract tests/session_files.cpp)
     target_link_libraries(session-files-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets session-files-contract)

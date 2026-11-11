@@ -130,7 +130,8 @@ walkthrough/listening remains open. T6a2/T6a3 add authentication/grant publicati
 and the C++ Internal Services UserID/menu route. T6b adds the test-machine
 welcome, UserID and native account/menu. T7a2/T7a3 supply owned gateway/remote banks and one-time older-world file
 upgrades. T7b1 recovers the complete catalogue, purchase order and saved bank log.
-Next is T7b2's selected purchase/backend, then T7b3's C++ market.
+T7b2 implements selected Lua purchases and atomic file/HUD, debit and log state.
+Next is T7b3's C++ market.
 The reported missing CPU row remains
 queued with T5b after two game-window attachment timeouts.
 
@@ -11953,3 +11954,87 @@ L3/L4/M14 acceptance stay open. Neither plan is closed.
 
 Next: **T7b2 selected purchase rule and backend**, including atomic inventory/
 HUD, debit and purchase-log persistence, checked authorization and save conversion.
+
+### T7b2 selected software purchases, complete locally, 2026-11-11
+
+Session-owned SoftwareMarket activates the selected software.market provider and
+freezes its catalogue during preparation. Lua owns all 27 products/73 versions,
+prices, categories, HUD prerequisites and semantic outcomes. English descriptions
+match the recovered hashes. Product names, descriptions and charge text have
+101 new catalog IDs, with corresponding pseudo entries. The
+[API](docs/CONTENT_PACKS.md#software-market-contract) defines declaration phases,
+bounds, failure retirement, provider text authority and stateless restore limits.
+
+GameSession prepares a move-only purchase without changing live state. C++ stages
+ordinary FileData/first-fit placement or canonical HUD ownership, debit and an
+immutable purchase log together. Commit rechecks session/content/access identity,
+current permission, date and account/gateway snapshots, validates against the live
+world, then swaps only the affected fields. Failed, cancelled, foreign, stale or
+consumed candidates cannot charge/install/log. Save generation and unrelated
+state remain live. The eventual view must preflight before commit.
+
+Default rule checks cover memory/funds/prerequisite order and the HUD memory-error
+quirk. Repeated program purchases get different IDs; repeated HUD purchases charge
+again without duplicate ownership or file consumption. The tutorial pair leaves
+900 credits and installs complete native metadata. The example software-market
+pack changes those prices to 700/200 and owns its charge text; its debit/log state
+survives restart through the same public API.
+
+HESESS01 body version 4 adds bounded account.logs with date, source, owner,
+type/suspicious values and producer-stamped description. Native data2/data3 remain
+null; unedited originals equal visible values. Versions 1/2/3 decode with an empty
+log, no rules/RNG/write or invented history. Normal save writes version 4. Current
+single-account debits reject unsupported negative-balance/fine effects. Multiple/
+current-account spending and mutable/original log tools remain queued.
+
+Base 0.104.0/runtime org.hackerelite.lua-5.5.1.v104 add software-market-v1 and a
+tenth game provider. All existing exact example/fixture dependencies advance
+mechanically. Resolved gameplay SHA-256 is
+`91ffebbe09f4862e042aef48dc1ac934b0652cfe88809598778e404ada1a5034`.
+CI now includes the installed market/example contract; those hosted jobs did not
+run here. [Evidence](docs/evidence/software-market.md#t7b2-implementation),
+provenance, ownership/acceptance records and both plans reflect this checkpoint.
+
+Checks on Intel macOS/AppleClang 21 with CMake/CTest 3.28.4:
+
+- `uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  passes all targets. Initial compilation exposed two JSON/string comparisons
+  needing explicit extraction and two new-member initializer warnings; both are
+  corrected. The final incremental build has no warnings/errors.
+- `ctest --test-dir build/dev -R '^(software-market-contract|session-record-contract|session-opening-contract|session-storage-contract|file-bank-contract)$' --output-on-failure --parallel 2`
+  passes all five. The first market fixture run exposed an empty example catalog
+  and a loader-level signature rejection outside its expected-failure check;
+  the corrected example/harness pass. Failure, authorization, cancellation,
+  stale snapshots, duplicate/HUD purchases, bounds, localization and real
+  GameSession save/restart use disposable synthetic profiles, not retail saves.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --test-dir build/dev --output-on-failure --parallel 4`
+  passes all 152 checks in 487.00 seconds.
+- `cmake --build --preset asan --target software-market-contract session-record-contract hacker-elite-pack-probe hacker-elite-session-probe --parallel 2`
+  and `ctest --test-dir build/asan -R '^(software-market-contract|session-record-contract)$' --output-on-failure`
+  pass with ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1, two checks in 31.31 seconds.
+  This is not sanitizer coverage of the full UI.
+- A frozen v103 probe/base/profile/save fixture confirms raw load and game
+  preparation match v103 behavior plus an empty log, with source bytes/mtimes
+  unchanged. Synthetic codec checks also cover versions 1/2/3. The first manual
+  comparison incorrectly compared opening with raw load in a pending-file world;
+  comparing each operation with its frozen counterpart verifies the retained
+  one-time remote-file policy independently of log conversion.
+- `cmake --install build/dev` refreshes out/dev. Installed base/example purchase
+  contracts and the installed asset-free application lifecycle pass. The
+  application bytes, pack/example files and resolved selection match the source/
+  build. No visible market, retail gameplay or audible comparison is claimed.
+- Changed JSON/Python parse, added local links resolve, 58 fixture/example diffs
+  are exact dependency updates, and prior catalog messages remain unchanged.
+  Complete/new-file and staged diff checks pass. Original ScummVM HEAD/status
+  and 153 captured hashes, plus all 16 captured retail archives, stay unchanged.
+
+T7b remains incomplete until the real C++ sales route and controls work. Purchased
+tools remain unrunnable until T8/T9. No current Linux/GCC, Windows/MSVC, Apple
+Silicon, hosted CI, native execution, physical input or listening comparison ran.
+T5b's missing CPU row, chapters 2/3 and L3/L4/M14 acceptance remain open. Neither
+plan is closed.
+
+Next: **T7b3 C++ software market**, with authenticated entry, product/version/
+scroll controls, preflighted feedback and purchase publication, full catalogue
+labels, and installed default/custom integration through existing views.

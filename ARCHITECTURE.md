@@ -14,7 +14,7 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1/2 standalone records convert structurally in memory to version 3.
+supports stateless providers only. Version-1/2/3 standalone records convert structurally in memory to version 4.
 Session preparation separately initializes missing remote file state once. Original retail
 records remain unsupported.
 See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
@@ -34,7 +34,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.103.0/runtime v103. All nine behaviors are game rules/data. Desktop
+base 0.104.0/runtime v104. All ten behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -301,7 +301,7 @@ catalog IDs. Additional titles display their canonical value; a general
 catalog-backed file-label mapping remains future content work. No UX Lua rule
 is introduced. Base 0.103.0/runtime v103 add the separate remote-file phase below.
 
-HESESS01 now writes body version 3. Its gateway.files stores entries including
+HESESS01 now writes body version 4. Its gateway.files stores entries including
 trailing holes, the memory map, Formatted and next_id. Draft attachments store
 an owned FileData copy or null. This draft persistence is a standalone extension:
 native Message serialization omits attached Data. Source deletion cannot change
@@ -316,7 +316,7 @@ IDs begin at 1 and Formatted starts false because version 1 stored no history.
 An occupied legacy attachment slot becomes a value copy; an unused in-range
 slot becomes null, matching its old display. Malformed old fields still reject.
 Normal checked save writes the new version using the existing generation/two-slot
-publication mechanism. Older engines cannot read version 3.
+publication mechanism. Older engines cannot read version 4.
 
 Storage bounds remain deliberate engine limits: 256 sparse entries, 65,536 memory
 slots, UTF-8 titles of 1..63 bytes, nonnegative int32 metadata, size 0..65,536,
@@ -347,7 +347,7 @@ the pre-upgrade snapshot for stale-storage checks. No initialization/delivery
 replay, RNG draw, generation advance or forced save occurs. A failed phase leaves
 stored files and live owners unchanged. A false marker can coexist with an
 existing bank during upgrade; even then a present empty/deleted bank stays intact.
-Normal save persists version 3 with the resulting banks and marker. Future file-
+Normal save persists version 4 with the resulting banks and marker. Future file-
 content changes need an explicit migration, not automatic refill on selection.
 See [the public contract](docs/CONTENT_PACKS.md#remote-banks-and-one-time-file-initialization).
 
@@ -357,31 +357,34 @@ the recurring-gameplay/save/restart acceptance gate.
 
 ## Software market boundary
 
-T7b1's [native recovery](docs/evidence/software-market.md) establishes 27 software
-products and 73 versions, HUD prerequisites, ordered purchase failures and a
-saved bank-log side effect. Purchases remain unimplemented. T7b2 adds the
-selected game rule/backend; T7b3 adds the C++ sales page and real entry route.
+T7b2 implements [SoftwareMarket](src/game/software_market.h) as a session-owned
+selected Lua rule. It freezes the full native catalogue during preparation and
+owns prices, prerequisites and semantic outcomes. The
+[public API](docs/CONTENT_PACKS.md#software-market-contract) defines replacement
+contracts, declaration bounds and failure retirement. No UI hosts are added.
 
-The planned software.market provider owns catalogue data, pricing, prerequisites
-and semantic outcomes. C++ owns selection/version/scroll controls, presentation
-timing, audio and navigation. Stable offers, canonical installed titles,
-translated captions and bank-local file IDs have different roles. Catalogue
-preparation on restore must not recreate inventory. The
-[pack design](docs/CONTENT_PACKS.md#software-market-planned-contract) is not yet
-an enabled API.
+GameSession prepares a move-only purchase with item/HUD, debit and saved log in
+candidate state. Commit rechecks current software.purchase authorization,
+content/session/access identity, date and unchanged account/gateway, validates
+the resulting live world, then swaps only the purchased fields. Presentation
+must preflight before commit. Save generation and unrelated world state remain
+live. A failed or stale purchase cannot publish any of its effects.
 
-A purchase must prepare inventory or HUD ownership, account balance and the
-bank log together. GameSession checks the live software.purchase permission,
-session/content/access identity and unchanged account/gateway before publishing
-once. Preflight the resulting presentation before commit. Selected-provider,
-stale-state, bounds or UI failures leave the whole purchase unchanged.
+Canonical gateway.upgrades strings are the single HUD authority; repeated
+purchases charge again without duplicate ownership. FileBank supplies first-fit
+placement and durable instance IDs. The immutable catalogue refreshes on session
+preparation, never by refilling inventory. Offer IDs, numeric versions, canonical
+titles, captions and file handles remain distinct.
 
-Native sums all accounts for eligibility but debits the current account, which
-can create an overdraft fine. The current one-account model covers the tutorial
-purchase only. Do not claim multiple accounts, fines or log tools until those
-mechanisms exist. The initial saved purchase log must preserve the recovered
-date/source/owner/type/description fields; native ChangeBalance does not log the
-amount. Define its format conversion and public rule contract in T7b2.
+Record version 4 adds immutable account purchase logs with native date/source/
+owner/type/suspicious/description fields. Description is a producer-stamped
+SessionText; the native record has no amount. Versions 1/2/3 convert with an empty
+log, preserving unrelated state without rules or writes. The current one-account
+adapter rejects unsupported negative-balance effects. Native aggregate/current-
+account charging, overdraft fines and mutable/original log tools remain queued.
+[Evidence](docs/evidence/software-market.md) distinguishes that supported subset
+from full banking. T7b3 still needs the C++ market page and full label integration;
+this backend does not make purchased tools runnable or finish chapter two.
 
 ## Tutorial gameplay
 

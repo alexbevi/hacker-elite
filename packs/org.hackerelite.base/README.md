@@ -1,9 +1,18 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.103.0`, runtime contract v103, contains nine
+`org.hackerelite.base` version `0.104.0`, runtime contract v104, contains ten
 selected game rules/data providers and separately localizable catalogs. UI/UX
 flow, presentation timing and audio belong to C++. Sections below retain the
 ownership migrations and their historical contract versions.
+
+software.market owns all 27 products/73 versions, prices, HUD prerequisites and
+purchase outcomes. GameSession publishes a checked file/HUD grant, debit and
+saved purchase log together. Version-1/2/3 records gain an empty log without
+inventing history. Product/description/charge catalogs keep display text separate
+from canonical software identities. The C++ shop page and runnable tools remain
+later slices; headless default/custom purchase and save/restart checks cover this
+backend. See [the API](../../docs/CONTENT_PACKS.md#software-market-contract),
+provenance/software-market.json and examples/packs/org.example.software-market.
 
 Session initialization now requires session-initialize-v3. Its gateway_file host
 supplies canonical title, type, size, encryption/compression, binary32 version,
@@ -11,7 +20,7 @@ category and initial memory position. The engine owns one sparse file bank,
 checked placement and copied draft attachments. Standalone record versions 1/2
 decode without running rules. A separate initialize_files phase declares missing
 remote banks once during session preparation, preserving existing banks and RNG.
-Normal saves write version 3. Runnable file operations remain separate work. See
+Normal saves write version 4. Runnable file operations remain separate work. See
 [the file contract](../../docs/CONTENT_PACKS.md#gateway-file-bank-contract) and
 provenance/file-banks.json.
 

@@ -1,0 +1,58 @@
+{
+  "format_version": 1,
+  "requires": [
+    "catalogs-v1",
+    "behaviors-v1",
+    "software-market-v1"
+  ],
+  "id": "org.example.software-market",
+  "version": "1.0.0",
+  "title": "Lower software prices",
+  "default_locale": "en",
+  "catalogs": {
+    "en": "locales/en.json"
+  },
+  "dependencies": {
+    "org.hackerelite.base": "0.104.0"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "market": {
+      "script": "scripts/market.lua",
+      "state_schema": null,
+      "exports": {
+        "catalogue": {
+          "function": "catalogue",
+          "arguments": [],
+          "result": "nil"
+        },
+        "purchase": {
+          "function": "purchase",
+          "arguments": [
+            "string",
+            "integer",
+            "integer",
+            "boolean",
+            "boolean",
+            "boolean"
+          ],
+          "result": "string"
+        }
+      },
+      "limits": {
+        "host_calls": 4096,
+        "instructions": 1000000,
+        "heap_bytes": 8388608
+      }
+    }
+  },
+  "replacements": {
+    "org.hackerelite.base:software.market": "market"
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later for the authored rule; native catalogue facts are not re-licensed",
+    "source": "Default software-market rule with Password Breaker v1 at 700 and Trace Tracker v2 at 200 credits. See docs/evidence/software-market.md."
+  }
+}

@@ -3197,6 +3197,511 @@
       "format": "plain",
       "text": "Your current account cannot use this service.",
       "context": "Feedback after a test-machine account loses permission for a service."
+    },
+    "software.market.charge.description": {
+      "format": "plain",
+      "text": "Uplink Corporation Software sales",
+      "context": "Description of the saved purchase log; no amount is present in the native record."
+    },
+    "software.market.product.decrypter.name": {
+      "format": "plain",
+      "text": "Decrypter",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.decrypter.description.v1": {
+      "format": "plain",
+      "text": "DECRYPTER V1.0\nTYPE: software.Cracker\n\nDecrypts any file encrypted with an Encrypter V1.0",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.decrypter.description.v2": {
+      "format": "plain",
+      "text": "DECRYPTER V2.0\nTYPE: software.Cracker\n\nDecrypts any file encrypted with an Encrypter V2.0 or V1.0",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.decrypter.description.v3": {
+      "format": "plain",
+      "text": "DECRYPTER V3.0\nTYPE: software.Cracker\n\nDecrypts any file encrypted with an Encrypter V3.0\nor below",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.decrypter.description.v4": {
+      "format": "plain",
+      "text": "DECRYPTER V4.0\nTYPE: software.Cracker\n\nDecrypts any file encrypted with an Encrypter V4.0\nor below",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.decrypter.description.v5": {
+      "format": "plain",
+      "text": "DECRYPTER V5.0\nTYPE: software.Cracker\n\nDecrypts any file encrypted with an Encrypter V5.0\nor below",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.decrypter.description.v6": {
+      "format": "plain",
+      "text": "DECRYPTER V6.0\nTYPE: software.Cracker\n\nDecrypts any file encrypted with an Encrypter V6.0\nor below",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.decrypter.description.v7": {
+      "format": "plain",
+      "text": "DECRYPTER V7.0\nTYPE: software.Cracker\n\nDecrypts any file encrypted with an Encrypter V7.0\nor below",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.decypher.name": {
+      "format": "plain",
+      "text": "Decypher",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.decypher.description.v1": {
+      "format": "plain",
+      "text": "DECYPHER V1.0\nTYPE: software.Cracker\n\nBreaks through Encryption Cyphers\nUses a Quadratic Decryption Algorithm to force crack an Elliptic-curve Encryption Cypher",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.decypher.description.v2": {
+      "format": "plain",
+      "text": "DECYPHER V2.0\nTYPE: software.Cracker\n\nBreaks through Encryption Cyphers\nThis is a faster implementation of the Quadratic Decryption Algorithm",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.decypher.description.v3": {
+      "format": "plain",
+      "text": "DECYPHER V3.0\nTYPE: software.Cracker\n\nBreaks through Encryption Cyphers\nThis is the fastest version of this item of Software",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.dictionary-hacker.name": {
+      "format": "plain",
+      "text": "Dictionary_Hacker",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.dictionary-hacker.description.v1": {
+      "format": "plain",
+      "text": "DICTIONARY HACKER V1.0\nTYPE: software.Cracker\n\nA cheap and fast method of breaking passwords\nThis software tool tries every word in a ten-thousand word dictionary as a password. It is faster than a Password Breaker, but not guaranteed to find an answer.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.file-copier.name": {
+      "format": "plain",
+      "text": "File_Copier",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.file-copier.description.v1": {
+      "format": "plain",
+      "text": "FILE COPIER V1.0\nTYPE: software.FileUtil\n\nCopies programs and data from one databank to another\nStandard software tool given free to all Agents",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.file-deleter.name": {
+      "format": "plain",
+      "text": "File_Deleter",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.file-deleter.description.v1": {
+      "format": "plain",
+      "text": "FILE DELETER V1.0\nTYPE: software.FileUtil\n\nDeletes programs and data from a databank\nStandard software tool given free to all Agents",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.defrag.name": {
+      "format": "plain",
+      "text": "Defrag",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.defrag.description.v1": {
+      "format": "plain",
+      "text": "DEFRAG\nTYPE: software.FileUtil\n\nPushes all of your files together at the top of your memory banks\nand frees up large blocks of space for use",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.firewall-bypass.name": {
+      "format": "plain",
+      "text": "Firewall_Bypass",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.firewall-bypass.description.v1": {
+      "format": "plain",
+      "text": "FIREWALL BYPASS V1.0\nTYPE: software.Bypasser\n\nActively bypasses firewall systems with a security level of 1\nAll bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.firewall-bypass.description.v2": {
+      "format": "plain",
+      "text": "FIREWALL BYPASS V2.0\nTYPE: software.Bypasser\n\nActively bypasses firewall systems with a security level of 2 or below\nAll bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.firewall-bypass.description.v3": {
+      "format": "plain",
+      "text": "FIREWALL BYPASS V3.0\nTYPE: software.Bypasser\n\nActively bypasses firewall systems with a security level of 3 or below\nAll bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.firewall-bypass.description.v4": {
+      "format": "plain",
+      "text": "FIREWALL BYPASS V4.0\nTYPE: software.Bypasser\n\nActively bypasses firewall systems with a security level of 4 or below\nAll bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.firewall-bypass.description.v5": {
+      "format": "plain",
+      "text": "FIREWALL BYPASS V5.0\nTYPE: software.Bypasser\n\nActively bypasses firewall systems with a security level of 5 or below\nAll bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.firewall-disable.name": {
+      "format": "plain",
+      "text": "Firewall_Disable",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.firewall-disable.description.v1": {
+      "format": "plain",
+      "text": "FIREWALL DISABLE V1.0\nTYPE: software.Security\n\nDisables a firewall with a security level of 1\nThis action will be detected immediately",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.firewall-disable.description.v2": {
+      "format": "plain",
+      "text": "FIREWALL DISABLE V2.0\nTYPE: software.Security\n\nDisables a firewall with a security level of 2 or below\nThis action will be detected immediately",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.firewall-disable.description.v3": {
+      "format": "plain",
+      "text": "FIREWALL DISABLE V3.0\nTYPE: software.Security\n\nDisables a firewall with a security level of 3 or below\nThis action will be detected immediately",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.firewall-disable.description.v4": {
+      "format": "plain",
+      "text": "FIREWALL DISABLE V4.0\nTYPE: software.Security\n\nDisables a firewall with a security level of 4 or below\nThis action will be detected immediately",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.firewall-disable.description.v5": {
+      "format": "plain",
+      "text": "FIREWALL DISABLE V5.0\nTYPE: software.Security\n\nDisables a firewall with a security level of 5 or below\nThis action will be detected immediately",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.hud-connectionanalysis.name": {
+      "format": "plain",
+      "text": "HUD_ConnectionAnalysis",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.hud-connectionanalysis.description.v1": {
+      "format": "plain",
+      "text": "CONNECTION ANALYSIS V1.0\nTYPE: software.HUDUpgrade\n\nUpgrades your HUD so that you can see the security systems installed on your target computer, and launch Bypass software at them",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.hud-irc-client.name": {
+      "format": "plain",
+      "text": "HUD_IRC-Client",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.hud-irc-client.description.v1": {
+      "format": "plain",
+      "text": "IRC CLIENT V1.0\nTYPE: software.HUDUpgrade\n\nUpgrades your HUD with a new screen, in which you can participate in Internet Relay Chat. This allows you to talk to other hackers for help.\nYou will also need an Internet Connection on your local machine.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.hud-mapshowtrace.name": {
+      "format": "plain",
+      "text": "HUD_MapShowTrace",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.hud-mapshowtrace.description.v1": {
+      "format": "plain",
+      "text": "MAP SHOW TRACE V1.0\nTYPE: software.HUDUpgrade\n\nUpgrades your HUD so that your map shows the progress of any trace on your connection.\nReplaces the Trace Tracker.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.hud-lanview.name": {
+      "format": "plain",
+      "text": "HUD_LANView",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.hud-lanview.description.v1": {
+      "format": "plain",
+      "text": "LAN VIEW V1.0\nTYPE: software.HUDUpgrade\n\nUpgrades your HUD so that you can analyse and connect to Local Area Network (LAN) systems.\nThis upgrade is required before you can install and run any LAN software.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.ip-lookup.name": {
+      "format": "plain",
+      "text": "IP_Lookup",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.ip-lookup.description.v1": {
+      "format": "plain",
+      "text": "IP LOOKUP V1.0\nTYPE: software.Other\n\nConverts a raw IP number into an Internet address and adds it to your links",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.ip-probe.name": {
+      "format": "plain",
+      "text": "IP_Probe",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.ip-probe.description.v1": {
+      "format": "plain",
+      "text": "IP PROBE V1.0\nTYPE: software.Other\n\nScans a given IP address for security systems and reports the types in use",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.ip-probe.description.v2": {
+      "format": "plain",
+      "text": "IP PROBE V2.0\nTYPE: software.Other\n\nScans a given IP address for security systems and reports the types in use and their version information",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.ip-probe.description.v3": {
+      "format": "plain",
+      "text": "IP PROBE V3.0\nTYPE: software.Other\n\nScans a given IP address for security systems and reports the types in use, their version information and their status",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.lan-probe.name": {
+      "format": "plain",
+      "text": "LAN_Probe",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.lan-probe.description.v1": {
+      "format": "plain",
+      "text": "LAN PROBE V1.0\nTYPE: Software.LAN\n\nScans a single system on a LAN, and the links running from it.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.lan-probe.description.v2": {
+      "format": "plain",
+      "text": "LAN PROBE V2.0\nTYPE: Software.LAN\n\nScans a single system on a LAN, and the links running from it.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.lan-probe.description.v3": {
+      "format": "plain",
+      "text": "LAN PROBE V3.0\nTYPE: Software.LAN\n\nScans a single system on a LAN, and the links running from it.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.lan-scan.name": {
+      "format": "plain",
+      "text": "LAN_Scan",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.lan-scan.description.v1": {
+      "format": "plain",
+      "text": "LAN SCAN V1.0\nTYPE: Software.LAN\n\nScans an entire LAN, looking for systems",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.lan-scan.description.v2": {
+      "format": "plain",
+      "text": "LAN SCAN V2.0\nTYPE: Software.LAN\n\nScans an entire LAN, looking for systems",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.lan-scan.description.v3": {
+      "format": "plain",
+      "text": "LAN SCAN V3.0\nTYPE: Software.LAN\n\nScans an entire LAN, looking for systems",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.lan-spoof.name": {
+      "format": "plain",
+      "text": "LAN_Spoof",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.lan-spoof.description.v1": {
+      "format": "plain",
+      "text": "LAN SPOOF V1.0\nTYPE: Software.LAN\n\nSpoofs a system on the network, fooling the network itself\ninto believing you are that system.\nWorks on level 1 systems only.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.lan-spoof.description.v2": {
+      "format": "plain",
+      "text": "LAN SPOOF V2.0\nTYPE: Software.LAN\n\nSpoofs a system on the network, fooling the network itself\ninto believing you are that system.\nWorks on level 1 and 2 systems.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.lan-spoof.description.v3": {
+      "format": "plain",
+      "text": "LAN SPOOF V3.0\nTYPE: Software.LAN\n\nSpoofs a system on the network, fooling the network itself\ninto believing you are that system.\nWorks on all LAN systems.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.lan-force.name": {
+      "format": "plain",
+      "text": "LAN_Force",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.lan-force.description.v1": {
+      "format": "plain",
+      "text": "LAN FORCE V1.0\nTYPE: Software.LAN\n\nThis tool will force open any lock system you might\nencounter on a LAN system.\nThe sys Admin will probably notice this.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.lan-force.description.v2": {
+      "format": "plain",
+      "text": "LAN FORCE V2.0\nTYPE: Software.LAN\n\nThis tool will force open any lock system you might\nencounter on a LAN system.\nThe sys Admin will probably notice this.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.lan-force.description.v3": {
+      "format": "plain",
+      "text": "LAN FORCE V3.0\nTYPE: Software.LAN\n\nThis tool will force open any lock system you might\nencounter on a LAN system.\nThe sys Admin will probably notice this.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.log-deleter.name": {
+      "format": "plain",
+      "text": "Log_Deleter",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.log-deleter.description.v1": {
+      "format": "plain",
+      "text": "LOG DELETER V1.0\nTYPE: software.Security\n\nDeletes the contents of an access log from a computer\nLeaves an empty log behind",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.log-deleter.description.v2": {
+      "format": "plain",
+      "text": "LOG DELETER V2.0\nTYPE: software.Security\n\nDeletes an access-log from a computer\nLeaves a distinctive blank space behind",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.log-deleter.description.v3": {
+      "format": "plain",
+      "text": "LOG DELETER V3.0\nTYPE: software.Security\n\nCopies another user's legitimate access log over the top of of your own.\nVery difficult to detect.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.log-deleter.description.v4": {
+      "format": "plain",
+      "text": "LOG DELETER V4.0\nTYPE: software.Security\n\nDeletes an access-log from a computer\nMoves other logs up to cover empty space.\nImpossible to detect.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.log-modifier.name": {
+      "format": "plain",
+      "text": "Log_Modifier",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.log-modifier.description.v1": {
+      "format": "plain",
+      "text": "LOG MODIFIER V1.0\nTYPE: software.Security\n\nAllows you to make modifications to an existing log",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.log-modifier.description.v2": {
+      "format": "plain",
+      "text": "LOG MODIFIER V2.0\nTYPE: software.Security\n\nAllows you to make modifications to an existing log, and create new logs in blank spaces",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.log-undeleter.name": {
+      "format": "plain",
+      "text": "Log_UnDeleter",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.log-undeleter.description.v1": {
+      "format": "plain",
+      "text": "LOG UNDELETER V1.0\nTYPE: software.Security\n\nRecovers previously deleted logs",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.monitor-bypass.name": {
+      "format": "plain",
+      "text": "Monitor_Bypass",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.monitor-bypass.description.v1": {
+      "format": "plain",
+      "text": "MONITOR BYPASS V1.0\nTYPE: software.Bypasser\n\nActively bypasses a monitor with a security level of 1\nAll bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.monitor-bypass.description.v2": {
+      "format": "plain",
+      "text": "MONITOR BYPASS V2.0\nTYPE: software.Bypasser\n\nActively bypasses a monitor with a security level of 2 or below\nAll bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.monitor-bypass.description.v3": {
+      "format": "plain",
+      "text": "MONITOR BYPASS V3.0\nTYPE: software.Bypasser\n\nActively bypasses a monitor with a security level of 3 or below\nAll bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.monitor-bypass.description.v4": {
+      "format": "plain",
+      "text": "MONITOR BYPASS V4.0\nTYPE: software.Bypasser\n\nActively bypasses a monitor with a security level of 4 or below\nAll bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.monitor-bypass.description.v5": {
+      "format": "plain",
+      "text": "MONITOR BYPASS V5.0\nTYPE: software.Bypasser\n\nActively bypasses a monitor with a security level of 5 or below\nAll bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.password-breaker.name": {
+      "format": "plain",
+      "text": "Password_Breaker",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.password-breaker.description.v1": {
+      "format": "plain",
+      "text": "PASSWORD BREAKER V1.0\nTYPE: software.Cracker\n\nHacks past password protection screens\nNot as fast as a Dictionary Hacker but is guaranteed to find the password eventually",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.proxy-bypass.name": {
+      "format": "plain",
+      "text": "Proxy_Bypass",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.proxy-bypass.description.v1": {
+      "format": "plain",
+      "text": "PROXY BYPASS V1.0\nTYPE: software.Bypasser\n\nActively bypasses a proxy server with a security level of 1\nAll bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.proxy-bypass.description.v2": {
+      "format": "plain",
+      "text": "PROXY BYPASS V2.0\nTYPE: software.Bypasser\n\nActively bypasses a proxy server with a security level of 2 or below\nAll bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.proxy-bypass.description.v3": {
+      "format": "plain",
+      "text": "PROXY BYPASS V3.0\nTYPE: software.Bypasser\n\nActively bypasses a proxy server with a security level of 3 or below\nAll bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.proxy-bypass.description.v4": {
+      "format": "plain",
+      "text": "PROXY BYPASS V4.0\nTYPE: software.Bypasser\n\nActively bypasses a proxy server with a security level of 4 or below\nAll bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.proxy-bypass.description.v5": {
+      "format": "plain",
+      "text": "PROXY BYPASS V5.0\nTYPE: software.Bypasser\n\nActively bypasses a proxy server with a security level of 5 or below\nAll bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.proxy-disable.name": {
+      "format": "plain",
+      "text": "Proxy_Disable",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.proxy-disable.description.v1": {
+      "format": "plain",
+      "text": "PROXY DISABLE V1.0\nTYPE: software.Security\n\nDisables a proxy with a security level of 1\nThis action will be detected immediately",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.proxy-disable.description.v2": {
+      "format": "plain",
+      "text": "PROXY DISABLE V2.0\nTYPE: software.Security\n\nDisables a proxy with a security level of 2 or below\nThis action will be detected immediately",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.proxy-disable.description.v3": {
+      "format": "plain",
+      "text": "PROXY DISABLE V3.0\nTYPE: software.Security\n\nDisables a proxy with a security level of 3 or below\nThis action will be detected immediately",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.proxy-disable.description.v4": {
+      "format": "plain",
+      "text": "PROXY DISABLE V4.0\nTYPE: software.Security\n\nDisables a proxy with a security level of 4 or below\nThis action will be detected immediately",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.proxy-disable.description.v5": {
+      "format": "plain",
+      "text": "PROXY DISABLE V5.0\nTYPE: software.Security\n\nDisables a proxy with a security level of 5 or below\nThis action will be detected immediately",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.trace-tracker.name": {
+      "format": "plain",
+      "text": "Trace_Tracker",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.trace-tracker.description.v1": {
+      "format": "plain",
+      "text": "TRACE TRACKER V1.0\nTYPE: software.Security\n\nInforms you on the progress of any traces on your connection\n(No trace detected, Trace in progress, Trace complete)",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.trace-tracker.description.v2": {
+      "format": "plain",
+      "text": "TRACE TRACKER V2.0\nTYPE: software.Security\n\nInforms you on the progress of any traces on your connection\n(No trace detected, Percentage of trace complete, Trace complete)",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.trace-tracker.description.v3": {
+      "format": "plain",
+      "text": "TRACE TRACKER V3.0\nTYPE: software.Security\n\nInforms you on the progress of any traces on your connection\n(No trace detected, Time remaining before trace, Trace complete)",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.trace-tracker.description.v4": {
+      "format": "plain",
+      "text": "TRACE TRACKER V4.0\nTYPE: software.Security\n\nInforms you on the progress of any traces on your connection\n(No trace detected, Time remaining before trace, Trace complete)\nIncluding an estimate of the exact time remaining",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.voice-analyser.name": {
+      "format": "plain",
+      "text": "Voice_Analyser",
+      "context": "Software market name. The installed canonical title is separate game data."
+    },
+    "software.market.product.voice-analyser.description.v1": {
+      "format": "plain",
+      "text": "VOICE ANALYSER V1.0\nTYPE: software.Other\n\nRecords and analyses voice patterns for reproduction.\nCan be used to simulate voice authorisations.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.product.voice-analyser.description.v2": {
+      "format": "plain",
+      "text": "VOICE ANALYSER V2.0\nTYPE: software.Other\n\nRecords and analyses voice patterns for reproduction.\nCan store and load voice data to and from gateway memory.\nCan be used to simulate voice authorisations.",
+      "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
     }
   }
 }

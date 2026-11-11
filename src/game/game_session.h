@@ -4,6 +4,7 @@
 #include "game/bank_loan_terms.h"
 #include "game/world_link_policy.h"
 #include "game/world_authentication.h"
+#include "game/software_market.h"
 #include "game/session_clock.h"
 #include "game/session_autosave.h"
 #include "game/task_registry.h"
@@ -37,7 +38,8 @@ private:
                    SessionOrigin origin, std::vector<std::uint8_t> original, std::string gameplayFingerprint,
                    std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
                    std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy,
-                   std::shared_ptr<TaskRegistry> tasks, std::unique_ptr<WorldAuthentication> authentication);
+                   std::shared_ptr<TaskRegistry> tasks, std::unique_ptr<WorldAuthentication> authentication,
+                   std::unique_ptr<SoftwareMarket> market);
     SessionStorage _storage;
     std::unique_ptr<SessionState> _state;
     SessionOrigin _origin;
@@ -49,6 +51,7 @@ private:
     std::unique_ptr<WorldLinkPolicy> _linkPolicy;
     std::shared_ptr<TaskRegistry> _tasks;
     std::unique_ptr<WorldAuthentication> _authentication;
+    std::unique_ptr<SoftwareMarket> _market;
 };
 // Read before considering creation. The synchronous factory is called only for
 // absent slots and is not retained. Preparation never saves or changes live state.
@@ -138,6 +141,31 @@ private:
     std::size_t _index;
     std::vector<std::string> _original, _remaining;
 };
+// The session outlives this preparation. Preview may allocate/render; commit
+// swaps only its purchased account/gateway fields after rechecking live state.
+class SessionSoftwarePurchase {
+public:
+    SessionSoftwarePurchase(const SessionSoftwarePurchase &) = delete;
+    SessionSoftwarePurchase &operator=(const SessionSoftwarePurchase &) = delete;
+    SessionSoftwarePurchase(SessionSoftwarePurchase &&other) noexcept
+        : _owner(std::exchange(other._owner, nullptr)), _revision(other._revision), _epoch(other._epoch),
+          _before(std::move(other._before)), _after(std::move(other._after)), _outcome(other._outcome), _file(other._file) {}
+    const SessionState *state() const { return _after.get(); }
+    SoftwarePurchaseOutcome outcome() const { return _outcome; }
+    std::optional<FileId> file() const { return _file; }
+private:
+    friend class GameSession;
+    SessionSoftwarePurchase(const GameSession *owner, std::uint64_t revision, std::uint64_t epoch,
+        std::unique_ptr<SessionState> before, std::unique_ptr<SessionState> after,
+        SoftwarePurchaseOutcome outcome, std::optional<FileId> file)
+        : _owner(owner), _revision(revision), _epoch(epoch), _before(std::move(before)), _after(std::move(after)),
+          _outcome(outcome), _file(file) {}
+    const GameSession *_owner;
+    std::uint64_t _revision, _epoch;
+    std::unique_ptr<SessionState> _before, _after;
+    SoftwarePurchaseOutcome _outcome;
+    std::optional<FileId> _file;
+};
 class GameSession {
 public:
     GameSession() = default;
@@ -192,6 +220,11 @@ public:
     bool permitsRemote(RemoteOperation operation);
     // Presentation preflight for an unpublished grant; never authorizes an operation.
     bool permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation);
+    const std::vector<SoftwareProduct> &softwareCatalogue() const;
+    SessionSoftwarePurchase prepareSoftwarePurchase(std::string_view offer, std::int32_t version,
+        const ContentSet &content, ScriptCancellation cancellation = {});
+    void commitSoftwarePurchase(SessionSoftwarePurchase &purchase, const ContentSet &content,
+                                ScriptCancellation cancellation = {});
     // Null means denied. Unknown/stale saved identity rejects before rule execution.
     std::optional<SessionLinkRemoval> prepareLinkRemoval(std::size_t index, std::string_view address);
     // Recheck owner/revision/full saved list before one no-throw swap. Stale,
@@ -219,6 +252,7 @@ private:
     std::unique_ptr<BankLoanTerms> _loanTerms;
     std::unique_ptr<WorldLinkPolicy> _linkPolicy;
     std::unique_ptr<WorldAuthentication> _authentication;
+    std::unique_ptr<SoftwareMarket> _market;
     std::optional<SessionAuthentication> _remoteAccess;
     std::uint64_t _accessEpoch = 0;
     TutorialObservation _taskObservation;

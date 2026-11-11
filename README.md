@@ -8,16 +8,17 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.103.0/v103 runtime runs login help, navigation, profile UI,
+The current base 0.104.0/v104 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
 launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
 in C++. Autosave, menu music and click feedback are also owned by C++.
 The account view is C++, with selected Lua bank loan terms owned by the session.
-Links is C++, with selected Lua removal permission owned by the session. All nine
+Links is C++, with selected Lua removal permission owned by the session. All ten
 providers are game rules/data, including tutorial progression and CPU
-cadence/allocation/work rules and remote authentication/permissions.
+cadence/allocation/work rules, remote authentication/permissions and the software
+market catalogue/purchase rule.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.
@@ -25,7 +26,7 @@ without modification.
 The runtime supports login/roster operations, New User onboarding/boot,
 engine-created checkpoint/session restoration, Desktop navigation/inspection and
 mail reader/draft/picker operations. Unsupported tasks, mission execution, full
-simulation, bank mutations, mail sending/transfer and native save import remain
+simulation, bank transfers/interest, mail sending/transfer and native save import remain
 explicit. Probes and synthetic checks can run without retail assets; actual game
 presentation uses separately supplied retail data. The migration starts from the
 ScummVM Uplink implementation, including its captured pending work. Original game
@@ -33,15 +34,22 @@ data is not included.
 
 The gateway now stores owned file metadata in a sparse file bank. Memory,
 software menus and draft attachments use that single inventory. Draft attachments
-keep a copy even if their source disappears. Existing version-1/2 standalone saves
-convert in memory; normal saves write version 3, which older builds cannot read.
+keep a copy even if their source disappears. Existing version-1/2/3 standalone saves
+convert in memory; normal saves write version 4, which older builds cannot read.
 Remote banks now persist, with Lua defining the test machine's files. A one-time
 file phase upgrades older worlds without replaying initialization, consuming RNG
-or refilling existing empty/deleted banks. The file server, purchases and
-file-transfer tasks remain upcoming tutorial work.
+or refilling existing empty/deleted banks. The selected software market now
+prepares atomic purchases with file/HUD, debit and saved log effects. Its full
+27-product/73-version catalogue and default/custom save/restart contracts work
+headlessly; the visible C++ market is still T7b3. Older records gain empty logs
+without invented history. File servers and file-transfer tasks remain upcoming.
+See [the purchase contract](docs/CONTENT_PACKS.md#software-market-contract) and
+[custom price/text example](examples/packs/org.example.software-market/README.md).
 See [the file contract](docs/CONTENT_PACKS.md#gateway-file-bank-contract).
 Run the focused storage check with
 `ctest --test-dir build/dev -R '^file-bank-contract$' --output-on-failure`.
+Run the headless purchase contract with
+`ctest --test-dir build/dev -R '^software-market-contract$' --output-on-failure`.
 
 Internal Services now connects through the map or saved link. Its C++ UserID
 form accepts the initialized agent account through selected Lua authentication;

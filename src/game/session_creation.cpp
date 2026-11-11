@@ -153,7 +153,7 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
             }},
         {"account",{ScriptKind::String,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
             require(Phase::Initialize);if(account)throw std::runtime_error("Bank account was already initialized");
-            state.account={string(a[0]),positive(a[1],2147483647,true),integer(a[2]),static_cast<std::int32_t>(positive(a[3],2147483647,true))};account=true;return {};
+            state.account={string(a[0]),positive(a[1],2147483647,true),integer(a[2]),static_cast<std::int32_t>(positive(a[3],2147483647,true)),{}};account=true;return {};
         }},
         {"code",{ScriptKind::String,ScriptKind::String},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
             require(Phase::Initialize);const auto &role=string(a[1]);

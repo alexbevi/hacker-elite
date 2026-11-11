@@ -28,8 +28,8 @@ sender binding and independent sender/subject checks. T5b retains physical
 walkthrough/listening. T6a1 entry recovery and T6a2 session-owned authentication/
 permissions now support T6a3's C++ UserID/menu route. T6b adds the test-machine
 welcome, UserID and native account/menu. T7a gateway/remote bank state and one-time upgrades are complete locally;
-T7b1 software-market recovery is complete; T7b2's selected purchase rule/backend
-is next, followed by T7b3's C++ sales view and the remaining gameplay
+T7b1 software-market recovery and T7b2's selected purchase rule/backend are
+complete locally. T7b3's C++ sales view is next, before the remaining gameplay
 mechanics. The reported
 missing CPU row still needs installed-window verification; attaching to the
 game window timed out twice despite working native app inventory. Chapter-one hint
@@ -143,7 +143,7 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T7a3: remote banks and initialization, complete locally | T7a2 | Selected content declares full default test-machine records through the public initialization/upgrade contract. Persist real banks and deleted/empty state. Upgrade absent old-format data without overwriting existing banks, rerunning world delivery or refilling files. Check default/custom content and failure atomicity before exposing a remote file server. |
 | T7b: software purchase | T7b3 | Full selected catalogue and checked purchase through the real C++ market. Recovery or a backend alone does not complete this gate. |
 | T7b1: market recovery, complete | T6a, T7a | [Native contract](evidence/software-market.md) and [complete table](evidence/software-catalogue.json): 27 products/73 versions, failure order, HUD prerequisites, duplicate purchases, debit/log persistence and view geometry/timing. Define ownership and single-account limits before changing state. |
-| T7b2: selected purchase rule and backend | T7b1 | Lua owns the complete catalogue, prices/prerequisites and outcomes. GameSession stages item/HUD, debit and saved purchase log atomically under current authorization and unchanged content/account/bank. Version/convert records; cover full metadata, duplicates, HUD failure order, custom rules, stale/failed commits and save/restart. Queue multi-account overdrafts/fines and mutable log tools explicitly. |
+| T7b2: selected purchase rule and backend, complete locally | T7b1 | Lua owns the complete catalogue, prices/prerequisites and outcomes. GameSession stages item/HUD, debit and saved purchase log atomically under current authorization and unchanged content/account/bank. Version/convert records; cover full metadata, duplicates, HUD failure order, custom rules, stale/failed commits and save/restart. Queue multi-account overdrafts/fines and mutable log tools explicitly. |
 | T7b3: C++ software market | T7b2 | Authenticated Software upgrades opens the real market. C++ owns rows, selection/version/scroll controls, reveal, feedback/audio and return route. Preflight before purchase publication; verify default/custom installed content, localization and live Memory/Finance/launcher state. Purchased tools remain unrunnable until their task slices. |
 | T8a: password breaker | T3a, T6b, T7b | Launch and target the real tool, advance Lua-owned cracking work using native CPU/numeric semantics, and apply checked authentication outcomes. C++ owns targeting and its tool display. Check invalid/stale targets and cancellation. |
 | T8b: tracing and tracker | T8a | Lua security/trace rules produce the native direct-attempt disconnect and bounced-connection behavior. Trace_Tracker v2 observes that same trace state. C++ reports/executes validated connection outcomes. Recover the test-machine penalty exception; do not hardcode a timed disconnect in the tutorial. |
@@ -199,7 +199,8 @@ Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
 skills. T5a's automated mail/mission branches pass; retain T5b's installed
 physical walkthrough/listening and missing CPU-row investigation. Continue
-T7b2 from the recovered software-market contract, then T7b3 and later mechanics.
+T7b3 from the recovered software-market contract and selected purchase backend,
+then later mechanics.
 Keep cadence,
 rate, allocation and work decisions in selected Lua. C++ owns handles, admission,
 ordered callbacks/publication,

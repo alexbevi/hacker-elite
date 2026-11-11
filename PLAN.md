@@ -40,7 +40,8 @@ T6a3's C++ Internal Services UserID/menu route. T6b adds test-machine welcome,
 UserID and its selected native account/menu. T7a1/T7a2/T7a3 now supply native-backed
 gateway/remote banks, saved consumers and one-time older-world upgrades. T7b1
 recovers the full software market, purchase order and bank-log side effect.
-Next are T7b2's selected purchase rule/backend and T7b3's C++ sales view, then
+T7b2 implements the selected rule and atomic persisted purchase. Next is
+T7b3's C++ sales view, then
 cracking, tracing and mission mechanics. See the
 [market evidence](docs/evidence/software-market.md) for native multi-account
 effects that the current one-account model cannot yet cover.
@@ -118,7 +119,7 @@ L1d7 through L1d11 complete gateway layout, Hardware, Memory, Status and the Sof
 launcher; L1d12 completes the mail reader and L1d13 completes the composer.
 L1d15 completes the bank menu and L1d16 completes Desktop navigation. L1d17
 completes autosave; L1d18 completes menu music and L1d19 completes click feedback.
-L2a bank terms/account and L2b Links policy/view are complete locally. All nine
+L2a bank terms/account and L2b Links policy/view are complete locally. All ten
 current providers are game rules/data. T2b headless chapter-1 progression is
 complete locally. T3a1 numeric support and T3a2 Lua CPU policy are also complete;
 T3a3a shared tasks/session dispatch and T3a3b CPU rows and task views are

@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v103 runtime has nine game rules/data providers and no mixed/UI providers.
+v104 runtime has ten game rules/data providers and no mixed/UI providers.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.103.0, runtime contract org.hackerelite.lua-5.5.1.v103.
+The current base is 0.104.0, runtime contract org.hackerelite.lua-5.5.1.v104.
 Its resolved gameplay SHA-256 is
-`e26bad4f870a6e53e68ff46badc3e9f7ba2f6d14284b1a21177201ae199ccba8`.
+`91ffebbe09f4862e042aef48dc1ac934b0652cfe88809598778e404ada1a5034`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -74,6 +74,15 @@ and unrelated state without rerunning initialization/delivery or consuming RNG.
 Record version 3 reads versions 1/2. Missing hosts in older custom worlds stay
 absent. The file server, purchases and live tools remain future tutorial work;
 L3 recurring-gameplay and original platform/physical acceptance remain open.
+
+T7b2 adds selected software.market with the full native catalogue and purchase
+rule. GameSession stages file/HUD, debit and immutable saved-log effects together
+under current authorization and unchanged account/gateway state. Body version 4
+reads versions 1/2/3 with empty legacy logs. Default/custom purchases and restart
+are headless contracts; the C++ market page and full label integration remain
+T7b3. Multi-account/current-account debits, overdraft fines and mutable/original
+log tools are queued. This stateless purchase does not establish recurring L3
+gameplay, physical UI/audio or complete tutorial acceptance.
 
 ## Source families and standalone owners
 
