@@ -254,7 +254,9 @@ it. The tutorial uses the live session's gameplay selection. No UI owns this VM.
 registry owns contexts. T3b1 connects the C++ daemon through `--run-tutorial`.
 T3a3b emits `recreate` when Desktop attaches a missing view to a live task.
 Clicking the CPU row of a visible daemon leaves its rule state alone.
-Ordinary gateway/software-menu launch routing remains T3b2.
+Gateway Setup Yes shares the direct Script43 launch with `--run-tutorial`.
+No opens Links directly. C++ owns the route and activates the same selected
+tutorial provider in both launch paths. Software menu launch is pending.
 
 The integer is an opaque nonnegative signed-64-bit token. C++ starts with zero,
 passes each accepted result into the next invocation and never interprets it.
@@ -555,10 +557,8 @@ dial-completion, public/bank and mail/composer routing in C++. The current page,
 connection mode and captured account/link/message identities determine routing;
 translated captions do not. Existing dialogs, route/connection validation,
 component owners and staged sound publication remain. Gateway controls prepare
-before page retirement, so a registration conflict rolls back. Tutorial notice
-text preflights before Links replaces Setup. C++ still reports unavailable for
-Tutorial/task execution, mission detail and unsupported hosts/bank operations.
-T3b will replace the Tutorial notice with a selected game-owned task.
+before page retirement, so a registration conflict rolls back. T3b2 connects
+Setup Yes to the selected game-owned Tutorial task.
 
 Retire desktop.navigation, scripts/desktop_navigation.lua, start/request exports
 and all 28 navigation/query/presentation hosts under base 0.90.0/runtime v90.
@@ -577,8 +577,8 @@ base-qualified catalogs independently of behavior selection; translation-only
 changes preserve gameplay identity. API 1 and saved fields/schema/wire formats
 stay fixed; v89 sessions reject unchanged without conversion.
 
-Gateway Yes still opens Links with explicit unsupported feedback; No skips
-silently. Disconnect still reveals over 2000 ms, independent of pause, and
+Gateway Yes starts Tutorial before opening Links. No opens Links directly.
+Disconnect still reveals over 2000 ms, independent of pause, and
 acknowledges to compact Links. Existing close/map/layout cues use quarter gain.
 No mission success, purchase, bank transaction, authentication model or world
 simulation is added. [Evidence](evidence/cpp-desktop-navigation.md) records native

@@ -247,17 +247,9 @@ void Desktop::stageMessage(std::string_view key) {
                         _shared->content->catalogs().lookup(_shared->locale, prefix + ".body")};
     _effect = Effect::Message;
 }
-void Desktop::prepareLinks(bool tutorialNotice) {
+void Desktop::prepareLinks() {
     if (_links)
         throw std::runtime_error("Links is already active");
-    if (tutorialNotice) {
-        stageMessage("desktop.gateway.tutorial");
-        // Validate the notice before publishing Links and retiring Setup.
-        ButtonManager controls;
-        MessageBox notice(_shared->data, controls, _shared->assets->fonts, _shared->content->catalogs(),
-                          _shared->locale, 1024, 768, _shared->localized);
-        notice.show(_staged->first, _staged->second, _now);
-    }
     _nextLinks = std::make_unique<Links>(*_renderer, _shared->assets->theme, _shared->data, *_shared->content,
                                          _shared->locale, _shared->assets->fonts, _buttons, _messages,
                                          *_session, _candidate ? *_candidate : *_session->state(),
@@ -355,7 +347,9 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
         } else if ((_gateway->kind == "login" || _gateway->kind == "disconnected") && action == "continue") {
             prepareLinks();
         } else if (_gateway->kind == "setup" && (action == "skip" || action == "tutorial")) {
-            prepareLinks(action == "tutorial");
+            prepareLinks();
+            if (action == "tutorial")
+                _effect = Effect::LinksWithTutorial;
         }
     } else if (source == "links" && action == "connect") {
         const auto address = linkAddress();
@@ -1206,15 +1200,15 @@ void Desktop::installEffect(std::uint32_t now) {
             _messages.show(_staged->first, _staged->second, now);
         return;
     }
-    if (_effect == Effect::Links) {
+    if (_effect == Effect::Links || _effect == Effect::LinksWithTutorial) {
         installMap(false);
+        if (_effect == Effect::LinksWithTutorial)
+            startTutorial(now);
         clearRemote();
         _links = std::move(_nextLinks);
         _linksView = std::move(_nextLinksView);
         if (_started)
             _links->start();
-        if (_staged)
-            _messages.show(_staged->first, _staged->second, now);
         return;
     }
     if (_effect != Effect::Gateway)
@@ -1722,21 +1716,29 @@ TutorialObservation Desktop::tutorialObservation() const {
 }
 void Desktop::runTutorial(std::uint32_t now) {
     if (!live()) return;
-    TaskHandle handle;
     try {
-        handle = _session->startTutorial(*_shared->content, _shared->locale);
-        _cpu->synchronize(_session->tasks()->snapshot(), now);
-        presentTutorial(handle, now, {});
+        startTutorial(now);
     } catch (const std::exception &error) {
         record("tutorial", error.what());
         _tutorialFailure = true;
-        if (handle && _session->tasks() && _session->tasks()->active()) {
+    }
+}
+void Desktop::startTutorial(std::uint32_t now) {
+    const auto handle = _session->startTutorial(*_shared->content, _shared->locale);
+    auto &tasks = *_session->tasks();
+    try {
+        presentTutorial(handle, now, {});
+        _cpu->synchronize(tasks.snapshot(), now);
+    } catch (...) {
+        std::erase_if(_tutorials, [&](const auto &view) { return view->task() == handle; });
+        if (tasks.active()) {
             try {
-                _session->tasks()->remove(handle);
-                _cpu->synchronize(_session->tasks()->snapshot(), now);
+                tasks.remove(handle);
+                _cpu->synchronize(tasks.snapshot(), now);
             }
             catch (const std::exception &cleanup) { record("tasks", cleanup.what()); }
         }
+        throw;
     }
 }
 void Desktop::presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate) {

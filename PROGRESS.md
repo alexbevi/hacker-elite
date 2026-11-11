@@ -125,8 +125,7 @@ remain open.
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
-before exiting. The next tutorial slice is T3b2 ordinary launch, starting with
-Gateway Yes.
+before exiting. The next tutorial slice is T3b2 Software menu launch.
 
 ## M0, 2026-11-01
 
@@ -11334,3 +11333,28 @@ Runtime checks used Intel macOS and synthetic assets. Ghidra supplied the
 retail Linux reference. Next is T3b2, starting with Gateway Yes and followed
 by the Software menu launch. Tool-specific target handling remains with the
 mechanics that use it.
+
+### T3b2 Gateway tutorial launch, complete locally, 2026-11-10
+
+Setup Yes uses the same direct Tutorial 1.0 launch as `--run-tutorial` before
+Links replaces Setup. No opens Links directly. C++ owns routing and the
+selected Lua rule supplies the lesson. The en and en-xa unavailable notices
+retire. See [Gateway launch evidence](docs/evidence/cpp-desktop-navigation.md#gateway-tutorial-launch).
+
+- The CMake 3.28.4 dev build and nine focused CTest contracts passed using
+  dummy video/audio and software rendering on Intel macOS. They cover
+  Desktop, tutorial replay/progression, task registry, default launch, Gateway
+  layout, login restore and session startup/exit.
+- Desktop exercises Yes, No, Close and launch failure on missing art. A
+  failed launch keeps Setup and removes the task through the active registry.
+  The Desktop run also passed on Cocoa/Metal with installed data and packs.
+- Five content checks passed: base catalog contract/probe, gameplay pack
+  contract/probe and catalog selection. The installed selection still has
+  the v98 gameplay fingerprint.
+- `cmake --install build/dev` refreshed `out/dev`. The executable matched the
+  build and passed the asset-free smoke test. The ScummVM source checkout
+  matched its baseline HEAD, status and 153 hashes.
+
+Runtime checks used synthetic assets. Native behavior comes from Ghidra
+reads of the retail Linux executable. Next is launching the installed
+Tutorial from the Software menu, followed by mission details.

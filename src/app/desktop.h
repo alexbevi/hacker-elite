@@ -67,6 +67,7 @@ private:
         Message,
         Gateway,
         Links,
+        LinksWithTutorial,
         Map,
         Disconnect,
         Dial,
@@ -98,7 +99,7 @@ private:
     void dispatch(std::string_view source, std::string_view action, std::uint32_t now);
     void prepareNavigation(std::string_view source, std::string_view action);
     void prepareGateway(std::string_view kind);
-    void prepareLinks(bool tutorialNotice = false);
+    void prepareLinks();
     void stageMessage(std::string_view key);
     void prepareDisconnect();
     void registerGateway(Gateway &page);
@@ -132,6 +133,7 @@ private:
     void serviceErrors(std::uint32_t now);
     void record(std::string_view target, const std::string &why);
     TutorialObservation tutorialObservation() const;
+    void startTutorial(std::uint32_t now);
     void presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate);
     void showTask(TaskHandle handle, std::uint32_t now);
     void serviceTutorials(std::uint32_t now);

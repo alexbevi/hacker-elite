@@ -28,8 +28,6 @@
     "desktop.gateway.no",
     "desktop.gateway.tutorial.tooltip",
     "desktop.gateway.skip.tooltip",
-    "desktop.gateway.tutorial.title",
-    "desktop.gateway.tutorial.body",
     "desktop.unavailable.title",
     "desktop.unavailable.body",
     "desktop.clock.failed",
@@ -37,7 +35,7 @@
     "session.boot.desktop-failed",
     "session.open.desktop-failed"
   ],
-  "current_contract": "Fixed Started/Setup/Login/Links routing, existing pane/remote navigation, 2000-ms disconnect and quarter-gain cues. Captured target/mode/identity and staged publication retained. Tutorial remains unavailable until its task implementation.",
+  "current_contract": "Fixed Started/Setup/Login/Links routing, existing pane/remote navigation, 2000-ms disconnect and quarter-gain cues. Setup Yes starts the selected Tutorial task before publishing Links. Setup No opens Links directly.",
   "retired_through_base_0_89_0": {
     "behavior": "org.hackerelite.base:desktop.navigation",
     "script": "scripts/desktop_navigation.lua",

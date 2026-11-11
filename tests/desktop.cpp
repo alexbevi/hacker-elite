@@ -172,6 +172,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.desktop()->buttons().get("linksscreen_link 0") &&
                     !frontend.desktop()->buttons().get("dialogscreen_maintitle"),
                 "Gateway prompt did not install initial Links");
+        if (!tutorial)
+            require(!frontend.desktop()->buttons().get("svb_priority 0") &&
+                        !frontend.desktop()->buttons().get("tutorial_title 1"),
+                    "Gateway No launched a tutorial");
     };
     const auto draw = [&](Frontend &frontend) {
         frontend.draw(0);
@@ -326,12 +330,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         auto [shared, profiles] = sharedData();
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         enter(frontend);
+        const auto before = snapshot(profiles);
         links(frontend, true);
-        frontend.update(10000);
-        require(frontend.desktop()->messages().visible() &&
-                    frontend.desktop()->messages().text().find("tutorial") != std::string_view::npos,
-                "Tutorial choice did not report its unsupported execution");
+        frontend.update(2121);
+        const auto &buttons = frontend.desktop()->buttons();
+        const auto row = buttons.get("svb_priority 0");
+        const auto lesson = buttons.get("tutorial_text 1");
+        require(row && row->caption == "Tutorial" && lesson && lesson->caption.find("Welcome") != std::string::npos &&
+                    !buttons.get("svb_priority 1") && !frontend.desktop()->messages().visible() &&
+                    snapshot(profiles) == before,
+                "Gateway Yes did not launch a single visible Tutorial beside Links");
         draw(frontend);
+        desktopClick(frontend, "tutorial_close 1", 2122);
+        require(!buttons.get("svb_priority 0") && !buttons.get("tutorial_title 1") &&
+                    buttons.get("linksscreen_link 0"),
+                "Closing the Gateway tutorial did not retire the task and leave Links active");
     }
     {
         auto [shared, profiles] = sharedData();
@@ -437,8 +450,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(saved && saved->state.generation==4 && saved->state.draft.body=="Autosave draft and exit",
                 "Exit save omitted visible composer fields");
     }
-    for (const auto variant : {"custom", "bad-setup", "bad-tip", "bad-tutorial", "control-conflict"}) {
-        auto [shared, profiles] = sharedData(std::string_view(variant) == "control-conflict" ? "" : variant);
+    for (const std::string_view variant : {"custom", "bad-setup", "bad-tip", "bad-tutorial", "control-conflict"}) {
+        auto [shared, profiles] = sharedData(variant == "control-conflict" || variant == "bad-tutorial" ? "" : variant);
         Frontend frontend(*window, *renderer, *shared, Test::initialTime(Test::onboardingTime(Test::bootTime(0))));
         enter(frontend);
         const auto files = snapshot(profiles);
@@ -454,12 +467,16 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(bool(frontend.desktop()->buttons().get("linksscreen_link 0")), "Setup did not open Links");
         } else if (std::string_view(variant) == "bad-tutorial") {
             desktopClick(frontend, "okbutton 7 0 127.0.0.1", 1120);
-            const auto page = frontend.desktop()->buttons().get("runtutorial 43 0 127.0.0.1");
+            const auto &buttons = frontend.desktop()->buttons();
+            const auto page = buttons.get("runtutorial 43 0 127.0.0.1");
+            const auto image = root / "graphics/close_h.tif", parked = root / "parked-gateway-tutorial-close.tif";
+            fs::rename(image, parked);
             desktopClick(frontend, "runtutorial 43 0 127.0.0.1", 1121);
+            fs::rename(parked, image);
             require(frontend.failed() && frontend.desktop()->messages().visible() &&
-                        frontend.desktop()->buttons().get("runtutorial 43 0 127.0.0.1") == page &&
-                        !frontend.desktop()->buttons().get("linksscreen_link 0"),
-                    "Failed Tutorial notice retired Setup or published Links");
+                        buttons.get("runtutorial 43 0 127.0.0.1") == page && !buttons.get("linksscreen_link 0") &&
+                        !buttons.get("svb_priority 0") && !buttons.get("tutorial_title 1"),
+                    "Failed Tutorial launch retired Setup or left a task running");
         } else {
             const auto page = frontend.desktop()->buttons().get("okbutton 7 0 127.0.0.1");
             const auto foreign = std::string_view(variant) == "control-conflict"

@@ -91,9 +91,9 @@ L1d16 removes the Desktop navigation VM, two exports, 28 hosts and thirteen
 navigation/shared UI feature flags. Desktop stages fixed gateway, pane, map, connection,
 public/bank and mail/composer routes in C++. Existing captured identities,
 mode guards, scoped dialogs, sound publication and component lifetimes remain.
-Gateway registrations and Tutorial-unavailable feedback prepare before replacing
-the current page. Base-qualified catalogs preserve localization; task launch,
-mission execution and economic rules remain separate. [Evidence](docs/evidence/cpp-desktop-navigation.md)
+Gateway registrations prepare before replacing the current page. Setup Yes
+starts the selected Tutorial task before publishing Links. Setup No opens
+Links directly. Base-qualified catalogs preserve localization. [Evidence](docs/evidence/cpp-desktop-navigation.md)
 records native routing and retained source adapters.
 
 L1d15 removes the bank-menu VM and four presentation/action hosts. BankMenu owns
@@ -258,7 +258,8 @@ at 1.1. Tutorial state never enters records. T3a3a below now supplies registry
 ownership, headless CPU dispatch, launch admission and drop-on-load destruction.
 T3b1 below supplies Desktop clock/observations and a visible replay daemon.
 T3a3b1 adds CPU rows and priority controls. T3a3b restores missing task views.
-Ordinary launch routing remains T3b2.
+Gateway Yes uses the same direct launch as `--run-tutorial`. The Software menu
+launch is the remaining T3b2 route.
 Base 0.96.0/runtime v96 version the new provider/API, while save fields/formats
 remain fixed. v95 saves reject unchanged. Catalog-only contributions preserve
 gameplay identity. [Evidence](docs/evidence/tutorial-progression.md) records the

@@ -326,7 +326,8 @@ T3b1 now connects Desktop observations and the monotonic SDL clock and supplies
 the C++ daemon through `--run-tutorial`. Running programs appear beneath CPU
 usage in the top bar. The arrows adjust each program's CPU share. Click a task
 bar to reopen its window if the task is still running and its window is absent.
-Gateway Yes and Software menu launch are next.
+Gateway Setup **Yes** also starts the tutorial. Starting it from the Software
+menu is next.
 Build outputs are in `build/dev`;
 `cmake --install build/dev` refreshes the runnable install under `out/dev`.
 
@@ -1648,7 +1649,7 @@ local panes, map/dial completion and supported public/bank/mail routes use one
 dispatcher. Text stays in catalogs. The desktop.navigation Lua replacement and
 its thirteen shared UI feature flags are retired, and desktop_navigation.lua is
 not installed. v89 sessions reject unchanged. Catalog-only translations preserve
-gameplay identity. Tutorial remains explicitly unavailable until the task slice.
+gameplay identity.
 [Evidence](docs/evidence/cpp-desktop-navigation.md) records native routing and
 preparation/ownership checks.
 
@@ -1659,9 +1660,8 @@ No retail assets are needed. CI also configures the built contract executable
 against installed base content and ICU data.
 
 In `--login` with selected retail resources and explicit `--profiles`, completing
-boot now opens the real HUD and prompts. No starts Links; Yes starts Links with a
-message that Tutorial execution is unavailable. Other unimplemented destinations
-report that limit. Logoff prepares login and saves a disconnected copy before
+boot opens the HUD and Gateway prompts. No opens Links. Yes starts Tutorial and
+then opens Links. Logoff prepares login and saves a disconnected copy before
 retiring Desktop. A save failure leaves the session live for another logoff attempt.
 Window close now uses [checked save-and-quit](#save-and-quit). Booted records can
 re-enter from login through

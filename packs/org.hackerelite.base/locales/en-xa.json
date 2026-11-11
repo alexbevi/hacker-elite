@@ -1089,16 +1089,6 @@
       "text": "⟦Skip the tutorial and return to the main screen⟧",
       "context": "Native tooltip for the tutorial No button. Authored LTR pseudo-locale."
     },
-    "desktop.gateway.tutorial.title": {
-      "format": "plain",
-      "text": "⟦Tutorial unavailable⟧",
-      "context": "Authored feedback title when Tutorial execution is unavailable. Authored LTR pseudo-locale."
-    },
-    "desktop.gateway.tutorial.body": {
-      "format": "plain",
-      "text": "⟦The guided tutorial is not available yet.⟧",
-      "context": "Authored feedback after opening Links instead of executing the unavailable Tutorial. Authored LTR pseudo-locale."
-    },
     "desktop.unavailable.title": {
       "format": "plain",
       "text": "⟦Unavailable⟧",

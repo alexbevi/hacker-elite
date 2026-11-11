@@ -7437,6 +7437,9 @@ no runtime task, hacking or tutorial parity is claimed by this documentation.
 connects the CPU column's show action to a live handle. Desktop reattaches
 missing views and the selected Tutorial rule handles the restart.
 
+[Gateway launch](docs/evidence/cpp-desktop-navigation.md#gateway-tutorial-launch)
+maps the Setup Yes callback to the Script43 admission path before Links opens.
+
 ## Standalone L1d15 bank-menu ownership, 2026-11-09
 
 [The bank-menu evidence](docs/evidence/cpp-bank-menu.md) records fresh Linux

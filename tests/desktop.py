@@ -72,7 +72,6 @@ def fixtures(root, base):
         ("bad-setup", {"desktop.gateway.setup.body": "\U0010ffff"}),
         ("bad-tip", {"desktop.gateway.tutorial.tooltip": "\U0010ffff"}),
         ("bad-start", {"desktop.gateway.started": "\U0010ffff"}),
-        ("bad-tutorial", {"desktop.gateway.tutorial.body": "\U0010ffff"}),
     ])
     retired_packs(root, base)
     manifest = behavior_pack(

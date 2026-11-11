@@ -1272,16 +1272,6 @@
       "text": "Skip the tutorial and return to the main screen",
       "context": "Native tooltip for the tutorial No button."
     },
-    "desktop.gateway.tutorial.title": {
-      "format": "plain",
-      "text": "Tutorial unavailable",
-      "context": "Authored feedback title when Tutorial execution is unavailable."
-    },
-    "desktop.gateway.tutorial.body": {
-      "format": "plain",
-      "text": "The guided tutorial is not available yet.",
-      "context": "Authored feedback after opening Links instead of executing the unavailable Tutorial."
-    },
     "desktop.unavailable.title": {
       "format": "plain",
       "text": "Unavailable",

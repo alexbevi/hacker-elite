@@ -21,7 +21,7 @@ mutation occurred.
 | --- | --- |
 | WorldGenerator::GenerateLocalMachine 0x081557a0 | Local page 6 is Started with OK to page 7. Setup page 7 has Yes/script43/next0 and No/next0. Restored Login is page 3 with OK to page 0. Page 0 is Links; disconnected pages 1/2 return there. Existing captions/tooltips and geometry match the generated definitions. |
 | DialogScreenInterface::NextPageClick 0x08098940 | Parse internal next-page/computer identity and call RemoteInterface::RunScreen for a nonnegative page. Display text is not routing identity. |
-| DialogScreenInterface::ScriptButtonClick 0x08098820 / ScriptLibrary::Script43 0x0805f430 | Run the script first, then the declared next page. Script43 starts Tutorial 1.0 through TaskManager. The standalone explicit-unavailable adapter remains until T3b supplies this task. |
+| DialogScreenInterface::ScriptButtonClick 0x08098820 / ScriptLibrary::Script43 0x0805f430 | Run the script first, then the declared next page. Script43 starts Tutorial 1.0 through TaskManager. |
 | HUDInterface::Create 0x0806b010 | Register separate Software, Hardware, Memory, Status, Finance, Send Mail and main-menu callbacks. This UI dispatch is independent of game-rule evaluation. |
 | LocalInterface::RunScreen 0x08079ad0 | Retire the preceding local pane, store screen/index, move the HUD selector, create the selected interface and show tasks. None requests close.wav. Special IDs 16/17 collapse the expanded map; the supported panes retain their existing boundaries. |
 | WorldMapInterface::FullScreenClick 0x08087170 / CloseClick 0x08086ba0 | Expansion first selects local-none and creates expanded mode; Close recreates compact mode then requests close.wav. |
@@ -47,10 +47,9 @@ publication. Subsequent gateway routing reads the actual current Gateway page.
 
 Gateway controls register inside ButtonManager::Replacement before retiring the
 old page. Identity-based cleanup preserves replacement/foreign controls. Bad
-Setup text/tooltips and registration collisions retain Started. Tutorial notice
-preparation validates text through a temporary isolated MessageBox before Links
-can replace Setup. Actual task launch is T3b; Yes presently reports unavailable,
-while No opens Links silently. Disconnect retains the fixed 2000-ms caption,
+Setup text/tooltips and registration collisions retain Started. The original
+L1d16 slice used an unavailable notice for Yes. The launch described below
+replaces it. Disconnect retains the fixed 2000-ms caption,
 UTF-8 reveal, paused UI updates and acknowledgement to compact Links.
 
 Map/link/account dial modes, released-row identity, retained target/account
@@ -100,3 +99,25 @@ full-retail, font/OpenGL, audible, physical-device or other-platform parity.
 Final allocation/GPU failure injection, full native authentication/world state
 and Tutorial execution remain outside this slice. Existing L3 recurring custom
 rule/save/restart and platform acceptance gates remain open.
+
+## Gateway tutorial launch
+
+Fresh reads of the same Linux program confirm that
+`WorldGenerator::GenerateLocalMachine` (0x081557a0) registers Yes as a script
+button with script 43 and next page 0. No is a plain next-page button to page 0.
+`DialogScreenInterface::ScriptButtonClick` (0x08098820) runs the script before
+the page change. `ScriptLibrary::Script43` (0x0805f430) calls
+`TaskManager::RunSoftware("Tutorial", 1.0)` directly. No's
+`NextPageClick` (0x08098940) performs only the page change.
+
+Desktop prepares Links and restores the compact map before requesting the
+direct launch used by `--run-tutorial`. It publishes Links after attaching
+the task's window and CPU row. A launch error uses the existing navigation
+feedback and retains Setup. The discarded task is removed through the task
+registry if presentation preparation fails. Catalogs retain the Gateway
+prompt and tooltips. The obsolete unavailable notice is retired.
+
+The existing selected `org.hackerelite.base:tutorial.progression` controls the
+lesson. The route adds no Lua host, saved state or admission rule. Default
+frontend checks exercise Yes, No, Close and missing window art with synthetic
+assets. Retail evidence comes from decompilation.
