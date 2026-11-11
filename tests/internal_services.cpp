@@ -93,11 +93,20 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "tracker-zero-cpu",
                                 "tracker-window-failure",
                                 "tracker-caption-failure",
-                                "tracker-update-failure"}) {
+                                "tracker-update-failure",
+                                "tracker-caught-direct",
+                                "tracker-caught-bounced",
+                                "tracker-caught-hidden",
+                                "tracker-caught-closed",
+                                "tracker-caught-zero-cpu",
+                                "tracker-caught-custom",
+                                "tracker-caught-custom-direct",
+                                "tracker-caught-pseudo"}) {
         currentScenario = scenario;
         if (!only.empty() && only != scenario) continue;
         const bool password = std::string_view(scenario).starts_with("password");
         const bool tracker = std::string_view(scenario).starts_with("tracker-");
+        const bool caughtTracker = std::string_view(scenario).starts_with("tracker-caught-");
         const float trackerVersion = std::string_view(scenario) == "tracker-v1"   ? 1.f
                                      : std::string_view(scenario) == "tracker-v3" ? 3.f
                                      : std::string_view(scenario) == "tracker-v4" ? 4.f
@@ -105,10 +114,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const bool tracing = std::string_view(scenario).starts_with("password-trace-");
         const bool bounced = std::string_view(scenario) == "password-trace-bounced" ||
                              std::string_view(scenario) == "password-trace-order" ||
-                             std::string_view(scenario) == "password-trace-custom-bounced" || tracker;
+                             std::string_view(scenario) == "password-trace-custom-bounced" ||
+                             (tracker && std::string_view(scenario) != "tracker-caught-direct" &&
+                              std::string_view(scenario) != "tracker-caught-custom-direct");
         const bool customTrace = std::string_view(scenario) == "password-trace-custom" ||
                                  std::string_view(scenario) == "password-trace-custom-bounced" ||
-                                 std::string_view(scenario) == "tracker-custom";
+                                 std::string_view(scenario) == "tracker-custom" ||
+                                 std::string_view(scenario) == "tracker-caught-custom" ||
+                                 std::string_view(scenario) == "tracker-caught-custom-direct";
         const bool failedTraceView = std::string_view(scenario) == "password-trace-view-failure";
         if ((password || tracker) && !testMachine) continue;
         if (std::string_view(scenario) == "tracker-window-failure" && !retail.empty()) continue;
@@ -122,7 +135,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             std::string_view(scenario) == "password-unicode" || std::string_view(scenario) == "password-long";
         const bool pseudo = std::string_view(scenario) == "pseudo" || std::string_view(scenario) == "password-pseudo" ||
                             std::string_view(scenario) == "password-trace-pseudo" ||
-                            std::string_view(scenario) == "tracker-pseudo",
+                            std::string_view(scenario) == "tracker-pseudo" ||
+                            std::string_view(scenario) == "tracker-caught-pseudo",
                    custom = std::string_view(scenario) == "custom" || std::string_view(scenario) == "password-custom" ||
                             specialPassword;
         std::vector<std::string> args{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
@@ -187,6 +201,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                                             tracker ? trackerVersion : 1, *shared->content);
             require(purchase.outcome() == SoftwarePurchaseOutcome::Purchased, "Password test purchase failed");
             session.commitSoftwarePurchase(purchase, *shared->content);
+            if (caughtTracker && !bounced) {
+                auto breaker = session.prepareSoftwarePurchase("password-breaker", 1, *shared->content);
+                require(breaker.outcome() == SoftwarePurchaseOutcome::Purchased, "Direct-attempt tool purchase failed");
+                session.commitSoftwarePurchase(breaker, *shared->content);
+            }
             auto disconnect = session.prepareConnection({"127.0.0.1"}, false, *shared->content);
             session.commitConnection(disconnect);
             session.save(*shared->sessions, *shared->content);
@@ -247,6 +266,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (std::string_view(scenario) == "map" || bounced) {
             click("worldmap_smallmap");
             desktop.update(now += 1000);
+            if (caughtTracker) {
+                click("worldmap 458.615.48.651");
+                click("worldmap 234.773.0.666");
+            }
             if (testMachine) click("worldmap 128.185.0.8");
             click("worldmap " + address);
             click("worldmap_connect");
@@ -277,7 +300,10 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         !desktop.buttons().get("useridscreen_name"),
                     "Test connection bypassed its native welcome page");
             if (std::string_view(scenario) == "map" || bounced)
-                require(session.state()->route == std::vector<std::string>{"127.0.0.1", "128.185.0.8", address},
+                require(session.state()->route ==
+                            (caughtTracker ? std::vector<std::string>{"127.0.0.1", "458.615.48.651", "234.773.0.666",
+                                                                      "128.185.0.8", address}
+                                           : std::vector<std::string>{"127.0.0.1", "128.185.0.8", address}),
                         "Test-machine connection discarded the chosen bounce route");
             desktop.update(now += 1000);
             const auto prefix = desktop.buttons().get("messagescreen_message")->caption;
@@ -339,7 +365,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             TaskHandle task;
             std::unique_ptr<TraceTrackerWindow> hidden;
             std::vector<SoundCommand> hiddenSounds;
-            if (std::string_view(scenario) == "tracker-recreate") {
+            if (std::string_view(scenario) == "tracker-recreate" ||
+                std::string_view(scenario) == "tracker-caught-hidden") {
                 task = *session.runInstalledSoftware("Trace_Tracker", trackerVersion, *shared->content, shared->locale);
                 hidden = std::make_unique<TraceTrackerWindow>(
                     *renderer, shared->data, *shared->content, shared->locale, shared->assets->fonts,
@@ -368,19 +395,36 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             session.tasks()->deselect();
             click(body);
             require(!session.tasks()->selected(), "Passive tracker display selected a targeting task");
-            click("useridscreen_name");
-            type("admin");
-            click("useridscreen_code");
-            type("rosebud");
-            click("useridscreen_proceed");
-            require(session.remotePrincipal() && session.security()->progress.tracing,
-                    "Real test-machine login did not start shared tracing");
+            if (caughtTracker && !bounced) {
+                click("hud_software");
+                desktop.update(now += 500);
+                click("hud_swmenu 4");
+                desktop.update(now += 250);
+                click("hud_software 0");
+                const auto breaker = session.tasks()->first("Password_Breaker");
+                require(bool(breaker), "Purchased breaker did not launch for the direct attempt");
+                const auto id = std::to_string(breaker.instance);
+                click("passwordbreaker " + id);
+                click("useridscreen_code");
+                require(!session.remotePrincipal() && session.passwordBreaker(breaker)->targeted &&
+                            session.security()->progress.tracing,
+                        "Direct Password Breaker targeting did not start tracing before authentication");
+                click("passwordbreaker_close " + id);
+            } else {
+                click("useridscreen_name");
+                type("admin");
+                click("useridscreen_code");
+                type("rosebud");
+                click("useridscreen_proceed");
+                require(session.remotePrincipal() && session.security()->progress.tracing,
+                        "Real test-machine login did not start shared tracing");
+            }
             (void)desktop.takeSoundCommands();
             hiddenSounds.clear();
             desktop.update(now += 101);
             require(session.traceTracker(task)->caption == TraceTrackerCaption::Begun &&
                         desktop.buttons().get(body)->caption == caption("status.begun"),
-                    "Tracker did not observe the real login trigger");
+                    "Tracker did not observe the shared trace trigger");
             auto cues = hidden ? std::move(hiddenSounds) : desktop.takeSoundCommands();
             require(std::ranges::any_of(cues,
                                         [](const auto &command) {
@@ -408,6 +452,106 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                 require(session.tasks()->record(task)->cpu.priority == 0, "Priority arrows policy did not reach zero");
             }
             if (hidden) hidden.reset();
+            if (caughtTracker) {
+                if (std::string_view(scenario) == "tracker-caught-closed") click("tracetracker_close " + suffix);
+                if (std::string_view(scenario) == "tracker-caught-zero-cpu") {
+                    (void)session.startTutorial(*shared->content, shared->locale);
+                    for (int i = 0; i < 20; ++i)
+                        click("svb_decrease 0");
+                    require(session.tasks()->record(task)->cpu.priority == 0, "Real CPU arrows did not reach zero");
+                }
+                const bool stoppedObserver = std::string_view(scenario) == "tracker-caught-hidden" ||
+                                             std::string_view(scenario) == "tracker-caught-zero-cpu";
+                const bool closedObserver = std::string_view(scenario) == "tracker-caught-closed";
+                auto expectedState = *session.state();
+                const auto traceSeed = expectedState.randomSeed;
+                const auto hostIndex = std::ranges::find_if(expectedState.hosts,
+                                                            [&](const auto &host) { return host.address == address; }) -
+                                       expectedState.hosts.begin();
+                require(hostIndex < static_cast<std::ptrdiff_t>(expectedState.hosts.size()), "Caught target is absent");
+                const auto routeSize = expectedState.route.size();
+                require(routeSize == (bounced ? 5u : 2u), "Installed test lost its direct/prescribed bounced route");
+                for (std::size_t hop = 1; hop < routeSize; ++hop) {
+                    auto before = session.security()->progress;
+                    session.state()->date = std::max(before.nextUpdate, before.deadline);
+                    desktop.update(now += 501);
+                    require(session.state()->connected && session.security()->progress.cursor == int(hop - 1),
+                            "Equal sweep/hop boundary advanced tracing");
+                    before = session.security()->progress;
+                    session.state()->date = std::max(before.nextUpdate, before.deadline) + 1;
+                    desktop.update(now += 501);
+                    if (hop + 1 < routeSize) {
+                        require(session.state()->connected && session.security()->progress.cursor == int(hop) &&
+                                    session.state()->hosts[hostIndex].recentHacks ==
+                                        expectedState.hosts[hostIndex].recentHacks,
+                                "Bounced attempt skipped its waiting hop or applied early caught effects");
+                    }
+                    if (stoppedObserver)
+                        require(session.traceTracker(task) &&
+                                    session.traceTracker(task)->caption == TraceTrackerCaption::Begun,
+                                "Hidden or zero-CPU observer updated while tracing advanced");
+                    else if (!closedObserver && hop + 1 < routeSize)
+                        require(session.traceTracker(task)->caption == TraceTrackerCaption::Percentage &&
+                                    session.traceTracker(task)->value == int(100 * hop / (routeSize - 1)),
+                                "Visible tracker did not observe the prescribed route's partial trace");
+                    if (closedObserver) require(!session.traceTracker(task), "Closed tracker was resurrected");
+                }
+                const auto &model = *session.state();
+                require(!model.connected && !session.remotePrincipal() && !session.security() &&
+                            model.route == std::vector<std::string>{"127.0.0.1"} &&
+                            desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1") &&
+                            !desktop.buttons().get("useridscreen_name") && !desktop.buttons().get("worldmap_close"),
+                        "Caught attempt did not revoke access and publish the home disconnect page");
+                if (!stoppedObserver && !closedObserver)
+                    require(desktop.buttons().get(body)->caption == caption("status.none"),
+                            "Visible tracker retained an active trace after disconnection");
+                const int increment = customTrace ? 2 : 1;
+                expectedState.hosts[hostIndex].recentHacks.recent += increment;
+                expectedState.hosts[hostIndex].recentHacks.currentPeriod += increment;
+                expectedState.date = model.date;
+                expectedState.randomSeed = model.randomSeed;
+                expectedState.connected = false;
+                expectedState.route.resize(1);
+                const auto caught = encodeSessionRecord(model, *shared->content);
+                require(caught == encodeSessionRecord(expectedState, *shared->content),
+                        "Caught action changed passwords, inventory, account, mail, ratings or unrelated hosts");
+                require(customTrace ? model.randomSeed == traceSeed : model.randomSeed != traceSeed,
+                        "Selected default/custom trace RNG contract differs");
+                desktop.update(now += 2001);
+                frame();
+                require(desktop.buttons().get("disconnectedscreen_message")->caption ==
+                            shared->content->catalogs()
+                                .lookup(shared->locale, "org.hackerelite.base:desktop.gateway.disconnected.remote.body")
+                                .message.text,
+                        "Caught attempt lost its localized remote-host caption");
+                click("disconnectedscreen_click 0 127.0.0.1");
+                desktop.update(now += 1001);
+                require(desktop.buttons().get("linksscreen_link 0") &&
+                            caught == encodeSessionRecord(*session.state(), *shared->content) && files(home) == saved &&
+                            !desktop.messages().visible() && !desktop.takeError(),
+                        "Acknowledgement repeated caught effects, saved implicitly or reported an error");
+                session.save(*shared->sessions, *shared->content);
+                require(closedObserver || session.traceTracker(task), "Saving dropped a live observer");
+                const auto savedFiles = files(home);
+                auto reload = prepareSession(*shared->sessions, *shared->content, profile, {});
+                GameSession restored;
+                restored.publish(reload, *shared->content);
+                require(restored.tasks()->snapshot().empty() && !restored.security() &&
+                            restored.state()->hosts[hostIndex].recentHacks ==
+                                session.state()->hosts[hostIndex].recentHacks &&
+                            restored.state()->gateway.files == session.state()->gateway.files &&
+                            restored.state()->codes == session.state()->codes &&
+                            restored.state()->account == session.state()->account && files(home) == savedFiles,
+                        "Caught save/reload lost durable effects or retained transient tasks/tracing");
+                auto reconnect = restored.prepareConnection({"127.0.0.1", address}, true, *shared->content);
+                restored.commitConnection(reconnect);
+                auto access = restored.prepareAuthentication("admin", "rosebud");
+                require(bool(access), "Test-machine caught action changed the actual administrator credential");
+                restored.commitAuthentication(*access);
+                require(restored.remotePrincipal() && files(home) == savedFiles,
+                        "Post-restore authentication failed or wrote an implicit save");
+                continue;
+            }
             (void)desktop.takeSoundCommands();
             session.state()->date = customTrace ? progress.deadline + 1 : progress.nextUpdate + 1;
             desktop.update(now += 501);

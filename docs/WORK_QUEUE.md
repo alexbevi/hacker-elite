@@ -37,8 +37,9 @@ the goal remains active.
    T8b2a implements selected security candidates; T8b2b adds session authority
    and saved caught counters. T8b2c connects live dispatch and prepared C++
    disconnect publication. T8b3 adds the purchased C++ observer and retained
-   mute/prediction across CPU-row recreation. Continue T8b4 installed acceptance and
-   the remaining tutorial through T13.
+   mute/prediction across CPU-row recreation. T8b4 verifies installed direct and
+   prescribed three-relay attempts, supported caught/save effects and observer
+   independence. Continue T9a's file server and the remaining tutorial through T13.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -70,7 +71,7 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is T8b4 installed trace acceptance.
+Next is T9a's authorized test-machine file server.
 T8a's playable Password Breaker and T8b1's native recovery are complete locally.
 The tracker is an observer; it must not supply the trace timer. File/mission
 mechanics follow tracing.

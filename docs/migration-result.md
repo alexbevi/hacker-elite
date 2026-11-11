@@ -731,3 +731,9 @@ new English/pseudo catalog entries; no Lua UX provider or runtime/save change.
 sanitizer and installed renderer checks from physical/listening/native raster
 acceptance. T8b4, the missing Tutorial CPU row, file/mission mechanics and the
 original migration gates remain open.
+
+T8b4 verifies installed direct Password Breaker targeting and the prescribed
+InterNIC/Public Access/Internal Services retry, including observer independence,
+supported caught counters and save/reload. [The acceptance scope](evidence/connection-tracing.md#t8b4-installed-trace-acceptance)
+uses controlled game dates/input and retains mutable-account/log, non-test,
+physical/listening and original migration gates. Next is T9a's file server.

@@ -86,10 +86,12 @@ Run the synthetic default/custom checks with
 
 The Uplink Test Machine now connects through saved links or a bounced map route.
 Its welcome page leads to the shared UserID form and selected Lua authentication,
-then the native three-option menu. File-server, log and console operations,
-password-breaking tools and tracing remain unimplemented. Run
+then the native three-option menu. File-server, log and console operations remain
+unimplemented. Purchased Password Breaker and Trace Tracker use the shared
+authentication/tracing owners described above. Run
 `ctest --test-dir build/dev -R '^test-machine-contract$' --output-on-failure`
-for default/custom rules, welcome/form/menu failures and connection teardown.
+for default/custom rules, welcome/form/menu failures, direct/bounced tracing,
+observer lifetime, caught counters and save/reload.
 
 The [tutorial plan](docs/TUTORIAL_PLAN.md) covers all three native chapters.
 To restart the tutorial after logging into an agent, launch with:

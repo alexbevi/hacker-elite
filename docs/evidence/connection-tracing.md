@@ -387,3 +387,49 @@ uses desktop.gateway.disconnected.remote.body; no Lua UI contract is added.
 records the literal hash and qualified anchors. Automated checks cover reveal,
 expanded-mode collapse/failed-preflight retention and acknowledgement without
 repeating consequences.
+
+## T8b4 installed trace acceptance
+
+Fresh read-only checks use the same Linux program/hash/revision above.
+Tutorial::RunTutorial2 at 0x080e03d0, steps 44..49, prescribes InterNIC → Uplink
+Public Access Server → Internal Services → Test Machine. The resulting route is
+127.0.0.1, 458.615.48.651, 234.773.0.666, 128.185.0.8, 128.185.0.4. A single relay
+does not establish this acceptance condition. WorldGenerator::GenerateUplinkTestMachine
+at 0x0815efb0 sets speed 30/action 1. ConsequenceGenerator::CaughtHacking at
+0x08122ff0 unconditionally calls Computer::AddToRecentHacks at 0x08109a70,
+then selects consequences by the action bits. Action 1 disconnects/resets the
+current target and opens player page 2;
+it does not enter the rating, warning, fine or password-change branches.
+
+tests/internal_services.cpp exercises eight tracker-caught-* scenarios through
+purchases, Software controls, map/link connection, UserID and real Desktop
+dispatch. Direct attempts purchase/target Password Breaker before authentication,
+then close it to isolate tracing from subsequent cracking RNG. Bounced attempts
+use the prescribed three relays and accepted administrator login. Existing
+password-trace-order separately checks concurrent cracking/security order.
+The driver supplies controlled game-date boundaries and increasing task-clock
+samples; it does not substitute a tutorial timer or claim a timed physical run.
+
+Each case checks strict equal/later sweep and hop boundaries, all intermediate
+waiting hops, visible percentage/No Traces captions or frozen hidden/zero-CPU
+observation, final access revocation/home route and localized remote-host notice.
+CPU-zero uses actual HUD arrows. Closing either observer or direct-attempt
+breaker cannot stop tracing. Full-record comparison allows only date, RNG,
+route/connected and target recent/current counters to change. Acknowledgement
+cannot repeat effects. Explicit save/reload preserves counters, inventory,
+remembered codes and funds, drops transient tasks/tracing and writes nothing
+during inspection. Reconnecting and authenticating after restore proves the
+test administrator credential remains usable.
+
+The custom fixture replaces the selected world.security provider through the
+existing v3 API. It sets first/subsequent actual hop delays to 90 seconds,
+increments caught counters by two and consumes no variance RNG. The same C++
+views/operations handle it. No provider, host, public API, catalog, runtime
+version or save field is added by this acceptance slice. PROGRESS.md records
+executed renderer, sanitizer and installed-content checks.
+
+Mutable remote account/log banks, relay-account revocation and non-test legal
+consequences remain unsupported. Unchanged remembered-code records do not prove
+those native operations. Physical input/listening and native raster comparison
+remain separate. T8b4 does not implement chapter-two progression, file copying,
+mission submission or L3's durable recurring-rule/restart contract.

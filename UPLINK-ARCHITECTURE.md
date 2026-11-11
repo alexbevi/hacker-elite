@@ -8001,5 +8001,7 @@ purchased versions 1..4 and rejects other versions explicitly. Status templates
 and tooltips map to trace-tracker.ui catalogs with named integer arguments.
 Base/runtime v109, gameplay identity and body-6 saves are unchanged. The
 evidence documents clock bounds, native numeric sites and remaining physical,
-audible and raster acceptance. Installed T8b4 and chapter-2 file/mission work
-remain separate gates.
+audible and raster acceptance. [T8b4](docs/evidence/connection-tracing.md#t8b4-installed-trace-acceptance)
+now verifies installed direct targeting and the prescribed three-relay route,
+observer independence and supported caught/save effects with controlled input
+and game dates. Chapter-2 file/mission work remains separate.

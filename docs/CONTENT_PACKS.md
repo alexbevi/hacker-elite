@@ -231,6 +231,13 @@ record the native mapping. This adds no Lua UX behavior, public host, feature,
 runtime/base version or saved field. Base 0.109.0/runtime v109 and body 6 remain
 unchanged; catalog changes do not change gameplay identity.
 
+T8b4's installed checks exercise default and custom security through this same
+observer with the native direct/prescribed three-relay routes. Caught counters
+survive save/reload while transient tasks/tracing drop; actual target credentials
+remain usable. [The acceptance record](evidence/connection-tracing.md#t8b4-installed-trace-acceptance)
+defines controlled clock/input scope and the remaining mutable-account/log,
+physical/listening and full-chapter limits. It adds no API or persistence change.
+
 ## Software market contract
 
 T7b2 adds `org.hackerelite.base:software.market` under base 0.104.0/runtime v104,

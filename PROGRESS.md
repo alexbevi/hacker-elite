@@ -137,8 +137,8 @@ shared credential query. T8a3a supplies remembered-code storage and version-5
 records. T8a3b connects task/discovery publication; T8a4 adds the C++ tool and
 target route. T8b2a/b add selected security candidates, session authority and
 body-6 caught counters. T8b2c connects live dispatch and prepared C++ disconnect
-publication. T8b3 adds the purchased C++ tracker observer. Next is T8b4 installed
-trace acceptance.
+publication. T8b3 adds the purchased C++ tracker observer. T8b4 verifies installed
+direct/prescribed-route tracing and caught/save effects. Next is T9a's file server.
 The reported missing CPU row remains
 queued with T5b after two game-window attachment timeouts and a later native UI
 inventory that omitted the running CLI-launched game.
@@ -12731,3 +12731,44 @@ Checks:
 Next: **T8b4 installed trace acceptance**, then the file server/copy/mission
 mechanics. T5b's missing Tutorial CPU row remains unresolved; a visible tracker
 row does not close that report. Chapters 2/3, L3/L4/M14 and both plans remain open.
+
+### T8b4 installed tracing acceptance, complete locally, 2026-11-11
+
+Fresh Ghidra reads verify chapter-two steps 44..49 and the test machine's
+speed/action/caught branches. The retry uses InterNIC → Public Access → Internal
+Services → Test Machine, with three intermediate waiting hops. The direct case
+targets a purchased Password Breaker before authentication and closes it before
+controlled trace dispatch. Bounced cases authenticate through UserID. Existing
+password-trace-order checks concurrent crack/security ordering separately.
+
+Eight tracker-caught-* scenarios check strict game-date boundaries, visible
+percentages/No Traces, hidden/closed/zero-CPU independence, supported caught
+counters, localized disconnect/acknowledgement and exactly-once effects. Zero CPU
+uses the HUD arrows. Full saved-record comparison permits only the expected date,
+RNG, route/connected and target counter changes. Save/reload retains durable
+effects and drops transient tasks/tracing; reconnecting authenticates with the
+unchanged actual test credential. The custom selected security provider changes
+first/subsequent hop delays to 90 seconds and increments counters twice without
+variance RNG, using the same C++ UI. [The acceptance record](docs/evidence/connection-tracing.md#t8b4-installed-trace-acceptance)
+separates these supported contracts from mutable account/log and non-test gaps.
+
+Checks:
+
+- Pinned CMake 3.28.4 Dev/ASAN internal-services-contract builds pass.
+  `ctest --test-dir build/dev -R '^test-machine-contract$' --output-on-failure`
+  passes all existing scenarios plus the eight new cases in 65.25 seconds.
+- All eight cases pass against installed base/examples/ICU on Cocoa/Metal with
+  macOS and Windows/Linux retail resource layouts: sixteen runs, dummy audio.
+  ASAN with leak detection disabled passes hidden, closed, zero-CPU and custom
+  direct attempts. These use controlled game dates and synthetic input; no
+  physical/listening, native raster or Windows/Linux runtime result is claimed.
+- Source HEAD/status/153 path hashes, all 16 retail archives, installed app/base/
+  examples and gameplay digest remain unchanged. Documentation links, the complete
+  staged diff and whitespace checks pass. No product code, API, pin, catalog,
+  runtime/base version or body-6 save field changes. Existing CI consumes these
+  cases; no hosted job ran.
+
+T8b is complete locally for the supported test-machine contract. Next: **T9a
+authorized file server**, then File Copier/storage and mission submission.
+T5b's missing Tutorial CPU row/physical/listening, chapters 2/3, L3/L4/M14 and
+both plans remain open. A working trace is not a completed test hack.
