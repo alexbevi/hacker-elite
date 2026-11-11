@@ -32,14 +32,12 @@ namespace {
 enum class Operation { Start, Browse, Advance, Activate, Dismiss };
 struct ProgramDescription {
     std::string_view identity, label;
-    int category;
 };
-// Temporary adapter for the source model's three starting identities. Native
-// catalogue recovery needs a separate content-data and session-model contract.
+// Known software captions are catalog-owned; canonical titles remain matching values.
 constexpr std::array programDescriptions{
-    ProgramDescription{"File_Copier", "program.file_copier", 1},
-    ProgramDescription{"File_Deleter", "program.file_deleter", 1},
-    ProgramDescription{"Tutorial", "program.tutorial", 10}};
+    ProgramDescription{"File_Copier", "program.file_copier"},
+    ProgramDescription{"File_Deleter", "program.file_deleter"},
+    ProgramDescription{"Tutorial", "program.tutorial"}};
 constexpr std::array<int, 7> categoryKeys{1, 2, 3, 4, 5, 6, 10};
 constexpr std::array<std::string_view, 7> categoryNames{"files", "drivers", "security", "crackers", "bypassers", "lan", "other"};
 const ProgramDescription *describe(std::string_view identity) {
@@ -128,7 +126,7 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
     RemoteTextPainter text;
     Message canonicalVersion;
     std::vector<Row> categories, programs, versions;
-    std::vector<SessionSoftware> items;
+    std::vector<FileData> items;
     std::optional<Stage> staged;
     SoundCommandQueue sounds;
     std::optional<std::string> error;
@@ -231,7 +229,10 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
         buttons->validateTooltip(row.tooltip);
         // Text is prepared at the anchor and translated with the moving control.
         const int x = row.origin.x, y = row.origin.y;
-        row.label = prepare(catalog(labelId),
+        const auto caption = labelId.empty()
+            ? CatalogSelection{{row.identity, "file.title", locale, false}, {}, "org.hackerelite.base"}
+            : catalog(labelId);
+        row.label = prepare(std::move(caption),
                             menu.kind == MenuKind::Category ? RemoteTextStyle::Button : RemoteTextStyle::SoftwareLabel,
                             menu.kind == MenuKind::Category ? row.origin : SDL_Rect{x + 5, y, row.origin.w - 35, 15});
         if (!versionId.empty()) {
@@ -310,8 +311,8 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
             if (!registered())
                 throw std::runtime_error("Software registrations changed");
             session->state()->validate(*content);
-            items = session->state()->gateway.software;
-            std::ranges::sort(items, {}, &SessionSoftware::slot);
+            for (const auto &file : session->state()->gateway.files.entries())
+                if (file && file->data.type == 2) items.push_back(file->data);
             prepare();
             if (!live()) {
                 cancel();
@@ -329,10 +330,8 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
             if (staged->launch && (!launch || !launch(*staged->launch))) {
                 const auto &selection = *staged->launch;
                 const auto *description = describe(selection.title);
-                if (!description)
-                    throw std::runtime_error("Software catalogue metadata is unavailable");
                 staged->notice = Notice{catalog("unavailable.title"),
-                                        catalog("unavailable.body", {{"program", catalog(description->label).message.text},
+                                        catalog("unavailable.body", {{"program", description ? catalog(description->label).message.text : selection.title},
                                                                       {"version", double(selection.version)}})};
             }
             if (staged->notice) {
@@ -365,27 +364,17 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
         for (std::size_t rowIndex = 0; rowIndex < indices.size(); ++rowIndex) {
             const auto &item = items.at(indices[rowIndex]);
             const auto *description = describe(item.title);
-            if (!description)
-                throw std::runtime_error("Software catalogue metadata is unavailable");
             Row row{};
             row.identity = item.title;
             row.version = item.version;
             row.selection = displayedVersion(canonicalVersion, item.version);
             row.tooltip = catalog("run.tooltip").message.text;
-            appendRow(std::move(row), static_cast<std::int64_t>(rowIndex * step), description->label, "version");
+            appendRow(std::move(row), static_cast<std::int64_t>(rowIndex * step), description ? description->label : "", "version");
         }
         sounds.stage(PlaySound{"sounds/softwaremenu.wav", 1});
     }
     void start() {
-        for (const auto &item : items) {
-            const auto *description = describe(item.title);
-            if (!description) {
-                staged->notice = Notice{catalog("catalogue.unavailable.title"),
-                                        catalog("catalogue.unavailable.body", {{"program", item.title}})};
-                return;
-            }
-            available.insert(description->category);
-        }
+        for (const auto &item : items) available.insert(item.softwareType);
         staged->menu = Menu{MenuKind::Category, {}};
         for (std::size_t index = 0; index < categoryKeys.size(); ++index) {
             Row row{};
@@ -410,8 +399,7 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
                     std::map<std::string, std::size_t> positions;
                     for (std::size_t i = 0; i < items.size(); ++i) {
                         const auto &item = items[i];
-                        const auto *description = describe(item.title);
-                        if (!present || !description || description->category != key)
+                        if (!present || item.softwareType != key)
                             continue;
                         const auto [position, added] = positions.emplace(item.title, chosen.size());
                         if (added)
@@ -461,7 +449,9 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
                 return item.title == row.identity && item.version == row.selection;
             };
             if (std::ranges::any_of(items, matching)) {
-                if (!std::ranges::any_of(session->state()->gateway.software, matching))
+                if (!std::ranges::any_of(session->state()->gateway.files.entries(), [&](const auto &file) {
+                        return file && file->data.type == 2 && matching(file->data);
+                    }))
                     throw std::runtime_error("Software launch no longer matches installed inventory");
                 staged->launch = Selection{row.identity, row.selection};
             }

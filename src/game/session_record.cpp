@@ -142,13 +142,79 @@ void supported(const OnboardingProfile &profile) {
     // No provider-state export/import API exists yet. Never discard required state.
     if (!profile.identity->stateSchemas.empty()) fail(SessionRecordCode::UnsupportedState);
 }
+Json fileJson(const FileData &file) {
+    return {{"title", file.title},
+            {"type", file.type},
+            {"size", file.size},
+            {"encrypted", file.encrypted},
+            {"compressed", file.compressed},
+            {"version", file.version},
+            {"software_type", file.softwareType}};
+}
+FileData fileData(const Json &value) {
+    fields(value, {"title", "type", "size", "encrypted", "compressed", "version", "software_type"});
+    FileData file{string(value.at("title")),          signed32(value.at("type")),       signed32(value.at("size")),
+                  signed32(value.at("encrypted")),    signed32(value.at("compressed")), binary32(value.at("version")),
+                  signed32(value.at("software_type"))};
+    file.validate();
+    return file;
+}
+Json bankJson(const FileBank &bank) {
+    auto entries = Json::array();
+    for (const auto &file : bank.entries())
+        entries.push_back(file ? Json{{"id", file->id}, {"data", fileJson(file->data)}} : Json(nullptr));
+    return {{"entries", std::move(entries)},
+            {"memory", bank.memory()},
+            {"formatted", bank.formatted()},
+            {"next_id", bank.nextId()}};
+}
+FileBank fileBank(const Json &value) {
+    fields(value, {"entries", "memory", "formatted", "next_id"});
+    auto entries = array(value.at("entries"), [](const Json &entry) -> std::optional<FileInstance> {
+        if (entry.is_null()) return {};
+        fields(entry, {"id", "data"});
+        require(entry.at("id").is_number_unsigned());
+        return FileInstance{entry.at("id").get<FileId>(), fileData(entry.at("data"))};
+    });
+    const auto &memory = value.at("memory");
+    require(memory.is_array() && memory.size() <= FileBank::maxCapacity);
+    std::vector<std::int32_t> map;
+    map.reserve(memory.size());
+    for (const auto &slot : memory)
+        map.push_back(signed32(slot));
+    require(value.at("next_id").is_number_unsigned());
+    return FileBank::restore(std::move(entries), std::move(map), boolean(value.at("formatted")),
+                             value.at("next_id").get<FileId>());
+}
+FileBank legacyBank(const Json &gateway) {
+    struct Software {
+        FileData data;
+        std::uint32_t slot;
+    };
+    auto software = array(gateway.at("software"), [](const Json &item) {
+        fields(item, {"title", "size", "slot", "version"});
+        const auto title = string(item.at("title"));
+        const auto size = unsigned32(item.at("size"));
+        require(size > 0 && size <= FileBank::maxCapacity);
+        // Only these categories were known by the version-1 launcher adapter.
+        // Unknown legacy software remains type 2 with explicitly unknown category 0.
+        const int category = title == "Tutorial" ? 10 : (title == "File_Copier" || title == "File_Deleter") ? 1 : 0;
+        return Software{{title, 2, static_cast<std::int32_t>(size), 0, 0, binary32(item.at("version")), category},
+                        unsigned32(item.at("slot"))};
+    });
+    FileBank bank(unsigned32(gateway.at("memory")));
+    std::stable_sort(software.begin(), software.end(), [](const auto &a, const auto &b) { return a.slot < b.slot; });
+    for (auto &item : software) {
+        require(item.slot < bank.memory().size());
+        require(bank.insert(std::move(item.data), static_cast<std::int32_t>(item.slot)).has_value());
+    }
+    return bank;
+}
 Json stateJson(const SessionState &state) {
-    auto hosts = Json::array(), software = Json::array(), messages = Json::array(), missions = Json::array();
+    auto hosts = Json::array(), messages = Json::array(), missions = Json::array();
     for (const auto &host : state.hosts)
         hosts.push_back({{"address", host.address}, {"name", textJson(host.name)}, {"owner", textJson(host.owner)},
             {"x", host.location.x}, {"y", host.location.y}, {"listed", host.listed}, {"display", host.display}});
-    for (const auto &item : state.gateway.software)
-        software.push_back({{"title", item.title}, {"size", item.size}, {"slot", item.slot}, {"version", item.version}});
     for (const auto &message : state.messages)
         messages.push_back({{"id", message.id}, {"date", message.date}, {"to", message.to},
             {"from", textJson(message.from)}, {"subject", textJson(message.subject)}, {"body", textJson(message.body)},
@@ -162,13 +228,13 @@ Json stateJson(const SessionState &state) {
         {"boot_complete", state.bootComplete}, {"connected", state.connected}, {"speed", state.speed}, {"age", state.age},
         {"ratings", {{"uplink", state.uplinkRating}, {"neuromancer", state.neuromancerRating}, {"credit", state.creditRating}}},
         {"gateway", {{"definition", state.gateway.definition}, {"cpus", state.gateway.cpus}, {"modem", state.gateway.modem},
-            {"memory", state.gateway.memory}, {"security", state.gateway.security}, {"upgrades", state.gateway.upgrades}, {"software", std::move(software)}}},
+            {"memory", state.gateway.memory}, {"security", state.gateway.security}, {"upgrades", state.gateway.upgrades}, {"files", bankJson(state.gateway.files)}}},
         {"account", {{"bank", state.account.bank}, {"number", state.account.number}, {"balance", state.account.balance}, {"loan", state.account.loan}}},
         {"hosts", std::move(hosts)}, {"links", state.links}, {"codes", codesJson(state.codes)}, {"route", state.route}, {"saved_route", state.savedRoute},
         {"messages", std::move(messages)}, {"missions", std::move(missions)},
-        {"draft", {{"to", state.draft.to}, {"subject", state.draft.subject}, {"body", state.draft.body}, {"attachment", state.draft.attachment}}}};
+        {"draft", {{"to", state.draft.to}, {"subject", state.draft.subject}, {"body", state.draft.body}, {"attachment", state.draft.attachment ? fileJson(*state.draft.attachment) : Json(nullptr)}}}};
 }
-SessionState state(const Json &value, OnboardingProfile profile) {
+SessionState state(const Json &value, OnboardingProfile profile, bool legacy) {
     fields(value, {"generation", "random_state", "date", "boot_complete", "connected", "speed", "age", "ratings",
         "gateway", "account", "hosts", "links", "codes", "route", "saved_route", "messages", "missions", "draft"});
     SessionState result;
@@ -180,13 +246,11 @@ SessionState state(const Json &value, OnboardingProfile profile) {
     const auto &ratings = value.at("ratings"); fields(ratings, {"uplink", "neuromancer", "credit"});
     result.uplinkRating = unsigned32(ratings.at("uplink")); result.neuromancerRating = unsigned32(ratings.at("neuromancer"));
     result.creditRating = unsigned32(ratings.at("credit"));
-    const auto &gateway = value.at("gateway"); fields(gateway, {"definition", "cpus", "modem", "memory", "security", "upgrades", "software"});
+    const auto &gateway = value.at("gateway");
+    fields(gateway, {"definition", "cpus", "modem", "memory", "security", "upgrades", legacy ? "software" : "files"});
     result.gateway = {string(gateway.at("definition")), array(gateway.at("cpus"), unsigned32), unsigned32(gateway.at("modem")),
         unsigned32(gateway.at("memory")), strings(gateway.at("security")), strings(gateway.at("upgrades")),
-        array(gateway.at("software"), [](const Json &item) {
-            fields(item, {"title", "size", "slot", "version"});
-            return SessionSoftware{string(item.at("title")), unsigned32(item.at("size")), unsigned32(item.at("slot")), binary32(item.at("version"))};
-        })};
+        legacy ? legacyBank(gateway) : fileBank(gateway.at("files"))};
     const auto &account = value.at("account"); fields(account, {"bank", "number", "balance", "loan"});
     result.account = {string(account.at("bank")), unsigned32(account.at("number")), signed32(account.at("balance")), signed32(account.at("loan"))};
     result.hosts = array(value.at("hosts"), [](const Json &item) {
@@ -208,7 +272,12 @@ SessionState state(const Json &value, OnboardingProfile profile) {
             string(item.at("data")), string(item.at("display_file")), strings(item.at("links"))};
     });
     const auto &draft = value.at("draft"); fields(draft, {"to", "subject", "body", "attachment"});
-    result.draft = {string(draft.at("to")), string(draft.at("subject")), string(draft.at("body")), signed32(draft.at("attachment"))};
+    result.draft = {string(draft.at("to")), string(draft.at("subject")), string(draft.at("body")), {}};
+    if (legacy) {
+        const auto slot = signed32(draft.at("attachment"));
+        require(slot >= -1 && (slot < 0 || std::uint32_t(slot) < result.gateway.memory));
+        if (const auto *file = result.gateway.files.atMemory(slot)) result.draft.attachment = file->data;
+    } else if (!draft.at("attachment").is_null()) result.draft.attachment = fileData(draft.at("attachment"));
     return result;
 }
 }
@@ -230,7 +299,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         supported(value.profile); value.validate(content); require(value.generation != 0);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
-        const Json body{{"version", 1}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+        const Json body{{"version", 2}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -251,7 +320,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || body.at("version") != 1) fail(SessionRecordCode::Version);
+        if (!body.at("version").is_number_unsigned() || (body.at("version") != 1 && body.at("version") != 2)) fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());
         OnboardingProfile profile;
@@ -261,7 +330,7 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         if (profile.registration != expected.registration || profile.gateway != expected.gateway || profile.stage != expected.stage)
             fail(SessionRecordCode::AgentMismatch);
         supported(profile);
-        auto result = state(body.at("state"), std::move(profile));
+        auto result = state(body.at("state"), std::move(profile), body.at("version") == 1);
         result.validate(content);
         return result;
     } catch (const SessionRecordError &) { throw; }

@@ -339,7 +339,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
-        session.state()->draft = {"Kept", "subject", "body", -1};
+        session.state()->draft = {"Kept", "subject", "body", {}};
         const auto before = encodeSessionRecord(*session.state(), *shared->content);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);

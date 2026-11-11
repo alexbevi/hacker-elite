@@ -43,10 +43,7 @@ struct Page {
     std::array<Row, rowCount> rows;
 };
 bool sameInventory(const SessionGateway &a, const SessionGateway &b) {
-    return a.memory == b.memory && a.software.size() == b.software.size() &&
-           std::equal(a.software.begin(), a.software.end(), b.software.begin(), [](const auto &a, const auto &b) {
-               return a.title == b.title && a.slot == b.slot && a.size == b.size && a.version == b.version;
-           });
+    return a.memory == b.memory && a.files == b.files;
 }
 } // namespace
 struct MemoryPane::State {
@@ -73,7 +70,7 @@ struct MemoryPane::State {
     Page page;
     ButtonBackgrounds backgrounds;
     RemoteTextPainter painter;
-    std::array<std::array<std::unique_ptr<ImageTexture>, 2>, 2> bars;
+    std::array<std::array<std::unique_ptr<ImageTexture>, 2>, 4> bars;
     std::unique_ptr<ImageTexture> white;
     Rgb border;
     std::weak_ptr<Button> dialog;
@@ -123,12 +120,7 @@ struct MemoryPane::State {
     int groupAt(int slot) const {
         if (slot < 0 || slot >= int(snapshot.memory))
             return 0;
-        for (std::size_t i = 0; i < snapshot.software.size(); ++i) {
-            const auto &file = snapshot.software[i];
-            if (std::uint32_t(slot) >= file.slot && std::uint32_t(slot) - file.slot < file.size)
-                return int(i) + 1;
-        }
-        return 0;
+        return snapshot.files.memory()[slot] + 1;
     }
     Page prepare(int offset) {
         Page candidate;
@@ -147,21 +139,23 @@ struct MemoryPane::State {
                 continue;
             }
             row.group = groupAt(slot);
-            row.palette = row.group ? 1 : 0;
+            const auto *stored = snapshot.files.at(row.group - 1);
+            row.palette = !stored ? 0 : stored->data.type == 2 ? 1 : stored->data.type == 1 ? 2 : 3;
             row.first = row.group && groupAt(slot - 1) != row.group;
             row.last = row.group && groupAt(slot + 1) != row.group;
             b.w = 30;
             b.h = 15;
             row.number = text(catalog("slot", {{"slot", std::int64_t(slot)}}), RemoteTextStyle::MemoryIndex, b);
             if (row.first) {
-                const auto &file = snapshot.software[std::size_t(row.group - 1)];
+                const auto &file = stored->data;
                 b.x += 30;
                 b.w = 1024 - b.x;
                 row.label = text(catalog("file", {{"title", file.title}}), RemoteTextStyle::MemoryLabel, b);
                 b.x = 974;
                 b.w = 50;
-                row.version = text(catalog("version", {{"version", double(file.version)}}),
-                                   RemoteTextStyle::MemoryLabel, b);
+                if (file.type == 2)
+                    row.version = text(catalog("version", {{"version", double(file.version)}}),
+                                       RemoteTextStyle::MemoryLabel, b);
             }
         }
         return candidate;
@@ -254,10 +248,12 @@ MemoryPane::MemoryPane(SDL_Renderer &renderer, const IcuData &data, const Conten
     if (!s.live())
         throw std::runtime_error("Memory was cancelled during preparation");
     constexpr int width = 234;
-    for (unsigned style = 0; style < 2; ++style)
+    constexpr std::array leftColors{std::array{.3f, .3f, .5f}, std::array{.8f, .2f, .2f},
+                                    std::array{.2f, .8f, .2f}, std::array{.4f, .4f, .4f}};
+    for (unsigned style = 0; style < 4; ++style)
         for (unsigned hover = 0; hover < 2; ++hover) {
             Image image{width, 10, std::vector<std::uint8_t>(width * 10 * 4)};
-            const float lr = style ? .8f : .3f, lg = style ? .2f : .3f, lb = style ? .2f : .5f;
+            const auto [lr, lg, lb] = leftColors[style];
             for (int x = 0; x < width; ++x) {
                 const float w = (x + .125f) / width, right = hover ? .6f : .3f;
                 for (int y = 0; y < 10; ++y) {

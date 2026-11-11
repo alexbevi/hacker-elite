@@ -27,8 +27,8 @@ Mission Close observation/hint. T5a automated acceptance includes the corrected
 sender binding and independent sender/subject checks. T5b retains physical
 walkthrough/listening. T6a1 entry recovery and T6a2 session-owned authentication/
 permissions now support T6a3's C++ UserID/menu route. T6b adds the test-machine
-welcome, UserID and native account/menu. T7a1 file-bank recovery is complete;
-T7a2 gateway/save/consumer migration is next, before the remaining gameplay
+welcome, UserID and native account/menu. T7a2 gateway bank/save/consumer migration is complete locally;
+T7a3 remote-bank initialization/upgrade is next, before the remaining gameplay
 mechanics. The reported
 missing CPU row still needs installed-window verification; attaching to the
 game window timed out twice despite working native app inventory. Chapter-one hint
@@ -138,7 +138,7 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T6b: test-machine entry, complete locally | T1b, T5a | Real saved-link/bounced-map connection, native welcome → UserID → menu route, selected fixed-account authentication and permissions. [Evidence](evidence/test-machine-entry.md) maps default/custom rules, failure atomicity and deferred trace/log effects. Local checks and remaining platform limits are recorded in PROGRESS.md. |
 | T7a: file identities, in progress | T7a3 | Complete the owned gateway/remote bank model, stable instance identity, checked placement, native consumer order and explicit old-save conversion. Recovery alone does not satisfy this gate. |
 | T7a1: file-bank recovery, complete | T1b, T3a | [Native contract](evidence/file-banks.md): Data metadata/copy/save, separate sparse file indices and memory map, deletion/Formatted history, placement errors, initial records and consumer differences. Define migration ownership before changing the schema. |
-| T7a2: gateway bank and saved consumers | T7a1 | Replace the active software inventory with owned file values, sparse indices/map and stable IDs. Version/convert old records without inspection writes. Move Memory, launcher/task admission and composer to that authority; use native file-order selection and owned draft copies, with the standalone persistence extension explicit. Preserve existing profiles and test stale IDs, holes, placement/copy failures, duplicates and conversion. |
+| T7a2: gateway bank and saved consumers, complete locally | T7a1 | Replace the active software inventory with owned file values, sparse indices/map and stable IDs. Version/convert old records without inspection writes. Move Memory, launcher/task admission and composer to that authority; use native file-order selection and owned draft copies, with the standalone persistence extension explicit. Preserve existing profiles and test stale IDs, holes, placement/copy failures, duplicates and conversion. |
 | T7a3: remote banks and initialization | T7a2 | Selected content declares full default test-machine records through the public initialization/upgrade contract. Persist real banks and deleted/empty state. Upgrade absent old-format data without overwriting existing banks, rerunning world delivery or refilling files. Check default/custom content and failure atomicity before exposing a remote file server. |
 | T7b: software purchase | T6a, T7a | Lua catalogue/pricing and purchase rules install Password_Breaker and Trace_Tracker versions through atomic funds/capacity/inventory operations. C++ presents sales/version controls. Recover actual catalogue and charges; tutorial price text alone is insufficient. |
 | T8a: password breaker | T3a, T6b, T7b | Launch and target the real tool, advance Lua-owned cracking work using native CPU/numeric semantics, and apply checked authentication outcomes. C++ owns targeting and its tool display. Check invalid/stale targets and cancellation. |

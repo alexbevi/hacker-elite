@@ -285,7 +285,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         saved.connected = true;
         saved.route = {"127.0.0.1", saved.links[0]};
         saved.savedRoute = {"127.0.0.1", saved.links[0], saved.links[1]};
-        saved.draft = {"test@uplink.net", "Retained subject", "Retained draft", -1};
+        saved.draft = {"test@uplink.net", "Retained subject", "Retained draft", {}};
         shared->sessions->save(saved, *shared->content);
         auto expected = saved;
         expected.connected = false;

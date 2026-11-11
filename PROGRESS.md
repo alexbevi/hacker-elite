@@ -119,7 +119,7 @@ remain open.
 | M10 effects and music | M10a/b decoding, M10c SDL dummy-device ownership and M10d1 selected menu music policy/execution complete locally; M10d2 frontend music and M10d3 shared-control click configuration/playback complete locally; M10d4a initial connection and M10d4b gateway/boot cues complete locally; M10d5 saved audio settings complete locally; M10d6 notification arrival effects complete locally; remaining audible/native and platform acceptance remain pending |
 | M11 desktop navigation | In progress: prepared HUD header, toolbar, notifications, CPU, compact map and initial Links complete locally; composition, Started/Setup/Links and checked logoff complete through M11a3c; M11b1a/b prepared map components, M11b1c Desktop expansion/return and M11b2a/b selected snapshots and route edit/reset/load complete locally; M11b3a disconnection/notice/acknowledgement, M11b3b1 selected gameplay dialler and M11b3b2 live map connection/public pages and M11b3c quick-link connection and M11b3d1 financial local pane complete locally; M11b3d2 account dial/bank menu complete locally; M11b3d3 account overview and M11b4a/b live Links filtering/controls complete locally; full native navigation, mission/world execution and platform acceptance remain separate |
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
-| M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
+| M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. T7a2 supplies sparse file order and owned persisted draft copies; sending, transfer and native runtime comparison remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
 | Lua/gameplay ownership correction | L0, L1a through L1d19 and L2a/L2b complete locally. All nine providers are game rules/data. L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open |
 
@@ -128,8 +128,8 @@ the executable's runtime files. Missing data shows a native OK error dialog
 before exiting. T5a automated chapter-one acceptance is complete locally; T5b
 walkthrough/listening remains open. T6a2/T6a3 add authentication/grant publication
 and the C++ Internal Services UserID/menu route. T6b adds the test-machine
-welcome, UserID and native account/menu. T7a1 recovers the file-bank contract;
-next is T7a2 gateway/save/consumer migration, then T7a3 remote banks.
+welcome, UserID and native account/menu. T7a2 replaces the gateway inventory with an owned bank and converts old saves;
+next is T7a3 remote-bank initialization/upgrade.
 The reported missing CPU row remains
 queued with T5b after two game-window attachment timeouts.
 
@@ -11775,3 +11775,64 @@ version-1 record remain unchanged.
 Next: **T7a2 gateway bank/save/consumer migration**. Tools, file operations,
 chapters 2/3, T5b physical/listening and missing-row acceptance, L3/L4 and M14
 remain open. Neither plan is closed.
+
+### T7a2 gateway file bank and saved consumers, complete locally, 2026-11-11
+
+FileBank replaces the active software list with owned FileData, sparse entries,
+a separate memory map, durable bank-local IDs and Formatted history. Placement
+checks preserve native first-error order and first-fit behavior without growth;
+failed insertion leaves entries/map/counter intact. Deletion preserves holes and
+cannot alias a stale ID. Zero-size behavior and checked storage bounds are explicit.
+[Evidence](docs/evidence/file-banks.md#t7a2-standalone-mapping) maps native contracts,
+engine limits and the remaining randomized-placement gap.
+
+Selected session.initialize now requires session-initialize-v2 and declares full
+metadata/categories through gateway_file. The old feature/host and writable
+software list are retired. Memory uses slots and native type colors; launcher
+and composer use file-entry order. Attachments copy all metadata, survive source
+deletion and retain their prior value on a missing title. This persisted draft
+copy extends native Message serialization. No new UX Lua rule is introduced.
+
+HESESS01 writes body version 2. Version 1 converts in memory without writes,
+rule execution, RNG draws or delivery. It preserves valid titles, binary32
+versions and occupied slots; explicit missing-field/index/history defaults are
+in the [pack contract](docs/CONTENT_PACKS.md#gateway-file-bank-contract).
+Base 0.102.0/runtime v102 retain nine providers; gameplay SHA-256 is
+`a86d3b1b5758418d0cfcd50404d84d16347106c015b630720def6250ff8a18e9`.
+
+Checks on Intel macOS/AppleClang 21 with CMake/CTest 3.28.4:
+
+- `uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  passes all targets. No dependency or toolchain pin changes.
+- `SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software SDL_AUDIO_DRIVER=dummy caffeinate -is uv run --no-project --with cmake==3.28.4 ctest --test-dir build/dev --output-on-failure --parallel 4`
+  passes all 150 checks. The initial focused run exposed two obsolete fixtures:
+  unsafe temporary bank shrink and version 2 treated as unsupported. Both are
+  corrected. After the final palette simplification and added source-deletion
+  assertion, `ctest --test-dir build/dev -R '^(memory-contract|mail-files-contract|session-creation-contract)$' --output-on-failure --parallel 2`
+  passes all three with the same dummy/software environment.
+- `cmake --build --preset asan --target file-bank-contract session-record-contract --parallel 2`
+  and `ctest --test-dir build/asan -R '^(file-bank-contract|session-record-contract)$' --output-on-failure`
+  pass with ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1. These cover storage/record
+  contracts, not sanitizer validation of the entire UI.
+- `cmake --install build/dev` refreshes out/dev. The application/base/examples
+  match build/source. The installed Cocoa/Metal asset-free lifecycle passes.
+  tests/tutorial_replay.py passes default/custom chapter-one tours with installed
+  ICU/base/examples and both macOS and GOG Windows/Linux retail layouts on
+  Cocoa/Metal, with dummy audio. These are two datasets run on macOS.
+- A save written by the frozen v100 probe loads with unchanged bytes/timestamps
+  and all unrelated inspected values preserved. A disposable copy saves as
+  version 2 and reloads with identical bank state and the next generation.
+  Synthetic cases cover valid/invalid old attachment slots, unknown legacy
+  metadata, file ordering, corrupt maps/IDs, custom initialization and failures.
+- Changed JSON/Python/local links, exact fixture dependency edits and full/staged
+  diff checks pass. Original source HEAD/status and all 153 captured hashes,
+  plus all 16 retail archive sizes/hashes, remain unchanged.
+
+No current Linux/GCC, Windows/MSVC, Apple Silicon, hosted CI, native process,
+physical input or listening comparison ran here. The reported missing CPU row
+remains open with T5b. Remote banks, purchases, file tools and chapters 2/3 remain
+pending. L3/L4 and M14 acceptance also remain open; neither plan is closed.
+
+Next: **T7a3 remote-bank initialization/upgrade**, preserving initialized empty
+banks and deleted files without rerunning world initialization or delivery.

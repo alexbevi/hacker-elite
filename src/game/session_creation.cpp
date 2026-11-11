@@ -80,8 +80,8 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
     if (land.empty()) throw std::runtime_error("Session mask has no host locations");
     const auto gateway = resolveGatewayLocations(content, profile.gateway.defcon, cancellation)[profile.gateway.index];
     const auto selected = content.behavior(behavior);
-    if (!selected.requirements.contains("session-initialize-v1") || selected.declaration.exports.size() != 2)
-        throw std::runtime_error("Session initialization provider requires session-initialize-v1 and initialize/deliver exports");
+    if (!selected.requirements.contains("session-initialize-v2") || selected.declaration.exports.size() != 2)
+        throw std::runtime_error("Session initialization provider requires session-initialize-v2 and initialize/deliver exports");
     for (const auto name : {"initialize", "deliver"}) {
         const auto found = selected.declaration.exports.find(name);
         if (found == selected.declaration.exports.end() || !found->second.arguments.empty() || found->second.result != ScriptKind::Nil)
@@ -130,16 +130,27 @@ SessionState createSession(const ContentSet &content, const OnboardingProfile &p
         }},
         {"hardware",{ScriptKind::String,ScriptKind::Integer,ScriptKind::Integer},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
             require(Phase::Initialize);if(hardware) throw std::runtime_error("Gateway hardware was already initialized");
-            state.gateway.definition=string(a[0]);state.gateway.modem=positive(a[1],100000);state.gateway.memory=positive(a[2],65536);hardware=true;return {};
+            state.gateway.definition=string(a[0]);state.gateway.modem=positive(a[1],100000);state.gateway.memory=positive(a[2],65536);state.gateway.files=FileBank(state.gateway.memory);hardware=true;return {};
         }},
         {"cpu",{ScriptKind::Integer},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
             require(Phase::Initialize);append(state.gateway.cpus,positive(a[0],100000),32);return {};
         }},
-        {"software",{ScriptKind::String,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Number},ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
-            require(Phase::Initialize);const auto version=std::get<double>(a[3]);
-            if(!std::isfinite(version) || version<=0 || version>1000)throw std::runtime_error("Invalid software version");
-            append(state.gateway.software,SessionSoftware{string(a[0]),positive(a[2],65536),positive(a[1],65535,true),static_cast<float>(version)});return {};
-        }},
+        {"gateway_file",{ScriptKind::String,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Integer,
+                         ScriptKind::Integer,ScriptKind::Number,ScriptKind::Integer,ScriptKind::Integer},
+            ScriptKind::Nil,[&](std::span<const ScriptValue> a)->ScriptValue {
+                require(Phase::Initialize);
+                if (!hardware) throw std::runtime_error("File initialization requires gateway hardware");
+                const auto version=std::get<double>(a[5]);
+                if(!std::isfinite(version) || version<=0 || version>1000)throw std::runtime_error("Invalid file version");
+                FileData file{string(a[0]), static_cast<std::int32_t>(positive(a[1],INT32_MAX,true)),
+                    static_cast<std::int32_t>(positive(a[2],65536,true)),
+                    static_cast<std::int32_t>(positive(a[3],INT32_MAX,true)),
+                    static_cast<std::int32_t>(positive(a[4],INT32_MAX,true)), static_cast<float>(version),
+                    static_cast<std::int32_t>(positive(a[6],INT32_MAX,true))};
+                if (!state.gateway.files.insert(std::move(file),integer(a[7])))
+                    throw std::runtime_error("Initial file cannot be placed in gateway memory");
+                return {};
+            }},
         {"add_host",{ScriptKind::String,ScriptKind::String,ScriptKind::String,ScriptKind::Integer,ScriptKind::Integer,ScriptKind::Boolean,ScriptKind::Integer},ScriptKind::Nil,
             [&](std::span<const ScriptValue> a)->ScriptValue {
                 require(Phase::Initialize);if(state.findHost(string(a[0])))throw std::runtime_error("Duplicate host address");

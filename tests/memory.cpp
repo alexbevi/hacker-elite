@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "file_bank_fixture.h"
 #include "desktop_arrival_sounds.h"
 #include "app/desktop.h"
 #include "game/session_creation.h"
@@ -165,8 +166,24 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     const auto inventory = [](GameSession &session, unsigned capacity = 128) {
         auto &m = *session.state();
         m.gateway.memory = capacity;
-        m.gateway.software = {{"Grouped", 3, 0, 1.25f}, {"Continuation", 30, 40, 1.35f}};
+        Test::resizeBank(m.gateway.files, m.gateway.memory);
+        m.gateway.files = Test::placedFiles(m.gateway.memory, {{{"Grouped",2,3,0,0,1.25f,1},0}, {{"Continuation",2,30,0,0,1.35f,1},40}});
     };
+    {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.gateway.files = Test::placedFiles(model.gateway.memory,
+            {{{"Data",1,2,4,1,1,0},0}, {{"Other",0,1,0,0,1,0},3}});
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        auto image = frame(desktop);
+        const auto data = pixel(image.get(),765,241), other = pixel(image.get(),765,271);
+        require(data[1] > data[0] + 80 && data[1] > data[2] + 80 &&
+                    std::abs(int(other[0])-other[1]) < 3 && std::abs(int(other[1])-other[2]) < 3,
+                "Memory did not use the native data and unknown-type palettes");
+    }
     {
         auto shared = sharedData();
         GameSession session;
@@ -224,7 +241,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 require(pixel(scrolled.get(), x, y) == pixel(restored.get(), x, y),
                         "Memory offset/group changed across pane replacement");
         model.gateway.memory = 50;
-        model.gateway.software = {{"Tail", 10, 40, 2.f}};
+        model.gateway.files = Test::placedFiles(model.gateway.memory, {{{"Tail",2,10,0,0,2.f,1},40}});
         desktop.update(1300);
         require(desktop.buttons().get("memory_capacity")->caption == "Memory Capacity : 128 GigaQuads",
                 "Paused memory polled inventory");
@@ -325,7 +342,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session);
         session.state()->gateway.memory = 128;
-        session.state()->gateway.software = {{"Grouped", 3, 0, 1.25f}, {"\U0010ffff", 1, 48, 1.f}};
+        session.state()->gateway.files = Test::placedFiles(session.state()->gateway.memory, {{{"Grouped",2,3,0,0,1.25f,1},0}, {{"\U0010ffff",2,1,0,0,1.f,1},48}});
         session.state()->validate(*shared->content);
         const auto record = encodeSessionRecord(*session.state(), *shared->content);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
@@ -377,10 +394,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         auto &model = *session.state();
         model.gateway.memory = 65536;
-        model.gateway.software.clear();
+        Test::resizeBank(model.gateway.files, model.gateway.memory);
+        model.gateway.files.format();
         for (unsigned i = 0; i < 255; ++i)
-            model.gateway.software.push_back({"Tool", 1, i * 2, 1.f});
-        model.gateway.software.push_back({"Tail", 5536, 60000, 1000.f});
+            model.gateway.files.insert({"Tool",2,1,0,0,1.f,1},i * 2);
+        model.gateway.files.insert({"Tail",2,5536,0,0,1000.f,1},60000);
         model.validate(*shared->content);
         ButtonManager buttons;
         MessageBox messages(shared->data, buttons, shared->assets->fonts, shared->content->catalogs(), "en", 1024, 768);
@@ -406,7 +424,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session);
         session.state()->gateway.memory = 1;
-        session.state()->gateway.software.clear();
+        session.state()->gateway.files = FileBank(1);
         session.state()->validate(*shared->content);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
@@ -444,7 +462,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         inventory(session);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
-        session.state()->gateway.software.front().title = "\U0010ffff";
+        Test::editFile(session.state()->gateway.files, 0, [](FileData &file) { file.title = "\U0010ffff"; });
         session.state()->validate(*shared->content);
         const auto caption = desktop.buttons().get("memory_capacity")->caption;
         desktop.update(9000);

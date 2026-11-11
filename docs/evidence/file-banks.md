@@ -1,8 +1,8 @@
 # File banks and the software-list migration
 
-T7a1 establishes the native storage contract before replacing SessionSoftware.
-The running application still uses that legacy model. The model/API work below
-is planned, not implemented.
+T7a1 recovers the native storage contract. T7a2 implements its gateway model,
+versioned save conversion and current UI consumers as mapped below. Remote banks
+and their selected initialization/upgrade remain T7a3.
 
 ## Reference
 
@@ -160,7 +160,7 @@ historical file indices cannot be recovered from that record.
 ## Implementation requirements
 
 The [architecture decision](../../ARCHITECTURE.md#file-model-migration) and
-[pack guide](../CONTENT_PACKS.md#planned-file-bank-contract) assign ownership.
+[pack guide](../CONTENT_PACKS.md#gateway-file-bank-contract) assign ownership.
 T7a2 must replace the active gateway inventory and all dependent consumers in
 one verified migration, with explicit old-save conversion. T7a3 must initialize
 and persist real remote banks through selected content, including the old-save
@@ -176,3 +176,31 @@ Use synthetic values; do not require retail assets for these contracts.
 This slice is static recovery and migration design. It adds no model, binding,
 save version, runtime behavior or runnable file operation. Native runtime,
 physical UI, listening and other-platform parity remain unverified.
+
+## T7a2 standalone mapping
+
+FileData/FileBank in src/game/file_bank.* replace the active software list.
+Session initialization supplies the recovered default metadata through selected
+Lua gateway_file. Memory uses the bank map and native type palettes; launcher
+and composer use sparse-entry order. C++ owns copy/storage/UI mechanisms, with
+no new UX Lua provider. The default fields above now live in the base initializer.
+
+The bank keeps trailing holes, Formatted and durable bank-local IDs independent
+of native indices. IDs increase through deletion and Format; references still
+need their session/bank owner. Standalone bounds are 256 entries/65536 slots,
+nonnegative metadata and contiguous occupied runs, not the native raw loader's
+0x40000 bound or unchecked insertion domain. Zero-size explicit/automatic
+placement follows the recovered distinction. Randomized policies remain deferred.
+
+Session record version 2 stores the full table/map/flag/counter and owned draft
+values. Version 1 converts valid software in ascending memory order, preserving
+slots/version and declaring missing type/flags/category as documented in the
+[pack contract](../CONTENT_PACKS.md#gateway-file-bank-contract). Historical file
+indices cannot be reconstructed. Inspection does not write, initialize content
+or consume RNG. Persisted attachment copies are an explicit standalone extension.
+
+Focused checks cover storage failure atomicity, hole reuse/stale IDs, malformed
+restore, native menu order and duplicate selection, custom initialization and
+old-record conversion. Exact runs and remaining native/physical/platform limits
+are recorded in PROGRESS.md. No remote bank or runnable copy/purchase operation
+is implemented by this gateway migration.

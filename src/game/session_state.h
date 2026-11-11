@@ -21,6 +21,7 @@
 
 #pragma once
 #include "game/world_point.h"
+#include "game/file_bank.h"
 #include "i18n/message.h"
 #include "profiles/onboarding_profile.h"
 #include <vector>
@@ -40,17 +41,12 @@ struct SessionHost {
     bool listed = false;
 };
 struct SessionCode { std::string address, value; };
-struct SessionSoftware {
-    std::string title;
-    std::uint32_t size = 0, slot = 0;
-    float version = 0;
-};
 struct SessionGateway {
     std::string definition;
     std::vector<std::uint32_t> cpus;
     std::uint32_t modem = 0, memory = 0;
     std::vector<std::string> security, upgrades;
-    std::vector<SessionSoftware> software;
+    FileBank files;
 };
 struct SessionAccount {
     std::string bank;
@@ -71,7 +67,7 @@ struct SessionMission {
     std::string contact, target, data, displayFile;
     std::vector<std::string> links;
 };
-struct SessionDraft { std::string to, subject, body; std::int32_t attachment = -1; };
+struct SessionDraft { std::string to, subject, body; std::optional<FileData> attachment; };
 struct SessionState {
     OnboardingProfile profile;
     std::uint32_t generation = 0, randomSeed = 0, date = 0;

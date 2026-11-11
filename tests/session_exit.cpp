@@ -98,7 +98,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         state.speed = 0;
         state.account.balance = 7890;
         state.links.pop_back();
-        state.draft = {"test@uplink.net", "Retained", "Exit draft", -1};
+        state.draft = {"test@uplink.net", "Retained", "Exit draft", {}};
         shared.sessions->save(state, *shared.content);
         return profile;
     };

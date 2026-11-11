@@ -1,0 +1,22 @@
+{
+  "base_version": "0.102.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v102",
+  "behavior": "org.hackerelite.base:session.initialize",
+  "script": "scripts/session_initialize.lua",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "native": {
+    "starting_files": "Gateway::GiveStartingSoftware 0x08113b20",
+    "data": "Data::SetDetails 0x08111960; Copy 0x08112060; Save/Load 0x08111c10/0x08111d10",
+    "bank": "DataBank::PutData 0x081124a0/0x08112540; IsValidPlacement 0x08111ac0; RemoveDataFile 0x08112940; Format 0x08112ca0",
+    "consumers": "MemoryBlockDraw 0x0807b2a0; SWInterface::ToggleSubMenu 0x08080000; SendMailInterface::AttachFileClick 0x0807e990"
+  },
+  "mapping": "Full initial file metadata is selected Lua data; sparse storage, checked placement, copied attachments and UI are C++ mechanisms.",
+  "differences": [
+    "Bank-local durable IDs and checked pre-mutation insertion are standalone integrity mechanisms.",
+    "Standalone version-1 conversion assigns indices by memory order; unknown legacy metadata uses explicit defaults.",
+    "Persisted composed attachment values extend native Message serialization, which omits attached Data.",
+    "Remote banks, randomized insertion and runnable file tools remain unimplemented."
+  ],
+  "evidence": "docs/evidence/file-banks.md"
+}

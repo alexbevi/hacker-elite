@@ -18,10 +18,15 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         for (const auto &value : values) addresses.push_back(value.address);
         return addresses;
     };
-    auto hosts=Json::array(),software=Json::array(),messages=Json::array(),missions=Json::array();
+    const auto fileData=[](const FileData &file) {
+        return Json{{"title",file.title},{"type",file.type},{"size",file.size},{"encrypted",file.encrypted},
+                    {"compressed",file.compressed},{"version",file.version},{"software_type",file.softwareType}};
+    };
+    auto hosts=Json::array(),entries=Json::array(),messages=Json::array(),missions=Json::array();
     for(const auto &host:state.hosts)hosts.push_back({{"address",host.address},{"name",text(host.name)},{"owner",text(host.owner)},
         {"x",host.location.x},{"y",host.location.y},{"listed",host.listed},{"display",host.display}});
-    for(const auto &item:state.gateway.software)software.push_back({{"title",item.title},{"size",item.size},{"slot",item.slot},{"version",item.version}});
+    for(const auto &entry:state.gateway.files.entries())
+        entries.push_back(entry ? Json{{"id",entry->id},{"data",fileData(entry->data)}} : Json(nullptr));
     for(const auto &message:state.messages)messages.push_back({{"id",message.id},{"date",message.date},{"to",message.to},
         {"from",text(message.from)},{"subject",text(message.subject)},{"body",text(message.body)},
         {"links",message.links},{"credential_addresses",codes(message.codes)}});
@@ -33,10 +38,10 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
         {"boot_complete",state.bootComplete},{"connected",state.connected},{"speed",state.speed},{"age",state.age},
         {"ratings",{{"uplink",state.uplinkRating},{"neuromancer",state.neuromancerRating},{"credit",state.creditRating}}},
         {"gateway",{{"definition",state.gateway.definition},{"cpus",state.gateway.cpus},{"modem",state.gateway.modem},{"memory",state.gateway.memory},
-            {"security",state.gateway.security},{"upgrades",state.gateway.upgrades},{"software",std::move(software)}}},
+            {"security",state.gateway.security},{"upgrades",state.gateway.upgrades},{"files",{{"entries",std::move(entries)},{"memory",state.gateway.files.memory()},{"formatted",state.gateway.files.formatted()},{"next_id",state.gateway.files.nextId()}}}}},
         {"account",{{"bank",state.account.bank},{"number",state.account.number},{"balance",state.account.balance},{"loan",state.account.loan}}},
         {"hosts",std::move(hosts)},{"links",state.links},{"route",state.route},{"saved_route",state.savedRoute},
         {"credential_addresses",codes(state.codes)},{"messages",std::move(messages)},{"missions",std::move(missions)},
-        {"draft",{{"to",state.draft.to},{"subject",state.draft.subject},{"body",state.draft.body},{"attachment",state.draft.attachment}}}};
+        {"draft",{{"to",state.draft.to},{"subject",state.draft.subject},{"body",state.draft.body},{"attachment",state.draft.attachment ? fileData(*state.draft.attachment) : Json(nullptr)}}}};
 }
 }

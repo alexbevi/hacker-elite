@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.101.0/runtime v101 has nine game rules/data providers. All mixed/UI
+Base 0.102.0/runtime v102 has nine game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -190,40 +190,82 @@ trace initiation are recorded dependencies, still unimplemented alongside trace
 progression and the remote pages. [Evidence](evidence/test-machine-entry.md)
 maps these limits and the C++/Lua owners.
 
-## Planned file-bank contract
+## Gateway file-bank contract
 
-T7a1 [recovers](evidence/file-banks.md) native file values, sparse bank indices,
-memory placement, copies and serialization. It does not add an active API. Base
-0.101.0/runtime v101 and the current software(title,slot,size,version) binding
-remain unchanged until the implementation slice replaces that contract.
+T7a2 implements the gateway portion of the [native bank contract](evidence/file-banks.md).
+Base 0.102.0/runtime v102 replace session-initialize-v1 with
+**session-initialize-v2**. Old feature declarations and the old software host are
+rejected; there is no compatibility host or second mutable inventory. Existing
+saved worlds reopen through explicit record conversion, not by rerunning a rule.
+The nine game-rule providers and initialize/deliver() -> nil exports are unchanged.
 
-T7a2/T7a3 must extend the existing selected session.initialize owner with complete
-file metadata and a defined file-state initialization/upgrade phase. Defaults
-and custom content use the same public path. Remove the old writable software
-list when the bank becomes authoritative; a second inventory or hidden C++
-starting-file rule would create competing state. Version changed bindings,
-runtime identity, dependent examples and their checks together.
+The selected `org.hackerelite.base:session.initialize` now receives:
 
-Lua supplies game-authored definitions and categories; later purchase, copying,
-deletion, decryption and mission rules choose gameplay outcomes. C++ owns stable
-instance IDs, sparse table/map integrity, checked placement and atomic world
-publication. Native first-fit storage lookup is a mechanism. Native randomized
-insertion/relayout changes order and consumes RNG, so its policy needs separate
-Lua/session-RNG recovery before use. Do not conflate the two insertion paths or
-grow a full gateway bank merely to make a copy succeed.
+```text
+gateway_file(title: string, type, size, encrypted, compressed: integer,
+             version: number, software_type, memory_start: integer) -> nil
+```
 
-Keep canonical file titles separate from localized labels and stable instance
-IDs. Copied Data is an owned value; an attachment remains valid after its source
-file moves or disappears. A persisted draft copy is a standalone extension,
-not a recovered native Message save field. The [migration decision](../ARCHITECTURE.md#file-model-migration)
-defines the old slot-to-copy conversion and requires explicit record versioning.
-Remote-bank upgrade must preserve existing banks, including empty ones, and
-must not rerun world initialization/delivery or silently refill deleted content.
+This host is valid only during initialize, after hardware has declared capacity.
+It inserts an owned value into the first sparse hole and checks placement before
+publication. Title is a canonical UTF-8 identity of 1..63 bytes, never translated
+for matching. Type, encryption, compression and software_type are nonnegative
+int32 values. Size is 0..65536, version finite in (0,1000] converted to binary32,
+and memory_start a nonnegative int32. The normal nonzero-size placement must fit
+free memory; zero-size values occupy no slots. A failed insert fails the complete
+candidate without a default-provider fallback. C++ bounds are 256 sparse entries
+and 65536 memory slots; native array limits differ.
 
-The implementation slices must publish their exact exports, host signatures,
-catalog IDs and saved fields here. No new rule export or behavior ID is claimed
-by this recovery. Persistent file state alone will not close the separate L3
-recurring-gameplay/save/restart acceptance gate.
+Lua owns initial metadata/categories and later gameplay transformations. C++ owns
+bank-local instance IDs, the sparse table, slot-to-index map, checked placement,
+copy ownership and atomic session publication. IDs survive saves and deletion
+never reuses them. Consumers must also validate their owning session/bank; an ID
+alone is not a global reference. Native randomized insertion and relayout remain
+separate unimplemented policy/RNG contracts. Ordinary insertion does not grow
+capacity. Formatted is saved history and stays true after a later insertion.
+
+Memory resolves slots and native type colors. The launcher scans type-2 values
+and stored categories in file-entry order, preserving first-title order and the
+strictly greatest version. The known three software captions retain catalog
+keys desktop.software.program.file_copier, program.file_deleter and
+program.tutorial in the base namespace. Additional program titles display their
+canonical value; a general catalog-backed label mapping is not added here.
+Composer menus include duplicate titles in file-entry order. A click searches
+the current bank for its first exact canonical title and copies all metadata.
+No match preserves the preceding attachment.
+
+HESESS01 body **version 2** replaces gateway.software with gateway.files:
+
+```text
+files = {entries: [null | {id: uint64, data: FileData}],
+         memory: [int32], formatted: boolean, next_id: uint64}
+FileData = {title: string, type, size, encrypted, compressed: int32,
+            version: exact binary32 JSON number, software_type: int32}
+draft.attachment = null | FileData
+```
+
+Memory uses -1 for a free slot or a live entry index. Entries include trailing
+holes. IDs are nonzero, unique within the bank and less than next_id; zero or
+exhausted counters cannot issue a reused ID. Restoration rejects missing,
+fragmented or excess slot mappings, invalid IDs and narrowing metadata. The
+memory-map length must equal installed gateway capacity. Draft attachment data
+owns its value independently of inventory. Persisting it is a standalone
+extension; native Message Save/Load omit attached Data.
+
+Version-1 standalone records remain readable without filesystem writes, rule
+execution, RNG draws or delivery. The converter preserves valid titles,
+binary32 versions and occupied slots, assigning entry order/IDs by ascending old
+slot order because historical native indices were not stored. Missing metadata
+becomes type 2, encryption/compression 0, category 1 for File_Copier/File_Deleter,
+10 for Tutorial and explicitly unknown 0 otherwise. A valid occupied attachment
+slot becomes a copy; unused in-range slots become null. Invalid old fields reject.
+A normal checked save writes version 2. Older engines reject that new format.
+
+T7a3 still must add selected-content remote-bank initialization/upgrade, preserving
+existing and initialized-empty banks without refilling deleted files or rerunning
+world delivery. No remote bank, authoring operation, purchase, transfer or file
+server is claimed by T7a2. Persistent file state does not close the separate L3
+recurring-gameplay/save/restart gate.
 
 ## Session-owned transient tasks
 
@@ -4036,6 +4078,9 @@ Catalog-only contributions remain compatible. See
 
 ## Implemented M9a3 session creation
 
+Historical initialization host inventory. [T7a2](#gateway-file-bank-contract)
+replaces software with gateway_file under session-initialize-v2.
+
 Base 0.20.0/runtime v20 add gateway-locations-v1 and session-initialize-v1. Each
 requires behaviors-v1. Base state schemas are null; locals are transient and the
 engine owns the produced values. API 1, Lua/numeric patches, HEONBD01 and pinned
@@ -4078,7 +4123,7 @@ not replaceable defaults.
 | `stats(age, uplink, neuromancer, credit, speed: integer) -> nil` | Initialize, once. Age 0..150, ratings 0..65535, speed 0..4. |
 | `hardware(definition: string, modem, memory: integer) -> nil` | Initialize, once. Definition is a resource identifier, not translated text. Modem 1..100000, memory 1..65536. |
 | `cpu(speed: integer) -> nil` | Initialize; append up to 32 CPUs, speed 1..100000. |
-| `software(title: string, slot, size: integer, version: number) -> nil` | Initialize; append bounded inventory. Title is a data identifier; slot 0..65535, size 1..65536, version finite (0,1000], converted to binary32. Final validation rejects overlap/out-of-memory placement. |
+| `software(title: string, slot, size: integer, version: number) -> nil` (retired in T7a2) | Initialize; append bounded inventory. Title is a data identifier; slot 0..65535, size 1..65536, version finite (0,1000], converted to binary32. Final validation rejects overlap/out-of-memory placement. |
 | `add_host(address, name_key, owner_key: string, x, y: integer, listed: boolean, display: integer) -> nil` | Initialize; unique address, x 0..593/y 0..314 and display 0..2. Keys resolve through the selected initialization provider. |
 | `account(bank: string, number, balance, loan: integer) -> nil` | Initialize, once. Number/loan 0..INT32_MAX; balance int32. Bank must reference a host. Amounts are final fields, not a cash-plus-loan operation. |
 | `code(address, role: string) -> nil` | Initialize; role agent/account derives opaque credentials from the accepted profile. Account requires the current bank. No credential value or password is returned to Lua. |
@@ -4120,6 +4165,9 @@ shared coordinate/date behaviors separately when changing those rules. A failed
 custom provider never invokes a default initializer or publishes a partial model.
 
 ## Implemented M9b1 session records
+
+Historical version-1 codec. [T7a2](#gateway-file-bank-contract) now writes version 2
+and converts version 1 without writes; its field/restore contract takes precedence.
 
 HESESS01 carries the supported SessionState independently of Lua VM instances.
 The root version-1 UTF-8 JSON object has version, encoding, profile and state,

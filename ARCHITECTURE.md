@@ -14,7 +14,8 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Legacy records still require a converter.
+supports stateless providers only. Version-1 standalone records convert in memory to version 2. Original retail
+records remain unsupported.
 See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
 
 ## Current C++ and Lua boundary
@@ -32,7 +33,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.101.0/runtime v101. All nine behaviors are game rules/data. Desktop
+base 0.102.0/runtime v102. All nine behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -276,39 +277,53 @@ records native recovery and the one-account/UI-clock/rendering adapters.
 
 ## File model migration
 
-T7a1's [native recovery](docs/evidence/file-banks.md) establishes the replacement
-for SessionSoftware. The following decisions guide T7a2/T7a3; the running model
-and version-1 save format are unchanged in this documentation checkpoint.
+T7a2 replaces SessionSoftware with [FileBank](src/game/file_bank.h), using the
+[recovered native contract](docs/evidence/file-banks.md). One gateway bank owns
+file metadata, sparse entries, a separate memory map and Formatted history.
+Memory reads slots; the launcher and composer scan sparse entry order. Type and
+software category come from stored values, not a C++ starting-software rule.
 
-- C++ owns file values, bank storage and integrity. A bank needs a sparse file
-  table, its extent, a separate memory-slot map and the native Formatted flag.
-  Keep one mutable inventory. Preserve holes and raw binary32 versions; an
-  interval-only software list cannot represent the recovered contract.
-- File values contain the recovered metadata, not invented retail payload
-  bytes. Stable engine instance IDs are separate from native file indices,
-  memory positions and canonical titles. IDs must survive save/restore while
-  stale view/task references remain scoped to their session owner. Native
-  insertion and randomization can reassign file indices without replacing Data.
-- Selected Lua owns initial file definitions, categories, later prices and
-  gameplay transformations. Extend the existing session.initialize ownership
-  rather than adding another active starting-inventory rule. C++ supplies checked
-  allocation, lookup and publication. Randomized insertion/relayout policy needs
-  its own session-RNG mapping before it is enabled.
-- Canonical titles remain protocol/matching values. Catalog labels and named
-  arguments own localized presentation independently of file identity. C++ owns
-  the Memory, launcher and composer views; add no UX Lua provider.
-- Attachments own copied file values. They do not retain a slot or a borrowed
-  bank entry. Persisting such a draft snapshot is an explicit standalone
-  extension: the inspected native Message serializer omits attached Data.
+FileData contains canonical title, type, size, encryption/compression levels,
+binary32 version and software category. There is no retail payload buffer.
+Bank-local monotonically increasing IDs survive save/restore and hole reuse;
+references must also retain their owning bank/session revision. Lookup pointers
+borrow entries only until the bank changes. Indices, memory
+positions, translated captions and canonical titles are not instance handles.
+Format retains capacity and the ID counter. Ordinary insertion uses first-fit
+placement without growth. Randomized insertion/relayout remains unimplemented
+until its callers and session-RNG policy are recovered.
 
-T7a2 must version the record and convert old gateway software in memory without
-writing during inspection. Retain every valid title/version/occupied slot and
-define missing metadata explicitly. Native historical indices are unrecoverable;
-assign indices deterministically in the old visible memory-slot order and label
-that conversion as an adapter. Resolve a valid legacy attachment slot to a copied
-value; an unused in-range slot becomes no attachment, matching its old display.
-Out-of-range old fields must still reject. Check changed ordering and duplicate
-selection against native behavior as consumers move to the bank model.
+Selected session.initialize now requires session-initialize-v2 and declares full
+initial values through gateway_file. C++ owns checked storage/publication; Lua
+owns definitions and categories. The three known software captions retain their
+catalog IDs. Additional titles display their canonical value; a general
+catalog-backed file-label mapping remains future content work. No UX Lua rule
+is introduced. Base 0.102.0/runtime v102 version the changed host contract.
+
+HESESS01 now writes body version 2. Its gateway.files stores entries including
+trailing holes, the memory map, Formatted and next_id. Draft attachments store
+an owned FileData copy or null. This draft persistence is a standalone extension:
+native Message serialization omits attached Data. Source deletion cannot change
+an already composed attachment. Missing-title selection retains its prior copy.
+
+Version-1 records convert without writes, rule activation, RNG draws or delivery.
+Valid title/version/occupied slots survive. Missing fields become type 2,
+encryption/compression 0 and category 1 for File_Copier/File_Deleter, 10 for
+Tutorial, otherwise explicitly unknown category 0. Historical native indices
+cannot be recovered: indices and IDs follow ascending old memory-slot order.
+IDs begin at 1 and Formatted starts false because version 1 stored no history.
+An occupied legacy attachment slot becomes a value copy; an unused in-range
+slot becomes null, matching its old display. Malformed old fields still reject.
+Normal checked save writes the new version using the existing generation/two-slot
+publication mechanism. Older engines cannot read version 2.
+
+Storage bounds remain deliberate engine limits: 256 sparse entries, 65,536 memory
+slots, UTF-8 titles of 1..63 bytes, nonnegative int32 metadata, size 0..65,536,
+and finite positive versions through 1000. Checked restoration requires each
+nonempty file to occupy a contiguous run of its declared size. Zero-size values
+have an entry and no mapped slot; explicit nonnegative placement is valid even
+outside capacity, while automatic placement needs a candidate start. No file,
+map or ID mutation occurs on placement/capacity failure.
 
 T7a3 must distinguish an initialized empty remote bank from absent old-format
 data. Define a selected-content initialization/upgrade phase that adds missing

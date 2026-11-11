@@ -9,9 +9,9 @@ return {
     host.stats(21, 1, 5, 10, 1)
     host.hardware("Gateway ALPHA       ", 1, 24)
     host.cpu(60)
-    host.software("File_Copier", 14, 1, 1.0)
-    host.software("File_Deleter", 15, 1, 1.0)
-    host.software("Tutorial", 17, 4, 1.0)
+    host.gateway_file("File_Copier", 2, 1, 0, 0, 1.0, 1, 14)
+    host.gateway_file("File_Deleter", 2, 1, 0, 0, 1.0, 1, 15)
+    host.gateway_file("Tutorial", 2, 4, 0, 0, 1.0, 10, 17)
     host.add_host("127.0.0.1", prefix .. "host.gateway", prefix .. "owner.player",
       host.gateway_coordinate("x"), host.gateway_coordinate("y"), false, 1)
     local count = host.land_count()

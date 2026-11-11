@@ -7798,3 +7798,14 @@ the previous attachment after a missing title, and omits attached Data from
 Message::Save/Load at 0x08162cb0/0x08162d60. A saved standalone draft copy needs
 an explicit extension/legacy-slot conversion. This documentation checkpoint
 does not replace SessionSoftware, add an API/save version or enable file tools.
+
+## Standalone gateway file-bank migration, 2026-11-11
+
+T7a2 replaces the standalone SessionSoftware authority with FileData/FileBank,
+selected Lua initial metadata, native memory/file ordering and owned composed
+attachments. HESESS01 now writes body version 2 and converts valid version 1
+records without writes, RNG draws or initialization. Missing legacy metadata and
+historical indices use the explicit adapter in the
+[file-bank evidence](docs/evidence/file-banks.md#t7a2-standalone-mapping).
+Persisted draft copies extend native Message serialization. Remote banks,
+randomized placement and actual file tasks remain separate work.

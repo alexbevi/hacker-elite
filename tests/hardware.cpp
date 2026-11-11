@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "file_bank_fixture.h"
 #include "desktop_arrival_sounds.h"
 #include "app/desktop.h"
 #include "game/session_creation.h"
@@ -350,6 +351,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto &model = *session.state();
         model.gateway.cpus.assign(32, 100000);
         model.gateway.memory = 65536;
+        Test::resizeBank(model.gateway.files, model.gateway.memory);
         model.gateway.modem = 100000;
         model.gateway.security.assign(256, "Device");
         model.gateway.upgrades.assign(256, "Upgrade");

@@ -64,12 +64,11 @@ struct AddressMenu {
     std::vector<MailPickerRow> rows;
 };
 struct FileMenu {
-    std::vector<SessionSoftware> files;
+    std::vector<FileData> files;
     std::vector<MailPickerRow> rows;
 };
 struct AttachmentChange {
-    std::int32_t slot;
-    std::optional<SessionSoftware> file;
+    FileData file;
     RemoteText label;
 };
 struct Composition {
@@ -107,7 +106,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     std::optional<AddressMenu> addressMenu;
     bool closeAddresses = false;
     std::unique_ptr<MailPicker> files;
-    std::vector<SessionSoftware> offeredFiles, fileSnapshot;
+    std::vector<FileData> offeredFiles, fileSnapshot;
     std::optional<FileMenu> fileMenu;
     std::optional<AttachmentChange> attachmentChange;
     bool closeFiles = false, filesInFront = false;
@@ -237,16 +236,12 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
             return;
         invoke(Operation::ChooseFile, [&] {
             const auto &title = fileSnapshot.at(index).title;
-            std::optional<SessionSoftware> item;
-            for (const auto &candidate : offeredFiles)
-                if (candidate.title == title && (!item || candidate.slot < item->slot))
-                    item = candidate;
-            if (item && item->slot >= session->state()->gateway.memory)
-                throw std::runtime_error("Attachment slot exceeds gateway memory");
-            const auto selected = item ? catalog("file.attached", {{"value", item->title}}) : catalog("file.none");
-            auto label = prepareRemoteText(*data, *fonts, selected, RemoteTextStyle::Button, labelBounds[6], reference);
-            attachmentChange = AttachmentChange{item ? static_cast<std::int32_t>(item->slot) : -1,
-                                                 std::move(item), std::move(label)};
+            const auto found = std::ranges::find(offeredFiles, title, &FileData::title);
+            if (found != offeredFiles.end()) {
+                auto selected = catalog("file.attached", {{"value", found->title}});
+                auto label = prepareRemoteText(*data, *fonts, selected, RemoteTextStyle::Button, labelBounds[6], reference);
+                attachmentChange = AttachmentChange{*found, std::move(label)};
+            }
             closeFiles = true;
         });
     }
@@ -274,16 +269,8 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
         return value;
     }
     void applyAttachment(AttachmentChange next) {
-        if (next.file) {
-            const auto &values = session->state()->gateway.software;
-            if (std::ranges::none_of(values, [&](const auto &f) {
-                    return f.slot == next.file->slot && f.title == next.file->title && f.size == next.file->size &&
-                           f.version == next.file->version;
-                }))
-                throw std::runtime_error("Selected attachment changed before publication");
-        }
         auto stored = draft();
-        stored.attachment = next.slot;
+        stored.attachment = std::move(next.file);
         auto caption = next.label.text;
         labels[6]->text = std::move(next.label);
         controls[7]->caption.swap(caption);
@@ -328,7 +315,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
     }
     void apply(Replacement next) {
         SessionDraft stored{next.values[0], next.values[1], next.values[2],
-                            next.clearAttachment ? -1 : session->state()->draft.attachment};
+                            next.clearAttachment ? std::nullopt : session->state()->draft.attachment};
         auto fileCaption = next.file ? next.file->text : std::string{};
         present({std::move(next.values[0]), std::move(next.values[1]), std::move(next.values[2])});
         stopCaptions();
@@ -408,9 +395,9 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                     offeredContacts.push_back(mission.contact);
             }
             if (operation == Operation::Activate || operation == Operation::ChooseFile) {
-                if (session->state()->gateway.software.size() > 256)
-                    throw std::runtime_error("File snapshot exceeds its limit");
-                offeredFiles = session->state()->gateway.software;
+                session->state()->gateway.files.validate();
+                for (const auto &file : session->state()->gateway.files.entries())
+                    if (file) offeredFiles.push_back(file->data);
             }
             prepare();
             if (!live()) {
@@ -476,13 +463,7 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
             buttons->validateTooltip(tooltip);
             labels[i] = Label{std::move(label), std::move(tooltip)};
         }
-        const SessionSoftware *attachment = nullptr;
-        for (const auto &item : session->state()->gateway.software)
-            if (initial.attachment >= 0 && std::uint32_t(initial.attachment) >= item.slot &&
-                std::uint32_t(initial.attachment) - item.slot < item.size) {
-                attachment = &item;
-                break;
-            }
+        const auto *attachment = initial.attachment ? &*initial.attachment : nullptr;
         const auto selected = attachment ? catalog("file.attached", {{"value", attachment->title}})
                                          : catalog("file.none");
         auto fileLabel = prepareRemoteText(*data, *fonts, selected, RemoteTextStyle::Button, labelBounds[6], reference);
@@ -561,14 +542,10 @@ struct MailComposer::State : std::enable_shared_from_this<State> {
                     if (offeredFiles.empty())
                         rows.push_back(pickerRow({}, catalog("files.empty"), {}, bounds, 0));
                     else {
-                        std::vector<std::size_t> order;
                         for (std::size_t i = 0; i < offeredFiles.size(); ++i)
-                            order.push_back(i);
-                        std::ranges::sort(order, [&](auto a, auto b) { return offeredFiles[a].slot < offeredFiles[b].slot; });
-                        for (std::size_t i = 0; i < order.size(); ++i)
-                            rows.push_back(pickerRow(order[i], catalog("files.title", {{"value", offeredFiles[order[i]].title}}),
+                            rows.push_back(pickerRow(i, catalog("files.title", {{"value", offeredFiles[i].title}}),
                                                      catalog("files.tooltip").message.text, bounds,
-                                                     static_cast<std::uint32_t>(i * (500 / order.size()))));
+                                                     static_cast<std::uint32_t>(i * (500 / offeredFiles.size()))));
                     }
                 }
             }
@@ -651,9 +628,7 @@ MailComposer::MailComposer(SDL_Renderer &renderer, const IcuData &data, const Co
     validate(data, initial.to, 127);
     validate(data, initial.subject, 127);
     validate(data, initial.body, 32768);
-    if (initial.attachment < -1 ||
-        (initial.attachment >= 0 && std::uint32_t(initial.attachment) >= session.state()->gateway.memory))
-        throw std::runtime_error("Draft attachment exceeds gateway memory");
+    if (initial.attachment) initial.attachment->validate();
     _state = std::make_shared<State>(renderer, data, content, fonts, theme, buttons, messages, session, initial,
                                      std::move(locale), now, localized, std::move(cancellation));
     _state->invoke(Operation::Start, [&] { _state->prepareStart(); });

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "file_bank_fixture.h"
 #include "app/desktop.h"
 #include "ui/text_input_owner.h"
 #include "i18n/text_buffer.h"
@@ -156,9 +157,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         auto &model = *session.state();
         model.gateway.memory = 128;
-        model.gateway.software[0].slot = 40;
-        model.gateway.software[0].size = 3;
-        model.draft = {"Recipient", "Subject", "Body", 41};
+        Test::resizeBank(model.gateway.files, model.gateway.memory);
+        model.gateway.files = Test::placedFiles(128, {{{"File_Copier",2,3,0,0,1,1},40}});
+        model.draft = {"Recipient", "Subject", "Body", model.gateway.files.at(0)->data};
         const auto seed = model.hosts.front();
         while (model.links.size() < 42) {
             auto host = seed;
@@ -238,12 +239,12 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "sendmail_clear", 1024);
         require(text(desktop, "sendmail_to") == " " && text(desktop, "sendmail_subject") == " " &&
                     text(desktop, "sendmail_body box") == " " &&
-                    text(desktop, "sendmail_file") == "File: None attached" && model.draft.attachment == -1,
+                    text(desktop, "sendmail_file") == "File: None attached" && model.draft.attachment == std::nullopt,
                 "Clear did not reset all visible fields and attachment");
         click(desktop, "sendmail_close", 1025);
         auto restored =
             decodeSessionRecord(encodeSessionRecord(model, *shared->content), model.profile, *shared->content);
-        require(restored.draft.to == " " && restored.draft.body == " " && restored.draft.attachment == -1,
+        require(restored.draft.to == " " && restored.draft.body == " " && restored.draft.attachment == std::nullopt,
                 "Retained draft failed the existing record schema");
         require(snapshot(root / "active") == files, "Composer performed an unsolicited save");
     }
@@ -299,7 +300,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
-        model.draft = {"Kept", "Fields", "Body", std::int32_t(model.gateway.software[0].slot)};
+        model.draft = {"Kept", "Fields", "Body", model.gateway.files.at(0)->data};
         const auto record = encodeSessionRecord(model, *shared->content);
         const auto catalog = root / "composer-translation/locales/en.json";
         std::vector<std::uint8_t> original;
@@ -319,7 +320,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const bool send = std::string_view(variant).starts_with("bad-send");
         click(desktop, send ? "sendmail_send" : "sendmail_clear", 1002);
         if (variant == std::string_view("translation")) {
-            require(model.draft.attachment == -1 && text(desktop, "sendmail_to") == " ",
+            require(model.draft.attachment == std::nullopt && text(desktop, "sendmail_to") == " ",
                     "Translated composer could not clear");
             std::ofstream restored(catalog, std::ios::binary);
             restored.write(reinterpret_cast<const char *>(original.data()), static_cast<std::streamsize>(original.size()));
@@ -393,7 +394,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
-        model.draft = {"Before", "Before subject", "Before body", std::int32_t(model.gateway.software[0].slot)};
+        model.draft = {"Before", "Before subject", "Before body", model.gateway.files.at(0)->data};
         const auto original = encodeSessionRecord(model, *shared->content);
         const auto files = snapshot(root / "active");
         const auto sender = formatSessionText(*shared->content, "en", model.messages[0].from);
@@ -430,7 +431,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(2100);
         draw(desktop);
         require(text(desktop, "sendmail_body box") == body && model.draft.body == partial &&
-                    model.messages.size() == 1 && model.draft.attachment >= 0,
+                    model.messages.size() == 1 && model.draft.attachment.has_value(),
                 "Reply quoted the wrong text, eagerly stored it or lost attachment metadata");
         type(desktop, " kept", 2101);
         desktop.update(2200);
@@ -466,7 +467,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
-        session.state()->draft = {"Kept", "subject", "body", -1};
+        session.state()->draft = {"Kept", "subject", "body", {}};
         const auto record = encodeSessionRecord(*session.state(), *shared->content);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         reply(desktop);
@@ -479,7 +480,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
-        session.state()->draft = {"Kept", "subject", "body", -1};
+        session.state()->draft = {"Kept", "subject", "body", {}};
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         reply(desktop);
         focus(desktop, "sendmail_body box", 1101);

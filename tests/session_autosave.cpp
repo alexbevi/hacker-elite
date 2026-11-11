@@ -104,7 +104,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         state.bootComplete = booted;
         state.speed = 0;
         state.account.balance = 4567;
-        state.draft = {"test@uplink.net", "Retained", "Draft", -1};
+        state.draft = {"test@uplink.net", "Retained", "Draft", {}};
         shared.sessions->save(state, *shared.content);
         return profile;
     };

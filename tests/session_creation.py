@@ -50,7 +50,7 @@ def pack(root, source=None, custom_values=False):
         ]
     }
     manifest["requires"] += [
-        "session-initialize-v1",
+        "session-initialize-v2",
         "gateway-locations-v1",
         "session-start-date-v1",
     ]
@@ -365,6 +365,22 @@ class SessionCreation(unittest.TestCase):
             (self.profiles / f"Agent.{suffix}").write_bytes(record(stage=stage))
         self.invoke(error="connected standalone")
 
+    def test_selected_initializer_owns_full_file_metadata(self):
+        custom = self.root / "custom-files"
+        source = (BASE / "scripts/session_initialize.lua").read_text()
+        source = source.replace('"File_Copier", 2, 1, 0, 0, 1.0, 1, 14',
+                                '"Custom data", 1, 2, 4, 1, 1.25, 0, 10')
+        pack(custom, source=source)
+        checkpoint(self.profiles, [BASE, custom])
+        state = self.invoke(packs=[BASE, custom])
+        bank = state["gateway"]["files"]
+        self.assertEqual(bank["entries"][0], {"id": 1, "data": {
+            "title": "Custom data", "type": 1, "size": 2, "encrypted": 4,
+            "compressed": 1, "version": 1.25, "software_type": 0}})
+        self.assertEqual(bank["memory"][10:12], [0, 0])
+        self.assertEqual(bank["memory"][14], -1)
+        self.assertEqual(bank["entries"][2]["data"]["software_type"], 10)
+
     def test_provider_errors_discard_the_complete_candidate(self):
         custom = self.root / "custom"
         manifest = pack(custom)
@@ -372,8 +388,8 @@ class SessionCreation(unittest.TestCase):
         cases = [
             (source.replace("host.stats(21, 1, 5, 10, 1)", ""), "omitted"),
             (
-                source.replace('"File_Deleter", 15', '"File_Deleter", 14'),
-                "Invalid session",
+                source.replace('1.0, 1, 15)', '1.0, 1, 14)'),
+                "cannot be placed",
             ),
             (
                 source.replace(
@@ -405,10 +421,10 @@ class SessionCreation(unittest.TestCase):
                 checkpoint(self.profiles, [BASE, custom])
                 self.invoke(packs=[BASE, custom], error=error)
         (custom / "scripts/flow.lua").write_text(source)
-        manifest["requires"].remove("session-initialize-v1")
+        manifest["requires"].remove("session-initialize-v2")
         write_json(custom / "manifest.json", manifest)
         checkpoint(self.profiles, [BASE, custom])
-        self.invoke(packs=[BASE, custom], error="requires session-initialize-v1")
+        self.invoke(packs=[BASE, custom], error="requires session-initialize-v2")
 
     def test_automatic_seed_is_a_complete_candidate(self):
         state = self.invoke(seed="auto")

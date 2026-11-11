@@ -72,19 +72,11 @@ void SessionState::validate(const ContentSet &content) const {
     }
     require(!gateway.definition.empty() && text(gateway.definition, 127) && !gateway.cpus.empty() && gateway.cpus.size() <= 32
         && gateway.memory && gateway.memory <= 65536 && gateway.modem && gateway.modem <= 100000
-        && gateway.security.size() <= 256 && gateway.upgrades.size() <= 256 && gateway.software.size() <= 256);
+        && gateway.security.size() <= 256 && gateway.upgrades.size() <= 256 && gateway.files.memory().size() == gateway.memory);
     for (auto cpu : gateway.cpus) require(cpu && cpu <= 100000);
     for (const auto *values : {&gateway.security, &gateway.upgrades})
         for (const auto &value : *values) require(text(value, 127));
-    for (std::size_t i = 0; i < gateway.software.size(); ++i) {
-        const auto &item = gateway.software[i];
-        require(!item.title.empty() && text(item.title, 63) && item.size && item.size <= gateway.memory
-            && item.slot <= gateway.memory - item.size && std::isfinite(item.version) && item.version > 0 && item.version <= 1000);
-        for (std::size_t j = 0; j < i; ++j) {
-            const auto &other = gateway.software[j];
-            require(!(item.slot < other.slot + other.size && other.slot < item.slot + item.size));
-        }
-    }
+    gateway.files.validate();
     require(findHost(account.bank) && account.number <= 2147483647 && account.loan >= 0);
     addresses(links); addresses(route); addresses(savedRoute); accessCodes(codes);
     require(!route.empty() && route.front() == "127.0.0.1" && (!connected || route.size() >= 2)
@@ -109,7 +101,7 @@ void SessionState::validate(const ContentSet &content) const {
             && argumentMatches("contact", mission.contact));
         display(mission.employer); display(mission.description); display(mission.details); addresses(mission.links);
     }
-    require(text(draft.to, 127) && text(draft.subject, 127) && text(draft.body, 32768)
-        && draft.attachment >= -1 && (draft.attachment < 0 || static_cast<unsigned>(draft.attachment) < gateway.memory));
+    require(text(draft.to, 127) && text(draft.subject, 127) && text(draft.body, 32768));
+    if (draft.attachment) draft.attachment->validate();
 }
 }

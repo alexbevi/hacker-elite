@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "file_bank_fixture.h"
 #include "app/desktop.h"
 #include "ui/mail_picker.h"
 #include "i18n/text_buffer.h"
@@ -140,7 +141,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         contacts(session, *shared, {"first", "second", "first"});
         auto &model = *session.state();
-        model.draft = {"Before", "Subject", "Body", std::int32_t(model.gateway.software[0].slot)};
+        model.draft = {"Before", "Subject", "Body", model.gateway.files.at(0)->data};
         const auto files = snapshot(root / "active");
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
@@ -173,7 +174,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(text(desktop, "sendmail_to").empty(), "Selected To did not start at the zero prefix");
         desktop.update(1800);
         require(text(desktop, "sendmail_to") == "second" && text(desktop, "sendmail_subject") == "Subject" &&
-                    text(desktop, "sendmail_body box") == "Body" && model.draft.attachment >= 0,
+                    text(desktop, "sendmail_body box") == "Body" && model.draft.attachment.has_value(),
                 "Selection used changed mission order or changed sibling fields/attachment");
         click(desktop, "sendmail_tto", 1801);
         desktop.update(2301);

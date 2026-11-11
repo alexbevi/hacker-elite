@@ -1,9 +1,18 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.100.0`, runtime contract v100, contains nine
+`org.hackerelite.base` version `0.102.0`, runtime contract v102, contains nine
 selected game rules/data providers and separately localizable catalogs. UI/UX
 flow, presentation timing and audio belong to C++. Sections below retain the
 ownership migrations and their historical contract versions.
+
+Session initialization now requires session-initialize-v2. Its gateway_file host
+supplies canonical title, type, size, encryption/compression, binary32 version,
+category and initial memory position. The engine owns one sparse file bank,
+checked placement and copied draft attachments. Standalone record version 1
+converts without initializing content; normal saves write version 2. Remote
+banks and runnable file operations remain separate work. See
+[the file contract](../../docs/CONTENT_PACKS.md#gateway-file-bank-contract) and
+provenance/file-banks.json.
 
 The world.authentication rule matches the actual initialized agent account on
 Internal Services and grants native security 5. It applies case-sensitive,

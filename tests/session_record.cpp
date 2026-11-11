@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "file_bank_fixture.h"
 #include "game/session_record.h"
 #include "game/session_creation.h"
 #include "content/content_set.h"
@@ -21,7 +22,7 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     state.generation = 42; state.bootComplete = true; state.connected = true;
     state.route.push_back("128.185.0.8"); state.savedRoute = {"127.0.0.1", "128.185.0.4"};
     state.gateway.cpus.push_back(80); state.gateway.security = {"security fixture"}; state.gateway.upgrades = {"upgrade fixture"};
-    state.gateway.software[0].version = 1.1f;
+    Test::editFile(state.gateway.files, 0, [](FileData &file) { file.version = 1.1f; });
     state.account.balance = INT32_MIN; state.account.loan = 123; state.speed = 4; state.age = 34;
     state.messages[0].subject = {"org.hackerelite.base:session.initialize", "org.example.session:typed",
         {{"count", std::int64_t{-9007199254740991LL}}, {"ratio", -0.125}, {"label", std::string{"Résumé 👩🏽‍💻"}}}};
@@ -29,13 +30,18 @@ void run(const ContentSet &content, const ContentSet &withState, const std::file
     second.subject.arguments["ratio"] = 2.0;
     state.messages.push_back(second);
     state.missions[0].payment = INT32_MAX;
-    state.draft = {"agent@fixture", "Résumé", "A draft\nwith Unicode 👩🏽‍💻", 14};
+    state.draft = {"agent@fixture", "Résumé", "A draft\nwith Unicode 👩🏽‍💻", state.gateway.files.at(0)->data};
+    state.gateway.files.erase(state.gateway.files.at(1)->id);
+    state.gateway.files.erase(state.gateway.files.at(2)->id);
+    state.gateway.files.insert({"Document",1,2,4,1,1.25f,0},4);
     const auto bytes = encodeSessionRecord(state, content);
     auto restored = decodeSessionRecord(bytes, agent, content);
     require(encodeSessionRecord(restored, content) == bytes, "Session round trip lost fields, text types or float precision");
+    require(restored.gateway.files == state.gateway.files && restored.draft.attachment == state.draft.attachment &&
+                !restored.gateway.files.entries().back(), "Bank holes, identity, metadata or copied attachment changed");
     require(restored.generation == 42 && restored.connected && restored.route == state.route && restored.savedRoute == state.savedRoute,
         "Record decoding applied live connection policy");
-    require(restored.gateway.software[0].version == 1.1f && restored.randomSeed == state.randomSeed && restored.date == state.date,
+    require(restored.gateway.files.at(0)->data.version == 1.1f && restored.randomSeed == state.randomSeed && restored.date == state.date,
         "Record decoding changed numeric state");
     require(std::get<std::int64_t>(restored.messages[0].subject.arguments.at("count")) == -9007199254740991LL
         && std::get<double>(restored.messages[0].subject.arguments.at("ratio")) == -0.125

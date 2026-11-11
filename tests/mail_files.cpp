@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "file_bank_fixture.h"
 #include "app/desktop.h"
 #include "ui/mail_picker.h"
 #include "i18n/text_buffer.h"
@@ -121,8 +122,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
     const auto inventory = [&](GameSession &session, const CatalogLoginData &shared) {
         auto &model = *session.state();
         model.gateway.memory = 128;
-        model.gateway.software = {{"A", 2, 40, 2.f}, {"B", 3, 5, 1.f}, {"A", 1, 20, 1.f}};
-        model.draft = {"Before", "Subject", "Body", 6};
+        model.gateway.files = Test::placedFiles(model.gateway.memory,
+            {{{"A",1,2,4,1,2.f,0},40}, {{"B",2,3,0,0,1.f,1},5}, {{"A",2,1,0,0,1.f,1},20}});
+        model.draft = {"Before", "Subject", "Body", model.gateway.files.atMemory(6)->data};
         model.validate(*shared.content);
     };
     {
@@ -134,11 +136,11 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto files = snapshot(root / "active");
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
-        require(text(desktop, "sendmail_file") == "File: B", "Restored occupied-slot attachment lost its label");
+        require(text(desktop, "sendmail_file") == "File: B", "Restored copied attachment lost its label");
         click(desktop, "sendmail_file", 1100);
-        require(text(desktop, "sendmail_file 0") == "B" && text(desktop, "sendmail_file 1") == "A" &&
+        require(text(desktop, "sendmail_file 0") == "A" && text(desktop, "sendmail_file 1") == "B" &&
                     text(desktop, "sendmail_file 2") == "A",
-                "File rows lost ascending slots or duplicate versions");
+                "File rows lost sparse-index order or duplicate versions");
         for (unsigned i = 0; i < 3; ++i) {
             const auto rect = desktop.buttons().get("sendmail_file " + std::to_string(i))->bounds;
             require(rect.x == 598 && rect.y == 683 && rect.w == 120 && rect.h == 15,
@@ -160,18 +162,25 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                 "Pickers did not coexist");
         click(desktop, "sendmail_file 2", 2001);
         require(!desktop.buttons().get("sendmail_file 0") && desktop.buttons().get("sendmail_addressbook 0") &&
-                    model.draft.attachment == 20 && model.draft.to == "Before" && model.draft.subject == "Subject" &&
+                    model.draft.attachment && model.draft.attachment->title == "A" && model.draft.attachment->version == 2.f && model.draft.to == "Before" && model.draft.subject == "Subject" &&
                     model.draft.body == "Body" && text(desktop, "sendmail_file") == "File: A",
-                "File selection lost current lowest-title match, committed fields or sibling picker");
+                "File selection lost current first-title match, committed fields or sibling picker");
         const auto record =
             decodeSessionRecord(encodeSessionRecord(model, *shared->content), model.profile, *shared->content);
-        require(record.draft.attachment == 20 && record.gateway.software[0].version == 2.f,
+        require(record.draft.attachment && record.draft.attachment->version == 2.f && record.gateway.files.at(0)->data.version == 2.f,
                 "Attachment metadata did not round-trip");
+        const auto attached = *model.draft.attachment;
+        require(attached == model.gateway.files.at(0)->data && model.gateway.files.erase(model.gateway.files.at(0)->id),
+                "Attachment did not copy complete metadata from the first matching file");
+        const auto afterDeletion = decodeSessionRecord(encodeSessionRecord(model, *shared->content),
+                                                        model.profile, *shared->content);
+        require(afterDeletion.draft.attachment == attached && text(desktop, "sendmail_file") == "File: A",
+                "Source deletion changed the displayed or persisted attachment copy");
         click(desktop, "sendmail_file", 2002);
         desktop.update(2502);
         click(desktop, "sendmail_clear", 2503);
         require(desktop.buttons().get("sendmail_file 0") && desktop.buttons().get("sendmail_addressbook 0") &&
-                    model.draft.attachment == -1 && text(desktop, "sendmail_file") == "File: None attached" &&
+                    model.draft.attachment == std::nullopt && text(desktop, "sendmail_file") == "File: None attached" &&
                     text(desktop, "sendmail_body box") == " ",
                 "Clear lost picker lifetime or attachment reset");
         click(desktop, "sendmail_file", 2504);
@@ -188,7 +197,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto shared = load(variant);
         GameSession session;
         prepare(*shared, session);
-        session.state()->gateway.software.clear();
+        session.state()->gateway.files.format();
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
         click(desktop, "sendmail_file", 1100);
@@ -200,7 +209,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     !desktop.buttons().get("sendmail_file 1"),
                 "Empty file presentation changed");
         click(desktop, "sendmail_file 0", 1601);
-        require(desktop.buttons().get("sendmail_file 0") && session.state()->draft.attachment == -1,
+        require(desktop.buttons().get("sendmail_file 0") && session.state()->draft.attachment == std::nullopt,
                 "Empty file row selected an attachment");
         click(desktop, "sendmail_file", 1602);
         require(!desktop.buttons().get("sendmail_file 0"), "Empty picker did not toggle closed");
@@ -225,7 +234,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         inventory(session, *shared);
         const bool translated = variant == std::string_view("translation");
         if (!translated)
-            session.state()->draft.attachment = -1;
+            session.state()->draft.attachment.reset();
         const auto record = encodeSessionRecord(*session.state(), *shared->content);
         const auto catalog = root / "files-translation/locales/en.json";
         std::vector<std::uint8_t> original;
@@ -240,12 +249,12 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(1600);
         draw(desktop);
         if (translated)
-            require(text(desktop, "sendmail_file 0") == "Choix e\u0301 B", "Frozen translation lost file framing");
+            require(text(desktop, "sendmail_file 0") == "Choix e\u0301 A", "Frozen translation lost file framing");
         click(desktop, "sendmail_file 0", 1601);
         draw(desktop);
         if (translated) {
-            require(!desktop.buttons().get("sendmail_file 0") && session.state()->draft.attachment == 5 &&
-                        text(desktop, "sendmail_file") == "File: B",
+            require(!desktop.buttons().get("sendmail_file 0") && session.state()->draft.attachment && session.state()->draft.attachment->title == "A" &&
+                        text(desktop, "sendmail_file") == "File: A",
                     "Translated framing changed the raw attachment selection");
             require(ContentSet::load({base}, &shared->data).sha256() == shared->content->sha256(),
                     "Catalog-only file translation changed gameplay identity");
@@ -268,14 +277,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         open(desktop);
         click(desktop, "sendmail_file", 1100);
         desktop.update(1600);
-        auto &files = session.state()->gateway.software;
-        files[1].title = "Changed";
-        if (!missing)
-            files.push_back({"B", 1, 2, 3.f});
-        click(desktop, "sendmail_file 0", 1601);
-        require(session.state()->draft.attachment == (missing ? -1 : 2) &&
-                    text(desktop, "sendmail_file") == (missing ? "File: None attached" : "File: B"),
-                "Captured raw title did not resolve against the current source-model inventory");
+        auto &files = session.state()->gateway.files;
+        Test::editFile(files, 1, [](FileData &file) { file.title = "Changed"; });
+        if (!missing) files.insert({"B",2,1,0,0,3.f,1},2);
+        click(desktop, "sendmail_file 1", 1601);
+        require(session.state()->draft.attachment && session.state()->draft.attachment->title == "B" &&
+                    session.state()->draft.attachment->version == (missing ? 1.f : 3.f) &&
+                    text(desktop, "sendmail_file") == "File: B",
+                "Captured raw title did not resolve against the current bank while a missing title preserves its copy");
     }
     {
         auto shared = load();
@@ -310,9 +319,10 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         prepare(*shared, session);
         auto &model = *session.state();
         model.gateway.memory = 512;
-        model.gateway.software.clear();
+        Test::resizeBank(model.gateway.files, model.gateway.memory);
+        model.gateway.files.format();
         for (unsigned i = 0; i < 256; ++i)
-            model.gateway.software.push_back({"F" + std::to_string(i), 1, i * 2, 1.f});
+            model.gateway.files.insert({"F" + std::to_string(i),2,1,0,0,1.f,1},i * 2);
         model.validate(*shared->content);
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);

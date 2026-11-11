@@ -243,13 +243,13 @@ std::optional<TaskHandle> GameSession::runInstalledSoftware(std::string_view tit
         throw std::logic_error("Software launch requires an active booted session");
     if (!_tasks->active()) throw std::runtime_error("Task registry is inactive");
     if (!std::isfinite(version) || version <= 0 || version > 1000) return {};
-    const auto found = std::ranges::find_if(_state->gateway.software, [&](const auto &software) {
-        return software.title == title && software.version == version;
+    const auto found = std::ranges::find_if(_state->gateway.files.entries(), [&](const auto &software) {
+        return software && software->data.type == 2 && software->data.title == title && software->data.version == version;
     });
     // Task construction is an engine capability. Catalogue/pricing and other
     // tool mechanics remain separate rules; unsupported names never succeed.
-    if (found == _state->gateway.software.end() || title != "Tutorial") return {};
-    return _tasks->add(found->title, found->version, std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
+    if (found == _state->gateway.files.entries().end() || title != "Tutorial") return {};
+    return _tasks->add((*found)->data.title, (*found)->data.version, std::make_unique<TutorialTask>(content, *this, std::move(locale), _taskObservation));
 }
 const TutorialSnapshot *GameSession::tutorial(TaskHandle handle) const {
     const auto entry = _tasks ? _tasks->find(handle) : nullptr;

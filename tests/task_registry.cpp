@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "file_bank_fixture.h"
 #include "game/game_session.h"
 #include "game/session_creation.h"
 #include "profiles/onboarding_identity.h"
@@ -284,7 +285,8 @@ void sessionContracts(const ContentSet &content, const ContentSet &custom, const
             "Session reset during dispatch retained or prematurely destroyed tasks");
 
     Fixture direct(content, root / "direct-session");
-    std::erase_if(direct.session.state()->gateway.software, [](const auto &file) { return file.title == "Tutorial"; });
+    for (const auto &file : direct.session.state()->gateway.files.entries())
+        if (file && file->data.title == "Tutorial") direct.session.state()->gateway.files.erase(file->id);
     require(!direct.session.runInstalledSoftware("Tutorial", 1, content, "en"), "Installed admission ignored a removed file");
     const auto directHandle = direct.session.startTutorial(content, "en");
     require(at(direct.session, directHandle, "desktop.welcome"), "Direct Script43 path incorrectly required an installed file");

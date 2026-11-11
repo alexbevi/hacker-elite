@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v100 runtime has nine game rules/data providers and no mixed/UI providers.
+v102 runtime has nine game rules/data providers and no mixed/UI providers.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.100.0, runtime contract org.hackerelite.lua-5.5.1.v100.
+The current base is 0.102.0, runtime contract org.hackerelite.lua-5.5.1.v102.
 Its resolved gameplay SHA-256 is
-`49bfe617e6d47a734de7c7c149b4b040fc7f8d98f77b3b8b5c20436ac3e2b650`.
+`a86d3b1b5758418d0cfcd50404d84d16347106c015b630720def6250ff8a18e9`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -58,6 +58,15 @@ UserID and three-option menu. Selected Lua owns its fixed initialized account
 and operation permissions. Base 0.101.0/runtime v101 add three operation names
 without saved fields or a new provider. Tracing, login logs, mutable accounts
 and successful remote file/log/console operations remain pending.
+
+T7a2 replaces the gateway software list with a sparse FileBank and owned draft
+copies. Selected Lua declares full initial metadata/categories; C++ owns storage,
+placement and the existing views. Record body version 2 preserves table holes,
+slot mappings and IDs; version 1 converts without writes or reinitialization.
+[Evidence](evidence/file-banks.md) separates native behavior, missing-field
+conversion and the persisted-draft extension. Remote banks and file tools remain
+upcoming tutorial work. Neither this state model nor one-time initialization
+satisfies the recurring-gameplay/save/restart acceptance gate.
 
 ## Source families and standalone owners
 

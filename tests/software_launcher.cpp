@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "file_bank_fixture.h"
 #include "desktop_arrival_sounds.h"
 #include "app/desktop.h"
 #include "game/session_creation.h"
@@ -78,6 +79,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto &model = *session.state();
         model.bootComplete = true;
         model.gateway.memory = 128;
+        Test::resizeBank(model.gateway.files, model.gateway.memory);
         model.speed = 1;
         model.route = {"127.0.0.1"};
         model.connected = false;
@@ -161,9 +163,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
-        model.gateway.software = {{"Tutorial", 4, 17, variant == "rounded" ? 2.04f : 1.0f}};
+        model.gateway.files = Test::placedFiles(model.gateway.memory, {{{"Tutorial",2,4,0,0,variant == "rounded" ? 2.04f : 1.0f,10},17}});
         if (variant == "version")
-            model.gateway.software.push_back({"Tutorial", 4, 40, 2});
+            model.gateway.files.insert({"Tutorial",2,4,0,0,2,10},40);
         model.validate(*shared->content);
         const auto record = encodeSessionRecord(model, *shared->content);
         const auto files = snapshot(root / "active");
@@ -184,7 +186,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
             now = 3505;
         }
         if (variant == "removed")
-            model.gateway.software.clear();
+            model.gateway.files.format();
         const auto image = root / "graphics/close_h.tif", parked = root / "parked-software-tutorial-close.tif";
         if (variant == "missing-art")
             fs::rename(image, parked);
@@ -233,8 +235,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
-        model.gateway.software = {{"File_Copier", 1, 40, 1},     {"Tutorial", 4, 17, 1},    {"File_Deleter", 1, 15, 1},
-                                  {"File_Copier", 1, 14, 2.04f}, {"File_Copier", 1, 50, 2}, {"File_Copier", 1, 55, 2}};
+        model.gateway.files = Test::placedFiles(model.gateway.memory, {{{"File_Copier",2,1,0,0,1,1},40}, {{"Tutorial",2,4,0,0,1,10},17}, {{"File_Deleter",2,1,0,0,1,1},15}, {{"File_Copier",2,1,0,0,2.04f,1},14}, {{"File_Copier",2,1,0,0,2,1},50}, {{"File_Copier",2,1,0,0,2,1},55}});
         model.validate(*shared->content);
         const auto record = encodeSessionRecord(model, *shared->content);
         const auto files = snapshot(root / "active");
@@ -262,7 +263,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         const auto copier = desktop.buttons().get("hud_software 0"), deleter = desktop.buttons().get("hud_software 1");
         require(copier && deleter && copier->caption == "File_Copier v2.0" && deleter->caption == "File_Deleter v1.0" &&
                     !desktop.buttons().get("hud_software 2") && copier->bounds.x == 105 && deleter->bounds.y == 576,
-                "Program grouping, maximum version, slot order or anchor changed");
+                "Program grouping, maximum version, file order or anchor changed");
         desktop.update(1751);
         require(deleter->bounds.y == 559, "Program rows did not fan upward");
         click(desktop, "hud_software 0", 1800, SDL_EVENT_MOUSE_MOTION);
@@ -275,8 +276,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         cue(desktop);
         require(desktop.buttons().get("hud_version 0")->bounds.x == 247 &&
                     desktop.buttons().get("hud_version 0")->bounds.w == 120 &&
-                    caption(desktop, "hud_version 0") == "File_Copier v2.0" &&
-                    caption(desktop, "hud_version 1") == "File_Copier v1.0" &&
+                    caption(desktop, "hud_version 0") == "File_Copier v1.0" &&
+                    caption(desktop, "hud_version 1") == "File_Copier v2.0" &&
                     caption(desktop, "hud_version 2") == "File_Copier v2.0" &&
                     caption(desktop, "hud_version 3") == "File_Copier v2.0" && !desktop.buttons().get("hud_version 4"),
                 "Version copies were sorted/deduplicated or used the wrong anchor");
@@ -308,7 +309,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         GameSession session;
         prepare(*shared, session);
         auto &model = *session.state();
-        model.gateway.software.push_back({"File_Copier", 1, 40, 1});
+        model.gateway.files.insert({"File_Copier",2,1,0,0,1,1},40);
         model.validate(*shared->content);
         Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
         open(desktop);
@@ -362,7 +363,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto shared = sharedData();
         GameSession session;
         prepare(*shared, session);
-        session.state()->gateway.software.front().version = 2.04f;
+        Test::editFile(session.state()->gateway.files, 0, [](FileData &file) { file.version = 2.04f; });
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
         settle(desktop);
@@ -379,7 +380,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "hud_swmenu 1", 2605, SDL_EVENT_MOUSE_MOTION);
         cue(desktop);
         desktop.update(3105);
-        session.state()->gateway.software.clear();
+        session.state()->gateway.files.format();
         click(desktop, "hud_software 0", 3106);
         require(!desktop.buttons().get("hud_swmenu 1") && !desktop.messages().visible(),
                 "Removed program fabricated a task result");
@@ -400,7 +401,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         };
         auto normal = frame(desktop);
         const auto normalColor = color(*normal);
-        std::erase_if(model.gateway.software, [](const auto &item) { return item.title != "Tutorial"; });
+        for (const auto &file : model.gateway.files.entries())
+            if (file && file->data.title != "Tutorial") model.gateway.files.erase(file->id);
         click(desktop, "hud_swmenu 1", 1503, SDL_EVENT_MOUSE_MOTION);
         cue(desktop);
         require(!desktop.buttons().get("hud_software 0"), "Empty available category fabricated programs");
@@ -416,7 +418,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         cue(desktop);
         click(desktop, "hud_swmenu 1", 1508, SDL_EVENT_MOUSE_MOTION);
         cue(desktop);
-        model.gateway.software.push_back({"File_Copier", 1, 14, 1});
+        model.gateway.files.insert({"File_Copier",2,1,0,0,1,1},14);
         click(desktop, "hud_swmenu 1", 1509, SDL_EVENT_MOUSE_MOTION);
         cue(desktop);
         require(bool(desktop.buttons().get("hud_software 0")),
@@ -455,7 +457,7 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         auto shared = sharedData("bad-version-row");
         GameSession session;
         prepare(*shared, session);
-        session.state()->gateway.software = {{"File_Copier", 1, 14, 1}, {"File_Copier", 1, 40, 2}};
+        session.state()->gateway.files = Test::placedFiles(session.state()->gateway.memory, {{{"File_Copier",2,1,0,0,1,1},14}, {{"File_Copier",2,1,0,0,2,1},40}});
         session.state()->validate(*shared->content);
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         open(desktop);
@@ -535,10 +537,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         click(desktop, "hud_software", 1506);
         require(!desktop.buttons().get("hud_swmenu 1") && desktop.buttons().get("gateway_background"),
                 "Software toggle retired sibling layout");
-        session.state()->gateway.software.push_back({"Unknown_App", 1, 40, 1});
+        session.state()->gateway.files.insert({"Unknown_App",2,1,0,0,1,1},40);
         click(desktop, "hud_software", 1507);
-        require(!desktop.buttons().get("hud_swmenu 1") && desktop.messages().visible(),
-                "Unknown title published a partial menu");
+        require(desktop.buttons().get("hud_swmenu 1") && !desktop.messages().visible(),
+                "File metadata did not admit an additional program");
+        desktop.update(2107);
+        click(desktop, "hud_swmenu 1", 2500, SDL_EVENT_MOUSE_MOTION);
+        require(caption(desktop, "hud_software 2") == "Unknown_App v1.0",
+                "Additional program lost its canonical title or category");
     }
     {
         auto shared = sharedData();

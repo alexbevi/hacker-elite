@@ -29,12 +29,12 @@ void run(const ContentSet &content,const ContentSet &custom,const ContentSet &fa
     require(state.generation==0 && !state.bootComplete && !state.connected,"Candidate claimed startup or persistence");
     require(state.hosts.size()==6 && state.links.size()==5 && state.gateway.cpus==std::vector<std::uint32_t>{60},"Starting hosts/hardware changed");
     require(state.account.balance==3000 && state.account.loan==3000 && state.gateway.memory==24 && state.gateway.modem==1,"Starting account/gateway changed");
-    require(state.gateway.software.size()==3 && state.gateway.software[2].slot==17 && state.gateway.software[2].size==4,"Starting software changed");
+    require(state.gateway.files.entries().size()==3 && state.gateway.files.memoryIndex(2)==17 && state.gateway.files.at(2)->data.size==4,"Starting software changed");
     require(state.age==21 && state.speed==1 && state.uplinkRating==1 && state.neuromancerRating==5 && state.creditRating==10,"Starting statistics changed");
     require(state.messages.size()==1 && state.messages[0].date==state.date && state.messages[0].codes.size()==1 && state.missions.size()==1,"Initial delivery is incomplete");
     require(state.messages[0].codes[0].value=="NAME:'Agent', CODE:'M9-private-secret'","Initial message credentials differ");
     require(state.codes[0].value=="NAME:'"+std::to_string(state.account.number)+"', CODE:'M9-private-secret'","Initial bank credentials differ");
-    require(state.route==std::vector<std::string>{"127.0.0.1"} && state.savedRoute.empty() && state.draft.attachment==-1,"Initial connection/draft changed");
+    require(state.route==std::vector<std::string>{"127.0.0.1"} && state.savedRoute.empty() && !state.draft.attachment,"Initial connection/draft changed");
     const auto repeated=createSession(content,agent,mask,input);
     require(state.randomSeed==repeated.randomSeed && state.date==repeated.date && state.account.number==repeated.account.number
         && state.account.bank==repeated.account.bank,"Candidate did not replay deterministically");
@@ -68,8 +68,8 @@ void run(const ContentSet &content,const ContentSet &custom,const ContentSet &fa
             case 0:invalid.hosts[1].address=invalid.hosts[0].address;break;
             case 1:invalid.links.push_back("absent");break;
             case 2:invalid.codes[0].address="absent";break;
-            case 3:invalid.gateway.software[1].slot=14;break;
-            case 4:invalid.gateway.software[0].version=std::numeric_limits<float>::quiet_NaN();break;
+            case 3:invalid.gateway.memory=25;break;
+            case 4:invalid.draft.attachment=invalid.gateway.files.at(0)->data;invalid.draft.attachment->version=std::numeric_limits<float>::quiet_NaN();break;
             case 5:invalid.account.loan=-1;break;
             case 6:invalid.messages.push_back(invalid.messages[0]);break;
             case 7:invalid.missions[0].target="absent";break;

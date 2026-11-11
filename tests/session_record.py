@@ -66,7 +66,7 @@ def starting_body(output, profile):
     for mission in state["missions"]:
         for key in ["employer", "description", "details"]:
             mission[key] = text(mission[key])
-    return {"version": 1, "encoding": "UTF-8", "profile": profile, "state": state}
+    return {"version": 2, "encoding": "UTF-8", "profile": profile, "state": state}
 
 
 def custom(root, state_schema=None):
@@ -165,6 +165,61 @@ class SessionRecord(unittest.TestCase):
             pseudo["messages"][0]["subject"]["rendered"],
         )
 
+    def test_legacy_files_convert_without_reinitializing_world(self):
+        body = copy.deepcopy(self.body)
+        body["version"] = 1
+        bank = body["state"]["gateway"].pop("files")
+        software = []
+        for index, entry in enumerate(bank["entries"]):
+            data = entry["data"]
+            software.append({"title": data["title"], "size": data["size"],
+                             "slot": bank["memory"].index(index), "version": data["version"]})
+        body["state"]["gateway"]["software"] = list(reversed(software))
+        for slot, title in [(-1, None), (0, None), (14, "File_Copier"), (18, "Tutorial")]:
+            body["state"]["draft"]["attachment"] = slot
+            restored = self.restore(body=body)
+            self.assertEqual(restored["gateway"]["files"], self.output["gateway"]["files"])
+            attachment = restored["draft"]["attachment"]
+            self.assertEqual(attachment["title"] if attachment else None, title)
+            for field in ["random_state", "date", "messages", "missions", "links", "account"]:
+                self.assertEqual(restored[field], self.output[field])
+        for slot in [-2, 24, 2**32]:
+            body["state"]["draft"]["attachment"] = slot
+            self.restore(body=body, error="invalid-fields")
+        body["state"]["draft"]["attachment"] = 18
+        body["state"]["gateway"]["software"][0]["title"] = "Custom_Legacy_Tool"
+        restored = self.restore(body=body)
+        custom = restored["gateway"]["files"]["entries"][2]["data"]
+        self.assertEqual((custom["type"], custom["software_type"], custom["encrypted"], custom["compressed"]),
+                         (2, 0, 0, 0))
+        self.assertEqual(restored["draft"]["attachment"], custom)
+        body["state"]["gateway"]["software"][0]["slot"] = 14
+        self.restore(body=body, error="invalid-fields")
+
+    def test_file_bank_wire_integrity(self):
+        corruptions = [
+            lambda bank: bank["memory"].__setitem__(0, 99),
+            lambda bank: bank["memory"].__setitem__(14, -1),
+            lambda bank: bank["memory"].__setitem__(14, -2),
+            lambda bank: bank["memory"].append(-1),
+            lambda bank: bank["entries"][1].__setitem__("id", 1),
+            lambda bank: bank.__setitem__("next_id", 3),
+            lambda bank: bank.__setitem__("next_id", 1.0),
+            lambda bank: bank.__setitem__("formatted", 1),
+            lambda bank: bank["entries"][0]["data"].__setitem__("size", -1),
+            lambda bank: bank["entries"][0]["data"].__setitem__("type", 1.0),
+            lambda bank: bank["entries"][0]["data"].__setitem__("encrypted", -1),
+            lambda bank: bank["entries"].__setitem__(0, None),
+        ]
+        for corrupt in corruptions:
+            body = copy.deepcopy(self.body)
+            corrupt(body["state"]["gateway"]["files"])
+            self.restore(body=body, error="invalid-fields")
+        body = copy.deepcopy(self.body)
+        memory = body["state"]["gateway"]["files"]["memory"]
+        memory[18], memory[21] = -1, 2
+        self.restore(body=body, error="invalid-fields")
+
     def test_frame_and_schema_rejections(self):
         good = record(self.body)
         damaged = bytearray(good)
@@ -183,7 +238,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 2, "version"),
+            ("version", 3, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),
@@ -205,7 +260,7 @@ class SessionRecord(unittest.TestCase):
             (("hosts", 1, "address"), "127.0.0.1"),
             (("links",), ["absent"]),
             (("gateway", "cpus"), [60] * 257),
-            (("gateway", "software", 0, "version"), 1.1),
+            (("gateway", "files", "entries", 0, "data", "version"), 1.1),
             (("messages", 0, "subject", "behavior"), "org.other:rule"),
             (
                 ("messages", 0, "subject", "arguments"),
@@ -330,7 +385,7 @@ if __name__ == "__main__":
                 "label": {"type": "string", "value": "Résumé 👩🏽‍💻"},
             }
             assert (
-                body["state"]["gateway"]["software"][0]["version"]
+                body["state"]["gateway"]["files"]["entries"][0]["data"]["version"]
                 == struct.unpack("<f", struct.pack("<f", 1.1))[0]
             )
     else:
