@@ -737,3 +737,8 @@ InterNIC/Public Access/Internal Services retry, including observer independence,
 supported caught counters and save/reload. [The acceptance scope](evidence/connection-tracing.md#t8b4-installed-trace-acceptance)
 uses controlled game dates/input and retains mutable-account/log, non-test,
 physical/listening and original migration gates. Next is T9a's file server.
+
+T9a1 supplies the native memory-order file/free-row projection with stable
+bank-local IDs. [The recovery](evidence/file-server.md) records UI/scroll/target
+semantics and the mixed firewall/log boundary. The authorized page/selection
+remain T9a2; this adds no playable screen, Lua API or save change.

@@ -8005,3 +8005,14 @@ audible and raster acceptance. [T8b4](docs/evidence/connection-tracing.md#t8b4-i
 now verifies installed direct targeting and the prescribed three-relay route,
 observer independence and supported caught/save effects with controlled input
 and game dates. Chapter-2 file/mission work remains separate.
+
+## File-server row mapping, 2026-11-11
+
+[T9a1 evidence](docs/evidence/file-server.md) recovers FileServerScreenInterface's
+memory-order file/free intervals, fifteen-row viewport, metadata rendering and
+mixed click/target/log/firewall path. The native row-count wrapper preserves
+EAX despite its void decompilation. C++ fileServerRows projects the existing
+owned FileBank into stable file IDs and memory ranges, without changing game
+rules, strings or persistence. Empty positive-capacity memory is one free run;
+unmapped zero-sized files do not appear. The authorized screen, localization and
+target publication remain T9a2. No file-server UI or copying is enabled by T9a1.

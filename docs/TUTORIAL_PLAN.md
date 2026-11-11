@@ -39,11 +39,12 @@ T8b2b adds session authority and saved caught counters. T8b2c connects live
 connection/login/target/world dispatch and prepared C++ disconnect publication.
 T8b3 adds the purchased C++ tracker observer. T8b4 verifies installed direct
 targeting and the prescribed three-relay route, caught effects and observer
-independence. File/mission mechanics are next.
-The reported missing CPU row still needs installed-window verification; attaching
-to the game window timed out twice despite working native app inventory. A later
-read-only inventory also omitted the newly running CLI-launched game. Chapter-one hint
-rendering retains its semantics under v3.
+independence. T9a1 supplies the recovered memory-order file/free-row projection;
+the authorized file-server page and target handoff remain T9a2.
+The reported missing CPU row still needs installed-window verification. A fresh
+LaunchServices launch makes the installed bundle discoverable, but attachment
+to its exact path still times out. Chapter-one hint rendering retains its
+semantics under v3; automated rows do not close the physical-window report.
 L3 recurring gameplay stays queued.
 Neither plan closes until its own acceptance criteria are verified.
 
@@ -170,7 +171,9 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T8b2c: live trace publication, complete locally | T8b2b | Connect actual targeting/admin-login and calendar dispatch to the shared owner, with trace/cracking RNG order. Lua emits caught effects; C++ prepares and commits the supported disconnect presentation and state atomically. Check direct/bounced routes, unsupported consequences, failures, pause and reconnect without a tracker. |
 | T8b3: C++ Trace Tracker, complete locally | T8b2 | Purchased versions 1..4 launch through the shared registry and observe accepted default/custom security. C++ owns native statuses, prediction, quarter-gain beeps, mute, passive display, entrance and CPU-row recreation; catalogs own captions. Hide/zero CPU/Close leave tracing independent. Observer timing, real purchase/login, preparation failures and transient save/reload checks pass locally. Physical/listening/native raster acceptance stays separate. |
 | T8b4: installed trace acceptance, complete locally | T8b2, T8b3 | Purchased Password Breaker targeting starts the direct failure before authentication. The bounced attempt uses InterNIC, Public Access and Internal Services, with strict boundaries and all waiting hops. Installed default/custom checks cover visible/hidden/closed/zero-CPU observers, supported caught counters, unchanged target credential and durable effects after save/reload. Game dates/input are controlled; physical/listening and non-test consequences remain separate. This does not complete chapter 2. |
-| T9a: remote file server | T6b, T7a, T8b | Authorized navigation lists real test-machine files with native identities. Unauthorized access remains rejected. C++ owns the view and selection. |
+| T9a: remote file server, in progress | T6b, T7a, T8b | Authorized navigation lists real test-machine files with native identities. Unauthorized access remains rejected. C++ owns the view and selection. T9a1 supplies the projection; the page/selection are still pending. |
+| T9a1: native rows, complete locally | T7a, T8b | Recover the screen's memory-order file/free intervals, metadata, scrollbar, close and mixed target/log/firewall contracts. A pure C++ projection preserves stable file IDs through sparse/reversed order, duplicate titles and slot reuse, without retail assets. No file-server screen is enabled yet. |
+| T9a2: authorized page and selection | T9a1 | Present the actual test bank through selected permission checks, native headings/rows/scrolling and catalog text. Preserve native target-by-memory semantics with stable identity/lifetime validation. Recover/split firewall eligibility before enabling targets; copying and mutable log effects remain separate explicit gaps. |
 | T9b: File Copier work | T3a, T9a | Lua drives selected-file copying and CPU-dependent progress through the recovered native phases; C++ owns the task buffer/view and valid handles. Priority controls affect the shared task policy, not a tutorial-specific timer. |
 | T9c: store the copied file | T7a, T9b | The real copied Data is placed into valid gateway memory through the native targeting/drop path. Full/overlapping/stale placements reject without losing or duplicating data. Tutorial observes the committed file. |
 | T10a: reply with Data | T4, T9c | Mission Reply opens the existing composer with native routing/prefill, and its file picker attaches the actual owned file instead of software-title/slot metadata alone. Preserve UTF-8 input and catalog authority. |
@@ -222,9 +225,9 @@ Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
 skills. T5a's automated mail/mission branches pass; retain T5b's installed
 physical walkthrough/listening and missing CPU-row investigation. Continue
-T9a from the playable Password Breaker, shared live security owner and purchased
-Trace Tracker. T8b4's installed direct/prescribed-route checks pass locally.
-Recover and implement the authorized test-machine file server before File Copier.
+T9a2 from the recovered row projection, playable Password Breaker, shared live
+security owner and purchased Trace Tracker. T8b4's installed direct/prescribed-route
+checks pass locally. Implement the authorized test-machine file server before File Copier.
 Preserve the strict game-date schedule, terminal variance draws and binary80
 account-delay arithmetic; the tracker must not own or advance tracing. The test machine uses action 1,
 not a tutorial exemption. Keep code discovery separate from Proceed authentication

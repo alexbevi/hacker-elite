@@ -138,10 +138,10 @@ records. T8a3b connects task/discovery publication; T8a4 adds the C++ tool and
 target route. T8b2a/b add selected security candidates, session authority and
 body-6 caught counters. T8b2c connects live dispatch and prepared C++ disconnect
 publication. T8b3 adds the purchased C++ tracker observer. T8b4 verifies installed
-direct/prescribed-route tracing and caught/save effects. Next is T9a's file server.
-The reported missing CPU row remains
-queued with T5b after two game-window attachment timeouts and a later native UI
-inventory that omitted the running CLI-launched game.
+direct/prescribed-route tracing and caught/save effects. T9a1 supplies native
+file/free-row projection; the authorized page/selection are next in T9a2.
+The reported missing CPU row remains with T5b. The registered installed bundle
+is now discoverable, but exact-path window attachment still times out.
 
 ## M0, 2026-11-01
 
@@ -12772,3 +12772,46 @@ T8b is complete locally for the supported test-machine contract. Next: **T9a
 authorized file server**, then File Copier/storage and mission submission.
 T5b's missing Tutorial CPU row/physical/listening, chapters 2/3, L3/L4/M14 and
 both plans remain open. A working trace is not a completed test hack.
+
+### T9a1 native file-server rows, complete locally, 2026-11-11
+
+[Fresh recovery](docs/evidence/file-server.md) establishes native memory-order
+file/free rows, fifteen-row scrolling, metadata, Close/Escape and the mixed
+firewall/target/access-log path. Disassembly proves that GetNbRows preserves
+the count in EAX despite its void decompilation. Firewall means an enabled,
+unbypassed type-2 system. Targeting passes a bank and memory start, not a title
+or file-array index; eligibility needs selected game policy before it is enabled.
+
+The C++ fileServerRows helper projects the existing validated FileBank into
+optional stable file IDs and memory ranges. It preserves leading/middle/trailing
+free space, sparse/reversed file order, duplicate titles and replacement IDs;
+unmapped zero-sized data has no row. It stores no borrowed pointer or game state.
+T9a remains in progress: the authorized page, catalogs, graphics and row/target
+handoff are T9a2. No file-server screen or copying is enabled by this helper.
+
+Checks:
+
+- Pinned CMake 3.28.4 Dev build and install pass, refreshing out/dev.
+  `ctest --test-dir build/dev -R '^file-server-rows-contract$' --output-on-failure`
+  passes in 0.44 seconds. The same headless contract passes under ASAN with leak
+  detection disabled. Synthetic banks cover the native test-bank intervals,
+  empty/zero-capacity memory, zero-sized data, deletion/free-run merging, slot
+  reuse, adjacent equal titles, formatting, maximum capacity and no mutation.
+- Installed app/base/examples match build/source; twelve providers and the
+  v109 gameplay digest are unchanged. Body 6, Lua/public hosts, catalogs,
+  dependency pins and retail resources are unchanged. Installed asset-free
+  Cocoa/Metal lifecycle passes. No file-server rendering, input, audio or native
+  runtime comparison is claimed. Existing CI discovers the new CTest; no hosted
+  job or other operating system ran here.
+- Source HEAD/status/153 path hashes and all 16 retail archives remain unchanged.
+  Documentation links, new-file formatting and the complete staged diff pass.
+
+T5b retry: LaunchServices exposed the installed Hacker Elite bundle to native
+inventory. Binding its exact out/dev path timed out after 30 and 45 seconds;
+the process was verified live rather than restarted. Only its disposable
+profile/preferences instance was terminated and its exit verified. No Tutorial
+row or audible behavior was observed through computer use; the report remains open.
+
+Next: **T9a2 authorized file-server page and selection**, followed by File
+Copier/storage and mission submission. T5b, chapters 2/3, L3/L4/M14 and both
+plans remain open.

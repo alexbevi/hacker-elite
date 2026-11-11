@@ -628,6 +628,13 @@ A custom provider uses the same API to choose other definitions, a zero-capacity
 empty bank or no bank at all. These are one-time world definitions, not a live
 file-manipulation or mission API.
 
+T9a1's C++ file-server row projection reads this owned memory map, including
+free intervals and stable bank-local FileIds. It does not add a Lua UI provider,
+host, catalog, feature, runtime version or saved field. Row order is presentation;
+selected initialization still owns the file definitions. The authorized page and
+mixed firewall/target path remain T9a2. [The native mapping](evidence/file-server.md)
+records which target decisions need game rules and which checks belong to C++.
+
 HESESS01 body **version 3** adds required state.remote_files_initialized:boolean
 and a required nullable files field on each host. A present bank uses the same
 entries/memory/formatted/next_id schema as gateway.files. Localhost must keep

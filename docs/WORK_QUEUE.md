@@ -39,7 +39,8 @@ the goal remains active.
    disconnect publication. T8b3 adds the purchased C++ observer and retained
    mute/prediction across CPU-row recreation. T8b4 verifies installed direct and
    prescribed three-relay attempts, supported caught/save effects and observer
-   independence. Continue T9a's file server and the remaining tutorial through T13.
+   independence. T9a1 adds the native memory-order file/free-row projection.
+   Continue T9a2's authorized file server/selection and the remaining tutorial through T13.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -62,7 +63,7 @@ the goal remains active.
 | L2b link policy/view, complete locally | PLAN.md L2b | Session-owned selected permission, prepared/validated removal and C++ list/navigation under base 0.95.0/runtime v95. |
 | L3 recurring gameplay | PLAN.md L3a..c; script-boundary.md | Native-backed default and distinct custom rule; uninterrupted/restarted state, RNG, schedule, effects and existing UI agree. |
 | L4 and inventory | PLAN.md L4; migration-result.md | Current provider/host/string/provenance audit and installed default/custom acceptance. |
-| T5b physical chapter-one acceptance | TUTORIAL_PLAN.md T5b | Default/custom installed walkthrough with physical input and listening, including the user's missing task-row report. Native app inventory works, but two game-window attachment attempts timed out. Automated T5a replay does not close this gate. |
+| T5b physical chapter-one acceptance | TUTORIAL_PLAN.md T5b | Default/custom installed walkthrough with physical input and listening, including the user's missing task-row report. A registered installed bundle is now discoverable, but exact-path attachment still times out. Automated T5a replay does not close this gate. |
 | Banking and mutable logs | T7b1 software-market evidence | T7b2 saves the ordinary purchase log with the debit/item. Multiple accounts/current-account charging, overdraft fine generation and mutable visible/original log banks need their own recovery/implementation slices before those operations are supported. They are not prerequisites for the tutorial's single-account ordinary purchase. |
 | M14b5 onward | PLAN.md acceptance slices | Localized onboarding/Desktop, explicit expansion/fallback limits, Cocoa and actual Windows/MSVC/hosted results; physical input/IME and audible gates recorded separately. |
 
@@ -71,7 +72,7 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is T9a's authorized test-machine file server.
+Next is T9a2's authorized test-machine file server and selection.
 T8a's playable Password Breaker and T8b1's native recovery are complete locally.
 The tracker is an observer; it must not supply the trace timer. File/mission
 mechanics follow tracing.

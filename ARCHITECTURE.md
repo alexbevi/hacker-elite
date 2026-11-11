@@ -294,6 +294,15 @@ Format retains capacity and the ID counter. Ordinary insertion uses first-fit
 placement without growth. Randomized insertion/relayout remains unimplemented
 until its callers and session-RNG policy are recovered.
 
+T9a1 adds [fileServerRows](src/ui/file_server_rows.h), a C++ presentation
+projection that scans validated memory order into file/free runs. Results carry
+optional bank-local FileIds and memory ranges, without storing borrowed pointers
+or sorting by title/file index. Unmapped zero-sized entries have no displayed
+row. A future view must rebuild after bank changes and qualify targeting with
+bank/session identity. [Native evidence](docs/evidence/file-server.md) covers
+the page, scrollbar and mixed firewall/target/log path. The actual authorized
+page, catalogs and target handoff remain T9a2; no Lua API or save change is added.
+
 Selected session.initialize now requires session-initialize-v3 and declares full
 initial values through gateway_file. C++ owns checked storage/publication; Lua
 owns definitions and categories. The three known software captions retain their

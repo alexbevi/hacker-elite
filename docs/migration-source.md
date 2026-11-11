@@ -1184,3 +1184,10 @@ bitmap/text/audio and purchase owners remain standalone implementations. No
 retail bytes or personal saves are tracked. The source HEAD/status, 153 recorded
 path hashes and 16 retail archive hashes remain unchanged; the original manifest
 is retained as historical provenance.
+
+### T9a1 file-server rows, 2026-11-11
+
+The authored C++ projection and synthetic checks follow
+[fresh FileServerScreenInterface recovery](evidence/file-server.md) and reuse
+the standalone owned FileBank. No source implementation, retail data or personal
+save is imported. The original manifest and comparison checkout remain unchanged.

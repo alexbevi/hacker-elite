@@ -92,6 +92,9 @@ authentication/tracing owners described above. Run
 `ctest --test-dir build/dev -R '^test-machine-contract$' --output-on-failure`
 for default/custom rules, welcome/form/menu failures, direct/bounced tracing,
 observer lifetime, caught counters and save/reload.
+The file-server row projection has an asset-free contract:
+`ctest --test-dir build/dev -R '^file-server-rows-contract$' --output-on-failure`.
+The file-server screen and File Copier remain unfinished.
 
 The [tutorial plan](docs/TUTORIAL_PLAN.md) covers all three native chapters.
 To restart the tutorial after logging into an agent, launch with:
