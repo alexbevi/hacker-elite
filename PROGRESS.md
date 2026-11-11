@@ -128,7 +128,8 @@ the executable's runtime files. Missing data shows a native OK error dialog
 before exiting. T5a automated chapter-one acceptance is complete locally; T5b
 walkthrough/listening remains open. T6a2/T6a3 add authentication/grant publication
 and the C++ Internal Services UserID/menu route. T6b adds the test-machine
-welcome, UserID and native account/menu. Next is T7a file identities.
+welcome, UserID and native account/menu. T7a1 recovers the file-bank contract;
+next is T7a2 gateway/save/consumer migration, then T7a3 remote banks.
 The reported missing CPU row remains
 queued with T5b after two game-window attachment timeouts.
 
@@ -11736,3 +11737,41 @@ listening or native raster comparison was performed. T5b's missing CPU-row repor
 and L3/L4/M14 acceptance stay open. Neither plan closes here.
 
 Next: **T7a file identities**, then software purchases and the hacking mechanics.
+
+### T7a1 file-bank recovery and migration contract, complete, 2026-11-11
+
+[Fresh native recovery](docs/evidence/file-banks.md) specifies Data's title and
+six numeric metadata fields, value copies and serialization. DataBank owns
+separate sparse file indices and memory-slot mappings; deletion preserves holes,
+and randomized insertion/relayout can reassign indices. Native indices and
+memory positions cannot provide stable engine instance identity. Ordinary
+first-fit insertion and randomized capacity-growing insertion are distinct.
+Placement returns the first occupied/out-of-bank failure encountered. Formatted
+is persistent history, not a dirty flag or a derived empty-bank condition.
+
+The evidence maps starting software and all three test-machine files, including
+encryption, compression, type and category. It confirms native file-array order
+for launcher/composer selection versus memory-slot order for Memory. A selected
+attachment owns copied Data and survives a missing subsequent title match.
+Message::Save/Load omit attached Data; persisting copied standalone draft data
+requires an explicit extension rather than a native-save claim.
+
+ARCHITECTURE.md and CONTENT_PACKS.md now define one bank authority, separate
+stable IDs, selected Lua file definitions and C++ storage/UI ownership. T7a2
+must version/convert the current software-only save and dependent consumers;
+T7a3 must add real remote banks and their selected initialization/old-save upgrade.
+An empty initialized bank must not be confused with absent legacy data or
+silently refilled. The aggregate T7a gate remains incomplete.
+
+Checks: exact Ghidra program identity/revision and qualified native reads;
+fresh executable hash; read-only v100-save inspection under installed v101;
+original source HEAD/status and all 153 recorded hashes; local Markdown targets,
+section anchors and complete staged diff. The inspection confirms starts
+14,15,17 and integer attachment metadata without changing bytes or timestamps.
+No native execution, build or test suite is claimed for this documentation-only
+slice. The application, out/dev, base 0.101.0/runtime v101, nine providers and
+version-1 record remain unchanged.
+
+Next: **T7a2 gateway bank/save/consumer migration**. Tools, file operations,
+chapters 2/3, T5b physical/listening and missing-row acceptance, L3/L4 and M14
+remain open. Neither plan is closed.

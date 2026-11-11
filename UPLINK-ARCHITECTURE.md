@@ -7777,3 +7777,24 @@ the same rule interface with files.list, logs.read and console.open, adding no
 saved field or provider. Native admin authentication also logs and calls
 BeginTrace; those effects remain explicitly unimplemented with tracing/access
 logs. Entry does not imply working hacking, file transfer or chapters 2/3.
+
+## Standalone file-bank recovery, 2026-11-11
+
+T7a1 [records](docs/evidence/file-banks.md) fresh Data/DataBank reads from the
+hash-verified Linux reference. Data copy and Save/Load preserve a title and six
+numeric fields, with no payload buffer. DataBank separates sparse file indices
+from memory positions, reuses holes and serializes both arrays plus Formatted.
+The latter is persistent history, not a dirty flag or a derived empty test.
+
+IsValidPlacement/FindValidPlacement at 0x08111ac0/0x08111b80 establish first-error
+status ordering and first-fit lookup. Ordinary PutData does not grow capacity;
+InsertData at 0x08112a50 is a different randomized operation that can grow it.
+RandomizeDataPlacement at 0x08112720 can reassign file indices to the same Data.
+Stable engine instance identity therefore cannot be a native index or slot.
+
+Gateway/Test generator metadata, launcher file-order scanning and Memory's
+slot-based grouping are mapped in the evidence. Native mail copies Data, retains
+the previous attachment after a missing title, and omits attached Data from
+Message::Save/Load at 0x08162cb0/0x08162d60. A saved standalone draft copy needs
+an explicit extension/legacy-slot conversion. This documentation checkpoint
+does not replace SessionSoftware, add an API/save version or enable file tools.

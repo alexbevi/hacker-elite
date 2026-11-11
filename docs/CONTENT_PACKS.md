@@ -190,6 +190,41 @@ trace initiation are recorded dependencies, still unimplemented alongside trace
 progression and the remote pages. [Evidence](evidence/test-machine-entry.md)
 maps these limits and the C++/Lua owners.
 
+## Planned file-bank contract
+
+T7a1 [recovers](evidence/file-banks.md) native file values, sparse bank indices,
+memory placement, copies and serialization. It does not add an active API. Base
+0.101.0/runtime v101 and the current software(title,slot,size,version) binding
+remain unchanged until the implementation slice replaces that contract.
+
+T7a2/T7a3 must extend the existing selected session.initialize owner with complete
+file metadata and a defined file-state initialization/upgrade phase. Defaults
+and custom content use the same public path. Remove the old writable software
+list when the bank becomes authoritative; a second inventory or hidden C++
+starting-file rule would create competing state. Version changed bindings,
+runtime identity, dependent examples and their checks together.
+
+Lua supplies game-authored definitions and categories; later purchase, copying,
+deletion, decryption and mission rules choose gameplay outcomes. C++ owns stable
+instance IDs, sparse table/map integrity, checked placement and atomic world
+publication. Native first-fit storage lookup is a mechanism. Native randomized
+insertion/relayout changes order and consumes RNG, so its policy needs separate
+Lua/session-RNG recovery before use. Do not conflate the two insertion paths or
+grow a full gateway bank merely to make a copy succeed.
+
+Keep canonical file titles separate from localized labels and stable instance
+IDs. Copied Data is an owned value; an attachment remains valid after its source
+file moves or disappears. A persisted draft copy is a standalone extension,
+not a recovered native Message save field. The [migration decision](../ARCHITECTURE.md#file-model-migration)
+defines the old slot-to-copy conversion and requires explicit record versioning.
+Remote-bank upgrade must preserve existing banks, including empty ones, and
+must not rerun world initialization/delivery or silently refill deleted content.
+
+The implementation slices must publish their exact exports, host signatures,
+catalog IDs and saved fields here. No new rule export or behavior ID is claimed
+by this recovery. Persistent file state alone will not close the separate L3
+recurring-gameplay/save/restart acceptance gate.
+
 ## Session-owned transient tasks
 
 T3a3a's [TaskRegistry](../src/game/task_registry.h) consumes the CPU and Tutorial

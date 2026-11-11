@@ -37,8 +37,9 @@ T5a chapter-one automated acceptance is complete locally with the corrected v3
 sender binding and independent sender/subject checks. T5b physical walkthrough/
 listening stays open. T6a1/T6a2 recovery and authentication/permissions now support
 T6a3's C++ Internal Services UserID/menu route. T6b adds test-machine welcome,
-UserID and its selected native account/menu. Next is T7a file identities,
-followed by purchase, cracking, tracing and mission mechanics.
+UserID and its selected native account/menu. T7a1 recovers the native file-bank
+and compatibility contract. Next is T7a2 gateway/save/consumer migration, then
+T7a3 remote banks, purchase, cracking, tracing and mission mechanics.
 The reported missing CPU row still needs installed-window verification: native
 app inventory works, but attaching to the game window timed out twice.
 Chapter-one lesson hints retain their v2 semantics under the v3 sender binding.

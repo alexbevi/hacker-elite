@@ -274,6 +274,49 @@ dialogs retain their contracts. Desktop keeps positive-speed gating, navigation,
 account dial and sibling lifetime. [Evidence](docs/evidence/cpp-finance-pane.md)
 records native recovery and the one-account/UI-clock/rendering adapters.
 
+## File model migration
+
+T7a1's [native recovery](docs/evidence/file-banks.md) establishes the replacement
+for SessionSoftware. The following decisions guide T7a2/T7a3; the running model
+and version-1 save format are unchanged in this documentation checkpoint.
+
+- C++ owns file values, bank storage and integrity. A bank needs a sparse file
+  table, its extent, a separate memory-slot map and the native Formatted flag.
+  Keep one mutable inventory. Preserve holes and raw binary32 versions; an
+  interval-only software list cannot represent the recovered contract.
+- File values contain the recovered metadata, not invented retail payload
+  bytes. Stable engine instance IDs are separate from native file indices,
+  memory positions and canonical titles. IDs must survive save/restore while
+  stale view/task references remain scoped to their session owner. Native
+  insertion and randomization can reassign file indices without replacing Data.
+- Selected Lua owns initial file definitions, categories, later prices and
+  gameplay transformations. Extend the existing session.initialize ownership
+  rather than adding another active starting-inventory rule. C++ supplies checked
+  allocation, lookup and publication. Randomized insertion/relayout policy needs
+  its own session-RNG mapping before it is enabled.
+- Canonical titles remain protocol/matching values. Catalog labels and named
+  arguments own localized presentation independently of file identity. C++ owns
+  the Memory, launcher and composer views; add no UX Lua provider.
+- Attachments own copied file values. They do not retain a slot or a borrowed
+  bank entry. Persisting such a draft snapshot is an explicit standalone
+  extension: the inspected native Message serializer omits attached Data.
+
+T7a2 must version the record and convert old gateway software in memory without
+writing during inspection. Retain every valid title/version/occupied slot and
+define missing metadata explicitly. Native historical indices are unrecoverable;
+assign indices deterministically in the old visible memory-slot order and label
+that conversion as an adapter. Resolve a valid legacy attachment slot to a copied
+value; an unused in-range slot becomes no attachment, matching its old display.
+Out-of-range old fields must still reject. Check changed ordering and duplicate
+selection against native behavior as consumers move to the bank model.
+
+T7a3 must distinguish an initialized empty remote bank from absent old-format
+data. Define a selected-content initialization/upgrade phase that adds missing
+file state without rerunning world initialization/delivery, overwriting existing
+banks, refilling deleted files or changing unrelated RNG/world values. Keep old
+records untouched until a normal checked save. Required conversion/provider
+failures must remain explicit, without a default fallback.
+
 ## Tutorial gameplay
 
 [The tutorial plan](docs/TUTORIAL_PLAN.md) targets all three native chapters,

@@ -4,6 +4,11 @@ Historical composer provider contract. [L1d13](cpp-mail-composer.md) moves its
 fixed actions, prefill and picker policy into C++; catalogs remain translatable.
 Desktop navigation is still pending retirement.
 
+[T7a1 file-bank recovery](file-banks.md) now specifies the native metadata,
+sparse indices and owned-copy requirements for replacing this source adapter.
+It also verifies that the native Message serializer omits attached Data;
+persisted standalone draft copies require an explicit engine contract.
+
 M13c2 selects retained attachment metadata through desktop.compose. It does not
 copy Data, send mail or run a software task.
 
