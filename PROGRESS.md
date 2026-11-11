@@ -125,7 +125,7 @@ remain open.
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
-before exiting. The next tutorial slice is T3b2 Software menu launch.
+before exiting. The next tutorial slice is T4 mission details.
 
 ## M0, 2026-11-01
 
@@ -11358,3 +11358,34 @@ retire. See [Gateway launch evidence](docs/evidence/cpp-desktop-navigation.md#ga
 Runtime checks used synthetic assets. Native behavior comes from Ghidra
 reads of the retail Linux executable. Next is launching the installed
 Tutorial from the Software menu, followed by mission details.
+
+### T3b2 installed Software launch, complete locally, 2026-11-10
+
+Software Other launches the installed Tutorial through the existing session
+admission path. The selected version submenu copy works too. Desktop attaches
+the task's window and CPU row before requesting the native full-gain run cue.
+C++ owns this route and its lifetime. The selected Lua tutorial/CPU providers
+own the resulting lesson and allocation. [Native evidence and mapping](docs/evidence/cpp-software-launcher.md#installed-tutorial-launch)
+record the exact version match and unsupported-tool boundary.
+
+- The CMake 3.28.4 dev build passed. All 12 focused CTest contracts passed with
+  SDL dummy video/audio and software rendering on Intel macOS. Coverage includes
+  the launcher, Desktop, tutorial replay/progression, registry/CPU policy, HUD,
+  default launch, session exit/startup/autosave and login restore.
+- Launcher checks exercise the program row and version submenu, removed and
+  unmatched rounded versions, missing view art, cleanup and cue publication.
+  The replay launches a selected custom Lua tutorial through Software Other.
+  The Frontend test consumes the run cue through shared EffectPlayback using
+  a synthetic WAV. Profile files remain unchanged by these launches.
+- Launcher and replay drivers also passed with Cocoa/Metal and installed
+  content, including the installed tutorial/CPU example packs.
+- The final app/launcher/replay/Desktop targets rebuilt and installation
+  refreshed `out/dev`. The installed app matched the build and passed the
+  asset-free smoke test. Gameplay selection remains the previous v98 digest.
+  Source HEAD, Git status and all 153 recorded ScummVM hashes matched the
+  baseline. Relative document targets and the staged diff were checked.
+
+Checks used synthetic assets and input. Retail execution and listening remain
+separate acceptance gates. T3b2's launch routes are complete. Its Mission Close
+hint still depends on T4, which is next, followed by the T5 chapter-one
+walkthrough. Both plans and the migration acceptance queue remain active.

@@ -58,7 +58,7 @@ def fixtures(root, base):
     layout_images(root)
     scroll_images(root)
     (root / "sounds").mkdir(exist_ok=True)
-    for sound in ("close", "addlink", "softwaremenu", *(str(digit) for digit in range(1, 10))):
+    for sound in ("close", "addlink", "softwaremenu", "runsoftware", *(str(digit) for digit in range(1, 10))):
         (root / f"sounds/{sound}.wav").write_bytes(
             wav(struct.pack("<h", 16384) * 22050, bits=16)
         )

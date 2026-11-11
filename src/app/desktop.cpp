@@ -1150,7 +1150,8 @@ void Desktop::installEffect(std::uint32_t now) {
         else if (!_software || !_software->visible()) {
             ButtonManager::Replacement replacement(_buttons, std::span<const std::shared_ptr<Button>>{});
             auto next = std::make_unique<SoftwareLauncher>(*_renderer, _shared->data, *_shared->content, _shared->locale,
-                _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, now, _shared->localized);
+                _shared->assets->fonts, _shared->assets->theme, _buttons, _messages, *_session, now, _shared->localized,
+                ScriptCancellation{}, [this](const auto &selection) { return launchSoftware(selection, _now); });
             next->draw();
             _software = std::move(next);
             replacement.commit(ButtonManager::Replacement::Interaction::Retain);
@@ -1724,7 +1725,29 @@ void Desktop::runTutorial(std::uint32_t now) {
     }
 }
 void Desktop::startTutorial(std::uint32_t now) {
-    const auto handle = _session->startTutorial(*_shared->content, _shared->locale);
+    installTask(_session->startTutorial(*_shared->content, _shared->locale), now);
+}
+bool Desktop::launchSoftware(const SoftwareLauncher::Selection &selection, std::uint32_t now) {
+    if (!live())
+        throw std::runtime_error("Software launch requires a live Desktop");
+    try {
+        _sounds.stage(PlaySound{"sounds/runsoftware.wav", 1});
+        _sounds.preparePublication();
+        const auto handle = _session->runInstalledSoftware(selection.title, selection.version,
+                                                           *_shared->content, _shared->locale);
+        if (!handle) {
+            _sounds.discardStaged();
+            return false;
+        }
+        installTask(*handle, now);
+        _sounds.publish();
+        return true;
+    } catch (...) {
+        _sounds.discardStaged();
+        throw;
+    }
+}
+void Desktop::installTask(TaskHandle handle, std::uint32_t now) {
     auto &tasks = *_session->tasks();
     try {
         presentTutorial(handle, now, {});

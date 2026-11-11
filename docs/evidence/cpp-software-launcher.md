@@ -92,3 +92,32 @@ records actual build, render drivers, install, prior-v84 compatibility and stati
 checks. Synthetic results do not establish native interactive/full-retail,
 all-resolution/font/GL, physical input/IME, audible or whole-language parity.
 Linux/GCC, Windows/MSVC and hosted jobs require separate execution.
+
+## Installed Tutorial launch
+
+Fresh reads of `SWInterface::SoftwareClick` (0x080812f0) in the Linux binary
+identified above confirm the title and one-decimal float match against live
+DataBank entries. On a match it calls `TaskManager::RunSoftware`
+(0x080dbd50), requests `sounds/runsoftware.wav` and closes the menu.
+An absent exact match closes silently. RunSoftware selects a constructor by
+canonical title, registers the task and selects its handle.
+
+SoftwareLauncher stages the canonical title/version after checking current
+inventory and control ownership. Its Desktop-owned callback calls the existing
+GameSession::runInstalledSoftware admission path. Desktop reserves the cue,
+attaches the new Tutorial view and CPU row, then publishes the full-gain cue.
+The menu closes after success. Failure retains accepted menu controls and
+uses the existing one-shot error path. A presentation failure removes the
+new task through the active registry. Unsupported tools keep their authored
+Software unavailable notice.
+
+C++ owns selection, view lifetime and UI audio. The same selected
+`org.hackerelite.base:tutorial.progression` and `tasks.cpu-policy` providers
+serve direct, Gateway and installed-menu launch. The callback introduces
+no Lua binding or save-schema change. Existing grouping, version formatting,
+translation and stale-control checks remain in the launcher.
+
+Focused checks cover direct and version-menu Tutorial launches, rounded and
+removed copies, missing view art and discarded cues. The replay contract
+launches its selected custom tutorial through the Software menu. The Frontend
+check exercises the accepted cue through EffectPlayback with synthetic WAVs.

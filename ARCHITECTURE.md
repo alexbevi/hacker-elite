@@ -197,7 +197,8 @@ C++. The shared desktop-software-v1 flag still gates legacy Desktop toggling.
 Shared staged publication, canonical selection, catalogs, ownership and
 failure isolation retain their contracts. The three-title metadata adapter is
 temporary; native catalogue recovery needs pack-owned data and a session-model
-contract. Task execution and purchases remain unsupported. [Evidence](docs/evidence/cpp-software-launcher.md)
+contract. Tutorial now launches through the Desktop callback described below.
+Other task mechanisms and purchases remain separate. [Evidence](docs/evidence/cpp-software-launcher.md)
 records native reads, empty-menu behavior and retained ordering/clock adapters.
 
 L1d12 removes the Mail reader VM and its sixteen hosts. MailReader owns fixed
@@ -259,7 +260,10 @@ ownership, headless CPU dispatch, launch admission and drop-on-load destruction.
 T3b1 below supplies Desktop clock/observations and a visible replay daemon.
 T3a3b1 adds CPU rows and priority controls. T3a3b restores missing task views.
 Gateway Yes uses the same direct launch as `--run-tutorial`. The Software menu
-launch is the remaining T3b2 route.
+passes a canonical installed title/version through its C++ owner callback.
+Desktop calls GameSession::runInstalledSoftware, attaches the task window and
+CPU row, then publishes the launch cue. The selected Lua providers own the
+resulting tutorial lesson and CPU allocation.
 Base 0.96.0/runtime v96 version the new provider/API, while save fields/formats
 remain fixed. v95 saves reject unchanged. Catalog-only contributions preserve
 gameplay identity. [Evidence](docs/evidence/tutorial-progression.md) records the

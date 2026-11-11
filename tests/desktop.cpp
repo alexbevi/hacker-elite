@@ -345,6 +345,21 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(!buttons.get("svb_priority 0") && !buttons.get("tutorial_title 1") &&
                     buttons.get("linksscreen_link 0"),
                 "Closing the Gateway tutorial did not retire the task and leave Links active");
+        desktopClick(frontend, "hud_software", 2123);
+        const auto other = buttons.get("hud_swmenu 10");
+        require(bool(other), "Software category menu was not published");
+        SDL_Event motion{};
+        motion.type = SDL_EVENT_MOUSE_MOTION;
+        motion.motion.windowID = SDL_GetWindowID(window.get());
+        check(SDL_RenderCoordinatesToWindow(renderer.get(), other->bounds.x + 1.f, other->bounds.y + 1.f,
+                                            &motion.motion.x, &motion.motion.y));
+        frontend.event(motion, 2124);
+        desktopClick(frontend, "hud_software 0", 2125);
+        require(buttons.get("tutorial_title 2") && buttons.get("svb_priority 0") &&
+                    !buttons.get("hud_swmenu 10") && !frontend.failed() &&
+                    frontend.audioOutput().hasEffect("sounds/runsoftware.wav") &&
+                    frontend.desktop()->takeSoundCommands().empty() && snapshot(profiles) == before,
+                "Frontend did not execute and consume the Software launch cue");
     }
     {
         auto [shared, profiles] = sharedData();

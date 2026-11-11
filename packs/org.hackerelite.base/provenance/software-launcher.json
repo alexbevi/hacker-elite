@@ -45,7 +45,7 @@
     "Temporary C++ metadata maps only File_Copier, File_Deleter and Tutorial. Unknown titles report catalogue unavailable before initial publication. Native catalogue recovery must define pack-owned metadata and its session-model contract separately.",
     "Native ASCII one-decimal float selection stays independent of translated labels/version text through engine-owned fixed-English ICU formatting and float normalization. Shaped text must fit title/version regions.",
     "Source HUD pause gating is retained while shared UI motion continues. Menu WAVs use existing lazy loading/cache instead of a new startup preload.",
-    "No task subsystem is migrated. Exact live matches close/report the source unavailable notice; removed or unmatched rounded versions close silently. No run cue, inventory mutation or save occurs.",
+    "Tutorial launches through the Desktop callback and GameSession installed-title/version admission. Success attaches the view/CPU row and requests full-gain runsoftware.wav before menu close. Unsupported tools retain the unavailable notice. Removed or unmatched rounded versions close silently.",
     "While open, C++ preserves native empty-available-menu selection and unconditional cues, correcting the source early-return behavior. Reopening starts fresh view state as in the source adapter; native static empty-selection retention across reopen is not adopted."
   ],
   "component": "SoftwareLauncher C++",

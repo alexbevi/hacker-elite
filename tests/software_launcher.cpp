@@ -156,6 +156,78 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         desktop.update(1501);
         cue(desktop);
     };
+    for (const std::string_view variant : {"program", "version", "rounded", "removed", "missing-art"}) {
+        auto shared = sharedData();
+        GameSession session;
+        prepare(*shared, session);
+        auto &model = *session.state();
+        model.gateway.software = {{"Tutorial", 4, 17, variant == "rounded" ? 2.04f : 1.0f}};
+        if (variant == "version")
+            model.gateway.software.push_back({"Tutorial", 4, 40, 2});
+        model.validate(*shared->content);
+        const auto record = encodeSessionRecord(model, *shared->content);
+        const auto files = snapshot(root / "active");
+        Desktop desktop(*renderer, *shared, session, model, 0, Desktop::Entry::Restored);
+        open(desktop);
+        settle(desktop);
+        click(desktop, "hud_swmenu 10", 1502, SDL_EVENT_MOUSE_MOTION);
+        cue(desktop);
+        desktop.update(2002);
+        std::string control = "hud_software 0";
+        std::uint32_t now = 2003;
+        if (variant == "version") {
+            click(desktop, control, now, SDL_EVENT_MOUSE_MOTION);
+            desktop.update(3004);
+            cue(desktop);
+            desktop.update(3504);
+            control = "hud_version 0";
+            now = 3505;
+        }
+        if (variant == "removed")
+            model.gateway.software.clear();
+        const auto image = root / "graphics/close_h.tif", parked = root / "parked-software-tutorial-close.tif";
+        if (variant == "missing-art")
+            fs::rename(image, parked);
+        const auto selected = desktop.buttons().get(control);
+        click(desktop, control, now);
+        if (variant == "missing-art")
+            fs::rename(parked, image);
+        if (variant == "program" || variant == "version") {
+            const auto task = session.tasks()->first("Tutorial");
+            const auto registered = session.tasks()->record(task);
+            const auto error = desktop.takeError();
+            require(registered && registered->version == 1 && session.tasks()->snapshot().size() == 1 &&
+                        desktop.buttons().get("tutorial_title " + std::to_string(task.instance)) &&
+                        desktop.buttons().get("svb_priority 0") && !desktop.buttons().get("hud_swmenu 10") &&
+                        !desktop.messages().visible() && !error,
+                    ("Software selection failed for " + std::string(variant) + ": " +
+                     error.value_or(registered ? "task exists, presentation differs" : "no task")).c_str());
+            const auto commands = desktop.takeSoundCommands();
+            const auto *play = commands.size() == 1 ? std::get_if<PlaySound>(&commands.front()) : nullptr;
+            require(play && play->resource == "sounds/runsoftware.wav" && play->gain == 1,
+                    "Accepted launch did not request the native run cue");
+            click(desktop, "tutorial_close " + std::to_string(task.instance), now + 1);
+            desktop.update(now + 2);
+            require(session.tasks()->snapshot().empty() && !desktop.buttons().get("svb_priority 0"),
+                    "Software-launched task survived Close");
+            require(encodeSessionRecord(model, *shared->content) == record,
+                    "Launching Tutorial changed saved world state");
+        } else {
+            require(session.tasks()->snapshot().empty() && !desktop.buttons().get("svb_priority 0") &&
+                        !desktop.buttons().get("tutorial_title 1"),
+                    "Rejected software selection left a task running");
+            if (variant == "missing-art")
+                require(desktop.messages().visible() && desktop.takeError() &&
+                            desktop.buttons().get(control) == selected,
+                        "Failed task view did not retain the launcher and report failure");
+            else
+                require(!desktop.messages().visible() && !desktop.buttons().get("hud_swmenu 10"),
+                        "Unmatched Tutorial selection did not close silently");
+            cue(desktop, 0);
+        }
+        require(snapshot(root / "active") == files, "Software launch wrote profile data");
+        frame(desktop);
+    }
     {
         auto shared = sharedData();
         GameSession session;

@@ -7440,6 +7440,10 @@ missing views and the selected Tutorial rule handles the restart.
 [Gateway launch](docs/evidence/cpp-desktop-navigation.md#gateway-tutorial-launch)
 maps the Setup Yes callback to the Script43 admission path before Links opens.
 
+[The installed Software launch](docs/evidence/cpp-software-launcher.md#installed-tutorial-launch)
+retains the live exact version match and launch cue. Desktop attaches the same
+selected Tutorial task before the menu closes.
+
 ## Standalone L1d15 bank-menu ownership, 2026-11-09
 
 [The bank-menu evidence](docs/evidence/cpp-bank-menu.md) records fresh Linux

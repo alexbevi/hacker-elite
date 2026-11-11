@@ -134,6 +134,8 @@ private:
     void record(std::string_view target, const std::string &why);
     TutorialObservation tutorialObservation() const;
     void startTutorial(std::uint32_t now);
+    bool launchSoftware(const SoftwareLauncher::Selection &selection, std::uint32_t now);
+    void installTask(TaskHandle handle, std::uint32_t now);
     void presentTutorial(TaskHandle handle, std::uint32_t now, std::optional<TutorialObservation> recreate);
     void showTask(TaskHandle handle, std::uint32_t now);
     void serviceTutorials(std::uint32_t now);

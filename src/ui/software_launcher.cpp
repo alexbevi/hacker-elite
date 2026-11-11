@@ -76,6 +76,7 @@ struct Stage {
     std::optional<Anchor> anchor;
     std::optional<std::int64_t> category;
     std::optional<Notice> notice;
+    std::optional<SoftwareLauncher::Selection> launch;
     bool close = false;
 };
 void check(bool ok) {
@@ -122,6 +123,7 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
     std::uint64_t revision;
     bool reference, cancelled = false, failed = false;
     ScriptCancellation cancellation;
+    Launch launch;
     ButtonBackgrounds backgrounds;
     RemoteTextPainter text;
     Message canonicalVersion;
@@ -139,10 +141,11 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
     SDL_Rect anchor{};
     State(SDL_Renderer &r, const IcuData &d, const ContentSet &c, std::string language, const FontSet &f,
           const Theme &theme, ButtonManager &b, MessageBox &m, GameSession &s, std::uint32_t time, bool localized,
-          ScriptCancellation token)
+          ScriptCancellation token, Launch startSoftware)
         : renderer(&r), data(&d), content(&c), fonts(&f), buttons(&b), messages(&m), session(&s),
           locale(std::move(language)), agent(s.state()->profile.registration.name), revision(s.revision()),
-          reference(!localized && locale == "en"), cancellation(std::move(token)), backgrounds(r, theme),
+          reference(!localized && locale == "en"), cancellation(std::move(token)), launch(std::move(startSoftware)),
+          backgrounds(r, theme),
           text(r, f, theme), canonicalVersion(d, "en", "{version,number,::.0 rounding-mode-half-even group-off}",
                                               {{"version", ArgumentType::Number}}),
           now(time) {}
@@ -323,6 +326,15 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
                 throw std::runtime_error(
                     "A new software program menu requires category selection and a cleared anchor");
             sounds.preparePublication();
+            if (staged->launch && (!launch || !launch(*staged->launch))) {
+                const auto &selection = *staged->launch;
+                const auto *description = describe(selection.title);
+                if (!description)
+                    throw std::runtime_error("Software catalogue metadata is unavailable");
+                staged->notice = Notice{catalog("unavailable.title"),
+                                        catalog("unavailable.body", {{"program", catalog(description->label).message.text},
+                                                                      {"version", double(selection.version)}})};
+            }
             if (staged->notice) {
                 if (staged->menu || staged->anchor || staged->category ||
                     !messages->show(staged->notice->title, staged->notice->body, now))
@@ -451,12 +463,7 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
             if (std::ranges::any_of(items, matching)) {
                 if (!std::ranges::any_of(session->state()->gateway.software, matching))
                     throw std::runtime_error("Software launch no longer matches installed inventory");
-                const auto *description = describe(row.identity);
-                if (!description)
-                    throw std::runtime_error("Software catalogue metadata is unavailable");
-                staged->notice = Notice{catalog("unavailable.title"),
-                                        catalog("unavailable.body", {{"program", catalog(description->label).message.text},
-                                                                      {"version", double(row.selection)}})};
+                staged->launch = Selection{row.identity, row.selection};
             }
             staged->close = true;
         });
@@ -467,13 +474,13 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
 SoftwareLauncher::SoftwareLauncher(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content,
                                    std::string locale, const FontSet &fonts, const Theme &theme, ButtonManager &buttons,
                                    MessageBox &messages, GameSession &session, std::uint32_t now, bool localized,
-                                   ScriptCancellation cancellation) {
+                                   ScriptCancellation cancellation, Launch launch) {
     if (!session.state() || !session.state()->bootComplete)
         throw std::runtime_error("Software requires a booted session");
     if (!SDL_GetRenderWindow(&renderer))
         throw std::invalid_argument("Software requires a window renderer");
     _state = std::make_shared<State>(renderer, data, content, std::move(locale), fonts, theme, buttons, messages,
-                                     session, now, localized, std::move(cancellation));
+                                     session, now, localized, std::move(cancellation), std::move(launch));
     _state->apply(Operation::Start, [&] { _state->start(); });
 }
 SoftwareLauncher::~SoftwareLauncher() = default;

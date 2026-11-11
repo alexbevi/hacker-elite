@@ -86,15 +86,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         shared.sessions->save(state, *shared.content);
         return profile;
     };
-    const auto pointer = [&](Desktop &desktop, std::string_view id, std::uint32_t now) {
+    const auto pointer = [&](Desktop &desktop, std::string_view id, std::uint32_t now,
+                             Uint32 type = SDL_EVENT_MOUSE_BUTTON_UP) {
         const auto control = desktop.buttons().get(id);
         require(bool(control), "Tutorial control is missing");
         SDL_Event event{};
-        event.type = SDL_EVENT_MOUSE_BUTTON_UP;
+        event.type = type;
         event.button.windowID = SDL_GetWindowID(window.get());
         event.button.button = SDL_BUTTON_LEFT;
         check(SDL_RenderCoordinatesToWindow(renderer.get(), control->bounds.x + 1.f, control->bounds.y + 1.f,
                                             &event.button.x, &event.button.y));
+        if (type == SDL_EVENT_MOUSE_MOTION) {
+            const auto x = event.button.x, y = event.button.y;
+            event.motion.windowID = SDL_GetWindowID(window.get());
+            event.motion.x = x;
+            event.motion.y = y;
+        }
         desktop.event(event, now);
     };
     const auto observe = [&](Desktop &desktop, std::string_view control, std::uint32_t now) {
@@ -267,7 +274,13 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
         desktop.start(0);
         require(!desktop.buttons().get("svb_priority_mask 0"), "An empty session published a CPU row");
-        desktop.runTutorial(0);
+        if (custom) {
+            observe(desktop, "hud_software", 0);
+            pointer(desktop, "hud_swmenu 10", 0, SDL_EVENT_MOUSE_MOTION);
+            pointer(desktop, "hud_software 0", 0);
+        } else {
+            desktop.runTutorial(0);
+        }
         const auto handle = session.tasks()->first("Tutorial");
         require(bool(handle) && !desktop.takeError(), "Tutorial view preparation failed");
         desktop.update(3000);

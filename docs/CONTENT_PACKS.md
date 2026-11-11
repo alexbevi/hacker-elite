@@ -255,8 +255,10 @@ registry owns contexts. T3b1 connects the C++ daemon through `--run-tutorial`.
 T3a3b emits `recreate` when Desktop attaches a missing view to a live task.
 Clicking the CPU row of a visible daemon leaves its rule state alone.
 Gateway Setup Yes shares the direct Script43 launch with `--run-tutorial`.
-No opens Links directly. C++ owns the route and activates the same selected
-tutorial provider in both launch paths. Software menu launch is pending.
+No opens Links directly. Software menu launch requires a live installed
+canonical title/version. Its C++ callback uses GameSession::runInstalledSoftware,
+which activates the same selected tutorial provider. The launch cue follows
+successful task/view attachment. Each admitted launch creates a distinct task.
 
 The integer is an opaque nonnegative signed-64-bit token. C++ starts with zero,
 passes each accepted result into the next invocation and never interprets it.
@@ -751,9 +753,11 @@ limited metadata adapter. It is now explicit temporary C++ data, not an arbitrar
 catalogue or a modding API. Native catalogue recovery must define base-pack-owned
 metadata and its session-model contract separately. Slot-order scans remain a
 source adapter for native sparse file-array order. Canonical one-decimal float
-selection remains independent of translated labels. A live matching selection
-closes with Software unavailable; absent/unmatched copies close silently. No task,
-purchase, inventory mutation, save or runsoftware.wav is fabricated.
+selection remains independent of translated labels. The C++ owner receives
+the canonical selection after revalidation. Tutorial attaches through the
+session task registry before the menu closes and requests full-gain
+`sounds/runsoftware.wav`. Unsupported tools retain the catalog notice.
+Absent/unmatched copies close silently.
 
 desktop.software, scripts/desktop_software.lua, five exports
 and twelve hosts retire under base 0.85.0/runtime v85. The shared

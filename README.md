@@ -53,7 +53,9 @@ The tutorial flashes the relevant controls, including the first running task
 below CPU usage. The mission Close hint awaits its view. Chapters 2 and 3 explicitly
 report unavailable. Standalone saves from earlier builds can reopen if their
 format, state and saved references are supported by the current installation.
-Ordinary gateway Yes/software-menu routing remains pending.
+Gateway Setup Yes starts the tutorial. To launch it from the Desktop, open
+Software, move to Other, then select Tutorial. Version submenus use the selected
+installed version.
 See [the API](docs/CONTENT_PACKS.md#tutorial-progression-chapter-1) and
 [replay evidence](docs/evidence/tutorial-replay.md).
 
@@ -326,8 +328,8 @@ T3b1 now connects Desktop observations and the monotonic SDL clock and supplies
 the C++ daemon through `--run-tutorial`. Running programs appear beneath CPU
 usage in the top bar. The arrows adjust each program's CPU share. Click a task
 bar to reopen its window if the task is still running and its window is absent.
-Gateway Setup **Yes** also starts the tutorial. Starting it from the Software
-menu is next.
+Gateway Setup **Yes** also starts the tutorial. Software **Other** launches the
+installed Tutorial, including a chosen copy from its version submenu.
 Build outputs are in `build/dev`;
 `cmake --install build/dev` refreshes the runnable install under `out/dev`.
 

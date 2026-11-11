@@ -5,15 +5,23 @@
 #include "ui/button_background.h"
 #include "ui/message_box.h"
 #include "ui/remote_text.h"
+#include <functional>
 
 namespace HackerElite {
 class SoftwareLauncher {
 public:
+    struct Selection {
+        std::string title;
+        float version;
+    };
+    // The owner executes a canonical installed selection before menu retirement.
+    // False retains the unsupported-software notice.
+    using Launch = std::function<bool(const Selection &)>;
     // Shared services and the renderer outlive this HUD-owned overlay.
     SoftwareLauncher(SDL_Renderer &renderer, const IcuData &data, const ContentSet &content, std::string locale,
                      const FontSet &fonts, const Theme &theme, ButtonManager &buttons, MessageBox &messages,
                      GameSession &session, std::uint32_t now, bool forceLocalized = false,
-                     ScriptCancellation cancellation = {});
+                     ScriptCancellation cancellation = {}, Launch launch = {});
     ~SoftwareLauncher();
     SoftwareLauncher(const SoftwareLauncher &) = delete;
     SoftwareLauncher &operator=(const SoftwareLauncher &) = delete;

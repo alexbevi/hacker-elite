@@ -17,10 +17,11 @@ the goal remains active.
 3. T2b progression and T3a1/T3a2 numeric/CPU policy are complete locally.
    T3b1 replay/daemon and Desktop clock/observations are now complete locally,
    brought forward for the user's `--run-tutorial` request. T3a3b CPU rows,
-   priority controls and view recreation are complete locally. Gateway Yes
-   launches the tutorial. Finish T3b2 with Software menu launch. The chapter-one hint
-   slice is implemented. Continue through T13, reusing session/task/rule owners. Overlap L3 with task/trace/copy
-   work only when its required recurring-gameplay/save/restart evidence passes.
+   priority controls and view recreation are complete locally. T3b2 connects
+   Gateway Yes and Software menu launch. Continue with T4 mission details,
+   including the Mission Close hint, then through T13 using the shared owners.
+   Overlap L3 with task/trace/copy work only when its required
+   recurring-gameplay/save/restart evidence passes.
 4. Run L4 and the remaining M14 acceptance on the resulting implementation.
    Preserve separate native, localization, platform and listening results.
 5. Close the original migration only after every original gate and accepted
@@ -32,7 +33,7 @@ the goal remains active.
 | Work | Existing authority | Completion evidence |
 | --- | --- | --- |
 | L1d15 bank menu, complete locally | PLAN.md ownership correction | C++ rows/actions, translations, lifetime/failure contracts; retired VM/API under base 0.89.0/runtime v89. See PROGRESS.md. |
-| Desktop navigation, complete locally | PLAN.md L1d16; tutorial T2a | One C++ dispatcher and retired UX hosts/shared flags under base 0.90.0/runtime v90. Tutorial task launch remains T3b. |
+| Desktop navigation, complete locally | PLAN.md L1d16; tutorial T2a | One C++ dispatcher and retired UX hosts/shared flags under base 0.90.0/runtime v90. T3b connects the Tutorial launch routes. |
 | Autosave, complete locally | PLAN.md L1d17 | C++ timer and existing checked storage/lifetime; retired provider/export/flag under base 0.91.0/runtime v91. |
 | Menu music, complete locally | PLAN.md L1d18 | Fixed C++ order/gain/repeat, scoped lifetime and retired UI API under base 0.92.0/runtime v92. |
 | Click feedback, complete locally | PLAN.md L1d19; script-boundary.md | Fixed C++ sample/gain, press/preload/failure/lifetime checks; retired UI API under base 0.93.0/runtime v93. |
@@ -47,6 +48,6 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is T3b2 Software menu launch.
+Next is T4 mission details, then the full T5 chapter-one walkthrough.
 L3 recurring gameplay remains queued. PROGRESS.md records finished
 slices and the next action.
