@@ -4,6 +4,7 @@
 #include "profiles/onboarding_identity.h"
 #include "resources/detail.h"
 #include <SDL3/SDL_main.h>
+#include <cstdlib>
 #include <iostream>
 #include <map>
 
@@ -127,6 +128,29 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
     const auto sampleHalo = [&](Desktop &desktop, const SDL_Rect &button) {
         return samplePixel(desktop, {button.x + button.w / 2, button.y - 1});
     };
+    const auto visibleTaskRow = [&](Desktop &desktop, std::string_view checkpoint) {
+        desktop.draw();
+        const SDL_Rect bounds{335, 23, 100, 10};
+        std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> frame(SDL_RenderReadPixels(renderer.get(), nullptr),
+                                                                          SDL_DestroySurface);
+        check(bool(frame));
+        require(frame->w >= bounds.x + bounds.w && frame->h >= bounds.y + bounds.h,
+                "Task-row readback is smaller than the logical desktop");
+        unsigned text = 0, allocation = 0;
+        for (int y = 0; y < bounds.h; ++y)
+            for (int x = 0; x < bounds.w; ++x) {
+                Uint8 r, g, b, a;
+                check(SDL_ReadSurfacePixel(frame.get(), bounds.x + x, bounds.y + y, &r, &g, &b, &a));
+                if (r > 230 && g > 230 && b > 230) ++text;
+                if (x < 5 && b > 80 && b > r + 40) ++allocation;
+            }
+        require(text >= 8 && allocation >= 8, "Tutorial task name or CPU allocation is absent from the final frame");
+        if (const auto directory = std::getenv("HE_TUTORIAL_CAPTURE")) {
+            const auto path = std::string(directory) + "/" + std::string(checkpoint) + ".bmp";
+            check(SDL_SaveBMP(frame.get(), path.c_str()));
+        }
+        check(SDL_RenderPresent(renderer.get()));
+    };
     const auto dragWindow = [&](Desktop &desktop, GameSession &session, std::uint32_t now) {
         const auto title = desktop.buttons().get("tutorial_title 1")->bounds;
         std::map<std::string, SDL_Rect> before;
@@ -229,25 +253,27 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(!front.login() && (booted ? bool(front.desktop()) : bool(front.boot())),
                 "Replay login did not restore its destination");
     };
-    if (retail.empty()) {
-        {
-            auto [shared, home] = sharedData(true);
-            const auto profile = put(*shared);
-            const auto saved = files(home);
-            for (unsigned restart = 0; restart < 2; ++restart) {
-                Frontend front(*window, *renderer, *shared, 0);
-                login(front);
-                auto &desktop = *front.desktop();
-                require(desktop.buttons().get("tutorial_title 1") && desktop.buttons().get("tutorial_next 1"),
-                        "Replay flag did not create a visible fresh daemon");
-                pointer(desktop, "tutorial_close 1", 101);
-                front.update(102);
-                require(!desktop.buttons().get("tutorial_title 1"), "One-shot flag relaunched after Close");
-                require(files(home) == saved, "Replay flag rewrote stored session/profile files");
-            }
-            require(shared->sessions->load(profile, *shared->content)->state.bootComplete,
-                    "Replay discarded the saved agent");
+    {
+        auto [shared, home] = sharedData(true);
+        const auto profile = put(*shared);
+        const auto saved = files(home);
+        for (unsigned restart = 0; restart < 2; ++restart) {
+            Frontend front(*window, *renderer, *shared, 0);
+            login(front);
+            auto &desktop = *front.desktop();
+            require(desktop.buttons().get("tutorial_title 1") && desktop.buttons().get("tutorial_next 1"),
+                    "Replay flag did not create a visible fresh daemon");
+            front.update(600);
+            visibleTaskRow(desktop, "frontend-replay");
+            pointer(desktop, "tutorial_close 1", 601);
+            front.update(602);
+            require(!desktop.buttons().get("tutorial_title 1"), "One-shot flag relaunched after Close");
+            require(files(home) == saved, "Replay flag rewrote stored session/profile files");
         }
+        require(shared->sessions->load(profile, *shared->content)->state.bootComplete,
+                "Replay discarded the saved agent");
+    }
+    if (retail.empty()) {
         {
             auto [shared, home] = sharedData(false);
             put(*shared);
@@ -386,6 +412,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         const SDL_Rect firstTaskBounds{335, 23, 100, 10};
         require(taskBar && taskBar->caption == "Tutorial" && SDL_RectsEqual(&taskBar->bounds, &firstTaskBounds),
                 "Running Tutorial did not occupy the native CPU row");
+        visibleTaskRow(desktop, gateway ? "gateway" : custom ? "custom" : "replay");
         require(desktop.buttons().get("tutorial_text 1")->caption.find(custom ? "Finance" : "Welcome") !=
                     std::string::npos,
                 "Selected tutorial narrative was not revealed");
@@ -502,6 +529,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             const auto taskMask = desktop.buttons().get("svb_priority_mask 0")->bounds;
             desktop.update(now += 2000);
             const auto cpuIdle = sampleHalo(desktop, taskMask);
+            visibleTaskRow(desktop, "cpu-lesson");
             desktop.update(now += 1000);
             require(sampleHalo(desktop, taskMask).r > cpuIdle.r + 30, "CPU lesson did not pulse the live task row");
             advance("tutorial_next 1");

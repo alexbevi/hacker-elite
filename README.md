@@ -156,6 +156,10 @@ Finance objective. Both resource layouts passed locally on Intel macOS with
 scripted events and dummy audio. The native welcome gate checks the first mail's
 sender; changed subjects and translated captions do not bypass it. A physical
 walkthrough/listening check remains open.
+The replay also checks rendered Tutorial text and its allocation bar beneath the
+CPU meter. Set `HE_TUTORIAL_CAPTURE` to an existing directory to save BMP
+checkpoints, including the CPU lesson with Finance open. The supplied missing-row
+failure is not reproduced by these checks; its cause remains unknown.
 [Evidence](docs/evidence/tutorial-chapter-one.md) records the exact scope,
 including Links rows covering most of the map Close halo.
 

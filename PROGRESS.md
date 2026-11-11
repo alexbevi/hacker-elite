@@ -143,8 +143,9 @@ file/free-row projection. T9a2a adds selected read-only firewall permission;
 T9a2b now supplies the authorized page and checked target dispatch.
 T9b1 supplies the selected File Copier phase/work rule and native recovery.
 T9b2 task/window integration, T9c placement and T10 mission submission follow.
-The reported missing CPU row remains with T5b. The registered installed bundle
-is now discoverable, but exact-path window attachment still times out.
+The reported missing CPU row remains with T5b. Final-frame software/Metal checks
+show the Tutorial row with both retail resource layouts and installed content;
+the supplied failure is not reproduced. Physical/listening acceptance stays open.
 
 ## M0, 2026-11-01
 
@@ -12978,3 +12979,36 @@ Exact zero-denominator progress conversion/rendering remains with T9b2.
 T9b1 is complete locally. Next: resolve the reported missing Tutorial CPU row,
 then T9b2's session-owned task and C++ window, followed by placement and mission
 effects. T5b physical/listening, chapters 2/3, L3/L4/M14 and both plans stay open.
+
+## T5b rendered task-row investigation, 2026-11-11
+
+The reported screenshot omits the Tutorial task beneath CPU usage. Fresh native
+SvbCreateColumn/SvbUpdateInterface/Svb_column_draw reads confirm that the lesson
+means the program list at 335,23, with allocation bars and priority arrows.
+The current registry, synchronization and drawing code already implements it.
+
+Extended tutorial-replay-contract to inspect one complete final-frame readback
+for the task's white text and blue allocation. Coverage includes the replay flag
+through two fresh Frontend instances, direct launch, Gateway Yes, custom Software
+launch and the CPU lesson with Finance open. Retail mode now also exercises the
+frontend replay path, using disposable profiles. Optional HE_TUTORIAL_CAPTURE
+writes the same checked frame to an external BMP checkpoint.
+
+- The targeted build and software-rendered CTest pass in 22.13 seconds. Existing
+  default/custom tutorial, hint, priority, movement, lifetime and unchanged-profile
+  checks remain in that contract.
+- The driver passes with installed base/examples and both macOS and Windows/Linux
+  retail resource layouts on Intel macOS/Cocoa/Metal with dummy audio. Inspected
+  readbacks show Tutorial and both priority arrows beneath the meter, including
+  the reported lesson with Finance open. These are shared frontend/controller
+  checks, not physical input through the installed application window.
+- No production behavior, pack API, saved state or catalog changed. App/base/
+  examples under out/dev remain at the verified v111 checkpoint. Documentation
+  links, changed-range formatting and staged whitespace checks pass. Captures
+  and disposable profiles stay outside Git.
+
+The missing-row failure is not reproduced, and its cause remains unknown. No
+fix or native raster parity is claimed. Earlier window attachment attempts timed
+out; physical walkthrough/listening, Windows/Linux OS execution and hosted CI
+remain unverified. T5b stays open. Continue T9b2's File Copier task/window while
+retaining this report; T9c/T10, chapters 2/3, L3/L4/M14 and both plans remain open.

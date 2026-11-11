@@ -57,9 +57,10 @@ T9b1 supplies the selected File Copier candidate rule and its native lifetime/
 numeric mapping. T9b2 task/view, storage and mission effects follow. See the
 [market evidence](docs/evidence/software-market.md) for native multi-account
 effects that the current one-account model cannot yet cover.
-The reported missing CPU row still needs installed-window verification: native
-app inventory works, but attaching to the game window timed out twice. A later
-inventory also omitted the newly running CLI-launched game.
+Final-frame task-row checks now pass with software rendering and both retail
+resource layouts on macOS/Metal using installed content. The reported missing
+Tutorial row is not reproduced; its cause and physical-window acceptance remain
+open. See [the investigation](docs/evidence/hud-cpu.md#missing-tutorial-row-investigation-2026-11-11).
 Chapter-one lesson hints retain their v2 semantics under the v3 sender binding.
 L3 recurring gameplay remains queued.
 The tutorial reuses required ownership/state work instead of adding a second

@@ -98,3 +98,27 @@ and data, without retail assets/personal saves. CI adds the CPU harness against
 installed content; remote jobs were not run. Task execution/utilization, map/Links,
 real desktop entry and native runtime/raster/audio/gameplay parity remain pending
 or unverified. The original checkout and captured source bytes remain unchanged.
+
+## Missing Tutorial row investigation, 2026-11-11
+
+The reported chapter-one screenshot has no task row beneath CPU usage. Fresh
+read-only SvbCreateColumn/SvbUpdateInterface/Svb_column_draw recovery confirms
+the existing geometry and unconditional task-name drawing, even at zero width.
+The native lesson refers to this task list.
+
+The replay contract now checks final-frame pixels for both the white task name
+and the blue allocation bar at 335,23,100x10. It checks restored --run-tutorial
+through two fresh Frontend instances, direct launch, Gateway Yes, custom Software
+launch and the actual CPU lesson with Finance open. Previously it checked control
+registration and the hint halo without proving the row survived drawing.
+
+The new checks pass with synthetic software rendering and with both retail
+resource layouts on Intel macOS/Cocoa/Metal using installed base/examples. An
+inspected pre-present CPU-lesson readback shows Tutorial and both priority arrows
+beneath the meter. Set HE_TUTORIAL_CAPTURE to an existing directory when running
+the replay driver to save optional BMP checkpoints outside the repository.
+
+No production change was needed to obtain that frame. The supplied failure is
+not reproduced; its cause remains unknown. This check does not prove the user's
+exact launch/session, physical-window acceptance, listening, native raster
+parity, Windows/Linux execution or the rest of T5b. The plans remain open.
