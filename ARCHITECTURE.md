@@ -32,7 +32,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.100.0/runtime v100. All nine behaviors are game rules/data. Desktop
+base 0.101.0/runtime v101. All nine behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -43,7 +43,7 @@ registered-agent credentials and decides security/operation permissions; C++
 validates the connection and publishes a prepared grant once. The current
 profile supplies the initialized account subset until remote record banks exist.
 Known-code text is prefill data, never the account authority. T6a3's
-[InternalServicesPage](src/app/internal_services.h) owns the form, keyboard,
+[RemoteComputerPage](src/app/remote_computer.h) owns the form, keyboard,
 caption reveal, native menu movement and permission-based controls in C++.
 Desktop preflights the menu, textures, captions and sound queue before committing
 the prepared grant. Permission preview accepts a current unpublished grant but
@@ -56,6 +56,22 @@ Known-code rows parse the stored protocol value, independently of their formatte
 caption. Shared LoginInput provides grapheme editing, password masking and SDL
 input ownership. All form/menu registrations and callbacks belong to the page;
 teardown releases them without retiring the session's authentication rule.
+
+T6b shares that controller as RemoteComputerPage across Internal Services and
+the test machine. The latter adds the recovered two-second welcome, Start/Return
+to UserID and three-option menu. C++ owns the host-specific page definitions;
+selected world.authentication owns its fixed native administrator record and
+operation permissions. This initialized-record adapter must be replaced by a
+world account model before mutable remote credentials are supported. It does
+not grant a second C++ credential authority.
+
+Base 0.101.0/runtime v101 add the canonical operations files.list, logs.read and
+console.open without new exports, hosts or saved fields. Nine game providers
+remain. The three choices arrive at 333/666/999 ms using the existing movement
+mechanism. Page publication remains transactional across welcome, form and menu
+failures. Login logs and admin trace initiation/progression are explicit later
+dependencies; authenticated menu entry does not establish those effects or
+successful file/console/log operations. See [the evidence](docs/evidence/test-machine-entry.md).
 
 Prepared connection changes carry the source route, connection state, session
 revision and access epoch. All Desktop connection writers now commit through

@@ -2140,6 +2140,66 @@
         "code": "string"
       },
       "context": "Literal saved credential prefill data. Preserve the code argument; translated captions are never parsed for authentication."
+    },
+    "remote.test.welcome.subtitle": {
+      "format": "plain",
+      "text": "Wélcómé tó thé Úplínk Tést Máchíné",
+      "context": "Subtitle above the test-machine welcome message."
+    },
+    "remote.test.welcome.body": {
+      "format": "plain",
+      "text": "Thís wíll bé yóúr fírst óppórtúníty tó háck íntó á réál cómpútér systém wíth réál défénsés. Théré ís nó póínt ín tryíng tó háck á réál cómpútér systém úntíl yóú cán dó thé Úplínk Tést ín yóúr sléép.\n\nYóú wíll bé trácéd dúríng yóúr áttémpts, só rémémbér tó mónítór thé cómmúnícátíóns línés, hówévér nó áctíón wíll bé tákén ágáínst yóú shóúld yóú bé trácéd.\n\nHÍNT : Névér cónnéct díréctly tó yóúr tárgét sérvér.  Bóúncé yóúr cónnéctíón áróúnd thé wórld - ít wíll máké yóú múch hárdér tó tráck ánd gívé yóú lóngér tó cómplété yóúr wórk.\nRémémbér thát yóú wíll léávé lógs ón thé cómpútérs yóú úsé ás réláys (whích cán bé trácéd báck tó yóú) - ídéálly yóúr cónnéctíón shóúld úsé á cómpútér whích állóws yóú éásy ánd rísk fréé lóg áccéss, só yóú cán érásé yóúr trácks wíthóút féár óf púníshmént.\n",
+      "context": "Native test-machine opening message, revealed over two seconds."
+    },
+    "remote.test.welcome.start": {
+      "format": "plain",
+      "text": "Stárt thé tést",
+      "context": "Button and tooltip leading from the welcome message to UserID."
+    },
+    "remote.test.userid.subtitle": {
+      "format": "plain",
+      "text": "Tést máchíné",
+      "context": "Subtitle above the test-machine UserID form."
+    },
+    "remote.test.menu.subtitle": {
+      "format": "plain",
+      "text": "Tést máchíné Máín Ménú",
+      "context": "Subtitle above the authenticated test-machine menu."
+    },
+    "remote.test.menu.files.label": {
+      "format": "plain",
+      "text": "Áccéss fílésérvér",
+      "context": "Test-machine menu choice; file operations are implemented separately."
+    },
+    "remote.test.menu.logs.label": {
+      "format": "plain",
+      "text": "Víéw Lógs",
+      "context": "Test-machine menu choice for access logs."
+    },
+    "remote.test.menu.console.label": {
+      "format": "plain",
+      "text": "Cónsólé",
+      "context": "Test-machine menu choice for its console."
+    },
+    "remote.test.unavailable.title": {
+      "format": "plain",
+      "text": "Págé únáváíláblé",
+      "context": "Dialog title for an unimplemented test-machine destination."
+    },
+    "remote.test.unavailable.body": {
+      "format": "plain",
+      "text": "Thís tést-máchíné págé ís nót ímpléméntéd yét.",
+      "context": "Feedback while file server, log and console pages remain unsupported."
+    },
+    "remote.test.denied.title": {
+      "format": "plain",
+      "text": "Áccéss déníéd",
+      "context": "Dialog title after a test-machine permission check rejects."
+    },
+    "remote.test.denied.body": {
+      "format": "plain",
+      "text": "Yóúr cúrrént áccóúnt cánnót úsé thís sérvícé.",
+      "context": "Feedback after a test-machine account loses permission for a service."
     }
   }
 }

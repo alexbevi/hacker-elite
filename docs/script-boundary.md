@@ -38,6 +38,11 @@ publishes connection-scoped grants. T6a3's InternalServicesPage owns the UserID
 form, input, prefill, menu movement and login cue in C++. Its permission preview
 prepares the menu without publishing access; the same Lua API supplies default
 and custom eligibility. Destination pages and their operations remain pending.
+T6b shares that C++ owner as RemoteComputerPage across both hosts. Under base
+0.101.0/runtime v101 the same authentication rule owns the test machine's fixed
+initialized administrator record and files/logs/console eligibility. Its welcome,
+form, menu and cue remain C++. This adds no durable provider state or recurring
+gameplay acceptance; logs, tracing and the destination operations are still open.
 All nine providers are game rules/data. The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

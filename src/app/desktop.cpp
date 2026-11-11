@@ -143,7 +143,7 @@ Desktop::~Desktop() {
     _account.reset();
     _bankView.reset();
     _bank.reset();
-    _internal.reset();
+    _computer.reset();
     _public.reset();
     removeGateway();
 }
@@ -207,7 +207,7 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
             owner._nextLinksView.reset();
             owner._nextLinks.reset();
             owner._nextAuthentication.reset();
-            owner._nextInternalAccess.reset();
+            owner._nextRemoteAccess.reset();
         }
     } call(*this);
     try {
@@ -228,6 +228,13 @@ void Desktop::dispatch(std::string_view source, std::string_view action, std::ui
     } catch (const std::exception &why) {
         if (_candidate)
             throw;
+        if (source == "remote-computer" && action == "userid") {
+            // This transition only prepares a view; its old welcome and connection survive.
+            record(owner, why.what());
+            _messages.show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
+                           _shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.body"), now);
+            return;
+        }
         navigationFailure(why, now);
     }
 }
@@ -407,30 +414,34 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             if (kind == "unavailable")
                 stageMessage("desktop.destination.unavailable");
             else {
-                prepareConnection(kind == "gateway" ? "links" : kind == "internal-services" ? "userid" : "about");
-                if (kind == "internal-services") _sounds.stage(CacheSound{"sounds/login.wav"});
+                prepareConnection(kind == "gateway" ? "links" : kind == "internal-services" ? "userid" :
+                                  kind == "test-machine" ? "test-welcome" : "about");
+                if (kind == "internal-services" || kind == "test-machine") _sounds.stage(CacheSound{"sounds/login.wav"});
                 _effect = Effect::Connect;
             }
         } else
             throw std::runtime_error("Connection completion mode changed");
-    } else if (source == "internal-services") {
-        if (!_internal || !_session->state()->connected || destination() != "internal-services")
-            throw std::runtime_error("Internal Services requires its current connection");
-        if (action == "login" && _internal->isUserId() && _internalCredentials) {
-            auto authentication = _session->prepareAuthentication(_internalCredentials->name,_internalCredentials->password);
-            if (!authentication) _effect = Effect::InternalDenied;
+    } else if (source == "remote-computer") {
+        if (!_computer || !_session->state()->connected ||
+            (destination() != "internal-services" && destination() != "test-machine"))
+            throw std::runtime_error("Remote page requires its current connection");
+        if (action == "userid" && _computer->isWelcome()) _effect = Effect::RemoteUserId;
+        else if (action == "login" && _computer->isUserId() && _remoteCredentials) {
+            auto authentication = _session->prepareAuthentication(_remoteCredentials->name,_remoteCredentials->password);
+            if (!authentication) _effect = Effect::RemoteDenied;
             else {
-                InternalMenuAccess access{authentication->principal(),{}};
-                for (unsigned i=0;i<internalServicesOperations.size();++i)
-                    access.permitted[i]=_session->permitsRemote(*authentication,internalServicesOperations[i]);
-                _nextInternalAccess=std::move(access);
+                RemoteMenuAccess access{authentication->principal(),{}};
+                for (const auto operation : remoteComputerOperations(_session->state()->route.back()))
+                    access.permitted.push_back(_session->permitsRemote(*authentication,operation));
+                _nextRemoteAccess=std::move(access);
                 _nextAuthentication.emplace(std::move(*authentication));
                 _sounds.stage(PlaySound{"sounds/login.wav",.25f});
-                _effect=Effect::Internal;
+                _effect=Effect::Remote;
             }
-        } else if (action == "page" && !_internal->isUserId() && _internalOperation) {
-            stageMessage(_session->permitsRemote(*_internalOperation)?"remote.internal.unavailable":"remote.internal.denied");
-        } else throw std::runtime_error("Invalid Internal Services request");
+        } else if (action == "page" && !_computer->isUserId() && _remoteOperation) {
+            const auto prefix = destination() == "test-machine" ? "remote.test." : "remote.internal.";
+            stageMessage(std::string(prefix) + (_session->permitsRemote(*_remoteOperation)?"unavailable":"denied"));
+        } else throw std::runtime_error("Invalid remote page request");
     } else if (source == "public-server") {
         if (!_session->state()->connected || destination() != "public-server")
             throw std::runtime_error("Public navigation requires the connected public server");
@@ -740,6 +751,7 @@ std::string Desktop::destination(std::string_view address) const {
     if (address == "127.0.0.1")
         return "gateway";
     if (address == "128.185.0.8") return "internal-services";
+    if (address == "128.185.0.4") return "test-machine";
     return address == "234.773.0.666" ? "public-server" : "unavailable";
 }
 std::string Desktop::linkAddress() const {
@@ -777,7 +789,8 @@ void Desktop::prepareConnection(std::string page) {
     const auto kind = destination(candidate.route.back());
     if ((kind == "gateway" && page != "links") ||
         (kind == "public-server" && page != "about" && page != "menu" && page != "membership") ||
-        (kind == "internal-services" && page != "userid") || kind == "unavailable")
+        (kind == "internal-services" && page != "userid") ||
+        (kind == "test-machine" && page != "test-welcome") || kind == "unavailable")
         throw std::runtime_error("Connection page does not belong to the supported destination");
     candidate.connected = kind != "gateway";
     candidate.validate(*_shared->content);
@@ -792,8 +805,8 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
         return _links->registrations();
     if (_public)
         return _public->registrations();
-    if (_internal)
-        return _internal->registrations();
+    if (_computer)
+        return _computer->registrations();
     if (_bank)
         return _bank->registrations();
     if (_account)
@@ -801,7 +814,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     return _gateway ? _gateway->controls : std::vector<std::shared_ptr<Button>>{};
 }
 void Desktop::clearRemote() {
-    _internal.reset();
+    _computer.reset();
     _accountView.reset();
     _account.reset();
     _bankView.reset();
@@ -812,9 +825,11 @@ void Desktop::clearRemote() {
     _links.reset();
     _public.reset();
 }
-void Desktop::installInternal(std::uint32_t now, Connection *connection) {
-    if (!live() || (!connection && (!_internal || !_internal->isUserId() || !_nextAuthentication || !_nextInternalAccess)))
-        throw std::logic_error("Internal Services publication requires a connection or accepted login");
+void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry entry) {
+    const bool fromWelcome = _computer && _computer->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
+    if (!live() || (!connection && !fromWelcome &&
+        (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
+        throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
     auto removed=remoteRegistrations();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
     if (_expandedActive) {
@@ -822,17 +837,17 @@ void Desktop::installInternal(std::uint32_t now, Connection *connection) {
     }
     ButtonManager::Replacement replacement(_buttons,removed);
     if (_expandedActive) { replacement.attach(_map->registrations()); _mapView->draw(*_map); }
-    auto next=std::make_unique<InternalServicesPage>(*_renderer,*_shared,_buttons,_messages,*_session,
-        connection?connection->candidate:*_session->state(),now,_nextInternalAccess);
+    auto next=std::make_unique<RemoteComputerPage>(*_renderer,*_shared,_buttons,_messages,*_session,
+        connection?connection->candidate:*_session->state(),now,_nextRemoteAccess,entry);
     next->draw();
     if (connection) {
         _session->commitConnection(connection->change);
         _header->publishLocation(std::move(connection->location));
         _map->publishConnectionCaption(std::move(connection->mapCaption));
-    } else _session->commitAuthentication(*_nextAuthentication);
+    } else if (_nextAuthentication) _session->commitAuthentication(*_nextAuthentication);
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;
-    clearRemote(); _internal=std::move(next); _internal->start();
+    clearRemote(); _computer=std::move(next); _computer->start();
     replacement.commit();
 }
 std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(std::string_view page, std::uint32_t now) {
@@ -1274,12 +1289,16 @@ void Desktop::installEffect(std::uint32_t now) {
         return;
     }
     if (_effect == Effect::Public || _effect == Effect::Connect) {
-        if (_nextPublic == "userid") { installInternal(now,_nextConnection.get()); return; }
+        if (_nextPublic == "userid" || _nextPublic == "test-welcome") {
+            installComputer(now,_nextConnection.get(),_nextPublic == "test-welcome" ?
+                RemoteComputerPage::Entry::Welcome : RemoteComputerPage::Entry::UserId); return;
+        }
         installPublic(_nextPublic, now, _nextConnection.get());
         return;
     }
-    if (_effect == Effect::Internal) { installInternal(now); return; }
-    if (_effect == Effect::InternalDenied) { _internal->invalidCredentials(now); return; }
+    if (_effect == Effect::Remote) { installComputer(now); return; }
+    if (_effect == Effect::RemoteDenied) { _computer->invalidCredentials(now); return; }
+    if (_effect == Effect::RemoteUserId) { installComputer(now); return; }
     if (_effect == Effect::Disconnect) {
         installDisconnection();
         return;
@@ -1449,17 +1468,18 @@ void Desktop::drawGateway(const Gateway &page) {
     }
 }
 void Desktop::consume(std::uint32_t now) {
-    if (_internal) {
-        if (auto error=_internal->takeError()) record("desktop.internal-services",*error);
-        if (auto credentials=_internal->takeCredentials()) {
-            _internalCredentials=std::move(credentials);
-            request("internal-services","login",now);
-            _internalCredentials.reset();
+    if (_computer) {
+        if (auto error=_computer->takeError()) record("desktop.remote-computer",*error);
+        if (_computer->takeUserIdRequest()) request("remote-computer","userid",now);
+        if (auto credentials=_computer->takeCredentials()) {
+            _remoteCredentials=std::move(credentials);
+            request("remote-computer","login",now);
+            _remoteCredentials.reset();
         }
-        if (_internal) if (auto operation=_internal->takeRequest()) {
-            _internalOperation=operation;
-            request("internal-services","page",now);
-            _internalOperation.reset();
+        if (_computer) if (auto operation=_computer->takeRequest()) {
+            _remoteOperation=operation;
+            request("remote-computer","page",now);
+            _remoteOperation.reset();
         }
     }
     if (_software)
@@ -1648,14 +1668,14 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
             request("gateway", "continue", now);
         return;
     }
-    if (_internal && _internal->isUserId() && enter && !_messages.visible()) {
-        _internal->event(event,now); consume(now); serviceErrors(now); return;
+    if (_computer && (_computer->isUserId() || _computer->isWelcome()) && enter && !_messages.visible()) {
+        _computer->event(event,now); consume(now); serviceErrors(now); return;
     }
     if (_composer && enter && _composer->event(event)) { consume(now); serviceErrors(now); return; }
     if (_links)
         _links->event(event, now);
-    else if (_internal)
-        _internal->event(event,now);
+    else if (_computer)
+        _computer->event(event,now);
     else
         _buttons.event(*_renderer, event);
     for (const auto &view : _tutorials) view->pointerEvent(event, _messages.visible());
@@ -1697,8 +1717,8 @@ void Desktop::update(std::uint32_t now) {
         _public->update(now);
     if (_bank)
         _bank->update(now);
-    if (_internal)
-        _internal->update(now);
+    if (_computer)
+        _computer->update(now);
     if (_account && _session->state()->speed)
         _account->update(now);
     consume(now);
@@ -1768,7 +1788,7 @@ std::vector<SoundCommand> Desktop::takeSoundCommands() {
 bool Desktop::animating() const {
     return live() && (_session->state()->speed || _cpu->animating() || std::ranges::any_of(_tutorials, [](const auto &view) { return view->animating(); }) || (_expandedActive && _expanded->animating()) ||
                       (_composer && _composer->animating()) || (_mail && _mail->animating()) || (_mission && _mission->animating()) || (_software && _software->animating()) || _toolbar->animating() || _notifications->animating() || (_public && _public->animating()) ||
-                      (_bank && _bank->animating()) || (_internal && _internal->animating()) || (_gateway && _gateway->reveal && _gateway->reveal->active()) ||
+                      (_bank && _bank->animating()) || (_computer && _computer->animating()) || (_gateway && _gateway->reveal && _gateway->reveal->active()) ||
                       (_links && _links->animating()) || _messages.animating() || _buttons.tooltipAnimating());
 }
 void Desktop::draw() {
@@ -1812,8 +1832,8 @@ void Desktop::draw() {
         drawGateway(*_gateway);
     else if (_public)
         _public->draw();
-    else if (_internal)
-        _internal->draw();
+    else if (_computer)
+        _computer->draw();
     else if (_bank)
         _bankView->draw(*_bank);
     else if (_account)

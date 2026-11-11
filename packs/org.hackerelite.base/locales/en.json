@@ -3137,6 +3137,66 @@
         "code": "string"
       },
       "context": "Literal saved credential prefill data. Preserve the code argument; translated captions are never parsed for authentication."
+    },
+    "remote.test.welcome.subtitle": {
+      "format": "plain",
+      "text": "Welcome to the Uplink Test Machine",
+      "context": "Subtitle above the test-machine welcome message."
+    },
+    "remote.test.welcome.body": {
+      "format": "plain",
+      "text": "This will be your first opportunity to hack into a real computer system with real defenses. There is no point in trying to hack a real computer system until you can do the Uplink Test in your sleep.\n\nYou will be traced during your attempts, so remember to monitor the communications lines, however no action will be taken against you should you be traced.\n\nHINT : Never connect directly to your target server.  Bounce your connection around the world - it will make you much harder to track and give you longer to complete your work.\nRemember that you will leave logs on the computers you use as relays (which can be traced back to you) - ideally your connection should use a computer which allows you easy and risk free log access, so you can erase your tracks without fear of punishment.\n",
+      "context": "Native test-machine opening message, revealed over two seconds."
+    },
+    "remote.test.welcome.start": {
+      "format": "plain",
+      "text": "Start the test",
+      "context": "Button and tooltip leading from the welcome message to UserID."
+    },
+    "remote.test.userid.subtitle": {
+      "format": "plain",
+      "text": "Test machine",
+      "context": "Subtitle above the test-machine UserID form."
+    },
+    "remote.test.menu.subtitle": {
+      "format": "plain",
+      "text": "Test machine Main Menu",
+      "context": "Subtitle above the authenticated test-machine menu."
+    },
+    "remote.test.menu.files.label": {
+      "format": "plain",
+      "text": "Access fileserver",
+      "context": "Test-machine menu choice; file operations are implemented separately."
+    },
+    "remote.test.menu.logs.label": {
+      "format": "plain",
+      "text": "View Logs",
+      "context": "Test-machine menu choice for access logs."
+    },
+    "remote.test.menu.console.label": {
+      "format": "plain",
+      "text": "Console",
+      "context": "Test-machine menu choice for its console."
+    },
+    "remote.test.unavailable.title": {
+      "format": "plain",
+      "text": "Page unavailable",
+      "context": "Dialog title for an unimplemented test-machine destination."
+    },
+    "remote.test.unavailable.body": {
+      "format": "plain",
+      "text": "This test-machine page is not implemented yet.",
+      "context": "Feedback while file server, log and console pages remain unsupported."
+    },
+    "remote.test.denied.title": {
+      "format": "plain",
+      "text": "Access denied",
+      "context": "Dialog title after a test-machine permission check rejects."
+    },
+    "remote.test.denied.body": {
+      "format": "plain",
+      "text": "Your current account cannot use this service.",
+      "context": "Feedback after a test-machine account loses permission for a service."
     }
   }
 }

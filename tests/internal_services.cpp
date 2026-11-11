@@ -33,7 +33,8 @@ Files files(const fs::path &root) {
     return result;
 }
 void run(const fs::path &root, const fs::path &data, const fs::path &base, const fs::path &font,
-         const fs::path &examples, std::string variant, const fs::path &retail) {
+         const fs::path &examples, std::string variant, const fs::path &retail, bool testMachine) {
+    const std::string address = testMachine ? "128.185.0.4" : "128.185.0.8";
     check(SDL_Init(SDL_INIT_VIDEO));
     struct Quit {
         ~Quit() { SDL_Quit(); }
@@ -45,9 +46,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                                                            SDL_DestroyRenderer);
     check(bool(renderer));
     check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
-    for (const auto scenario : {"default", "custom", "pseudo", "translated", "menu-failure", "permission-error",
-                                "malformed-code", "admin-code", "no-known-code", "form-failure", "map"}) {
+    for (const auto scenario :
+         {"default", "custom", "pseudo", "translated", "menu-failure", "permission-error", "malformed-code",
+          "admin-code", "no-known-code", "form-failure", "map", "welcome-failure"}) {
         currentScenario = scenario;
+        if (std::string_view(scenario) == "welcome-failure" && !testMachine) continue;
         if (std::string_view(scenario) == "form-failure" && !retail.empty()) continue;
         const auto home = root / (std::string(scenario) + "-profiles");
         fs::create_directory(home);
@@ -57,7 +60,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                       "--fallback", utf8(font), "--locale",   pseudo ? "en-xa" : "en"};
         if (custom) args.insert(args.end(), {"--pack", utf8(examples / "org.example.authentication")});
         if (std::string_view(scenario) == "translated" || std::string_view(scenario) == "menu-failure" ||
-            std::string_view(scenario) == "permission-error")
+            std::string_view(scenario) == "permission-error" || std::string_view(scenario) == "welcome-failure")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         std::vector<char *> argv;
         for (auto &arg : args)
@@ -75,13 +78,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                           SessionRandom(12345));
         state.bootComplete = true;
         state.speed = 1;
+        if (testMachine &&
+            (std::string_view(scenario) == "translated" || std::string_view(scenario) == "malformed-code" ||
+             std::string_view(scenario) == "admin-code"))
+            state.codes.push_back({address, "CODE:'rosebud'"});
         for (auto &code : state.codes)
-            if (code.address == "128.185.0.8") {
+            if (code.address == address) {
                 if (std::string_view(scenario) == "malformed-code") code.value = "unparseable 'one' quote'";
-                if (std::string_view(scenario) == "admin-code") code.value = "CODE:'administrator'";
+                if (std::string_view(scenario) == "admin-code" && !testMachine) code.value = "CODE:'administrator'";
             }
         if (std::string_view(scenario) == "no-known-code")
-            std::erase_if(state.codes, [](const auto &code) { return code.address == "128.185.0.8"; });
+            std::erase_if(state.codes, [&](const auto &code) { return code.address == address; });
+        const bool hasKnownCode =
+            std::ranges::any_of(state.codes, [&](const auto &code) { return code.address == address; });
         shared->sessions->save(state, *shared->content);
         GameSession session;
         auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
@@ -133,22 +142,22 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         };
         click("okbutton 0 0 127.0.0.1");
         desktop.update(now += 1000);
-        const auto link = std::ranges::find(session.state()->links, std::string("128.185.0.8"));
+        const auto link = std::ranges::find(session.state()->links, address);
         require(link != session.state()->links.end(), "Internal Services is not a real saved link");
         const auto userIdImage = root / "graphics/userid.tif", parkedImage = root / "parked-userid.tif";
         if (std::string_view(scenario) == "form-failure") fs::rename(userIdImage, parkedImage);
         if (std::string_view(scenario) == "map") {
             click("worldmap_smallmap");
             desktop.update(now += 1000);
-            click("worldmap 128.185.0.8");
+            if (testMachine) click("worldmap 128.185.0.8");
+            click("worldmap " + address);
             click("worldmap_connect");
-        } else
-            click("linksscreen_link " + std::to_string(link - session.state()->links.begin()));
+        } else click("linksscreen_link " + std::to_string(link - session.state()->links.begin()));
         for (unsigned i = 0; i < 15 && desktop.buttons().get("dialler.number"); ++i) {
             desktop.update(now += 110);
             (void)desktop.takeSoundCommands();
         }
-        if (std::string_view(scenario) == "form-failure") {
+        if (std::string_view(scenario) == "form-failure" && !testMachine) {
             fs::rename(parkedImage, userIdImage);
             require(!session.state()->connected && !session.remotePrincipal() && desktop.messages().visible() &&
                         desktop.buttons().get("linksscreen_link 0") && !desktop.buttons().get("useridscreen_name") &&
@@ -156,9 +165,48 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Missing UserID art published a connection or replaced the old page");
             continue;
         }
-        require(session.state()->connected && session.state()->route.back() == "128.185.0.8" &&
-                    !session.remotePrincipal() && desktop.buttons().get("useridscreen_name") &&
-                    desktop.buttons().get("useridscreen_code") && !desktop.messages().visible(),
+        if (std::string_view(scenario) == "welcome-failure") {
+            require(!session.state()->connected && !session.remotePrincipal() && desktop.messages().visible() &&
+                        desktop.buttons().get("linksscreen_link 0") && !desktop.buttons().get("messagescreen_message"),
+                    "Failed welcome preparation published the connection or a "
+                    "partial page");
+            require(files(home) == saved, "Failed welcome preparation wrote a profile");
+            continue;
+        }
+        if (testMachine) {
+            require(session.state()->connected && session.state()->route.back() == address &&
+                        !session.remotePrincipal() && desktop.buttons().get("messagescreen_click 1 128.185.0.4") &&
+                        !desktop.buttons().get("useridscreen_name"),
+                    "Test connection bypassed its native welcome page");
+            if (std::string_view(scenario) == "map")
+                require(session.state()->route == std::vector<std::string>{"127.0.0.1", "128.185.0.8", address},
+                        "Test-machine connection discarded the chosen bounce route");
+            desktop.update(now += 1000);
+            const auto prefix = desktop.buttons().get("messagescreen_message")->caption;
+            require(!prefix.empty(), "Test welcome did not reveal a caption");
+            frame();
+            if (std::string_view(scenario) == "no-known-code") key(SDLK_RETURN);
+            else {
+                desktop.update(now += 1000);
+                require(desktop.buttons().get("messagescreen_message")->caption.size() > prefix.size(),
+                        "Test welcome reveal did not complete over two seconds");
+                click("messagescreen_click 1 128.185.0.4");
+            }
+            if (std::string_view(scenario) == "form-failure") {
+                fs::rename(parkedImage, userIdImage);
+                require(session.state()->connected && !session.remotePrincipal() && desktop.messages().visible() &&
+                            desktop.buttons().get("messagescreen_message") &&
+                            !desktop.buttons().get("useridscreen_name"),
+                        "Failed test form preparation replaced the welcome page or "
+                        "published access");
+                click("msgbox_close");
+                (void)desktop.takeError();
+                click("messagescreen_click 1 128.185.0.4");
+            }
+        }
+        require(session.state()->connected && session.state()->route.back() == address && !session.remotePrincipal() &&
+                    desktop.buttons().get("useridscreen_name") && desktop.buttons().get("useridscreen_code") &&
+                    !desktop.messages().visible(),
                 "Real connection did not reach the unauthenticated UserID gate");
         require(desktop.buttons().get("useridscreen_name")->caption.empty() &&
                     desktop.buttons().get("useridscreen_code")->caption.empty(),
@@ -192,14 +240,14 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         for (const auto &command : desktop.takeSoundCommands())
             if (const auto *sound = std::get_if<PlaySound>(&command))
                 require(sound->resource != "sounds/login.wav", "Denied authentication played the accepted cue");
-        if (std::string_view(scenario) == "no-known-code")
+        if (!hasKnownCode)
             require(!desktop.buttons().get("useridscreen_codestitle"), "Unknown credentials fabricated a prefill list");
         else {
             click("useridscreen_code 0");
             if (std::string_view(scenario) == "default") {
                 key(SDLK_RETURN);
-                require(!session.remotePrincipal(),
-                        "Early Return completed the known-code animation before authentication");
+                require(!session.remotePrincipal(), "Early Return completed the known-code animation before "
+                                                    "authentication");
                 session.state()->speed = 0;
             }
             desktop.update(now += 5000);
@@ -211,19 +259,24 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             else if (std::string_view(scenario) == "admin-code")
                 require(desktop.buttons().get("useridscreen_name")->caption == "admin",
                         "Two-quote code did not prefill admin");
+            else if (testMachine)
+                require(desktop.buttons().get("useridscreen_name")->caption == "admin" &&
+                            desktop.buttons().get("useridscreen_code")->caption == "rosebud",
+                        "Test known code parsed translated captions or lost native "
+                        "prefill");
             else
                 require(desktop.buttons().get("useridscreen_name")->caption == "Agent" &&
                             desktop.buttons().get("useridscreen_code")->caption == secret,
                         "Known code parsed translated display text or lost native prefill");
         }
-        if (std::string_view(scenario) == "no-known-code" || std::string_view(scenario) == "malformed-code" ||
+        if (!hasKnownCode || std::string_view(scenario) == "malformed-code" ||
             std::string_view(scenario) == "admin-code") {
             click("useridscreen_name");
             key(SDLK_ESCAPE);
-            type("Agent");
+            type(testMachine ? (custom ? "tester" : "admin") : "Agent");
             key(SDLK_TAB);
             key(SDLK_ESCAPE);
-            type(secret);
+            type(testMachine ? (custom ? "practice" : "rosebud") : secret);
         }
         click("useridscreen_proceed");
         if (std::string_view(scenario) == "menu-failure" || std::string_view(scenario) == "permission-error") {
@@ -237,9 +290,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     "Failed login changed world or storage");
             continue;
         }
-        require(session.remotePrincipal() && session.remotePrincipal()->security == (custom ? 8 : 5) &&
+        require(session.remotePrincipal() &&
+                    session.remotePrincipal()->security == (testMachine ? (custom ? 7 : 1) : (custom ? 8 : 5)) &&
                     desktop.buttons().get("menuscreen_subtitle") && !desktop.buttons().get("useridscreen_name"),
-                "Accepted credentials did not publish the real grant and menu together");
+                "Accepted credentials did not publish the real grant and menu "
+                "together");
         auto sounds = desktop.takeSoundCommands();
         require(std::ranges::count_if(sounds,
                                       [](const auto &command) {
@@ -247,44 +302,65 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                           return sound && sound->resource == "sounds/login.wav" && sound->gain == .25f;
                                       }) == 1,
                 "Successful login did not publish exactly one native-gain cue");
-        desktop.update(now += 1000);
+        const auto firstMenuId = "menuscreentext 0 " + std::string(testMachine ? "4 " : "11 ") + address;
+        if (testMachine && std::string_view(scenario) == "default") {
+            const auto started = now;
+            const std::array rowIds{firstMenuId, std::string("menuscreentext 1 3 128.185.0.4"),
+                                    std::string("menuscreentext 2 5 128.185.0.4")};
+            for (unsigned i = 0; i < rowIds.size(); ++i) {
+                const auto arrival = (i + 1) * 333;
+                desktop.update(now = started + arrival - 1);
+                require(desktop.buttons().get(rowIds[i])->bounds.x < 140,
+                        "Test menu row arrived before its native boundary");
+                desktop.update(now = started + arrival);
+                require(desktop.buttons().get(rowIds[i])->bounds.x == 140,
+                        "Test menu row missed its 333/666/999-ms arrival");
+            }
+        } else desktop.update(now += 1000);
         frame();
-        const auto menuRow = desktop.buttons().get("menuscreentext 0 11 128.185.0.8");
+        const auto menuRow = desktop.buttons().get(firstMenuId);
         require(menuRow && menuRow->bounds.x == 140 && menuRow->bounds.y == 125,
                 "Menu did not reach the native first-row position");
-        click("menuscreentext 7 13 128.185.0.8");
-        require(!desktop.messages().visible(), "Forbidden Admin row retained input callbacks");
+        if (!testMachine) {
+            click("menuscreentext 7 13 128.185.0.8");
+            require(!desktop.messages().visible(), "Forbidden Admin row retained input callbacks");
+        }
         if (custom) {
-            click("menuscreentext 3 7 128.185.0.8");
+            click(testMachine ? "menuscreentext 1 3 128.185.0.4" : "menuscreentext 3 7 128.185.0.8");
             require(!desktop.messages().visible(), "Custom denied hardware row remained active");
         }
-        click("menuscreentext 0 11 128.185.0.8");
+        click(firstMenuId);
         require(desktop.messages().visible() && session.remotePrincipal(),
-                "Unsupported permitted page fabricated navigation or lost authentication");
+                "Unsupported permitted page fabricated navigation or lost "
+                "authentication");
         click("msgbox_close");
         require(!desktop.takeError() && encodeSessionRecord(*session.state(), *shared->content) == world &&
                     files(home) == saved,
                 "UserID/menu mutated unrelated world/storage or reported a failure");
-        auto old = desktop.buttons().get("menuscreentext 0 11 128.185.0.8");
+        auto old = desktop.buttons().get(firstMenuId);
         click("worldmap_connect");
         require(!session.state()->connected && !session.remotePrincipal() && !desktop.buttons().contains(old),
                 "Disconnect retained the grant or remote controls");
         require(files(home) == saved, "Disconnect unexpectedly wrote profile files");
     }
-    std::cout << "Internal Services connection, UserID, native prefill, default/custom permissions, publication and "
+    std::cout << (testMachine ? "Test-machine" : "Internal Services")
+              << " connection, UserID, native prefill, default/custom "
+                 "permissions, publication and "
                  "localization passed ("
               << variant << " resources, " << SDL_GetRendererName(renderer.get()) << ")\n";
 }
 } // namespace
 int main(int argc, char *argv[]) {
     try {
+        const bool testMachine = argc > 1 && std::string_view(argv[argc - 1]) == "--test-machine";
+        if (testMachine) --argc;
         if (argc != 6 && argc != 8) return 2;
         const auto path = [](const char *text) {
             const std::string_view value(text);
             return fs::path(std::u8string(value.begin(), value.end()));
         };
         run(path(argv[1]), path(argv[2]), path(argv[3]), path(argv[4]), path(argv[5]), argc == 8 ? argv[6] : "macos",
-            argc == 8 ? path(argv[7]) : fs::path{});
+            argc == 8 ? path(argv[7]) : fs::path{}, testMachine);
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';

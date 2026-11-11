@@ -7760,3 +7760,20 @@ records the additional native callbacks and C++ adapters. The 34 new catalog IDs
 add no Lua binding, provider or saved field, preserving base 0.100.0/runtime v100
 and gameplay identity. Menu destination pages, tool targeting, access logs,
 admin/trace models and chapter-two progression remain unsupported.
+
+## Standalone test-machine entry
+
+T6b recovers WorldGenerator::GenerateUplinkTestMachine at 0x0815efb0 and connects
+its page 0 welcome → page 1 UserID → page 2 menu route. MessageScreenInterface
+Create/Click/ReturnKeyPressed at 0x080a5400/0x080a59e0/0x080a5890 establish the
+two-second reveal, Start the test button and Return routing. The shared
+RemoteComputerPage owns this presentation in C++; selected world.authentication
+owns the fixed initialized administrator record and three ≤10 permissions.
+Native menu arrival intervals are 333 ms, ending at 999 ms.
+
+[Evidence](docs/evidence/test-machine-entry.md) records exact identity, text,
+fields, operation/page mappings and adapters. Base 0.101.0/runtime v101 extend
+the same rule interface with files.list, logs.read and console.open, adding no
+saved field or provider. Native admin authentication also logs and calls
+BeginTrace; those effects remain explicitly unimplemented with tracing/access
+logs. Entry does not imply working hacking, file transfer or chapters 2/3.

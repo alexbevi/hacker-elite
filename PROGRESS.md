@@ -127,7 +127,8 @@ Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
 before exiting. T5a automated chapter-one acceptance is complete locally; T5b
 walkthrough/listening remains open. T6a2/T6a3 add authentication/grant publication
-and the C++ Internal Services UserID/menu route. Next is T6b test-machine entry.
+and the C++ Internal Services UserID/menu route. T6b adds the test-machine
+welcome, UserID and native account/menu. Next is T7a file identities.
 The reported missing CPU row remains
 queued with T5b after two game-window attachment timeouts.
 
@@ -11671,3 +11672,67 @@ Physical input, listening and native raster parity remain unverified.
 Next: **T6b test-machine entry**. Tool targeting, access logs, general/admin
 records, tracing and the Internal Services destination pages remain separate
 work. T5b, chapters 2/3, L3/L4 and M14 stay open; neither plan is closed.
+
+### T6b test-machine entry, complete locally, 2026-11-11
+
+Real saved-link and bounced-map connections now reach the test machine's native
+welcome → UserID → main-menu route. RemoteComputerPage shares the former
+InternalServicesPage's C++ input, prefill, rendering and permission controls.
+The welcome reveals over two seconds; Start or Return can advance earlier.
+Its three menu choices arrive at 333/666/999 ms. Failed welcome preparation
+retains the previous page/connection. Failed form preparation retains the
+connected welcome and allows retry; it no longer latches all Desktop navigation.
+Failed authentication/menu preparation publishes no grant or accepted cue.
+
+Selected world.authentication owns the fixed native test-machine account and
+three operation thresholds. It remains the single credential authority; C++ does
+not match credentials or interpret known-code text as account data. The custom
+example uses a different account/security and denies logs through that same API.
+This initialized-record subset must be replaced before mutable remote accounts
+are supported. [Evidence](docs/evidence/test-machine-entry.md) records native
+identity, page/callback mappings, timing and the supported adapters.
+
+Base 0.101.0/runtime v101 add files.list, logs.read and console.open without new
+exports, hosts, saved fields or a provider. Nine selected game providers remain.
+Twelve new plain catalogs carry host-specific text and feedback. The English
+welcome matches the freshly decompiled 790-byte literal exactly. The remaining
+common form text retains its existing IDs. Fifty-nine manifest/fixture/runtime
+updates were checked as mechanical version-only changes.
+
+Checks on Intel macOS/AppleClang:
+
+- The dev build passes. Final Desktop/authentication/Internal Services/test-machine
+  checks pass 4/4, including the exact menu-arrival boundaries. The test driver
+  covers 12 test-machine scenarios, including
+  default/custom policy, accent-only pseudo text, translated prefill, failures,
+  retry, native account rejection, bounced routes and disconnect teardown.
+- The three focused Address/undefined-behavior sanitizer checks pass with leak
+  detection disabled. The final test-machine rerun also passes after adding
+  arrival-boundary assertions. Internal Services remains a regression route for
+  the shared controller.
+- Installed-content checks pass with macOS and GOG Windows/Linux retail layouts
+  on Cocoa/Metal. These are two datasets executed on macOS, not other-OS checks.
+- Install refreshes out/dev and its application matches the build. Asset-free
+  and both retail-layout Cocoa/Metal startup/clean-exit checks pass with dummy
+  audio and disposable profile/preferences directories.
+- A save written by the v100 build restores under v101 with identical output and
+  unchanged profile bytes/timestamps. Source HEAD/status and all 153 recorded
+  hashes remain unchanged; all 16 retail archives retain their sizes/hashes.
+
+The full `ctest --test-dir build/dev --parallel 4 --output-on-failure` run passed
+148 of 149 checks. Its older Desktop test treated
+the first link (now supported Test Machine) as unavailable. That guard now uses
+the still-unsupported InterNIC host; dedicated host checks cover the real test
+route. The final 4/4 focused run verifies that correction and the added menu
+boundaries. Together these runs cover all 149 checks; no relevant failure
+remains. Changed JSON, local Markdown targets, 59 mechanical version updates
+and the complete staged diff were checked.
+
+Native admin login's log write and BeginTrace call are recorded but remain
+unimplemented with the trace/log models. File-server/log/console destinations,
+password-breaking tools and chapters 2/3 remain pending. CI includes the new
+installed-content check; no hosted job, Linux/Windows execution, physical input,
+listening or native raster comparison was performed. T5b's missing CPU-row report
+and L3/L4/M14 acceptance stay open. Neither plan closes here.
+
+Next: **T7a file identities**, then software purchases and the hacking mechanics.

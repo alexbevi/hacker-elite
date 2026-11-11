@@ -26,8 +26,9 @@ Software menu launch. T4 supplies mission details, reply prefill and the
 Mission Close observation/hint. T5a automated acceptance includes the corrected
 sender binding and independent sender/subject checks. T5b retains physical
 walkthrough/listening. T6a1 entry recovery and T6a2 session-owned authentication/
-permissions now support T6a3's C++ UserID/menu route. T6b test-machine entry is
-next, before the remaining gameplay mechanics. The reported
+permissions now support T6a3's C++ UserID/menu route. T6b adds the test-machine
+welcome, UserID and native account/menu. T7a file identities is next, before
+the remaining gameplay mechanics. The reported
 missing CPU row still needs installed-window verification; attaching to the
 game window timed out twice despite working native app inventory. Chapter-one hint
 rendering retains its semantics under v3.
@@ -133,7 +134,7 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T5a: chapter-1 automated acceptance, complete locally | T3b2, T4 | Default restored/Gateway and installed default/custom routes pass with both resource layouts on Intel macOS/Cocoa/Metal. Seven fixture branches use real controls. Native setters prove the first-mail sender gate; v3/runtime v99 and independent sender/subject/custom-input checks correct the earlier binding. [Evidence](evidence/tutorial-chapter-one.md) records the correction and map halo occlusion. |
 | T5b: physical chapter-1 walkthrough, pending | T5a | Run default/custom installed tours with physical input and listen to playback. Native app inventory works, but two game-window attachment attempts timed out. The user's missing task-row report remains unverified through that window. Keep listening and platform results separate. Scripted replay alone does not close this gate. |
 | T6a: Internal Services entry, complete locally | T1b, T5a | T6a1 [entry recovery](evidence/internal-services-entry.md) records native credentials/security and menu thresholds. T6a2 adds selected Lua authentication and checked grant lifetime. T6a3 connects through the map/saved link, presents UserID and publishes the real grant/menu together after permission/presentation preflight. Default/custom, localization and failure checks cover this account subset. Logs, general/admin record banks, tracing and destination pages remain separate work. |
-| T6b: test-machine entry | T1b, T5a | Connect to the test machine, pass its opening page and reach the genuine UserID gate. Successful/failed/disconnected state is backed by the game model, not a tutorial-only mock. |
+| T6b: test-machine entry, complete locally | T1b, T5a | Real saved-link/bounced-map connection, native welcome → UserID → menu route, selected fixed-account authentication and permissions. [Evidence](evidence/test-machine-entry.md) maps default/custom rules, failure atomicity and deferred trace/log effects. Local checks and remaining platform limits are recorded in PROGRESS.md. |
 | T7a: file identities | T1b, T3a | Introduce owned remote/local file records, stable identity and checked memory placement. Keep existing installed software, saved memory slots and composer compatibility explicit; version or convert old records deliberately. |
 | T7b: software purchase | T6a, T7a | Lua catalogue/pricing and purchase rules install Password_Breaker and Trace_Tracker versions through atomic funds/capacity/inventory operations. C++ presents sales/version controls. Recover actual catalogue and charges; tutorial price text alone is insufficient. |
 | T8a: password breaker | T3a, T6b, T7b | Launch and target the real tool, advance Lua-owned cracking work using native CPU/numeric semantics, and apply checked authentication outcomes. C++ owns targeting and its tool display. Check invalid/stale targets and cancellation. |

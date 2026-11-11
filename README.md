@@ -41,6 +41,13 @@ revoke the session's grant. See
 Run the synthetic default/custom checks with
 `ctest --test-dir build/dev -R '^(world-authentication|internal-services)-contract$' --output-on-failure`.
 
+The Uplink Test Machine now connects through saved links or a bounced map route.
+Its welcome page leads to the shared UserID form and selected Lua authentication,
+then the native three-option menu. File-server, log and console operations,
+password-breaking tools and tracing remain unimplemented. Run
+`ctest --test-dir build/dev -R '^test-machine-contract$' --output-on-failure`
+for default/custom rules, welcome/form/menu failures and connection teardown.
+
 The [tutorial plan](docs/TUTORIAL_PLAN.md) covers all three native chapters.
 To restart the tutorial after logging into an agent, launch with:
 

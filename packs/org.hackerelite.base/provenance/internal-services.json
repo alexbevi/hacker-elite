@@ -1,5 +1,5 @@
 {
-  "owner": "Desktop and InternalServicesPage (C++)",
+  "owner": "Desktop and RemoteComputerPage (C++), originally InternalServicesPage",
   "catalog_prefix": "remote.internal.",
   "catalog_ids": 34,
   "game_behavior": "org.hackerelite.base:world.authentication",

@@ -256,9 +256,11 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(frontend.session()->route == std::vector<std::string>{"127.0.0.1"},
                 "Frontend did not remove the selected hop");
         desktopClick(frontend, "worldmap_close", 1131);
-        desktopClick(frontend, "linksscreen_link 0", 1132);
+        const auto unsupported = std::ranges::find(frontend.session()->links, "458.615.48.651");
+        require(unsupported != frontend.session()->links.end(), "Missing unsupported InterNIC link");
+        desktopClick(frontend, "linksscreen_link " + std::to_string(unsupported - frontend.session()->links.begin()), 1132);
         require(frontend.desktop()->messages().visible() && !frontend.session()->connected,
-                "Quick-connect fabricated a connection");
+                "Quick-connect to an unsupported host fabricated a connection");
         frontend.desktop()->messages().close();
         require(snapshot(profiles) == files, "UI navigation implicitly saved");
         const auto date = frontend.session()->date;

@@ -1,0 +1,39 @@
+{
+  "owner": "RemoteComputerPage and Desktop (C++); world.authentication (selected Lua)",
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "revision": "1792877132011:770c9b27:3",
+  "base_version": "0.101.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v101",
+  "catalog_prefix": "remote.test.",
+  "catalog_ids": 12,
+  "native": {
+    "WorldGenerator::GenerateUplinkTestMachine": "0x0815efb0",
+    "MessageScreenInterface::Create": "0x080a5400",
+    "MessageScreenInterface::Click": "0x080a59e0",
+    "MessageScreenInterface::ReturnKeyPressed": "0x080a5890",
+    "UserIDScreenInterface::Create": "0x080b69b0",
+    "UserIDScreenInterface::ProceedClick": "0x080b75b0",
+    "MenuScreenInterface::Create": "0x080a4830",
+    "RemoteInterface::RunScreen": "0x080ae120"
+  },
+  "behavior": "org.hackerelite.base:world.authentication",
+  "operations": [
+    "files.list",
+    "logs.read",
+    "console.open"
+  ],
+  "new_saved_fields": false,
+  "contract": "Real saved-link/bounced-map connection, two-second welcome, Start/Return to UserID, fixed native administrator record, selected permissions, atomic grant/menu publication and connection-scoped revocation. Three menu rows arrive at 333/666/999 ms.",
+  "adaptations": "Immutable initialized account lives in the selected Lua provider until mutable record banks exist. Shared C++ UTF-8 input, reveal, field bounds and localization mechanisms.",
+  "unsupported": [
+    "login log writes",
+    "admin trace initiation/progression",
+    "password-breaking tools",
+    "mutable account records",
+    "file-server/log/console operations",
+    "chapter-two progression"
+  ],
+  "evidence": "docs/evidence/test-machine-entry.md",
+  "checks": "tests/internal_services.py --test-machine"
+}

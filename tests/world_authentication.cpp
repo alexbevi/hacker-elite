@@ -78,6 +78,21 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         require(policy.permits("128.185.0.8", *principal, operation), "Ordinary agent lost native menu eligibility");
     require(!policy.permits("128.185.0.8", *principal, RemoteOperation::AdministerHost) &&
                 policy.permits("128.185.0.8", {"admin",1}, RemoteOperation::AdministerHost), "Native security threshold direction changed");
+    const auto administrator = policy.authenticate("128.185.0.4", "admin", "rosebud", "Agent", "code");
+    require(administrator == std::optional(RemotePrincipal{"admin",1}), "Native test-machine account differs");
+    require(!policy.authenticate("128.185.0.4", "Agent", "code", "Agent", "code") &&
+                !policy.authenticate("128.185.0.4", "Admin", "rosebud", "Agent", "code") &&
+                !policy.authenticate("128.185.0.4", "admin", "Rosebud", "Agent", "code"),
+            "Test-machine authentication used the agent record or folded credentials");
+    for (const auto operation : {RemoteOperation::ListFiles, RemoteOperation::ReadLogs, RemoteOperation::OpenConsole}) {
+        require(policy.permits("128.185.0.4", *administrator, operation) &&
+                    policy.permits("128.185.0.4", {"admin",10}, operation) &&
+                    !policy.permits("128.185.0.4", {"admin",11}, operation) &&
+                    !policy.permits("128.185.0.8", *administrator, operation),
+                "Test-machine operations lost native thresholds or leaked across hosts");
+    }
+    require(!policy.permits("128.185.0.4", *administrator, RemoteOperation::ReadNews),
+            "Internal Services operation leaked into the test machine");
     rejects([&] { policy.permits("128.185.0.8", *principal, static_cast<RemoteOperation>(99)); });
     rejects([&] { policy.authenticate("128.185.0.8", std::string("a\0b",3), "", "Agent", "code"); });
     require(policy.checkActive(), "Invalid caller input poisoned authentication");

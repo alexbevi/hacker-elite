@@ -4,7 +4,8 @@
 
 namespace HackerElite {
 enum class RemoteOperation { ReadNews, ListMissions, PurchaseSoftware, PurchaseHardware,
-                             ExchangeGateway, ReadRankings, ReadHelp, AdministerHost };
+                             ExchangeGateway, ReadRankings, ReadHelp, AdministerHost,
+                             ListFiles, ReadLogs, OpenConsole };
 std::string_view remoteOperationName(RemoteOperation operation);
 struct RemotePrincipal {
     std::string name;

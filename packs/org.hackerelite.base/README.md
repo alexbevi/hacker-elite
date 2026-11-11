@@ -17,6 +17,13 @@ Its `remote.internal.*` catalogs cover labels, headings, tooltips and feedback.
 defines the same API for the default and custom provider; see
 provenance/world-authentication.json.
 
+Base 0.101.0/runtime v101 extend this rule to the test machine's fixed native
+administrator record and files/logs/console permission thresholds. The shared
+C++ RemoteComputerPage supplies its welcome, UserID and main menu from
+`remote.test.*` and common form catalogs. No saved field, UX host or successful
+remote file/log/console operation is added. Login logs and admin tracing remain
+pending. See provenance/test-machine.json.
+
 The chapter-1 tutorial rule owns the graph, objective predicates, Next latch,
 entry redirects and narrative IDs in scripts/tutorial.lua. Its game context
 validates selected-provider outcomes against actual session mail/mission

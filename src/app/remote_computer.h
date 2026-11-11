@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "app/catalog_login_options.h"
+#include "game/game_session.h"
+#include "ui/image_texture.h"
+#include "ui/login_input.h"
+#include "ui/public_server_controls.h"
+#include "ui/remote_text.h"
+
+namespace HackerElite {
+std::span<const RemoteOperation> remoteComputerOperations(std::string_view address);
+struct RemoteMenuAccess {
+    RemotePrincipal principal;
+    std::vector<bool> permitted;
+};
+class RemoteComputerPage {
+  public:
+    enum class Entry { UserId, Welcome };
+    // Shared services, renderer and stable session outlive this embedded page.
+    // Menu access is presentation preflight data, never an active grant.
+    RemoteComputerPage(SDL_Renderer &renderer, const CatalogLoginData &shared, ButtonManager &buttons,
+                       MessageBox &messages, GameSession &session, const SessionState &snapshot, std::uint32_t now,
+                       std::optional<RemoteMenuAccess> access = {}, Entry entry = Entry::UserId);
+    ~RemoteComputerPage();
+    RemoteComputerPage(const RemoteComputerPage &) = delete;
+    RemoteComputerPage &operator=(const RemoteComputerPage &) = delete;
+    void start() noexcept;
+    bool isUserId() const;
+    bool isWelcome() const;
+    bool event(const SDL_Event &event, std::uint32_t now);
+    void update(std::uint32_t now);
+    void draw();
+    bool animating() const;
+    void invalidCredentials(std::uint32_t now);
+    std::optional<AgentRegistration> takeCredentials();
+    std::optional<RemoteOperation> takeRequest();
+    bool takeUserIdRequest();
+    std::optional<std::string> takeError();
+    const std::vector<std::shared_ptr<Button>> &registrations() const;
+
+  private:
+    struct State;
+    std::shared_ptr<State> _state;
+};
+} // namespace HackerElite

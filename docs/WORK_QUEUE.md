@@ -22,7 +22,8 @@ the goal remains active.
    Close hint. T5a replay routes and sender/subject correction are complete
    locally under the v3 binding. Retain T5b physical walkthrough/listening.
    T6a1/T6a2 recovery/authentication and T6a3's C++ UserID/menu route are implemented.
-   Continue T6b test-machine entry and
+   T6b adds the test-machine welcome, UserID and native account/menu.
+   Continue T7a file identities and
    the remaining tutorial through T13.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -53,7 +54,7 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is T6b test-machine entry, then the actual gameplay mechanics. Retain the missing
+Next is T7a file identities, then the remaining gameplay mechanics. Retain the missing
 CPU-row/window-attachment investigation with T5b. T5b physical chapter-one
 acceptance remains open.
 L3 recurring gameplay remains queued. PROGRESS.md records finished

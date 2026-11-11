@@ -53,6 +53,12 @@ catalog-only translations use that same route. The initialized agent account
 subset is supported; logs, general/admin record banks, trace and destination
 pages remain separate work. This does not close L3 or platform acceptance.
 
+T6b shares the C++ owner as RemoteComputerPage for the test-machine welcome,
+UserID and three-option menu. Selected Lua owns its fixed initialized account
+and operation permissions. Base 0.101.0/runtime v101 add three operation names
+without saved fields or a new provider. Tracing, login logs, mutable accounts
+and successful remote file/log/console operations remain pending.
+
 ## Source families and standalone owners
 
 Source filenames below are relative to engines/uplink. Integration-only detection,
@@ -142,9 +148,9 @@ rules must use the same selected-provider path, without another active default.
 ## String inventory and exceptions
 
 The base [English catalog](../packs/org.hackerelite.base/locales/en.json) contains
-588 messages: 527 plain and 61 typed ICU MessageFormat 1 entries. Every message
-has a semantic ID/context. There are 407 entries in
-[en-xa](../packs/org.hackerelite.base/locales/en-xa.json): 376 plain and 31 formatted.
+600 messages: 539 plain and 61 typed ICU MessageFormat 1 entries. Every message
+has a semantic ID/context. There are 419 entries in
+[en-xa](../packs/org.hackerelite.base/locales/en-xa.json): 388 plain and 31 formatted.
 The remaining 181 IDs use English fallback, including 30 formatted entries.
 Prefix counts below partition all English IDs exactly once. Values are snapshot
 counts, not translated-language or visual-fit claims.
@@ -178,6 +184,7 @@ counts, not translated-language or visual-fit claims.
 | public-server | 16 | 16 |
 | registration | 25 | 25 |
 | remote.internal | 34 | 34 |
+| remote.test | 12 | 12 |
 | session | 30 | 30 |
 | tutorial | 48 | 48 |
 | ui | 26 | 26 |
@@ -186,7 +193,7 @@ counts, not translated-language or visual-fit claims.
 [login literal inventory](evidence/login-strings.json) and the registry's evidence
 records distinguish recovered wording, source adapters and authored failure text.
 The native login inventory covers its bounded subset; it does not independently
-verify every later catalog literal against executable bytes. Formatting all 486
+verify every later catalog literal against executable bytes. Formatting all 600
 entries does not prove every displayed field selects the correct ID or fits.
 
 Display text comes from catalogs or authorized saved CatalogText values. Raw user

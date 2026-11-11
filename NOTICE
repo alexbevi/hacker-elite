@@ -610,3 +610,10 @@ existing retail-image transcription. The unavailable/denied feedback and
 pseudo-locale are authored project content. No retail image or sound is included.
 See packs/org.hackerelite.base/provenance/internal-services.json and
 docs/evidence/internal-services-entry.md.
+
+The test-machine entry controller, Lua account/permission extension and synthetic
+checks are authored from native recovery. Recovered welcome text, headings,
+button and menu captions remain Introversion Software wording. Unavailable/
+denied feedback and pseudo-locale text are authored project content. No retail
+art or audio is included. See docs/evidence/test-machine-entry.md and
+packs/org.hackerelite.base/provenance/test-machine.json.

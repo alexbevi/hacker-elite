@@ -223,3 +223,8 @@ supplied separately. Tool targeting remains T8a: Tutorial is currently the only
 implemented task, so field/image clicks do not fabricate a cracking target.
 Access logs, admin accounts/traces, later pages and chapter-two progression
 remain open.
+
+T6b subsequently shares this controller as RemoteComputerPage with the test
+machine. [Its entry evidence](test-machine-entry.md) records the host-specific
+pages and the v101 permission extension; the Internal Services layout and
+credential adapter remain the same.

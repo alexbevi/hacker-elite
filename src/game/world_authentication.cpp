@@ -17,7 +17,8 @@ bool text(std::string_view value, std::size_t limit) {
 }
 std::string_view remoteOperationName(RemoteOperation operation) {
     constexpr std::array names{"news.read", "missions.list", "software.purchase", "hardware.purchase",
-                                "gateway.exchange", "rankings.read", "help.read", "host.admin"};
+                                "gateway.exchange", "rankings.read", "help.read", "host.admin",
+                                "files.list", "logs.read", "console.open"};
     const auto index = static_cast<unsigned>(operation);
     if (index >= names.size()) throw std::invalid_argument("Unknown remote operation");
     return names[index];

@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.100.0/runtime v100 has nine game rules/data providers. All mixed/UI
+Base 0.101.0/runtime v101 has nine game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -46,9 +46,10 @@ the selected provider through ContentSet::activate. GameSession prepares it
 before session publication and owns it until replacement/reset. C++ supplies
 the actual remote address and current saved profile's registered credentials.
 Known-code strings are UI prefill data and never supply the account record.
-This is an explicit adapter for the initialized agent account, not a general
-record bank. Future remote account changes need a real world model; do not add
-a second active credential authority alongside it.
+This supplies the initialized agent subset, not a general record bank. T6b also
+recovers the test machine's fixed initialized administrator record inside the
+same selected Lua provider. Future remote account changes need a real world
+model that replaces this adapter; do not add another active credential authority.
 
 Authentication must emit exactly one outcome through these hosts, then return
 explicit nil:
@@ -64,8 +65,10 @@ integer in 0..INT32_MAX. Input strings are UTF-8/NUL-free and bounded by 65536
 bytes, with addresses at most 23 bytes. These are engine bounds. Default Lua
 preserves native input truncation to 127/63 bytes and semicolon-to-period
 sanitization before case-sensitive comparison. It grants the registered agent
-level 5 on 128.185.0.8 and denies other account/host combinations. Admin records,
-bank-password login, account mutation, login logs and traces are unsupported.
+level 5 on 128.185.0.8. At 128.185.0.4 the fixed admin/rosebud account receives
+level 1; the agent's credentials do not apply there. Other account/host
+combinations deny. General administrator records, bank-password login, account
+mutation, login logs and traces remain unsupported.
 
 Default permits uses the native menu thresholds for these semantic game
 operations. C++ passes canonical values from RemoteOperation, not translated
@@ -76,6 +79,13 @@ captions or control IDs.
 | news.read, missions.list, software.purchase, hardware.purchase | 10 |
 | gateway.exchange, rankings.read, help.read | 10 |
 | host.admin | 1 |
+| files.list, logs.read, console.open (test machine only) | 10 |
+
+The other eight operations apply only to Internal Services. Host identity is
+part of the permission decision; a level-1 principal alone grants no operation
+on another host. These three added canonical operation names are part of base
+0.101.0/runtime v101. Export signatures, hosts and world-authentication-v1 stay
+unchanged. Repeated permission calls remain queries, not game progression.
 
 Permission is not successful execution. Purchases and the later page/mechanics
 remain unimplemented. Their future validated backend operations must enforce
@@ -121,7 +131,7 @@ host is added.
 ### Internal Services presentation
 
 T6a3 connects the existing world.authentication API to the C++
-[InternalServicesPage](../src/app/internal_services.h). No rule, export, host,
+[RemoteComputerPage](../src/app/remote_computer.h). No rule, export, host,
 feature or saved field is added. Base 0.100.0/runtime v100, its nine providers
 and gameplay digest stay fixed. The 34 new `remote.internal.*` catalog IDs own
 UserID/menu headings, labels, tooltips and feedback. The named string argument
@@ -154,6 +164,31 @@ The [evidence record](evidence/internal-services-entry.md#userid-and-main-menu-r
 maps native callbacks, clocks, art and explicit adaptations. Tool targeting,
 login logs, administrator records/traces and later destination pages remain
 separate work. Neither these transient permissions nor translated UI close L3.
+
+### Test-machine presentation
+
+T6b extends the same C++ RemoteComputerPage to the test machine. Real saved-link
+and bounced-map routes first publish its native welcome page. Start the test or
+Return reaches an empty UserID form, without authentication or fabricated known
+codes. The welcome text reveals over two seconds and can be advanced earlier.
+Native form behavior and connection-scoped grants are shared with Internal
+Services; no Lua navigation or presentation host is added.
+
+The fixed default account and permission thresholds live in selected
+world.authentication. The custom example instead accepts tester/practice at
+level 7, permits files/console and denies logs. Both use the same C++ form/menu,
+credential validation and grant publication. The three menu arrivals are
+333/666/999 ms. Empty native tooltips remain empty. Allowed choices report
+unimplemented destinations until their actual mechanics land.
+
+Twelve `remote.test.*` IDs own the host-specific welcome, subtitles, menu labels
+and failure feedback. The common form retains its existing catalog IDs. Default
+gameplay selection changes under v101; catalogs do not enter that digest. No
+saved field or state schema is added. Current rules reopen existing saves with
+the existing diagnostic-fingerprint policy. Native admin login's log write and
+trace initiation are recorded dependencies, still unimplemented alongside trace
+progression and the remote pages. [Evidence](evidence/test-machine-entry.md)
+maps these limits and the C++/Lua owners.
 
 ## Session-owned transient tasks
 
