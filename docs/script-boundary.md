@@ -58,7 +58,9 @@ validity, with no new Lua surface. T8b2a adds the selected world.security candid
 evaluator. T8b2b adds session authority, prepared caught outcomes and body-6
 counters. T8b2c adds live connection/login/target/world dispatch and prepared C++
 disconnect presentation under base/runtime v109. All twelve providers are game
-rules/data; Trace Tracker and non-test legal effects remain pending.
+rules/data. T8b3 adds the C++ Trace Tracker observer. T9a2a extends the selected
+security rule with file-target permission under base/runtime v110; C++ owns
+target identity, lifetime and presentation. Non-test legal effects remain pending.
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

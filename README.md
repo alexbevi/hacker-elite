@@ -8,7 +8,7 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.109.0/v109 runtime runs login help, navigation, profile UI,
+The current base 0.110.0/v110 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
@@ -35,7 +35,9 @@ its route, RNG and counters. Bounced routes add waiting hops. Purchased Trace
 Tracker versions 1..4 now launch from Software > Security. Their C++ display
 observes the same trace, with native captions, prediction, mute and CPU-row
 recreation. Closing the tracker leaves tracing running. Non-test legal
-consequences remain pending.
+consequences remain pending. The selected security rule now also owns the
+read-only firewall permission for file targeting. The file-server page and checked
+target handoff are still being implemented.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.

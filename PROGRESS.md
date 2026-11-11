@@ -139,7 +139,8 @@ target route. T8b2a/b add selected security candidates, session authority and
 body-6 caught counters. T8b2c connects live dispatch and prepared C++ disconnect
 publication. T8b3 adds the purchased C++ tracker observer. T8b4 verifies installed
 direct/prescribed-route tracing and caught/save effects. T9a1 supplies native
-file/free-row projection; the authorized page/selection are next in T9a2.
+file/free-row projection. T9a2a adds selected read-only firewall permission;
+the authorized page/target dispatch are next in T9a2b.
 The reported missing CPU row remains with T5b. The registered installed bundle
 is now discoverable, but exact-path window attachment still times out.
 
@@ -12815,3 +12816,55 @@ row or audible behavior was observed through computer use; the report remains op
 Next: **T9a2 authorized file-server page and selection**, followed by File
 Copier/storage and mission submission. T5b, chapters 2/3, L3/L4/M14 and both
 plans remain open.
+
+### T9a2a selected file-target permission, complete locally, 2026-11-11
+
+The selected world.security provider now exposes file_target_allowed through
+WorldSecurity::fileTargetAllowed. Default Lua denies targeting only for an
+enabled, non-bypassed type-2 firewall. The practice replacement always allows
+it. C++ validates a captured computer and gates its getters to the invocation;
+route/account, publication, RNG and extended-math hosts remain unavailable.
+Failures/cancellation retire the selected provider without fallback. This
+prepares the mixed file click without enabling a page or fabricating copying.
+[Fresh native evidence](docs/evidence/file-server.md#t9a2a-selected-file-target-permission)
+proves the firewall-before-row/target ordering and Password Breaker's wrong-type
+return before timer/RNG/trace setup. The source checkout remains read-only.
+
+Base 0.110.0/runtime v110 and world-security-v4 version the added export/host
+phases. Nine examples and current fixtures carry the exact dependency; v3
+requirements reject. Twelve providers, null rule state_schema, catalogs and
+body-6 records remain unchanged. Architecture, pack authoring, source/native
+mappings and both queues record the delivered boundary and remaining page.
+
+Checks:
+
+- Full Dev build/install and focused ASAN builds pass using pinned CMake 3.28.4.
+  Ten focused CTests pass: security/session authority, authentication, Password
+  Task, CPU policy/registry, market, record and gameplay pack contract/probe.
+  HUD CPU/tutorial replay and Internal Services/test-machine CTests also pass.
+  The last pair exposed a fixture's dependency on the renamed private Lua
+  helper; its marker is updated and the full rerun passes in 60.52 seconds.
+- WorldSecurity checks retain 480 rational trace vectors and add native
+  enabled/bypassed/type combinations, later/empty/64-system inputs, replacement
+  and read-only context, invalid signatures/retired feature, forbidden hosts,
+  wrong return, instruction budget, script error and cancellation. Security
+  and session-security ASAN/UBSAN checks pass with leak detection disabled;
+  the final permission rerun includes forbidden numeric hosts/cancellation.
+- Installed base/example permission checks pass. Four installed-content
+  direct/custom caught scenarios pass on macOS/Cocoa/Metal using macOS and
+  Windows/Linux resource layouts. Installed asset-free window/clean shutdown
+  passes with dummy audio. No other OS, hosted CI, physical input, listening or
+  native runtime/raster comparison was performed.
+- Installed application/base/examples match build/source. The selected digest
+  is ace28ad6c4a03913c45a72a36a9c7d190e76ccdb6ecda268234653c443b37274.
+  Frozen v105..v109 profiles load/open with identical inspection output and
+  unchanged bytes/timestamps. Older pre-body-6 inputs gain only the already
+  documented in-memory zero caught counters.
+- Source HEAD/status/153 path hashes and all 16 retail archives remain unchanged.
+  Manifest parsing, version-only fixture review, Ruff, new documentation links
+  and complete staged diff checks pass.
+
+Next: T9a2b authorized file-server presentation and checked bank/task targeting,
+then File Copier/storage and mission submission. Remote mutable access logs
+remain unsupported. The missing Tutorial CPU row and T5b physical/listening,
+chapters 2/3, L3/L4/M14 and both full plans remain open.

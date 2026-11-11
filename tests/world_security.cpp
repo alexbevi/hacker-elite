@@ -40,6 +40,21 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
             "Disconnected world sweep changed strict deadlines or caught up missed intervals");
     const auto test = rule.describe("128.185.0.4", "bank");
     require(test && *test == SecurityComputer{0, 30, 1, {{4, 1, true, false}}}, "Test machine native security differs");
+    for (const auto type : {0, 1, 2, 3, 4, INT32_MAX})
+        for (const bool enabled : {false, true})
+            for (const bool bypassed : {false, true}) {
+                const SecurityComputer computer{0, 30, 1, {{type, 1, enabled, bypassed}}};
+                const auto before = computer;
+                require(rule.fileTargetAllowed(computer) == !(type == 2 && enabled && !bypassed) && computer == before,
+                        "File-target permission changed the native firewall predicate or its input");
+            }
+    SecurityComputer many{0, 30, 1, std::vector<SecuritySystemState>(64, {2, 1, false, false})};
+    require(rule.fileTargetAllowed(many), "Disabled firewall array blocked targeting");
+    many.systems.back().enabled = true;
+    require(!rule.fileTargetAllowed(many), "A later active firewall was skipped");
+    require(rule.fileTargetAllowed({0, 30, 1, {}}), "A computer without systems blocked targeting");
+    rejects([&] { rule.fileTargetAllowed({-1, 30, 1, {}}); });
+    require(rule.checkActive(), "Invalid caller input retired the selected rule");
     const auto internal = rule.describe("128.185.0.8", "bank");
     require(internal &&
                 *internal == SecurityComputer{0, 5, 9, {{1, 5, true, false}, {2, 5, true, false}, {4, 5, true, false}}},
@@ -81,6 +96,9 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
     require(output(rule.evaluate(SecurityEvent::PasswordTarget, context, target.state, target.random)) ==
                 output(target),
             "Repeated start reset progress or consumed RNG");
+    require(rule.fileTargetAllowed(*test) && output(rule.evaluate(SecurityEvent::PasswordTarget, context, target.state,
+                                                                  target.random)) == output(target),
+            "File permission changed accepted trace evaluation or RNG");
     auto equal = rule.evaluate(SecurityEvent::Update, context, target.state, target.random);
     require(!equal.caught && equal.state.cursor == 0 && equal.state.nextUpdate == 102 && equal.random.state() == 12345,
             "Equal trace deadline advanced a direct route");
@@ -169,6 +187,8 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
             "Unsupported legal consequences silently became a disconnect");
     const auto customContent = ContentSet::load({base, example}, &data);
     WorldSecurity custom(customContent);
+    require(custom.fileTargetAllowed({0, 30, 1, {{2, 1, true, false}}}),
+            "Custom file-target permission fell back to native firewall denial");
     require(custom.caught(1, counters).counters == RecentHacks{6, 5, 9}, "Custom caught policy did not replace counters");
     context = {*custom.describe("128.185.0.4", "bank"), {-1, -1}, 100, {}};
     auto practice = custom.evaluate(SecurityEvent::Connect, context, {}, random);
@@ -211,6 +231,24 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
         rejects([&] { broken.idle(100, 0); }, "org.example.flow");
         require(!broken.checkActive(), "Invalid disconnected sweep kept its provider active");
     }
+    for (const auto variant : {"file-target-result", "file-target-random", "file-target-math", "file-target-publish",
+                               "file-target-account", "file-target-route", "file-target-description",
+                               "file-target-index", "file-target-budget", "file-target-error"}) {
+        const auto selected = ContentSet::load({base, root / variant}, &data);
+        WorldSecurity broken(selected);
+        rejects([&] { broken.fileTargetAllowed(*test); }, "org.example.flow");
+        require(!broken.checkActive(), "Failed file permission retained an active provider");
+    }
+    for (const auto variant : {"file-target-signature", "file-target-missing", "retired-v3"})
+        rejects([&] {
+            const auto selected = ContentSet::load({base, root / variant}, &data);
+            WorldSecurity broken(selected);
+        });
+    const auto permissionContent = ContentSet::load({base, root / "file-target-context"}, &data);
+    WorldSecurity permission(permissionContent);
+    require(permission.fileTargetAllowed({7, -1, 0, {{4, 1, false, true}, {2, 1, true, false}}}) &&
+                !permission.fileTargetAllowed({0, -1, 0, {{4, 1, false, true}, {2, 1, true, false}}}),
+            "Custom permission did not receive the immutable computer/system inputs");
     const auto lateContent = ContentSet::load({base, root / "late-random"}, &data);
     WorldSecurity late(lateContent);
     auto lateResult = late.evaluate(SecurityEvent::Update, context, active, random);
@@ -221,6 +259,11 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
     cancellation->store(true);
     rejects([&] { cancelled.evaluate(SecurityEvent::Update, context, {}, random); });
     require(!cancelled.checkActive(), "Cancelled rule remained active");
+    cancellation->store(false);
+    WorldSecurity cancelledPermission(content, cancellation);
+    cancellation->store(true);
+    rejects([&] { cancelledPermission.fileTargetAllowed(*test); });
+    require(!cancelledPermission.checkActive(), "Cancelled file permission retained its provider");
     WorldSecurity overflow(content);
     context.computer = {4, INT32_MAX, 1, {}};
     context.accounts = {5, -1};

@@ -18,13 +18,13 @@ def variants(root, base, test_machine=False):
     site = "remote.test." if test_machine else "remote.internal."
     security = (base / "scripts/world_security.lua").read_text()
     start = security.index("local function variance(base)")
-    end = security.index("local function running_monitor", start)
+    end = security.index("local function running_system", start)
     practice = security[:start] + "local function variance(base) return 90 end\n\n" + security[end:]
     practice = practice.replace("false, 0, now\n", "false, 0, now + 90\n").replace("recent + 1, current + 1", "recent + 2, current + 2")
     folder = root / "password-trace-custom"
     manifest = gameplay_pack(folder)
-    manifest["dependencies"] = {"org.hackerelite.base": "0.109.0"}
-    manifest["requires"].append("world-security-v3")
+    manifest["dependencies"] = {"org.hackerelite.base": "0.110.0"}
+    manifest["requires"].append("world-security-v4")
     declaration = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.security"])
     declaration["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"security": declaration}
@@ -47,14 +47,14 @@ def variants(root, base, test_machine=False):
     ]:
         manifest, _ = translation_fixture(root / name, namespace="org.hackerelite.base", locale="en",
                                            messages=messages, replaces=list(messages))
-        manifest["dependencies"]["org.hackerelite.base"] = "0.109.0"
+        manifest["dependencies"]["org.hackerelite.base"] = "0.110.0"
         if any(value["format"] == "icu-mf1" for value in messages.values()):
             manifest["requires"].append("messageformat-v1")
         write_json(root / name / "manifest.json", manifest)
     folder = root / "permission-error"
     manifest = gameplay_pack(folder)
     manifest["requires"].append("world-authentication-v2")
-    manifest["dependencies"] = {"org.hackerelite.base": "0.109.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.110.0"}
     behavior = copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
     behavior["script"] = "scripts/flow.lua"
     manifest["behaviors"] = {"authentication": behavior}
@@ -67,7 +67,7 @@ def variants(root, base, test_machine=False):
               "password-breaker.ui.waiting":message("Choisissez la cible du code")}
     manifest,_=translation_fixture(root / "password-translated",namespace="org.hackerelite.base",locale="en",
                                    messages=messages,replaces=list(messages))
-    manifest["dependencies"]["org.hackerelite.base"]="0.109.0"
+    manifest["dependencies"]["org.hackerelite.base"]="0.110.0"
     write_json(root / "password-translated/manifest.json",manifest)
     for name, code in [("password-unicode", "e\u0301"), ("password-long", "z" * 63)]:
         folder=root / name
@@ -75,7 +75,7 @@ def variants(root, base, test_machine=False):
         declaration=copy.deepcopy(json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"])
         declaration["script"]="scripts/flow.lua"
         manifest["requires"].append("world-authentication-v2")
-        manifest["dependencies"]={"org.hackerelite.base":"0.109.0"}
+        manifest["dependencies"]={"org.hackerelite.base":"0.110.0"}
         manifest["behaviors"]={"accounts":declaration}
         manifest["replacements"]={"org.hackerelite.base:world.authentication":"accounts"}
         write_json(folder / "manifest.json",manifest)

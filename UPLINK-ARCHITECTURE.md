@@ -8016,3 +8016,12 @@ owned FileBank into stable file IDs and memory ranges, without changing game
 rules, strings or persistence. Empty positive-capacity memory is one free run;
 unmapped zero-sized files do not appear. The authorized screen, localization and
 target publication remain T9a2. No file-server UI or copying is enabled by T9a1.
+
+T9a2a [splits the firewall predicate](docs/evidence/file-server.md#t9a2a-selected-file-target-permission)
+from target integrity/presentation. Native FileClick checks IsRunning_Firewall
+before row or selected-task lookup; the active predicate is enabled, non-bypassed
+type 2. Selected world.security owns file_target_allowed under v4/base/runtime
+v110, with bounded read-only computer/system getters. C++ retains bank/session,
+FileId/memory and task lifetime checks for T9a2b. Default/custom and failure
+checks cover the query; body 6 is unchanged. The page and actual target dispatch
+remain pending, including the explicit unsupported remote-access-log effect.

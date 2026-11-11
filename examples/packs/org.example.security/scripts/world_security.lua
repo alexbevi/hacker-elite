@@ -36,4 +36,5 @@ local function caught(action, recent, current, previous)
     else host.caught(recent, current, previous, "unsupported") end
     return nil
 end
-return {describe=describe, evaluate=evaluate, caught=caught, idle=idle}
+return {describe=describe, evaluate=evaluate, caught=caught, idle=idle,
+        file_target_allowed=function() return true end}

@@ -50,7 +50,9 @@ T8a4 supplies the C++ tool and UserID route. T8b1 recovers connection tracing,
 security actions and the tracker observer. T8b2a adds selected security candidates;
 T8b2b adds session authority and saved caught counters. T8b2c connects live
 connection/login/target/world dispatch and prepared C++ disconnect publication.
-T8b3 tracker presentation and mission mechanics follow. See the
+T8b3 supplies the tracker observer and T8b4 verifies installed tracing/caught
+effects. T9a1 adds file/free rows; T9a2a splits file-target permission into Lua.
+T9a2b authorized file-server presentation and checked targeting follow. See the
 [market evidence](docs/evidence/software-market.md) for native multi-account
 effects that the current one-account model cannot yet cover.
 The reported missing CPU row still needs installed-window verification: native

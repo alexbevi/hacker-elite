@@ -1191,3 +1191,12 @@ The authored C++ projection and synthetic checks follow
 [fresh FileServerScreenInterface recovery](evidence/file-server.md) and reuse
 the standalone owned FileBank. No source implementation, retail data or personal
 save is imported. The original manifest and comparison checkout remain unchanged.
+
+### T9a2a file-target permission, 2026-11-11
+
+The WorldSecurity extension, default/custom Lua exports and checks are authored
+from [fresh firewall/target evidence](evidence/file-server.md#t9a2a-selected-file-target-permission).
+They reuse standalone provider activation and bounded invocation, without
+importing source implementation, retail data or personal saves. Source HEAD,
+status and the fixed captured inventory remain unchanged. Session dispatch and
+presentation remain T9a2b.

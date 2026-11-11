@@ -742,3 +742,10 @@ T9a1 supplies the native memory-order file/free-row projection with stable
 bank-local IDs. [The recovery](evidence/file-server.md) records UI/scroll/target
 semantics and the mixed firewall/log boundary. The authorized page/selection
 remain T9a2; this adds no playable screen, Lua API or save change.
+
+T9a2a adds the selected read-only file-target permission to world.security-v4
+under base 0.110.0/runtime v110. Default Lua preserves the active type-2 firewall
+predicate; custom providers use the same API. The twelve-provider count and
+body-6 records are unchanged. [Evidence](evidence/file-server.md#t9a2a-selected-file-target-permission)
+records phase/error checks and native ordering. The actual authorized page and
+checked bank/task dispatch remain T9a2b. T5b/L3/L4/M14 and both plans stay open.

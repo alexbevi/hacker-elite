@@ -34,7 +34,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.109.0/runtime v109. All twelve declared behaviors are game rules/data. Desktop
+base 0.110.0/runtime v110. All twelve declared behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -302,6 +302,17 @@ row. A future view must rebuild after bank changes and qualify targeting with
 bank/session identity. [Native evidence](docs/evidence/file-server.md) covers
 the page, scrollbar and mixed firewall/target/log path. The actual authorized
 page, catalogs and target handoff remain T9a2; no Lua API or save change is added.
+
+T9a2a extends the existing selected WorldSecurity with the read-only
+fileTargetAllowed(SecurityComputer) query, exposed as file_target_allowed() in
+world-security-v4. Lua owns the active type-2 firewall predicate. The invocation
+borrows a validated computer snapshot; its getters are phase-checked, with no
+RNG, account, route, numeric or publication hosts. Errors/cancellation retire the
+provider without fallback. C++ target integrity and presentation remain T9a2b.
+This changes base/runtime to 0.110.0/v110, including replacement declarations and
+exact dependency pins, without changing twelve providers or body-6 records.
+See [the contract](docs/CONTENT_PACKS.md#file-target-permission) and
+[native mapping](docs/evidence/file-server.md#t9a2a-selected-file-target-permission).
 
 Selected session.initialize now requires session-initialize-v3 and declares full
 initial values through gateway_file. C++ owns checked storage/publication; Lua

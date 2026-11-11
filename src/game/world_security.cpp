@@ -49,10 +49,13 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
     const auto selected = content.behavior(behavior);
     const auto describe = selected.declaration.exports.find("describe"),
                evaluate = selected.declaration.exports.find("evaluate"),
-               caught = selected.declaration.exports.find("caught"), idle = selected.declaration.exports.find("idle");
-    require(selected.requirements.contains("world-security-v3") && !selected.declaration.stateSchema &&
-            selected.declaration.exports.size() == 4 && describe != selected.declaration.exports.end() &&
-            idle != selected.declaration.exports.end() && idle->second.result == ScriptKind::Integer &&
+               caught = selected.declaration.exports.find("caught"), idle = selected.declaration.exports.find("idle"),
+               fileTarget = selected.declaration.exports.find("file_target_allowed");
+    require(selected.requirements.contains("world-security-v4") && !selected.declaration.stateSchema &&
+            selected.declaration.exports.size() == 5 && describe != selected.declaration.exports.end() &&
+            fileTarget != selected.declaration.exports.end() && fileTarget->second.arguments.empty() &&
+            fileTarget->second.result == ScriptKind::Boolean && idle != selected.declaration.exports.end() &&
+            idle->second.result == ScriptKind::Integer &&
             idle->second.arguments == std::vector(2, ScriptKind::Integer) &&
             caught != selected.declaration.exports.end() && caught->second.result == ScriptKind::Nil &&
             caught->second.arguments == std::vector(4, ScriptKind::Integer) &&
@@ -94,7 +97,7 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
     const auto scalar = [&](std::string name, auto read) {
         hosts.push_back(
             {std::move(name), {}, ScriptKind::Integer, [this, read](std::span<const ScriptValue>) -> ScriptValue {
-                 require(_phase == Phase::Evaluate && _context);
+                 require((_phase == Phase::Evaluate || _phase == Phase::FileTarget) && _context);
                  return std::int64_t(read(*_context));
              }});
     };
@@ -102,7 +105,10 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
     scalar("trace_speed", [](const SecurityContext &c) { return c.computer.speed; });
     scalar("trace_action", [](const SecurityContext &c) { return c.computer.action; });
     scalar("system_count", [](const SecurityContext &c) { return c.computer.systems.size(); });
-    scalar("route_size", [](const SecurityContext &c) { return c.accounts.size(); });
+    hosts.push_back({"route_size", {}, ScriptKind::Integer, [this](std::span<const ScriptValue>) -> ScriptValue {
+                         require(_phase == Phase::Evaluate && _context);
+                         return std::int64_t(_context->accounts.size());
+                     }});
     hosts.push_back(
         {"account", {ScriptKind::Integer}, ScriptKind::Integer, [this](std::span<const ScriptValue> a) -> ScriptValue {
              require(_phase == Phase::Evaluate && _context);
@@ -113,7 +119,7 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
     const auto system = [&](std::string name, ScriptKind kind, auto read) {
         hosts.push_back(
             {std::move(name), {ScriptKind::Integer}, kind, [this, read](std::span<const ScriptValue> a) -> ScriptValue {
-                 require(_phase == Phase::Evaluate && _context);
+                 require((_phase == Phase::Evaluate || _phase == Phase::FileTarget) && _context);
                  const auto index = integer(a[0]);
                  require(index >= 0 && std::size_t(index) < _context->computer.systems.size());
                  return read(_context->computer.systems[index]);
@@ -275,6 +281,24 @@ std::uint32_t WorldSecurity::idle(std::uint32_t now, std::uint32_t nextUpdate) {
     } catch (...) {
         fail();
         throw std::runtime_error("Security idle update failed: " + _instance->provider());
+    }
+}
+bool WorldSecurity::fileTargetAllowed(const SecurityComputer &computer) {
+    computerInput(computer);
+    if (!checkActive()) throw std::runtime_error("Security rule is inactive");
+    const SecurityContext context{computer, {}, 0, {}};
+    try {
+        require(_phase == Phase::Idle);
+        _context = &context;
+        _phase = Phase::FileTarget;
+        const auto result = _instance->invoke("file_target_allowed", {}, _cancellation);
+        require(checkActive());
+        _context = nullptr;
+        _phase = Phase::Idle;
+        return std::get<bool>(result);
+    } catch (...) {
+        fail();
+        throw std::runtime_error("File-target permission failed: " + _instance->provider());
     }
 }
 } // namespace HackerElite

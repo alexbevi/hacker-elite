@@ -50,9 +50,9 @@ local function variance(base)
     return truncate(mul(integer(base), div(add(normal, integer(100)), integer(100))))
 end
 
-local function running_monitor(count)
+local function running_system(kind, count)
     for i = 0, count - 1 do
-        if host.system_type(i) == 4 and host.system_enabled(i) and not host.system_bypassed(i) then return true end
+        if host.system_type(i) == kind and host.system_enabled(i) and not host.system_bypassed(i) then return true end
     end
     return false
 end
@@ -70,7 +70,7 @@ local function evaluate(event, now, name, active, cursor, deadline, monitor, ind
             if not host.system_enabled(i) then begin_trace(); break end
         end
     elseif event == "password-target" then
-        if running_monitor(count) then begin_trace() end
+        if running_system(4, count) then begin_trace() end
     elseif event == "login" then
         if name == "admin" then begin_trace() end
     elseif event == "end-trace" then active = false
@@ -78,11 +78,11 @@ local function evaluate(event, now, name, active, cursor, deadline, monitor, ind
     elseif event == "update" then
         if now > next_update then
             if monitor == 1 and now > scan_due then
-                if running_monitor(count) then
+                if running_system(4, count) then
                     flagged, monitor, scan_due = index, 2, now + 4
                 else scan_due = now + (count == 0 and 30 or 30 // count) end
             elseif monitor == 2 and now > scan_due then
-                if running_monitor(count) and (host.system_bypassed(flagged) or not host.system_enabled(flagged)) then begin_trace() end
+                if running_system(4, count) and (host.system_bypassed(flagged) or not host.system_enabled(flagged)) then begin_trace() end
                 index, flagged, monitor = (index + 1) % count, -1, 1
                 scan_due = now + 30 // count
             end
@@ -109,4 +109,7 @@ local function caught(action, recent, current, previous)
     else host.caught(recent, current, previous, "unsupported") end
     return nil
 end
-return {describe=describe, evaluate=evaluate, caught=caught, idle=idle}
+local function file_target_allowed()
+    return not running_system(2, host.system_count())
+end
+return {describe=describe, evaluate=evaluate, caught=caught, idle=idle, file_target_allowed=file_target_allowed}

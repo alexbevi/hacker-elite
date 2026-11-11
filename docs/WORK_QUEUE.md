@@ -40,7 +40,8 @@ the goal remains active.
    mute/prediction across CPU-row recreation. T8b4 verifies installed direct and
    prescribed three-relay attempts, supported caught/save effects and observer
    independence. T9a1 adds the native memory-order file/free-row projection.
-   Continue T9a2's authorized file server/selection and the remaining tutorial through T13.
+   T9a2a adds the selected read-only firewall query.
+   Continue T9a2b's authorized file server/selection and the remaining tutorial through T13.
    Preserve native multi-account/code/overdraft and log-tool gaps explicitly.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -72,7 +73,7 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is T9a2's authorized test-machine file server and selection.
+Next is T9a2b's authorized test-machine file server and selection.
 T8a's playable Password Breaker and T8b1's native recovery are complete locally.
 The tracker is an observer; it must not supply the trace timer. File/mission
 mechanics follow tracing.

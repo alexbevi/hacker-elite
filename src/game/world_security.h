@@ -55,6 +55,7 @@ class WorldSecurity {
     WorldSecurity(const WorldSecurity &) = delete;
     WorldSecurity &operator=(const WorldSecurity &) = delete;
     std::optional<SecurityComputer> describe(std::string_view address, std::string_view bank);
+    bool fileTargetAllowed(const SecurityComputer &computer);
     SecurityEvaluation evaluate(SecurityEvent event, const SecurityContext &context, const SecurityState &current,
                                 SessionRandom random);
     SecurityCaughtEvaluation caught(std::int32_t action, RecentHacks current);
@@ -63,7 +64,7 @@ class WorldSecurity {
     void cancel() noexcept;
 
   private:
-    enum class Phase { Idle, Describe, Evaluate, Caught };
+    enum class Phase { Idle, Describe, Evaluate, Caught, FileTarget };
     void fail() noexcept;
     ScriptCancellation _cancellation;
     ScriptExtendedMath _math;

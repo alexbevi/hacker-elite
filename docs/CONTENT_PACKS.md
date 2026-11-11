@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.109.0/runtime v109 declares twelve game rules/data providers. All mixed/UI
+Base 0.110.0/runtime v110 declares twelve game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -54,7 +54,8 @@ This transient tool does not meet L3 recurring-rule/save/restart acceptance.
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. T8b2a
 implements `org.hackerelite.base:world.security`, requiring behaviors-v1 and
-world-security-v3 under base 0.109.0/runtime v109, with null state_schema.
+world-security-v4 under base 0.110.0/runtime v110, with null state_schema.
+T9a2a adds the read-only file-target permission export to this existing provider.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
 through ContentSet::activate. T8b2b adds session ownership, prepared publication
 and saved caught counters. T8b2c connects real target/login/calendar dispatch and
@@ -67,6 +68,7 @@ evaluate(event: string, now: integer, login_name: string, tracing: boolean,
          next_update: integer) -> nil
 caught(action, recent, current_period, previous_period: integer) -> nil
 idle(now, next_update: integer) -> integer
+file_target_allowed() -> boolean
 ```
 
 The context supplies computer TYPE, speed, action and ordered systems, plus one
@@ -93,8 +95,9 @@ binary80 operations and stages SessionRandom draws; it owns no delay formula.
 | computer(type, speed, action: integer) -> nil | describe only; exactly one computer or unavailable outcome. |
 | system(type, level: integer, enabled, bypassed: boolean) -> nil | describe only, after computer, in native order; at most 64. |
 | unavailable() -> nil | describe only; unknown host, without fabricated metadata. |
-| computer_type(), trace_speed(), trace_action(), system_count(), route_size() -> integer | evaluate only; immutable captured context. |
-| system_type(index: integer) -> integer; system_enabled(index), system_bypassed(index) -> boolean | evaluate only; zero-based bounds-checked system lookup. |
+| computer_type(), trace_speed(), trace_action(), system_count() -> integer | evaluate or file_target_allowed; immutable captured computer. |
+| route_size() -> integer | evaluate only; captured route length. |
+| system_type(index: integer) -> integer; system_enabled(index), system_bypassed(index) -> boolean | evaluate or file_target_allowed; zero-based bounds-checked system lookup. |
 | account(index: integer) -> integer | evaluate only; zero-based captured route facts, not account authority. |
 | random31() -> integer | evaluate only; one copied RNG draw in 0..INT32_MAX. |
 | publish(tracing: boolean, cursor, deadline, monitor, index, monitor_deadline, flagged, next_update: integer, caught: boolean, remaining: integer) -> nil | evaluate only, exactly once. All state extents/dates must be valid; remaining is nonnegative int32. Caught requires an active terminal cursor. Final RNG includes any later successful draws. |
@@ -107,8 +110,9 @@ at a time. Existing extended-math hosts and ext_store_float are available only
 during evaluate; handles expire when it returns. Descriptions cannot draw RNG,
 read evaluation context or publish state, and module load cannot call hosts.
 
-Each export returns explicit nil within its declared instruction/heap/host-call
-limits. Base limits are 1,000,000 instructions, 8 MiB heap and 32,768 host calls.
+describe, evaluate and caught return explicit nil within their declared
+instruction/heap/host-call limits. Base limits are 1,000,000 instructions, 8 MiB
+heap and 32,768 host calls.
 idle has no hosts. It receives and returns a uint32 next-update date, with the
 same instruction/heap limits. The default uses a strict now > next_update test
 and sets the date to now+2 once, without catching up missed intervals. This
@@ -127,6 +131,33 @@ through the same public API. The default increments recent/current_period by
 one, preserves previous_period, and returns none for action 0, disconnect for
 action 1, or unsupported for other masks. Unsupported does not report success
 or publish partial consequences. General legal/account/log effects remain absent.
+
+### File-target permission
+
+T9a2a adds file_target_allowed() -> boolean to world-security-v4. C++ validates
+and captures one SecurityComputer before invoking the selected instance. The
+export can read that computer and its ordered systems through the getters above.
+It receives no account, route, login, task, file, clock or RNG authority. Descriptor,
+publication, RNG and extended-math hosts are unavailable. A wrong return type,
+forbidden host, script error, exhausted budget or cancellation retires the
+instance without default fallback. Invalid caller inputs reject before invocation.
+
+Default Lua allows targeting unless a type-2 system is enabled and not bypassed.
+This matches the firewall check at the start of native FileClick, before row or
+selected-task lookup. It does not start/advance tracing or authorize files.list.
+The practice replacement deliberately permits targeting through a firewall.
+C++ still owns authorization, current bank/FileId/memory identity, task lifetime,
+target dispatch and the localized denial dialog. No Lua UI host is introduced.
+The actual page/target handoff remains T9a2b; this export alone enables no screen.
+
+Base 0.110.0/runtime v110 retire world-security-v3. Replacements must declare the
+new feature and all five exports; update their exact base dependency to 0.110.0.
+Examples and public fixtures use that contract. The provider count stays twelve
+and state_schema stays null. Body 6 and saved fields do not change; older
+standalone saves reopen under the active rules without inspection writes.
+[The evidence](evidence/file-server.md#t9a2a-selected-file-target-permission)
+records the native predicate and its limits. This stateless query does not close
+L3 recurring gameplay or the full tutorial.
 
 ### Session authority and publication
 
@@ -632,7 +663,8 @@ T9a1's C++ file-server row projection reads this owned memory map, including
 free intervals and stable bank-local FileIds. It does not add a Lua UI provider,
 host, catalog, feature, runtime version or saved field. Row order is presentation;
 selected initialization still owns the file definitions. The authorized page and
-mixed firewall/target path remain T9a2. [The native mapping](evidence/file-server.md)
+target path remain T9a2b; T9a2a supplies the selected firewall query.
+[The native mapping](evidence/file-server.md)
 records which target decisions need game rules and which checks belong to C++.
 
 HESESS01 body **version 3** adds required state.remote_files_initialized:boolean

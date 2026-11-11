@@ -105,3 +105,42 @@ intervals, sparse/reversed file order, free-run merging, duplicate titles,
 replacement IDs, formatting, zero-sized entries and maximum capacity, without
 retail assets or a window. PROGRESS.md records executed builds/checks. No
 file-server UI, task targeting, visual/audio or native runtime parity is claimed.
+
+## T9a2a selected file-target permission
+
+Fresh exact-path Ghidra reads retain the identity/revision above. FileClick
+calls IsRunning_Firewall before row lookup or TaskManager::SetProgramTarget.
+IsRunning_Firewall delegates to IsRunning(2). The latter scans valid, nonnull
+systems for type 2, enabled != 0 and bypassed == 0. Type 1 alone is not a
+firewall. No match permits the remaining click path; denial returns immediately
+with Error / Denied access by Firewall. This decision does not change tracing.
+
+The existing selected org.hackerelite.base:world.security now exposes
+file_target_allowed() -> boolean under world-security-v4, base 0.110.0/runtime
+v110. WorldSecurity::fileTargetAllowed validates a copied SecurityComputer and
+makes its scalar/system getters available for this invocation only. Default Lua
+uses the recovered active type-2 predicate; the practice replacement always
+allows targeting. Both activate through ContentSet::activate. No new provider,
+UI host, catalog text or saved field is introduced. Other hosts reject this
+phase, including route/account lookup, publication, RNG and extended arithmetic.
+An invalid result/error/budget/cancellation retires the selected instance without
+fallback. Caller validation failures leave it usable. The public contract is in
+[CONTENT_PACKS.md](../CONTENT_PACKS.md#file-target-permission).
+
+Further target recovery establishes TaskManager::SetProgramTarget at 0x080dbce0
+forwards bank/object, control ID and memory position to the selected task, then
+remembers/deselects it. PasswordBreaker::SetTarget at 0x080d6810 writes raw target
+fields before testing object type; unsupported types return before timer, RNG
+or tracing setup. Supported password/UserID types are 0x20/0x25. C++ must retain
+typed lifetime checks rather than copying unsafe raw-pointer storage. The bank
+click does not itself start copying. Checked session dispatch and the authorized
+file-server page remain T9a2b, followed by the Lua File Copier phases in T9b.
+Remote access logs remain an explicit unsupported effect.
+
+Synthetic default checks cover system types, enabled/bypassed combinations,
+later matches, empty/maximum system lists and unchanged input/RNG behavior.
+Custom checks prove replacement and immutable input access, plus wrong types,
+forbidden hosts, bad extents/declarations, retired-v3 feature rejection, script
+errors, exhausted budget and cancellation. Existing trace/account/work vectors
+remain regressions, not native execution or visual/gameplay parity. Executed
+checks and older-save inspection are recorded in PROGRESS.md.

@@ -89,18 +89,35 @@ def fixtures(root, base):
         "idle-result": publish,
         "idle-host": publish,
         "idle-budget": publish,
+        "file-target-result": publish,
+        "file-target-random": publish,
+        "file-target-math": publish,
+        "file-target-publish": publish,
+        "file-target-account": publish,
+        "file-target-route": publish,
+        "file-target-description": publish,
+        "file-target-index": publish,
+        "file-target-budget": publish,
+        "file-target-error": publish,
+        "file-target-context": publish,
+        "file-target-signature": publish,
+        "file-target-missing": publish,
     }
     for name, body in bad.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["requires"].append("world-security-v3")
-        manifest["dependencies"] = {"org.hackerelite.base":"0.109.0"}
+        manifest["requires"].append("world-security-v4")
+        manifest["dependencies"] = {"org.hackerelite.base":"0.110.0"}
         selected = copy.deepcopy(declaration)
         selected["script"] = "scripts/flow.lua"
         if name == "signature":
             selected["exports"]["evaluate"]["arguments"] = ["string"]
         if name == "schema":
             selected["state_schema"] = 1
+        if name == "file-target-signature":
+            selected["exports"]["file_target_allowed"]["arguments"] = ["integer"]
+        if name == "file-target-missing":
+            del selected["exports"]["file_target_allowed"]
         manifest["behaviors"] = {"security": selected}
         manifest["replacements"] = {"org.hackerelite.base:world.security":"security"}
         describe = 'host.computer(0,30,1)'
@@ -117,10 +134,27 @@ def fixtures(root, base):
         prefix = 'host.trace_speed(); ' if name == "module-host" else ''
         idle = {"idle-result": "return -1", "idle-host": "host.random31(); return w",
                 "idle-budget": "while true do end"}.get(name, "return w")
+        permission = {
+            "file-target-result": "return 1",
+            "file-target-random": "host.random31(); return true",
+            "file-target-math": "host.ext_integer(2); return true",
+            "file-target-publish": "host.publish(false,0,0,0,0,0,-1,0,false,0); return true",
+            "file-target-account": "host.account(0); return true",
+            "file-target-route": "host.route_size(); return true",
+            "file-target-description": "host.system(2,1,true,false); return true",
+            "file-target-index": "host.system_type(64); return true",
+            "file-target-budget": "while true do end",
+            "file-target-error": 'error("permission failed")',
+            "file-target-context": "return host.computer_type()==7 and host.trace_speed()==-1 and host.trace_action()==0 and host.system_count()==2 and host.system_type(1)==2 and host.system_enabled(1) and not host.system_bypassed(1)",
+        }.get(name, "return true")
         script = (prefix + 'return {describe=function() ' + describe + '; return nil end, '
-                  'evaluate=function(e,t,n,a,p,d,m,i,s,f,w) ' + body + '; return nil end, caught=function() return nil end, idle=function(t,w) ' + idle + ' end}')
+                  'evaluate=function(e,t,n,a,p,d,m,i,s,f,w) ' + body + '; return nil end, caught=function() return nil end, idle=function(t,w) ' + idle + ' end, file_target_allowed=function() ' + permission + ' end}')
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(script)
+    retired = root / "retired-v3"
+    manifest = gameplay_pack(retired)
+    manifest["requires"].append("world-security-v3")
+    write_json(retired / "manifest.json", manifest)
 
 
 if __name__ == "__main__":
