@@ -32,8 +32,10 @@ chapter-1 tutorial rule under base 0.96.0/runtime v96. T3a2 adds selected CPU
 cadence/allocation/work under base 0.97.0/runtime v97. The v98 tutorial publishes
 semantic hints alongside its lessons. The C++ view resolves the targets and
 draws the pulse. The v99 binding corrects the first-mail input to its sender
-reference; Lua still owns the branch decision. All eight providers are game
-rules/data. The table below remains the L0 snapshot; LoginHelp, LoginExit,
+reference; Lua still owns the branch decision. T6a2 adds selected authentication
+and operation permissions under base 0.100.0/runtime v100. C++ validates and
+publishes connection-scoped grants; the visible UserID form/menu remains next.
+All nine providers are game rules/data. The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,
 PublicServerMembership, RegistrationScreen, NearestGateway, GatewayExplanation and
@@ -43,6 +45,9 @@ MissionPane is a C++ owner of detail presentation, current-mission checks and
 reply prefill. Selected rules retain mission data and outcomes.
 Links is also a C++ owner. GameSession owns selected BankLoanTerms and
 WorldLinkPolicy independently of their views.
+[Authentication](evidence/internal-services-entry.md#session-owned-authentication)
+adds WorldAuthentication to those session-owned rules. No UI behavior/host is
+introduced, and transient grants do not satisfy recurring saved-game acceptance.
 [Link permission/view](evidence/world-link-policy.md), [Bank terms/account](evidence/bank-loan-terms.md), [Click feedback](evidence/cpp-click-sound.md), [Menu music](evidence/cpp-menu-music.md), [Autosave](evidence/cpp-autosave.md), [Desktop navigation](evidence/cpp-desktop-navigation.md), [Bank menu](evidence/cpp-bank-menu.md), [Finance](evidence/cpp-finance-pane.md), [Composer](evidence/cpp-mail-composer.md), [Mail reader](evidence/cpp-mail-reader.md), [Software](evidence/cpp-software-launcher.md), [Status](evidence/cpp-status-pane.md), [Memory](evidence/cpp-memory-pane.md), [Hardware](evidence/cpp-hardware-pane.md), [Help](evidence/cpp-login-help.md),
 [Exit](evidence/cpp-login-exit.md),
 [navigation](evidence/cpp-login-navigation.md), [roster](evidence/cpp-login-roster.md),

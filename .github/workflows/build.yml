@@ -339,6 +339,10 @@ jobs:
           registry_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "task_registry.py"
           examples = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs"
           subprocess.run([sys.executable, str(registry_checks), str(registry_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=120)
+          authentication_contract = contract_dir / ("world-authentication-contract.exe" if os.name == "nt" else "world-authentication-contract")
+          authentication_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "world_authentication.py"
+          authentication_example = examples / "org.example.authentication"
+          subprocess.run([sys.executable, str(authentication_checks), str(authentication_contract), str(icu_data), str(base_pack), "--example", str(authentication_example)], check=True, timeout=150)
           replay_contract = contract_dir / ("tutorial-replay-contract.exe" if os.name == "nt" else "tutorial-replay-contract")
           replay_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "tutorial_replay.py"
           subprocess.run([sys.executable, str(replay_checks), str(replay_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=150)

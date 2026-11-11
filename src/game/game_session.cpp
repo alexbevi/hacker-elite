@@ -23,6 +23,7 @@
 #include "game/game_session.h"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 
 namespace HackerElite {
@@ -61,6 +62,7 @@ void GameSession::reset() {
     if (_tasks) _tasks->cancel();
     _tasks.reset();
     _taskObservation = {};
+    _remoteAccess.reset(); _authentication.reset(); _accessEpoch = 0;
     _linkPolicy.reset(); _loanTerms.reset(); _autosave.reset(); _clock.reset(); _state.reset();
     _gameplayFingerprint.clear();
     ++_revision;
@@ -69,10 +71,11 @@ SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionSt
                                SessionOrigin origin, std::vector<std::uint8_t> original, std::string gameplayFingerprint,
                                std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
                                std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy,
-                               std::shared_ptr<TaskRegistry> tasks)
+                               std::shared_ptr<TaskRegistry> tasks, std::unique_ptr<WorldAuthentication> authentication)
     : _storage(std::move(storage)), _state(std::move(state)), _origin(origin), _original(std::move(original)),
       _gameplayFingerprint(std::move(gameplayFingerprint)), _clock(std::move(clock)), _autosave(std::move(autosave)),
-      _loanTerms(std::move(loanTerms)), _linkPolicy(std::move(linkPolicy)), _tasks(std::move(tasks)) {}
+      _loanTerms(std::move(loanTerms)), _linkPolicy(std::move(linkPolicy)), _tasks(std::move(tasks)),
+      _authentication(std::move(authentication)) {}
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -100,9 +103,10 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     auto loanTerms = std::make_unique<BankLoanTerms>(content, cancellation);
     auto linkPolicy = std::make_unique<WorldLinkPolicy>(content, cancellation);
     auto tasks = std::make_shared<TaskRegistry>(content, cancellation);
+    auto authentication = std::make_unique<WorldAuthentication>(content, cancellation);
     checkCancellation(cancellation);
     return SessionOpening(storage, std::move(state), origin, std::move(original), content.sha256(), std::move(clock), std::move(autosave),
-                          std::move(loanTerms), std::move(linkPolicy), std::move(tasks));
+                          std::move(loanTerms), std::move(linkPolicy), std::move(tasks), std::move(authentication));
 }
 SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -131,12 +135,90 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     _loanTerms = std::move(opening._loanTerms);
     _linkPolicy = std::move(opening._linkPolicy);
     _tasks = std::move(opening._tasks);
+    _remoteAccess.reset();
+    _authentication = std::move(opening._authentication);
+    _accessEpoch = 0;
     _taskObservation = {};
     ++_revision;
     return result;
 }
 void GameSession::updateClock(std::uint32_t now) {
     if (_state && _state->bootComplete && _clock) _clock->update(_state->date, _state->speed, now);
+}
+SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> route, bool connected,
+                                                       const ContentSet &content) const {
+    if (!_state || !_state->bootComplete || !usesGameplay(content) || _accessEpoch == std::numeric_limits<std::uint64_t>::max())
+        throw std::logic_error("Connection preparation requires a live booted session");
+    auto candidate = *_state;
+    candidate.route = std::move(route);
+    candidate.connected = connected;
+    candidate.validate(content);
+    return SessionConnectionChange(this, _revision, _accessEpoch, _state->route,
+                                    std::move(candidate.route), _state->connected, connected);
+}
+void GameSession::commitConnection(SessionConnectionChange &change) {
+    if (!_state || !_state->bootComplete || change._owner != this || change._revision != _revision ||
+        change._epoch != _accessEpoch || change._before != _state->route ||
+        change._connectedBefore != _state->connected || _accessEpoch == std::numeric_limits<std::uint64_t>::max())
+        throw std::logic_error("Connection preparation is stale or consumed");
+    for (const auto &address : change._after)
+        if (!_state->findHost(address)) throw std::logic_error("Connection host changed before publication");
+    _state->route.swap(change._after);
+    _state->connected = change._connectedAfter;
+    change._owner = nullptr;
+    revokeAuthentication();
+}
+void GameSession::revokeAuthentication() noexcept {
+    _remoteAccess.reset();
+    if (_accessEpoch != std::numeric_limits<std::uint64_t>::max()) ++_accessEpoch;
+}
+bool GameSession::currentAuthentication(const SessionAuthentication &value) const {
+    return _state && _state->bootComplete && _state->connected && _state->route.size() >= 2 &&
+        _state->findHost(_state->route.back()) && value._owner == this && value._revision == _revision &&
+        value._epoch == _accessEpoch && value._route == _state->route && value._registration == _state->profile.registration;
+}
+std::optional<SessionAuthentication> GameSession::prepareAuthentication(std::string_view name, std::string_view code) {
+    if (!_state || !_state->bootComplete || !_state->connected || _state->route.size() < 2 ||
+        !_state->findHost(_state->route.back()) || !_authentication || _accessEpoch == std::numeric_limits<std::uint64_t>::max())
+        throw std::logic_error("Authentication requires a live remote connection");
+    const auto revision = _revision, epoch = _accessEpoch;
+    auto registration = _state->profile.registration;
+    auto route = _state->route;
+    std::optional<RemotePrincipal> result;
+    try {
+        result = _authentication->authenticate(route.back(), name, code, registration.name, registration.password);
+    } catch (...) {
+        if (!_authentication->checkActive()) revokeAuthentication();
+        throw;
+    }
+    if (!result) return {};
+    return SessionAuthentication(this, revision, epoch, std::move(registration), std::move(route), std::move(*result));
+}
+void GameSession::commitAuthentication(SessionAuthentication &value) {
+    if (!currentAuthentication(value) || !_authentication || !_authentication->checkActive() ||
+        _accessEpoch == std::numeric_limits<std::uint64_t>::max())
+        throw std::logic_error("Authentication preparation is stale, consumed or inactive");
+    _remoteAccess.emplace(std::move(value));
+    _remoteAccess->_epoch = ++_accessEpoch;
+}
+const RemotePrincipal *GameSession::remotePrincipal() {
+    if (!_remoteAccess) return nullptr;
+    if (!currentAuthentication(*_remoteAccess) || !_authentication || !_authentication->checkActive()) {
+        revokeAuthentication();
+        return nullptr;
+    }
+    return &_remoteAccess->_principal;
+}
+bool GameSession::permitsRemote(RemoteOperation operation) {
+    (void)remoteOperationName(operation);
+    const auto *principal = remotePrincipal();
+    if (!principal) return false;
+    try {
+        return _authentication->permits(_state->route.back(), *principal, operation);
+    } catch (...) {
+        if (!_authentication->checkActive()) revokeAuthentication();
+        throw;
+    }
 }
 TaskHandle GameSession::startTutorial(const ContentSet &content, std::string locale) {
     if (!_state || !_state->bootComplete || !_tasks)
@@ -230,6 +312,7 @@ SessionPublication GameSession::complete(SessionCompletion &completion, const Se
     completion._state->generation = _state->generation;
     const auto result = storage.save(*completion._state, content);
     _state = std::move(completion._state);
+    revokeAuthentication();
     ++_revision;
     return result;
 }

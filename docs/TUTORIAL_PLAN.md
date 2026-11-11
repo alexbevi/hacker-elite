@@ -25,8 +25,11 @@ controls. T3a3b restores missing task views. T3b2 connects Gateway Yes and
 Software menu launch. T4 supplies mission details, reply prefill and the
 Mission Close observation/hint. T5a automated acceptance includes the corrected
 sender binding and independent sender/subject checks. T5b retains physical
-walkthrough/listening. T6a1 entry recovery is recorded; authentication and its
-menu are next. Chapter-one hint rendering retains its semantics under v3.
+walkthrough/listening. T6a1 entry recovery and T6a2 session-owned authentication/
+permissions are implemented. The C++ UserID/menu route is next. The reported
+missing CPU row still needs installed-window verification; attaching to the
+game window timed out twice despite working native app inventory. Chapter-one hint
+rendering retains its semantics under v3.
 L3 recurring gameplay stays queued.
 Neither plan closes until its own acceptance criteria are verified.
 
@@ -127,8 +130,8 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T3b2: ordinary launch routing and owned hints, complete locally | T2a, T3a, T3b1, T4 | Gateway Yes and installed Software launch use the selected task. No opens Links directly. Existing views support chapter-one hints. T4 supplies Mission Close, including its native panel occlusion. Later chapters have explicit feedback. |
 | T4: mission details, complete locally | T2a | C++ MissionPane presents the real test contract and attached links. Current-identity Reply prefills the existing composer. Close supplies the Lua observation and releases the hint. Abandonment outcomes remain unsupported. |
 | T5a: chapter-1 automated acceptance, complete locally | T3b2, T4 | Default restored/Gateway and installed default/custom routes pass with both resource layouts on Intel macOS/Cocoa/Metal. Seven fixture branches use real controls. Native setters prove the first-mail sender gate; v3/runtime v99 and independent sender/subject/custom-input checks correct the earlier binding. [Evidence](evidence/tutorial-chapter-one.md) records the correction and map halo occlusion. |
-| T5b: physical chapter-1 walkthrough, pending | T5a | Run default/custom installed tours with physical input and listen to playback. Computer Use is disabled in the current session. Keep this gate open while independent mechanics proceed; scripted replay does not satisfy it. |
-| T6a: Internal Services, in progress | T1b, T5a | T6a1 [entry recovery](evidence/internal-services-entry.md) records the real agent account/security, known-code prefill, credential query and menu thresholds. Next add session-owned selected Lua authentication/permissions and checked C++ grant lifetime, then the UserID/menu route. The full slice still requires connecting, authenticating and presenting the main menu without bypassing authorization. |
+| T5b: physical chapter-1 walkthrough, pending | T5a | Run default/custom installed tours with physical input and listen to playback. Native app inventory works, but two game-window attachment attempts timed out. The user's missing task-row report remains unverified through that window. Keep listening and platform results separate. Scripted replay alone does not close this gate. |
+| T6a: Internal Services, in progress | T1b, T5a | T6a1 [entry recovery](evidence/internal-services-entry.md) records the real agent account/security, known-code prefill, credential query and menu thresholds. T6a2 adds selected Lua authentication/permissions and checked C++ grant/connection lifetime. T6a3 must connect, present the UserID form, authenticate and show the main menu without bypassing authorization. |
 | T6b: test-machine entry | T1b, T5a | Connect to the test machine, pass its opening page and reach the genuine UserID gate. Successful/failed/disconnected state is backed by the game model, not a tutorial-only mock. |
 | T7a: file identities | T1b, T3a | Introduce owned remote/local file records, stable identity and checked memory placement. Keep existing installed software, saved memory slots and composer compatibility explicit; version or convert old records deliberately. |
 | T7b: software purchase | T6a, T7a | Lua catalogue/pricing and purchase rules install Password_Breaker and Trace_Tracker versions through atomic funds/capacity/inventory operations. C++ presents sales/version controls. Recover actual catalogue and charges; tutorial price text alone is insufficient. |

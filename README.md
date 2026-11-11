@@ -8,16 +8,16 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.99.0/v99 runtime runs login help, navigation, profile UI,
+The current base 0.100.0/v100 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
 launcher, Mail reader/composer, Finance pane, bank menu and Desktop navigation
 in C++. Autosave, menu music and click feedback are also owned by C++.
 The account view is C++, with selected Lua bank loan terms owned by the session.
-Links is C++, with selected Lua removal permission owned by the session. All eight
+Links is C++, with selected Lua removal permission owned by the session. All nine
 providers are game rules/data, including tutorial progression and CPU
-cadence/allocation/work rules.
+cadence/allocation/work rules and remote authentication/permissions.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.
@@ -30,6 +30,14 @@ explicit. Probes and synthetic checks can run without retail assets; actual game
 presentation uses separately supplied retail data. The migration starts from the
 ScummVM Uplink implementation, including its captured pending work. Original game
 data is not included.
+
+Session-owned authentication now supports the initialized agent account on
+Internal Services, with selected Lua credential/permission rules and C++ grant
+revocation on reconnect, disconnect or restore. The visible UserID form/menu
+is next; Desktop still reports this destination as unavailable. See
+[the contract](docs/CONTENT_PACKS.md#remote-authentication-and-permissions).
+Run its synthetic default/custom checks with
+`ctest --test-dir build/dev -R '^world-authentication-contract$' --output-on-failure`.
 
 The [tutorial plan](docs/TUTORIAL_PLAN.md) covers all three native chapters.
 To restart the tutorial after logging into an agent, launch with:

@@ -126,7 +126,7 @@ target_link_libraries(hacker-elite-calendar PRIVATE hacker-elite-content)
 add_executable(hacker-elite-date-probe tools/date_probe.cpp)
 target_link_libraries(hacker-elite-date-probe PRIVATE hacker-elite-calendar nlohmann_json::nlohmann_json)
 
-add_library(hacker-elite-session STATIC src/game/task_registry.cpp src/game/task_cpu_policy.cpp src/game/tutorial_progression.cpp src/game/world_link_policy.cpp src/game/bank_loan_terms.cpp src/game/session_autosave.cpp src/game/session_random.cpp src/game/session_start_date.cpp
+add_library(hacker-elite-session STATIC src/game/task_registry.cpp src/game/task_cpu_policy.cpp src/game/tutorial_progression.cpp src/game/world_link_policy.cpp src/game/world_authentication.cpp src/game/bank_loan_terms.cpp src/game/session_autosave.cpp src/game/session_random.cpp src/game/session_start_date.cpp
     src/game/gateway_locations.cpp src/game/session_state.cpp src/game/session_creation.cpp src/game/session_record.cpp src/game/session_storage.cpp src/game/game_session.cpp src/game/session_clock.cpp)
 target_include_directories(hacker-elite-session PUBLIC src)
 target_link_libraries(hacker-elite-session PRIVATE hacker-elite-calendar hacker-elite-content-runtime hacker-elite-profiles hacker-elite-math miniz nlohmann_json::nlohmann_json)
@@ -296,6 +296,9 @@ if(BUILD_TESTING)
     add_executable(task-cpu-policy-contract tests/task_cpu_policy.cpp)
     target_link_libraries(task-cpu-policy-contract PRIVATE hacker-elite-session nlohmann_json::nlohmann_json)
     list(APPEND project_targets task-cpu-policy-contract)
+    add_executable(world-authentication-contract tests/world_authentication.cpp)
+    target_link_libraries(world-authentication-contract PRIVATE hacker-elite-session)
+    list(APPEND project_targets world-authentication-contract)
     add_executable(task-registry-contract tests/task_registry.cpp)
     target_link_libraries(task-registry-contract PRIVATE hacker-elite-session)
     list(APPEND project_targets task-registry-contract)
@@ -762,6 +765,9 @@ if(BUILD_TESTING)
     add_test(NAME task-cpu-policy-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/task_cpu_policy.py"
         "$<TARGET_FILE:task-cpu-policy-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(task-cpu-policy-contract PROPERTIES TIMEOUT 120)
+    add_test(NAME world-authentication-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/world_authentication.py"
+        "$<TARGET_FILE:world-authentication-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
+    set_tests_properties(world-authentication-contract PROPERTIES TIMEOUT 150)
     add_test(NAME task-registry-contract COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/task_registry.py"
         "$<TARGET_FILE:task-registry-contract>" "${icu_data_file}" "${CMAKE_CURRENT_SOURCE_DIR}/packs/org.hackerelite.base")
     set_tests_properties(task-registry-contract PROPERTIES TIMEOUT 120)

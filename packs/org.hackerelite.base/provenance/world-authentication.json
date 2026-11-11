@@ -1,0 +1,34 @@
+{
+  "behavior": "org.hackerelite.base:world.authentication",
+  "script": "scripts/world_authentication.lua",
+  "owner": "GameSession via WorldAuthentication",
+  "base_version": "0.100.0",
+  "runtime_contract": "org.hackerelite.lua-5.5.1.v100",
+  "feature": "world-authentication-v1",
+  "exports": [
+    "authenticate(string,string,string,string,string) -> nil",
+    "permits(string,string,integer,string) -> boolean"
+  ],
+  "hosts": ["grant(string,integer) -> nil", "deny() -> nil"],
+  "state_schema": null,
+  "program": "/Linux/uplink.bin.x86",
+  "sha256": "ed9321f967e70fdc15bdfe4841f541053bee0bd58e0cdb9e0756be131d17106d",
+  "revision": "1792877132011:770c9b27:3",
+  "native": {
+    "UserIDScreenInterface::ProceedClick": "0x080b75b0",
+    "RecordBank::MakeSafeField": "0x0811ca20",
+    "RecordBank::GetRecordFromNamePassword": "0x0811d7c0",
+    "RecordBank::GetRecords": "0x0811cfe0",
+    "RecordBank::GetRecord": "0x0811d590",
+    "ScriptLibrary::Script33": "0x08060ea0",
+    "WorldGenerator::GenerateUplinkInternalServicesSystem": "0x0815f5e0",
+    "RemoteInterface::SetSecurity": "0x080aec60",
+    "RemoteInterface::RunNewLocation": "0x080aed20",
+    "MenuScreenInterface::Create": "0x080a4830"
+  },
+  "rule": "Default authenticates the initialized registered agent on 128.185.0.8 with security 5. Entered name/code truncate to 127/63 bytes, replace semicolons with periods and compare case-sensitively against unmodified stored credentials. Ordinary operations require security <=10; administration requires <=1.",
+  "adapter": "The saved profile supplies the initialized agent record subset. C++ validates and publishes transient connection-scoped grants; known-code text is prefill data only. No general record bank, administrator login, trace, access logs or remote operation implementation is supplied.",
+  "api": "Semantic operations and phase-bound grant/deny hosts are standalone design, not native function ABI. Default and custom providers use the same selected API. Restore follows the existing standalone disconnect policy; no new saved fields or native grant serialization claim.",
+  "evidence": "docs/evidence/internal-services-entry.md#session-owned-authentication",
+  "checks": "tests/world_authentication.py"
+}

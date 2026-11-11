@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.99.0/runtime v99 has eight game rules/data providers. All mixed/UI
+Base 0.100.0/runtime v100 has nine game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -30,6 +30,92 @@ needs a real recurring rule, deterministic saved consequences and unchanged C++
 UI, using the same public API for base and custom content. Earlier help checks,
 remaining navigation replacements and one-time initialization do not establish
 that result.
+
+## Remote authentication and permissions
+
+T6a2 adds `org.hackerelite.base:world.authentication`, requiring behaviors-v1,
+world-authentication-v1 and null state_schema. It exports exactly:
+
+```text
+authenticate(address, name, code, registered_name, registered_code: string) -> nil
+permits(address: string, name: string, security: integer, operation: string) -> boolean
+```
+
+The game-owned [WorldAuthentication](../src/game/world_authentication.h) activates
+the selected provider through ContentSet::activate. GameSession prepares it
+before session publication and owns it until replacement/reset. C++ supplies
+the actual remote address and current saved profile's registered credentials.
+Known-code strings are UI prefill data and never supply the account record.
+This is an explicit adapter for the initialized agent account, not a general
+record bank. Future remote account changes need a real world model; do not add
+a second active credential authority alongside it.
+
+Authentication must emit exactly one outcome through these hosts, then return
+explicit nil:
+
+```text
+grant(name: string, security: integer) -> nil
+deny() -> nil
+```
+
+Hosts are available only during authenticate, not module load or permits.
+Names must be nonempty UTF-8, at most 127 bytes, without NUL. Security is an
+integer in 0..INT32_MAX. Input strings are UTF-8/NUL-free and bounded by 65536
+bytes, with addresses at most 23 bytes. These are engine bounds. Default Lua
+preserves native input truncation to 127/63 bytes and semicolon-to-period
+sanitization before case-sensitive comparison. It grants the registered agent
+level 5 on 128.185.0.8 and denies other account/host combinations. Admin records,
+bank-password login, account mutation, login logs and traces are unsupported.
+
+Default permits uses the native menu thresholds for these semantic game
+operations. C++ passes canonical values from RemoteOperation, not translated
+captions or control IDs.
+
+| Operation | Maximum permitted level |
+| --- | --- |
+| news.read, missions.list, software.purchase, hardware.purchase | 10 |
+| gateway.exchange, rankings.read, help.read | 10 |
+| host.admin | 1 |
+
+Permission is not successful execution. Purchases and the later page/mechanics
+remain unimplemented. Their future validated backend operations must enforce
+permission themselves; dimming a menu is not that authority.
+
+GameSession::prepareAuthentication returns a move-only accepted outcome, or
+no value on denial. It changes no live rights/world/storage. Commit checks the
+owner, session revision, access epoch, complete route, connection, account
+snapshot and active provider, then publishes once. The session outlives its
+preparations. Another grant supersedes old preparations. Denial retains a
+valid same-connection grant. Provider/type/budget/duplicate/missing outcome
+failures publish nothing, latch the context and revoke effective access with
+diagnostics naming the selected provider without its exception text or entered
+credentials. There is no fallback.
+
+Every runtime connection publication uses prepareConnection/commitConnection.
+It validates the route and rechecks its source before one swap. Successful
+publication revokes access and advances the epoch, including same-route
+reconnects. Failed/stale/foreign/consumed publications preserve the live state.
+Mutable SessionState remains a legacy C++/fixture interface; connection writers
+must use this publication API. Observed profile/host/route changes invalidate
+grants too. Arbitrary unobserved mutation and restoration of raw C++ fields is
+outside this API contract.
+
+remotePrincipal is absent for Guest. permitsRemote requires a current committed
+principal. Save preserves live access; successful restore disconnects and starts
+with none, following the existing standalone restore policy. Failed restore or
+logoff preserves it. Successful logoff/reset destroys it. No principal, epoch,
+candidate or authentication VM is serialized. Native security serialization is
+not claimed. Existing supported saves retain their field layout and reopen
+with fresh selected rules; saved gameplay metadata remains diagnostic.
+
+Base 0.100.0/runtime v100 version the new binding. The
+[custom example](../examples/packs/org.example.authentication/manifest.json)
+deliberately grants level 8 and rejects hardware purchasing through the same
+public API. It is transient authentication policy, not L3 recurring saved-game
+acceptance. The [contract](../tests/world_authentication.py) checks native default
+vectors separately from custom rules, publication, failure and save/restore.
+[Evidence](evidence/internal-services-entry.md) records the native mapping and
+remaining UserID/menu work. No UI flow, widget or presentation host is added.
 
 ## Session-owned transient tasks
 

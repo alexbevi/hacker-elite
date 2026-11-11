@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v99 runtime has eight game rules/data providers and no mixed/UI providers.
+v100 runtime has nine game rules/data providers and no mixed/UI providers.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.99.0, runtime contract org.hackerelite.lua-5.5.1.v99.
+The current base is 0.100.0, runtime contract org.hackerelite.lua-5.5.1.v100.
 Its resolved gameplay SHA-256 is
-`c8a8d6d427af3230a8e4555cad9941b3257986a379cca01020df237d8460740b`.
+`49bfe617e6d47a734de7c7c149b4b040fc7f8d98f77b3b8b5c20436ac3e2b650`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -75,8 +75,8 @@ controllers at L0. L1a through L1d14 retire thirty-two UI providers, leaving fou
 rules/data providers, 5 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are eight declared rules
-and eight Lua files. Each listed host calls ContentSet::activate for the target;
+All IDs here have prefix org.hackerelite.base:. There are nine declared rules
+and nine Lua files. Each listed host calls ContentSet::activate for the target;
 that method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.
@@ -94,6 +94,7 @@ a successful synthetic run does not establish native executable parity.
 | [session.clock](../packs/org.hackerelite.base/scripts/session_clock.lua) | [session_clock.cpp](../src/game/session_clock.cpp) | [session-clock-contract](../tests/session_clock.py), [evidence](evidence/session-clock.md) |
 | desktop.links, retired by L2b | [links.cpp](../src/ui/links.cpp) | [links-contract](../tests/links.py), [evidence](evidence/world-link-policy.md) |
 | [world.link-policy](../packs/org.hackerelite.base/scripts/world_link_policy.lua) | [world_link_policy.cpp](../src/game/world_link_policy.cpp), GameSession | [links-contract](../tests/links.py), [evidence](evidence/world-link-policy.md) |
+| [world.authentication](../packs/org.hackerelite.base/scripts/world_authentication.lua) | [world_authentication.cpp](../src/game/world_authentication.cpp), GameSession | [world-authentication-contract](../tests/world_authentication.py), [evidence](evidence/internal-services-entry.md#session-owned-authentication) |
 | [tutorial.progression](../packs/org.hackerelite.base/scripts/tutorial.lua) | [tutorial_progression.cpp](../src/game/tutorial_progression.cpp), independent GameSession task context | [tutorial-progression-contract](../tests/tutorial_progression.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |
 | [tasks.cpu-policy](../packs/org.hackerelite.base/scripts/task_cpu_policy.lua) | [task_cpu_policy.cpp](../src/game/task_cpu_policy.cpp), consumed by session-owned TaskRegistry | [task-cpu-policy-contract](../tests/task_cpu_policy.py), [registry/session dispatch](../tests/task_registry.py), [evidence](evidence/task-registry.md) |
 | desktop.navigation, retired by L1d16 | [desktop.cpp](../src/app/desktop.cpp) | [desktop-contract](../tests/desktop.py), [evidence](evidence/cpp-desktop-navigation.md) |

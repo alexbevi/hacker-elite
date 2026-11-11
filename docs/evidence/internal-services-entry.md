@@ -114,3 +114,50 @@ checks should cover wrong/case-sensitive credentials, known-code prefill without
 login, stale/disconnected callbacks, failed publication, default/custom rules
 and grant revocation. A build or this evidence record proves none of those
 runtime contracts.
+
+## Session-owned authentication
+
+T6a2 implements the rule/mechanism portion under base 0.100.0/runtime v100.
+Fresh read-only ProceedClick, MakeSafeField, RunNewLocation and Script33 reads
+retain the reference identity above. The exact primitive exports, hosts, bounds
+and operation IDs are specified in
+[CONTENT_PACKS.md](../CONTENT_PACKS.md#remote-authentication-and-permissions).
+The initialized profile supplies the registered-agent record subset. Default
+Lua matches only that account on Internal Services and grants security 5.
+It truncates entered name/code to 127/63 bytes, sanitizes semicolons in the
+inputs only and compares case-sensitively. The eight semantic permissions use
+the recovered menu thresholds. A custom provider can change both decisions.
+
+WorldAuthentication activates the selected provider; GameSession prepares it
+with the other session rules. Authentication returns an unpublished grant, then
+commit rechecks owner/revision, route, profile credentials and access epoch.
+Denial leaves an existing grant alone. Invalid/missing/duplicate outcomes,
+provider failure and cancellation never publish partial rights and retire that
+rule. Diagnostics name the provider but omit its exception text to protect entered credentials.
+The other session rules remain independently owned.
+
+Desktop's bank/public connection, dial setup and disconnection consumers now
+publish through GameSession's prepared connection operation. Each successful
+publication revokes grants and pending authentications, including reconnect to
+the same route. Stale/foreign/consumed changes publish nothing. Navigation inside
+one connection does not itself revoke access. Ordinary save keeps the live grant;
+successful restore disconnects and starts with none, following the existing
+standalone restore policy. Failed restore/logoff preserves access. Grants and
+VMs are not serialized, and this slice makes no native security-save claim.
+
+The [public contract driver](../../tests/world_authentication.cpp) checks native
+credential vectors, known-code independence, security thresholds, default/custom
+rules, staged publication, stale/foreign/consumed values, same-host reconnect,
+host/account changes, save/restore/logoff and cancellation. Its fixtures also
+check provider errors, budget/type/host restrictions and unchanged storage. The
+installed custom example grants level 8 and denies hardware purchases; these
+are deliberate differences from native behavior. They do not establish L3.
+
+Remaining T6a work is the C++ UserID/menu route, keyboard/focus/masking,
+known-code prefill and catalog/sound publication. Native logs, administrator
+records/traces, arbitrary record banks and later menu operations remain
+unsupported. No new display text, save fields or state schema is introduced.
+The API accepts valid UTF-8 only; a byte-truncated grant name that splits a
+character rejects rather than publishing invalid text. Future field presentation
+must preserve whole displayed characters. No native runtime, physical input,
+listening or other-platform parity is established by these checks.

@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Check selected authentication, stale grants, connection publication and restore."""
+import copy
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import write_json
+from gameplay_pack_fixture import gameplay_pack
+
+
+def fixtures(root, base):
+    declaration = json.loads((base / "manifest.json").read_text())["behaviors"]["world.authentication"]
+    variants = {
+        "denied": "host.deny(); return nil",
+        "partial": "host.grant(name,5); error(code)",
+        "duplicate": "host.grant(name,5); host.deny(); return nil",
+        "missing": "return nil",
+        "bad-name": 'host.grant(string.char(255),5); return nil',
+        "bad-level": "host.grant(name,-1); return nil",
+        "wrong-result": "host.grant(name,5); return true",
+        "budget": "while true do end",
+        "permission-error": "host.grant(name,5); return nil",
+        "permission-host": "host.grant(name,5); return nil",
+        "feature": "host.grant(name,5); return nil",
+        "signature": "host.grant(name,5); return nil",
+        "schema": "host.grant(name,5); return nil",
+        "requires": "host.grant(name,5); return nil",
+        "module-error": "return nil",
+    }
+    for name, body in variants.items():
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["dependencies"] = {"org.hackerelite.base": "0.100.0"}
+        if name != "feature":
+            manifest["requires"].append("world-authentication-v1")
+        if name == "requires":
+            manifest["requires"].remove("behaviors-v1")
+        behavior = copy.deepcopy(declaration)
+        behavior["script"] = "scripts/flow.lua"
+        if name == "signature":
+            behavior["exports"]["authenticate"]["arguments"] = ["string"]
+        if name == "schema":
+            behavior["state_schema"] = 1
+        manifest["behaviors"] = {"authentication": behavior}
+        manifest["replacements"] = {"org.hackerelite.base:world.authentication": "authentication"}
+        permission = 'error("permission failure")' if name == "permission-error" else 'host.deny(); return true' if name == "permission-host" else "return true"
+        source = 'return {authenticate=function(address,name,code,registered_name,registered_code) ' + body + '; end, permits=function() ' + permission + ' end}'
+        if name == "module-error":
+            source = 'error("authentication module failed")'
+        write_json(folder / "manifest.json", manifest)
+        (folder / "scripts/flow.lua").write_text(source)
+
+
+if __name__ == "__main__":
+    contract, data, base = (Path(x).resolve() for x in sys.argv[1:4])
+    example = Path(sys.argv[sys.argv.index("--example") + 1]).resolve() if "--example" in sys.argv else Path(__file__).resolve().parent.parent / "examples/packs/org.example.authentication"
+    with tempfile.TemporaryDirectory(prefix="hacker élite authentication ") as directory:
+        fixtures(Path(directory), base)
+        result = subprocess.run([str(contract), str(data), str(base), directory, str(example)],
+                                cwd=directory, capture_output=True, encoding="utf-8", timeout=120, check=False)
+        assert "authentication-private-key" not in result.stdout + result.stderr
+        print(result.stdout, end="")
+        if result.returncode:
+            raise RuntimeError(result.stderr)

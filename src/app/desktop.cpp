@@ -24,6 +24,7 @@ struct Desktop::Disconnection {
     SessionState candidate;
     std::vector<std::string> before;
     HudHeader::LocationPresentation location;
+    SessionConnectionChange change;
 };
 struct Desktop::Connection {
     SessionState candidate;
@@ -31,6 +32,7 @@ struct Desktop::Connection {
     HudHeader::LocationPresentation location;
     std::string mapCaption;
     bool connectedBefore = false;
+    SessionConnectionChange change;
 };
 struct Desktop::PublicPage {
     std::unique_ptr<PublicServerAbout> about;
@@ -269,7 +271,8 @@ void Desktop::prepareDisconnect() {
     candidate.validate(*_shared->content);
     auto location = _header->prepareLocation(candidate);
     _nextDisconnect = std::make_unique<Disconnection>(
-        Disconnection{std::move(candidate), model.route, std::move(location)});
+        Disconnection{candidate, model.route, std::move(location),
+                      _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)});
     prepareGateway("disconnected");
     _effect = Effect::Disconnect;
 }
@@ -368,7 +371,8 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             candidate.validate(*_shared->content);
             _nextConnection = std::make_unique<Connection>(
                 Connection{candidate, model.route, _header->prepareLocation(candidate),
-                           _map->connectionCaption(false), model.connected});
+                           _map->connectionCaption(false), model.connected,
+                           _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)});
             _nextDialRoute = model.route;
             _nextDialTarget = address;
             _nextDialMode = DialMode::Link;
@@ -639,7 +643,8 @@ void Desktop::prepareAccountDial() {
     candidate.route.resize(1);
     candidate.validate(*_shared->content);
     _nextConnection = std::make_unique<Connection>(Connection{
-        candidate, model.route, _header->prepareLocation(candidate), _map->connectionCaption(false), model.connected});
+        candidate, model.route, _header->prepareLocation(candidate), _map->connectionCaption(false), model.connected,
+        _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)});
     _nextDialRoute = model.route;
     _nextDialTarget = identity.bank;
     _nextDialAccount = identity;
@@ -656,7 +661,8 @@ void Desktop::prepareAccountConnection() {
     candidate.connected = true;
     candidate.validate(*_shared->content);
     _nextConnection = std::make_unique<Connection>(Connection{
-        candidate, model.route, _header->prepareLocation(candidate), _map->connectionCaption(true), model.connected});
+        candidate, model.route, _header->prepareLocation(candidate), _map->connectionCaption(true), model.connected,
+        _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)});
 }
 void Desktop::installBank(std::uint32_t now) {
     if (!live() || !_nextConnection || !_dialAccount || !matchesAccount(*_dialAccount) ||
@@ -684,9 +690,8 @@ void Desktop::installBank(std::uint32_t now) {
                                    _messages, *_shared->resources, host->owner, now, _shared->localized, _menuImages);
     auto view = std::make_unique<BankMenuView>(*_renderer, _shared->assets->fonts, _shared->assets->theme, *menu);
     view->draw(*menu);
+    _session->commitConnection(connection.change);
     _header->publishLocation(std::move(connection.location));
-    _session->state()->route.swap(connection.candidate.route);
-    _session->state()->connected = true;
     _map->publishConnectionCaption(std::move(connection.mapCaption));
     if (_expandedActive) {
         _map->setAnimation(animation);
@@ -754,7 +759,8 @@ void Desktop::prepareConnection(std::string page) {
     candidate.validate(*_shared->content);
     _nextConnection =
         std::make_unique<Connection>(Connection{candidate, model.route, _header->prepareLocation(candidate),
-                                                _map->connectionCaption(candidate.connected), model.connected});
+                                                _map->connectionCaption(candidate.connected), model.connected,
+                                                _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)});
     _nextPublic = std::move(page);
 }
 std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
@@ -833,9 +839,8 @@ void Desktop::installPublic(std::string_view page, std::uint32_t now, Connection
         nextPublic = preparePublic(page, now);
     // The old page and model survive all candidate/provider/renderer preparation.
     if (connection) {
+        _session->commitConnection(connection->change);
         _header->publishLocation(std::move(connection->location));
-        _session->state()->route.swap(connection->candidate.route);
-        _session->state()->connected = connection->candidate.connected;
         _map->publishConnectionCaption(std::move(connection->mapCaption));
     }
     if (_expandedActive) {
@@ -887,6 +892,8 @@ void Desktop::installDial() {
         *_shared->resources, _nextDialTarget.empty() ? _nextDialRoute.back() : _nextDialTarget);
     if (_expandedActive && !collapse && _nextConnection)
         _expanded->prepareResume(_nextConnection->candidate);
+    if (_nextConnection)
+        _session->commitConnection(_nextConnection->change);
     _dialler.reset();
     _dialler = std::move(next);
     _dialTarget = std::move(_nextDialTarget);
@@ -895,8 +902,6 @@ void Desktop::installDial() {
     _bankAccess.reset();
     if (_nextConnection) {
         _header->publishLocation(std::move(_nextConnection->location));
-        _session->state()->route.swap(_nextConnection->candidate.route);
-        _session->state()->connected = false;
         _map->publishConnectionCaption(std::move(_nextConnection->mapCaption));
     }
     if (collapse) {
@@ -1325,9 +1330,8 @@ void Desktop::installDisconnection() {
         _expanded->prepareResume(_nextDisconnect->candidate);
     }
     // Destination controls and all fallible preparation precede model/header publication.
+    _session->commitConnection(_nextDisconnect->change);
     _header->publishLocation(std::move(_nextDisconnect->location));
-    _session->state()->route.swap(_nextDisconnect->candidate.route);
-    _session->state()->connected = false;
     _map->clearDisconnectCaption();
     if (_expandedActive)
         _expanded->clearStatus();

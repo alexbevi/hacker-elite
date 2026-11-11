@@ -1,0 +1,220 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/game_session.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include <iostream>
+#include <map>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+constexpr std::string_view secret = "authentication-private-key";
+void require(bool value, const char *reason) { if (!value) throw std::runtime_error(reason); }
+template <class F> std::string rejects(F operation) {
+    try { operation(); }
+    catch (const std::exception &error) {
+        require(std::string_view(error.what()).find(secret) == std::string_view::npos, "Credential escaped in a diagnostic");
+        return error.what();
+    }
+    throw std::runtime_error("Expected authentication rejection");
+}
+using Files = std::map<fs::path, std::pair<std::vector<std::uint8_t>, fs::file_time_type>>;
+Files files(const fs::path &root) {
+    Files result;
+    for (const auto &entry : fs::directory_iterator(root))
+        if (entry.is_regular_file())
+            result.emplace(entry.path().filename(), std::pair{Detail::readFile(entry.path(), maxSessionRecordBytes), entry.last_write_time()});
+    return result;
+}
+struct Fixture {
+    const ContentSet &content;
+    fs::path home;
+    GameSession session;
+    OnboardingProfile profile;
+    Fixture(const ContentSet &selected, fs::path directory, ScriptCancellation cancellation = {})
+        : content(selected), home(std::move(directory)),
+          profile{{"Agent", std::string(secret)}, {3, true}, OnboardingProfile::Stage::GatewaySelected,
+                   captureOnboardingIdentity(content)} {
+        fs::create_directory(home);
+        const OnboardingProfiles profiles(home);
+        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Cannot create authentication checkpoint");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto opening = prepareSession(SessionStorage(home), content, profile, [&](ScriptCancellation token) {
+            return createSession(content, profile, Image{594,315,std::vector<std::uint8_t>(594*315*4,255)}, SessionRandom(12345), token);
+        }, cancellation);
+        session.publish(opening, content);
+        session.state()->bootComplete = true;
+    }
+    void connect(std::string address = "128.185.0.8") {
+        auto change = session.prepareConnection({"127.0.0.1", std::move(address)}, true, content);
+        session.commitConnection(change);
+    }
+    void login() {
+        auto pending = session.prepareAuthentication("Agent", secret);
+        require(bool(pending) && !session.remotePrincipal(), "Preparation granted access or rejected the real agent");
+        session.commitAuthentication(*pending);
+        rejects([&] { session.commitAuthentication(*pending); });
+    }
+};
+void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, const fs::path &example) {
+    const IcuData data(dataPath);
+    const auto content = ContentSet::load({base}, &data);
+    WorldAuthentication policy(content);
+    for (const auto &[name, code] : std::array{
+             std::pair{"Agent", "wrong"}, std::pair{"agent", "code"},
+             std::pair{"Agent ", "code"}, std::pair{"Agent", "Code"}})
+        require(!policy.authenticate("128.185.0.8", name, code, "Agent", "code"), "Credential matching folded or trimmed input");
+    const auto principal = policy.authenticate("128.185.0.8", "Agent", "code", "Agent", "code");
+    require(principal == std::optional(RemotePrincipal{"Agent",5}), "Native registered-agent security differs");
+    require(!policy.authenticate("234.773.0.666", "Agent", "code", "Agent", "code"), "Default rule authenticated an unsupported record bank");
+    const auto sanitized = policy.authenticate("128.185.0.8", "Agent", "a;b", "Agent", "a.b");
+    require(bool(sanitized) && !policy.authenticate("128.185.0.8", "Agent", "a;b", "Agent", "a;b"), "Semicolon sanitization lost native asymmetry");
+    const auto longName = std::string(127, 'a'), longCode = std::string(63, 'b');
+    require(bool(policy.authenticate("128.185.0.8", longName + "tail", longCode + "tail", longName, longCode)), "Native credential truncation changed");
+    require(bool(policy.authenticate("128.185.0.8", "Agént", "clé", "Agént", "clé")), "UTF-8 credentials were compared through display text");
+    for (const auto operation : {RemoteOperation::ReadNews, RemoteOperation::ListMissions, RemoteOperation::PurchaseSoftware,
+                                 RemoteOperation::PurchaseHardware, RemoteOperation::ExchangeGateway, RemoteOperation::ReadRankings, RemoteOperation::ReadHelp})
+        require(policy.permits("128.185.0.8", *principal, operation), "Ordinary agent lost native menu eligibility");
+    require(!policy.permits("128.185.0.8", *principal, RemoteOperation::AdministerHost) &&
+                policy.permits("128.185.0.8", {"admin",1}, RemoteOperation::AdministerHost), "Native security threshold direction changed");
+    rejects([&] { policy.permits("128.185.0.8", *principal, static_cast<RemoteOperation>(99)); });
+    rejects([&] { policy.authenticate("128.185.0.8", std::string("a\0b",3), "", "Agent", "code"); });
+    require(policy.checkActive(), "Invalid caller input poisoned authentication");
+
+    Fixture live(content, root / "live"), foreign(content, root / "foreign");
+    rejects([&] { live.session.prepareAuthentication("Agent", secret); });
+    require(!live.session.permitsRemote(RemoteOperation::ReadHelp), "Guest received an authenticated operation");
+    rejects([&] { live.session.prepareConnection({"127.0.0.1", "unknown"}, true, content); });
+    live.connect(); foreign.connect();
+    live.session.state()->codes = {{"128.185.0.8", "NAME:'Agent', CODE:'forged'"}};
+    require(!live.session.prepareAuthentication("Agent", "forged"), "Known-code text became an account record");
+    auto pending = live.session.prepareAuthentication("Agent", secret);
+    require(bool(pending) && !live.session.remotePrincipal(), "Prepared authentication became live");
+    rejects([&] { foreign.session.commitAuthentication(*pending); });
+    auto moved = std::move(*pending);
+    rejects([&] { live.session.commitAuthentication(*pending); });
+    const auto before = encodeSessionRecord(*live.session.state(), content);
+    const auto disk = files(live.home);
+    live.session.commitAuthentication(moved);
+    require(live.session.remotePrincipal()->security == 5 && live.session.permitsRemote(RemoteOperation::ReadHelp) &&
+                !live.session.permitsRemote(RemoteOperation::AdministerHost), "Committed principal does not own native permissions");
+    require(!live.session.prepareAuthentication("Agent", "wrong") && live.session.remotePrincipal(), "Denied credentials removed a valid same-connection grant");
+    require(encodeSessionRecord(*live.session.state(), content) == before && files(live.home) == disk, "Authentication rewrote world or storage");
+    auto superseded = live.session.prepareAuthentication("Agent", secret);
+    auto latest = live.session.prepareAuthentication("Agent", secret);
+    live.session.commitAuthentication(*latest);
+    rejects([&] { live.session.commitAuthentication(*superseded); });
+    auto old = live.session.prepareAuthentication("Agent", secret);
+    auto reconnect = live.session.prepareConnection(live.session.state()->route, true, content);
+    live.session.commitConnection(reconnect);
+    require(!live.session.remotePrincipal(), "Same-route reconnect kept access");
+    rejects([&] { live.session.commitConnection(reconnect); });
+    rejects([&] { live.session.commitAuthentication(*old); });
+    live.login();
+    auto staleConnection = live.session.prepareConnection({"127.0.0.1"}, false, content);
+    rejects([&] { foreign.session.commitConnection(staleConnection); });
+    auto newLogin = live.session.prepareAuthentication("Agent", secret);
+    live.session.commitAuthentication(*newLogin);
+    rejects([&] { live.session.commitConnection(staleConnection); });
+    require(live.session.remotePrincipal(), "Stale connection publication revoked current access");
+    live.session.save(SessionStorage(live.home), content);
+    require(live.session.remotePrincipal(), "Ordinary save revoked a live grant");
+    auto opening = prepareSession(SessionStorage(live.home), content, live.profile, {});
+    auto staleLogin = live.session.prepareAuthentication("Agent", secret);
+    live.session.save(SessionStorage(live.home), content);
+    rejects([&] { live.session.publish(opening, content); });
+    require(live.session.remotePrincipal(), "Failed restore revoked live access");
+    opening = prepareSession(SessionStorage(live.home), content, live.profile, {});
+    const auto saved = files(live.home);
+    live.session.publish(opening, content);
+    require(!live.session.remotePrincipal() && !live.session.state()->connected && files(live.home) == saved, "Restore retained access or rewrote storage");
+    rejects([&] { live.session.commitAuthentication(*staleLogin); });
+    live.connect(); live.login();
+    auto disconnect = live.session.prepareConnection({"127.0.0.1"}, false, content);
+    live.session.commitConnection(disconnect);
+    require(!live.session.remotePrincipal() && !live.session.permitsRemote(RemoteOperation::ReadHelp), "Disconnect retained access");
+    live.connect(); live.login();
+    live.session.state()->profile.registration.password = "changed";
+    require(!live.session.remotePrincipal(), "Changed account snapshot retained access");
+    foreign.login();
+    const auto failedOpening = ContentSet::load({base, root / "module-error"}, &data);
+    const auto foreignDisk = files(foreign.home);
+    rejects([&] { (void)prepareSession(SessionStorage(foreign.home), failedOpening, foreign.profile, {}); });
+    require(foreign.session.remotePrincipal() && files(foreign.home) == foreignDisk,
+            "Failed provider preparation changed live ownership or storage");
+    Fixture changing(content, root / "changing-host");
+    changing.connect(); changing.login();
+    auto wrongHost = changing.session.prepareAuthentication("Agent", secret);
+    changing.session.state()->route.back() = "234.773.0.666";
+    rejects([&] { changing.session.commitAuthentication(*wrongHost); });
+    require(!changing.session.remotePrincipal(), "Changed remote host retained access");
+    Fixture loggingOff(content, root / "logging-off");
+    loggingOff.connect(); loggingOff.login();
+    fs::create_directory(loggingOff.home / "Agent.state1");
+    rejects([&] { loggingOff.session.logoff(SessionStorage(loggingOff.home), content); });
+    require(loggingOff.session.remotePrincipal(), "Failed logoff revoked access before storage committed");
+    fs::remove(loggingOff.home / "Agent.state1");
+    loggingOff.session.logoff(SessionStorage(loggingOff.home), content);
+    require(!loggingOff.session.remotePrincipal(), "Successful logoff retained access");
+
+    const auto custom = ContentSet::load({base, example}, &data);
+    Fixture replacement(custom, root / "custom");
+    replacement.connect(); replacement.login();
+    require(replacement.session.remotePrincipal()->security == 8 &&
+                replacement.session.permitsRemote(RemoteOperation::PurchaseSoftware) &&
+                !replacement.session.permitsRemote(RemoteOperation::PurchaseHardware), "Custom authentication/permission did not replace the default rule");
+    for (const auto variant : {"partial", "duplicate", "missing", "bad-name", "bad-level", "wrong-result", "budget", "permission-error", "permission-host", "denied"}) {
+        const auto selected = ContentSet::load({base, root / variant}, &data);
+        Fixture invalid(selected, root / (std::string(variant) + "-live"));
+        invalid.connect();
+        const auto original = encodeSessionRecord(*invalid.session.state(), selected);
+        const auto savedFiles = files(invalid.home);
+        if (std::string_view(variant) == "denied") {
+            require(!invalid.session.prepareAuthentication("Agent", secret), "Custom denial silently fell back");
+        } else if (std::string_view(variant).starts_with("permission-")) {
+            invalid.login();
+            const auto diagnostic = rejects([&] { invalid.session.permitsRemote(RemoteOperation::ReadHelp); });
+            require(diagnostic.find("org.example.flow:authentication") != diagnostic.npos,
+                    "Permission failure omitted its selected provider");
+            require(!invalid.session.remotePrincipal(), "Failed permission rule kept a grant");
+        } else {
+            const auto diagnostic = rejects([&] { invalid.session.prepareAuthentication("Agent", secret); });
+            require(diagnostic.find("org.example.flow:authentication") != diagnostic.npos,
+                    "Authentication failure omitted its selected provider");
+            rejects([&] { invalid.session.prepareAuthentication("Agent", secret); });
+            require(!invalid.session.remotePrincipal(), "Failed login published partial access");
+        }
+        require(encodeSessionRecord(*invalid.session.state(), selected) == original && files(invalid.home) == savedFiles, "Provider failure changed world/storage");
+        require(invalid.session.tasks()->active(), "Authentication failure retired unrelated task policy");
+    }
+    for (const auto variant : {"feature", "schema", "signature", "requires"})
+        rejects([&] { const auto invalid = ContentSet::load({base,root/variant}, &data); WorldAuthentication broken(invalid); });
+    const auto cancellation = std::make_shared<std::atomic_bool>(false);
+    Fixture cancelled(content, root / "cancelled", cancellation);
+    cancelled.connect(); cancelled.login();
+    auto cancelledLogin = cancelled.session.prepareAuthentication("Agent", secret);
+    cancellation->store(true);
+    require(!cancelled.session.remotePrincipal(), "Cancellation kept access");
+    cancellation->store(false);
+    rejects([&] { cancelled.session.commitAuthentication(*cancelledLogin); });
+    rejects([&] { cancelled.session.prepareAuthentication("Agent", secret); });
+    replacement.session.reset();
+    require(!replacement.session.remotePrincipal(), "Reset retained access");
+    std::cout << "Default/custom authentication, checked connection/grant publication, failure atomicity and save/restore passed\n";
+}
+}
+#ifdef _WIN32
+int wmain(int argc, wchar_t *argv[]) {
+#else
+int main(int argc, char *argv[]) {
+#endif
+    try {
+        if (argc != 5) return 2;
+        run(fs::path(argv[1]),fs::path(argv[2]),fs::path(argv[3]),fs::path(argv[4]));
+        return 0;
+    } catch (const std::exception &error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

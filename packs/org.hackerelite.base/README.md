@@ -1,9 +1,19 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.99.0`, runtime contract v99, contains eight
+`org.hackerelite.base` version `0.100.0`, runtime contract v100, contains nine
 selected game rules/data providers and separately localizable catalogs. UI/UX
 flow, presentation timing and audio belong to C++. Sections below retain the
 ownership migrations and their historical contract versions.
+
+The world.authentication rule matches the actual initialized agent account on
+Internal Services and grants native security 5. It applies case-sensitive,
+byte-truncated and semicolon-sanitized matching; known-code text is only prefill
+data. Its permits export owns the native menu thresholds. GameSession publishes
+prepared grants and revokes them across connection/session changes. No general
+record bank, login logs, trace, visible UserID page or successful remote operation
+is added yet. [The contract](../../docs/CONTENT_PACKS.md#remote-authentication-and-permissions)
+defines the same API for the default and custom provider; see
+provenance/world-authentication.json.
 
 The chapter-1 tutorial rule owns the graph, objective predicates, Next latch,
 entry redirects and narrative IDs in scripts/tutorial.lua. Its game context
@@ -11,8 +21,9 @@ validates selected-provider outcomes against actual session mail/mission
 references and typed pane/map observations. Saving keeps it live; replacement
 or reset retires it, and a fresh context starts at 1.1. No tutorial bookmark or VM
 is saved. T3a3a supplies actual session-owned Tutorial tasks and headless selected
-CPU dispatch. T3b1 now supplies the replay daemon and Desktop clock/observations;
-CPU controls and normal launch routing remain pending.
+CPU dispatch. T3b1 supplies the replay daemon and Desktop clock/observations;
+T3a3b supplies CPU rows, priority controls and view recreation. T3b2 connects
+Gateway Yes and Software launch to the selected task.
 Provenance/tutorial-progression.json maps all 29 branches and the original English narratives to Ghidra evidence.
 The authored en-xa catalog and public custom objective use the same lookup/API.
 The v99 tutorial uses `tutorial-progression-v3`: its fifth argument is the first
@@ -28,9 +39,8 @@ redistribution/compensation and per-task work eligibility/count. The C++ owner
 stages complete bounded candidates and supplies scratch binary80 operations,
 without normalizing totals or hiding default rules in the engine. See
 provenance/task-cpu-policy.json. T3a3a adds registry/session ownership and checked
-dispatch; T3b1 connects the Desktop clock/observations and replay daemon. CPU
-controls and hide/show recreation remain T3a3b. No new Lua API or save identity
-change is introduced by that slice.
+dispatch; T3b1 connects the Desktop clock/observations and replay daemon. T3a3b
+supplies CPU controls and hide/show recreation without changing its Lua API.
 
 Runtime v97 versions the CPU/numeric API; preceding v96 profiles/sessions reject
 unchanged. Existing catalogs, saved fields/formats and seven other rule signatures

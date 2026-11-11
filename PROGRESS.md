@@ -121,11 +121,14 @@ remain open.
 | M12 inspection panes | Complete locally for supported read-only financial/account, hardware/layout, memory, status and software browsing. Mutating bank/hardware and software task execution remain unsupported; native/platform acceptance remains separate |
 | M13 pending mail work | Complete locally for adopted reader/draft/reply/address/file metadata flows. Native file-index/copied-attachment parity, sending and transfer remain unsupported or unverified |
 | M14 acceptance and retirement | M14a inventory, M10d6 notification cues and M14b1..4 Linux/GCC, retail login, onboarding/restore and Desktop navigation checks complete locally. Localized/Cocoa full-flow, hosted CI, Windows/MSVC and physical/audible acceptance remain open; PLAN/PROGRESS stay in use |
-| Lua/gameplay ownership correction | L0, L1a through L1d19 and L2a/L2b complete locally. All eight providers are game rules/data. L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open |
+| Lua/gameplay ownership correction | L0, L1a through L1d19 and L2a/L2b complete locally. All nine providers are game rules/data. L3 recurring custom-gameplay/save/reload proof and L4 updated acceptance remain open |
 
 Default startup also opens the game without arguments, using `./game-data` and
 the executable's runtime files. Missing data shows a native OK error dialog
-before exiting. The next tutorial slice is T5 chapter-one acceptance.
+before exiting. T5a automated chapter-one acceptance is complete locally; T5b
+walkthrough/listening remains open. T6a2 adds authentication/grant publication.
+Next continue T6a3's C++ UserID/menu route. The reported missing CPU row remains
+queued with T5b after two game-window attachment timeouts.
 
 ## M0, 2026-11-01
 
@@ -11551,3 +11554,63 @@ walkthrough/listening remains open because Computer Use is disabled. Next is
 T6a's session-owned authentication/permission rule and checked grant lifetime,
 then the C++ UserID/main-menu route. T6a1 native entry evidence is already
 recorded. Chapters 2/3, L3/L4 and M14 acceptance remain open. Keep both plans.
+
+### T6a2 session authentication and grant lifetime, complete locally, 2026-11-10
+
+Selected world.authentication now owns credential matching, granted security and
+eight operation permissions. The default reproduces the initialized Internal
+Services agent: actual saved credentials, native 127/63-byte input limits,
+semicolon sanitization, case-sensitive matching and security 5. Known-code text
+does not authorize an account. The custom example grants level 8 and denies
+hardware purchasing through the same public API. This is a supported account
+subset, not a general record bank or successful remote operation.
+
+GameSession owns the prepared provider and publishes a grant only after checking
+its session, account, route and access epoch. Desktop connection writers now use
+prepared connection publications. Reconnect, including the same route, revokes
+live and pending grants. Denial and failed/stale publication preserve prior
+access. Provider failure/cancellation retires authentication without partial
+rights or default fallback. Diagnostics identify the provider without echoing
+entered credentials. Save preserves live access; successful restore/logoff/reset
+retires it. No grant, VM or new field is serialized.
+
+[Entry evidence](docs/evidence/internal-services-entry.md#session-owned-authentication),
+[the pack API](docs/CONTENT_PACKS.md#remote-authentication-and-permissions) and
+[provenance](packs/org.hackerelite.base/provenance/world-authentication.json)
+record native anchors, the account adapter and unsupported operations. Base
+0.100.0/runtime v100 add the binding; nine selected game providers remain.
+Saved gameplay metadata stays diagnostic. A real v99 save reopens with identical
+world output, profile bytes and modification times.
+
+Checks on Intel macOS/AppleClang:
+
+- CMake 3.28.4 dev build passes. The full
+  `ctest --test-dir build/dev --parallel 4 --output-on-failure` run passes all
+  147 checks. The final focused authentication rerun also passes after adding
+  provider identity to credential-safe failure diagnostics.
+- The authentication contract passes with installed base/example packs. It
+  covers default/custom rules, forged known codes, malformed/budget/partial
+  outcomes, stale/foreign/consumed grants and connections, same-host reconnect,
+  account/host changes, cancellation and save/restore/logoff failure atomicity.
+- Installed-content tutorial replay passes on Cocoa/Metal with macOS and GOG
+  Windows/Linux resource layouts. These are macOS executions of both datasets.
+  The HUD CPU and tutorial replay contracts also pass separately.
+- `cmake --install build/dev` refreshes `out/dev`; its executable matches the
+  build. Asset-free smoke and both retail-layout startup/clean-exit checks pass
+  on Cocoa/Metal with dummy audio and disposable profile/preferences directories.
+- Source HEAD/status and all 153 captured hashes remain unchanged. All 16 retail
+  archives retain their sizes/hashes. New Markdown targets, JSON, 56 mechanical
+  version-only updates and the complete staged diff were checked.
+
+CI now includes the installed authentication example/contract; no hosted jobs or
+other operating systems were run for this slice. The native app inventory is
+available again, but attaching to the installed game window timed out at 30 and
+60 seconds. The disposable app was stopped without touching personal profiles.
+The user's missing task-row report and physical/listening acceptance remain
+open; synthetic replay does not resolve them.
+
+Next: **T6a3 C++ UserID form and main-menu route**, including known-code prefill,
+focus/masking, captions, sound and checked grant/page publication. Internal
+Services remains unavailable through Desktop until that route lands. Logs,
+record-bank/admin/trace models and later menu operations remain unsupported.
+T5b, chapters 2/3, L3/L4 and M14 acceptance stay open. Neither plan is closed.

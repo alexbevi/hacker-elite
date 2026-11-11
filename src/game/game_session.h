@@ -3,6 +3,7 @@
 #include "game/session_storage.h"
 #include "game/bank_loan_terms.h"
 #include "game/world_link_policy.h"
+#include "game/world_authentication.h"
 #include "game/session_clock.h"
 #include "game/session_autosave.h"
 #include "game/task_registry.h"
@@ -36,7 +37,7 @@ private:
                    SessionOrigin origin, std::vector<std::uint8_t> original, std::string gameplayFingerprint,
                    std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
                    std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy,
-                   std::shared_ptr<TaskRegistry> tasks);
+                   std::shared_ptr<TaskRegistry> tasks, std::unique_ptr<WorldAuthentication> authentication);
     SessionStorage _storage;
     std::unique_ptr<SessionState> _state;
     SessionOrigin _origin;
@@ -47,6 +48,7 @@ private:
     std::unique_ptr<BankLoanTerms> _loanTerms;
     std::unique_ptr<WorldLinkPolicy> _linkPolicy;
     std::shared_ptr<TaskRegistry> _tasks;
+    std::unique_ptr<WorldAuthentication> _authentication;
 };
 // Read before considering creation. The synchronous factory is called only for
 // absent slots and is not retained. Preparation never saves or changes live state.
@@ -71,6 +73,50 @@ private:
     std::uint64_t _revision;
 };
 class GameSession;
+// Prepared connection publication. Moving consumes the old handle. The session
+// outlives this value; commit checks its original connection and access epoch.
+class SessionConnectionChange {
+public:
+    SessionConnectionChange(const SessionConnectionChange &) = delete;
+    SessionConnectionChange &operator=(const SessionConnectionChange &) = delete;
+    SessionConnectionChange(SessionConnectionChange &&other) noexcept
+        : _owner(std::exchange(other._owner, nullptr)), _revision(other._revision), _epoch(other._epoch),
+          _before(std::move(other._before)), _after(std::move(other._after)),
+          _connectedBefore(other._connectedBefore), _connectedAfter(other._connectedAfter) {}
+private:
+    friend class GameSession;
+    SessionConnectionChange(const GameSession *owner, std::uint64_t revision, std::uint64_t epoch,
+        std::vector<std::string> before, std::vector<std::string> after, bool connectedBefore, bool connectedAfter)
+        : _owner(owner), _revision(revision), _epoch(epoch), _before(std::move(before)), _after(std::move(after)),
+          _connectedBefore(connectedBefore), _connectedAfter(connectedAfter) {}
+    const GameSession *_owner;
+    std::uint64_t _revision, _epoch;
+    std::vector<std::string> _before, _after;
+    bool _connectedBefore, _connectedAfter;
+};
+// An accepted rule outcome, not live access. The borrowed session outlives this
+// move-only value; publication checks the account snapshot and access epoch.
+class SessionAuthentication {
+public:
+    SessionAuthentication(const SessionAuthentication &) = delete;
+    SessionAuthentication &operator=(const SessionAuthentication &) = delete;
+    SessionAuthentication(SessionAuthentication &&other) noexcept
+        : _owner(std::exchange(other._owner, nullptr)), _revision(other._revision), _epoch(other._epoch),
+          _registration(std::move(other._registration)), _route(std::move(other._route)),
+          _principal(std::move(other._principal)) {}
+    const RemotePrincipal &principal() const { return _principal; }
+private:
+    friend class GameSession;
+    SessionAuthentication(const GameSession *owner, std::uint64_t revision, std::uint64_t epoch,
+        AgentRegistration registration, std::vector<std::string> route, RemotePrincipal principal)
+        : _owner(owner), _revision(revision), _epoch(epoch), _registration(std::move(registration)),
+          _route(std::move(route)), _principal(std::move(principal)) {}
+    const GameSession *_owner;
+    std::uint64_t _revision, _epoch;
+    AgentRegistration _registration;
+    std::vector<std::string> _route;
+    RemotePrincipal _principal;
+};
 // One prepared removal. The borrowed session outlives it; moves consume the old
 // handle. No live state changes until commit, and commit never reevaluates Lua.
 class SessionLinkRemoval {
@@ -134,6 +180,16 @@ public:
     void updateTasks(const TaskClock &clock, TutorialObservation observation = {});
     // Shared game-rule evaluation, independent of any account page.
     std::int32_t bankLoanRate(std::int32_t loan);
+    SessionConnectionChange prepareConnection(std::vector<std::string> route, bool connected,
+                                               const ContentSet &content) const;
+    void commitConnection(SessionConnectionChange &change);
+    // No match leaves an existing grant intact. Preparation never grants access.
+    std::optional<SessionAuthentication> prepareAuthentication(std::string_view name, std::string_view code);
+    void commitAuthentication(SessionAuthentication &authentication);
+    // Borrowed until the next access/connection/session operation. Null for
+    // Guest, an invalidated scope, or a retired/cancelled authentication rule.
+    const RemotePrincipal *remotePrincipal();
+    bool permitsRemote(RemoteOperation operation);
     // Null means denied. Unknown/stale saved identity rejects before rule execution.
     std::optional<SessionLinkRemoval> prepareLinkRemoval(std::size_t index, std::string_view address);
     // Recheck owner/revision/full saved list before one no-throw swap. Stale,
@@ -152,12 +208,17 @@ public:
     SessionPublication logoff(const SessionStorage &storage, const ContentSet &content,
                               ScriptCancellation cancellation = {});
 private:
+    bool currentAuthentication(const SessionAuthentication &authentication) const;
+    void revokeAuthentication() noexcept;
     std::unique_ptr<SessionState> _state;
     std::string _gameplayFingerprint;
     std::unique_ptr<SessionClock> _clock;
     std::unique_ptr<SessionAutosave> _autosave;
     std::unique_ptr<BankLoanTerms> _loanTerms;
     std::unique_ptr<WorldLinkPolicy> _linkPolicy;
+    std::unique_ptr<WorldAuthentication> _authentication;
+    std::optional<SessionAuthentication> _remoteAccess;
+    std::uint64_t _accessEpoch = 0;
     TutorialObservation _taskObservation;
     // An active update retains this owner if a task callback resets the session.
     // Payloads borrow this GameSession, which must outlive the update call.

@@ -7727,3 +7727,19 @@ Base 0.99.0/runtime v99 version the changed argument meaning. v1/v2 feature
 requirements retire; hints, primitive types/arity and saved fields stay fixed.
 The custom Finance example uses v3. Physical/listening and later tutorial/
 migration gates remain open.
+
+## Standalone session authentication, 2026-11-10
+
+T6a2 adds selected world.authentication under base 0.100.0/runtime v100.
+The [entry evidence](docs/evidence/internal-services-entry.md#session-owned-authentication)
+maps ProceedClick/RecordBank matching, Script33's level-5 agent and native menu
+thresholds to WorldAuthentication and the default Lua provider. The actual
+profile supplies the initialized account subset; known-code text is not the
+credential authority. GameSession owns checked grant and connection publication;
+Desktop no longer writes connection fields directly. Same-route reconnect,
+disconnect and session replacement invalidate access. Save keeps live grants;
+restore disconnects and starts fresh without changing saved fields.
+
+Default/custom, failure and lifetime checks cover this backend. The C++ UserID
+form/main-menu route, login logs, record-bank/admin/trace models and later remote
+operations remain unimplemented. No UI Lua host or durable provider state is added.

@@ -21,7 +21,8 @@ the goal remains active.
    Gateway Yes and Software menu launch. T4 supplies mission details and its
    Close hint. T5a replay routes and sender/subject correction are complete
    locally under the v3 binding. Retain T5b physical walkthrough/listening.
-   T6a1 entry recovery is recorded; continue its authentication/menu work and
+   T6a1 entry recovery and T6a2 authentication/grant publication are implemented.
+   Continue T6a3's C++ UserID/menu route and
    the remaining tutorial through T13.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
@@ -44,7 +45,7 @@ the goal remains active.
 | L2b link policy/view, complete locally | PLAN.md L2b | Session-owned selected permission, prepared/validated removal and C++ list/navigation under base 0.95.0/runtime v95. |
 | L3 recurring gameplay | PLAN.md L3a..c; script-boundary.md | Native-backed default and distinct custom rule; uninterrupted/restarted state, RNG, schedule, effects and existing UI agree. |
 | L4 and inventory | PLAN.md L4; migration-result.md | Current provider/host/string/provenance audit and installed default/custom acceptance. |
-| T5b physical chapter-one acceptance | TUTORIAL_PLAN.md T5b | Default/custom installed walkthrough with physical input and listening. Computer Use is currently disabled; automated T5a replay does not close this gate. |
+| T5b physical chapter-one acceptance | TUTORIAL_PLAN.md T5b | Default/custom installed walkthrough with physical input and listening, including the user's missing task-row report. Native app inventory works, but two game-window attachment attempts timed out. Automated T5a replay does not close this gate. |
 | M14b5 onward | PLAN.md acceptance slices | Localized onboarding/Desktop, explicit expansion/fallback limits, Cocoa and actual Windows/MSVC/hosted results; physical input/IME and audible gates recorded separately. |
 
 Tutorial is new gameplay beyond the source migration. Completing either plan
@@ -52,7 +53,8 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is T6a Internal Services authentication/menu. T5b physical chapter-one
+Next continue T6a3's C++ Internal Services UserID/menu route. Retain the missing
+CPU-row/window-attachment investigation with T5b. T5b physical chapter-one
 acceptance remains open.
 L3 recurring gameplay remains queued. PROGRESS.md records finished
 slices and the next action.

@@ -1,0 +1,55 @@
+{
+  "format_version": 1,
+  "id": "org.example.authentication",
+  "version": "1.0.0",
+  "title": "Restrict hardware purchases",
+  "requires": [
+    "catalogs-v1",
+    "behaviors-v1",
+    "world-authentication-v1"
+  ],
+  "default_locale": null,
+  "catalogs": {},
+  "dependencies": {
+    "org.hackerelite.base": "0.100.0"
+  },
+  "script_api": 1,
+  "lua": "5.5",
+  "behaviors": {
+    "authentication": {
+      "script": "scripts/authentication.lua",
+      "state_schema": null,
+      "exports": {
+        "authenticate": {
+          "function": "authenticate",
+          "arguments": [
+            "string",
+            "string",
+            "string",
+            "string",
+            "string"
+          ],
+          "result": "nil"
+        },
+        "permits": {
+          "function": "permits",
+          "arguments": [
+            "string",
+            "string",
+            "integer",
+            "string"
+          ],
+          "result": "boolean"
+        }
+      }
+    }
+  },
+  "replacements": {
+    "org.hackerelite.base:world.authentication": "authentication"
+  },
+  "provenance": {
+    "author": "Hacker Elite contributors",
+    "license": "GPL-3.0-or-later",
+    "source": "Original authentication/permission example; contains no retail assets."
+  }
+}

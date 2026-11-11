@@ -11,10 +11,11 @@
     "bank-loan-terms-v1",
     "world-link-policy-v1",
     "tutorial-progression-v3",
-    "task-cpu-policy-v1"
+    "task-cpu-policy-v1",
+    "world-authentication-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.99.0",
+  "version": "0.100.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -173,6 +174,33 @@
         "host_calls": 32768,
         "instructions": 500000,
         "heap_bytes": 8388608
+      }
+    },
+    "world.authentication": {
+      "script": "scripts/world_authentication.lua",
+      "state_schema": null,
+      "exports": {
+        "authenticate": {
+          "function": "authenticate",
+          "arguments": [
+            "string",
+            "string",
+            "string",
+            "string",
+            "string"
+          ],
+          "result": "nil"
+        },
+        "permits": {
+          "function": "permits",
+          "arguments": [
+            "string",
+            "string",
+            "integer",
+            "string"
+          ],
+          "result": "boolean"
+        }
       }
     }
   }
