@@ -73,7 +73,7 @@ void GameSession::commitRemoteFileTarget(SessionFileTarget &target) {
         target._data.reset();
         throw std::logic_error("File target preparation is stale or inactive");
     }
-    if (d.outcome == FileTargetOutcome::Ignored) _tasks->deselect();
+    if (d.outcome == FileTargetOutcome::Ignored) _tasks->completeTarget(d.selected);
     target._data.reset();
 }
 } // namespace HackerElite

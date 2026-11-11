@@ -8048,3 +8048,10 @@ under file-copier-v1/base/runtime v111 owns pure game candidates. C++ validates
 facts and effect capabilities, with no bank mutation or runnable task yet.
 Body 6 is unchanged; the new provider raises the count to thirteen. T9b2 task/view
 and T9c/T10 store/attachment publication remain pending, along with L3 acceptance.
+
+T9b2a's [fresh target-selection recovery](docs/evidence/file-copier.md#t9b2a-last-target-ownership)
+maps TaskManager's selected/last/completed fields to transient TaskRegistry state.
+Checked remote bank and surviving UserID targets record completion separately
+from explicit drops. Selection/admission, empty drops and retired handles prevent
+later pickup. No Lua, catalog, save or v111 gameplay identity changes are added.
+The runnable copier task/window and animation mapping remain T9b2b.

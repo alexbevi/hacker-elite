@@ -127,3 +127,47 @@ mail. Actual task/source references, C++ view and destination publication remain
 T9b2/T9c/T10. This slice adds no launch capability, UI catalog or save field;
 state_schema is null and transient rule counters are not serialized Lua locals.
 It does not establish L3 recurring-gameplay/save/restart acceptance.
+
+## T9b2a last-target ownership
+
+Fresh read-only recovery of the same project/program/hash/revision confirms
+TaskManager::SetTargetProgram at 0x080dba10, IsTargetProgramLast at 0x080dba30,
+SetProgramTarget at 0x080dbce0 and FileCopier_ReSetTargetProgram at 0x080c10b0.
+The manager retains the known doctor basename/path mismatch; exact-path MCP
+reads and the on-disk/imported SHA-256 agree. No annotation or native execution
+was performed.
+
+SetTargetProgram with a real PID clears the completed flag at +8, copies the old
+selected PID at +4 into last at +0xc and publishes the new selection. PID -1
+preserves the flag but still overwrites last with the old selection. Thus an
+explicit drop while already deselected cancels eligibility. SetProgramTarget
+with a non-null object and selected PID invokes the target handler, sets the
+completed flag, records the selected PID as last and clears current selection.
+IsTargetProgramLast requires the flag, selected PID -1 and a matching last PID.
+File Copier's helper checks that predicate before cancelling returned animations
+for its four controls and selecting itself. It cannot take selection from another
+tool.
+
+[TaskRegistry](../../src/game/task_registry.h) now owns the equivalent transient
+state through completeTarget and isLastTarget. Complete requires the currently
+selected live handle and active registry. Invalid, foreign, stale or inactive
+requests fail without changing selection. Selection/admission clears eligibility;
+manual deselection follows the native old-selected-to-last order. Typed handle
+validation also prevents retired/replaced tasks from acquiring selection. Removal
+and cancellation explicitly invalidate their retained ownership. CPU priority
+changes and work dispatch do not change it.
+
+SessionFileTarget records successful ignored bank targets this way. Surviving
+Password Breaker targets record completion before durable RNG/security/code
+publication; a failed operation follows existing retirement/cleanup. Neither task
+starts automatically reselecting. File Copier's actual reselection, animation
+cancellation and task/window remain T9b2b. Native EclIsNoCaptionChangeActive at
+0x08177cd0 returns the first matching animation whose +0x38 field is zero; the
+remaining animation/layout work must not assume this means captions.
+
+Synthetic default/custom CPU-provider checks cover completed versus manual drop,
+intervening and same-task selection, invalid/foreign/stale handles, admission,
+unrelated removal, self-removal during Tick and cancellation. Existing real
+file-server and Password Breaker contracts assert their completed-origin handles.
+There is no new Lua API, game rule, saved state or catalog. Full File Copier,
+physical-window, native runtime/raster and platform acceptance remain open.

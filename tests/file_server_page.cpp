@@ -252,7 +252,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                 click("msgbox_close");
             }
         } else {
-            require(!session.tasks()->selected() && snapshot() == beforeClick,
+            require(!session.tasks()->selected() && session.tasks()->isLastTarget(tutorial) &&
+                        snapshot() == beforeClick,
                     "Ignored bank target changed world state or retained selection");
             session.tasks()->select(tutorial);
             click("fileserverscreen_file 14");
@@ -265,7 +266,8 @@ void run(const std::filesystem::path &root, const std::filesystem::path &data, c
                     session.tasks()->select(*task);
                     const auto before = snapshot();
                     click("fileserverscreen_file 3");
-                    require(!session.tasks()->selected() && snapshot() == before,
+                    require(!session.tasks()->selected() && session.tasks()->isLastTarget(*task) &&
+                                snapshot() == before,
                             "Unsupported tool bank target started work or changed state");
                     session.tasks()->select(*task);
                     auto retired = session.prepareRemoteFileTarget(RemoteFileSelection{{}, 11});

@@ -135,7 +135,8 @@ void defaults(const ContentSet &content, const fs::path &root) {
     s.attachPasswordBreaker(h, w);
     s.tasks()->select(h);
     require(s.targetPasswordBreaker(h, target, ""), "Empty name did not resolve admin");
-    require(field->name == "admin" && !s.tasks()->selected() && !s.remotePrincipal() && s.security()->progress.tracing,
+    require(field->name == "admin" && !s.tasks()->selected() && s.tasks()->isLastTarget(h) && !s.remotePrincipal() &&
+                s.security()->progress.tracing,
             "Target granted access or stayed selected");
     PasswordBreakerRule reference(content);
     auto expected = reference.target("rosebud", 30, 1, 0, SessionRandom(seed));

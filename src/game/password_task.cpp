@@ -125,6 +125,7 @@ class GameSession::PasswordTask final : public Task {
         require(!before || *before == _session._state->codes, "Remembered codes changed during password preparation");
         if (complete || result.status == PasswordBreakerStatus::Retired)
             require(_registry.lock()->remove(_handle), "Password task disappeared during retirement");
+        else if (_session._tasks->selected() == _handle) _session._tasks->completeTarget(_handle);
         if (security) _session.commitSecurity(*security);
         else _session._state->randomSeed = result.random.state();
         _snapshot = std::move(next);
@@ -134,7 +135,6 @@ class GameSession::PasswordTask final : public Task {
         _rule = std::move(rule);
         if (codes) _session._state->codes.swap(*codes);
         ++_revision;
-        if (_session._tasks->selected() == _handle) _session._tasks->deselect();
         fieldCommit->publish();
         windowCommit->publish();
         return true;

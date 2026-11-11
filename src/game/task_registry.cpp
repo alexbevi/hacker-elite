@@ -55,7 +55,7 @@ TaskHandle TaskRegistry::add(std::string title, float version, std::unique_ptr<T
     _entries.push_back(std::move(entry));
     publish(states);
     ++_next;
-    _selected = handle;
+    setSelected(handle);
     return handle;
 }
 bool TaskRegistry::remove(TaskHandle handle) {
@@ -67,6 +67,10 @@ bool TaskRegistry::remove(TaskHandle handle) {
     _entries.erase(_entries.begin() + static_cast<std::ptrdiff_t>(index));
     publish(states);
     if (_selected == handle) deselect();
+    if (_lastTarget == handle) {
+        _lastTarget = {};
+        _targetCompleted = false;
+    }
     entry->task->cancel();
     return true;
 }
@@ -94,7 +98,24 @@ TaskHandle TaskRegistry::first(std::string_view title) const {
 void TaskRegistry::select(TaskHandle handle) {
     if (!find(handle)) throw std::invalid_argument("Task handle is stale or foreign");
     requireActive();
+    setSelected(handle);
+}
+void TaskRegistry::setSelected(TaskHandle handle) noexcept {
+    if (handle) _targetCompleted = false;
+    _lastTarget = _selected;
     _selected = handle;
+}
+void TaskRegistry::deselect() noexcept { setSelected({}); }
+void TaskRegistry::completeTarget(TaskHandle handle) {
+    if (!find(handle) || _selected != handle)
+        throw std::invalid_argument("Completed target requires the currently selected live task");
+    requireActive();
+    _lastTarget = handle;
+    _targetCompleted = true;
+    _selected = {};
+}
+bool TaskRegistry::isLastTarget(TaskHandle handle) {
+    return active() && _targetCompleted && !_selected && _lastTarget == handle && bool(find(handle));
 }
 void TaskRegistry::observe(std::uint32_t now) noexcept {
     if (!_sampled) {
@@ -152,7 +173,8 @@ void TaskRegistry::update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskC
 void TaskRegistry::cancel() noexcept {
     if (_stopped) return;
     _stopped = true;
-    deselect();
+    _selected = _lastTarget = {};
+    _targetCompleted = false;
     for (const auto &entry : _entries) entry->task->cancel();
     _entries.clear();
 }

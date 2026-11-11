@@ -54,7 +54,8 @@ T8b3 supplies the tracker observer and T8b4 verifies installed tracing/caught
 effects. T9a1 adds file/free rows; T9a2a splits file-target permission into Lua.
 T9a2b supplies authorized file-server presentation and checked targeting.
 T9b1 supplies the selected File Copier candidate rule and its native lifetime/
-numeric mapping. T9b2 task/view, storage and mission effects follow. See the
+numeric mapping. T9b2a adds native completed-target ownership to the shared C++
+registry. T9b2b task/view, storage and mission effects follow. See the
 [market evidence](docs/evidence/software-market.md) for native multi-account
 effects that the current one-account model cannot yet cover.
 Final-frame task-row checks now pass with software rendering and both retail

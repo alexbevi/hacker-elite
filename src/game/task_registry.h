@@ -39,7 +39,11 @@ public:
     TaskHandle first(std::string_view title) const;
     void select(TaskHandle handle);
     TaskHandle selected() const { return _selected; }
-    void deselect() noexcept { _selected = {}; }
+    void deselect() noexcept;
+    // A completed target may let its task pick itself up again. Explicit
+    // selection or dropping an already empty selection cancels that eligibility.
+    void completeTarget(TaskHandle handle);
+    bool isLastTarget(TaskHandle handle);
     // Samples a monotonic uint32 clock before policy evaluation and again after
     // one due dispatch, including an empty list. No per-task clocks or catch-up.
     void update(std::int32_t cpuSpeed, unsigned gameSpeed, const TaskClock &clock);
@@ -56,6 +60,7 @@ private:
     std::vector<TaskCpuState> inputs() const;
     void publish(std::span<const TaskCpuState> states) noexcept;
     void requireActive();
+    void setSelected(TaskHandle handle) noexcept;
     void observe(std::uint32_t now) noexcept;
     template <class F> auto evaluate(F operation) {
         try { return operation(); }
@@ -66,7 +71,8 @@ private:
     // payloads still have unique ownership inside each entry.
     std::vector<std::shared_ptr<Entry>> _entries;
     std::uint64_t _owner, _next = 1;
-    TaskHandle _selected;
+    TaskHandle _selected, _lastTarget;
+    bool _targetCompleted = false;
     std::uint32_t _lastSample = 0, _elapsed = 0;
     bool _sampled = false, _updating = false, _stopped = false, _failed = false;
 };

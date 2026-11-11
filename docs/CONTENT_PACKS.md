@@ -115,6 +115,13 @@ and saved fields stay unchanged. Transient task counters/source references are
 not serialized Lua locals. This candidate rule does not close L3 recurring
 world-rule/save/restart acceptance or the full tutorial.
 
+T9b2a supplies the C++ last-target mechanism needed by the copier view. Checked
+file/UserID targets record completion separately from manual deselection. A
+future view can reselect only its still-live completed origin, with no intervening
+selection or explicit empty drop. Lua cannot request selection or inspect these
+handles. This adds no host, behavior, catalog, persistent field or runtime change;
+base/runtime v111 and body 6 remain current. The runnable task/window stays T9b2b.
+
 ## Security rule
 
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,

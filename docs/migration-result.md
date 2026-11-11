@@ -767,3 +767,9 @@ add file-copier-v1 and a thirteenth game provider; body 6/catalogs are unchanged
 No actual task or file publication is enabled. T9b2 must connect the C++ owner/view,
 including zero-work progress rendering, before T9c placement and T10 mail effects.
 The remaining migration/tutorial, physical/listening and platform gates stay open.
+
+T9b2a adds native completed-target ownership to the shared C++ task registry and
+connects checked file/UserID targets. Manual drops, intervening selections and
+retired handles cancel pending pickup. This is transient UI state with no Lua,
+catalog, body-6 or v111 identity change. T9b2b must still add the runnable copier
+task/window before placement and mission effects; neither full plan closes here.

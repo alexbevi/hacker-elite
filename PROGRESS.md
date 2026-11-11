@@ -142,7 +142,8 @@ direct/prescribed-route tracing and caught/save effects. T9a1 supplies native
 file/free-row projection. T9a2a adds selected read-only firewall permission;
 T9a2b now supplies the authorized page and checked target dispatch.
 T9b1 supplies the selected File Copier phase/work rule and native recovery.
-T9b2 task/window integration, T9c placement and T10 mission submission follow.
+T9b2a supplies completed-target ownership in the shared C++ registry.
+T9b2b task/window integration, T9c placement and T10 mission submission follow.
 The reported missing CPU row remains with T5b. Final-frame software/Metal checks
 show the Tutorial row with both retail resource layouts and installed content;
 the supplied failure is not reproduced. Physical/listening acceptance stays open.
@@ -13012,3 +13013,45 @@ fix or native raster parity is claimed. Earlier window attachment attempts timed
 out; physical walkthrough/listening, Windows/Linux OS execution and hosted CI
 remain unverified. T5b stays open. Continue T9b2's File Copier task/window while
 retaining this report; T9c/T10, chapters 2/3, L3/L4/M14 and both plans remain open.
+
+## T9b2a completed task targets, 2026-11-11
+
+Added native selected/last/completed target ownership to TaskRegistry. A checked
+target records its selected live handle before clearing selection. Only that
+origin remains eligible for conditional pickup while the registry is active.
+Explicit selection/admission, dropping an already empty selection and retirement
+prevent later pickup. CPU priority/work changes and unrelated removal preserve it.
+Remote file targets and surviving Password Breaker targets now record completion
+instead of manual deselection. Password target completion precedes durable
+RNG/security/code publication, preserving existing failure cleanup.
+
+[Fresh Ghidra evidence](docs/evidence/file-copier.md#t9b2a-last-target-ownership)
+records TaskManager field/order semantics and the copier's conditional helper.
+The native project/program, analyzed state, imported/disk hash and saved revision
+match the reference. The known doctor basename/path mismatch remains; exact-path
+MCP reads succeed. No native execution or annotations were performed.
+
+- Full developer build/install passes. Seven focused CTests pass in 76.84 seconds:
+  registry, Password Task, file-server page, Tutorial replay, Trace Tracker,
+  session security and Desktop. Registry cases use both default and custom CPU
+  providers and cover completed/manual drops, same/other-task selection,
+  invalid/foreign/stale handles, launch, removal, self-removal and cancellation.
+  Existing file-server/Password Task checks assert the completed origin.
+- Registry, Password Task and file-server contracts pass ASAN/UBSAN in 47.14
+  seconds with leak detection disabled. The registry driver also passes against
+  installed base/example packs. The file-server driver passes all twelve cases
+  with macOS retail resources on Intel macOS/Cocoa/Metal and dummy audio.
+- Installed asset-free Cocoa/Metal window/shutdown passes. App, base and examples
+  under out/dev match build/source. Frozen v110 load/open JSON and profile
+  bytes/timestamps remain unchanged. Base/runtime v111, thirteen providers,
+  body 6 and catalogs are unchanged; no selection host or save field was added.
+- Original checkout HEAD/status/153 hashes remain unchanged. Documentation links,
+  changed-range formatting and staged whitespace checks pass. No retail data,
+  capture or personal profile is tracked. Linux/Windows execution, hosted CI,
+  physical input, listening and native runtime/raster parity remain unverified.
+
+T9b2a is complete locally. T9b2 remains in progress: next is T9b2b's runnable
+File Copier task/window, including the remaining animation and zero-work
+presentation recovery. No copier launch or file publication is enabled here.
+T9c/T10, T5b's unreproduced missing-row report and physical/listening gates,
+chapters 2/3, L3/L4/M14 and both full plans remain open.

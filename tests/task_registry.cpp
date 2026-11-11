@@ -45,8 +45,88 @@ std::unique_ptr<Task> task(const std::shared_ptr<Calls> &calls, std::function<vo
 void dispatch(TaskRegistry &registry, std::uint32_t now, std::int32_t cpu = 60, unsigned speed = 1) {
     registry.update(cpu, speed, [=] { return now; });
 }
+void targetingContracts(const ContentSet &content) {
+    TaskRegistry registry(content), foreign(content);
+    const auto first = registry.add("A", 1, task(std::make_shared<Calls>()));
+    const auto second = registry.add("B", 1, task(std::make_shared<Calls>()));
+    const auto other = foreign.add("Other", 1, task(std::make_shared<Calls>()));
+    require(!registry.isLastTarget(first) && !registry.isLastTarget(second),
+            "Launching a task fabricated a completed target");
+    for (const auto handle : {TaskHandle{}, first, other})
+        rejects([&] { registry.completeTarget(handle); }, "currently selected live task");
+    require(registry.selected() == second, "Invalid target completion consumed another selection");
+    registry.completeTarget(second);
+    require(!registry.selected() && registry.isLastTarget(second) && !registry.isLastTarget(first),
+            "Completed target did not retain its exact originating task");
+    rejects([&] { registry.select(other); }, "stale or foreign");
+    rejects([&] { registry.completeTarget(second); }, "currently selected live task");
+    require(registry.isLastTarget(second), "Rejected target or foreign selection changed last-target eligibility");
+    registry.deselect();
+    require(!registry.isLastTarget(second), "Explicit empty-selection drop retained automatic pickup");
+    registry.select(first);
+    registry.deselect();
+    registry.deselect();
+    require(!registry.isLastTarget(first), "Manual drop fabricated completed-target eligibility");
+    const auto complete = [&](TaskHandle handle) {
+        registry.select(handle);
+        registry.completeTarget(handle);
+    };
+    complete(first);
+    registry.select(second);
+    registry.deselect();
+    require(!registry.isLastTarget(first) && !registry.isLastTarget(second),
+            "Selecting another task allowed an older tool to steal selection");
+    complete(first);
+    registry.select(first);
+    registry.deselect();
+    require(!registry.isLastTarget(first), "Explicit reselection preserved the earlier completed target");
+    complete(first);
+    registry.changePriority(second, TaskPriorityChange::Increase);
+    dispatch(registry, 100);
+    require(registry.isLastTarget(first), "CPU priority/work changed UI target ownership");
+    const auto launched = registry.add("C", 1, task(std::make_shared<Calls>()));
+    registry.deselect();
+    require(!registry.isLastTarget(first), "A new launch preserved another task's pending pickup");
+    complete(first);
+    require(registry.remove(launched) && registry.isLastTarget(first), "Unrelated removal cleared a live target");
+    require(registry.remove(first) && !registry.isLastTarget(first), "Removed task retained last-target eligibility");
+    rejects([&] { registry.completeTarget(first); }, "currently selected live task");
+    const auto replacement = registry.add("A", 1, task(std::make_shared<Calls>()));
+    registry.deselect();
+    require(replacement != first && !registry.isLastTarget(replacement), "Reused title inherited a retired target");
+    complete(second);
+    registry.cancel();
+    require(!registry.selected() && !registry.isLastTarget(second),
+            "Cancellation retained a selected or completed target");
+
+    TaskRegistry selfRemoving(content);
+    TaskHandle self;
+    self = selfRemoving.add("Self", 1, task(std::make_shared<Calls>(), [&] { selfRemoving.remove(self); }));
+    selfRemoving.completeTarget(self);
+    dispatch(selfRemoving, 100);
+    require(!selfRemoving.record(self) && !selfRemoving.isLastTarget(self),
+            "Self-removal during work retained completed-target ownership");
+
+    auto token = std::make_shared<std::atomic_bool>(false);
+    TaskRegistry cancelled(content, token);
+    const auto pending = cancelled.add("Pending", 1, task(std::make_shared<Calls>()));
+    cancelled.completeTarget(pending);
+    token->store(true);
+    require(!cancelled.isLastTarget(pending), "Cancelled provider still granted target ownership");
+    token->store(false);
+    require(!cancelled.isLastTarget(pending), "Clearing cancellation revived completed target ownership");
+    token = std::make_shared<std::atomic_bool>(false);
+    TaskRegistry interrupted(content, token);
+    const auto selected = interrupted.add("Selected", 1, task(std::make_shared<Calls>()));
+    token->store(true);
+    rejects([&] { interrupted.completeTarget(selected); }, "inactive");
+    require(interrupted.selected() == selected && !interrupted.isLastTarget(selected),
+            "Inactive completion published target ownership");
+}
 void registryContracts(const ContentSet &content, const ContentSet &custom, const fs::path &base,
                        const fs::path &root, const IcuData &data) {
+    targetingContracts(content);
+    targetingContracts(custom);
     TaskRegistry registry(content);
     const auto a = std::make_shared<Calls>(), b = std::make_shared<Calls>();
     TaskHandle second;

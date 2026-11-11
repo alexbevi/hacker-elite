@@ -1218,3 +1218,11 @@ numeric stores and the SetTarget tail-call arguments. No source implementation,
 retail bytes or personal saves are imported. The fixed source inventory is
 unchanged. This candidate-only API does not implement a runnable task or early
 copy buffer; session/view and late destination publication remain T9b2/T9c.
+
+### T9b2a completed-target ownership, 2026-11-11
+
+The registry target-state mechanism and file/UserID integration are authored from
+[native TaskManager/FileCopier recovery](evidence/file-copier.md#t9b2a-last-target-ownership).
+No original-checkout code, retail bytes or personal saves are imported. Source
+inventory, Lua API, catalogs and save fields stay unchanged. The actual task/view
+remains T9b2b.

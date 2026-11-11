@@ -586,6 +586,18 @@ the current entry only while a callback might remove it. GameSession similarly
 retains its registry during update, allowing a callback to reset the session
 without destroying its own stack. The caller keeps GameSession alive throughout.
 
+T9b2a preserves native last-target ownership in this C++ registry. A successful
+typed target calls completeTarget with the selected live handle. This records
+the origin and clears selection. isLastTarget is true only while that origin
+is live, its registry is active and no task has been selected since completion.
+Explicit selection clears completion eligibility. Explicit deselection records
+the previous selection, so dropping an already empty selection also cancels
+pending pickup. Removal/cancellation invalidates retained handles. Remote bank
+targets and surviving Password Breaker targets now use completion instead of
+manual deselection. This transient UI state is neither saved nor exposed to Lua.
+[Native evidence](docs/evidence/file-copier.md#t9b2a-last-target-ownership)
+records the contract. File Copier task/window integration remains T9b2b.
+
 The selected Lua CPU policy supplies all allocation, cadence and work candidates.
 The C++ dispatcher visits a live list by increasing index. Callback removal may
 therefore skip a shifted entry, as native does; appended entries may run later
