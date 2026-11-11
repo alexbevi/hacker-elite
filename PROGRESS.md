@@ -131,7 +131,8 @@ and the C++ Internal Services UserID/menu route. T6b adds the test-machine
 welcome, UserID and native account/menu. T7a2/T7a3 supply owned gateway/remote banks and one-time older-world file
 upgrades. T7b1 recovers the complete catalogue, purchase order and saved bank log.
 T7b2 implements selected Lua purchases and atomic file/HUD, debit and log state.
-Next is T7b3's C++ market.
+T7b3 adds the authenticated C++ market and selected catalogue labels. Next is T8a
+password breaking.
 The reported missing CPU row remains
 queued with T5b after two game-window attachment timeouts.
 
@@ -12038,3 +12039,79 @@ plan is closed.
 Next: **T7b3 C++ software market**, with authenticated entry, product/version/
 scroll controls, preflighted feedback and purchase publication, full catalogue
 labels, and installed default/custom integration through existing views.
+
+### T7b3 C++ software market, complete locally, 2026-11-11
+
+The authenticated Internal Services Software upgrades choice now opens
+SoftwareMarketPage. C++ owns the 26 visible rows, absolute selection, versions,
+scrolling, description/feedback reveals, failure cue and Exit/Escape return.
+The selected Lua market remains the only catalogue/price/prerequisite/outcome
+owner. No new Lua UI API, provider, runtime/base version or saved field is added.
+
+The page preflights full proposed feedback and balance-dependent rows before the
+atomic purchase commit. Failed entry retains the menu; failed feedback/rule
+execution retains accepted state and allows Exit. Session/principal/route and
+registration checks reject stale callbacks. Memory displays newly installed data,
+Finance refreshes through its existing poll, and reopened Software menus resolve
+names through the selected catalogue while preserving canonical launch identity.
+Purchased tools explicitly remain unrunnable until T8/T9.
+
+Thirty UI catalog IDs cover headers, controls, tooltips, units and semantic
+feedback. French, pseudo-localized and expanded captions are checked. Description
+reveals retain the target's locale/provider. Localized launcher rows now widen to
+measured single-line text within the screen; the pseudo-localized Password Breaker
+exposed the old fixed-width rejection. Market controls retain full UTF-8 captions
+and clip overflow; localized action fields widen to 124 pixels. The
+[native mapping](docs/evidence/software-market.md#t7b3-c-market) records fresh draw,
+text/registration and quarter-gain sound evidence, plus these localization choices.
+
+Checks on Intel macOS/AppleClang 21.0.0.21000101, CMake/CTest 3.28.4:
+
+- `uv run --no-project --with cmake==3.28.4 cmake --build --preset dev --parallel 2`
+  passes all targets. Final builds report no compiler warnings/errors.
+- `ctest --test-dir build/dev --output-on-failure --parallel 3` with an anchored
+  name filter passes **22/22 in 149.31 seconds**: software-market-page,
+  software-market, software-launcher, internal-services, test-machine, desktop,
+  map-handoff, desktop-connection, desktop-disconnect, expanded-map, memory,
+  finance, scroll-bar, bank-account, world-authentication, hud-cpu, tutorial-replay,
+  base-catalog contracts, behavior-selection, catalog-selection, window-lifecycle
+  and default-launch-contract. The entire 153-test suite was not rerun.
+- The new software-market-page contract covers real login/menu/purchase routes,
+  default/custom prices, selected/offscreen versions, live views, translations,
+  declined/failed/stale operations, no placeholder tool task, explicit save/restart
+  and unchanged profile bytes/mtimes before that save. Public fixtures are synthetic.
+- `cmake --build --preset asan --target software-market-page-contract software-launcher-contract --parallel 2`
+  and the two corresponding CTest contracts pass **2/2 in 125.19 seconds**, with
+  ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 and
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1. After correcting the screenshot
+  capture to draw before readback/present, the final market contract passes again
+  under sanitizers in 32.51 seconds. Leak detection is disabled.
+- `cmake --install build/dev` refreshes out/dev. The installed application matches
+  the build; all source base/example files and installed licenses/provenance match.
+  The runtime-data target refreshes build-tree content too. Ten providers and
+  gameplay SHA-256 `91ffebbe09f4862e042aef48dc1ac934b0652cfe88809598778e404ada1a5034`
+  remain unchanged. Catalog/provenance-only edits preserve body version 4.
+- `tests/software_market_page.py` passes with installed ICU/base/examples and
+  separately supplied macOS and GOG Windows/Linux resources on Cocoa/Metal with
+  dummy audio. Each run exercises all eight default/custom/translation/failure
+  scenarios using disposable profiles. The corrected macOS frame was visually
+  reviewed. These are synthetic-input checks on macOS, not native raster parity.
+- The installed asset-free smoke test and explicit `--smoke-test --login` startup/
+  clean-exit checks pass for macos and windows-linux resource variants on Cocoa/
+  Metal with disposable directories. Startup leaves profiles empty and writes the
+  normal initial preferences.json. No personal saves are used or changed.
+- Ruff, changed JSON/Python parsing, CI YAML/embedded Python, local link targets,
+  unchanged preexisting catalog messages and diff checks pass. Three-platform CI
+  now includes the installed-content market-page contract; no hosted job ran.
+  The original ScummVM HEAD/status and all 153 captured hashes, plus all 16 retail
+  archives, remain unchanged.
+
+T7b is complete locally for the supported single-account market. Multi-account/
+current-account charging, overdraft fines and mutable log tools remain queued.
+No Linux/GCC, Windows/MSVC, Apple Silicon, native execution, physical input or
+listening comparison ran. The missing CPU row remains with T5b; passing HUD/replay
+checks do not explain its absence in the supplied window. Chapters 2/3 and
+L3/L4/M14 acceptance stay open. Neither plan is closed.
+
+Next: **T8a Password Breaker**, recovering native targeting, CPU-dependent work
+and authentication outcomes before adding its selected rule and C++ task view.

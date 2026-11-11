@@ -29,10 +29,10 @@ def fixtures(root, base):
     )
     base_messages = json.loads((base / "locales/en.json").read_text())["messages"]
     for name, entries in [
-        ("translation", {"desktop.software.program.file_copier": "Copieur e\u0301"}),
+        ("translation", {"software.market.product.file-copier.name": "Copieur e\u0301"}),
         ("bad-category", {"desktop.software.category.files": "\U0010ffff"}),
         ("bad-tooltip", {"desktop.software.category.files.tooltip": "\U0010ffff"}),
-        ("bad-label", {"desktop.software.program.file_copier": "X" * 1024}),
+        ("bad-label", {"software.market.product.file-copier.name": "X" * 1024}),
         ("bad-version", {"desktop.software.version": "\U0010ffff {version}"}),
         ("bad-version-row", {"desktop.software.version":
                              "{version,plural,=1 {\U0010ffff} other { v{version,number,::.0 rounding-mode-half-even group-off}}}"}),

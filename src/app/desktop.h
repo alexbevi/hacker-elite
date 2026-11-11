@@ -29,6 +29,7 @@
 #include "ui/tooltip.h"
 #include "ui/tutorial_daemon.h"
 #include "app/remote_computer.h"
+#include "app/software_market_page.h"
 
 namespace HackerElite {
 class Desktop {
@@ -77,6 +78,8 @@ private:
         Remote,
         RemoteDenied,
         RemoteUserId,
+        Market,
+        MarketMenu,
         Public,
         Local,
         Bank,
@@ -120,6 +123,7 @@ private:
     void installPublic(std::string_view page, std::uint32_t now, Connection *connection = nullptr);
     void installComputer(std::uint32_t now, Connection *connection = nullptr,
                          RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId);
+    void installMarket(std::uint32_t now);
     void installDial();
     void updateDialler(std::uint32_t now);
     void installDisconnection();
@@ -161,6 +165,7 @@ private:
     std::unique_ptr<Connection> _nextConnection;
     std::unique_ptr<PublicPage> _public;
     std::unique_ptr<RemoteComputerPage> _computer;
+    std::unique_ptr<SoftwareMarketPage> _market;
     std::optional<AgentRegistration> _remoteCredentials;
     std::optional<RemoteOperation> _remoteOperation;
     std::optional<SessionAuthentication> _nextAuthentication;
@@ -185,7 +190,7 @@ private:
     bool _expandedActive = false, _nextExpanded = false;
     SoundCommandQueue _sounds;
     bool _started = false, _logoff = false, _dispatching = false, _navigationFailed = false;
-    bool _saveFailure = false, _clockFailure = false, _clockReported = false, _tutorialFailure = false;
+    bool _saveFailure = false, _clockFailure = false, _clockReported = false, _tutorialFailure = false, _marketFailure = false;
     ButtonManager _buttons;
     MessageBox _messages;
     std::unique_ptr<CompactMap> _map;

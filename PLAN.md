@@ -40,9 +40,9 @@ T6a3's C++ Internal Services UserID/menu route. T6b adds test-machine welcome,
 UserID and its selected native account/menu. T7a1/T7a2/T7a3 now supply native-backed
 gateway/remote banks, saved consumers and one-time older-world upgrades. T7b1
 recovers the full software market, purchase order and bank-log side effect.
-T7b2 implements the selected rule and atomic persisted purchase. Next is
-T7b3's C++ sales view, then
-cracking, tracing and mission mechanics. See the
+T7b2 implements the selected rule and atomic persisted purchase. T7b3 adds the
+real C++ sales route, selected catalogue labels and live inventory/balance views.
+Next is T8a password breaking, then tracing and mission mechanics. See the
 [market evidence](docs/evidence/software-market.md) for native multi-account
 effects that the current one-account model cannot yet cover.
 The reported missing CPU row still needs installed-window verification: native

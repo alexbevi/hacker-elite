@@ -46,7 +46,10 @@ gameplay acceptance; logs, tracing and the destination operations are still open
 T7b2 adds selected software.market as the tenth game rule/data provider under
 base 0.104.0/runtime v104. Lua owns the frozen catalogue, prices/prerequisites
 and outcomes; GameSession owns checked item/HUD, debit and saved-log publication.
-The C++ sales page remains T7b3. This one-shot purchase does not satisfy L3.
+T7b3 adds the C++ SoftwareMarketPage and Desktop route, with preflighted feedback
+before purchase publication. The launcher uses selected catalogue names while
+keeping canonical task identities. No Lua UI API or gameplay identity changes.
+This one-shot purchase does not satisfy L3.
 All ten providers are game rules/data. The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

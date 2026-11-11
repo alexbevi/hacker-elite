@@ -351,8 +351,8 @@ Normal save persists version 4 with the resulting banks and marker. Future file-
 content changes need an explicit migration, not automatic refill on selection.
 See [the public contract](docs/CONTENT_PACKS.md#remote-banks-and-one-time-file-initialization).
 
-Remote file-server presentation, live file operations, purchases and randomized
-placement are still later slices. This initialized world data does not satisfy
+Remote file-server presentation, live file operations and randomized placement
+are still later slices. This initialized world data does not satisfy
 the recurring-gameplay/save/restart acceptance gate.
 
 ## Software market boundary
@@ -383,8 +383,26 @@ log, preserving unrelated state without rules or writes. The current one-account
 adapter rejects unsupported negative-balance effects. Native aggregate/current-
 account charging, overdraft fines and mutable/original log tools remain queued.
 [Evidence](docs/evidence/software-market.md) distinguishes that supported subset
-from full banking. T7b3 still needs the C++ market page and full label integration;
-this backend does not make purchased tools runnable or finish chapter two.
+from full banking.
+
+T7b3 adds [SoftwareMarketPage](src/app/software_market_page.h), embedded in Desktop
+through the authenticated Software upgrades menu. C++ owns selection, version and
+scroll controls, descriptions, feedback, audio and return to the current host menu.
+It preflights the proposed feedback and balance-dependent rows before committing
+a purchase. Failed entry retains the accepted menu; failed purchase retains the
+page and world and permits Exit. Weak callbacks and scoped registrations prevent
+retired pages from purchasing. No new Lua host or provider is introduced.
+
+The launcher resolves installed titles through the selected catalogue's authorized
+name IDs. Canonical titles still identify files/tasks. Localized program rows
+expand to measured text within the logical screen; oversized text rejects before
+publication. Reference English geometry stays native. Market paragraphs wrap and
+clip inside the details panel; single-line market labels retain complete UTF-8
+captions and clip horizontal overflow. Translated action buttons use a wider field.
+Memory refreshes from the bank and Finance retains its existing polling cadence.
+Base 0.104.0/runtime v104, gameplay identity and record version 4 stay unchanged.
+Purchased tools remain unrunnable until their task slices; this does not finish
+chapter two or the recurring-gameplay acceptance.
 
 ## Tutorial gameplay
 

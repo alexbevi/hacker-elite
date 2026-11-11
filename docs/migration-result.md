@@ -79,9 +79,10 @@ T7b2 adds selected software.market with the full native catalogue and purchase
 rule. GameSession stages file/HUD, debit and immutable saved-log effects together
 under current authorization and unchanged account/gateway state. Body version 4
 reads versions 1/2/3 with empty legacy logs. Default/custom purchases and restart
-are headless contracts; the C++ market page and full label integration remain
-T7b3. Multi-account/current-account debits, overdraft fines and mutable/original
-log tools are queued. This stateless purchase does not establish recurring L3
+are checked through T7b3's authenticated C++ market, with Memory/Finance refresh
+and selected catalogue labels in Software. C++ preflights purchase feedback before
+state publication; failed preparation keeps the old page and world intact.
+Multi-account/current-account debits, overdraft fines and mutable/original log tools are queued. This stateless purchase does not establish recurring L3
 gameplay, physical UI/audio or complete tutorial acceptance.
 
 ## Source families and standalone owners
@@ -113,8 +114,8 @@ controllers at L0. L1a through L1d14 retire thirty-two UI providers, leaving fou
 rules/data providers, 5 pending C++ controllers/services and two mixed cases.
 This registry describes what currently executes; it is not a target list of future Lua extension points.
 
-All IDs here have prefix org.hackerelite.base:. There are nine declared rules
-and nine Lua files. Each listed host calls ContentSet::activate for the target;
+All IDs here have prefix org.hackerelite.base:. There are ten declared rules
+and ten Lua files. Each listed host calls ContentSet::activate for the target;
 that method resolves the selected provider. There is no direct default-script load in
 these consumers. All current state_schema values are null. Lua locals hold
 transient flow state, not a persistent mission VM.

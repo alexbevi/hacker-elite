@@ -1087,3 +1087,12 @@ execution and [retail login evidence](evidence/retail-login.md) check the existi
 standalone owners against the exact reference and both dataset layouts. The
 one-level field-color difference is the existing source RGBA8 packing adapter;
 the initial inventory and original checkout retain their bytes and Git state.
+
+### T7b3 C++ software market, 2026-11-11
+
+SoftwareMarketPage is authored from the independent native software-sales
+recovery and reuses the standalone controls, scrollbar, text and session purchase
+services. No new ScummVM implementation is copied. Existing Desktop/launcher
+owners retain their notices. The original 153-file inventory stays fixed;
+[the market record](evidence/software-market.md#t7b3-c-market) separates recovered
+English behavior from the standalone localization and atomic-publication choices.

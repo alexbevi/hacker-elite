@@ -41,8 +41,12 @@ file phase upgrades older worlds without replaying initialization, consuming RNG
 or refilling existing empty/deleted banks. The selected software market now
 prepares atomic purchases with file/HUD, debit and saved log effects. Its full
 27-product/73-version catalogue and default/custom save/restart contracts work
-headlessly; the visible C++ market is still T7b3. Older records gain empty logs
-without invented history. File servers and file-transfer tasks remain upcoming.
+through the C++ market. Connect to Internal Services, log in and choose Software
+upgrades to select a product/version and purchase it. Memory and Finance display
+the resulting state; Software uses the selected catalogue's localized names.
+Exit Market or Escape returns to the authenticated menu. Purchased tools remain
+unrunnable until their task slices. Older records gain empty logs without invented
+history. File servers and file-transfer tasks remain upcoming.
 See [the purchase contract](docs/CONTENT_PACKS.md#software-market-contract) and
 [custom price/text example](examples/packs/org.example.software-market/README.md).
 See [the file contract](docs/CONTENT_PACKS.md#gateway-file-bank-contract).
@@ -50,13 +54,15 @@ Run the focused storage check with
 `ctest --test-dir build/dev -R '^file-bank-contract$' --output-on-failure`.
 Run the headless purchase contract with
 `ctest --test-dir build/dev -R '^software-market-contract$' --output-on-failure`.
+Run the real login/purchase/default/custom UI contract with
+`ctest --test-dir build/dev -R '^software-market-page-contract$' --output-on-failure`.
 
 Internal Services now connects through the map or saved link. Its C++ UserID
 form accepts the initialized agent account through selected Lua authentication;
 known codes prefill the fields without logging in. Successful login opens the
-main menu with Lua-selected permissions. The menu's destination pages remain
-unimplemented and report that explicitly. Reconnect, disconnect and restore
-revoke the session's grant. See
+main menu with Lua-selected permissions. Software upgrades opens the market;
+other destination pages remain unimplemented and report that explicitly.
+Reconnect, disconnect and restore revoke the session's grant. See
 [the contract](docs/CONTENT_PACKS.md#remote-authentication-and-permissions).
 Run the synthetic default/custom checks with
 `ctest --test-dir build/dev -R '^(world-authentication|internal-services)-contract$' --output-on-failure`.

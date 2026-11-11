@@ -7861,3 +7861,22 @@ charging, overdraft fines and mutable/original logs remain unimplemented.
 Default/custom headless purchases and save/restart do not establish a visible
 market, runnable tools, native runtime or other-platform parity. T7b3 owns the
 C++ sales page and full catalogue-label integration.
+
+## Standalone C++ software market, 2026-11-11
+
+T7b3 connects Software upgrades through the authenticated Internal Services menu
+to SoftwareMarketPage. C++ owns selection/version/scroll state, captions, reveal,
+feedback/audio and same-host menu return. The selected software.market rule
+continues to own all products, prices, prerequisites and outcomes. Presentation
+preflights before the atomic purchase commit. Failed view preparation preserves
+the accepted page and world; stale callbacks cannot purchase.
+
+[The evidence record](docs/evidence/software-market.md#t7b3-c-market) maps fresh
+DrawSWButton/DrawDetails, generic button/text and sound reads to logical geometry,
+colors, baselines, timing and quarter-gain failure audio. The launcher resolves
+installed names through the same selected catalogue without changing canonical
+file/task identity. C++ localized layouts are explicit extensions; native English
+geometry stays fixed. Memory and Finance consume committed inventory/balance.
+No new Lua API, saved field, base/runtime or gameplay identity change is added.
+Buying a tool does not implement it, finish chapter two or prove physical/native
+raster/audio parity. Missing CPU-row acceptance remains separate under T5b.

@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Exercise the real market and failed publication with disposable profiles."""
+
+from pathlib import Path
+import copy
+import json
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import message, write_json
+from catalog_selection_fixture import translation_fixture
+from desktop import fixtures
+from gameplay_pack_fixture import gameplay_pack
+from tiff_probe import tiff
+
+
+def variants(root, base):
+    values = {
+        "translated": {
+            "software.market.product.password-breaker.description.v1": message(
+                "PASSWORD BREAKER V1.0\nDébloqueur e\u0301, texte localisé."
+            ),
+            "software.market.product.password-breaker.name": message(
+                "Débloqueur e\u0301"
+            ),
+            "software.market.ui.purchase.label": message("Acheter " + "é" * 70),
+        },
+        "bad-entry": {"software.market.ui.header.name": message("\U0010ffff")},
+        "bad-feedback": {
+            "software.market.ui.feedback.purchased": message("\U0010ffff")
+        },
+    }
+    for name, entries in values.items():
+        manifest, _ = translation_fixture(
+            root / name,
+            namespace="org.hackerelite.base",
+            locale="en",
+            messages=entries,
+            replaces=list(entries),
+        )
+        manifest["dependencies"]["org.hackerelite.base"] = "0.104.0"
+        write_json(root / name / "manifest.json", manifest)
+    folder = root / "rule-error"
+    manifest = gameplay_pack(folder)
+    manifest["requires"].append("software-market-v1")
+    manifest["dependencies"] = {"org.hackerelite.base": "0.104.0"}
+    behavior = copy.deepcopy(
+        json.loads((base / "manifest.json").read_text())["behaviors"]["software.market"]
+    )
+    behavior["script"] = "scripts/flow.lua"
+    manifest["behaviors"] = {"market": behavior}
+    manifest["replacements"] = {"org.hackerelite.base:software.market": "market"}
+    write_json(folder / "manifest.json", manifest)
+    source = (base / "scripts/software_market.lua").read_text()
+    source = (
+        source[: source.index("  purchase = function(")]
+        + '  purchase=function() error("market test failure") end,\n}\n'
+    )
+    (folder / "scripts/flow.lua").write_text(source)
+
+
+if __name__ == "__main__":
+    binary, data, base = (Path(value).resolve() for value in sys.argv[1:4])
+    repository = Path(__file__).resolve().parent.parent
+    examples = (
+        Path(sys.argv[sys.argv.index("--examples") + 1]).resolve()
+        if "--examples" in sys.argv
+        else repository / "examples/packs"
+    )
+    retail = []
+    if "--retail" in sys.argv:
+        i = sys.argv.index("--retail")
+        retail = [sys.argv[i + 1], str(Path(sys.argv[i + 2]).resolve(strict=True))]
+    with tempfile.TemporaryDirectory(prefix="hacker élite market page ") as directory:
+        root = Path(directory)
+        variants(root, base)
+        if not retail:
+            fixtures(root, base)
+            for name, width, height in [
+                ("userid", 220, 120),
+                ("proceed", 80, 15),
+                ("proceed_h", 80, 15),
+                ("proceed_c", 80, 15),
+            ]:
+                (root / f"graphics/{name}.tif").write_bytes(
+                    tiff(width, height, 3, bytes([30, 60, 90]) * width * height)
+                )
+        result = subprocess.run(
+            [
+                str(binary),
+                directory,
+                str(data),
+                str(base),
+                str(repository / "tests/fixtures/calendar-fallback.ttf"),
+                str(examples),
+                *retail,
+            ],
+            cwd=directory,
+            capture_output=True,
+            encoding="utf-8",
+            timeout=150,
+            check=False,
+        )
+        assert "market-page-private-key" not in result.stdout + result.stderr
+        print(result.stdout, end="")
+        if "--capture" in sys.argv and (root / "software-market.bmp").exists():
+            import shutil
+
+            shutil.copy2(
+                root / "software-market.bmp", sys.argv[sys.argv.index("--capture") + 1]
+            )
+        if result.returncode:
+            raise RuntimeError(result.stderr)

@@ -251,3 +251,65 @@ overdraft effects, invalid storage and stale authorization. The native
 multi-account/fine and mutable-log contracts remain unimplemented. T7b3 still
 owns real market entry, presentation/feedback and launcher label integration;
 no visual or runnable-tool result is claimed here. PROGRESS.md records checks.
+
+## T7b3 C++ market
+
+SoftwareMarketPage now consumes the frozen selected catalogue through Desktop's
+real authenticated Software upgrades route. C++ owns the native selection,
+version/scroll controls, description/feedback reveal, sound request and menu
+return. No new Lua export/host, provider state or saved field is added. The
+public UI/catalog contract is in [CONTENT_PACKS.md](../CONTENT_PACKS.md#software-market-contract).
+
+Fresh reads of the same analyzed program/revision confirm DrawSWButton's
+selected-version and affordability branches, DrawDetails, generic button/text
+drawing, default registrations and SgPlaySound. The selected row uses opposed
+PanelHighlightA/B corners; selected or hovered rows get a border. Its baseline is
+y+10 with offsets +5/+240/+270/+335. Cost alone selects DimmedText. HUD size is
+shown as 0Gq. Generic button_draw at 0x08054490 centers using separate integer
+halves, x+w/2-textWidth/2, at y+h/2+2. text_draw at 0x08054f10 wraps to the full
+button width and draws at +10,+10 with 15-pixel line spacing. The details control
+clips that output. EclRegisterButton at 0x08179710/0x081797e0 installs default
+press/hover callbacks and the optional tooltip. Static headers preserve those
+callbacks, with no release action. SgPlaySound at 0x08173680 loads the chunk,
+sets Mix_VolumeChunk to 0x20 of 128 and plays once; its third boolean is unused.
+Standalone requests the existing failure sound at gain 0.25, without a loop flag.
+
+At the fixed 1024x768 logical size, the page has 26 rows at x20,y50+20*i,
+624x17. Details are 20,570,565x110; actions start at x588 and
+570/590/610/665. The scrollbar is 646,47,15x520 and uses the shared
+up/down TIFF states. Selection keeps its absolute product and version when it
+scrolls offscreen. Only the selected visible row shows the chosen version.
+
+Selection, scrolling and reveal updates prepare and draw a candidate before
+replacing accepted presentation. Purchase prepares the GameSession transaction,
+resolves and preflights full feedback and rows with the proposed balance, and
+reserves the sound queue before commit. The remaining local swaps do not throw.
+Failed view preparation leaves the accepted menu/page and game state intact.
+The page latches its error and stops actions; Exit/Escape can still return to the
+current menu. Session/route/principal and control identity checks reject stale
+callbacks. Returning preserves an existing grant; it does not authenticate again.
+
+Product labels resolve through the selected software.market provider's authorized
+catalogue IDs in both market and launcher. Canonical installed titles remain
+launch identities. Localized launcher fields widen to measured single-line text
+within the logical screen, including the wrapping layout's four-pixel inset;
+oversized text rejects before controls publish. Native English row widths stay
+140/120. Market labels instead retain full values and clip horizontally;
+localized action buttons widen from 72 to 124. Localized details wrap within the
+panel and clip vertical overflow. These are standalone localization choices,
+not claims about native multilingual layout.
+
+Thirty engine-owned software.market.ui IDs cover UI labels, tooltips, units and
+semantic feedback. Default feedback follows AcceptClick; denied is authored for
+the new rule API. Descriptions use 2,000 ms; feedback uses UTF-8 byte length*50 ms
+with whole-grapheme revelation. These UI/catalog-only changes preserve base
+0.104.0/runtime v104, gameplay identity and body version 4. No ScummVM code is
+newly imported. Installed tools are still explicitly unavailable until T8/T9.
+
+The public UI contract uses synthetic assets and disposable profiles. It covers
+real login/permission/menu entry, native geometry, selected and offscreen versions,
+default/custom purchases, live Memory/Finance, selected launcher names, no fake
+tool task, decline sound, stale access, failed entry/feedback/rule publication,
+explicit save/restart and absence of implicit storage writes. PROGRESS.md records
+executed builds, installed-content/resource checks and their limits. This does
+not close the missing CPU-row physical-window report or listening acceptance.

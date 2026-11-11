@@ -8,10 +8,11 @@
   "evidence": "docs/evidence/software-market.md",
   "catalogue": "docs/evidence/software-catalogue.json",
   "mapping": "Selected Lua catalogue, prices, prerequisites and purchase outcome; C++ placement, supported HUD/account/log ownership, authorization and atomic publication.",
-  "native_text": "Product titles and all 73 descriptions are transcribed from the pinned ELF table pointers. Native text is not re-licensed. English charge description follows AcceptClick. Pseudo-locale and code are authored GPL-3.0-or-later.",
+  "native_text": "Product titles and all 73 descriptions are transcribed from the pinned ELF table pointers. Native text is not re-licensed. English charge description follows AcceptClick. Pseudo-locale and code are authored GPL-3.0-or-later. Market headers, tooltips, actions and fixed feedback follow the same reference handlers. feedback.denied is authored for the extension API.",
   "limits": [
     "Single-account ordinary debits; overdraft fine and multiple/current accounts unsupported.",
     "Immutable purchase-log subset only; data2/data3 remain null and original equals visible record.",
-    "C++ shop page and runnable tools are later slices."
-  ]
+    "Purchased tools remain unrunnable until their task slices; full native raster/audio and other-platform parity are unverified."
+  ],
+  "ui_owner": "src/app/software_market_page.cpp; C++ Desktop route and SoftwareLauncher selected catalogue labels."
 }

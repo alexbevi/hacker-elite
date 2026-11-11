@@ -193,6 +193,13 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
         return arguments.empty() ? content->catalogs().lookup(locale, name)
                                  : content->catalogs().format(locale, name, arguments);
     }
+    CatalogSelection programCaption(std::string_view title) const {
+        const auto &products = session->softwareCatalogue();
+        const auto product = std::ranges::find(products, title, &SoftwareProduct::title);
+        if (product != products.end()) return content->lookup(softwareMarketTarget, locale, product->name);
+        if (const auto *description = describe(title)) return catalog(description->label);
+        return CatalogSelection{{std::string(title), "file.title", locale, false}, {}, "org.hackerelite.base"};
+    }
     RemoteText prepare(CatalogSelection value, RemoteTextStyle style, SDL_Rect rect) const {
         return prepareRemoteText(*data, *fonts, value, style, rect, reference);
     }
@@ -229,15 +236,30 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
         buttons->validateTooltip(row.tooltip);
         // Text is prepared at the anchor and translated with the moving control.
         const int x = row.origin.x, y = row.origin.y;
-        const auto caption = labelId.empty()
-            ? CatalogSelection{{row.identity, "file.title", locale, false}, {}, "org.hackerelite.base"}
-            : catalog(labelId);
+        const auto caption = menu.kind == MenuKind::Category ? catalog(labelId) : programCaption(row.identity);
+        const auto suffix = versionId.empty() ? std::optional<CatalogSelection>{}
+                                              : catalog(versionId, {{"version", double(row.version)}});
+        const auto localizedWidth = [&](const CatalogSelection &value, int minimum) {
+            if (reference && value.provider == "org.hackerelite.base" && value.message.locale == "en" &&
+                std::ranges::all_of(value.message.text, [](unsigned char c) { return c < 128; }))
+                return minimum;
+            const auto line = prepareTextLine(*data, value.message.text, value.message.locale, "software.label", *fonts,
+                                              {x, y, 1024 - x, 15}, FontRole::Small);
+            // RemoteText's wrapped layout reserves four pixels inside the field.
+            return std::max(minimum, line.lines.front().right - line.lines.front().left + 4);
+        };
+        const int suffixWidth = suffix ? localizedWidth(*suffix, 30) : 30;
+        if (menu.kind != MenuKind::Category) {
+            row.origin.w = localizedWidth(caption, row.origin.w - 35) + suffixWidth + 5;
+            if (row.origin.w > 1024 - x) throw std::runtime_error("Software label exceeds the available menu width");
+        }
         row.label = prepare(std::move(caption),
                             menu.kind == MenuKind::Category ? RemoteTextStyle::Button : RemoteTextStyle::SoftwareLabel,
-                            menu.kind == MenuKind::Category ? row.origin : SDL_Rect{x + 5, y, row.origin.w - 35, 15});
-        if (!versionId.empty()) {
-            const auto value = catalog(versionId, {{"version", double(row.version)}});
-            row.suffix = prepare(value, RemoteTextStyle::SoftwareLabel, {x + row.origin.w - 30, y, 30, 15});
+                            menu.kind == MenuKind::Category ? row.origin
+                                                            : SDL_Rect{x + 5, y, row.origin.w - suffixWidth - 5, 15});
+        if (suffix) {
+            row.suffix =
+                prepare(*suffix, RemoteTextStyle::SoftwareLabel, {x + row.origin.w - suffixWidth, y, suffixWidth, 15});
         }
         menu.rows.push_back(std::move(row));
     }
@@ -247,17 +269,14 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
             for (const auto &row : rows)
                 removed.push_back(row.control);
         };
-        if (menu.kind == MenuKind::Category)
-            collect(categories);
-        if (menu.kind != MenuKind::Version)
-            collect(programs);
+        if (menu.kind == MenuKind::Category) collect(categories);
+        if (menu.kind != MenuKind::Version) collect(programs);
         collect(versions);
         ButtonManager::Replacement replacement(*buttons, removed);
         const auto weak = weak_from_this();
         for (auto &row : menu.rows) {
             const auto name = id(menu.kind, row.key);
-            if (buttons->get(name))
-                throw std::runtime_error("Software control is already owned");
+            if (buttons->get(name)) throw std::runtime_error("Software control is already owned");
             row.control = buttons->add(name, row.origin);
             row.control->caption = row.label.text + (row.suffix ? row.suffix->text : "");
             row.control->tooltip = row.tooltip;
@@ -329,9 +348,8 @@ struct SoftwareLauncher::State : std::enable_shared_from_this<State> {
             sounds.preparePublication();
             if (staged->launch && (!launch || !launch(*staged->launch))) {
                 const auto &selection = *staged->launch;
-                const auto *description = describe(selection.title);
                 staged->notice = Notice{catalog("unavailable.title"),
-                                        catalog("unavailable.body", {{"program", description ? catalog(description->label).message.text : selection.title},
+                                        catalog("unavailable.body", {{"program", programCaption(selection.title).message.text},
                                                                       {"version", double(selection.version)}})};
             }
             if (staged->notice) {

@@ -1,0 +1,316 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/desktop.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include <SDL3/SDL_main.h>
+#include <algorithm>
+#include <iostream>
+#include <map>
+
+using namespace HackerElite;
+namespace {
+void check(bool value) {
+    if (!value) throw std::runtime_error(SDL_GetError());
+}
+void require(bool value, const char *reason) {
+    if (!value) throw std::runtime_error(reason);
+}
+std::string utf8(const std::filesystem::path &path) {
+    const auto text = path.u8string();
+    return {text.begin(), text.end()};
+}
+using Files = std::map<std::filesystem::path, std::pair<std::vector<std::uint8_t>, std::filesystem::file_time_type>>;
+Files diskSnapshot(const std::filesystem::path &root) {
+    Files result;
+    for (const auto &entry : std::filesystem::recursive_directory_iterator(root))
+        if (entry.is_regular_file())
+            result[entry.path().lexically_relative(root)] = {Detail::readFile(entry.path(), 4 * 1024 * 1024),
+                                                             entry.last_write_time()};
+    return result;
+}
+void run(const std::filesystem::path &root, const std::filesystem::path &data, const std::filesystem::path &base,
+         const std::filesystem::path &font, const std::filesystem::path &examples, std::string variant,
+         const std::filesystem::path &retail) {
+    check(SDL_Init(SDL_INIT_VIDEO));
+    struct Quit {
+        ~Quit() { SDL_Quit(); }
+    } quit;
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("Software market", 1024, 768, 0),
+                                                                     SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr),
+                                                                           SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    for (const auto scenario :
+         {"default", "custom", "pseudo", "translated", "bad-entry", "bad-feedback", "rule-error", "access"}) {
+        const std::string test = scenario;
+        std::cout << "Checking " << test << '\n';
+        const auto home = root / (test + "-profiles");
+        std::filesystem::create_directory(home);
+        std::vector<std::string> arguments{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
+                                           utf8(data),   utf8(base), "--profiles", utf8(home),
+                                           "--fallback", utf8(font), "--locale",   test == "pseudo" ? "en-xa" : "en"};
+        if (test == "custom")
+            arguments.insert(arguments.end(), {"--pack", utf8(examples / "org.example.software-market")});
+        if (test == "translated" || test == "bad-entry" || test == "bad-feedback" || test == "rule-error")
+            arguments.insert(arguments.end(), {"--pack", utf8(root / test)});
+        std::vector<char *> argv;
+        for (auto &value : arguments)
+            argv.push_back(value.data());
+        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        OnboardingProfile profile{{"Agent", "market-page-private-key"},
+                                  {3, true},
+                                  OnboardingProfile::Stage::GatewaySelected,
+                                  captureOnboardingIdentity(*shared->content)};
+        require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
+                "Cannot create shop profile");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto state =
+            createSession(*shared->content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                          SessionRandom(12345));
+        state.bootComplete = true;
+        shared->sessions->save(state, *shared->content);
+        GameSession session;
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+        session.publish(opening, *shared->content);
+        const auto disk = diskSnapshot(home);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        std::uint32_t now = 1000;
+        const auto button = [&](std::string_view id) {
+            auto b = desktop.buttons().get(id);
+            if (!b)
+                throw std::runtime_error(test + ": missing " + std::string(id) + ": " +
+                                         desktop.takeError().value_or("no controller error"));
+            return b;
+        };
+        const auto click = [&](std::string_view id) {
+            const auto b = button(id);
+            float x, y;
+            check(SDL_RenderCoordinatesToWindow(renderer.get(), b->bounds.x + 1.f, b->bounds.y + 1.f, &x, &y));
+            SDL_Event e{};
+            e.type = SDL_EVENT_MOUSE_MOTION;
+            e.motion.windowID = SDL_GetWindowID(window.get());
+            e.motion.x = x;
+            e.motion.y = y;
+            desktop.event(e, ++now);
+            e = {};
+            e.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+            e.button.windowID = SDL_GetWindowID(window.get());
+            e.button.button = SDL_BUTTON_LEFT;
+            e.button.x = x;
+            e.button.y = y;
+            desktop.event(e, ++now);
+            e.type = SDL_EVENT_MOUSE_BUTTON_UP;
+            desktop.event(e, ++now);
+        };
+        const auto advance = [&](std::uint32_t elapsed) {
+            desktop.update(now += elapsed);
+            desktop.draw();
+            check(SDL_RenderPresent(renderer.get()));
+        };
+        const auto snapshot = [&] { return encodeSessionRecord(*session.state(), *shared->content); };
+        const auto memoryRed = [&] {
+            desktop.draw();
+            auto surface = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+                SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+            check(bool(surface));
+            Uint8 red, green, blue, alpha;
+            check(SDL_ReadSurfacePixel(surface.get(), 800 * surface->w / 1024, 237 * surface->h / 768, &red, &green,
+                                       &blue, &alpha));
+            return red;
+        };
+        click("okbutton 0 0 127.0.0.1");
+        advance(1000);
+        const auto link = std::ranges::find(session.state()->links, "128.185.0.8");
+        require(link != session.state()->links.end(), "Missing real Internal Services link");
+        click("linksscreen_link " + std::to_string(link - session.state()->links.begin()));
+        for (unsigned i = 0; i < 15 && desktop.buttons().get("dialler.number"); ++i)
+            advance(110);
+        click("useridscreen_code 0");
+        advance(5000);
+        click("useridscreen_proceed");
+        advance(1500);
+        require(session.remotePrincipal() && session.permitsRemote(RemoteOperation::PurchaseSoftware),
+                "Real login did not grant shop access");
+        const auto menu = button("menuscreentext 2 6 128.185.0.8");
+        const auto beforeEntry = snapshot();
+        click(menu->id());
+        if (test == "bad-entry") {
+            require(desktop.messages().visible() && desktop.buttons().get(menu->id()) == menu &&
+                        !desktop.buttons().get("swsales_accept") && snapshot() == beforeEntry,
+                    "Failed market preflight replaced its menu or changed state");
+            click("msgbox_close");
+            (void)desktop.takeError();
+            click("menuscreentext 0 11 128.185.0.8");
+            require(desktop.messages().visible(), "Failed market froze unrelated menu navigation");
+            require(diskSnapshot(home) == disk, "Failed market entry wrote storage");
+            continue;
+        }
+        require(!desktop.messages().visible() && !desktop.buttons().get(menu->id()),
+                "Software menu did not open the real market");
+        const SDL_Rect firstRow{20, 50, 624, 17};
+        require(SDL_RectsEqual(&button("SWsale 0")->bounds, &firstRow), "Native sale row geometry changed");
+        (void)desktop.takeSoundCommands();
+        click("SWsale 22");
+        advance(2000);
+        require(button("swsales_details")->caption.find("PASSWORD BREAKER") != std::string::npos,
+                "Description did not reveal through real selection");
+        if (test == "translated")
+            require(button("swsales_details")->caption.find("texte localisé") != std::string::npos,
+                    "Description reveal lost the selected translation");
+        const auto beforePurchase = snapshot();
+        if (test == "access") {
+            auto disconnect = session.prepareConnection({"127.0.0.1"}, false, *shared->content);
+            session.commitConnection(disconnect);
+            const auto disconnected = snapshot();
+            desktop.buttons().activate("swsales_accept");
+            require(snapshot() == disconnected, "Stale market callback bought after disconnect");
+            require(diskSnapshot(home) == disk, "Stale market callback wrote storage");
+            continue;
+        }
+        click("hud_memory");
+        advance(1);
+        const auto emptyRed = memoryRed();
+        click("swsales_accept");
+        if (test == "bad-feedback" || test == "rule-error") {
+            require(snapshot() == beforePurchase && desktop.messages().visible() &&
+                        desktop.buttons().get("swsales_accept"),
+                    "Failed feedback/rule charged, installed or retired the accepted page");
+            click("msgbox_close");
+            (void)desktop.takeError();
+            click("swsales_exit");
+            advance(1500);
+            require(desktop.buttons().get(menu->id()) && session.remotePrincipal(),
+                    "Failed purchase trapped its page or revoked unrelated access");
+            require(diskSnapshot(home) == disk, "Failed purchase wrote storage");
+            continue;
+        }
+        require(session.state()->account.balance == (test == "custom" ? 2300 : 1500) &&
+                    session.state()->account.logs.size() == 1,
+                "Password Breaker was not purchased once");
+        advance(1000);
+        require(memoryRed() > emptyRed + 40, "Live Memory did not display the installed program");
+        require(button("swsales_details")->caption.find("Item purchased") != std::string::npos,
+                "Purchase feedback did not finish");
+        for (const auto &command : desktop.takeSoundCommands())
+            if (const auto *play = std::get_if<PlaySound>(&command))
+                require(play->resource != "sounds/failure.wav", "Successful purchase played the failure cue");
+        click("memory_title");
+        click("hud_finance");
+        advance(6001);
+        click("SWsale 25");
+        click("swsales_nextver");
+        advance(2000);
+        require(button("SWsale 25")->caption.find("v2.0") != std::string::npos,
+                "Version controls did not select Trace Tracker v2");
+        click("swsales_accept");
+        advance(1000);
+        require(session.state()->account.balance == (test == "custom" ? 2100 : 900) &&
+                    session.state()->account.logs.size() == 2,
+                "Tracker version or selected price was ignored");
+        bool breaker = false, tracker = false;
+        for (const auto &file : session.state()->gateway.files.entries())
+            if (file) {
+                breaker |= file->data.title == "Password_Breaker" && file->data.version == 1;
+                tracker |= file->data.title == "Trace_Tracker" && file->data.version == 2;
+            }
+        require(breaker && tracker, "Market did not publish both real installed tools");
+        click("scrolldown swsales_scroll");
+        require(button("SWsale 24")->caption.find("v2.0") != std::string::npos &&
+                    button("SWsale 25")->caption.find("Voice") != std::string::npos,
+                "Scrolling changed the selected version or omitted the final product");
+        click("scrollup swsales_scroll");
+        click("swsales_prevver");
+        require(button("SWsale 25")->caption.find("v1.0") != std::string::npos, "Previous version did not restore v1");
+        click("SWsale 0");
+        click("swsales_nextver");
+        click("scrolldown swsales_scroll");
+        click("swsales_nextver");
+        advance(2000);
+        require(button("SWsale 0")->caption.find("v1.0") != std::string::npos &&
+                    button("swsales_details")->caption.find("DECRYPTER V3.0") != std::string::npos,
+                "Offscreen selection/version moved to a visible product");
+        click("scrollup swsales_scroll");
+        require(button("SWsale 0")->caption.find("v3.0") != std::string::npos,
+                "Scrolling back lost the offscreen selected version");
+        click("SWsale 5");
+        const auto insufficient = snapshot();
+        (void)desktop.takeSoundCommands();
+        click("swsales_accept");
+        advance(5000);
+        require(snapshot() == insufficient && button("swsales_details")->caption.find("credits") != std::string::npos,
+                "Insufficient funds changed saved state or wrong feedback");
+        bool failure = false;
+        for (const auto &command : desktop.takeSoundCommands())
+            if (const auto *play = std::get_if<PlaySound>(&command))
+                failure |= play->resource == "sounds/failure.wav" && play->gain == .25f;
+        require(failure, "Native declined purchase did not emit quarter-gain failure cue");
+        advance(6001);
+        require(button("finance_balance")->caption.find(test == "custom" ? "2100" : "900") != std::string::npos,
+                "Live Finance did not refresh the purchased balance");
+        if (test == "default") {
+            desktop.draw();
+            auto surface = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>(
+                SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+            check(bool(surface));
+            check(SDL_SaveBMP(surface.get(), utf8(root / "software-market.bmp").c_str()));
+        }
+        SDL_Event escape{};
+        escape.type = SDL_EVENT_KEY_DOWN;
+        escape.key.windowID = SDL_GetWindowID(window.get());
+        escape.key.key = SDLK_ESCAPE;
+        desktop.event(escape, ++now);
+        advance(1500);
+        require(!desktop.buttons().get("swsales_accept") && desktop.buttons().get(menu->id()) &&
+                    session.remotePrincipal(),
+                "Escape did not return to the authenticated menu");
+        click("hud_software");
+        advance(500);
+        click("hud_swmenu 4");
+        advance(250);
+        const auto label = shared->content
+                               ->lookup(softwareMarketTarget, shared->locale,
+                                        "org.hackerelite.base:software.market.product.password-breaker.name")
+                               .message.text;
+        require(button("hud_software 0")->caption.find(label) != std::string::npos,
+                "Launcher did not use the selected catalogue's installed-program label");
+        const auto beforeLaunch = snapshot();
+        click("hud_software 0");
+        require(desktop.messages().visible() && session.tasks()->snapshot().empty() && snapshot() == beforeLaunch,
+                "Unsupported purchased tool launched a fake task or changed state");
+        click("msgbox_close");
+        require(diskSnapshot(home) == disk, "Market browsing/purchases saved implicitly");
+        session.save(*shared->sessions, *shared->content);
+        auto account = session.state()->account;
+        auto bank = session.state()->gateway.files;
+        auto restore = prepareSession(*shared->sessions, *shared->content, profile, {});
+        GameSession replay;
+        replay.publish(restore, *shared->content);
+        require(replay.state()->account == account && replay.state()->gateway.files == bank,
+                "UI purchases did not persist across restart");
+        require(!desktop.takeError(), "Market tour reported an unexpected controller error");
+    }
+    std::cout
+        << "Real authenticated market, versions, default/custom purchases, localization, failures and restart pass\n";
+}
+} // namespace
+#ifdef _WIN32
+int wmain(int argc, wchar_t *argv[]) {
+#else
+int main(int argc, char *argv[]) {
+#endif
+    try {
+        if (argc != 6 && argc != 8) return 2;
+        run(std::filesystem::path(argv[1]), std::filesystem::path(argv[2]), std::filesystem::path(argv[3]),
+            std::filesystem::path(argv[4]), std::filesystem::path(argv[5]),
+            argc == 8 ? std::filesystem::path(argv[6]).string() : "macos",
+            argc == 8 ? std::filesystem::path(argv[7]) : std::filesystem::path{});
+        return 0;
+    } catch (const std::exception &error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

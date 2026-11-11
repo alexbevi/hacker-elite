@@ -94,7 +94,7 @@ route/connection, registration, date, account, gateway, active market, content
 and current permission. It validates against the live world before no-throw
 account/gateway swaps. It does not replace unrelated mail, RNG or save generation.
 Cancelled, stale, foreign, consumed or failed candidates cannot charge/install/log.
-The eventual C++ page must preflight presentation before commit. Declines publish
+SoftwareMarketPage preflights presentation before commit. Declines publish
 no game-state difference. There is no forced save or UI callback in this API.
 
 HESESS01 body **version 4** adds required account.logs, up to 256 immutable
@@ -108,12 +108,34 @@ editing, deletion, sparse log indices and separate modified originals are not
 implemented by this subset. Versions 1/2/3 decode with empty logs without rules,
 RNG draws, invented history or inspection writes. Normal save writes version 4.
 
-C++ shop controls, scrolling/version selection, reveal, feedback/audio and real
-menu entry remain T7b3. Product names/descriptions use
-`software.market.product.<offer>.name` and `.description.v<version>`, with provider authority independent of
-canonical titles. The three existing launcher label mappings remain until T7b3
-connects full catalogue labels. Buying a tool does not implement its task. This
-stateless one-shot rule does not close L3 recurring gameplay or T5b physical
+T7b3's C++ SoftwareMarketPage owns authenticated entry, selection, version and
+scroll controls, description/feedback reveals, failure audio and Exit/Escape.
+Product names/descriptions use `software.market.product.<offer>.name` and
+`.description.v<version>`, with provider authority independent of canonical titles.
+The launcher resolves known installed titles through that same selected catalogue;
+Tutorial and starting-title aliases remain fallbacks for titles absent from it.
+Rules never select a UI flow or callback.
+
+Thirty `software.market.ui.*` catalog IDs cover headers/tooltips, actions,
+scrollbar tooltips, semantic feedback and named integer version/cost/size values.
+The default wording follows the native page; feedback.denied is authored for the
+new API outcome. Catalog contributions can translate this UI independently of
+the selected rule. Market rows and action captions keep full UTF-8 values and
+clip horizontal overflow. Localized actions widen from 72 to 124 pixels. Details
+wrap within the panel and clip vertical overflow, without an invented scrolling
+API. Launcher program/version rows widen to measured translated names/suffixes
+within the logical screen; text that still cannot fit rejects before publication.
+
+Selection is absolute and survives scrolling offscreen. Descriptions reveal over
+2,000 ms; feedback uses UTF-8 byte length times 50 ms and whole-grapheme reveals.
+Purchase preflights the full feedback and updated rows before commit; a declined
+outcome emits the native quarter-gain failure cue, with no game-state change.
+Provider or presentation errors retain accepted state and stop that page's actions;
+Exit remains available. No implicit save occurs. Existing Memory, Finance and
+launcher consumers read the committed inventory/balance through their own refresh
+contracts. Buying a tool does not implement its task. Base/runtime, public API,
+record schema and gameplay digest are unchanged by this C++/catalog-only slice.
+This stateless one-shot rule does not close L3 recurring gameplay or T5b physical
 window/listening acceptance.
 
 ## Remote authentication and permissions

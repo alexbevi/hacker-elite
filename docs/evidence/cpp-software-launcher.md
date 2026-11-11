@@ -121,3 +121,21 @@ Focused checks cover direct and version-menu Tutorial launches, rounded and
 removed copies, missing view art and discarded cues. The replay contract
 launches its selected custom tutorial through the Software menu. The Frontend
 check exercises the accepted cue through EffectPlayback with synthetic WAVs.
+
+## Selected market labels
+
+T7b3 replaces the temporary three-title label lookup when the selected
+software.market catalogue contains an installed canonical title. The launcher
+uses that product's provider-authorized name ID, while launch/version matching
+continues to use the original FileData title and numeric version. Starting-title
+aliases remain fallbacks, including Tutorial, which is not sold in the default
+market. Unknown titles retain their raw identity.
+
+Localized program/version rows widen to measured names and suffixes within the
+logical screen. The existing RemoteText wrapping inset is included in the width.
+Text that cannot fit still rejects before publication. Reference English rows
+retain their native widths, baselines and motion. This is a C++ localization
+choice, not a new Lua UI API. Purchases appear in newly opened launchers; category
+availability keeps its existing per-owner snapshot. Purchased tool execution
+remains a later slice. The [market evidence](software-market.md#t7b3-c-market)
+and PROGRESS.md record the real-route/default/custom/translation checks.

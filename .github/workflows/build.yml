@@ -342,6 +342,9 @@ jobs:
           market_contract = contract_dir / ("software-market-contract.exe" if os.name == "nt" else "software-market-contract")
           market_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "software_market.py"
           subprocess.run([sys.executable, str(market_checks), str(market_contract), str(icu_data), str(base_pack), "--example", str(examples / "org.example.software-market")], check=True, timeout=180)
+          market_page_contract = contract_dir / ("software-market-page-contract.exe" if os.name == "nt" else "software-market-page-contract")
+          market_page_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "software_market_page.py"
+          subprocess.run([sys.executable, str(market_page_checks), str(market_page_contract), str(icu_data), str(base_pack), "--examples", str(examples)], check=True, timeout=180)
           authentication_contract = contract_dir / ("world-authentication-contract.exe" if os.name == "nt" else "world-authentication-contract")
           authentication_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "world_authentication.py"
           authentication_example = examples / "org.example.authentication"

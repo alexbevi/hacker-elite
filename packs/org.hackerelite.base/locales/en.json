@@ -3702,6 +3702,165 @@
       "format": "plain",
       "text": "VOICE ANALYSER V2.0\nTYPE: software.Other\n\nRecords and analyses voice patterns for reproduction.\nCan store and load voice data to and from gateway memory.\nCan be used to simulate voice authorisations.",
       "context": "Native software sales description. Claims describe the original tool; buying it does not implement its task."
+    },
+    "software.market.ui.header.name": {
+      "format": "plain",
+      "text": "Name",
+      "context": "Software market column header."
+    },
+    "software.market.ui.header.version": {
+      "format": "plain",
+      "text": "Ver",
+      "context": "Software market column header."
+    },
+    "software.market.ui.header.cost": {
+      "format": "plain",
+      "text": "Cost",
+      "context": "Software market column header."
+    },
+    "software.market.ui.header.size": {
+      "format": "plain",
+      "text": "Size",
+      "context": "Software market column header."
+    },
+    "software.market.ui.header.padding": {
+      "format": "plain",
+      "text": "",
+      "context": "Software market column header."
+    },
+    "software.market.ui.header.name.tooltip": {
+      "format": "plain",
+      "text": "This column shows the name of the item for sale",
+      "context": "Software market column tooltip."
+    },
+    "software.market.ui.header.version.tooltip": {
+      "format": "plain",
+      "text": "This column shows the version number of the software",
+      "context": "Software market column tooltip."
+    },
+    "software.market.ui.header.cost.tooltip": {
+      "format": "plain",
+      "text": "This column shows the cost of the item in credits",
+      "context": "Software market column tooltip."
+    },
+    "software.market.ui.header.size.tooltip": {
+      "format": "plain",
+      "text": "This column shows the space required for this item",
+      "context": "Software market column tooltip."
+    },
+    "software.market.ui.row.tooltip": {
+      "format": "plain",
+      "text": "View details on this item",
+      "context": "Software market action tooltip."
+    },
+    "software.market.ui.purchase.label": {
+      "format": "plain",
+      "text": "Purchase",
+      "context": "Software market action."
+    },
+    "software.market.ui.purchase.tooltip": {
+      "format": "plain",
+      "text": "Purchase this item",
+      "context": "Software market action tooltip."
+    },
+    "software.market.ui.next.label": {
+      "format": "plain",
+      "text": "Next Version",
+      "context": "Software market action."
+    },
+    "software.market.ui.next.tooltip": {
+      "format": "plain",
+      "text": "View the next version",
+      "context": "Software market action tooltip."
+    },
+    "software.market.ui.previous.label": {
+      "format": "plain",
+      "text": "Prev Version",
+      "context": "Software market action."
+    },
+    "software.market.ui.previous.tooltip": {
+      "format": "plain",
+      "text": "View the previous version",
+      "context": "Software market action tooltip."
+    },
+    "software.market.ui.exit.label": {
+      "format": "plain",
+      "text": "Exit Market",
+      "context": "Software market action."
+    },
+    "software.market.ui.exit.tooltip": {
+      "format": "plain",
+      "text": "Close the screen and return to the main menu",
+      "context": "Software market action tooltip."
+    },
+    "software.market.ui.scroll.up": {
+      "format": "plain",
+      "text": "Scroll up",
+      "context": "Software market scrollbar tooltip."
+    },
+    "software.market.ui.scroll.track": {
+      "format": "plain",
+      "text": "Scroll bar",
+      "context": "Software market scrollbar tooltip."
+    },
+    "software.market.ui.scroll.down": {
+      "format": "plain",
+      "text": "Scroll down",
+      "context": "Software market scrollbar tooltip."
+    },
+    "software.market.ui.feedback.purchased": {
+      "format": "plain",
+      "text": "Item purchased",
+      "context": "Native software purchase result; independent of product identity."
+    },
+    "software.market.ui.feedback.memory": {
+      "format": "plain",
+      "text": "You do not have enough memory to store this program.",
+      "context": "Native software purchase result; independent of product identity."
+    },
+    "software.market.ui.feedback.credits": {
+      "format": "plain",
+      "text": "You do not have enough credits to purchase this program.",
+      "context": "Native software purchase result; independent of product identity."
+    },
+    "software.market.ui.feedback.connection-analysis": {
+      "format": "plain",
+      "text": "You require a HUD_ConnectionAnalysis upgrade before purchasing any bypasser.",
+      "context": "Native software purchase result; independent of product identity."
+    },
+    "software.market.ui.feedback.lan-view": {
+      "format": "plain",
+      "text": "You require a HUD_LanView upgrade before purchasing any LAN tools.",
+      "context": "Native software purchase result; independent of product identity."
+    },
+    "software.market.ui.feedback.denied": {
+      "format": "plain",
+      "text": "You do not have permission to purchase this software.",
+      "context": "Authored result for a custom rule denying purchase."
+    },
+    "software.market.ui.version": {
+      "format": "icu-mf1",
+      "text": "v{version,number,::precision-integer group-off}.0",
+      "arguments": {
+        "version": "integer"
+      },
+      "context": "Market column with named numeric data; no grouping in reference English."
+    },
+    "software.market.ui.cost": {
+      "format": "icu-mf1",
+      "text": "{cost,number,::precision-integer group-off}c",
+      "arguments": {
+        "cost": "integer"
+      },
+      "context": "Market column with named numeric data; no grouping in reference English."
+    },
+    "software.market.ui.size": {
+      "format": "icu-mf1",
+      "text": "{size,number,::precision-integer group-off}Gq",
+      "arguments": {
+        "size": "integer"
+      },
+      "context": "Market column with named numeric data; no grouping in reference English."
     }
   }
 }

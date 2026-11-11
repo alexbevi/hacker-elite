@@ -28,9 +28,9 @@ the goal remains active.
    T7a3 persists remote banks and performs selected one-time upgrades of older
    worlds. T7b1 recovers the complete market and saved bank-log side effect.
    T7b2 adds the selected purchase/backend, with atomic item/HUD, debit and saved
-   log. Continue T7b3's C++ sales view, then the
-   remaining tutorial through T13. Preserve the native multi-account/overdraft
-   and log-tool gaps instead of treating a single-account debit as full banking.
+   log. T7b3 connects the authenticated C++ market, selected labels and live views.
+   Continue T8a password breaking, then the remaining tutorial through T13.
+   Preserve the native multi-account/overdraft and log-tool gaps instead of treating a single-account debit as full banking.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
 4. Run L4 and the remaining M14 acceptance on the resulting implementation.
@@ -61,9 +61,8 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is T7b3's C++ market and the
-remaining gameplay mechanics. Retain the missing
-CPU-row/window-attachment investigation with T5b. T5b physical chapter-one
+Next is T8a password breaking, then tracing and the remaining gameplay mechanics.
+Retain the missing CPU-row/window-attachment investigation with T5b. T5b physical chapter-one
 acceptance remains open.
 L3 recurring gameplay remains queued. PROGRESS.md records finished
 slices and the next action.
