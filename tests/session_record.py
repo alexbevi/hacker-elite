@@ -66,7 +66,7 @@ def starting_body(output, profile):
     for mission in state["missions"]:
         for key in ["employer", "description", "details"]:
             mission[key] = text(mission[key])
-    return {"version": 5, "encoding": "UTF-8", "profile": profile, "state": state}
+    return {"version": 6, "encoding": "UTF-8", "profile": profile, "state": state}
 
 
 def custom(root, state_schema=None):
@@ -168,6 +168,8 @@ class SessionRecord(unittest.TestCase):
     def test_legacy_files_convert_without_reinitializing_world(self):
         body = copy.deepcopy(self.body)
         body["version"] = 1
+        for host in body["state"]["hosts"]:
+            host.pop("recent_hacks")
         body["state"]["account"].pop("logs")
         body["state"].pop("remote_files_initialized")
         for host in body["state"]["hosts"]:
@@ -202,6 +204,28 @@ class SessionRecord(unittest.TestCase):
         body["state"]["gateway"]["software"][0]["slot"] = 14
         self.restore(body=body, error="invalid-fields")
 
+    def test_recent_hack_counters_and_legacy_defaults(self):
+        body = copy.deepcopy(self.body)
+        counters = {"recent": 7, "current_period": 3, "previous_period": 9}
+        body["state"]["hosts"][0]["recent_hacks"] = counters
+        self.assertEqual(self.restore(body=body)["hosts"][0]["recent_hacks"], counters)
+        for field in counters:
+            for value in (-1, 2147483648, 1.5, "1", True):
+                malformed = copy.deepcopy(body)
+                malformed["state"]["hosts"][0]["recent_hacks"][field] = value
+                self.restore(body=malformed, error="invalid-fields")
+        missing = copy.deepcopy(body)
+        missing["state"]["hosts"][0].pop("recent_hacks")
+        self.restore(body=missing, error="invalid-fields")
+        for version in (4, 5):
+            legacy = copy.deepcopy(body)
+            legacy["version"] = version
+            for host in legacy["state"]["hosts"]:
+                host.pop("recent_hacks")
+            restored = self.restore(body=legacy)
+            for host in restored["hosts"]:
+                self.assertEqual(host["recent_hacks"], {"recent": 0, "current_period": 0, "previous_period": 0})
+
     def test_remote_bank_wire_ownership(self):
         body = copy.deepcopy(self.body)
         bank = next(host["files"] for host in body["state"]["hosts"] if host["files"])
@@ -216,6 +240,8 @@ class SessionRecord(unittest.TestCase):
         for version in (2, 3):
             body = copy.deepcopy(self.body)
             body["version"] = version
+            for host in body["state"]["hosts"]:
+                host.pop("recent_hacks")
             body["state"]["account"].pop("logs")
             if version == 2:
                 body["state"].pop("remote_files_initialized")
@@ -268,7 +294,7 @@ class SessionRecord(unittest.TestCase):
                 self.restore(raw=raw, error=error)
         self.restore(raw=MAGIC + b"x" * (4 * 1024 * 1024), error="MiB limit")
         for key, value, error in [
-            ("version", 6, "version"),
+            ("version", 7, "version"),
             ("version", 1.0, "version"),
             ("encoding", "legacy", "invalid-fields"),
             ("unknown", 1, "invalid-fields"),

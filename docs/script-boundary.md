@@ -55,8 +55,9 @@ validates copied progress/RNG candidates. T8a3b supplies installed tasks/discove
 T8a4 adds the C++ window/target route. T8a3a adds remembered-code parsing/storage and body-5 compatibility;
 Lua still decides discovery. Base/runtime v106 capture expanded initialized-code
 validity, with no new Lua surface. T8b2a adds the selected world.security candidate
-evaluator under base/runtime v107. All twelve providers are game rules/data;
-live trace dispatch, saved consequences and the C++ tracker remain pending.
+evaluator. T8b2b adds session authority, prepared caught outcomes and body-6
+counters under base/runtime v108. All twelve providers are game rules/data;
+live trace dispatch/presentation and the C++ tracker remain pending.
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

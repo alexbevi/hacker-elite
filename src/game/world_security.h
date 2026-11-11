@@ -2,6 +2,7 @@
 #pragma once
 #include "content/content_set.h"
 #include "game/session_random.h"
+#include "game/recent_hacks.h"
 #include "scripts/extended_math.h"
 
 namespace HackerElite {
@@ -40,6 +41,11 @@ struct SecurityEvaluation {
     bool caught;
     std::int32_t remaining;
 };
+enum class SecurityCaughtOutcome { None, Disconnect, Unsupported };
+struct SecurityCaughtEvaluation {
+    RecentHacks counters;
+    SecurityCaughtOutcome outcome;
+};
 // Candidate evaluation only. The caller owns accepted state, RNG and caught
 // consequences; discarding a candidate publishes nothing to a live session.
 class WorldSecurity {
@@ -51,10 +57,12 @@ class WorldSecurity {
     std::optional<SecurityComputer> describe(std::string_view address, std::string_view bank);
     SecurityEvaluation evaluate(SecurityEvent event, const SecurityContext &context, const SecurityState &current,
                                 SessionRandom random);
+    SecurityCaughtEvaluation caught(std::int32_t action, RecentHacks current);
     bool checkActive();
+    void cancel() noexcept;
 
   private:
-    enum class Phase { Idle, Describe, Evaluate };
+    enum class Phase { Idle, Describe, Evaluate, Caught };
     void fail() noexcept;
     ScriptCancellation _cancellation;
     ScriptExtendedMath _math;
@@ -62,6 +70,7 @@ class WorldSecurity {
     const SecurityContext *_context = nullptr;
     std::optional<SecurityComputer> _computer;
     std::optional<SecurityEvaluation> _pending;
+    std::optional<SecurityCaughtEvaluation> _caught;
     std::optional<SessionRandom> _random;
     Phase _phase = Phase::Idle;
     bool _described = false, _failed = false;

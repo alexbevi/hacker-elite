@@ -1157,3 +1157,12 @@ the [trace recovery](evidence/connection-tracing.md#t8b2a-selected-security-cand
 and existing standalone candidate/numeric mechanisms. No source implementation,
 retail resource or personal save is imported. The source inventory is unchanged.
 Live session ownership, record changes and presentation are separate slices.
+
+### T8b2b session security and counters, 2026-11-11
+
+SessionSecurity, prepared GameSession publication and the body-6 counter fields
+are authored from the [native account/caught mapping](evidence/connection-tracing.md#t8b2b-session-authority-and-durable-counters)
+and existing standalone authentication/storage mechanisms. No source code,
+retail data or personal save is imported. The fixed inventory is unchanged.
+The record conversion preserves the prior disconnected restore policy; actual
+Desktop dispatch/presentation remains separate.

@@ -8,7 +8,7 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.107.0/v107 runtime runs login help, navigation, profile UI,
+The current base 0.108.0/v108 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
@@ -24,9 +24,12 @@ progress/RNG/code publication. Purchased Password Breaker launches its C++ windo
 and targets the UserID image, Name or Code field. Completion reveals and remembers the code;
 Proceed separately authenticates. See [the rule contract](docs/CONTENT_PACKS.md#password-breaker-rule).
 Remembered-code storage now supports multiple accounts per host, native key
-replacement and version-5 saves. Older records reopen without inspection writes.
-The selected security evaluator now checks trace/monitor candidates in Lua.
-Live tracing and Trace Tracker remain pending session/UI integration.
+replacement and version-6 saves. Older records reopen without inspection writes.
+The selected Lua security rule now has session-owned trace/monitor candidates
+and prepared caught effects. Body-6 saves preserve per-host caught counters;
+versions 1..5 gain zero counters without inspection writes. Restore drops the
+transient trace and disconnects. Live target/login/calendar dispatch, disconnect
+presentation and Trace Tracker remain pending.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.
@@ -42,8 +45,8 @@ data is not included.
 
 The gateway now stores owned file metadata in a sparse file bank. Memory,
 software menus and draft attachments use that single inventory. Draft attachments
-keep a copy even if their source disappears. Existing version-1/2/3 standalone saves
-convert in memory; normal saves write version 5, which older builds cannot read.
+keep a copy even if their source disappears. Existing version-1/2/3/4/5 standalone saves
+convert in memory; normal saves write version 6, which older builds cannot read.
 Remote banks now persist, with Lua defining the test machine's files. A one-time
 file phase upgrades older worlds without replaying initialization, consuming RNG
 or refilling existing empty/deleted banks. The selected software market now

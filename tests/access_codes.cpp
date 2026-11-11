@@ -43,12 +43,13 @@ void run(const std::filesystem::path &icu, const std::filesystem::path &base) {
                                SessionRandom(12345));
     world.generation = 1;
     auto oldBody = body(encodeSessionRecord(world, content));
-    require(oldBody.at("version") == 5, "Current writer did not declare code-bank semantics");
+    require(oldBody.at("version") == 6, "Current writer did not declare code-bank semantics");
     oldBody["version"] = 4;
+    for (auto &host : oldBody["state"]["hosts"]) host.erase("recent_hacks");
     const auto oldBytes = record(oldBody), originalBytes = oldBytes;
     const auto restored = decodeSessionRecord(oldBytes, agent, content);
     require(oldBytes == originalBytes && restored.codes == world.codes &&
-                body(encodeSessionRecord(restored, content)).at("version") == 5,
+                body(encodeSessionRecord(restored, content)).at("version") == 6,
             "Version-4 conversion changed input or lost remembered codes");
 
     const auto pair = parseAccessCode("labels ignored 'agent', anything 'password'");
@@ -98,6 +99,7 @@ void run(const std::filesystem::path &icu, const std::filesystem::path &base) {
             "Multiple codes did not survive record round-trip");
     auto legacyMultiple = body(encoded);
     legacyMultiple["version"] = 4;
+    for (auto &host : legacyMultiple["state"]["hosts"]) host.erase("recent_hacks");
     rejects([&] { decodeSessionRecord(record(legacyMultiple), agent, content); });
     auto duplicate = world;
     duplicate.codes.push_back(duplicate.codes.back());
@@ -115,6 +117,7 @@ void run(const std::filesystem::path &icu, const std::filesystem::path &base) {
     auto legacyMail = body(mailRecord);
     legacyMail["state"]["codes"] = oldBody.at("state").at("codes");
     legacyMail["version"] = 4;
+    for (auto &host : legacyMail["state"]["hosts"]) host.erase("recent_hacks");
     rejects([&] { decodeSessionRecord(record(legacyMail), agent, content); });
 
     const auto before = world.codes;

@@ -98,4 +98,10 @@ local function evaluate(event, now, name, active, cursor, deadline, monitor, ind
     host.publish(active, cursor, deadline, monitor, index, scan_due, flagged, next_update, caught, remaining)
     return nil
 end
-return {describe=describe, evaluate=evaluate}
+local function caught(action, recent, current, previous)
+    if action == 0 or action == 1 then
+        host.caught(recent + 1, current + 1, previous, action == 1 and "disconnect" or "none")
+    else host.caught(recent, current, previous, "unsupported") end
+    return nil
+end
+return {describe=describe, evaluate=evaluate, caught=caught}

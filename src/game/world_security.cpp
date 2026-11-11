@@ -48,9 +48,12 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
     : _cancellation(std::move(cancellation)) {
     const auto selected = content.behavior(behavior);
     const auto describe = selected.declaration.exports.find("describe"),
-               evaluate = selected.declaration.exports.find("evaluate");
-    require(selected.requirements.contains("world-security-v1") && !selected.declaration.stateSchema &&
-            selected.declaration.exports.size() == 2 && describe != selected.declaration.exports.end() &&
+               evaluate = selected.declaration.exports.find("evaluate"),
+               caught = selected.declaration.exports.find("caught");
+    require(selected.requirements.contains("world-security-v2") && !selected.declaration.stateSchema &&
+            selected.declaration.exports.size() == 3 && describe != selected.declaration.exports.end() &&
+            caught != selected.declaration.exports.end() && caught->second.result == ScriptKind::Nil &&
+            caught->second.arguments == std::vector(4, ScriptKind::Integer) &&
             evaluate != selected.declaration.exports.end() &&
             describe->second.arguments == std::vector{ScriptKind::String, ScriptKind::String} &&
             describe->second.result == ScriptKind::Nil && evaluate->second.result == ScriptKind::Nil &&
@@ -141,6 +144,20 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
              _pending = SecurityEvaluation{state, *_random, caught, remaining};
              return {};
          }});
+    hosts.push_back({"caught",
+                     {ScriptKind::Integer, ScriptKind::Integer, ScriptKind::Integer, ScriptKind::String},
+                     ScriptKind::Nil,
+                     [this](std::span<const ScriptValue> a) -> ScriptValue {
+                         require(_phase == Phase::Caught && !_caught);
+                         const RecentHacks counters{integer(a[0]), integer(a[1]), integer(a[2])};
+                         require(counters.recent >= 0 && counters.currentPeriod >= 0 && counters.previousPeriod >= 0);
+                         constexpr std::array outcomes{"none", "disconnect", "unsupported"};
+                         const auto found = std::ranges::find(outcomes, std::get<std::string>(a[3]));
+                         require(found != outcomes.end());
+                         _caught = SecurityCaughtEvaluation{
+                             counters, static_cast<SecurityCaughtOutcome>(found - outcomes.begin())};
+                         return {};
+                     }});
     _instance = content.activate(behavior, std::move(hosts), _cancellation);
 }
 void WorldSecurity::fail() noexcept {
@@ -149,10 +166,12 @@ void WorldSecurity::fail() noexcept {
     _context = nullptr;
     _computer.reset();
     _pending.reset();
+    _caught.reset();
     _random.reset();
     _math.end();
     if (_instance) _instance->cancel();
 }
+void WorldSecurity::cancel() noexcept { fail(); }
 bool WorldSecurity::checkActive() {
     if (!_failed && _cancellation && _cancellation->load()) fail();
     return !_failed;
@@ -219,6 +238,28 @@ SecurityEvaluation WorldSecurity::evaluate(SecurityEvent event, const SecurityCo
     } catch (...) {
         fail();
         throw std::runtime_error("Security evaluation failed: " + _instance->provider());
+    }
+}
+SecurityCaughtEvaluation WorldSecurity::caught(std::int32_t action, RecentHacks current) {
+    if (action < 0 || action > 31 || current.recent < 0 || current.currentPeriod < 0 || current.previousPeriod < 0)
+        throw std::invalid_argument("Invalid caught-hack input");
+    if (!checkActive()) throw std::runtime_error("Security rule is inactive");
+    try {
+        require(_phase == Phase::Idle);
+        _caught.reset();
+        _phase = Phase::Caught;
+        const std::array<ScriptValue, 4> arguments{std::int64_t(action), std::int64_t(current.recent),
+                                                   std::int64_t(current.currentPeriod),
+                                                   std::int64_t(current.previousPeriod)};
+        (void)_instance->invoke("caught", arguments, _cancellation);
+        require(_caught && checkActive());
+        auto result = *_caught;
+        _caught.reset();
+        _phase = Phase::Idle;
+        return result;
+    } catch (...) {
+        fail();
+        throw std::runtime_error("Caught-hack evaluation failed: " + _instance->provider());
     }
 }
 } // namespace HackerElite

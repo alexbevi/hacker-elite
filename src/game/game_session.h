@@ -10,6 +10,7 @@
 #include "game/task_registry.h"
 #include "game/tutorial_progression.h"
 #include "game/password_task.h"
+#include "game/session_security.h"
 #include "scripts/program.h"
 #include <functional>
 #include <utility>
@@ -40,7 +41,7 @@ private:
                    std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
                    std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy,
                    std::shared_ptr<TaskRegistry> tasks, std::unique_ptr<WorldAuthentication> authentication,
-                   std::unique_ptr<SoftwareMarket> market);
+                   std::unique_ptr<SoftwareMarket> market, std::shared_ptr<SessionSecurity> security);
     SessionStorage _storage;
     std::unique_ptr<SessionState> _state;
     SessionOrigin _origin;
@@ -53,6 +54,7 @@ private:
     std::shared_ptr<TaskRegistry> _tasks;
     std::unique_ptr<WorldAuthentication> _authentication;
     std::unique_ptr<SoftwareMarket> _market;
+    std::shared_ptr<SessionSecurity> _security;
 };
 // Read before considering creation. The synchronous factory is called only for
 // absent slots and is not retained. Preparation never saves or changes live state.
@@ -192,6 +194,12 @@ public:
     // Before interface updates; boot-incomplete state never invokes the rule.
     // Provider failure throws once and freezes this clock until reset/publication.
     void updateClock(std::uint32_t now);
+    // Explicit engine events until Desktop wiring lands. Preparation changes no
+    // live state; callers preflight any disconnect presentation before commit.
+    SessionSecurityChange prepareSecurity(SecurityEvent event);
+    void commitSecurity(SessionSecurityChange &change);
+    // Borrowed until security/connection publication or session replacement.
+    const SessionSecuritySnapshot *security();
     // Borrowed until reset/publication; callbacks should resolve current handles
     // through this session instead of retaining a registry pointer.
     TaskRegistry *tasks() { return _tasks.get(); }
@@ -256,6 +264,7 @@ private:
     TaskHandle addPasswordTask(const ContentSet &content, float version);
     bool currentPasswordTarget(const std::shared_ptr<PasswordTargetState> &target) const;
     bool currentAuthentication(const SessionAuthentication &authentication) const;
+    bool currentSecurity(const SessionSecurityChange &change) const;
     void revokeAuthentication() noexcept;
     std::unique_ptr<SessionState> _state;
     std::string _gameplayFingerprint;
@@ -265,6 +274,7 @@ private:
     std::unique_ptr<WorldLinkPolicy> _linkPolicy;
     std::unique_ptr<WorldAuthentication> _authentication;
     std::unique_ptr<SoftwareMarket> _market;
+    std::shared_ptr<SessionSecurity> _security;
     std::optional<SessionAuthentication> _remoteAccess;
     std::uint64_t _accessEpoch = 0;
     TutorialObservation _taskObservation;

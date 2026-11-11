@@ -158,8 +158,16 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
     rejects([&] { rule.evaluate(SecurityEvent::Update, invalid, {}, random); });
     require(rule.checkActive(), "Invalid caller input retired rule");
 
+    const RecentHacks counters{4, 3, 9};
+    const auto captured = rule.caught(1, counters);
+    require(captured.counters == RecentHacks{5, 4, 9} && captured.outcome == SecurityCaughtOutcome::Disconnect,
+            "Caught policy did not preserve native counters/disconnect");
+    require(rule.caught(0, counters).outcome == SecurityCaughtOutcome::None &&
+                rule.caught(9, counters).outcome == SecurityCaughtOutcome::Unsupported,
+            "Unsupported legal consequences silently became a disconnect");
     const auto customContent = ContentSet::load({base, example}, &data);
     WorldSecurity custom(customContent);
+    require(custom.caught(1, counters).counters == RecentHacks{6, 5, 9}, "Custom caught policy did not replace counters");
     context = {*custom.describe("128.185.0.4", "bank"), {-1, -1}, 100, {}};
     auto practice = custom.evaluate(SecurityEvent::Connect, context, {}, random);
     practice = custom.evaluate(SecurityEvent::PasswordTarget, context, practice.state, practice.random);

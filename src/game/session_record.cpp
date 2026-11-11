@@ -223,9 +223,18 @@ Json stateJson(const SessionState &state) {
         logs.push_back({{"date", log.date}, {"source", log.source}, {"owner", log.owner}, {"type", log.type},
             {"suspicious", log.suspicious}, {"description", textJson(log.description)}});
     for (const auto &host : state.hosts)
-        hosts.push_back({{"address", host.address}, {"name", textJson(host.name)}, {"owner", textJson(host.owner)},
-            {"x", host.location.x}, {"y", host.location.y}, {"listed", host.listed}, {"display", host.display},
-            {"files", host.files ? bankJson(*host.files) : Json(nullptr)}});
+        hosts.push_back({{"address", host.address},
+                         {"name", textJson(host.name)},
+                         {"owner", textJson(host.owner)},
+                         {"x", host.location.x},
+                         {"y", host.location.y},
+                         {"listed", host.listed},
+                         {"display", host.display},
+                         {"files", host.files ? bankJson(*host.files) : Json(nullptr)},
+                         {"recent_hacks",
+                          {{"recent", host.recentHacks.recent},
+                           {"current_period", host.recentHacks.currentPeriod},
+                           {"previous_period", host.recentHacks.previousPeriod}}}});
     for (const auto &message : state.messages)
         messages.push_back({{"id", message.id}, {"date", message.date}, {"to", message.to},
             {"from", textJson(message.from)}, {"subject", textJson(message.subject)}, {"body", textJson(message.body)},
@@ -274,10 +283,26 @@ SessionState state(const Json &value, OnboardingProfile profile, unsigned versio
             signed32(item.at("type")), signed32(item.at("suspicious")), text(item.at("description"))};
     });
     result.hosts = array(value.at("hosts"), [&](const Json &item) {
-        fields(item, {"address", "name", "owner", "x", "y", "listed", "display"}, version >= 3 ? "files" : nullptr);
-        return SessionHost{string(item.at("address")), text(item.at("name")), text(item.at("owner")),
-            {signed32(item.at("x")), signed32(item.at("y"))}, unsigned32(item.at("display")), boolean(item.at("listed")),
-            version >= 3 && !item.at("files").is_null() ? std::optional(fileBank(item.at("files"))) : std::nullopt};
+        if (version >= 6)
+            fields(item, {"address", "name", "owner", "x", "y", "listed", "display", "files", "recent_hacks"});
+        else
+            fields(item, {"address", "name", "owner", "x", "y", "listed", "display"}, version >= 3 ? "files" : nullptr);
+        RecentHacks counters;
+        if (version >= 6) {
+            const auto &hacks = item.at("recent_hacks");
+            fields(hacks, {"recent", "current_period", "previous_period"});
+            counters = {signed32(hacks.at("recent")), signed32(hacks.at("current_period")),
+                        signed32(hacks.at("previous_period"))};
+        }
+        return SessionHost{string(item.at("address")),
+                           text(item.at("name")),
+                           text(item.at("owner")),
+                           {signed32(item.at("x")), signed32(item.at("y"))},
+                           unsigned32(item.at("display")),
+                           boolean(item.at("listed")),
+                           version >= 3 && !item.at("files").is_null() ? std::optional(fileBank(item.at("files")))
+                                                                       : std::nullopt,
+                           counters};
     });
     result.links = strings(value.at("links")); result.codes = codes(value.at("codes"), version);
     result.route = strings(value.at("route")); result.savedRoute = strings(value.at("saved_route"));
@@ -320,7 +345,7 @@ std::vector<std::uint8_t> encodeSessionRecord(const SessionState &value, const C
         supported(value.profile); value.validate(content); require(value.generation != 0);
         const auto onboarding = ProfileDetail::encodeStandalone(value.profile);
         const auto profile = ContentDetail::parseJson(std::span(onboarding).subspan(8, onboarding.size() - 12), "Session profile");
-        const Json body{{"version", 5}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
+        const Json body{{"version", 6}, {"encoding", "UTF-8"}, {"profile", profile}, {"state", stateJson(value)}};
         auto bytes = envelope(magic, body.dump());
         if (bytes.size() > maxSessionRecordBytes) fail(SessionRecordCode::SizeLimit);
         // Apply the same wire bounds to authored values and imported records.
@@ -341,7 +366,8 @@ SessionState decodeSessionRecord(std::span<const std::uint8_t> bytes, const Onbo
         const auto body = ContentDetail::parseJson(bytes.subspan(8, bytes.size() - 12), "Session record");
         rejectNuls(body);
         fields(body, {"version", "encoding", "profile", "state"});
-        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 5)) fail(SessionRecordCode::Version);
+        if (!body.at("version").is_number_unsigned() || (body.at("version") < 1 || body.at("version") > 6))
+            fail(SessionRecordCode::Version);
         require(body.at("encoding") == "UTF-8");
         const auto profileBytes = envelope(ProfileDetail::standaloneMagic, body.at("profile").dump());
         OnboardingProfile profile;

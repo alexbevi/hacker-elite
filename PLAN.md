@@ -48,7 +48,8 @@ work/RNG vectors and custom providers. T8a3a adds remembered-code storage;
 T8a3b connects installed tasks, scoped targets and checked discovery publication.
 T8a4 supplies the C++ tool and UserID route. T8b1 recovers connection tracing,
 security actions and the tracker observer. T8b2a adds selected security candidates;
-T8b2b session state/authority and T8b2c live trace publication are next;
+T8b2b adds session authority and saved caught counters. T8b2c live trace
+publication is next;
 tracker presentation and mission mechanics follow. See the
 [market evidence](docs/evidence/software-market.md) for native multi-account
 effects that the current one-account model cannot yet cover.

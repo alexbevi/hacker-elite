@@ -14,7 +14,7 @@ until that session ends. Opening a saved world leaves its files intact.
 The existing formats still validate checksums, record versions, the agent and
 gateway, and saved state references. Saved text must resolve through the active
 catalogs with the required producer authority. The current storage format
-supports stateless providers only. Version-1/2/3/4 standalone records convert structurally in memory to version 5.
+supports stateless providers only. Version-1/2/3/4/5 standalone records convert structurally in memory to version 6.
 Session preparation separately initializes missing remote file state once. Original retail
 records remain unsupported.
 See [the content pack contract](docs/CONTENT_PACKS.md#saves-and-compatibility).
@@ -34,7 +34,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.107.0/runtime v107. All twelve declared behaviors are game rules/data. Desktop
+base 0.108.0/runtime v108. All twelve declared behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -5201,3 +5201,31 @@ its presentation/dialler/sound hosts. Base 0.72.0/runtime v72 leave 27 modules;
 v71 identities reject unchanged without conversion or schema/wire changes.
 [Evidence](docs/evidence/cpp-gateway-connection.md) records fresh native/source
 checks and the separate uninterrupted-flow/destination-fixture test boundaries.
+
+## Session security and caught state
+
+T8b2b adds [SessionSecurity](src/game/session_security.h), prepared alongside the
+session's authentication/market rules. It caches selected host descriptions and
+owns transient trace/monitor state, connection binding and next-update cursor.
+GameSession prepares security candidates from captured route/account facts, then
+commits after owner/input checks. Account facts reuse selected authentication
+without granting access. C++ owns scope, integrity and publication; selected Lua
+owns timing, RNG decisions, caught counters and semantic outcomes.
+
+The [v2 security contract](docs/CONTENT_PACKS.md#security-rule) adds a caught
+export under base 0.108.0/runtime v108 and retires world-security-v1. Action 1
+prepares a disconnect/home route and revokes accepted access on commit. Other
+legal effects reject explicitly. No candidate publishes state or saves before
+commit; a checked save can advance generation without invalidating otherwise
+current work. Failed opening preserves the old owner; reconnect/reset/restore
+invalidate its pending connection work.
+
+HESESS01 body 6 persists per-host recent/current-period/previous-period counters.
+Versions 1..5 gain zeros during pure decoding. Normal saves retain transient
+security state in memory, but restore disconnects and drops deadlines/scan state,
+matching the existing standalone restore policy. Period rollover is not added.
+This state conversion is separate from one-time file initialization.
+
+Actual Desktop target/login/calendar events and disconnect presentation remain
+T8b2c. The headless session API is not live tracing or the required recurring
+provider-state/save/reload proof. Trace Tracker follows as a C++ observer.

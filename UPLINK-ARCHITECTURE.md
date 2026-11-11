@@ -7960,3 +7960,18 @@ world_security.lua. WorldSecurity activates that selected provider and validates
 copied context/state/RNG candidates. The practice pack changes first-hop timing
 and RNG use without another C++ rule. Runtime/base v107 expose the candidate API;
 live session dispatch, durable caught effects and Trace Tracker remain pending.
+
+## Session security authority and saved counters, 2026-11-11
+
+[T8b2b mapping](docs/evidence/connection-tracing.md#t8b2b-session-authority-and-durable-counters)
+connects Agent::HasAccount's parsed credential lookup to the existing selected
+authentication owner. It publishes no remote grant. SessionSecurity owns the
+selected rule and transient connection/monitor/sweep state; GameSession prepares
+and validates outcome/RNG/counter publication. Selected Lua owns caught effects
+through world-security-v2. Default action 1 prepares disconnect without legal
+penalties; unsupported masks reject without partial world changes.
+
+Body 6 persists native Computer +4/+8/+c counters. Older bodies gain zeros
+without inspection writes. Restore retains the existing disconnected policy
+and drops transient deadlines. Base/runtime v108 add the caught contract;
+Desktop event/presentation wiring remains T8b2c, then the tracker observer.

@@ -22,6 +22,7 @@
 #pragma once
 #include "game/world_point.h"
 #include "game/file_bank.h"
+#include "game/recent_hacks.h"
 #include "i18n/message.h"
 #include "profiles/onboarding_profile.h"
 #include <vector>
@@ -41,6 +42,7 @@ struct SessionHost {
     unsigned display = 0;
     bool listed = false;
     std::optional<FileBank> files;
+    RecentHacks recentHacks{};
 };
 struct SessionCode {
     std::string address, value;

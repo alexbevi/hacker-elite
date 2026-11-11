@@ -134,8 +134,9 @@ T7b2 implements selected Lua purchases and atomic file/HUD, debit and log state.
 T7b3 adds the authenticated C++ market and selected catalogue labels. T8a1 recovers
 Password Breaker and adds binary32 storage. T8a2 adds the selected work rule and
 shared credential query. T8a3a supplies remembered-code storage and version-5
-records. Next is T8a3b's task/discovery publication, then the C++ tool window and
-target route.
+records. T8a3b connects task/discovery publication; T8a4 adds the C++ tool and
+target route. T8b2a/b add selected security candidates, session authority and
+body-6 caught counters. Next is T8b2c live tracing, then the C++ tracker.
 The reported missing CPU row remains
 queued with T5b after two game-window attachment timeouts and a later native UI
 inventory that omitted the running CLI-launched game.
@@ -12556,3 +12557,63 @@ not yet trace connections; Trace Tracker remains T8b3. Saved counters and legal/
 mutable-account/log effects are not implemented by the candidate evaluator.
 T5b's missing Tutorial CPU row/physical acceptance, chapters 2/3, L3/L4 and M14
 remain open. Neither plan is closed or removed.
+
+### T8b2b session authority and durable security state, complete locally, 2026-11-11
+
+SessionSecurity now owns the selected rule, host metadata, scoped connection
+snapshot and transient trace/monitor/sweep state. GameSession queries parsed
+route codes through the existing selected authentication authority and chooses
+the lowest valid Security without publishing an access grant. The same public
+API serves base and practice packs; no second account authority was introduced.
+
+Security commands prepare candidate RNG, caught counters and supported
+connection changes before publication. Commit rechecks owner/revision, access,
+route, credentials, date, RNG and target counters; it preserves unrelated live
+fields and save generation. Reconnect, reset and successful restore invalidate
+old work. Failed save/opening leave accepted security state intact. Caught
+provider errors cannot publish partial results or trigger a default fallback.
+Unsupported legal consequences reject explicitly.
+
+World-security-v2 adds a caught export under base 0.108.0/runtime v108. Default
+action 1 increments recent/current-period counters once and prepares disconnect;
+the practice provider increments twice under its own no-RNG timing. Body 6 saves
+all three per-host counters. Bodies 1..5 gain zeros through pure decoding. Save
+keeps transient tracing live; restore disconnects and discards deadlines/scan
+state, preserving the existing standalone policy. Period rollover is not added.
+See [the native mapping](docs/evidence/connection-tracing.md#t8b2b-session-authority-and-durable-counters)
+and [the public contract](docs/CONTENT_PACKS.md#security-rule).
+
+Checks on Intel macOS:
+
+- Pinned CMake 3.28.4 dev build passed, including the final build after formatting.
+  The focused CTest run passed 28/28 in 177.23 seconds: session/rule security,
+  record/storage/opening/creation/files, access codes, cracking/task/CPU policy,
+  authentication, software market, Desktop/connection/dialler, restore, clock,
+  autosave/startup/exit, tutorial/replay and HUD CPU. The final security/record
+  rerun passed 3/3 in 6.85 seconds.
+- The sanitizer build and both security contracts passed in 28.12 seconds with
+  ASAN_OPTIONS=detect_leaks=0. This is not leak validation.
+- Session checks cover validated/stale/multiple relay accounts, two-quote parser
+  semantics, unpublished candidates, discard/retry, terminal RNG/counters,
+  consumed/moved/stale commands, failed save/opening, same-route reconnect,
+  owner replacement/reset, unsupported effects and selected-provider failures.
+  Record checks reject malformed/negative/overflow counters and check older-body
+  defaults. The rule check retains 480 rational trace arithmetic/RNG cases.
+- Install refreshed out/dev. The installed session and rule drivers passed from
+  /tmp with installed base/practice content. Asset-free dummy/software lifecycle
+  passed. Application/base/examples match build/source; selection has twelve
+  providers and the migration record stores its current gameplay digest.
+- Frozen actual-writer v105/body-4, v106/body-5 and v107/body-5 saves at generations
+  6, 7 and 8 load/open with zero counters and otherwise identical inspection
+  fields. All four files per fixture retain bytes and nanosecond mtimes. New
+  default/custom nonzero counters survive checked save/restore.
+- Changed JSON/Python and CI YAML/embedded Python parse; focused Ruff checks pass.
+  The 56 other changed Python drivers only update exact dependency pins. Source
+  HEAD/status/153 hashes and all 16 retail archive sizes/hashes remain unchanged.
+
+CI includes the installed session contract for its configured Linux/GCC,
+Windows/MSVC and macOS/AppleClang jobs; no hosted job or other OS ran here. No
+physical input, listening or native raster comparison ran. Actual Desktop
+security events and prepared disconnect presentation remain T8b2c, which is next;
+Trace Tracker follows. T5b's missing Tutorial CPU row/physical acceptance,
+chapters 2/3 and L3/L4/M14 remain open. Neither plan is closed.

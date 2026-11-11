@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v107 runtime declares twelve game rules/data providers and no mixed/UI providers.
+v108 runtime declares twelve game rules/data providers and no mixed/UI providers.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.107.0, runtime contract org.hackerelite.lua-5.5.1.v107.
+The current base is 0.108.0, runtime contract org.hackerelite.lua-5.5.1.v108.
 Its resolved gameplay SHA-256 is
-`288b628087e43151ec593bd8def565d4bde3dc27c17b6bba06174abfccf7e357`.
+`3daab8af9ee44403754cb38289f454c3dffa789c258aca58ea68f71f4b2e545d`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -703,3 +703,12 @@ unchanged without conversion or saved field/schema/wire changes. One-account,
 UI-clock and rendering adapters remain; no economic rule is added.
 [Evidence](evidence/cpp-finance-pane.md) and [PROGRESS](../PROGRESS.md) record
 actual checks and remaining acceptance gates.
+
+T8b2b adds a session-owned selected security rule and prepared publication.
+Relay-account facts use the existing authentication authority without granting
+access. Lua caught outcomes prepare counters and the supported disconnect;
+commit validates owner/inputs and preserves unrelated accepted fields. Body 6
+persists the counters, converting bodies 1..5 with zeros without inspection
+writes. Save retains transient tracing in memory; restore still disconnects and
+starts a fresh owner. Live event/presentation dispatch remains T8b2c, followed
+by the C++ tracker. This does not close L3, T5b, chapters 2/3 or M14.

@@ -337,6 +337,10 @@ jobs:
           subprocess.run([sys.executable, str(cpu_checks), str(cpu_contract), str(icu_data), str(base_pack), "--example", str(cpu_example)], check=True, timeout=120)
           code_contract = contract_dir / ("access-code-contract.exe" if os.name == "nt" else "access-code-contract")
           subprocess.run([str(code_contract), str(icu_data), str(base_pack)], check=True, timeout=60)
+          security_owner_contract = contract_dir / ("session-security-contract.exe" if os.name == "nt" else "session-security-contract")
+          security_owner_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "session_security.py"
+          security_owner_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.security"
+          subprocess.run([sys.executable, str(security_owner_checks), str(security_owner_contract), str(icu_data), str(base_pack), "--example", str(security_owner_example)], check=True, timeout=180)
           security_contract = contract_dir / ("world-security-contract.exe" if os.name == "nt" else "world-security-contract")
           security_checks = Path(os.environ["GITHUB_WORKSPACE"]) / "tests" / "world_security.py"
           security_example = Path(os.environ["INSTALL_PREFIX"]) / "share" / "hacker-elite" / "examples" / "packs" / "org.example.security"

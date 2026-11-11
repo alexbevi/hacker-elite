@@ -151,6 +151,7 @@ class SessionOpening(unittest.TestCase):
         body["state"].pop("remote_files_initialized")
         for host in body["state"]["hosts"]:
             host.pop("files")
+            host.pop("recent_hacks")
         path = self.profiles / "Agent.state0"
         path.write_bytes(records.record(body))
         before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.profiles.iterdir()}

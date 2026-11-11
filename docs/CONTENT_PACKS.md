@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.107.0/runtime v107 declares twelve game rules/data providers. All mixed/UI
+Base 0.108.0/runtime v108 declares twelve game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -54,16 +54,18 @@ This transient tool does not meet L3 recurring-rule/save/restart acceptance.
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. T8b2a
 implements `org.hackerelite.base:world.security`, requiring behaviors-v1 and
-world-security-v1 under base 0.107.0/runtime v107, with null state_schema.
+world-security-v2 under base 0.108.0/runtime v108, with null state_schema.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
-through ContentSet::activate. It evaluates candidates; live session dispatch,
-publication and saved consequences remain T8b2b/c.
+through ContentSet::activate. T8b2b adds session ownership, prepared publication
+and saved caught counters. Actual target/login/calendar dispatch and disconnect
+presentation remain T8b2c.
 
 ```text
 describe(address, bank: string) -> nil
 evaluate(event: string, now: integer, login_name: string, tracing: boolean,
          cursor, deadline, monitor, index, monitor_deadline, flagged,
          next_update: integer) -> nil
+caught(action, recent, current_period, previous_period: integer) -> nil
 ```
 
 The context supplies computer TYPE, speed, action and ordered systems, plus one
@@ -93,6 +95,7 @@ binary80 operations and stages SessionRandom draws; it owns no delay formula.
 | account(index: integer) -> integer | evaluate only; zero-based captured route facts, not account authority. |
 | random31() -> integer | evaluate only; one copied RNG draw in 0..INT32_MAX. |
 | publish(tracing: boolean, cursor, deadline, monitor, index, monitor_deadline, flagged, next_update: integer, caught: boolean, remaining: integer) -> nil | evaluate only, exactly once. All state extents/dates must be valid; remaining is nonnegative int32. Caught requires an active terminal cursor. Final RNG includes any later successful draws. |
+| caught(recent, current_period, previous_period: integer, outcome: string) -> nil | caught only, exactly once. Counters are nonnegative int32; outcome is none, disconnect or unsupported. No RNG, context or numeric hosts are available in this phase. |
 
 Monitor status is 0, 1 or 2. Index is valid for the captured system list, or zero
 for an empty list. Status 2 requires one valid flagged index; other statuses
@@ -109,20 +112,66 @@ the instance without fallback. Diagnostics name the provider without its error
 text or login name. Invalid caller extents reject before invoking the provider.
 Unrepresentable dates, delay conversions, shifts or estimate sums reject instead
 of copying native overflow. The [practice example](../examples/packs/org.example.security/README.md)
-changes first-hop timing and uses no RNG through the same public API.
+changes first-hop timing, uses no RNG and increments caught counters by two
+through the same public API. The default increments recent/current_period by
+one, preserves previous_period, and returns none for action 0, disconnect for
+action 1, or unsupported for other masks. Unsupported does not report success
+or publish partial consequences. General legal/account/log effects remain absent.
+
+### Session authority and publication
+
+[SessionSecurity](../src/game/session_security.h) belongs to GameSession. Session
+preparation activates the selected rule and describes the saved host set using
+the actual bank address. Unavailable descriptions remain explicit. Failed
+opening leaves the existing live owner intact; successful replacement/reset
+cancels it and invalidates pending commands.
+
+GameSession::prepareSecurity captures the current route, registration, remembered
+codes, date, RNG, access epoch and target counters. For every route entry it
+parses matching codes and queries the existing selected WorldAuthentication.
+The smallest valid Security wins; otherwise the fact is -1. This query publishes
+no remote grant and creates no second account table. Two-quote native codes use
+the same text as name and password, without the UserID prefill's admin fallback.
+The default authority covers initialized Internal Services/test accounts only;
+bank and mutable account records remain unsupported.
+
+A prepared command owns the candidate state and RNG. Caught candidates invoke
+the selected caught export. Disconnect candidates also evaluate trace teardown
+and prepare a home route. GameSession::commitSecurity rechecks captured inputs
+and owner epochs before publishing only the RNG, target counters, trace snapshot
+and supported connection/grant changes. Discarded, stale, consumed or failed
+commands publish none of those fields. Unrelated accepted fields and save
+generation are retained. Provider errors retire the selected instance without
+fallback; unsupported consequences reject without changing the live world.
+No command writes storage implicitly. Connection publication clears transient
+state even on a same-route reconnect. An external disconnect uses that path;
+it is not a separate prepareSecurity event. Login requires an accepted grant.
+
+### Saved counters and transient tracing
+
+HESESS01 body 6 adds required recent_hacks to each host, with exact keys recent,
+current_period and previous_period. All three are nonnegative int32. Versions
+1..5 decode with zero counters without writes, RNG draws or rule activation.
+Normal checked saves write body 6, which older builds reject. Existing files,
+logs, codes and their older validation/conversion retain their contracts.
+
+These counters map to native Computer offsets +4/+8/+c. Period names are
+structural; rollover and any later consumers need their own recovered rules.
+Trace deadlines, monitor scan state and the shared next-update cursor are
+transient. Saving keeps them live; restore deliberately disconnects and creates
+a fresh owner with no trace. This preserves standalone restore policy rather
+than claiming native deadline restoration. The caught counters survive restore.
 
 Trace Tracker will be a C++ task/view of accepted shared trace state. Captions,
 prediction, animation and beeps belong to that owner, with a trace-tracker.ui
 catalog family and named numeric arguments. No Lua tracker UX provider or
 presentation host is needed. Hiding/closing the observer cannot stop the trace.
 
-Trace state and durable recent-hack effects need an explicit storage decision;
-native Connection Save/Load do not save the deadline, and current standalone
-restore disconnects. Candidate structs are not a persisted-state schema.
 Provider-state storage and L3 recurring-rule/restart acceptance remain open.
-This API adds a provider/host contract and updates active fixture/example pins;
-catalogs and record version 5 stay unchanged. It does not yet make the game trace
-a connection or permit unsupported legal/account/log consequences.
+Transient traces plus saved counters do not satisfy that gate. This API retires
+world-security-v1, updates active fixture/example pins and leaves catalogs
+unchanged. Headless session commands do not yet make the launched game trace a
+connection; T8b2c must connect live dispatch and prepared C++ presentation.
 
 ## Software market contract
 
@@ -199,7 +248,7 @@ It localizes when read, including after restart. There is no native amount field
 Native data2/data3 are null, and an unedited original equals the visible record;
 editing, deletion, sparse log indices and separate modified originals are not
 implemented by this subset. Versions 1/2/3 decode with empty logs without rules,
-RNG draws, invented history or inspection writes. Current normal saves write version 5.
+RNG draws, invented history or inspection writes. Current normal saves write version 6.
 
 T7b3's C++ SoftwareMarketPage owns authenticated entry, selection, version and
 scroll controls, description/feedback reveals, failure audio and Exit/Escape.
@@ -454,7 +503,7 @@ Composer menus include duplicate titles in file-entry order. A click searches
 the current bank for its first exact canonical title and copies all metadata.
 No match preserves the preceding attachment.
 
-HESESS01 body version 2 introduced gateway.files; current version 5 retains
+HESESS01 body version 2 introduced gateway.files; current version 6 retains
 that gateway/draft schema and adds remote state below:
 
 ```text
@@ -480,7 +529,7 @@ slot order because historical native indices were not stored. Missing metadata
 becomes type 2, encryption/compression 0, category 1 for File_Copier/File_Deleter,
 10 for Tutorial and explicitly unknown 0 otherwise. A valid occupied attachment
 slot becomes a copy; unused in-range slots become null. Invalid old fields reject.
-A normal checked save now writes version 5. Older engines reject that new format.
+A normal checked save now writes version 6. Older engines reject that new format.
 
 Persistent file state does not close the separate L3 recurring-gameplay/save/
 restart gate. Purchases, runnable file tools and the remote file server remain
@@ -536,7 +585,7 @@ missions and all existing banks, including holes, capacity and deleted/empty
 state. initialize, the date rule and deliver do not run. Failed preparation or
 cancellation leaves live owners and stored records intact. The existing stale-
 snapshot and generation checks still protect publication. No upgrade save is
-forced; normal autosave/explicit save writes version 5.
+forced; normal autosave/explicit save writes version 6.
 
 Once initialized, replacing content does not refill or resize those banks. A
 future content-state migration needs an explicit operation. Required provider
@@ -4596,9 +4645,9 @@ custom provider never invokes a default initializer or publishes a partial model
 
 ## Implemented M9b1 session records
 
-Historical version-1 codec. [The current purchase contract](#software-market-contract) writes
-version 5, reads versions 1/2/3/4 and separates pure decoding from the one-time
-file upgrade during session preparation.
+Historical version-1 codec. [The current security contract](#saved-counters-and-transient-tracing) writes
+version 6 and reads versions 1/2/3/4/5. Pure decoding remains separate from the
+one-time file upgrade during session preparation.
 
 HESESS01 carries the supported SessionState independently of Lua VM instances.
 The root version-1 UTF-8 JSON object has version, encoding, profile and state,

@@ -69,6 +69,7 @@ void SessionState::validate(const ContentSet &content) const {
     require(!hosts.empty() && hosts.size() <= 256 && findHost("127.0.0.1"));
     std::set<std::string_view> seen;
     for (const auto &host : hosts) {
+        require(host.recentHacks.recent >= 0 && host.recentHacks.currentPeriod >= 0 && host.recentHacks.previousPeriod >= 0);
         require(!host.address.empty() && text(host.address, 23) && seen.emplace(host.address).second
             && host.location.x >= 0 && host.location.x < 594 && host.location.y >= 0 && host.location.y < 315
             && host.display <= 2);

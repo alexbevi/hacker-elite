@@ -269,8 +269,8 @@ unverified. The T8b1 recovery itself changed no runtime contract.
 
 ## T8b2a selected security candidates
 
-[WorldSecurity](../../src/game/world_security.h) now activates the selected
-world.security provider, requiring world-security-v1. Lua describes the native
+T8b2a added [WorldSecurity](../../src/game/world_security.h) with the selected
+world.security provider, initially requiring world-security-v1. Lua describes the native
 host subset, computes account delays through existing binary80 hosts, and owns
 trace/monitor transitions, sweep timing, nominal estimates and copied RNG order.
 The caller supplies validated account-security facts; no account definitions or
@@ -288,3 +288,39 @@ before every hop and consumes no RNG. Neither candidate evaluator executes a
 live disconnect, persists counters, applies legal effects or satisfies L3.
 Those consequences and session authority remain T8b2b/c, followed by the C++
 tracker and installed route acceptance. PROGRESS.md records executed checks.
+
+## T8b2b session authority and durable counters
+
+Fresh read-only calls to the same reference/revision above recheck
+Agent::HasAccount at 0x08101b70, Agent::ParseAccessCode at 0x08100f20,
+Computer::AddToRecentHacks at 0x08109a70, Computer::Save at 0x0810a340 and
+ConsequenceGenerator::CaughtHacking at 0x08122ff0. HasAccount parses each stored
+code, checks RecordBank::GetRecordFromNamePassword and selects the minimum
+valid Security, or -1. Two quotes supply identical name/password values; they
+do not imply administrator access. AddToRecentHacks increments +4 and +8;
+Computer::Save persists +4/+8/+c. CaughtHacking calls the increment before
+branching on the action mask. Action 1 follows the disconnect-only path for the
+player; other masks may require the still-absent legal/account/world effects.
+
+[SessionSecurity](../../src/game/session_security.h) owns the selected rule and
+captured metadata. GameSession queries its existing selected authentication
+owner for each parsed route code, without publishing a remote principal. This
+uses initialized account authority, not mere saved-code presence or a second
+security account table. Unknown account banks still deny explicitly.
+
+The [world-security-v2 contract](../CONTENT_PACKS.md#security-rule) adds caught
+outcomes and counter candidates under base/runtime v108. Default action 0/1
+increments recent/current-period once, preserves previous-period, and returns
+none/disconnect respectively. Other effects remain unsupported. The practice
+replacement increments twice and uses its own no-RNG timing. C++ validates and
+prepares the candidate route/counters/RNG, rechecks scope and touched inputs,
+then publishes those fields without overwriting unrelated state or saving.
+
+HESESS01 body 6 persists these three counters per host; bodies 1..5 gain zeros
+in memory. The period names deliberately avoid claiming a recovered rollover
+schedule. Live save retains tracing; restore still disconnects and drops all
+trace/monitor/sweep state. This is the standalone restore policy, not exact
+native trace restoration or durable Lua state. T8b2c still must dispatch actual
+target/login/calendar events and preflight the C++ disconnect presentation;
+tracker observation and installed gameplay acceptance follow. PROGRESS.md
+records the executed default/custom, record and lifecycle checks.

@@ -90,8 +90,8 @@ def fixtures(root, base):
     for name, body in bad.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["requires"].append("world-security-v1")
-        manifest["dependencies"] = {"org.hackerelite.base":"0.107.0"}
+        manifest["requires"].append("world-security-v2")
+        manifest["dependencies"] = {"org.hackerelite.base":"0.108.0"}
         selected = copy.deepcopy(declaration)
         selected["script"] = "scripts/flow.lua"
         if name == "signature":
@@ -113,7 +113,7 @@ def fixtures(root, base):
             describe = 'host.random31()'
         prefix = 'host.trace_speed(); ' if name == "module-host" else ''
         script = (prefix + 'return {describe=function() ' + describe + '; return nil end, '
-                  'evaluate=function(e,t,n,a,p,d,m,i,s,f,w) ' + body + '; return nil end}')
+                  'evaluate=function(e,t,n,a,p,d,m,i,s,f,w) ' + body + '; return nil end, caught=function() return nil end}')
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(script)
 

@@ -1,0 +1,279 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "game/game_session.h"
+#include "game/session_creation.h"
+#include "game/access_codes.h"
+#include "profiles/onboarding_identity.h"
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <source_location>
+
+namespace {
+using namespace HackerElite;
+namespace fs = std::filesystem;
+void require(bool ok, const char *message) {
+    if (!ok) throw std::runtime_error(message);
+}
+template <class F>
+void rejects(F operation, std::string_view part = {},
+             const std::source_location caller = std::source_location::current()) {
+    try {
+        operation();
+    } catch (const std::exception &error) {
+        const std::string_view message(error.what());
+        require(message.find("security-owner-private-key") == message.npos, "Security diagnostic leaked a credential");
+        require(message.find(part) != message.npos, "Unexpected security rejection");
+        return;
+    }
+    throw std::runtime_error("Expected security rejection at line " + std::to_string(caller.line()));
+}
+auto disk(const fs::path &root) {
+    std::map<fs::path, std::string> result;
+    for (const auto &entry : fs::recursive_directory_iterator(root))
+        if (entry.is_regular_file()) {
+            std::ifstream input(entry.path(), std::ios::binary);
+            result.emplace(entry.path().lexically_relative(root),
+                           std::string(std::istreambuf_iterator<char>(input), {}));
+        }
+    return result;
+}
+SessionHost &testHost(GameSession &session) {
+    return *std::ranges::find_if(session.state()->hosts,
+                                 [](const auto &host) { return host.address == "128.185.0.4"; });
+}
+struct Fixture {
+    const ContentSet &content;
+    fs::path home;
+    OnboardingProfile profile;
+    GameSession session;
+    Fixture(const ContentSet &selected, fs::path directory)
+        : content(selected), home(std::move(directory)), profile{{"Agent", "security-owner-private-key"},
+                                                                 {3, true},
+                                                                 OnboardingProfile::Stage::GatewaySelected,
+                                                                 captureOnboardingIdentity(content)} {
+        fs::create_directory(home);
+        const OnboardingProfiles profiles(home);
+        require(profiles.create(profile).succeeded() && profiles.complete(profile).succeeded(), "Profile setup failed");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto opening = prepareSession(SessionStorage(home), content, profile, [&](ScriptCancellation token) {
+            return createSession(content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                                 SessionRandom(12345), token);
+        });
+        session.publish(opening, content);
+        session.state()->bootComplete = true;
+        session.state()->speed = 1;
+    }
+    void connect(std::vector<std::string> route = {"127.0.0.1", "128.185.0.4"}) {
+        auto change = session.prepareConnection(std::move(route), true, content);
+        session.commitConnection(change);
+    }
+    void event(SecurityEvent event) {
+        auto change = session.prepareSecurity(event);
+        session.commitSecurity(change);
+    }
+    void arm() {
+        connect();
+        event(SecurityEvent::Connect);
+        event(SecurityEvent::PasswordTarget);
+    }
+    void restore() {
+        auto opening = prepareSession(SessionStorage(home), content, profile, {});
+        session.publish(opening, content);
+    }
+};
+void defaults(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "default");
+    auto &s = f.session;
+    rejects([&] { s.prepareSecurity(SecurityEvent::Connect); });
+    f.connect();
+    s.state()->codes.push_back({"128.185.0.4", "CODE:'rosebud'"});
+    s.state()->codes.push_back({"128.185.0.4", "opaque"});
+    const auto files = disk(f.home);
+    const auto before = encodeSessionRecord(*s.state(), content);
+    auto initial = s.prepareSecurity(SecurityEvent::Connect);
+    require(initial.accounts() == std::vector<std::int32_t>{-1, -1} && !s.security() && !s.remotePrincipal() &&
+                encodeSessionRecord(*s.state(), content) == before,
+            "Query treated a prefill code as admin or changed live state");
+    s.commitSecurity(initial);
+    rejects([&] { s.commitSecurity(initial); });
+    rejects([&] { s.prepareSecurity(SecurityEvent::Connect); });
+    rejects([&] { s.prepareSecurity(SecurityEvent::Login); });
+    s.state()->rememberCode({"128.185.0.4", userIdAccessCode("admin", "rosebud")});
+    auto login = s.prepareAuthentication("admin", "rosebud");
+    require(bool(login), "Native test login failed");
+    s.commitAuthentication(*login);
+    auto target = s.prepareSecurity(SecurityEvent::PasswordTarget);
+    require(target.accounts() == std::vector<std::int32_t>{-1, 1} && s.remotePrincipal()->name == "admin",
+            "Account query ignored validity or changed accepted access");
+    s.commitSecurity(target);
+    require(s.security() && s.security()->progress.tracing, "Session did not retain accepted trace");
+    f.event(SecurityEvent::Update);
+    s.state()->date += 3;
+    const auto random = s.state()->randomSeed;
+    auto discarded = s.prepareSecurity(SecurityEvent::Update);
+    auto accepted = s.prepareSecurity(SecurityEvent::Update);
+    require(accepted.caught() && accepted.outcome() == SecurityCaughtOutcome::Disconnect &&
+                !accepted.state().connected && testHost(s).recentHacks == RecentHacks{} && s.state()->connected &&
+                s.state()->randomSeed == random,
+            "Preparation published terminal counters/RNG/disconnection");
+    s.commitSecurity(accepted);
+    require(testHost(s).recentHacks == RecentHacks{1, 1, 0} && !s.state()->connected &&
+                s.state()->route == std::vector<std::string>{"127.0.0.1"} && !s.remotePrincipal() && !s.security() &&
+                s.state()->randomSeed != random && disk(f.home) == files,
+            "Caught commit lost atomicity or wrote implicitly");
+    rejects([&] { s.commitSecurity(discarded); });
+    s.save(SessionStorage(f.home), content);
+    f.restore();
+    require(testHost(s).recentHacks == RecentHacks{1, 1, 0} && !s.security() && !s.state()->connected,
+            "Restore lost durable counters or retained a transient trace");
+}
+void lifecycle(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "lifetime");
+    auto &s = f.session;
+    f.connect({"127.0.0.1", "128.185.0.8", "458.615.48.651", "128.185.0.4"});
+    auto connected = s.prepareSecurity(SecurityEvent::Connect);
+    require(connected.accounts() == std::vector<std::int32_t>{-1, 5, -1, -1} && !s.remotePrincipal(),
+            "Relay query did not use initialized registered account authority");
+    s.commitSecurity(connected);
+    f.event(SecurityEvent::PasswordTarget);
+    ++s.state()->date;
+    auto pending = s.prepareSecurity(SecurityEvent::Update);
+    const auto prior = s.security()->progress;
+    const auto random = s.state()->randomSeed;
+    rejects([&] { s.save(SessionStorage(f.home / "missing"), content); });
+    require(s.security()->progress == prior && s.state()->randomSeed == random, "Failed save changed live trace");
+    s.save(SessionStorage(f.home), content);
+    const auto generation = s.state()->generation;
+    ++s.state()->account.balance;
+    const auto balance = s.state()->account.balance;
+    s.commitSecurity(pending);
+    require(s.security()->progress.cursor == 1 && s.state()->generation == generation &&
+                s.state()->account.balance == balance,
+            "Save invalidated work or trace commit overwrote unrelated accepted state");
+    auto old = s.prepareSecurity(SecurityEvent::Update);
+    f.restore();
+    rejects([&] { s.commitSecurity(old); });
+    require(!s.security(), "Restore retained transient timing");
+    f.arm();
+    auto reused = s.prepareSecurity(SecurityEvent::Update);
+    f.connect();
+    rejects([&] { s.commitSecurity(reused); });
+    require(!s.security(), "Same-route reconnect retained trace scope");
+    f.event(SecurityEvent::Connect);
+    f.event(SecurityEvent::PasswordTarget);
+    s.state()->date += 3;
+    auto changedCodes = s.prepareSecurity(SecurityEvent::Update);
+    s.state()->codes.push_back({"128.185.0.4", "changed"});
+    rejects([&] { s.commitSecurity(changedCodes); });
+    s.state()->codes.pop_back();
+    auto changedTime = s.prepareSecurity(SecurityEvent::Update);
+    ++s.state()->date;
+    rejects([&] { s.commitSecurity(changedTime); });
+    auto changedRandom = s.prepareSecurity(SecurityEvent::Update);
+    ++s.state()->randomSeed;
+    rejects([&] { s.commitSecurity(changedRandom); });
+    auto changedCounters = s.prepareSecurity(SecurityEvent::Update);
+    testHost(s).recentHacks = {7, 6, 5};
+    rejects([&] { s.commitSecurity(changedCounters); });
+    auto moved = s.prepareSecurity(SecurityEvent::Update);
+    auto transferred = std::move(moved);
+    rejects([&] { s.commitSecurity(moved); });
+    s.commitSecurity(transferred);
+    f.connect({"127.0.0.1", "128.185.0.8"});
+    f.event(SecurityEvent::Connect);
+    f.event(SecurityEvent::PasswordTarget);
+    s.state()->date += 3;
+    const auto before = encodeSessionRecord(*s.state(), content);
+    rejects([&] { s.prepareSecurity(SecurityEvent::Update); }, "unsupported caught-hack");
+    require(encodeSessionRecord(*s.state(), content) == before,
+            "Unsupported consequence published a partial world/RNG");
+}
+void custom(const ContentSet &content, const fs::path &root) {
+    Fixture f(content, root / "custom");
+    auto &s = f.session;
+    f.connect();
+    s.state()->codes.push_back({"128.185.0.4", userIdAccessCode("guest", "valid")});
+    s.state()->codes.push_back({"128.185.0.4", userIdAccessCode("root", "valid")});
+    s.state()->codes.push_back({"128.185.0.4", userIdAccessCode("missing", "stale")});
+    s.state()->codes.push_back({"128.185.0.4", "CODE:'rosebud'"});
+    auto known = s.prepareSecurity(SecurityEvent::Connect);
+    require(known.accounts() == std::vector<std::int32_t>{-1, 1} && !s.remotePrincipal(),
+            "Selected accounts did not choose lowest valid Security without granting access");
+    s.commitSecurity(known);
+    f.event(SecurityEvent::PasswordTarget);
+    s.state()->date += 91;
+    const auto seed = s.state()->randomSeed;
+    auto change = s.prepareSecurity(SecurityEvent::Update);
+    s.commitSecurity(change);
+    require(!s.state()->connected && s.state()->randomSeed == seed && testHost(s).recentHacks == RecentHacks{2, 2, 0},
+            "Custom trace/caught policy fell back to default timing/RNG/counters");
+    s.save(SessionStorage(f.home), content);
+    f.restore();
+    require(testHost(s).recentHacks == RecentHacks{2, 2, 0}, "Custom counters did not survive restore");
+    // Two quotes supply the same name/code to HasAccount, not the prefill admin fallback.
+    s.state()->codes.erase(
+        std::remove_if(s.state()->codes.begin(), s.state()->codes.end(),
+                       [](const auto &c) { return c.address == "128.185.0.4" && c.value != "CODE:'rosebud'"; }),
+        s.state()->codes.end());
+    f.connect();
+    auto single = s.prepareSecurity(SecurityEvent::Connect);
+    require(single.accounts() == std::vector<std::int32_t>{-1, 9},
+            "Single-field code did not preserve native query semantics");
+}
+void failures(const ContentSet &base, const fs::path &pack, const IcuData &data, const fs::path &root) {
+    const auto auth = ContentSet::load({pack, root / "auth-error"}, &data);
+    Fixture a(auth, root / "auth-failure");
+    a.connect();
+    a.session.state()->codes.push_back({"128.185.0.4", userIdAccessCode("explode", "security-owner-private-key")});
+    const auto original = encodeSessionRecord(*a.session.state(), auth);
+    rejects([&] { a.session.prepareSecurity(SecurityEvent::Connect); }, "Authentication policy evaluation failed");
+    require(encodeSessionRecord(*a.session.state(), auth) == original && !a.session.remotePrincipal(),
+            "Failed account authority published state or granted access");
+    for (const auto name : {"caught-error", "caught-invalid"}) {
+        const auto selected = ContentSet::load({pack, root / name}, &data);
+        Fixture f(selected, root / (std::string(name) + "-profile"));
+        f.arm();
+        ++f.session.state()->date;
+        const auto before = encodeSessionRecord(*f.session.state(), selected);
+        rejects([&] { f.session.prepareSecurity(SecurityEvent::Update); }, "Caught-hack evaluation failed");
+        require(encodeSessionRecord(*f.session.state(), selected) == before,
+                "Caught provider published counters/RNG before failure");
+        rejects([&] { f.session.prepareSecurity(SecurityEvent::Update); });
+    }
+    Fixture f(base, root / "cancelled-open");
+    f.arm();
+    auto live = f.session.prepareSecurity(SecurityEvent::Update);
+    const auto invalid = ContentSet::load({pack, root / "description-error"}, &data);
+    rejects([&] { auto opening = prepareSession(SessionStorage(f.home), invalid, f.profile, {}); },
+            "Security description failed");
+    f.session.commitSecurity(live);
+    require(f.session.security(), "Failed restore cancelled previous security owner");
+    auto discarded = f.session.prepareSecurity(SecurityEvent::Update);
+    f.session.reset();
+    rejects([&] { f.session.commitSecurity(discarded); });
+}
+} // namespace
+int main(int argc, char *argv[]) {
+    if (argc != 5) return 2;
+    try {
+        const auto path = [](const char *s) {
+            const std::string_view v(s);
+            return fs::path(std::u8string(v.begin(), v.end()));
+        };
+        const IcuData data(path(argv[1]));
+        const auto pack = path(argv[2]), root = path(argv[3]), example = path(argv[4]);
+        const auto base = ContentSet::load({pack}, &data);
+        defaults(base, root);
+        lifecycle(base, root);
+        const auto selected = ContentSet::load({pack, example, root / "accounts"}, &data);
+        custom(selected, root);
+        failures(base, pack, data, root);
+        std::cout << "Session security authority, publication, lifetime, failure and durable default/custom counters "
+                     "passed\n";
+        return 0;
+    } catch (const std::exception &error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

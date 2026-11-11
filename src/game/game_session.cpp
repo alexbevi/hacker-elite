@@ -61,6 +61,8 @@ private:
 }
 GameSession::~GameSession() { reset(); }
 void GameSession::reset() {
+    if (_security) _security->cancel();
+    _security.reset();
     if (_tasks) _tasks->cancel();
     _tasks.reset();
     _taskObservation = {};
@@ -69,16 +71,16 @@ void GameSession::reset() {
     _gameplayFingerprint.clear();
     ++_revision;
 }
-SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state,
-                               SessionOrigin origin, std::vector<std::uint8_t> original, std::string gameplayFingerprint,
+SessionOpening::SessionOpening(SessionStorage storage, std::unique_ptr<SessionState> state, SessionOrigin origin,
+                               std::vector<std::uint8_t> original, std::string gameplayFingerprint,
                                std::unique_ptr<SessionClock> clock, std::unique_ptr<SessionAutosave> autosave,
                                std::unique_ptr<BankLoanTerms> loanTerms, std::unique_ptr<WorldLinkPolicy> linkPolicy,
                                std::shared_ptr<TaskRegistry> tasks, std::unique_ptr<WorldAuthentication> authentication,
-                               std::unique_ptr<SoftwareMarket> market)
+                               std::unique_ptr<SoftwareMarket> market, std::shared_ptr<SessionSecurity> security)
     : _storage(std::move(storage)), _state(std::move(state)), _origin(origin), _original(std::move(original)),
       _gameplayFingerprint(std::move(gameplayFingerprint)), _clock(std::move(clock)), _autosave(std::move(autosave)),
       _loanTerms(std::move(loanTerms)), _linkPolicy(std::move(linkPolicy)), _tasks(std::move(tasks)),
-      _authentication(std::move(authentication)), _market(std::move(market)) {}
+      _authentication(std::move(authentication)), _market(std::move(market)), _security(std::move(security)) {}
 SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &content,
     const OnboardingProfile &profile, const NewSessionFactory &makeNew, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -109,9 +111,11 @@ SessionOpening prepareSession(const SessionStorage &storage, const ContentSet &c
     auto tasks = std::make_shared<TaskRegistry>(content, cancellation);
     auto authentication = std::make_unique<WorldAuthentication>(content, cancellation);
     auto market = std::make_unique<SoftwareMarket>(content, cancellation);
+    auto security = std::make_shared<SessionSecurity>(content, *state, cancellation);
     checkCancellation(cancellation);
-    return SessionOpening(storage, std::move(state), origin, std::move(original), content.sha256(), std::move(clock), std::move(autosave),
-                          std::move(loanTerms), std::move(linkPolicy), std::move(tasks), std::move(authentication), std::move(market));
+    return SessionOpening(storage, std::move(state), origin, std::move(original), content.sha256(), std::move(clock),
+                          std::move(autosave), std::move(loanTerms), std::move(linkPolicy), std::move(tasks),
+                          std::move(authentication), std::move(market), std::move(security));
 }
 SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet &content, ScriptCancellation cancellation) {
     checkCancellation(cancellation);
@@ -133,6 +137,8 @@ SessionOpenResult GameSession::publish(SessionOpening &opening, const ContentSet
     // State allocation and destination preparation precede storage. Ownership
     // transfer cannot fail after a successful first save.
     if (_tasks) _tasks->cancel();
+    if (_security) _security->cancel();
+    _security = std::move(opening._security);
     _state = std::move(opening._state);
     _gameplayFingerprint = std::move(opening._gameplayFingerprint);
     _clock = std::move(opening._clock);
@@ -153,7 +159,8 @@ void GameSession::updateClock(std::uint32_t now) {
 }
 SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> route, bool connected,
                                                        const ContentSet &content) const {
-    if (!_state || !_state->bootComplete || !usesGameplay(content) || _accessEpoch == std::numeric_limits<std::uint64_t>::max())
+    if (!_state || !_state->bootComplete || !usesGameplay(content) ||
+        _accessEpoch == std::numeric_limits<std::uint64_t>::max() || (_security && _security->_epoch == UINT64_MAX))
         throw std::logic_error("Connection preparation requires a live booted session");
     auto candidate = *_state;
     candidate.route = std::move(route);
@@ -165,12 +172,14 @@ SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> 
 void GameSession::commitConnection(SessionConnectionChange &change) {
     if (!_state || !_state->bootComplete || change._owner != this || change._revision != _revision ||
         change._epoch != _accessEpoch || change._before != _state->route ||
-        change._connectedBefore != _state->connected || _accessEpoch == std::numeric_limits<std::uint64_t>::max())
+        change._connectedBefore != _state->connected || _accessEpoch == std::numeric_limits<std::uint64_t>::max() ||
+        (_security && _security->_epoch == UINT64_MAX))
         throw std::logic_error("Connection preparation is stale or consumed");
     for (const auto &address : change._after)
         if (!_state->findHost(address)) throw std::logic_error("Connection host changed before publication");
     _state->route.swap(change._after);
     _state->connected = change._connectedAfter;
+    if (_security) _security->connectionChanged();
     change._owner = nullptr;
     revokeAuthentication();
 }

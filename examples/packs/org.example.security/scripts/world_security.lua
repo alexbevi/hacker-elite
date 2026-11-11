@@ -25,4 +25,10 @@ local function evaluate(event, now, name, active, cursor, deadline, monitor, ind
                  caught, active and (host.route_size() - cursor - 1) * 90 or 0)
     return nil
 end
-return {describe=describe, evaluate=evaluate}
+local function caught(action, recent, current, previous)
+    if action == 0 or action == 1 then
+        host.caught(recent + 2, current + 2, previous, action == 1 and "disconnect" or "none")
+    else host.caught(recent, current, previous, "unsupported") end
+    return nil
+end
+return {describe=describe, evaluate=evaluate, caught=caught}

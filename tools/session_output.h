@@ -34,7 +34,9 @@ inline nlohmann::json sessionOutput(const SessionState &state, const ContentSet 
             {"suspicious",log.suspicious},{"description",text(log.description)}});
     for(const auto &host:state.hosts)hosts.push_back({{"address",host.address},{"name",text(host.name)},{"owner",text(host.owner)},
         {"x",host.location.x},{"y",host.location.y},{"listed",host.listed},{"display",host.display},
-        {"files",host.files ? bankJson(*host.files) : Json(nullptr)}});
+        {"files",host.files ? bankJson(*host.files) : Json(nullptr)},
+        {"recent_hacks",{{"recent",host.recentHacks.recent},{"current_period",host.recentHacks.currentPeriod},
+                         {"previous_period",host.recentHacks.previousPeriod}}}});
     for(const auto &entry:state.gateway.files.entries())
         entries.push_back(entry ? Json{{"id",entry->id},{"data",fileData(entry->data)}} : Json(nullptr));
     for(const auto &message:state.messages)messages.push_back({{"id",message.id},{"date",message.date},{"to",message.to},
