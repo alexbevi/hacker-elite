@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.108.0/runtime v108 declares twelve game rules/data providers. All mixed/UI
+Base 0.109.0/runtime v109 declares twelve game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -54,11 +54,11 @@ This transient tool does not meet L3 recurring-rule/save/restart acceptance.
 [T8b1](evidence/connection-tracing.md) recovers connection tracing, monitor scans,
 account-delay arithmetic, caught actions and Trace Tracker presentation. T8b2a
 implements `org.hackerelite.base:world.security`, requiring behaviors-v1 and
-world-security-v2 under base 0.108.0/runtime v108, with null state_schema.
+world-security-v3 under base 0.109.0/runtime v109, with null state_schema.
 [WorldSecurity](../src/game/world_security.h) activates base and replacements
 through ContentSet::activate. T8b2b adds session ownership, prepared publication
-and saved caught counters. Actual target/login/calendar dispatch and disconnect
-presentation remain T8b2c.
+and saved caught counters. T8b2c connects real target/login/calendar dispatch and
+prepared C++ disconnect presentation. Trace Tracker remains a later observer.
 
 ```text
 describe(address, bank: string) -> nil
@@ -66,6 +66,7 @@ evaluate(event: string, now: integer, login_name: string, tracing: boolean,
          cursor, deadline, monitor, index, monitor_deadline, flagged,
          next_update: integer) -> nil
 caught(action, recent, current_period, previous_period: integer) -> nil
+idle(now, next_update: integer) -> integer
 ```
 
 The context supplies computer TYPE, speed, action and ordered systems, plus one
@@ -78,8 +79,10 @@ signed-int32 speed, action mask 0..31 and up to 64 systems with nonnegative
 int32 type/level and separate enabled/bypassed flags.
 
 Events are connect, password-target, login, update, end-trace and disconnect.
-The session must supply login only after accepted authentication and target only
-after accepted Password Breaker setup. Lua owns start eligibility and exact
+The session prepares login only for a validated authentication outcome and target
+only for validated Password Breaker setup. Each trigger publishes with its grant
+or task after presentation preflight. Denial, failed preparation and immediate
+task retirement do not begin tracing. Lua owns start eligibility and exact
 admin-name comparison. The default update preserves strict sweep/trace/scan
 deadlines, one hop per eligible call and the terminal variance draws. It computes
 TimeRemaining independently of elapsed/varied delay. C++ supplies portable
@@ -106,6 +109,13 @@ read evaluation context or publish state, and module load cannot call hosts.
 
 Each export returns explicit nil within its declared instruction/heap/host-call
 limits. Base limits are 1,000,000 instructions, 8 MiB heap and 32,768 host calls.
+idle has no hosts. It receives and returns a uint32 next-update date, with the
+same instruction/heap limits. The default uses a strict now > next_update test
+and sets the date to now+2 once, without catching up missed intervals. This
+preserves the world sweep while disconnected, without inventing target metadata.
+Connected evaluate handles that same cursor; Connect resets the target binding
+but retains the cursor. Negative/overflow results, wrong types, host calls and
+budget failures retire the provider. Its cursor remains transient on restore.
 Inputs and RNG remain unchanged on discarded/failed candidates. Provider,
 type/budget/phase, cancellation, missing/duplicate or invalid outcomes retire
 the instance without fallback. Diagnostics name the provider without its error
@@ -143,9 +153,29 @@ and supported connection/grant changes. Discarded, stale, consumed or failed
 commands publish none of those fields. Unrelated accepted fields and save
 generation are retained. Provider errors retire the selected instance without
 fallback; unsupported consequences reject without changing the live world.
-No command writes storage implicitly. Connection publication clears transient
-state even on a same-route reconnect. An external disconnect uses that path;
-it is not a separate prepareSecurity event. Login requires an accepted grant.
+No command writes storage implicitly. Connection preparation includes the
+selected Connect candidate and account queries. Publication replaces target
+state even on a same-route reconnect. An external disconnect clears that binding;
+it is not a separate prepareSecurity event. Login preparation includes the
+selected login candidate; committing the grant also commits its trigger. The
+public standalone login event requires an already accepted grant. A Password
+Breaker target stages security against its candidate RNG/codes and publishes
+both after view/field and task-removal checks.
+
+Desktop services security after the calendar advances and before pane/task
+updates. Positive game speed admits one update; Lua owns its sweep/hop/scan
+gates. Pause stops dispatch. A caught outcome is supported only from a world
+update; other trigger callbacks must not request caught consequences. An
+unavailable target description or unsupported consequence rejects explicitly.
+C++ prepares the disconnected page, header and map against the
+candidate before committing route, RNG, counters and grant revocation. Failed
+destination preparation leaves accepted state and controls intact and reports
+failure. Repeated failures are reported once until a successful update. Remote
+termination collapses an expanded map and uses the catalog ID
+desktop.gateway.disconnected.remote.body. Its English text comes from native
+gateway page 2, distinct from manual page 1. Both reveal over 2000 ms and
+acknowledge to Links. Closing the tool or its CPU row does not cancel the connection's trace. No tracker task
+or tutorial timer is involved.
 
 ### Saved counters and transient tracing
 
@@ -169,9 +199,11 @@ presentation host is needed. Hiding/closing the observer cannot stop the trace.
 
 Provider-state storage and L3 recurring-rule/restart acceptance remain open.
 Transient traces plus saved counters do not satisfy that gate. This API retires
-world-security-v1, updates active fixture/example pins and leaves catalogs
-unchanged. Headless session commands do not yet make the launched game trace a
-connection; T8b2c must connect live dispatch and prepared C++ presentation.
+world-security-v1/v2, updates active fixture/example pins and adds the remote-
+termination catalog entry without changing body-6 records. Rules replacing
+security now declare all four
+exports, including idle. Other legal/account/log effects and Trace Tracker remain
+unsupported; live tracing alone does not complete chapter 2.
 
 ## Software market contract
 

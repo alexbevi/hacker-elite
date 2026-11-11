@@ -34,7 +34,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.108.0/runtime v108. All twelve declared behaviors are game rules/data. Desktop
+base 0.109.0/runtime v109. All twelve declared behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -5229,3 +5229,30 @@ This state conversion is separate from one-time file initialization.
 Actual Desktop target/login/calendar events and disconnect presentation remain
 T8b2c. The headless session API is not live tracing or the required recurring
 provider-state/save/reload proof. Trace Tracker follows as a C++ observer.
+
+## Live security dispatch
+
+T8b2c connects the prepared security owner to actual connection, authentication
+and Password Breaker publication. Preparing an operation may invoke Lua; no
+trigger is published before its destination, grant, field or task checks pass.
+Rejected credentials, missing targets, retired setup and failed presentation
+cannot start tracing. Same-route reconnects replace target state while keeping
+the world's sweep cursor. Known codes remain facts, never access grants.
+
+Desktop services security after Frontend advances the calendar and before UI
+and task updates, matching native world-before-interface order. Positive speed
+admits dispatch and pause stops it. Selected Lua retains strict sweep/scan/hop
+cadence, one-hop behavior and RNG decisions. World-security-v3 adds idle(now,
+next_update) for disconnected sweeps under base/runtime v109. It returns a
+bounded date and has no hosts; no placeholder computer or route is fabricated.
+The four-export contract replaces v2; body 6 is unchanged.
+
+On a supported caught outcome C++ preflights the disconnected page,
+header and map against the prepared state, then commits route, RNG, counters and
+access revocation together. Native gateway page 2 owns the remote-host notice,
+with its own catalog ID; manual termination retains page 1. The caught path
+collapses an expanded map and acknowledges to Links. Failure preserves the old page and accepted state,
+reports once and allows later preparation to retry. No task or tracker owns
+trace timing. Unsupported legal/account/log consequences remain explicit.
+This transient cadence and saved counters do not satisfy L3 provider-state
+persistence. Tracker presentation and installed tutorial-route acceptance follow.

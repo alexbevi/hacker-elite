@@ -1166,3 +1166,11 @@ and existing standalone authentication/storage mechanisms. No source code,
 retail data or personal save is imported. The fixed inventory is unchanged.
 The record conversion preserves the prior disconnected restore policy; actual
 Desktop dispatch/presentation remains separate.
+
+### T8b2c live security dispatch, 2026-11-11
+
+The connection/login/target hooks, disconnected sweep export and prepared Desktop
+disconnect reuse standalone owners and fresh native control flow. No source
+implementation or retail asset is imported. [The mapping](evidence/connection-tracing.md#t8b2c-live-dispatch-and-disconnect-presentation)
+records world-before-task ordering and the standalone public API. The original
+inventory and read-only comparison checkout are unchanged.

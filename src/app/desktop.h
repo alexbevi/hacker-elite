@@ -111,7 +111,7 @@ private:
     void prepareGateway(std::string_view kind);
     void prepareLinks();
     void stageMessage(std::string_view key);
-    void prepareDisconnect();
+    void prepareDisconnect(const SessionState *preview = nullptr);
     void registerGateway(Gateway &page);
     std::string destination() const;
     std::string destination(std::string_view address) const;
@@ -127,7 +127,8 @@ private:
     void installMarket(std::uint32_t now);
     void installDial();
     void updateDialler(std::uint32_t now);
-    void installDisconnection();
+    void installDisconnection(SessionSecurityChange *security = nullptr);
+    void serviceSecurity();
     void updateGateway(std::uint32_t now);
     void navigationFailure(const std::exception &why, std::uint32_t now);
     void installEffect(std::uint32_t now);
@@ -195,6 +196,7 @@ private:
     bool _started = false, _logoff = false, _dispatching = false, _navigationFailed = false;
     bool _saveFailure = false, _clockFailure = false, _clockReported = false, _taskFailure = false,
          _marketFailure = false;
+    bool _securityFailureReported = false;
     ButtonManager _buttons;
     MessageBox _messages;
     std::unique_ptr<CompactMap> _map;

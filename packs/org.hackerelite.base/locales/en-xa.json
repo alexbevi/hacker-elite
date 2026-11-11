@@ -1268,6 +1268,11 @@
       "text": "⟦Cóónnééctiióón téérmiináátééd by Gáátééwááy⟧",
       "context": "Gateway disconnect notice, revealed over two seconds. Gateway is the player computer."
     },
+    "desktop.gateway.disconnected.remote.body": {
+      "format": "plain",
+      "text": "⟦Cóónnééctiióón téérmiinaátééd býý réémóótéé hóóst⟧",
+      "context": "Remote-host termination notice from native gateway page 2; revealed over 2000 ms."
+    },
     "desktop.gateway.disconnected.tooltip": {
       "format": "plain",
       "text": "⟦Cliick tóó clóóséé thiis scréééén⟧",

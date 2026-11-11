@@ -324,3 +324,66 @@ native trace restoration or durable Lua state. T8b2c still must dispatch actual
 target/login/calendar events and preflight the C++ disconnect presentation;
 tracker observation and installed gameplay acceptance follow. PROGRESS.md
 records the executed default/custom, record and lifecycle checks.
+
+## T8b2c live dispatch and disconnect presentation
+
+Fresh read-only calls to the same project/program/revision recheck
+Connection::Connect 0x08120520, PasswordBreaker::SetTarget 0x080d6810,
+UserIDScreenInterface::ProceedClick 0x080b75b0, World::Update 0x081702f0,
+Game::Update 0x0805ab80, Interface::Update 0x08062ef0 and
+ConsequenceGenerator::CaughtHacking 0x08122ff0. Game gates world, view and
+interface updates on positive speed. Interface updates local, remote, then task
+manager. World advances the date before its strict sweep, including when the
+player is disconnected. The player-monitor/trace order remains as recovered
+above. Caught action 1 disconnects/resets and requests RunNewLocation and remote
+screen 2. It does not use a tutorial timer or a Trace Tracker callback.
+
+Session connection preparation now includes the selected Connect candidate.
+Authentication preparation carries the selected login trigger; commit publishes
+it with the grant after destination preflight. PasswordTask stages its trigger
+against candidate cracking RNG/codes, then commits it with target publication.
+Missing accounts, denied login, failed field/window/menu preparation and retired
+target setup publish no trace trigger. Exact-name admin and monitor eligibility
+remain in selected Lua. Same-route reconnect resets target state and preserves
+the retained sweep cursor.
+
+World-security-v3 adds idle(now,next_update)->integer under base/runtime v109.
+It advances disconnected sweeps without a fabricated computer/context or RNG.
+The default connected/disconnected paths share the same Lua cadence helper;
+strict equality does not advance, and jumps set one new cursor rather than
+catching up missed intervals. The C++ transport validates uint32 results and
+rejects host calls in idle. This is the security portion of world dispatch;
+other NPC/world rules and their RNG are still absent.
+
+Desktop services security after the calendar and before pane/task updates.
+Positive speed admits dispatch. A supported caught candidate preflights the
+disconnected page, header and map using the candidate, then commits
+state and controls together. Failed rendering/catalog preparation retains the
+source page, connection, accepted trace/RNG and counters and reports failure.
+Errors are reported once until an update succeeds; no default rule is called.
+Caught consequences are supported only from a world-update event. Unsupported
+legal/account/log effects still reject explicitly.
+
+The synthetic test-machine route checks direct and bounced traces without an
+observer task, strict sweep/hop deadlines, pause, selected 90-second/no-RNG and
+double-counter policy, failed disconnect preparation, and same-frame
+security-before-cracking RNG. Existing login/target contracts check unpublished
+and rejected triggers. These are standalone mechanism and default/custom rule
+checks; installed route, physical input, audio and native raster acceptance
+retain their separate gates. Body 6 is unchanged and restore still drops all
+transient security timing. PROGRESS.md records executed commands and results.
+
+Final UI recovery also rechecks WorldGenerator::GenerateLocalMachine at
+0x081557a0 and DisconnectedScreenInterface::Create/Click at
+0x08098e60/0x080993e0. Gateway page 1 says Connection terminated by Gateway;
+page 2 says Connection terminated by remote host. Both have blank headings,
+2000-ms reveal and next page 0. The page-2 literal at 0x081cb3fc matches a unique
+NUL-terminated ELF string and its PT_LOAD virtual address. RemoteInterface's
+screen change collapses expanded mode; manual map disconnection explicitly
+restores that mode, while CaughtHacking does not. The C++ owner now distinguishes
+those causes and keeps the shared acknowledgement controls. English/pseudo text
+uses desktop.gateway.disconnected.remote.body; no Lua UI contract is added.
+[Catalog provenance](../../packs/org.hackerelite.base/provenance/security-disconnect.json)
+records the literal hash and qualified anchors. Automated checks cover reveal,
+expanded-mode collapse/failed-preflight retention and acknowledgement without
+repeating consequences.

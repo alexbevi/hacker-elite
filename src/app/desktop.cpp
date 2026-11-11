@@ -21,10 +21,12 @@ struct Desktop::Gateway {
     std::optional<CatalogSelection> message;
 };
 struct Desktop::Disconnection {
+    enum class Reason { User, Remote };
     SessionState candidate;
     std::vector<std::string> before;
     HudHeader::LocationPresentation location;
-    SessionConnectionChange change;
+    std::optional<SessionConnectionChange> change;
+    Reason reason;
 };
 struct Desktop::Connection {
     SessionState candidate;
@@ -275,18 +277,21 @@ void Desktop::prepareLinks() {
     _nextLinksView->draw(*_nextLinks);
     _effect = Effect::Links;
 }
-void Desktop::prepareDisconnect() {
+void Desktop::prepareDisconnect(const SessionState *preview) {
     const auto &model = *_session->state();
     if (!model.connected)
         throw std::runtime_error("Disconnect requires a live connected session");
-    auto candidate = model;
+    auto candidate = preview ? *preview : model;
     candidate.connected = false;
     candidate.route.resize(1);
     candidate.validate(*_shared->content);
     auto location = _header->prepareLocation(candidate);
+    auto change =
+        preview ? std::optional<SessionConnectionChange>{}
+                : std::optional(_session->prepareConnection(candidate.route, candidate.connected, *_shared->content));
     _nextDisconnect = std::make_unique<Disconnection>(
-        Disconnection{candidate, model.route, std::move(location),
-                      _session->prepareConnection(candidate.route, candidate.connected, *_shared->content)});
+        Disconnection{candidate, model.route, std::move(location), std::move(change),
+                      preview ? Disconnection::Reason::Remote : Disconnection::Reason::User});
     prepareGateway("disconnected");
     _effect = Effect::Disconnect;
 }
@@ -486,6 +491,9 @@ void Desktop::prepareGateway(std::string_view kind) {
     if (page->kind != "started" && page->kind != "setup" && page->kind != "login" && !disconnected)
         throw std::runtime_error("Unknown gateway page kind");
     const bool setup = page->kind == "setup", started = page->kind == "started";
+    const std::string_view disconnectedBody = disconnected && _nextDisconnect->reason == Disconnection::Reason::Remote
+                                                  ? "disconnected.remote.body"
+                                                  : "disconnected.body";
     const std::array bounds{SDL_Rect{80, 60, 350, 25}, SDL_Rect{80, 80, 350, 20},
                             disconnected ? SDL_Rect{50, 120, 400, 30}
                             : setup      ? SDL_Rect{50, 120, 400, 280}
@@ -500,7 +508,7 @@ void Desktop::prepareGateway(std::string_view kind) {
                                                disconnected || started ? "blank"
                                                : setup                 ? "setup.subtitle"
                                                                        : "login.subtitle",
-                                               disconnected ? "disconnected.body"
+                                               disconnected ? disconnectedBody
                                                : started    ? "started"
                                                : setup      ? "setup.body"
                                                             : "login.body",
@@ -521,7 +529,7 @@ void Desktop::prepareGateway(std::string_view kind) {
         _buttons.validateTooltip(page->tips[i]);
     }
     if (disconnected) {
-        page->message = lookup("disconnected.body");
+        page->message = lookup(disconnectedBody);
         if (page->message->message.text.empty())
             throw std::runtime_error("Disconnect message must not be empty");
         page->reveal = std::make_unique<CaptionReveal>(_shared->data);
@@ -1425,7 +1433,7 @@ void Desktop::registerGateway(Gateway &page) {
         b->on(PointerAction::Up, [this, action](Button &) { request("gateway", action, _now); });
     }
 }
-void Desktop::installDisconnection() {
+void Desktop::installDisconnection(SessionSecurityChange *security) {
     if (!live() || !_nextDisconnect || !_nextGateway || !_session->state()->connected ||
         _session->state()->route != _nextDisconnect->before)
         throw std::runtime_error("Disconnect source changed before publication");
@@ -1434,16 +1442,28 @@ void Desktop::installDisconnection() {
     removed.insert(removed.end(), map.begin(), map.end());
     ButtonManager::Replacement replacement(_buttons, removed);
     registerGateway(*_nextGateway);
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
     if (_expandedActive) {
-        replacement.attach(map);
-        _expanded->prepareResume(_nextDisconnect->candidate);
+        if (security) {
+            replacement.attach(_map->registrations());
+            _mapView->draw(*_map);
+        } else {
+            replacement.attach(map);
+            _expanded->prepareResume(_nextDisconnect->candidate);
+        }
     }
     // Destination controls and all fallible preparation precede model/header publication.
-    _session->commitConnection(_nextDisconnect->change);
+    if (security) _session->commitSecurity(*security);
+    else _session->commitConnection(*_nextDisconnect->change);
     _header->publishLocation(std::move(_nextDisconnect->location));
     _map->clearDisconnectCaption();
-    if (_expandedActive)
+    if (_expandedActive) {
         _expanded->clearStatus();
+        if (security) {
+            _map->setAnimation(animation);
+            _expandedActive = false;
+        }
+    }
     clearRemote();
     _gateway = std::move(_nextGateway);
     replacement.commit();
@@ -1733,6 +1753,7 @@ void Desktop::update(std::uint32_t now) {
     if (!live())
         return;
     _now = now;
+    serviceSecurity();
     _toolbar->update(now);
     _header->update(now);
     _notifications->update(now);
@@ -1783,6 +1804,26 @@ void Desktop::update(std::uint32_t now) {
     serviceTasks(now);
     _messages.update(now);
     _buttons.updateTooltip(now);
+}
+void Desktop::serviceSecurity() {
+    if (!_session->state()->speed) return;
+    try {
+        auto change = _session->prepareSecurity(SecurityEvent::Update);
+        if (change.outcome() == SecurityCaughtOutcome::Disconnect) {
+            prepareDisconnect(&change.state());
+            installDisconnection(&change);
+        } else _session->commitSecurity(change);
+        _securityFailureReported = false;
+    } catch (const std::exception &error) {
+        if (!_securityFailureReported) {
+            record("security", error.what());
+            _taskFailure = true;
+            _securityFailureReported = true;
+        }
+    }
+    _nextDisconnect.reset();
+    _nextGateway.reset();
+    _effect = Effect::None;
 }
 void Desktop::reportSaveFailure(std::uint32_t now) {
     _saveFailure = true;

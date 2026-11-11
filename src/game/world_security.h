@@ -58,6 +58,7 @@ class WorldSecurity {
     SecurityEvaluation evaluate(SecurityEvent event, const SecurityContext &context, const SecurityState &current,
                                 SessionRandom random);
     SecurityCaughtEvaluation caught(std::int32_t action, RecentHacks current);
+    std::uint32_t idle(std::uint32_t now, std::uint32_t nextUpdate);
     bool checkActive();
     void cancel() noexcept;
 

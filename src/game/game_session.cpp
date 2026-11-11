@@ -158,7 +158,7 @@ void GameSession::updateClock(std::uint32_t now) {
     if (_state && _state->bootComplete && _clock) _clock->update(_state->date, _state->speed, now);
 }
 SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> route, bool connected,
-                                                       const ContentSet &content) const {
+                                                       const ContentSet &content) {
     if (!_state || !_state->bootComplete || !usesGameplay(content) ||
         _accessEpoch == std::numeric_limits<std::uint64_t>::max() || (_security && _security->_epoch == UINT64_MAX))
         throw std::logic_error("Connection preparation requires a live booted session");
@@ -166,8 +166,13 @@ SessionConnectionChange GameSession::prepareConnection(std::vector<std::string> 
     candidate.route = std::move(route);
     candidate.connected = connected;
     candidate.validate(content);
-    return SessionConnectionChange(this, _revision, _accessEpoch, _state->route,
-                                    std::move(candidate.route), _state->connected, connected);
+    auto security = connected
+                        ? std::make_unique<SessionSecurityChange>(prepareSecurity(SecurityEvent::Connect, candidate))
+                        : nullptr;
+    auto result = SessionConnectionChange(this, _revision, _accessEpoch, _state->route, std::move(candidate.route),
+                                          _state->connected, connected);
+    result._security = std::move(security);
+    return result;
 }
 void GameSession::commitConnection(SessionConnectionChange &change) {
     if (!_state || !_state->bootComplete || change._owner != this || change._revision != _revision ||
@@ -177,9 +182,10 @@ void GameSession::commitConnection(SessionConnectionChange &change) {
         throw std::logic_error("Connection preparation is stale or consumed");
     for (const auto &address : change._after)
         if (!_state->findHost(address)) throw std::logic_error("Connection host changed before publication");
+    if (change._security) commitSecurity(*change._security);
+    else if (_security) _security->connectionChanged();
     _state->route.swap(change._after);
     _state->connected = change._connectedAfter;
-    if (_security) _security->connectionChanged();
     change._owner = nullptr;
     revokeAuthentication();
 }
@@ -207,12 +213,18 @@ std::optional<SessionAuthentication> GameSession::prepareAuthentication(std::str
         throw;
     }
     if (!result) return {};
-    return SessionAuthentication(this, revision, epoch, std::move(registration), std::move(route), std::move(*result));
+    auto security =
+        std::make_unique<SessionSecurityChange>(prepareSecurity(SecurityEvent::Login, *_state, result->name));
+    auto accepted =
+        SessionAuthentication(this, revision, epoch, std::move(registration), std::move(route), std::move(*result));
+    accepted._security = std::move(security);
+    return accepted;
 }
 void GameSession::commitAuthentication(SessionAuthentication &value) {
     if (!currentAuthentication(value) || !_authentication || !_authentication->checkActive() ||
         _accessEpoch == std::numeric_limits<std::uint64_t>::max())
         throw std::logic_error("Authentication preparation is stale, consumed or inactive");
+    if (value._security) commitSecurity(*value._security);
     _remoteAccess.emplace(std::move(value));
     _remoteAccess->_epoch = ++_accessEpoch;
 }

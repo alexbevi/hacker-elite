@@ -87,9 +87,10 @@ public:
     SessionConnectionChange &operator=(const SessionConnectionChange &) = delete;
     SessionConnectionChange(SessionConnectionChange &&other) noexcept
         : _owner(std::exchange(other._owner, nullptr)), _revision(other._revision), _epoch(other._epoch),
-          _before(std::move(other._before)), _after(std::move(other._after)),
-          _connectedBefore(other._connectedBefore), _connectedAfter(other._connectedAfter) {}
-private:
+          _before(std::move(other._before)), _after(std::move(other._after)), _connectedBefore(other._connectedBefore),
+          _connectedAfter(other._connectedAfter), _security(std::move(other._security)) {}
+
+  private:
     friend class GameSession;
     SessionConnectionChange(const GameSession *owner, std::uint64_t revision, std::uint64_t epoch,
         std::vector<std::string> before, std::vector<std::string> after, bool connectedBefore, bool connectedAfter)
@@ -99,6 +100,7 @@ private:
     std::uint64_t _revision, _epoch;
     std::vector<std::string> _before, _after;
     bool _connectedBefore, _connectedAfter;
+    std::unique_ptr<SessionSecurityChange> _security;
 };
 // An accepted rule outcome, not live access. The borrowed session outlives this
 // move-only value; publication checks the account snapshot and access epoch.
@@ -109,7 +111,7 @@ public:
     SessionAuthentication(SessionAuthentication &&other) noexcept
         : _owner(std::exchange(other._owner, nullptr)), _revision(other._revision), _epoch(other._epoch),
           _registration(std::move(other._registration)), _route(std::move(other._route)),
-          _principal(std::move(other._principal)) {}
+          _principal(std::move(other._principal)), _security(std::move(other._security)) {}
     const RemotePrincipal &principal() const { return _principal; }
 private:
     friend class GameSession;
@@ -122,6 +124,7 @@ private:
     AgentRegistration _registration;
     std::vector<std::string> _route;
     RemotePrincipal _principal;
+    std::unique_ptr<SessionSecurityChange> _security;
 };
 // One prepared removal. The borrowed session outlives it; moves consume the old
 // handle. No live state changes until commit, and commit never reevaluates Lua.
@@ -194,8 +197,8 @@ public:
     // Before interface updates; boot-incomplete state never invokes the rule.
     // Provider failure throws once and freezes this clock until reset/publication.
     void updateClock(std::uint32_t now);
-    // Explicit engine events until Desktop wiring lands. Preparation changes no
-    // live state; callers preflight any disconnect presentation before commit.
+    // World updates prepare without changing live state; Desktop preflights
+    // disconnect presentation before commit. Other operations stage their own triggers.
     SessionSecurityChange prepareSecurity(SecurityEvent event);
     void commitSecurity(SessionSecurityChange &change);
     // Borrowed until security/connection publication or session replacement.
@@ -226,7 +229,7 @@ public:
     // Shared game-rule evaluation, independent of any account page.
     std::int32_t bankLoanRate(std::int32_t loan);
     SessionConnectionChange prepareConnection(std::vector<std::string> route, bool connected,
-                                               const ContentSet &content) const;
+                                              const ContentSet &content);
     void commitConnection(SessionConnectionChange &change);
     // No match leaves an existing grant intact. Preparation never grants access.
     std::optional<SessionAuthentication> prepareAuthentication(std::string_view name, std::string_view code);
@@ -265,6 +268,7 @@ private:
     bool currentPasswordTarget(const std::shared_ptr<PasswordTargetState> &target) const;
     bool currentAuthentication(const SessionAuthentication &authentication) const;
     bool currentSecurity(const SessionSecurityChange &change) const;
+    SessionSecurityChange prepareSecurity(SecurityEvent event, const SessionState &source, std::string login = {});
     void revokeAuthentication() noexcept;
     std::unique_ptr<SessionState> _state;
     std::string _gameplayFingerprint;

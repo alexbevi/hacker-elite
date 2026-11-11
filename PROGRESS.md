@@ -136,7 +136,8 @@ Password Breaker and adds binary32 storage. T8a2 adds the selected work rule and
 shared credential query. T8a3a supplies remembered-code storage and version-5
 records. T8a3b connects task/discovery publication; T8a4 adds the C++ tool and
 target route. T8b2a/b add selected security candidates, session authority and
-body-6 caught counters. Next is T8b2c live tracing, then the C++ tracker.
+body-6 caught counters. T8b2c connects live dispatch and prepared C++ disconnect
+publication. Next is T8b3's C++ tracker.
 The reported missing CPU row remains
 queued with T5b after two game-window attachment timeouts and a later native UI
 inventory that omitted the running CLI-launched game.
@@ -12617,3 +12618,73 @@ physical input, listening or native raster comparison ran. Actual Desktop
 security events and prepared disconnect presentation remain T8b2c, which is next;
 Trace Tracker follows. T5b's missing Tutorial CPU row/physical acceptance,
 chapters 2/3 and L3/L4/M14 remain open. Neither plan is closed.
+
+### T8b2c live security dispatch, complete locally, 2026-11-11
+
+Connection, accepted-login and successful Password Breaker targeting now prepare
+and publish their selected security triggers with the operation. Missing accounts,
+denial, immediate task retirement and failed presentation do not begin tracing.
+Same-route reconnect replaces target state. Desktop services security after the
+calendar and before pane/task work; pause stops dispatch. Tracing continues after
+the tool closes and consumes shared RNG before cracking in the same frame.
+
+World-security-v3 adds idle(now,next_update)->integer for disconnected sweeps
+under base 0.109.0/runtime v109. Connected and disconnected default paths use the
+same Lua strict-date cadence helper. The host-free idle callback returns a
+validated uint32 date; no computer, route or RNG is invented. Active examples and
+fixture pins now use v109/v3. This is the security portion of world dispatch,
+not a full NPC/world scheduler or durable provider-state mechanism.
+
+C++ preflights the disconnected page/header/map against a caught candidate, then
+publishes route, RNG, counters and access revocation together. Failed destination
+preparation keeps accepted state and controls and reports failure without a
+fallback provider. Unsupported legal/account/log effects remain explicit.
+
+Final Ghidra UI recovery distinguishes gateway page 2 from manual page 1. The
+remote-host notice has its own English/pseudo catalog ID, 2000-ms reveal and
+page-0 acknowledgement. Caught disconnection collapses expanded map mode; manual
+disconnection retains its existing contract. The literal at 0x081cb3fc matches
+unique NUL-terminated ELF bytes and the PT_LOAD address. The
+[evidence and mapping](docs/evidence/connection-tracing.md#t8b2c-live-dispatch-and-disconnect-presentation)
+and pack provenance record the qualified functions, text hash and supported
+boundary. Map handoff fixtures now establish connections through the real
+prepared API rather than bypassing its security owner.
+
+Checks on Intel macOS:
+
+- Pinned CMake 3.28.4 dev builds pass. The 30-contract focused CTest run passed in
+  207.12 seconds, covering security/session records and ownership, authentication,
+  cracking/tasks/CPU, purchases, Desktop/connections/dialler, clock/autosave/exit,
+  restore/startup, tutorial/replay, default launch and HUD CPU.
+- After the native notice/collapse correction, the final five CTest contracts
+  passed in 35.52 seconds with
+  `ctest --preset dev --parallel 2 --output-on-failure -R '^(test-machine|map-handoff|base-catalog|pseudo-locale)-contract$|^behavior-selection$'`.
+  They cover default/custom direct and bounced traces, strict sweep/hop deadlines,
+  pause, same-frame security-before-cracking RNG, no observer task, failed
+  preparation, localized reveal, map-mode handling and acknowledgement without
+  repeated consequences. Existing manual disconnection remains checked.
+- The sanitizer build and session-security, world-security and password-task
+  contracts passed 3/3 in 21.12 seconds. The final sanitized UI drivers also pass
+  direct, expanded, pseudo, RNG-order and failed-view cases with
+  ASAN_OPTIONS=detect_leaks=0. These checks do not establish leak freedom.
+- Install refreshes out/dev. Eight test-machine scenarios pass from /tmp with
+  installed base/examples/ICU, Cocoa/Metal and macOS retail resources: direct,
+  bounced, expanded, pseudo, RNG order, custom direct/bounced and failed view.
+  Input is synthetic and audio uses the dummy driver. Installed session security
+  with the shipped practice pack and asset-free dummy/software lifecycle pass.
+  Application/base/examples match build/source. Selection retains twelve game
+  providers; the migration record has its current gameplay digest.
+- Frozen actual-writer v105/body-4, v106/body-5, v107/body-5 and v108/body-6 fixtures
+  at generations 6..9 load/open without changes to existing inspection fields,
+  four files per fixture or nanosecond mtimes. Pre-body-6 fixtures gain zero
+  counters only. Body 6 and disconnected restore policy are unchanged.
+- Changed JSON/Python parse and focused Ruff checks pass. The 55 other changed
+  Python drivers only update exact dependency pins. CI YAML/embedded Python parse;
+  existing configured Linux/GCC, Windows/MSVC and macOS/AppleClang checks consume
+  the updated contracts, but no hosted job or other OS ran here. Source
+  HEAD/status/153 hashes and all 16 retail archive sizes/hashes remain unchanged.
+
+T8b2 is complete locally. Next is **T8b3: purchased C++ Trace Tracker observer**,
+then T8b4 installed trace acceptance and the remaining file/mission mechanics.
+Physical input/listening, native raster comparison, T5b's missing Tutorial CPU
+row, chapters 2/3 and L3/L4/M14 remain open. Neither plan is closed.

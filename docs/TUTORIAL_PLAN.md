@@ -35,8 +35,9 @@ locally. T8a3a supplies remembered-code storage and body-5 compatibility.
 T8a3b supplies installed task ownership and checked discovery/RNG publication.
 T8a4 supplies the C++ tool, UserID targeting and prepared field reveal. Tracing
 recovery is complete in T8b1; T8b2a implements selected security candidates.
-T8b2b adds session authority and saved caught counters. Live execution is next,
-then the tracker view and file/mission mechanics.
+T8b2b adds session authority and saved caught counters. T8b2c connects live
+connection/login/target/world dispatch and prepared C++ disconnect publication.
+The tracker view and file/mission mechanics are next.
 The reported missing CPU row still needs installed-window verification; attaching
 to the game window timed out twice despite working native app inventory. A later
 read-only inventory also omitted the newly running CLI-launched game. Chapter-one hint
@@ -161,10 +162,10 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T8a4: C++ tool and target integration, complete locally | T8a3 | Native waiting/body/title/close view, body selection, UserID image/name/code targeting, CPU rows/recreation and field completion. Preflight presentation before durable publication. Use catalogs and semantic character-lock cues, with no Lua UI host. Exercise real purchase/launch/target/default/custom routes and explicit unsupported operations. |
 | T8b: tracing and tracker | T8a | Lua security/trace rules produce the native direct-attempt disconnect and bounced-connection behavior. Trace_Tracker v2 observes that same trace state. C++ reports/executes validated connection outcomes. Recover the test-machine penalty exception; do not hardcode a timed disconnect in the tutorial. |
 | T8b1: trace/security recovery, complete | T8a4 | [Native contract](evidence/connection-tracing.md): start triggers, strict calendar dispatch, one-hop advancement, account-delay arithmetic/RNG, monitor phases, caught action bits, save omissions and the separate tracker estimate/UI. Define rule/mechanism ownership before adding a timer. No runtime tracing yet. |
-| T8b2: shared trace rule and session state | T8b1 | Implement selected world.security through ContentSet::activate, including default data, scoped trace/monitor state, native numeric/RNG ordering and prepared consequences. Route Password Breaker targeting and accepted admin login through that owner. Validate remembered accounts through the existing authority. Resolve save/restore and durable recent-hack state explicitly. Check default/custom direct and bounced routes without a tracker, strict deadlines/time jumps, failures, stale owners and concurrent cracking RNG. Split further only where a separate observable contract warrants it. |
+| T8b2: shared trace rule and session state, complete locally | T8b1 | Implement selected world.security through ContentSet::activate, including default data, scoped trace/monitor state, native numeric/RNG ordering and prepared consequences. Route Password Breaker targeting and accepted admin login through that owner. Validate remembered accounts through the existing authority. Resolve save/restore and durable recent-hack state explicitly. Check default/custom direct and bounced routes without a tracker, strict deadlines/time jumps, failures, stale owners and concurrent cracking RNG. Split further only where a separate observable contract warrants it. |
 | T8b2a: selected security candidates, complete locally | T8b1 | Headless default/custom world.security describes host metadata and evaluates copied trace/monitor state and RNG. Check native arithmetic/order, strict deadlines, single-hop updates, scan phases, bounded state and provider failures. Define the public API without claiming live dispatch or persistence. |
 | T8b2b: session authority and durable state, complete locally | T8b2a | Own the selected rule, captured connection/host/account facts and trace/monitor state in the session. Validate relay credentials through the existing authority. Define record conversion and saved caught-counter effects, preserving existing restore policy explicitly. Check state/lifetime, legacy records, failed-save and owner replacement. |
-| T8b2c: live trace publication | T8b2b | Connect actual targeting/admin-login and calendar dispatch to the shared owner, with trace/cracking RNG order. Lua emits caught effects; C++ prepares and commits the supported disconnect presentation and state atomically. Check direct/bounced routes, unsupported consequences, failures, pause and reconnect without a tracker. |
+| T8b2c: live trace publication, complete locally | T8b2b | Connect actual targeting/admin-login and calendar dispatch to the shared owner, with trace/cracking RNG order. Lua emits caught effects; C++ prepares and commits the supported disconnect presentation and state atomically. Check direct/bounced routes, unsupported consequences, failures, pause and reconnect without a tracker. |
 | T8b3: C++ Trace Tracker | T8b2 | Launch actual purchased versions through the shared task registry. Observe the same connection state, with native statuses, estimate, display/movement, audio toggle and CPU-row recreation. Keep refresh/prediction/cues in C++ and captions in catalogs; closing/hiding cannot cancel tracing. Check versions, lifetime, failed presentation and localization. |
 | T8b4: installed trace acceptance | T8b2, T8b3 | Exercise the real direct failure and prescribed bounced attempt with installed default/custom content. Test-machine caught behavior disconnects without fabricated legal penalties or password changes; preserve native recent-hack effects. Prove trace advancement independently of tracker visibility/CPU allocation. Keep unsupported mutable logs/accounts and non-test consequences explicit; do not claim chapter 2 complete before copying/submission. |
 | T9a: remote file server | T6b, T7a, T8b | Authorized navigation lists real test-machine files with native identities. Unauthorized access remains rejected. C++ owns the view and selection. |
@@ -219,10 +220,10 @@ Read AGENTS.md, ARCHITECTURE.md, PLAN.md, PROGRESS.md, docs/CONTENT_PACKS.md,
 docs/TUTORIAL_PLAN.md and docs/WORK_QUEUE.md. Use the Ghidra and migration-slice
 skills. T5a's automated mail/mission branches pass; retain T5b's installed
 physical walkthrough/listening and missing CPU-row investigation. Continue
-T8b2c from the playable Password Breaker, shared account/connection mechanisms,
-T8b1's native evidence and T8b2a/b's selected evaluator/session owner. Connect
-live publication before T8b3's tracker observer. Preserve the strict game-date
-schedule, terminal variance draws and binary80 account-delay arithmetic. The test machine uses action 1,
+T8b3 from the playable Password Breaker and shared live security owner. Implement
+the purchased Trace Tracker as an observer of that accepted state. Preserve the
+strict game-date schedule, terminal variance draws and binary80 account-delay
+arithmetic; the tracker must not own or advance tracing. The test machine uses action 1,
 not a tutorial exemption. Keep code discovery separate from Proceed authentication
 and tracing; do not add a tutorial-only disconnect timer. Resolve state/restore
 and account authority explicitly. Preserve physical/listening and missing

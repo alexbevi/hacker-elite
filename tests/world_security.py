@@ -86,12 +86,15 @@ def fixtures(root, base):
         "signature": publish,
         "schema": publish,
         "module-host": publish,
+        "idle-result": publish,
+        "idle-host": publish,
+        "idle-budget": publish,
     }
     for name, body in bad.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["requires"].append("world-security-v2")
-        manifest["dependencies"] = {"org.hackerelite.base":"0.108.0"}
+        manifest["requires"].append("world-security-v3")
+        manifest["dependencies"] = {"org.hackerelite.base":"0.109.0"}
         selected = copy.deepcopy(declaration)
         selected["script"] = "scripts/flow.lua"
         if name == "signature":
@@ -112,8 +115,10 @@ def fixtures(root, base):
         elif name == "describe-random":
             describe = 'host.random31()'
         prefix = 'host.trace_speed(); ' if name == "module-host" else ''
+        idle = {"idle-result": "return -1", "idle-host": "host.random31(); return w",
+                "idle-budget": "while true do end"}.get(name, "return w")
         script = (prefix + 'return {describe=function() ' + describe + '; return nil end, '
-                  'evaluate=function(e,t,n,a,p,d,m,i,s,f,w) ' + body + '; return nil end, caught=function() return nil end}')
+                  'evaluate=function(e,t,n,a,p,d,m,i,s,f,w) ' + body + '; return nil end, caught=function() return nil end, idle=function(t,w) ' + idle + ' end}')
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(script)
 

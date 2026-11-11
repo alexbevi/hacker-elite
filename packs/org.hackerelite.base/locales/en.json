@@ -1451,6 +1451,11 @@
       "text": "Connection terminated by Gateway",
       "context": "Gateway disconnect notice, revealed over two seconds. Gateway is the player computer."
     },
+    "desktop.gateway.disconnected.remote.body": {
+      "format": "plain",
+      "text": "Connection terminated by remote host",
+      "context": "Remote-host termination notice from native gateway page 2; revealed over 2000 ms."
+    },
     "desktop.gateway.disconnected.tooltip": {
       "format": "plain",
       "text": "Click to close this screen",

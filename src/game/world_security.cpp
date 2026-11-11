@@ -49,9 +49,11 @@ WorldSecurity::WorldSecurity(const ContentSet &content, ScriptCancellation cance
     const auto selected = content.behavior(behavior);
     const auto describe = selected.declaration.exports.find("describe"),
                evaluate = selected.declaration.exports.find("evaluate"),
-               caught = selected.declaration.exports.find("caught");
-    require(selected.requirements.contains("world-security-v2") && !selected.declaration.stateSchema &&
-            selected.declaration.exports.size() == 3 && describe != selected.declaration.exports.end() &&
+               caught = selected.declaration.exports.find("caught"), idle = selected.declaration.exports.find("idle");
+    require(selected.requirements.contains("world-security-v3") && !selected.declaration.stateSchema &&
+            selected.declaration.exports.size() == 4 && describe != selected.declaration.exports.end() &&
+            idle != selected.declaration.exports.end() && idle->second.result == ScriptKind::Integer &&
+            idle->second.arguments == std::vector(2, ScriptKind::Integer) &&
             caught != selected.declaration.exports.end() && caught->second.result == ScriptKind::Nil &&
             caught->second.arguments == std::vector(4, ScriptKind::Integer) &&
             evaluate != selected.declaration.exports.end() &&
@@ -260,6 +262,19 @@ SecurityCaughtEvaluation WorldSecurity::caught(std::int32_t action, RecentHacks 
     } catch (...) {
         fail();
         throw std::runtime_error("Caught-hack evaluation failed: " + _instance->provider());
+    }
+}
+std::uint32_t WorldSecurity::idle(std::uint32_t now, std::uint32_t nextUpdate) {
+    if (!checkActive()) throw std::runtime_error("Security rule is inactive");
+    try {
+        require(_phase == Phase::Idle);
+        const std::array<ScriptValue, 2> arguments{std::int64_t(now), std::int64_t(nextUpdate)};
+        const auto result = _instance->invoke("idle", arguments, _cancellation);
+        require(checkActive());
+        return date(result);
+    } catch (...) {
+        fail();
+        throw std::runtime_error("Security idle update failed: " + _instance->provider());
     }
 }
 } // namespace HackerElite

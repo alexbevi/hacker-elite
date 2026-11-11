@@ -72,10 +72,26 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                                 "password-long",
                                 "password-window-failure",
                                 "password-zorder",
-                                "password-translated"}) {
+                                "password-translated",
+                                "password-trace-direct",
+                                "password-trace-bounced",
+                                "password-trace-order",
+                                "password-trace-pause",
+                                "password-trace-pseudo",
+                                "password-trace-expanded",
+                                "password-trace-custom",
+                                "password-trace-custom-bounced",
+                                "password-trace-view-failure"}) {
         currentScenario = scenario;
         if (!only.empty() && only != scenario) continue;
         const bool password = std::string_view(scenario).starts_with("password");
+        const bool tracing = std::string_view(scenario).starts_with("password-trace-");
+        const bool bounced = std::string_view(scenario) == "password-trace-bounced" ||
+                             std::string_view(scenario) == "password-trace-order" ||
+                             std::string_view(scenario) == "password-trace-custom-bounced";
+        const bool customTrace = std::string_view(scenario) == "password-trace-custom" ||
+                                 std::string_view(scenario) == "password-trace-custom-bounced";
+        const bool failedTraceView = std::string_view(scenario) == "password-trace-view-failure";
         if (password && !testMachine) continue;
         if (std::string_view(scenario) == "password-window-failure" && !retail.empty()) continue;
         if (std::string_view(scenario) == "welcome-failure" && !testMachine) continue;
@@ -85,7 +101,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         fs::create_directory(home);
         const bool specialPassword =
             std::string_view(scenario) == "password-unicode" || std::string_view(scenario) == "password-long";
-        const bool pseudo = std::string_view(scenario) == "pseudo" || std::string_view(scenario) == "password-pseudo",
+        const bool pseudo = std::string_view(scenario) == "pseudo" || std::string_view(scenario) == "password-pseudo" ||
+                            std::string_view(scenario) == "password-trace-pseudo",
                    custom = std::string_view(scenario) == "custom" || std::string_view(scenario) == "password-custom" ||
                             specialPassword;
         std::vector<std::string> args{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
@@ -96,6 +113,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         if (specialPassword || std::string_view(scenario) == "password-translated")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (password && custom) args.insert(args.end(), {"--pack", utf8(examples / "org.example.password-breaker")});
+        if (customTrace) args.insert(args.end(), {"--pack", utf8(root / "password-trace-custom")});
+        if (failedTraceView) args.insert(args.end(), {"--pack", utf8(root / scenario)});
         if (std::string_view(scenario) == "translated" || std::string_view(scenario) == "menu-failure" ||
             std::string_view(scenario) == "permission-error" || std::string_view(scenario) == "welcome-failure")
             args.insert(args.end(), {"--pack", utf8(root / scenario)});
@@ -201,7 +220,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         require(link != session.state()->links.end(), "Internal Services is not a real saved link");
         const auto userIdImage = root / "graphics/userid.tif", parkedImage = root / "parked-userid.tif";
         if (std::string_view(scenario) == "form-failure") fs::rename(userIdImage, parkedImage);
-        if (std::string_view(scenario) == "map") {
+        if (std::string_view(scenario) == "map" || bounced) {
             click("worldmap_smallmap");
             desktop.update(now += 1000);
             if (testMachine) click("worldmap 128.185.0.8");
@@ -233,7 +252,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         !session.remotePrincipal() && desktop.buttons().get("messagescreen_click 1 128.185.0.4") &&
                         !desktop.buttons().get("useridscreen_name"),
                     "Test connection bypassed its native welcome page");
-            if (std::string_view(scenario) == "map")
+            if (std::string_view(scenario) == "map" || bounced)
                 require(session.state()->route == std::vector<std::string>{"127.0.0.1", "128.185.0.8", address},
                         "Test-machine connection discarded the chosen bounce route");
             desktop.update(now += 1000);
@@ -354,6 +373,99 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                         desktop.buttons().get(body)->caption == waiting &&
                         desktop.buttons().get("useridscreen_name")->caption == (custom ? "tester" : "admin"),
                     "UserID image did not target with native waiting caption/admin fallback");
+            require(session.security() && session.security()->progress.tracing,
+                    "Accepted Password Breaker target did not begin shared tracing");
+            if (tracing) {
+                if (std::string_view(scenario) == "password-trace-order") {
+                    session.state()->date = session.security()->progress.nextUpdate + 1;
+                    const auto trace = session.prepareSecurity(SecurityEvent::Update);
+                    PasswordBreakerRule reference(*shared->content);
+                    const auto work = reference.advance("rosebud", session.passwordBreaker(task)->progress,
+                                                        {6, true, true}, SessionRandom(trace.state().randomSeed));
+                    desktop.update(now += 101);
+                    require(session.state()->connected && session.security()->progress.cursor == 1 &&
+                                session.passwordBreaker(task) &&
+                                session.passwordBreaker(task)->progress == work.progress &&
+                                session.state()->randomSeed == work.random.state(),
+                            "Live task work did not follow accepted world-security RNG in the same frame");
+                    require(files(home) == saved, "Shared RNG dispatch saved implicitly");
+                    continue;
+                }
+                // The observer/tool is unnecessary once the security rule starts tracing.
+                click("passwordbreaker_close " + std::to_string(task.instance));
+                require(session.tasks()->snapshot().empty(), "Trace check retained an artificial task timer");
+                if (std::string_view(scenario) == "password-trace-expanded" || failedTraceView)
+                    click("worldmap_smallmap");
+                auto &model = *session.state();
+                const auto target =
+                    std::ranges::find_if(model.hosts, [&](const auto &host) { return host.address == address; });
+                require(target != model.hosts.end() && target->recentHacks == RecentHacks{},
+                        "Initial caught counters differ");
+                const auto seed = model.randomSeed;
+                const auto progress = session.security()->progress;
+                if (std::string_view(scenario) == "password-trace-pause") {
+                    model.speed = 0;
+                    desktop.update(now += 10000);
+                    require(session.security()->progress == progress && model.randomSeed == seed && model.connected,
+                            "Pause advanced tracing without a task");
+                    model.speed = 1;
+                }
+                model.date = progress.nextUpdate;
+                desktop.update(++now);
+                require(model.connected && session.security()->progress.cursor == 0 && model.randomSeed == seed,
+                        "Equal sweep deadline advanced tracing");
+                model.date = customTrace ? progress.deadline + 1 : model.date + 1;
+                if (bounced) {
+                    desktop.update(++now);
+                    require(model.connected && session.security()->progress.cursor == 1 &&
+                                (customTrace ? model.randomSeed == seed : model.randomSeed != seed) &&
+                                target->recentHacks == RecentHacks{},
+                            "Bounced trace skipped its waiting hop");
+                    model.date = session.security()->progress.deadline;
+                    desktop.update(++now);
+                    require(model.connected && session.security()->progress.cursor == 1,
+                            "Equal hop deadline advanced a bounced trace");
+                    model.date += 3;
+                }
+                const auto before = encodeSessionRecord(model, *shared->content);
+                desktop.update(++now);
+                frame();
+                if (failedTraceView) {
+                    require(model.connected && session.security()->progress.cursor == 0 &&
+                                encodeSessionRecord(model, *shared->content) == before &&
+                                desktop.messages().visible() && desktop.buttons().get("useridscreen_name"),
+                            "Failed disconnect presentation published RNG/counters/route or removed the source");
+                    require(bool(desktop.buttons().get("worldmap_close")), "Failed caught preparation collapsed the map");
+                } else {
+                    const int increment = customTrace ? 2 : 1;
+                    require(!model.connected && model.route == std::vector<std::string>{"127.0.0.1"} &&
+                                !session.remotePrincipal() && !session.security() &&
+                                target->recentHacks == RecentHacks{increment, increment, 0} &&
+                                desktop.buttons().get("disconnectedscreen_click 0 127.0.0.1") &&
+                                !desktop.buttons().get("useridscreen_name"),
+                            "Caught trace did not atomically publish the real disconnected screen and counters");
+                    require(!customTrace || model.randomSeed == seed, "Custom trace consumed default variance RNG");
+                    require(!desktop.messages().visible(),
+                            "Supported caught action reported an implementation failure");
+                    require(!desktop.buttons().get("worldmap_close") && desktop.buttons().get("worldmap_smallmap"),
+                            "Remote-host termination retained the expanded map");
+                    const auto caught = encodeSessionRecord(model, *shared->content);
+                    desktop.update(now += 2001);
+                    require(
+                        desktop.buttons().get("disconnectedscreen_message")->caption ==
+                            shared->content->catalogs()
+                                .lookup(shared->locale, "org.hackerelite.base:desktop.gateway.disconnected.remote.body")
+                                .message.text,
+                        "Caught notice reused the manual-disconnect message or lost localized text");
+                    click("disconnectedscreen_click 0 127.0.0.1");
+                    require(desktop.buttons().get("linksscreen_link 0") &&
+                                !desktop.buttons().get("disconnectedscreen_message") &&
+                                encodeSessionRecord(model, *shared->content) == caught,
+                            "Caught acknowledgement did not return to Links without repeating consequences");
+                }
+                require(files(home) == saved, "Trace update wrote an implicit save");
+                continue;
+            }
             for (const auto field : {"useridscreen_name", "useridscreen_code"}) {
                 click(body);
                 click(field);
@@ -483,6 +595,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
         frame();
         require(!session.remotePrincipal() && !desktop.buttons().get("useridscreen_message")->caption.empty(),
                 "Wrong credentials bypassed the real gate");
+        require(session.security() && !session.security()->progress.tracing, "Denied login began tracing");
         for (const auto &command : desktop.takeSoundCommands())
             if (const auto *sound = std::get_if<PlaySound>(&command))
                 require(sound->resource != "sounds/login.wav", "Denied authentication played the accepted cue");
@@ -538,6 +651,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(!session.remotePrincipal() && desktop.buttons().get("useridscreen_name") &&
                         !desktop.buttons().get("menuscreen_subtitle") && desktop.messages().visible(),
                     "Failed menu preflight published access or replaced the form");
+            require(session.security() && !session.security()->progress.tracing,
+                    "Failed menu preparation published the admin trace trigger");
             for (const auto &command : desktop.takeSoundCommands())
                 if (const auto *sound = std::get_if<PlaySound>(&command))
                     require(sound->resource != "sounds/login.wav", "Failed menu publication leaked a login cue");
@@ -550,6 +665,8 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                     desktop.buttons().get("menuscreen_subtitle") && !desktop.buttons().get("useridscreen_name"),
                 "Accepted credentials did not publish the real grant and menu "
                 "together");
+        require(session.security() && session.security()->progress.tracing == (testMachine && !custom),
+                "Accepted admin login did not publish its exact-name trace trigger");
         auto sounds = desktop.takeSoundCommands();
         require(std::ranges::count_if(sounds,
                                       [](const auto &command) {

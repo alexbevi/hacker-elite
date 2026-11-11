@@ -15,10 +15,10 @@
     "world-authentication-v2",
     "software-market-v1",
     "password-breaker-v1",
-    "world-security-v2"
+    "world-security-v3"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.108.0",
+  "version": "0.109.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {
@@ -322,6 +322,14 @@
             "integer"
           ],
           "result": "nil"
+        },
+        "idle": {
+          "function": "idle",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "integer"
         }
       },
       "limits": {

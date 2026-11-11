@@ -21,7 +21,7 @@ struct SessionSecurityChange::Data {
     std::uint32_t nextUpdate;
     bool caught = false;
     SecurityCaughtOutcome outcome = SecurityCaughtOutcome::None;
-    std::size_t target;
+    std::optional<std::size_t> target;
 };
 SessionSecurity::SessionSecurity(const ContentSet &content, const SessionState &state, ScriptCancellation cancellation)
     : _rule(content, std::move(cancellation)), _bank(state.account.bank) {
@@ -57,17 +57,17 @@ const std::vector<std::int32_t> &SessionSecurityChange::accounts() const {
 bool GameSession::currentSecurity(const SessionSecurityChange &change) const {
     if (!change._data) return false;
     const auto &d = *change._data;
-    if (!_state || !_state->bootComplete || !_state->connected || d.session != this || d.owner != _security ||
-        d.revision != _revision || d.epoch != _security->_epoch || d.access != _accessEpoch ||
+    if (!_state || !_state->bootComplete || d.session != this || d.owner != _security || d.revision != _revision ||
+        d.epoch != _security->_epoch || d.access != _accessEpoch || _state->connected != d.before->connected ||
         _state->route != d.before->route || _state->profile.registration != d.before->profile.registration ||
         _state->codes != d.before->codes || _state->date != d.before->date ||
-        _state->randomSeed != d.before->randomSeed || _state->account.bank != d.before->account.bank ||
-        d.target >= _state->hosts.size())
+        _state->randomSeed != d.before->randomSeed || _state->account.bank != d.before->account.bank)
         return false;
     for (const auto &address : d.before->route)
         if (!_state->findHost(address)) return false;
-    return _state->hosts[d.target].address == d.before->hosts[d.target].address &&
-           _state->hosts[d.target].recentHacks == d.before->hosts[d.target].recentHacks;
+    return !d.target || (*d.target < _state->hosts.size() &&
+                         _state->hosts[*d.target].address == d.before->hosts[*d.target].address &&
+                         _state->hosts[*d.target].recentHacks == d.before->hosts[*d.target].recentHacks);
 }
 const SessionSecuritySnapshot *GameSession::security() {
     if (!_state || !_security || !_state->connected || !_security->_connection || !_security->_rule.checkActive())
@@ -79,21 +79,27 @@ const SessionSecuritySnapshot *GameSession::security() {
     return &binding.snapshot;
 }
 SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event) {
-    if (!_state || !_state->bootComplete || !_state->connected || _state->route.size() < 2 || !_security ||
-        !_authentication || !_authentication->checkActive() || !_security->_rule.checkActive() ||
-        _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX || _state->account.bank != _security->_bank)
-        throw std::logic_error("Security preparation requires a live supported connection");
-    if (event == SecurityEvent::Disconnect)
-        throw std::invalid_argument("Disconnect security teardown follows connection publication");
-    const auto owner = _security;
-    if (event == SecurityEvent::Connect ? bool(owner->_connection) : !security())
-        throw std::logic_error("Security event does not match the connection lifetime");
+    if (!_state) throw std::logic_error("Security preparation requires a live session");
+    if (event == SecurityEvent::Connect && security())
+        throw std::logic_error("Security connection is already initialized");
     std::string login;
     if (event == SecurityEvent::Login) {
         const auto *principal = remotePrincipal();
         if (!principal) throw std::logic_error("Security login event requires accepted authentication");
         login = principal->name;
     }
+    return prepareSecurity(event, *_state, std::move(login));
+}
+SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event, const SessionState &source, std::string login) {
+    if (!_state || !_state->bootComplete || !_security || !_authentication || !_authentication->checkActive() ||
+        !_security->_rule.checkActive() || _security->_epoch == UINT64_MAX || _accessEpoch == UINT64_MAX ||
+        source.account.bank != _security->_bank)
+        throw std::logic_error("Security preparation requires a live supported session");
+    if (event == SecurityEvent::Disconnect)
+        throw std::invalid_argument("Disconnect security teardown follows connection publication");
+    const auto owner = _security;
+    if (event != SecurityEvent::Connect && source.connected && !security())
+        throw std::logic_error("Security event does not match the connection lifetime");
     auto data = std::make_unique<SessionSecurityChange::Data>();
     data->session = this;
     data->owner = owner;
@@ -101,8 +107,14 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event) {
     data->epoch = owner->_epoch;
     data->access = _accessEpoch;
     data->before = std::make_unique<SessionState>(*_state);
-    data->after = std::make_unique<SessionState>(*data->before);
-    const auto &before = *data->before;
+    data->after = std::make_unique<SessionState>(source);
+    const auto &before = source;
+    if (!source.connected) {
+        if (event != SecurityEvent::Update) throw std::logic_error("Security event requires a connected target");
+        data->nextUpdate = owner->_rule.idle(source.date, owner->_nextUpdate);
+        return SessionSecurityChange(std::move(data));
+    }
+    if (source.route.size() < 2) throw std::logic_error("Security route requires a remote target");
     const auto computer = owner->_computers.find(before.route.back());
     if (computer == owner->_computers.end() || !computer->second)
         throw std::runtime_error("Selected security rule does not describe this target");
@@ -132,21 +144,23 @@ SessionSecurityChange GameSession::prepareSecurity(SecurityEvent event) {
     SecurityContext context{*computer->second, data->accounts, before.date, std::move(login)};
     SecurityState progress;
     progress.nextUpdate = owner->_nextUpdate;
-    if (owner->_connection) progress = owner->_connection->snapshot.progress;
+    if (event != SecurityEvent::Connect && owner->_connection) progress = owner->_connection->snapshot.progress;
     auto result = owner->_rule.evaluate(event, context, progress, SessionRandom(before.randomSeed));
     data->caught = result.caught;
+    if (result.caught && event != SecurityEvent::Update)
+        throw std::runtime_error("Caught security consequences require a world update");
     if (result.caught) {
         const auto caught = owner->_rule.caught(context.computer.action, target->recentHacks);
         if (caught.outcome == SecurityCaughtOutcome::Unsupported)
             throw std::runtime_error("Selected security rule requires unsupported caught-hack consequences");
         data->outcome = caught.outcome;
-        data->after->hosts[data->target].recentHacks = caught.counters;
+        data->after->hosts[*data->target].recentHacks = caught.counters;
     }
     if (data->outcome == SecurityCaughtOutcome::Disconnect) {
         result = owner->_rule.evaluate(SecurityEvent::Disconnect, context, result.state, result.random);
         data->after->route = {"127.0.0.1"};
         data->after->connected = false;
-    } else if (event != SecurityEvent::Disconnect) {
+    } else {
         data->connection = std::make_unique<SessionSecurity::Connection>(
             SessionSecurity::Connection{before.route, before.profile.registration, {result.state, result.remaining}});
     }
@@ -162,7 +176,7 @@ void GameSession::commitSecurity(SessionSecurityChange &change) {
         throw std::logic_error("Security preparation is stale, consumed or inactive");
     auto &d = *change._data;
     _state->randomSeed = d.after->randomSeed;
-    _state->hosts[d.target].recentHacks = d.after->hosts[d.target].recentHacks;
+    if (d.target) _state->hosts[*d.target].recentHacks = d.after->hosts[*d.target].recentHacks;
     _security->_connection = std::move(d.connection);
     _security->_nextUpdate = d.nextUpdate;
     ++_security->_epoch;

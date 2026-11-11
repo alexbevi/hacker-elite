@@ -8,7 +8,7 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.108.0/v108 runtime runs login help, navigation, profile UI,
+The current base 0.109.0/v109 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
@@ -28,8 +28,11 @@ replacement and version-6 saves. Older records reopen without inspection writes.
 The selected Lua security rule now has session-owned trace/monitor candidates
 and prepared caught effects. Body-6 saves preserve per-host caught counters;
 versions 1..5 gain zero counters without inspection writes. Restore drops the
-transient trace and disconnects. Live target/login/calendar dispatch, disconnect
-presentation and Trace Tracker remain pending.
+transient trace and disconnects. Targeting Password Breaker or authenticating as
+admin now starts the shared Lua trace. Calendar updates advance it independently
+of tasks; getting caught prepares and publishes the C++ disconnected screen with
+its route, RNG and counters. Bounced routes add waiting hops. Trace Tracker and
+non-test legal consequences remain pending.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.

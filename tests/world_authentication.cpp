@@ -206,6 +206,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
     for (const auto variant : {"partial", "duplicate", "missing", "bad-name", "bad-level", "wrong-result", "budget", "permission-error", "permission-host", "denied"}) {
         const auto selected = ContentSet::load({base, root / variant}, &data);
         Fixture invalid(selected, root / (std::string(variant) + "-live"));
+        // Exercise login failure separately from the connection's account query.
+        invalid.session.state()->codes.clear();
         invalid.connect();
         const auto original = encodeSessionRecord(*invalid.session.state(), selected);
         const auto savedFiles = files(invalid.home);

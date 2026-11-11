@@ -14,7 +14,7 @@ from login_fixture import login_dataset
 def retired_navigation(root, behavior, feature=False):
     manifest = gameplay_pack(root)
     manifest["id"] = "org.example.navigation"
-    manifest["dependencies"] = {"org.hackerelite.base": "0.108.0"}
+    manifest["dependencies"] = {"org.hackerelite.base": "0.109.0"}
     if feature:
         manifest["requires"].append("login-navigation-v1")
     manifest["behaviors"] = {"old.action": {

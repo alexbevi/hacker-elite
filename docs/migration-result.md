@@ -7,7 +7,7 @@ PLAN/PROGRESS until those gates and the retirement slice are complete.
 
 L0 adopts the [Lua/C++ ownership correction](script-boundary.md). Lua owns game
 rules/data and gameplay updates; C++ owns UI/UX flow and mechanisms. The current
-v108 runtime declares twelve game rules/data providers and no mixed/UI providers.
+v109 runtime declares twelve game rules/data providers and no mixed/UI providers.
 Their replacement checks establish current behavior, not the intended
 architecture or the required recurring custom gameplay/save/reload result.
 L1–L4 in [the plan](../PLAN.md#lua-ownership-correction) must complete before migration acceptance/retirement. Full mission simulation
@@ -22,9 +22,9 @@ remains fixed; [this audit's comparison](source-revisions/2026-11-06-migration-a
 records inspected routing/audio inputs and three post-baseline mission files.
 Source-code existence and earlier ScummVM results do not prove standalone parity.
 
-The current base is 0.108.0, runtime contract org.hackerelite.lua-5.5.1.v108.
+The current base is 0.109.0, runtime contract org.hackerelite.lua-5.5.1.v109.
 Its resolved gameplay SHA-256 is
-`3daab8af9ee44403754cb38289f454c3dffa789c258aca58ea68f71f4b2e545d`.
+`595c958ff2af9467e7281686280c8cd2f6e5aafd29bc5db9d27b41e5acdc531c`.
 The [manifest](../packs/org.hackerelite.base/manifest.json),
 [pack guide](CONTENT_PACKS.md) and [native evidence](../UPLINK-ARCHITECTURE.md)
 remain authoritative for individual contracts. Provenance versions record when a
@@ -712,3 +712,12 @@ persists the counters, converting bodies 1..5 with zeros without inspection
 writes. Save retains transient tracing in memory; restore still disconnects and
 starts a fresh owner. Live event/presentation dispatch remains T8b2c, followed
 by the C++ tracker. This does not close L3, T5b, chapters 2/3 or M14.
+
+T8b2c connects actual connection, accepted-login and Password Breaker target
+publication to the selected security owner. Desktop services it after calendar
+advancement and before pane/task work, with pause and shared RNG ordering.
+World-security-v3 adds host-free disconnected sweeps under base/runtime v109.
+C++ preflights and publishes the native remote-termination notice with supported
+caught state, collapsing an expanded map and acknowledging to Links. Body 6 is unchanged; old records remain read-only on inspection.
+Trace Tracker, non-test consequences and installed/physical acceptance remain
+separate. Transient tracing still does not complete L3 or either full plan.

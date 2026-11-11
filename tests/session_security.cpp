@@ -74,7 +74,6 @@ struct Fixture {
     }
     void arm() {
         connect();
-        event(SecurityEvent::Connect);
         event(SecurityEvent::PasswordTarget);
     }
     void restore() {
@@ -91,8 +90,9 @@ void defaults(const ContentSet &content, const fs::path &root) {
     s.state()->codes.push_back({"128.185.0.4", "opaque"});
     const auto files = disk(f.home);
     const auto before = encodeSessionRecord(*s.state(), content);
-    auto initial = s.prepareSecurity(SecurityEvent::Connect);
-    require(initial.accounts() == std::vector<std::int32_t>{-1, -1} && !s.security() && !s.remotePrincipal() &&
+    auto initial = s.prepareSecurity(SecurityEvent::Update);
+    require(initial.accounts() == std::vector<std::int32_t>{-1, -1} && s.security() &&
+                !s.security()->progress.tracing && !s.remotePrincipal() &&
                 encodeSessionRecord(*s.state(), content) == before,
             "Query treated a prefill code as admin or changed live state");
     s.commitSecurity(initial);
@@ -101,8 +101,10 @@ void defaults(const ContentSet &content, const fs::path &root) {
     rejects([&] { s.prepareSecurity(SecurityEvent::Login); });
     s.state()->rememberCode({"128.185.0.4", userIdAccessCode("admin", "rosebud")});
     auto login = s.prepareAuthentication("admin", "rosebud");
-    require(bool(login), "Native test login failed");
+    require(bool(login) && !s.security()->progress.tracing && !s.remotePrincipal(),
+            "Login preparation published the trace trigger or access");
     s.commitAuthentication(*login);
+    require(s.security()->progress.tracing, "Accepted admin login did not begin tracing");
     auto target = s.prepareSecurity(SecurityEvent::PasswordTarget);
     require(target.accounts() == std::vector<std::int32_t>{-1, 1} && s.remotePrincipal()->name == "admin",
             "Account query ignored validity or changed accepted access");
@@ -132,12 +134,12 @@ void lifecycle(const ContentSet &content, const fs::path &root) {
     Fixture f(content, root / "lifetime");
     auto &s = f.session;
     f.connect({"127.0.0.1", "128.185.0.8", "458.615.48.651", "128.185.0.4"});
-    auto connected = s.prepareSecurity(SecurityEvent::Connect);
+    auto connected = s.prepareSecurity(SecurityEvent::Update);
     require(connected.accounts() == std::vector<std::int32_t>{-1, 5, -1, -1} && !s.remotePrincipal(),
             "Relay query did not use initialized registered account authority");
     s.commitSecurity(connected);
     f.event(SecurityEvent::PasswordTarget);
-    ++s.state()->date;
+    s.state()->date += 3;
     auto pending = s.prepareSecurity(SecurityEvent::Update);
     const auto prior = s.security()->progress;
     const auto random = s.state()->randomSeed;
@@ -159,8 +161,7 @@ void lifecycle(const ContentSet &content, const fs::path &root) {
     auto reused = s.prepareSecurity(SecurityEvent::Update);
     f.connect();
     rejects([&] { s.commitSecurity(reused); });
-    require(!s.security(), "Same-route reconnect retained trace scope");
-    f.event(SecurityEvent::Connect);
+    require(s.security() && !s.security()->progress.tracing, "Same-route reconnect retained trace scope");
     f.event(SecurityEvent::PasswordTarget);
     s.state()->date += 3;
     auto changedCodes = s.prepareSecurity(SecurityEvent::Update);
@@ -181,7 +182,6 @@ void lifecycle(const ContentSet &content, const fs::path &root) {
     rejects([&] { s.commitSecurity(moved); });
     s.commitSecurity(transferred);
     f.connect({"127.0.0.1", "128.185.0.8"});
-    f.event(SecurityEvent::Connect);
     f.event(SecurityEvent::PasswordTarget);
     s.state()->date += 3;
     const auto before = encodeSessionRecord(*s.state(), content);
@@ -197,7 +197,7 @@ void custom(const ContentSet &content, const fs::path &root) {
     s.state()->codes.push_back({"128.185.0.4", userIdAccessCode("root", "valid")});
     s.state()->codes.push_back({"128.185.0.4", userIdAccessCode("missing", "stale")});
     s.state()->codes.push_back({"128.185.0.4", "CODE:'rosebud'"});
-    auto known = s.prepareSecurity(SecurityEvent::Connect);
+    auto known = s.prepareSecurity(SecurityEvent::Update);
     require(known.accounts() == std::vector<std::int32_t>{-1, 1} && !s.remotePrincipal(),
             "Selected accounts did not choose lowest valid Security without granting access");
     s.commitSecurity(known);
@@ -217,7 +217,7 @@ void custom(const ContentSet &content, const fs::path &root) {
                        [](const auto &c) { return c.address == "128.185.0.4" && c.value != "CODE:'rosebud'"; }),
         s.state()->codes.end());
     f.connect();
-    auto single = s.prepareSecurity(SecurityEvent::Connect);
+    auto single = s.prepareSecurity(SecurityEvent::Update);
     require(single.accounts() == std::vector<std::int32_t>{-1, 9},
             "Single-field code did not preserve native query semantics");
 }
@@ -227,7 +227,7 @@ void failures(const ContentSet &base, const fs::path &pack, const IcuData &data,
     a.connect();
     a.session.state()->codes.push_back({"128.185.0.4", userIdAccessCode("explode", "security-owner-private-key")});
     const auto original = encodeSessionRecord(*a.session.state(), auth);
-    rejects([&] { a.session.prepareSecurity(SecurityEvent::Connect); }, "Authentication policy evaluation failed");
+    rejects([&] { a.session.prepareSecurity(SecurityEvent::Update); }, "Authentication policy evaluation failed");
     require(encodeSessionRecord(*a.session.state(), auth) == original && !a.session.remotePrincipal(),
             "Failed account authority published state or granted access");
     for (const auto name : {"caught-error", "caught-invalid"}) {

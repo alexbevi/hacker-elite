@@ -108,6 +108,13 @@ class GameSession::PasswordTask final : public Task {
             before = _session._state->codes;
             codes = discoveredCodes(scope, protocol);
         }
+        std::optional<SessionSecurityChange> security;
+        if (result.status != PasswordBreakerStatus::Retired) {
+            auto candidate = *_session._state;
+            candidate.randomSeed = result.random.state();
+            if (codes) candidate.codes = *codes;
+            security.emplace(_session.prepareSecurity(SecurityEvent::PasswordTarget, candidate));
+        }
         auto fieldCommit =
             field->prepare(fallbackName, complete ? std::optional<std::string_view>(credential->code) : std::nullopt);
         prepared(fieldCommit);
@@ -118,12 +125,13 @@ class GameSession::PasswordTask final : public Task {
         require(!before || *before == _session._state->codes, "Remembered codes changed during password preparation");
         if (complete || result.status == PasswordBreakerStatus::Retired)
             require(_registry.lock()->remove(_handle), "Password task disappeared during retirement");
+        if (security) _session.commitSecurity(*security);
+        else _session._state->randomSeed = result.random.state();
         _snapshot = std::move(next);
         _credential = std::move(*credential);
         _protocol = std::move(protocol);
         _target = scope;
         _rule = std::move(rule);
-        _session._state->randomSeed = result.random.state();
         if (codes) _session._state->codes.swap(*codes);
         ++_revision;
         if (_session._tasks->selected() == _handle) _session._tasks->deselect();

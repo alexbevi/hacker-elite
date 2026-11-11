@@ -3,7 +3,7 @@
   "requires": [
     "catalogs-v1",
     "behaviors-v1",
-    "world-security-v2"
+    "world-security-v3"
   ],
   "id": "org.example.security",
   "version": "1.0.0",
@@ -11,7 +11,7 @@
   "default_locale": null,
   "catalogs": {},
   "dependencies": {
-    "org.hackerelite.base": "0.108.0"
+    "org.hackerelite.base": "0.109.0"
   },
   "script_api": 1,
   "lua": "5.5",
@@ -53,6 +53,14 @@
             "integer"
           ],
           "result": "nil"
+        },
+        "idle": {
+          "function": "idle",
+          "arguments": [
+            "integer",
+            "integer"
+          ],
+          "result": "integer"
         }
       },
       "limits": {

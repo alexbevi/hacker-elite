@@ -82,8 +82,9 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         model.hosts[1].display = 2;
         model.hosts[2].display = 0;
         model.links = {model.hosts[1].address, model.hosts[2].address};
-        model.route = {"127.0.0.1", model.hosts[1].address, model.hosts[2].address};
-        model.connected = true;
+        auto connection = session.prepareConnection(
+            {"127.0.0.1", model.hosts[1].address, model.hosts[2].address}, true, *shared.content);
+        session.commitConnection(connection);
         model.validate(*shared.content);
     };
     const auto click = [&](Desktop &desktop, std::string_view id, std::uint32_t now) {
@@ -399,7 +400,8 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
         require(session.state()->route == route && session.state()->randomSeed == rng &&
                     snapshot(root / "active") == files,
                 "Mode handoff mutated gameplay or storage");
-        session.state()->connected = false;
+        auto offline = session.prepareConnection(session.state()->route, false, *shared->content);
+        session.commitConnection(offline);
         desktop.update(20804);
         click(desktop, "worldmap " + session.state()->hosts[1].address, 20805);
         cue(desktop, "sounds/addlink.wav");

@@ -124,6 +124,7 @@ void defaults(const ContentSet &content, const fs::path &root) {
     require(h != duplicate && s.tasks()->selected() == duplicate && s.tasks()->record(h)->version == 1,
             "Task instances/version/selection differ");
     s.tasks()->remove(duplicate);
+    require(s.security() && !s.security()->progress.tracing, "Waiting connection already traced a password task");
     const auto seed = s.state()->randomSeed;
     f.step();
     require(s.state()->randomSeed == seed && !s.passwordBreaker(h)->targeted, "Waiting task consumed RNG");
@@ -134,7 +135,7 @@ void defaults(const ContentSet &content, const fs::path &root) {
     s.attachPasswordBreaker(h, w);
     s.tasks()->select(h);
     require(s.targetPasswordBreaker(h, target, ""), "Empty name did not resolve admin");
-    require(field->name == "admin" && !s.tasks()->selected() && !s.remotePrincipal(),
+    require(field->name == "admin" && !s.tasks()->selected() && !s.remotePrincipal() && s.security()->progress.tracing,
             "Target granted access or stayed selected");
     PasswordBreakerRule reference(content);
     auto expected = reference.target("rosebud", 30, 1, 0, SessionRandom(seed));
@@ -263,6 +264,8 @@ void failures(const ContentSet &content, const fs::path &root) {
                     field->publications == 0 && s.state()->codes == codes &&
                     s.state()->randomSeed == seed + (mode == 5 ? 1u : 0u),
                 "Failed target leaked publication or killed unrelated task");
+        require(s.security() && !s.security()->progress.tracing,
+                "Failed target presentation published the security trigger");
     }
     s.tasks()->remove(other);
     for (int mode = 0; mode < 5; ++mode) {
@@ -441,7 +444,8 @@ void providers(const fs::path &base, const IcuData &data, const fs::path &root) 
             }
         }
         if (std::string_view(variant) == "target-error" || std::string_view(variant) == "retired")
-            require(s.state()->randomSeed == seed && !s.passwordBreaker(h), "Terminal target consumed live RNG");
+            require(s.state()->randomSeed == seed && !s.passwordBreaker(h) && !s.security()->progress.tracing,
+                    "Rejected or retired target consumed RNG or began tracing");
     }
 }
 } // namespace

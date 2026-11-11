@@ -7975,3 +7975,16 @@ Body 6 persists native Computer +4/+8/+c counters. Older bodies gain zeros
 without inspection writes. Restore retains the existing disconnected policy
 and drops transient deadlines. Base/runtime v108 add the caught contract;
 Desktop event/presentation wiring remains T8b2c, then the tracker observer.
+
+## Live connection security mapping, 2026-11-11
+
+[T8b2c evidence](docs/evidence/connection-tracing.md#t8b2c-live-dispatch-and-disconnect-presentation)
+maps connection, accepted UserID and Password Breaker setup to the shared selected
+rule. Desktop dispatches it after calendar advancement and before interface/task
+work. Lua owns disconnected sweeps as well as connected tracing through the
+v3 idle/evaluate exports. The C++ disconnected-page preflight precedes publication
+of RNG, counters, route and access revocation; errors preserve accepted state.
+Base/runtime v109 add that contract and the distinct page-2 remote-termination
+catalog entry without changing body-6 saves.
+Trace Tracker remains a future C++ observer, and non-test legal/account/log
+consequences remain unsupported. This is not full-world or native runtime parity.

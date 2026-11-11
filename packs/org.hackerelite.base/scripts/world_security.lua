@@ -4,6 +4,11 @@ local number, integer = host.ext_number, host.ext_integer
 local add, sub, mul, div = host.ext_add, host.ext_sub, host.ext_mul, host.ext_div
 local compare, truncate = host.ext_compare, host.ext_truncate
 
+local function idle(now, next_update)
+    if now > next_update then return now + 2 end
+    return next_update
+end
+
 local function describe(address, bank)
     if address == "128.185.0.4" then
         host.computer(0, 30, 1)
@@ -88,7 +93,7 @@ local function evaluate(event, now, name, active, cursor, deadline, monitor, ind
                 end
                 caught = cursor == size - 1
             end
-            next_update = now + 2
+            next_update = idle(now, next_update)
         end
     else error("Unknown security event") end
     local remaining = 0
@@ -104,4 +109,4 @@ local function caught(action, recent, current, previous)
     else host.caught(recent, current, previous, "unsupported") end
     return nil
 end
-return {describe=describe, evaluate=evaluate, caught=caught}
+return {describe=describe, evaluate=evaluate, caught=caught, idle=idle}

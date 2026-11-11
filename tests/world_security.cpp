@@ -36,6 +36,8 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
     const IcuData data(icu);
     const auto content = ContentSet::load({base}, &data);
     WorldSecurity rule(content);
+    require(rule.idle(100, 100) == 100 && rule.idle(101, 100) == 103 && rule.idle(10000, 103) == 10002,
+            "Disconnected world sweep changed strict deadlines or caught up missed intervals");
     const auto test = rule.describe("128.185.0.4", "bank");
     require(test && *test == SecurityComputer{0, 30, 1, {{4, 1, true, false}}}, "Test machine native security differs");
     const auto internal = rule.describe("128.185.0.8", "bank");
@@ -202,6 +204,12 @@ void run(const fs::path &icu, const fs::path &base, const fs::path &root, const 
             const auto selected = ContentSet::load({base, root / variant}, &data);
             WorldSecurity broken(selected);
         });
+    }
+    for (const auto variant : {"idle-result", "idle-host", "idle-budget"}) {
+        const auto selected = ContentSet::load({base, root / variant}, &data);
+        WorldSecurity broken(selected);
+        rejects([&] { broken.idle(100, 0); }, "org.example.flow");
+        require(!broken.checkActive(), "Invalid disconnected sweep kept its provider active");
     }
     const auto lateContent = ContentSet::load({base, root / "late-random"}, &data);
     WorldSecurity late(lateContent);

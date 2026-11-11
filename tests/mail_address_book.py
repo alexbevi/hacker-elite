@@ -30,7 +30,7 @@ def fixtures(root, base):
         pack, _ = translation_fixture(directory, namespace="org.hackerelite.base", locale="en",
                                        messages=messages, replaces=list(entries))
         pack["requires"].append("messageformat-v1")
-        pack["dependencies"]["org.hackerelite.base"] = "0.108.0"
+        pack["dependencies"]["org.hackerelite.base"] = "0.109.0"
         write_json(directory / "manifest.json", pack)
 
 
