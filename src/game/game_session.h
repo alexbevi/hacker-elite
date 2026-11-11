@@ -11,6 +11,7 @@
 #include "game/tutorial_progression.h"
 #include "game/password_task.h"
 #include "game/session_security.h"
+#include "game/session_file_target.h"
 #include "game/trace_tracker.h"
 #include "scripts/program.h"
 #include <functional>
@@ -230,6 +231,8 @@ public:
     // Requires the selected installed task. False means a missing account removed
     // it; errors never publish progress/RNG/code or fall back to a default rule.
     bool targetPasswordBreaker(TaskHandle handle, const UserIdPasswordTarget &target, std::string_view name);
+    SessionFileTarget prepareRemoteFileTarget(std::optional<RemoteFileSelection> selection);
+    void commitRemoteFileTarget(SessionFileTarget &target);
     // Shared game-rule evaluation, independent of any account page.
     std::int32_t bankLoanRate(std::int32_t loan);
     SessionConnectionChange prepareConnection(std::vector<std::string> route, bool connected,
@@ -242,6 +245,7 @@ public:
     // Guest, an invalidated scope, or a retired/cancelled authentication rule.
     const RemotePrincipal *remotePrincipal();
     bool permitsRemote(RemoteOperation operation);
+    std::uint64_t remoteAccessEpoch() const noexcept { return _accessEpoch; }
     // Presentation preflight for an unpublished grant; never authorizes an operation.
     bool permitsRemote(const SessionAuthentication &authentication, RemoteOperation operation);
     const std::vector<SoftwareProduct> &softwareCatalogue() const;

@@ -8025,3 +8025,13 @@ v110, with bounded read-only computer/system getters. C++ retains bank/session,
 FileId/memory and task lifetime checks for T9a2b. Default/custom and failure
 checks cover the query; body 6 is unchanged. The page and actual target dispatch
 remain pending, including the explicit unsupported remote-access-log effect.
+
+T9a2b [implements the authorized file server](docs/evidence/file-server.md#t9a2b-authorized-page-and-targeting)
+in C++. FileServerPage preserves memory-order rows, native headers/viewport,
+scrolling and Close/Escape. SessionFileTarget binds live bank/FileId/memory,
+grant/session/security and task identities around selected permission and
+presentation preflight. Tutorial/Trace Tracker inherit empty bank-target
+handlers; Password Breaker returns before work for this type. C++ keeps typed
+lifetimes rather than native object pointers. Sixteen remote.files catalogs
+localize presentation without changing v110/body-6 gameplay identity. Remote
+access logs, File Copier/storage and mission effects remain unsupported.

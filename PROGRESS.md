@@ -140,7 +140,8 @@ body-6 caught counters. T8b2c connects live dispatch and prepared C++ disconnect
 publication. T8b3 adds the purchased C++ tracker observer. T8b4 verifies installed
 direct/prescribed-route tracing and caught/save effects. T9a1 supplies native
 file/free-row projection. T9a2a adds selected read-only firewall permission;
-the authorized page/target dispatch are next in T9a2b.
+T9a2b now supplies the authorized page and checked target dispatch.
+File Copier/storage and mission submission are next.
 The reported missing CPU row remains with T5b. The registered installed bundle
 is now discoverable, but exact-path window attachment still times out.
 
@@ -12868,3 +12869,64 @@ Next: T9a2b authorized file-server presentation and checked bank/task targeting,
 then File Copier/storage and mission submission. Remote mutable access logs
 remain unsupported. The missing Tutorial CPU row and T5b physical/listening,
 chapters 2/3, L3/L4/M14 and both full plans remain open.
+
+### T9a2b authorized file-server page and targeting, complete locally, 2026-11-11
+
+The real test-machine Files menu now opens FileServerPage. It reads the owned
+remote bank in memory order, shows files/free intervals, sizes and positive
+encryption/compression levels, supports the native fifteen-row scrollbar and
+returns to menu page 2 on Close/Escape. Selected files.list permission gates
+entry/targeting; the existing v4 Lua security query owns firewall eligibility.
+C++ owns headings, rendering, localization, input, modal and target integrity.
+[Fresh evidence](docs/evidence/file-server.md#t9a2b-authorized-page-and-targeting)
+confirms default centered heading callbacks and Trace Tracker's inherited empty
+SetTarget slot, as well as the earlier bank-target ordering.
+
+SessionFileTarget prepares a bank click before presentation, then rechecks the
+session/grant/route/security, complete bank and selected task handle at commit.
+Stable FileIds and interval starts replace native untyped pointers. Bank/offset
+changes replace row controls and invalidate callbacks; a stale display refreshes
+without consuming selection. Matching values after reconnect do not revive an
+old page. Known non-file tools ignore bank targets without work/RNG/trace
+changes; unmodeled tasks reject explicitly. No file copying, placement, fake
+selection highlight or access-log records are added. Those logs remain distinct
+from purchase-account logs.
+
+Checks:
+
+- Full Dev build/install pass with pinned CMake 3.28.4. Thirteen focused CTests
+  pass in 108.10 seconds: the new page, row projection, session/security rules,
+  Password Task, market page, Internal Services/test machine, Tutorial replay,
+  expanded map, message box and base/pseudo catalogs. The older test-machine
+  check now requires Files/Close instead of its retired unavailable response.
+- The new page contract runs twelve cases through real Links, welcome, UserID
+  and menu input. It covers default/custom firewall, firewall-before-invalid-row,
+  custom files.list denial, translated/pseudo text, sparse/duplicate rows,
+  null/empty/zero banks, scrollbar thresholds and shrinking contents, changed
+  FileIds, moved/consumed commands, retired/unmodeled tasks, reconnect epochs and
+  page/modal/rule failures. Tool target checks purchase through the real market
+  rule. Profile bytes and timestamps remain unchanged. The same contract passes
+  ASAN/UBSAN with leak detection disabled in 34.20 seconds.
+- Both installed macOS and Windows/Linux resource-layout tours pass all twelve
+  cases on Intel macOS/Cocoa/Metal with dummy audio. English and pseudo page
+  captures were inspected; pseudo glyph appearance is limited by the synthetic
+  fallback font. Asset-free installed window/clean shutdown also passes. No
+  Windows/Linux OS execution, hosted CI, physical input, listening or native
+  runtime/raster comparison was performed. Existing CTest discovery and the
+  configured installed-content CI step include the new contract.
+- Sixteen en/en-xa remote.files entries and provenance cover display aliases,
+  labels and size/level templates. Base/runtime v110, twelve providers and body
+  6 are unchanged. The installed application/base/examples match build/source;
+  gameplay digest remains
+  ace28ad6c4a03913c45a72a36a9c7d190e76ccdb6ecda268234653c443b37274.
+  Frozen v105..v109 load/open output and profile bytes/timestamps remain unchanged.
+- Source HEAD/status/153 path hashes and all 16 retail archives remain unchanged.
+  Ghidra identity/hash/revision were rechecked read-only; doctor retains only its
+  known basename/path mismatch. Ruff, JSON/CI YAML, new documentation links,
+  formatting and complete staged diff checks pass. No retail data/capture or
+  personal profile is tracked.
+
+T9a is complete locally for the supported test bank and checked target path.
+Next: T9b File Copier recovery, selected Lua work and the shared C++ task/view,
+then T9c placement and mission submission. T5b's missing Tutorial CPU row and
+physical/listening check, chapters 2/3, L3/L4/M14 and both full plans remain open.

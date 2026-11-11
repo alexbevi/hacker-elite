@@ -148,7 +148,7 @@ selected-task lookup. It does not start/advance tracing or authorize files.list.
 The practice replacement deliberately permits targeting through a firewall.
 C++ still owns authorization, current bank/FileId/memory identity, task lifetime,
 target dispatch and the localized denial dialog. No Lua UI host is introduced.
-The actual page/target handoff remains T9a2b; this export alone enables no screen.
+T9a2b connects this query to the C++ file-server page and checked target handoff.
 
 Base 0.110.0/runtime v110 retire world-security-v3. Replacements must declare the
 new feature and all five exports; update their exact base dependency to 0.110.0.
@@ -158,6 +158,54 @@ standalone saves reopen under the active rules without inspection writes.
 [The evidence](evidence/file-server.md#t9a2a-selected-file-target-permission)
 records the native predicate and its limits. This stateless query does not close
 L3 recurring gameplay or the full tutorial.
+
+### Authorized remote file server
+
+T9a2b's [FileServerPage](../src/app/file_server_page.h) opens from the real test
+machine menu only with a current files.list grant. It projects the existing
+host-owned bank in memory order, including free intervals; a null bank is an
+explicit unavailable operation. It never regenerates files from a separate UI
+list. C++ owns headings, fifteen-row scrolling, current-row targeting, Close to
+menu page 2, Escape and catalog presentation. The local panes and shared security
+update keep their existing owners. Opening/browsing the page does not stop tracing.
+
+The prepared [session target](../src/game/session_file_target.h) captures the
+session, grant epoch/principal/registration, route, security owner/epoch, bank
+contents and selected task handle. C++ validates FileId plus interval start;
+free space has a null FileId. Commit rechecks those inputs after presentation
+preflight. Moves consume the old command; successful/failed commits cannot be
+replayed. Row controls are replaced on bank/offset changes, and callbacks retain
+a weak page plus its display generation. A stale display refreshes without
+consuming a selection. No caption, display index or reused sparse slot is a file
+identity. Reconnect with matching account values still invalidates the old page.
+
+The selected world.security permission runs before row/task targeting, including
+invalid rows. Firewall refusal preserves task selection and uses the existing
+C++ modal. No selected task/row is a no-op. Tutorial and Trace Tracker inherit
+empty native bank-target handlers; Password Breaker rejects this object type
+before work/RNG/tracing. These supported ignored targets only end selection.
+An unmodeled task rejects explicitly, even if its title matches a supported one.
+File Copier and its Lua work outcome remain T9b; this is not a copy success API.
+Remote access logs remain unsupported, separate from purchase-account logs.
+
+The remote.files catalog family contains title/subtitle, header.filename/size/
+encryption/compression, free-space, row.tooltip, close.tooltip, denied.title/body,
+name.test-data/random-file/sample-program and size/level templates. size takes
+integer size; level takes integer level, both without digit grouping. Zero levels
+are omitted. Native filename aliases affect display only. Other canonical file
+names display as stored; a general per-file catalog-reference schema remains
+future work. English retains native unclipped row glyphs. Translated single
+lines are shaped whole and clipped to their columns; long headings can clip,
+without truncating UTF-8 or changing target identity.
+
+[Caption provenance](../packs/org.hackerelite.base/provenance/file-server.json)
+and [native evidence](evidence/file-server.md#t9a2b-authorized-page-and-targeting)
+record the mapping. This adds no Lua UI host, export, feature, provider or saved
+field. Base 0.110.0/runtime v110, twelve providers and body 6 remain unchanged.
+Gameplay identity is independent of these new UI catalogs. Public/installed tests
+cover default/custom permission, actual bank changes, translated captions,
+preparation failures and target lifetimes; platform and physical/listening gates
+remain separate.
 
 ### Session authority and publication
 
@@ -662,8 +710,8 @@ file-manipulation or mission API.
 T9a1's C++ file-server row projection reads this owned memory map, including
 free intervals and stable bank-local FileIds. It does not add a Lua UI provider,
 host, catalog, feature, runtime version or saved field. Row order is presentation;
-selected initialization still owns the file definitions. The authorized page and
-target path remain T9a2b; T9a2a supplies the selected firewall query.
+selected initialization still owns the file definitions. T9a2b presents and
+targets that bank through the selected T9a2a firewall query.
 [The native mapping](evidence/file-server.md)
 records which target decisions need game rules and which checks belong to C++.
 

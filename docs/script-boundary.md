@@ -60,7 +60,9 @@ counters. T8b2c adds live connection/login/target/world dispatch and prepared C+
 disconnect presentation under base/runtime v109. All twelve providers are game
 rules/data. T8b3 adds the C++ Trace Tracker observer. T9a2a extends the selected
 security rule with file-target permission under base/runtime v110; C++ owns
-target identity, lifetime and presentation. Non-test legal effects remain pending.
+target identity, lifetime and presentation. T9a2b connects the C++ file-server
+page and checked target command to that permission, without a Lua UI API. File
+Copier and non-test legal effects remain pending.
 The table below remains the L0 snapshot; LoginHelp, LoginExit,
 LoginActions, LoginRoster,
 LoginRetirement, LoginLoading, startup_policy, PublicServerAbout, PublicServerMenu,

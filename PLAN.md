@@ -52,7 +52,8 @@ T8b2b adds session authority and saved caught counters. T8b2c connects live
 connection/login/target/world dispatch and prepared C++ disconnect publication.
 T8b3 supplies the tracker observer and T8b4 verifies installed tracing/caught
 effects. T9a1 adds file/free rows; T9a2a splits file-target permission into Lua.
-T9a2b authorized file-server presentation and checked targeting follow. See the
+T9a2b supplies authorized file-server presentation and checked targeting.
+File Copier/storage and mission effects follow. See the
 [market evidence](docs/evidence/software-market.md) for native multi-account
 effects that the current one-account model cannot yet cover.
 The reported missing CPU row still needs installed-window verification: native

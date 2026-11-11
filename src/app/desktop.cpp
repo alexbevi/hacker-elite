@@ -150,6 +150,7 @@ Desktop::~Desktop() {
     _account.reset();
     _bankView.reset();
     _bank.reset();
+    _files.reset();
     _market.reset();
     _computer.reset();
     _public.reset();
@@ -454,18 +455,22 @@ void Desktop::prepareNavigation(std::string_view source, std::string_view action
             const bool permitted=_session->permitsRemote(*_remoteOperation);
             if (permitted && *_remoteOperation==RemoteOperation::PurchaseSoftware && destination()=="internal-services")
                 _effect=Effect::Market;
+            else if (permitted && *_remoteOperation == RemoteOperation::ListFiles && destination() == "test-machine")
+                _effect = Effect::Files;
             else stageMessage(std::string(prefix) + (permitted?"unavailable":"denied"));
         } else throw std::runtime_error("Invalid remote page request");
-    } else if (source == "software-market" && action == "menu") {
-        if (!_market || !_session->state()->connected || destination()!="internal-services")
-            throw std::runtime_error("Market return requires its current connection");
+    } else if ((source == "software-market" || source == "file-server") && action == "menu") {
+        if (!_session->state()->connected ||
+            (source == "software-market" ? (!_market || destination() != "internal-services")
+                                         : (!_files || destination() != "test-machine")))
+            throw std::runtime_error("Remote menu return requires its current connection");
         if (const auto *principal=_session->remotePrincipal()) {
             RemoteMenuAccess access{*principal,{}};
             for (const auto operation:remoteComputerOperations(_session->state()->route.back()))
                 access.permitted.push_back(_session->permitsRemote(operation));
             _nextRemoteAccess=std::move(access);
         }
-        _effect=Effect::MarketMenu;
+        _effect = Effect::RemoteMenu;
     } else if (source == "public-server") {
         if (!_session->state()->connected || destination() != "public-server")
             throw std::runtime_error("Public navigation requires the connected public server");
@@ -836,6 +841,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
         return _computer->registrations();
     if (_market)
         return _market->registrations();
+    if (_files) return _files->registrations();
     if (_bank)
         return _bank->registrations();
     if (_account)
@@ -843,6 +849,7 @@ std::vector<std::shared_ptr<Button>> Desktop::remoteRegistrations() const {
     return _gateway ? _gateway->controls : std::vector<std::shared_ptr<Button>>{};
 }
 void Desktop::clearRemote() {
+    _files.reset();
     _market.reset();
     _computer.reset();
     _accountView.reset();
@@ -857,8 +864,8 @@ void Desktop::clearRemote() {
 }
 void Desktop::installComputer(std::uint32_t now, Connection *connection, RemoteComputerPage::Entry entry) {
     const bool fromWelcome = _computer && _computer->isWelcome() && entry == RemoteComputerPage::Entry::UserId;
-    if (!live() || (!connection && !fromWelcome && !_market &&
-        (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
+    if (!live() || (!connection && !fromWelcome && !_market && !_files &&
+                    (!_computer || !_computer->isUserId() || !_nextAuthentication || !_nextRemoteAccess)))
         throw std::logic_error("Remote publication requires a connection, welcome page or accepted login");
     auto removed=remoteRegistrations();
     const auto animation=_expandedActive?_expanded->animation():_map->animation();
@@ -893,6 +900,30 @@ void Desktop::installMarket(std::uint32_t now) {
     if (_expandedActive) { _map->setAnimation(animation); _expanded->clearStatus(); }
     _expandedActive=false;
     clearRemote(); _market=std::move(next); _market->start();
+    replacement.commit();
+}
+void Desktop::installFiles(std::uint32_t now) {
+    auto removed = remoteRegistrations();
+    const auto animation = _expandedActive ? _expanded->animation() : _map->animation();
+    if (_expandedActive) {
+        const auto map = _expanded->registrations();
+        removed.insert(removed.end(), map.begin(), map.end());
+    }
+    ButtonManager::Replacement replacement(_buttons, removed);
+    if (_expandedActive) {
+        replacement.attach(_map->registrations());
+        _mapView->draw(*_map);
+    }
+    auto next = std::make_unique<FileServerPage>(*_renderer, *_shared, _buttons, _messages, *_session, now);
+    next->draw();
+    if (_expandedActive) {
+        _map->setAnimation(animation);
+        _expanded->clearStatus();
+    }
+    _expandedActive = false;
+    clearRemote();
+    _files = std::move(next);
+    _files->start();
     replacement.commit();
 }
 std::unique_ptr<Desktop::PublicPage> Desktop::preparePublic(std::string_view page, std::uint32_t now) {
@@ -1345,7 +1376,14 @@ void Desktop::installEffect(std::uint32_t now) {
     if (_effect == Effect::RemoteDenied) { _computer->invalidCredentials(now); return; }
     if (_effect == Effect::RemoteUserId) { installComputer(now); return; }
     if (_effect == Effect::Market) { installMarket(now); return; }
-    if (_effect == Effect::MarketMenu) { installComputer(now); return; }
+    if (_effect == Effect::Files) {
+        installFiles(now);
+        return;
+    }
+    if (_effect == Effect::RemoteMenu) {
+        installComputer(now);
+        return;
+    }
     if (_effect == Effect::Disconnect) {
         installDisconnection();
         return;
@@ -1527,6 +1565,13 @@ void Desktop::drawGateway(const Gateway &page) {
     }
 }
 void Desktop::consume(std::uint32_t now) {
+    if (_files) {
+        if (auto error = _files->takeError()) {
+            record("desktop.file-server", *error);
+            _fileFailure = true;
+        }
+        if (_files->takeMenuRequest()) request("file-server", "menu", now);
+    }
     if (_market) {
         if (auto error=_market->takeError()) {
             record("desktop.software-market",*error);
@@ -1707,6 +1752,11 @@ void Desktop::event(const SDL_Event &event, std::uint32_t now) {
         _bank->setEventTime(now);
     if (_account)
         _account->setEventTime(now);
+    if (_files && _files->event(event, now)) {
+        consume(now);
+        serviceErrors(now);
+        return;
+    }
     if (_market && _market->event(event,now)) { consume(now); serviceErrors(now); return; }
     const bool enter = event.type == SDL_EVENT_KEY_DOWN && (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER);
     if (_composer) {
@@ -1789,6 +1839,7 @@ void Desktop::update(std::uint32_t now) {
         _computer->update(now);
     if (_market)
         _market->update(now);
+    if (_files) _files->update(now);
     if (_account && _session->state()->speed)
         _account->update(now);
     consume(now);
@@ -1841,10 +1892,10 @@ void Desktop::reportClockFailure(std::uint32_t now) {
 void Desktop::serviceErrors(std::uint32_t now) {
     if (!live() || _messages.visible())
         return;
-    const char *key = _saveFailure                       ? "desktop.logoff.failed"
-                      : _clockFailure                    ? "desktop.clock.failed"
-                      : (_taskFailure || _marketFailure) ? "ui.action.failed.body"
-                                                         : nullptr;
+    const char *key = _saveFailure                                       ? "desktop.logoff.failed"
+                      : _clockFailure                                    ? "desktop.clock.failed"
+                      : (_taskFailure || _marketFailure || _fileFailure) ? "ui.action.failed.body"
+                                                                         : nullptr;
     if (!key)
         return;
     _messages.show(_shared->content->catalogs().lookup(_shared->locale, "org.hackerelite.base:ui.action.failed.title"),
@@ -1855,6 +1906,7 @@ void Desktop::serviceErrors(std::uint32_t now) {
     else if (_clockFailure)
         _clockFailure = false;
     else if (_marketFailure) _marketFailure = false;
+    else if (_fileFailure) _fileFailure = false;
     else _taskFailure = false;
 }
 bool Desktop::takeLogoffRequest() {
@@ -1946,6 +1998,7 @@ void Desktop::draw() {
         _computer->draw();
     else if (_market)
         _market->draw();
+    else if (_files) _files->draw();
     else if (_bank)
         _bankView->draw(*_bank);
     else if (_account)

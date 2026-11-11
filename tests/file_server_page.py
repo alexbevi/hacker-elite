@@ -1,0 +1,135 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Exercise authorized remote banks, targeting and page replacement."""
+
+import copy
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from catalog_fixture import message, write_json
+from catalog_selection_fixture import translation_fixture
+from desktop import fixtures
+from gameplay_pack_fixture import gameplay_pack
+from tiff_probe import tiff
+
+
+def variants(root, base):
+    for name, entries in {
+        "translated": {
+            "remote.files.header.filename": message("Fichiers " + "é" * 70),
+            "remote.files.name.test-data": message("Données e\u0301"),
+        },
+        "bad-entry": {"remote.files.header.filename": message("invalid\nheader")},
+        "bad-denial": {"remote.files.denied.body": message("invalid\n" * 30)},
+    }.items():
+        manifest, _ = translation_fixture(
+            root / name,
+            namespace="org.hackerelite.base",
+            locale="en",
+            messages=entries,
+            replaces=list(entries),
+        )
+        manifest["dependencies"]["org.hackerelite.base"] = "0.110.0"
+        write_json(root / name / "manifest.json", manifest)
+    folder = root / "file-denied"
+    manifest = gameplay_pack(folder)
+    manifest["requires"].append("world-authentication-v2")
+    manifest["dependencies"] = {"org.hackerelite.base": "0.110.0"}
+    declaration = copy.deepcopy(
+        json.loads((base / "manifest.json").read_text())["behaviors"][
+            "world.authentication"
+        ]
+    )
+    declaration["script"] = "scripts/flow.lua"
+    manifest["behaviors"] = {"authentication": declaration}
+    manifest["replacements"] = {
+        "org.hackerelite.base:world.authentication": "authentication"
+    }
+    write_json(folder / "manifest.json", manifest)
+    auth = (base / "scripts/world_authentication.lua").read_text()
+    auth = auth.replace(
+        "        local threshold",
+        '        if operation=="files.list" then return false end\n        local threshold',
+        1,
+    )
+    (folder / "scripts/flow.lua").write_text(auth)
+    source = (base / "scripts/world_security.lua").read_text()
+    for name in ["firewall", "override", "permission-error"]:
+        folder = root / name
+        manifest = gameplay_pack(folder)
+        manifest["requires"].append("world-security-v4")
+        manifest["dependencies"] = {"org.hackerelite.base": "0.110.0"}
+        declaration = copy.deepcopy(
+            json.loads((base / "manifest.json").read_text())["behaviors"][
+                "world.security"
+            ]
+        )
+        declaration["script"] = "scripts/flow.lua"
+        manifest["behaviors"] = {"security": declaration}
+        manifest["replacements"] = {"org.hackerelite.base:world.security": "security"}
+        write_json(folder / "manifest.json", manifest)
+        script = source.replace(
+            "host.computer(0, 30, 1)",
+            "host.computer(0, 30, 1); host.system(2, 1, true, false)",
+        )
+        if name == "override":
+            script = script.replace(
+                "return not running_system(2, host.system_count())", "return true"
+            )
+        if name == "permission-error":
+            script = script.replace(
+                "return not running_system(2, host.system_count())",
+                'error("permission failure")',
+            )
+        (folder / "scripts/flow.lua").write_text(script)
+
+
+if __name__ == "__main__":
+    binary, data, base = (Path(x).resolve() for x in sys.argv[1:4])
+    repository = Path(__file__).resolve().parent.parent
+    retail = []
+    if "--retail" in sys.argv:
+        i = sys.argv.index("--retail")
+        retail = [sys.argv[i + 1], str(Path(sys.argv[i + 2]).resolve(strict=True))]
+    with tempfile.TemporaryDirectory(prefix="hacker élite file server ") as directory:
+        root = Path(directory)
+        variants(root, base)
+        if not retail:
+            fixtures(root, base)
+            for name, width, height in [
+                ("userid", 220, 120),
+                ("proceed", 80, 15),
+                ("proceed_h", 80, 15),
+                ("proceed_c", 80, 15),
+            ]:
+                (root / f"graphics/{name}.tif").write_bytes(
+                    tiff(width, height, 3, bytes([30, 60, 90]) * width * height)
+                )
+        environment = os.environ.copy()
+        if "--capture" in sys.argv:
+            capture = Path(sys.argv[sys.argv.index("--capture") + 1]).resolve()
+            capture.mkdir(parents=True, exist_ok=True)
+            environment["HE_FILE_SERVER_CAPTURE"] = str(capture)
+        result = subprocess.run(
+            [
+                str(binary),
+                directory,
+                str(data),
+                str(base),
+                str(repository / "tests/fixtures/calendar-fallback.ttf"),
+                *retail,
+            ],
+            cwd=root,
+            env=environment,
+            capture_output=True,
+            text=True,
+            timeout=150,
+            check=False,
+        )
+        assert "file-page-private-key" not in result.stdout + result.stderr
+        print(result.stdout, end="")
+        if result.returncode:
+            raise RuntimeError(result.stderr)

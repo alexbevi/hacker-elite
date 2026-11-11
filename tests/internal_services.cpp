@@ -1052,10 +1052,18 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             require(!desktop.messages().visible(), "Custom denied hardware row remained active");
         }
         click(firstMenuId);
-        require(desktop.messages().visible() && session.remotePrincipal(),
-                "Unsupported permitted page fabricated navigation or lost "
-                "authentication");
-        click("msgbox_close");
+        if (testMachine) {
+            require(!desktop.messages().visible() && session.remotePrincipal() &&
+                        desktop.buttons().get("fileserverscreen_file 0") && !desktop.buttons().contains(menuRow),
+                    "Permitted file listing did not replace its menu");
+            click("fileserverscreen_click 2 128.185.0.4");
+            require(desktop.buttons().get(firstMenuId) && !desktop.buttons().get("fileserverscreen_file 0"),
+                    "File Server Close did not restore the authorized menu");
+        } else {
+            require(desktop.messages().visible() && session.remotePrincipal(),
+                    "Unsupported permitted page fabricated navigation or lost authentication");
+            click("msgbox_close");
+        }
         require(!desktop.takeError() && encodeSessionRecord(*session.state(), *shared->content) == world &&
                     files(home) == saved,
                 "UserID/menu mutated unrelated world/storage or reported a failure");

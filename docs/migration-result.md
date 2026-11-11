@@ -749,3 +749,13 @@ predicate; custom providers use the same API. The twelve-provider count and
 body-6 records are unchanged. [Evidence](evidence/file-server.md#t9a2a-selected-file-target-permission)
 records phase/error checks and native ordering. The actual authorized page and
 checked bank/task dispatch remain T9a2b. T5b/L3/L4/M14 and both plans stay open.
+
+T9a2b adds the authorized C++ FileServerPage and checked SessionFileTarget
+command, using the actual remote bank and selected files.list/firewall
+permissions. [Evidence](evidence/file-server.md#t9a2b-authorized-page-and-targeting)
+records native headings/rows/scrolling/Close, typed lifetime adaptation and
+sixteen catalog entries. Local synthetic/sanitizer and both resource-layout
+installed tours pass on macOS; configured CI and physical/native raster results
+remain separate. Base/runtime v110, twelve providers and body 6 are unchanged.
+T9b File Copier, T9c placement and mission effects remain next; remote access
+logs, the missing Tutorial CPU row, T5b/L3/L4/M14 and both full plans stay open.

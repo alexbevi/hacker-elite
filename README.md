@@ -36,8 +36,9 @@ Tracker versions 1..4 now launch from Software > Security. Their C++ display
 observes the same trace, with native captions, prediction, mute and CPU-row
 recreation. Closing the tracker leaves tracing running. Non-test legal
 consequences remain pending. The selected security rule now also owns the
-read-only firewall permission for file targeting. The file-server page and checked
-target handoff are still being implemented.
+read-only firewall permission for file targeting. The authenticated test machine now opens its
+File Server page with real files/free space, scrolling and checked targets.
+File Copier and remote access logs remain unsupported.
 Required gameplay acceptance is a custom recurring rule whose consequences
 survive save/reload deterministically and appear through the existing C++ UI
 without modification.

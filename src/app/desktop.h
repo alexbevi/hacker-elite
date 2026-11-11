@@ -32,6 +32,7 @@
 #include "ui/trace_tracker_window.h"
 #include "app/remote_computer.h"
 #include "app/software_market_page.h"
+#include "app/file_server_page.h"
 
 namespace HackerElite {
 class Desktop {
@@ -81,7 +82,8 @@ private:
         RemoteDenied,
         RemoteUserId,
         Market,
-        MarketMenu,
+        RemoteMenu,
+        Files,
         Public,
         Local,
         Bank,
@@ -126,6 +128,7 @@ private:
     void installComputer(std::uint32_t now, Connection *connection = nullptr,
                          RemoteComputerPage::Entry entry = RemoteComputerPage::Entry::UserId);
     void installMarket(std::uint32_t now);
+    void installFiles(std::uint32_t now);
     void installDial();
     void updateDialler(std::uint32_t now);
     void installDisconnection(SessionSecurityChange *security = nullptr);
@@ -172,6 +175,7 @@ private:
     std::unique_ptr<PublicPage> _public;
     std::unique_ptr<RemoteComputerPage> _computer;
     std::unique_ptr<SoftwareMarketPage> _market;
+    std::unique_ptr<FileServerPage> _files;
     std::optional<AgentRegistration> _remoteCredentials;
     std::optional<RemoteOperation> _remoteOperation;
     std::optional<SessionAuthentication> _nextAuthentication;
@@ -197,7 +201,7 @@ private:
     SoundCommandQueue _sounds;
     bool _started = false, _logoff = false, _dispatching = false, _navigationFailed = false;
     bool _saveFailure = false, _clockFailure = false, _clockReported = false, _taskFailure = false,
-         _marketFailure = false;
+         _marketFailure = false, _fileFailure = false;
     bool _securityFailureReported = false;
     ButtonManager _buttons;
     MessageBox _messages;

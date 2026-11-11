@@ -1,0 +1,374 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "app/desktop.h"
+#include "game/session_creation.h"
+#include "profiles/onboarding_identity.h"
+#include "resources/detail.h"
+#include <SDL3/SDL_main.h>
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
+#include <map>
+
+using namespace HackerElite;
+namespace {
+void check(bool value) {
+    if (!value) throw std::runtime_error(SDL_GetError());
+}
+void require(bool value, const char *reason) {
+    if (!value) throw std::runtime_error(reason);
+}
+std::string utf8(const std::filesystem::path &path) {
+    const auto text = path.u8string();
+    return {text.begin(), text.end()};
+}
+using Files = std::map<std::filesystem::path, std::pair<std::vector<std::uint8_t>, std::filesystem::file_time_type>>;
+Files diskSnapshot(const std::filesystem::path &root) {
+    Files result;
+    for (const auto &entry : std::filesystem::recursive_directory_iterator(root))
+        if (entry.is_regular_file())
+            result[entry.path().lexically_relative(root)] = {Detail::readFile(entry.path(), 4 * 1024 * 1024),
+                                                             entry.last_write_time()};
+    return result;
+}
+struct UnmodeledTask final : Task {
+    void tick(std::int32_t) override {}
+    void cancel() noexcept override {}
+};
+template <class F> void rejects(F operation) {
+    try {
+        operation();
+    } catch (const std::exception &) {
+        return;
+    }
+    throw std::runtime_error("Expected stale or unsupported file-target rejection");
+}
+void run(const std::filesystem::path &root, const std::filesystem::path &data, const std::filesystem::path &base,
+         const std::filesystem::path &font, std::string variant, const std::filesystem::path &retail) {
+    check(SDL_Init(SDL_INIT_VIDEO));
+    struct Quit {
+        ~Quit() { SDL_Quit(); }
+    } quit;
+    std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> window(SDL_CreateWindow("File server", 1024, 768, 0),
+                                                                     SDL_DestroyWindow);
+    check(bool(window));
+    std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(SDL_CreateRenderer(window.get(), nullptr),
+                                                                           SDL_DestroyRenderer);
+    check(bool(renderer));
+    check(SDL_SetRenderLogicalPresentation(renderer.get(), 1024, 768, SDL_LOGICAL_PRESENTATION_LETTERBOX));
+    for (const std::string scenario : {"default", "pseudo", "translated", "firewall", "override", "permission-error",
+                                       "bad-entry", "bad-denial", "scroll", "missing-bank", "access", "file-denied"}) {
+        std::cout << "Checking " << scenario << std::endl;
+        const auto home = root / (scenario + "-profiles");
+        std::filesystem::create_directory(home);
+        std::vector<std::string> args{"test",       "--login",  variant,      utf8(retail.empty() ? root : retail),
+                                      utf8(data),   utf8(base), "--profiles", utf8(home),
+                                      "--fallback", utf8(font), "--locale",   scenario == "pseudo" ? "en-xa" : "en"};
+        if (scenario == "firewall" || scenario == "override" || scenario == "permission-error" ||
+            scenario == "translated" || scenario == "bad-entry" || scenario == "file-denied")
+            args.insert(args.end(), {"--pack", utf8(root / scenario)});
+        if (scenario == "bad-denial")
+            args.insert(args.end(), {"--pack", utf8(root / "firewall"), "--pack", utf8(root / "bad-denial")});
+        std::vector<char *> argv;
+        for (auto &arg : args)
+            argv.push_back(arg.data());
+        auto shared = loadCatalogLogin(static_cast<int>(argv.size()), argv.data(), 1, true);
+        OnboardingProfile profile{{"Agent", "file-page-private-key"},
+                                  {3, true},
+                                  OnboardingProfile::Stage::GatewaySelected,
+                                  captureOnboardingIdentity(*shared->content)};
+        require(shared->onboarding->create(profile).succeeded() && shared->onboarding->complete(profile).succeeded(),
+                "Cannot create file page profile");
+        profile.stage = OnboardingProfile::Stage::GatewayConnected;
+        auto state =
+            createSession(*shared->content, profile, Image{594, 315, std::vector<std::uint8_t>(594 * 315 * 4, 255)},
+                          SessionRandom(12345));
+        state.bootComplete = true;
+        state.codes.push_back({"128.185.0.4", "CODE:'rosebud'"});
+        shared->sessions->save(state, *shared->content);
+        GameSession session;
+        auto opening = prepareSession(*shared->sessions, *shared->content, profile, {});
+        session.publish(opening, *shared->content);
+        const auto host = [&]() -> SessionHost & {
+            return *std::ranges::find_if(session.state()->hosts,
+                                         [](const auto &h) { return h.address == "128.185.0.4"; });
+        };
+        if (scenario == "missing-bank") host().files.reset();
+        if (scenario == "scroll") {
+            host().files = FileBank(40);
+            for (int i = 0; i < 20; ++i)
+                require(host().files->insert({"Repeated title", 0, 1, 0, 0, 1, 0}, 2 * i).has_value(),
+                        "Cannot prepare fragmented bank");
+        }
+        if (scenario == "default") {
+            auto connection = session.prepareConnection({"127.0.0.1", "128.185.0.8"}, true, *shared->content);
+            session.commitConnection(connection);
+            auto auth = session.prepareAuthentication("Agent", "file-page-private-key");
+            require(bool(auth), "Cannot authenticate real purchases");
+            session.commitAuthentication(*auth);
+            for (const auto offer : {"password-breaker", "trace-tracker"}) {
+                auto purchase = session.prepareSoftwarePurchase(offer, 1, *shared->content);
+                require(purchase.outcome() == SoftwarePurchaseOutcome::Purchased, "Cannot purchase target test tool");
+                session.commitSoftwarePurchase(purchase, *shared->content);
+            }
+            auto disconnect = session.prepareConnection({"127.0.0.1"}, false, *shared->content);
+            session.commitConnection(disconnect);
+        }
+        rejects([&] { session.prepareRemoteFileTarget(std::nullopt); });
+        const auto disk = diskSnapshot(home);
+        Desktop desktop(*renderer, *shared, session, *session.state(), 0, Desktop::Entry::Restored);
+        desktop.start(0);
+        std::uint32_t now = 1000;
+        const auto button = [&](std::string_view id) {
+            auto b = desktop.buttons().get(id);
+            if (!b)
+                throw std::runtime_error(scenario + ": missing " + std::string(id) + ": " +
+                                         desktop.takeError().value_or("no controller error"));
+            return b;
+        };
+        const auto click = [&](std::string_view id) {
+            const auto b = button(id);
+            float x, y;
+            check(SDL_RenderCoordinatesToWindow(renderer.get(), b->bounds.x + 1.f, b->bounds.y + 1.f, &x, &y));
+            SDL_Event e{};
+            e.type = SDL_EVENT_MOUSE_MOTION;
+            e.motion.windowID = SDL_GetWindowID(window.get());
+            e.motion.x = x;
+            e.motion.y = y;
+            desktop.event(e, ++now);
+            e = {};
+            e.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+            e.button.windowID = SDL_GetWindowID(window.get());
+            e.button.button = SDL_BUTTON_LEFT;
+            e.button.x = x;
+            e.button.y = y;
+            desktop.event(e, ++now);
+            e.type = SDL_EVENT_MOUSE_BUTTON_UP;
+            desktop.event(e, ++now);
+        };
+        const auto advance = [&](std::uint32_t elapsed) {
+            desktop.update(now += elapsed);
+            desktop.draw();
+            check(SDL_RenderPresent(renderer.get()));
+        };
+        const auto snapshot = [&] { return encodeSessionRecord(*session.state(), *shared->content); };
+        click("okbutton 0 0 127.0.0.1");
+        advance(1000);
+        const auto link = std::ranges::find(session.state()->links, "128.185.0.4");
+        require(link != session.state()->links.end(), "Test machine is absent from real links");
+        click("linksscreen_link " + std::to_string(link - session.state()->links.begin()));
+        for (unsigned i = 0; i < 15 && desktop.buttons().get("dialler.number"); ++i)
+            advance(110);
+        advance(1000);
+        click("messagescreen_click 1 128.185.0.4");
+        advance(1000);
+        click("useridscreen_code 0");
+        advance(5000);
+        click("useridscreen_proceed");
+        advance(1500);
+        require(session.remotePrincipal() != nullptr, "Real test login did not publish its principal");
+        if (scenario == "file-denied") {
+            const auto before = snapshot();
+            const auto menu = button("menuscreentext 0 4 128.185.0.4");
+            require(!session.permitsRemote(RemoteOperation::ListFiles), "Replacement did not deny file access");
+            click(menu->id());
+            rejects([&] { session.prepareRemoteFileTarget(std::nullopt); });
+            rejects([&] {
+                FileServerPage rejected(*renderer, *shared, desktop.buttons(), desktop.messages(), session, now);
+            });
+            require(desktop.buttons().get(menu->id()) == menu && !desktop.buttons().get("fileserverscreen_file 0") &&
+                        snapshot() == before && diskSnapshot(home) == disk,
+                    "Denied file operation opened a page, targeted or changed storage");
+            continue;
+        }
+        require(session.permitsRemote(RemoteOperation::ListFiles), "Real test login did not permit file listing");
+        session.state()->speed = 0;
+        const auto beforeEntry = snapshot();
+        const auto menu = button("menuscreentext 0 4 128.185.0.4");
+        click(menu->id());
+        if (scenario == "bad-entry" || scenario == "missing-bank") {
+            require(desktop.messages().visible() && desktop.buttons().get(menu->id()) == menu &&
+                        !desktop.buttons().get("fileserverscreen_file 0") && snapshot() == beforeEntry,
+                    "Failed page preparation replaced menu or changed state");
+            click("msgbox_close");
+            require(desktop.takeError().has_value(), "Failed entry hid its diagnostic");
+            require(diskSnapshot(home) == disk, "Failed entry wrote storage");
+            continue;
+        }
+        require(!desktop.messages().visible() && !desktop.buttons().get(menu->id()),
+                "File Server did not replace its menu");
+        const SDL_Rect firstBounds{15, 140, 400, 14};
+        require(SDL_RectsEqual(&button("fileserverscreen_file 0")->bounds, &firstBounds),
+                "Native file row geometry differs");
+        const auto caption = button("fileserverscreen_file 0")->caption;
+        if (scenario != "scroll") {
+            require(caption.find(scenario == "translated" ? "Données e\u0301" : "Uplink test data") !=
+                            std::string::npos &&
+                        caption.find("6 GigaQuads") != std::string::npos,
+                    "Real file metadata or selected display alias is missing");
+            require(button("fileserverscreen_file 1")->caption.find("Level 4") != std::string::npos &&
+                        button("fileserverscreen_file 1")->caption.find("Level 1") != std::string::npos &&
+                        button("fileserverscreen_file 3")->caption.find("9 GigaQuads") != std::string::npos,
+                    "Remote encryption/compression/free interval differs");
+        }
+        if (const auto directory = std::getenv("HE_FILE_SERVER_CAPTURE");
+            directory && (scenario == "default" || scenario == "pseudo" || scenario == "scroll")) {
+            desktop.draw();
+            std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)> surface(
+                SDL_RenderReadPixels(renderer.get(), nullptr), SDL_DestroySurface);
+            check(bool(surface));
+            const auto path = std::string(directory) + "/" + scenario + ".bmp";
+            check(SDL_SaveBMP(surface.get(), path.c_str()));
+        }
+        if (scenario == "default") {
+            const auto before = snapshot();
+            click("fileserverscreen_file 0");
+            require(snapshot() == before && !session.tasks()->selected(),
+                    "A bank click without a selected task changed state");
+            const auto fake = session.tasks()->add("Tutorial", 1, std::make_unique<UnmodeledTask>());
+            session.tasks()->select(fake);
+            rejects([&] { session.prepareRemoteFileTarget(RemoteFileSelection{host().files->atMemory(0)->id, 0}); });
+            require(session.tasks()->selected() == fake, "An unmodeled task consumed selection by its title");
+            session.tasks()->remove(fake);
+        }
+        const auto tutorial = session.startTutorial(*shared->content, "en");
+        session.tasks()->select(tutorial);
+        advance(0);
+        const auto beforeClick = snapshot();
+        click("fileserverscreen_file 0");
+        if (scenario == "firewall" || scenario == "bad-denial" || scenario == "permission-error") {
+            require(desktop.messages().visible() && session.tasks()->selected() == tutorial &&
+                        snapshot() == beforeClick,
+                    "Denied/failed target consumed selection or changed world state");
+            if (scenario == "firewall") {
+                advance(2000);
+                require(desktop.messages().text().find("Denied access by Firewall") != std::string::npos,
+                        "Wrong firewall feedback");
+            } else require(desktop.takeError().has_value(), "Permission/dialog failure hid its diagnostic");
+            click("msgbox_close");
+            if (scenario == "firewall") {
+                click("fileserverscreen_file 14");
+                require(desktop.messages().visible() && session.tasks()->selected() == tutorial,
+                        "Invalid row bypassed the firewall-before-row check");
+                click("msgbox_close");
+            }
+        } else {
+            require(!session.tasks()->selected() && snapshot() == beforeClick,
+                    "Ignored bank target changed world state or retained selection");
+            session.tasks()->select(tutorial);
+            click("fileserverscreen_file 14");
+            if (scenario != "scroll")
+                require(session.tasks()->selected() == tutorial, "Invalid row consumed selection");
+            if (scenario == "default") {
+                for (const auto title : {"Password_Breaker", "Trace_Tracker"}) {
+                    const auto task = session.runInstalledSoftware(title, 1, *shared->content, "en");
+                    require(bool(task), "Purchased tool launch failed");
+                    session.tasks()->select(*task);
+                    const auto before = snapshot();
+                    click("fileserverscreen_file 3");
+                    require(!session.tasks()->selected() && snapshot() == before,
+                            "Unsupported tool bank target started work or changed state");
+                    session.tasks()->select(*task);
+                    auto retired = session.prepareRemoteFileTarget(RemoteFileSelection{{}, 11});
+                    session.tasks()->remove(*task);
+                    rejects([&] { session.commitRemoteFileTarget(retired); });
+                }
+                session.tasks()->select(tutorial);
+                auto pending = session.prepareRemoteFileTarget(RemoteFileSelection{host().files->atMemory(0)->id, 0});
+                const auto moved = host().files->atMemory(0)->data;
+                const auto oldId = host().files->atMemory(0)->id;
+                require(host().files->erase(oldId) && host().files->insert(moved, 0).has_value(),
+                        "Cannot replace target fixture");
+                const auto replacement = snapshot();
+                rejects([&] { session.commitRemoteFileTarget(pending); });
+                require(snapshot() == replacement && session.tasks()->selected() == tutorial,
+                        "Stale target consumed selection or changed replacement");
+                const auto oldRow = button("fileserverscreen_file 0");
+                click("fileserverscreen_file 0");
+                require(session.tasks()->selected() == tutorial && desktop.buttons().get(oldRow->id()) != oldRow,
+                        "Changed row targeted a replacement before rebuilding");
+                click("fileserverscreen_file 0");
+                require(!session.tasks()->selected(), "Rebuilt row did not accept the live identity");
+                auto consumed = session.prepareRemoteFileTarget(std::nullopt);
+                auto movedCommand = std::move(consumed);
+                rejects([&] { session.commitRemoteFileTarget(consumed); });
+                session.commitRemoteFileTarget(movedCommand);
+                rejects([&] { session.commitRemoteFileTarget(movedCommand); });
+                rejects([&] { session.prepareRemoteFileTarget(RemoteFileSelection{oldId, 0}); });
+                rejects([&] { session.prepareRemoteFileTarget(RemoteFileSelection{{}, 1}); });
+                session.tasks()->select(tutorial);
+                auto changedSelection = session.prepareRemoteFileTarget(RemoteFileSelection{{}, 11});
+                session.tasks()->deselect();
+                rejects([&] { session.commitRemoteFileTarget(changedSelection); });
+            }
+            if (scenario == "scroll") {
+                require(bool(desktop.buttons().get("scrolldown fileserverscreen_scroll")),
+                        "Native scrollbar is absent for 40 intervals");
+                click("scrolldown fileserverscreen_scroll");
+                require(button("fileserverscreen_file 0")->caption.starts_with("Free space"),
+                        "Scrollbar did not advance memory intervals");
+                host().files = FileBank(15);
+                for (int i = 0; i < 15; ++i)
+                    require(host().files->insert({"Row", 0, 1, 0, 0, 1, 0}).has_value(), "Cannot prepare 15 rows");
+                advance(0);
+                require(desktop.buttons().get("scrolldown fileserverscreen_scroll") &&
+                            button("fileserverscreen_file 14")->caption.starts_with("Row"),
+                        "Exactly fifteen rows lost native scrollbar");
+                host().files = FileBank(2);
+                advance(0);
+                require(!desktop.buttons().get("scrolldown fileserverscreen_scroll") &&
+                            button("fileserverscreen_file 0")->caption.starts_with("Free space"),
+                        "Shrinking bank retained scroll/offset");
+                host().files = FileBank();
+                advance(0);
+                require(button("fileserverscreen_file 0")->caption.empty(), "Zero capacity invented a free row");
+            }
+            if (scenario == "access") {
+                session.tasks()->select(tutorial);
+                auto pending = session.prepareRemoteFileTarget(RemoteFileSelection{host().files->atMemory(0)->id, 0});
+                auto disconnect = session.prepareConnection({"127.0.0.1"}, false, *shared->content);
+                session.commitConnection(disconnect);
+                rejects([&] { session.commitRemoteFileTarget(pending); });
+                auto reconnect = session.prepareConnection({"127.0.0.1", "128.185.0.4"}, true, *shared->content);
+                session.commitConnection(reconnect);
+                auto auth = session.prepareAuthentication("admin", "rosebud");
+                session.commitAuthentication(*auth);
+                const auto reconnected = snapshot();
+                desktop.buttons().activate("fileserverscreen_file 0");
+                require(session.tasks()->selected() == tutorial && snapshot() == reconnected,
+                        "Stale page reused a new matching grant");
+                require(diskSnapshot(home) == disk, "Stale page wrote storage");
+                continue;
+            }
+        }
+        SDL_Event escape{};
+        escape.type = SDL_EVENT_KEY_DOWN;
+        escape.key.windowID = SDL_GetWindowID(window.get());
+        escape.key.key = SDLK_ESCAPE;
+        desktop.event(escape, ++now);
+        advance(1500);
+        require(desktop.buttons().get(menu->id()) && !desktop.buttons().get("fileserverscreen_file 0"),
+                "Escape did not retire rows and return to the authorized menu");
+        if (scenario != "permission-error" && scenario != "bad-denial")
+            require(!desktop.takeError(), "File-server tour reported a controller error");
+        require(diskSnapshot(home) == disk, "File-server browsing saved implicitly");
+    }
+    std::cout << "Authorized file server, native rows, default/custom firewall, targeting, stale lifetimes, scrolling "
+                 "and failures passed\n";
+}
+} // namespace
+#ifdef _WIN32
+int wmain(int argc, wchar_t *argv[]) {
+#else
+int main(int argc, char *argv[]) {
+#endif
+    try {
+        if (argc != 5 && argc != 7) return 2;
+        run(std::filesystem::path(argv[1]), std::filesystem::path(argv[2]), std::filesystem::path(argv[3]),
+            std::filesystem::path(argv[4]), argc == 7 ? std::filesystem::path(argv[5]).string() : "macos",
+            argc == 7 ? std::filesystem::path(argv[6]) : std::filesystem::path{});
+        return 0;
+    } catch (const std::exception &why) {
+        std::cerr << why.what() << '\n';
+        return 1;
+    }
+}

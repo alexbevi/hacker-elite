@@ -1200,3 +1200,12 @@ They reuse standalone provider activation and bounded invocation, without
 importing source implementation, retail data or personal saves. Source HEAD,
 status and the fixed captured inventory remain unchanged. Session dispatch and
 presentation remain T9a2b.
+
+### T9a2b authorized file-server page, 2026-11-11
+
+FileServerPage, SessionFileTarget and their checks are authored from
+[fresh native UI/target recovery](evidence/file-server.md#t9a2b-authorized-page-and-targeting)
+and existing standalone text/control/session mechanisms. No source subsystem,
+retail data or personal profile is imported. The original checkout and captured
+inventory remain unchanged. Copy work, placement and mission effects stay in
+the remaining tutorial queue.

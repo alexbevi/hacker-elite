@@ -2964,6 +2964,92 @@
         "estimate": "integer"
       },
       "context": "Native Trace Tracker caption; integer values use named arguments without grouping."
+    },
+    "remote.files.title": {
+      "format": "plain",
+      "text": "⟦Uplink Test Machine⟧",
+      "context": "File-server computer title."
+    },
+    "remote.files.subtitle": {
+      "format": "plain",
+      "text": "⟦File Server⟧",
+      "context": "Remote file-server page subtitle."
+    },
+    "remote.files.header.filename": {
+      "format": "plain",
+      "text": "⟦Filename⟧",
+      "context": "File-server filename column."
+    },
+    "remote.files.header.size": {
+      "format": "plain",
+      "text": "⟦Size⟧",
+      "context": "File-server size column."
+    },
+    "remote.files.header.encryption": {
+      "format": "plain",
+      "text": "⟦Encryption⟧",
+      "context": "File-server encryption column."
+    },
+    "remote.files.header.compression": {
+      "format": "plain",
+      "text": "⟦Compression⟧",
+      "context": "File-server compression column."
+    },
+    "remote.files.free-space": {
+      "format": "plain",
+      "text": "⟦Free space⟧",
+      "context": "Unallocated interval in the remote bank."
+    },
+    "remote.files.row.tooltip": {
+      "format": "plain",
+      "text": "⟦Select this file⟧",
+      "context": "Remote file or free-memory target tooltip."
+    },
+    "remote.files.close.tooltip": {
+      "format": "plain",
+      "text": "⟦Close the File Server Screen⟧",
+      "context": "Return to the remote menu."
+    },
+    "remote.files.denied.title": {
+      "format": "plain",
+      "text": "⟦Error⟧",
+      "context": "Firewall refusal title."
+    },
+    "remote.files.denied.body": {
+      "format": "plain",
+      "text": "⟦Denied access by Firewall⟧",
+      "context": "Firewall refusal before targeting."
+    },
+    "remote.files.name.test-data": {
+      "format": "plain",
+      "text": "⟦Uplink test data⟧",
+      "context": "Native test data filename display alias."
+    },
+    "remote.files.name.random-file": {
+      "format": "plain",
+      "text": "⟦Random file⟧",
+      "context": "Native test bank filename display alias."
+    },
+    "remote.files.name.sample-program": {
+      "format": "plain",
+      "text": "⟦Sample program⟧",
+      "context": "Native test bank filename display alias."
+    },
+    "remote.files.size": {
+      "format": "icu-mf1",
+      "text": "⟦{size,number,::precision-integer group-off} GigaQuads⟧",
+      "arguments": {
+        "size": "integer"
+      },
+      "context": "Remote memory size."
+    },
+    "remote.files.level": {
+      "format": "icu-mf1",
+      "text": "⟦Level {level,number,::precision-integer group-off}⟧",
+      "arguments": {
+        "level": "integer"
+      },
+      "context": "Positive encryption or compression level."
     }
   }
 }

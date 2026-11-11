@@ -314,6 +314,22 @@ exact dependency pins, without changing twelve providers or body-6 records.
 See [the contract](docs/CONTENT_PACKS.md#file-target-permission) and
 [native mapping](docs/evidence/file-server.md#t9a2a-selected-file-target-permission).
 
+T9a2b's [FileServerPage](src/app/file_server_page.h) opens the authorized test
+bank, formats real file/free rows, manages fifteen-row scrolling and returns to
+the remote menu on Close/Escape. Its callbacks bind a weak owner and display
+generation; bank/offset changes replace row registrations. A grant epoch also
+invalidates a stale page after reconnecting with identical account values.
+[SessionFileTarget](src/game/session_file_target.h) separates permission and
+presentation preflight from checked target publication. It captures the actual
+bank, selected task and grant/security/session identities, then rechecks them
+before ending a supported ignored target. No file is copied or fabricated.
+The v4 Lua firewall query remains the sole eligibility rule; C++ owns target
+integrity and the modal. Native access logs and File Copier remain unsupported.
+Sixteen remote.files catalog entries cover labels/templates and native filename
+aliases. Runtime/base v110, twelve providers, gameplay identity and body 6 stay
+unchanged. [The pack guide](docs/CONTENT_PACKS.md#authorized-remote-file-server)
+records clipping, aliases and the deliberate typed-pointer adaptation.
+
 Selected session.initialize now requires session-initialize-v3 and declares full
 initial values through gateway_file. C++ owns checked storage/publication; Lua
 owns definitions and categories. The three known software captions retain their
