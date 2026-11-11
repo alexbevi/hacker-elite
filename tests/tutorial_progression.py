@@ -42,13 +42,17 @@ def fixtures(root, base):
         "module": 'error("tutorial module")',
         "module-host": start + '; return {advance=function() return 0 end}',
         "feature": source, "signature": source, "schema": source, "requires": source,
+        "retired-v1": source, "retired-v2": source,
+        "sender-input": 'return {advance=function(state,event,pane,map,sender) host.lesson("org.example.flow:sender",sender,true); return state end}',
     })
     for name, script in variants.items():
         folder = root / name
         manifest = gameplay_pack(folder)
-        manifest["dependencies"] = {"org.hackerelite.base": "0.98.0"}
+        manifest["dependencies"] = {"org.hackerelite.base": "0.99.0"}
         if name != "feature":
-            manifest["requires"].append("tutorial-progression-v2")
+            manifest["requires"].append("tutorial-progression-v3")
+        if name.startswith("retired-"):
+            manifest["requires"][-1] = "tutorial-progression-" + name.removeprefix("retired-")
         if name == "requires":
             manifest["requires"].remove("behaviors-v1")
         behavior = copy.deepcopy(declaration)
@@ -66,12 +70,13 @@ def fixtures(root, base):
         write_json(folder / "manifest.json", manifest)
         (folder / "scripts/flow.lua").write_text(script, encoding="utf-8")
 
-    entries = {"session.mail.welcome.subject": message("Localized welcome"),
+    entries = {"session.mail.welcome.from": message("Localized sender"),
+               "session.mail.welcome.subject": message("Localized welcome"),
                "session.owner.uplink": message("Localized employer"),
                "tutorial.desktop.welcome.prompt": message("A\u0301 translated lesson")}
     folder = root / "translation"
     manifest, _ = translation_fixture(folder, "org.example.translation", "org.hackerelite.base", "en", entries, list(entries))
-    manifest["dependencies"]["org.hackerelite.base"] = "0.98.0"
+    manifest["dependencies"]["org.hackerelite.base"] = "0.99.0"
     write_json(folder / "manifest.json", manifest)
 
 

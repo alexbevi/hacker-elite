@@ -8,7 +8,7 @@ behavior/source mappings and open runtime/platform gates.
 
 The [accepted ownership](docs/script-boundary.md) puts game rules/data and
 gameplay updates in Lua, and UI/UX flow and functional mechanisms in C++.
-The current base 0.98.0/v98 runtime runs login help, navigation, profile UI,
+The current base 0.99.0/v99 runtime runs login help, navigation, profile UI,
 startup routing, public-server pages, registration, gateway selection, explanation,
 connection, initial loading, boot, the Desktop header/toolbar/notifications, both
 maps, Desktop dialler, gateway layout, Hardware/Memory/Status panes, Software
@@ -82,8 +82,9 @@ Use `--retail windows-linux /path/to/retail` for that resource layout, regardles
 of host OS. This mode reads the retail archives and creates temporary profiles.
 The default routes complete chapter one; the custom example checks its separate
 Finance objective. Both resource layouts passed locally on Intel macOS with
-scripted events and dummy audio. Native sender-field correction and a physical
-walkthrough/listening check remain open.
+scripted events and dummy audio. The native welcome gate checks the first mail's
+sender; changed subjects and translated captions do not bypass it. A physical
+walkthrough/listening check remains open.
 [Evidence](docs/evidence/tutorial-chapter-one.md) records the exact scope,
 including Links rows covering most of the map Close halo.
 

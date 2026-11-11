@@ -10,11 +10,11 @@
     "session-clock-v1",
     "bank-loan-terms-v1",
     "world-link-policy-v1",
-    "tutorial-progression-v2",
+    "tutorial-progression-v3",
     "task-cpu-policy-v1"
   ],
   "id": "org.hackerelite.base",
-  "version": "0.98.0",
+  "version": "0.99.0",
   "title": "Hacker Elite base content",
   "default_locale": "en",
   "catalogs": {

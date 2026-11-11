@@ -7710,3 +7710,20 @@ codes fill fields without authorizing a session. C++ owns the form/navigation;
 selected Lua must own authentication/permission decisions. The standalone
 authentication model, grant lifetime and route remain unimplemented. No new
 runtime, pack API or save format is implied by this read-only recovery.
+
+## Standalone welcome-mail sender correction, 2026-11-10
+
+Fresh Message::SetFrom at 0x081630f0 writes offset 0x90, which RunTutorial1
+compares at step 1.22. Message::SetSubject at 0x08162f70 writes offset 4.
+The earlier subject mapping was incorrect. The transition ledger now names
+first_message.from, and C++ passes SessionMessage.from.key through the v3
+Tutorial binding. Default Lua compares session.mail.welcome.from. An altered
+subject cannot bypass the welcome sender gate; another sender takes the generic
+branch even with the welcome subject. Translated sender captions do not change
+reference identity. [Evidence](docs/evidence/tutorial-chapter-one.md#sender-mapping-correction)
+records regressions, the custom input check and old-save compatibility.
+
+Base 0.99.0/runtime v99 version the changed argument meaning. v1/v2 feature
+requirements retire; hints, primitive types/arity and saved fields stay fixed.
+The custom Finance example uses v3. Physical/listening and later tutorial/
+migration gates remain open.

@@ -163,10 +163,21 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
 
     const auto mail = session.state()->messages;
     const auto missions = session.state()->missions;
+    {
+        const auto selected = ContentSet::load({base, root / "sender-input"}, &data);
+        Fixture input(selected, root / "sender-input-active");
+        TutorialProgression rule(selected, input.session, "en");
+        require(rule.snapshot().lesson->narrativeId == input.session.state()->messages.front().from.key,
+                "Custom provider did not receive the actual first sender reference");
+        input.session.state()->messages.front().from.key = "org.hackerelite.base:session.owner.uplink";
+        rule.update(TutorialEvent::Tick);
+        require(rule.snapshot().lesson->narrativeId == "org.hackerelite.base:session.owner.uplink",
+                "Sender input was cached or classified by C++ instead of passed to the provider");
+    }
     for (const bool missing : {false, true}) {
         session.state()->messages = mail;
         if (missing) session.state()->messages.clear();
-        else session.state()->messages.front().subject.key = "org.hackerelite.base:session.mail.welcome.from";
+        else session.state()->messages.front().from.key = "org.hackerelite.base:session.mail.welcome.subject";
         rule.update(TutorialEvent::Recreate);
         reach(rule, "desktop.mail.open");
         require(rule.snapshot().lesson->canContinue && rule.snapshot().lesson->narrativeId.ends_with("mail.none.prompt"), "Missing/other mail branch changed");
@@ -174,6 +185,13 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         next(rule);
         require(at(rule, missing ? "desktop.missions.queue" : "desktop.mail.welcome"), "Mail entry redirect changed");
     }
+    session.state()->messages = mail;
+    session.state()->messages.front().subject.key = "org.hackerelite.base:session.mail.welcome.from";
+    rule.update(TutorialEvent::Recreate);
+    reach(rule, "desktop.mail.open");
+    require(!rule.snapshot().lesson->canContinue &&
+                rule.snapshot().lesson->hints == std::vector{TutorialHint::FirstMail},
+            "A changed subject bypassed the welcome sender gate");
     session.state()->messages = mail;
     rule.update(TutorialEvent::Recreate);
     reach(rule, "desktop.mail.open");
@@ -194,12 +212,13 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
 
     const auto translated = ContentSet::load({base, root / "translation"}, &data);
     require(translated.sha256() == content.sha256(), "Translation changed gameplay identity");
-    require(formatSessionText(translated, "en", session.state()->messages.front().subject) == "Localized welcome" &&
+    require(formatSessionText(translated, "en", session.state()->messages.front().from) == "Localized sender" &&
+            formatSessionText(translated, "en", session.state()->messages.front().subject) == "Localized welcome" &&
             formatSessionText(translated, "en", session.state()->missions.front().employer) == "Localized employer", "Translation fixture was not active");
     TutorialProgression localized(translated, session, "en");
     require(localized.snapshot().lesson->narrative.message.text == "A\u0301 translated lesson", "Rule bypassed translation selection");
     reach(localized, "desktop.mail.open");
-    require(!localized.snapshot().lesson->canContinue, "Translated subject changed objective identity");
+    require(!localized.snapshot().lesson->canContinue, "Translated sender changed objective identity");
     reach(localized, "desktop.mission.open");
     TutorialProgression pseudo(content, session, "en-xa");
     require(pseudo.snapshot().lesson->narrative.message.locale == "en-xa" && pseudo.snapshot().lesson->narrative.message.text.starts_with("⟦"), "Pseudo narrative was not selected");
@@ -234,6 +253,8 @@ void run(const fs::path &dataPath, const fs::path &base, const fs::path &root, c
         require(encodeSessionRecord(*invalid.session.state(), selected) == beforeWorld && files(invalid.home) == beforeDisk, "Provider failure mutated world/storage");
     }
     rejects([&] { ContentSet::load({base, root / "signature"}, &data); }, "incompatible public contract");
+    for (const auto variant : {"retired-v1", "retired-v2"})
+        rejects([&] { ContentSet::load({base, root / variant}, &data); }, "unsupported or duplicate required feature");
     for (const auto variant : {"feature", "module", "module-host", "no-start"}) {
         const auto selected = ContentSet::load({base, root / variant}, &data);
         Fixture invalid(selected, root / (std::string(variant) + "-active"));

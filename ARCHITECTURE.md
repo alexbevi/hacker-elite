@@ -32,7 +32,7 @@ profile UI, startup, public-server pages, registration, gateway selection,
 explanation, connection, initial loading, boot and the Desktop header, toolbar,
 notifications, both maps, Desktop dialler, gateway layout and Hardware/Memory/Status
 panes, Software launcher, Mail reader/composer, Finance and bank menu under
-base 0.98.0/runtime v98. All eight behaviors are game rules/data. Desktop
+base 0.99.0/runtime v99. All eight behaviors are game rules/data. Desktop
 navigation, autosave, menu music and click feedback now also belong to C++. L2a separates loan terms from the account view; L2b
 separates link-removal permission from filtering, scrolling and navigation.
 Historical sections below describe their landed contracts, not permission to
@@ -279,9 +279,12 @@ Optional retail replay reads external resources while keeping profiles in a
 temporary directory. The default replay uses authored fixtures and checks
 missing/deleted mail and mission branches. [Acceptance evidence](docs/evidence/tutorial-chapter-one.md)
 records the native Links-row occlusion of map Close and the retained T5b
-physical walkthrough gate. Subsequent setter recovery found that the binding
-passes the first mail's subject where native checks its sender. That correction
-and independent sender/subject regressions remain before T5a acceptance.
+physical walkthrough gate. Setter recovery corrected the first-mail argument
+from subject.key to from.key under tutorial-progression-v3/base 0.99.0/runtime
+v99. Default Lua compares the sender reference; C++ supplies the actual value.
+Independent sender, subject and translated-sender checks cover that distinction.
+The primitive signature and saved world format remain fixed. v1/v2 manifest
+requirements retire; supported older worlds reopen with fresh selected rules.
 
 ## Tutorial replay and daemon
 
@@ -331,13 +334,14 @@ script/binding bytes, gameplay identity and existing save formats.
 
 ## Tutorial button hints
 
-The selected Lua lesson can emit `hint(target)` through `tutorial-progression-v2`.
+The selected Lua lesson can emit `hint(target)` through `tutorial-progression-v3`.
 TutorialDaemon binds the result to the current controls. Weak registrations let
 the halo follow movement and expire on retirement, even when a later control
 reuses a name. Desktop draws the shared two-second, three-pixel halo behind its
 controls. Rendering owns its clock and the layer accepts no input. A lesson
-transition or task teardown clears that owner's hints. The new binding uses base
-0.98.0 and runtime v98. See [native evidence](docs/evidence/tutorial-hints.md).
+transition or task teardown clears that owner's hints. Hints landed in v98 and
+retain their mechanisms in the corrected v99 sender binding.
+See [native evidence](docs/evidence/tutorial-hints.md).
 
 ## Shared transient tasks
 

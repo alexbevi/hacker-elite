@@ -11500,8 +11500,54 @@ Message::SetFrom (0x081630f0) writes offset 0x90, which RunTutorial1 compares;
 SetSubject (0x08162f70) writes offset 4. Native therefore checks sender, while
 the current binding/provider and changed-subject replay case use subject.
 The ordinary tour passes because both initial references are expected. The
-[correction record](docs/evidence/tutorial-chapter-one.md#sender-mapping-correction-required)
+[correction record](docs/evidence/tutorial-chapter-one.md#sender-mapping-correction)
 supersedes the earlier native-subject claim. T5a is reopened. Next correct and
 version that public binding, distinguish changed-sender from changed-subject
 regressions and rerun installed default/custom acceptance before continuing
 T6a authentication. T5b and both full plans remain open.
+
+### T5a welcome sender correction, complete locally, 2026-11-10
+
+Fresh exact-path Ghidra reads confirm that RunTutorial1 reads Message offset
+0x90, written by SetFrom; SetSubject writes offset 4. C++ now passes the first
+actual from.key and Lua compares session.mail.welcome.from. The ledger,
+provenance and [acceptance evidence](docs/evidence/tutorial-chapter-one.md#sender-mapping-correction)
+correct the earlier field mapping. No C++ welcome classification is added.
+
+Base 0.99.0/runtime v99 and tutorial-progression-v3 version the new argument
+meaning. Primitive types/arity, semantic hints and saved fields remain fixed.
+v1/v2 feature requirements reject. Replacement examples and exact fixture
+dependencies use the new base; the custom Tutorial example is 1.1.0. All eight
+providers remain game rules/data. No UI Lua host or durable provider state.
+
+- The new changed-sender regression failed before the fix. The focused
+  tutorial-progression check then passed changed sender/subject, translated
+  sender identity, custom raw-reference publication and retired-feature cases.
+  Desktop replay now covers seven mail/mission scenarios through real controls.
+- CMake 3.28.4 dev build passed. The full
+  `ctest --test-dir build/dev --parallel 4 --output-on-failure` run passed
+  145 of 146 checks and exposed an overlong authored en-xa bank-status title.
+  Its title exceeded the message-box area, causing generic feedback and stopped
+  navigation. The compact pseudo title now fits. The existing bank
+  check verifies bank-specific feedback in both locales and reports captured
+  errors. Its final rerun and five catalog/gameplay checks all passed. There is
+  no remaining failure from that run; the full suite was not repeated afterward.
+- Installed ICU/base/examples passed both complete default routes and the
+  selected custom Finance tutorial with macOS and Windows/Linux retail data
+  on Intel macOS/Cocoa/Metal with dummy audio. No hosted/platform result is
+  inferred from the resource variant.
+- Retained v98 tools/base created a real generation-1 save. The v99 installed
+  storage probe reopened it with identical output and unchanged bytes/mtimes.
+  Installation refreshed out/dev; installed app/content match build/source.
+  Asset-free smoke and both retail-layout startup/close checks passed with
+  empty temporary profiles/preferences. The catalog-only correction preserves
+  the new v99 gameplay digest recorded in docs/migration-result.md.
+- Source HEAD/status and all 153 captured hashes match the baseline. All 16
+  retail archives retain their sizes/hashes. Relative doc targets, mechanical
+  dependency updates and the complete staged diff were checked.
+
+T5a automated acceptance is complete locally. T5b physical default/custom
+walkthrough/listening remains open because Computer Use is disabled. Next is
+T6a's session-owned authentication/permission rule and checked grant lifetime,
+then the C++ UserID/main-menu route. T6a1 native entry evidence is already
+recorded. Chapters 2/3, L3/L4 and M14 acceptance remain open. Keep both plans.

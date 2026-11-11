@@ -44,10 +44,10 @@ TutorialProgression::TutorialProgression(const ContentSet &content, const GameSe
     const auto operation = selected.declaration.exports.find("advance");
     const std::vector signature{ScriptKind::Integer, ScriptKind::String, ScriptKind::String,
                                 ScriptKind::String, ScriptKind::String, ScriptKind::String};
-    if (!selected.requirements.contains("tutorial-progression-v2") || selected.declaration.stateSchema ||
+    if (!selected.requirements.contains("tutorial-progression-v3") || selected.declaration.stateSchema ||
         selected.declaration.exports.size() != 1 || operation == selected.declaration.exports.end() ||
         operation->second.arguments != signature || operation->second.result != ScriptKind::Integer)
-        throw std::runtime_error("Tutorial requires tutorial-progression-v2 and advance(integer,string,string,string,string,string) -> integer");
+        throw std::runtime_error("Tutorial requires tutorial-progression-v3 and advance(integer,string,string,string,string,string) -> integer");
     std::vector<ScriptHostFunction> hosts;
     hosts.push_back({"lesson", {ScriptKind::String, ScriptKind::String, ScriptKind::Boolean}, ScriptKind::Nil,
         [this](std::span<const ScriptValue> values) -> ScriptValue {
@@ -103,7 +103,7 @@ void TutorialProgression::advance(std::string_view event, TutorialObservation ob
     try {
         const auto &state = *_session.state();
         const std::array<ScriptValue, 6> arguments{_snapshot.state, std::string(event), std::string(pane), std::string(map),
-            state.messages.empty() ? std::string{} : state.messages.front().subject.key,
+            state.messages.empty() ? std::string{} : state.messages.front().from.key,
             state.missions.empty() ? std::string{} : state.missions.front().employer.key};
         _pending.reset();
         _emitted = false;

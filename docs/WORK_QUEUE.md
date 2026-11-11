@@ -19,10 +19,10 @@ the goal remains active.
    brought forward for the user's `--run-tutorial` request. T3a3b CPU rows,
    priority controls and view recreation are complete locally. T3b2 connects
    Gateway Yes and Software menu launch. T4 supplies mission details and its
-   Close hint. T5a replay routes pass, but native setter recovery found a
-   sender/subject binding error. Correct/version that contract next. Retain
-   T5b physical walkthrough/listening. T6a1 entry recovery is recorded; continue
-   its authentication/menu work and the remaining tutorial through T13 afterward.
+   Close hint. T5a replay routes and sender/subject correction are complete
+   locally under the v3 binding. Retain T5b physical walkthrough/listening.
+   T6a1 entry recovery is recorded; continue its authentication/menu work and
+   the remaining tutorial through T13.
    Overlap L3 with task/trace/copy work only when its required
    recurring-gameplay/save/restart evidence passes.
 4. Run L4 and the remaining M14 acceptance on the resulting implementation.
@@ -52,7 +52,7 @@ alone does not silently satisfy the other. If an external platform gate cannot
 be run locally, retain it as unverified and continue independent work; do not
 claim a configured workflow ran. Automatic commits do not authorize pushes.
 
-Next is T5a's native sender/subject correction, then T6a Internal Services
-authentication/menu. T5b physical chapter-one acceptance remains open.
+Next is T6a Internal Services authentication/menu. T5b physical chapter-one
+acceptance remains open.
 L3 recurring gameplay remains queued. PROGRESS.md records finished
 slices and the next action.

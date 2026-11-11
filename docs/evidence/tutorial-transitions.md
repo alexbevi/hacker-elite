@@ -5,6 +5,12 @@ exact caption bytes/addresses, durations, flag writes, cursor redirects, highlig
 effects and completion predicate. [Recovery context](tutorial.md) identifies the
 binary and evidence boundary. This is an inventory, not an implemented Lua API.
 
+The 2026-11-10 setter cross-check corrects chapter 1 step 22 to
+`first_message.from`. RunTutorial1 reads offset 0x90, written by Message::SetFrom;
+Message::SetSubject writes offset 4. The ledger's branch condition now names
+the sender. [Standalone correction](tutorial-chapter-one.md#sender-mapping-correction)
+records the independent sender/subject checks and v3 binding.
+
 `Next` and `Latch` show entry writes: 1/0 assign, `=` preserves the previous
 value. Conditional entries list each branch in order. Completion uses the cursor
 after entry, so an immediate redirect uses its destination predicate. All ordinary

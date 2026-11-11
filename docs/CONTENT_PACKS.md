@@ -9,7 +9,7 @@ animation, focus and UI sound. [The ownership inventory](script-boundary.md)
 classifies every current behavior and its host surface, including
 bank terms and the protected-link decision.
 
-Base 0.98.0/runtime v98 has eight game rules/data providers. All mixed/UI
+Base 0.99.0/runtime v99 has eight game rules/data providers. All mixed/UI
 providers are retired or split; C++ owns their presentation and navigation.
 Historical UX replacements below are not the intended extension model. Add no new
 UX Lua behavior or presentation host. Historical sections describe their landed
@@ -239,11 +239,10 @@ contract. No live task or persistent recurring-rule acceptance is claimed.
 
 ## Tutorial progression, chapter 1
 
-The current Tutorial binding has a pending native-field correction: it passes
-the first mail's subject, while native step 1.22 compares its sender. The
-[evidence and required follow-up](evidence/tutorial-chapter-one.md#sender-mapping-correction-required)
-supersede earlier native-subject claims. The public signature below still
-describes the implemented v2 API until its versioned replacement lands.
+The v3 Tutorial binding supplies the first mail's sender, matching native
+step 1.22. [Setter evidence](evidence/tutorial-chapter-one.md#sender-mapping-correction)
+supersedes the earlier subject-field mapping. C++ passes the reference;
+the selected Lua provider decides which sender satisfies its lesson.
 
 T4's C++ MissionPane presents the existing SessionMission. The initialization
 provider retains authority over employer, description, details and attached
@@ -256,11 +255,11 @@ draw order. Abandonment consequences remain with the later mission rules.
 [Evidence](evidence/mission-details.md) records the native mapping and limits.
 
 Target `org.hackerelite.base:tutorial.progression` requires behaviors-v1 and
-`tutorial-progression-v2` and a null state schema. It exports `advance`.
+`tutorial-progression-v3` and a null state schema. It exports `advance`.
 
 ```text
 advance(state: integer, event: string, pane: string, map: string,
-        first_mail_subject_id: string, first_mission_employer_id: string) -> integer
+        first_mail_sender_id: string, first_mission_employer_id: string) -> integer
 ```
 
 [TutorialProgression](../src/game/tutorial_progression.h) activates the selected
@@ -287,7 +286,7 @@ providers may choose another encoding. VM locals are never durable state.
 | event | `start` is constructor-only. Typed caller events are `tick`, `continue`, `skip`, `select-desktop`, `recreate`. Later chapters are unsupported. |
 | pane | C++ reports `none`, `hardware`, `memory`, `status`, `finance`, `mail`, `mission` or `other`. These are observations, not navigation commands. |
 | map | C++ reports `hidden`, `compact` or `expanded`. Hidden does not satisfy the default close-map objective. |
-| first mail subject | The first actual SessionMessage.subject.key, or empty only when there is no mail. No translated text is passed. |
+| first mail sender | The first actual SessionMessage.from.key, or empty only when there is no mail. No translated text or C++ classification is passed. The subject does not select the default branch. |
 | first mission employer | The first actual SessionMission.employer.key, or empty only when there is no mission. |
 
 The hosts stage a semantic outcome and return nil.
@@ -330,10 +329,15 @@ host.lesson("org.example.tutorial:inspect-finance", "org.example.tutorial:financ
 host.hint("finance")
 ```
 
-Base 0.98.0 and runtime `org.hackerelite.lua-5.5.1.v98` version the hint binding.
-The `advance` signature and saved fields retain their existing formats. Use
-`tutorial-progression-v2` in replacement manifests and the
-new exact base dependency. See [hint evidence](evidence/tutorial-hints.md).
+Base 0.99.0 and runtime `org.hackerelite.lua-5.5.1.v99` version the corrected
+sender argument. Primitive arity/types, hints and saved fields/formats stay fixed.
+Use `tutorial-progression-v3` and the new exact base dependency in replacements;
+v1/v2 feature declarations are rejected. Migrate any use of the fifth argument
+to sender references. The installed custom Finance example uses v3 too.
+Older saved gameplay metadata remains diagnostic; restoring supported world
+state binds fresh rules to the current selection and never restores a tutorial
+cursor. Catalog-only contributions still preserve gameplay identity.
+See [hint evidence](evidence/tutorial-hints.md) for unchanged presentation.
 
 Each call stages its outcome, invokes the exact declared export, validates the
 returned token and checks cancellation/session identity before a no-throw commit.
@@ -348,7 +352,7 @@ Default [tutorial.lua](../packs/org.hackerelite.base/scripts/tutorial.lua) owns
 all 29 chapter-1 branches, including one transition per eligible Tick, inherited
 flags, Next latching, missing-mail/mission entry redirects and menu suspension.
 Native English comparisons map to stable initialized references
-`org.hackerelite.base:session.mail.welcome.subject` and
+`org.hackerelite.base:session.mail.welcome.from` and
 `org.hackerelite.base:session.owner.uplink`. This adapter preserves default entry
 paths independently of translation; custom initializers should retain those
 semantic references or replace the tutorial rule. First-list order matters.

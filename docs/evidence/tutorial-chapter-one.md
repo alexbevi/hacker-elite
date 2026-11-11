@@ -3,8 +3,8 @@
 T5a, 2026-11-10. The selected default tutorial reaches the chapter menu through
 the actual Desktop controls, including missing or deleted mail and missions.
 The installed-content replay also accepts separately supplied retail resources.
-Physical walkthrough acceptance remains T5b. Subsequent field-layout recovery
-found the sender/subject mismatch below; T5a is open until that correction lands.
+Physical walkthrough acceptance remains T5b. Field-layout recovery found the
+sender/subject mismatch below; the corrected v3 binding now uses the sender.
 
 ## Native reference
 
@@ -18,22 +18,22 @@ exact-path MCP project/options/function reads succeed. No Ghidra mutation or
 native executable run was performed.
 
 Fresh `Tutorial::RunTutorial1` at `0x080e14f0` establishes these branches.
-The [selected rule](tutorial-progression.md) retains the sender mapping defect
-identified below.
+The [selected rule](tutorial-progression.md) uses the corrected sender mapping.
 
 | Entry | Native decision | Desktop replay |
 | --- | --- | --- |
-| 1.22 | First mail from Uplink public access system requires opening Mail. Otherwise the generic mail narration allows Next. | Missing mail is covered. The current changed-subject scenario exposes the binding mistake described below. |
-| 1.23 | No remaining mail redirects to 1.24. Other remaining mail still receives the welcome narration. | Delete the welcome mail through MailReader; separately retain a different first subject. |
+| 1.22 | First mail from Uplink public access system requires opening Mail. Otherwise the generic mail narration allows Next. | Missing/different sender takes the generic branch; changing only the subject retains the read-mail gate and hint. |
+| 1.23 | No remaining mail redirects to 1.24. Other remaining mail still receives the welcome narration. | Delete the welcome mail through MailReader; separately retain a message from another sender. |
 | 1.25 | Only the first mission with employer Uplink enters the mission-reading gate. Otherwise redirect to 1.28. | Missing, different-employer and removed-before-entry missions skip the gate. |
 | 1.29 | Return to the chapter menu. | Every route reaches the actual chapter controls. |
 
 The existing qualified SessionText references replace native English comparisons.
-C++ currently supplies the first-mail subject/mission employer and pane state;
-Lua owns all lesson decisions. This slice adds no provider, host, catalog key,
-persisted field or runtime identity. Base 0.98.0/runtime v98 remain unchanged.
+C++ supplies the first-mail sender/mission employer and pane state; Lua owns all
+lesson decisions. No new provider, host, catalog key or persisted field is added.
+Base 0.99.0/runtime v99 version the changed argument meaning through
+tutorial-progression-v3. Hints and primitive types/arity stay fixed.
 
-### Sender mapping correction required
+### Sender mapping correction
 
 The T6a1 Script33 read prompted a field-layout cross-check. Fresh
 `Message::SetFrom` at `0x081630f0` writes the inline sender at offset 0x90;
@@ -42,14 +42,23 @@ RunTutorial1's comparison at mail offset 0x90 is therefore the sender, not the
 subject stated in the earlier recovery. Script33 sets that sender to Uplink
 public access system and the subject to Welcome to Uplink.
 
-The current C++ binding and Lua provider incorrectly use subject.key and
-session.mail.welcome.subject. The ordinary initialized tour passes because
-both fields have their expected defaults. The changed-subject fixture currently
-asserts the wrong native branch. Next correct the argument/reference and add
-independent changed-sender and changed-subject regressions. Version the public
-binding/runtime semantics and update custom examples/installed checks with it.
-Until then, successful replays establish the tested routes, not full native
-branch acceptance. No runtime correction is claimed by this evidence update.
+The v98 binding and provider used subject.key and session.mail.welcome.subject.
+The ordinary tour passed because both fields had their expected defaults, while
+the changed-subject fixture asserted the wrong native branch. A new changed-sender
+regression failed on that implementation before the correction.
+
+The C++ v3 binding now passes the actual from.key. Default Lua compares
+session.mail.welcome.from. Headless and Desktop replay checks distinguish
+changed senders from changed subjects. A localized-sender check preserves
+reference identity. A custom provider echoes the reference before and after a
+sender change, checking
+that C++ neither caches nor classifies it. v1/v2 manifest requirements reject;
+the installed custom example declares v3 and base 0.99.0. A retained v98 save
+reopens under current selected rules without rewriting profile/session files.
+No tutorial cursor or persistent schema migration is introduced.
+
+The remaining first-mission field was cross-checked too: Mission::SetEmployer
+at 0x08105500 writes offset 0x20, matching RunTutorial1's employer comparison.
 
 ## Map Close visibility
 
@@ -82,7 +91,7 @@ inference. Mission Close retains its separate [panel occlusion](mission-details.
 [The replay](../../tests/tutorial_replay.cpp) uses the real shared task registry,
 selected CPU/tutorial rules, panes, notifications and maps. It covers:
 
-- Six mail/mission branch scenarios, with full encoded-world comparison against
+- Seven mail/mission branch scenarios, with full encoded-world comparison against
   the declared fixture edits and actual MailReader deletion. Mission removal
   is injected before its gate; mission abandonment is still unsupported.
   Saved bytes and modification times remain unchanged.

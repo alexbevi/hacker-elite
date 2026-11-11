@@ -54,13 +54,13 @@ local function enter(step, allowed, latch, mail, mission)
     if lesson[2] ~= nil then allowed = lesson[2] end
     if lesson[3] ~= nil then latch = lesson[3] end
     local narrative = prefix .. lesson[1] .. ".prompt"
-    if step == 22 and mail ~= "org.hackerelite.base:session.mail.welcome.subject" then
+    if step == 22 and mail ~= "org.hackerelite.base:session.mail.welcome.from" then
         allowed = true
         narrative = prefix .. "desktop.mail.none.prompt"
     end
     host.lesson(prefix .. lesson[1], narrative, allowed)
     for _, target in ipairs(lesson_hints[step] or {}) do host.hint(target) end
-    if step == 22 and mail == "org.hackerelite.base:session.mail.welcome.subject" then
+    if step == 22 and mail == "org.hackerelite.base:session.mail.welcome.from" then
         host.hint("first-mail")
     end
     return encode(step, allowed, latch)

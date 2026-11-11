@@ -247,12 +247,14 @@ void run(const fs::path &root, const fs::path &icu, const fs::path &base, const 
                     "Bank menu movement geometry differs");
             click(desktop, i % 2 ? "bank_icon" + std::to_string(i) : "bank_option" + std::to_string(i),
                   ready + 1 + i);
-            require(desktop.messages().visible() && desktop.buttons().get("bank_maintitle") == title &&
-                        model.connected,
-                    "Unsupported bank choice fabricated success or retired the menu");
-            if (locale == std::string_view("en"))
-                require(desktop.buttons().get("msgbox_title")->caption == "Bank page unavailable",
-                        "Account completion did not grant bank-scoped availability");
+            if (!desktop.messages().visible() || desktop.buttons().get("bank_maintitle") != title || !model.connected) {
+                const auto error = desktop.takeError();
+                throw std::runtime_error("Unsupported bank choice [" + std::string(locale) + ", row " +
+                    std::to_string(i) + "]: " + error.value_or("Missing feedback or changed page/connection"));
+            }
+            require(desktop.buttons().get("msgbox_title")->caption ==
+                        shared->content->catalogs().lookup(locale, "org.hackerelite.base:desktop.bank.unavailable.title").message.text,
+                    "Bank choice showed generic failure instead of bank-scoped feedback");
             desktop.messages().close();
         }
         click(desktop, "bank_option0", ready + 20);

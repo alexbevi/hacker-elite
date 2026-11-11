@@ -1441,7 +1441,7 @@
     },
     "desktop.bank.unavailable.title": {
       "format": "plain",
-      "text": "⟦Baánk paágéé úúnaávaáiilaábléé⟧",
+      "text": "⟦Baánk úúnaávaáiilaábléé⟧",
       "context": "Authored standalone boundary, not recovered retail text."
     },
     "desktop.bank.unavailable.body": {

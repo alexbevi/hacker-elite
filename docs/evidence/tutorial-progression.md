@@ -1,10 +1,10 @@
 # Tutorial chapter-1 rule
 
-T5a field-layout correction is pending: the native first-mail comparison reads
-the sender at offset 0x90, not the subject. The current binding/provider below
-still use subject.key. [The correction record](tutorial-chapter-one.md#sender-mapping-correction-required)
-identifies the setters, required regression and versioned follow-up. Earlier
-claims about a native subject comparison are superseded by that finding.
+T5a corrects the first-mail comparison to sender at offset 0x90, not subject.
+The v3 binding supplies from.key and default Lua compares the welcome sender.
+[The correction record](tutorial-chapter-one.md#sender-mapping-correction)
+identifies the setters and independent sender/subject regressions. Current base
+0.99.0/runtime v99 retain the saved world format and transient task lifetime.
 
 ## Native basis, 2026-11-10
 
@@ -37,7 +37,7 @@ The native pane predicates are Hardware=3, Memory=6, Status=7, Finance=9,
 Mail=8, Mission=10 and closed pane=0. Map open requires visibility 2; close
 requires 1, not merely anything except 2. Lua receives their semantic names.
 
-Entry 1.22 checks the first mail's literal subject and either keeps disabled
+Entry 1.22 checks the first mail's literal sender and either keeps disabled
 Next with the read-mail narrative, or enables Next with the generic narrative.
 Its completion is Mail OR latch. Entry 1.23 skips directly to 1.24 only if no
 mail remains. Entry 1.25 requires the first mission's employer to be Uplink;
@@ -58,7 +58,7 @@ changes only when a semantic outcome is emitted. Failing invocations cannot
 publish a token, lesson or suspension, and retire without fallback.
 
 The native English comparisons become qualified SessionText references in Lua:
-`session.mail.welcome.subject` and `session.owner.uplink` in the base namespace.
+`session.mail.welcome.from` and `session.owner.uplink` in the base namespace.
 This explicit adapter makes game decisions independent of localization. No
 localized caption is an identity, and C++ does not classify mail or missions
 for the rule. Custom initializers can retain those references or replace the rule.

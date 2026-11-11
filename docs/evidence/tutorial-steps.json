@@ -1801,7 +1801,7 @@
       },
       "entry": [
         {
-          "when": "messages.nonempty && first_message.subject == \"Uplink public access system\"",
+          "when": "messages.nonempty && first_message.from == \"Uplink public access system\"",
           "next": "inherit",
           "next_latch": false,
           "cursor": [

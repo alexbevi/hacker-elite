@@ -1,6 +1,6 @@
 # Base content pack
 
-`org.hackerelite.base` version `0.98.0`, runtime contract v98, contains eight
+`org.hackerelite.base` version `0.99.0`, runtime contract v99, contains eight
 selected game rules/data providers and separately localizable catalogs. UI/UX
 flow, presentation timing and audio belong to C++. Sections below retain the
 ownership migrations and their historical contract versions.
@@ -15,9 +15,12 @@ CPU dispatch. T3b1 now supplies the replay daemon and Desktop clock/observations
 CPU controls and normal launch routing remain pending.
 Provenance/tutorial-progression.json maps all 29 branches and the original English narratives to Ghidra evidence.
 The authored en-xa catalog and public custom objective use the same lookup/API.
-The v98 tutorial emits semantic hints through `tutorial-progression-v2`. Its C++
-view binds them to the current controls. Earlier gameplay identities require the
-matching release. See `provenance/tutorial-progression.json` for the hint mapping.
+The v99 tutorial uses `tutorial-progression-v3`: its fifth argument is the first
+mail sender reference. Lua selects the welcome gate independently of the subject
+and translations. Semantic hints retain the v98 mechanism; C++ binds them to
+current controls. Replacement packs must update their feature and base dependency.
+Saved gameplay fingerprints remain diagnostic. See
+`provenance/tutorial-progression.json` for the native and API mapping.
 
 The selected tasks.cpu-policy rule owns 100 ms cycle eligibility, CPU-speed/10
 budget, allocation, player priority adjustment,

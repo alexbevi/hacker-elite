@@ -32,11 +32,13 @@
     "Tutorial::Tick": "0x080e2000",
     "Tutorial::NextClick": "0x080e2e80",
     "Tutorial::RunMenu": "0x080dfc50",
-    "Tutorial::CreateInterface": "0x080e2850"
+    "Tutorial::CreateInterface": "0x080e2850",
+    "Message::SetFrom": "0x081630f0",
+    "Message::SetSubject": "0x08162f70"
   },
   "evidence": "docs/evidence/tutorial-progression.md",
   "narrative_source": "docs/evidence/tutorial-steps.json chapter 1; original native wording is not re-licensed",
-  "adapters": "Native literal mail subject/employer comparisons become stable qualified SessionText keys in Lua; pane/map enums become semantic observations. Recreate clears menu mode explicitly. Task registry and visible launcher remain unimplemented.",
+  "adapters": "Native literal mail sender/employer comparisons become stable qualified SessionText keys in Lua; pane/map enums become semantic observations. Recreate clears menu mode explicitly. Session-owned tasks drive the C++ daemon.",
   "registry_followup": {
     "date": "2026-11-10",
     "evidence": "docs/evidence/task-registry.md",
@@ -49,5 +51,15 @@
     "host": "hint(string) -> nil",
     "owner": "TutorialDaemon resolves semantic targets. ButtonFlash owns timing and drawing.",
     "evidence": "docs/evidence/tutorial-hints.md"
+  },
+  "sender_followup": {
+    "base_version": "0.99.0",
+    "runtime_contract": "org.hackerelite.lua-5.5.1.v99",
+    "feature": "tutorial-progression-v3",
+    "input": "Fifth advance argument is the first SessionMessage.from.key, empty only when no mail remains.",
+    "default_reference": "org.hackerelite.base:session.mail.welcome.from",
+    "native_field": "RunTutorial1 reads offset 0x90, written by SetFrom; SetSubject writes offset 4.",
+    "evidence": "docs/evidence/tutorial-chapter-one.md#sender-mapping-correction",
+    "compatibility": "v1/v2 feature requirements are retired. Existing save fields/formats stay fixed; saved gameplay metadata remains diagnostic."
   }
 }

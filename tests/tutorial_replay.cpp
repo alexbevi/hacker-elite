@@ -269,7 +269,7 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             front.update(30002);
             require(!front.desktop()->buttons().get("tutorial_title 1"), "Boot replay repeated after Close");
         }
-        for (const std::string_view scenario : {"no-mail", "other-mail", "deleted-mail",
+        for (const std::string_view scenario : {"no-mail", "other-sender", "other-subject", "deleted-mail",
                                                 "no-mission", "other-mission", "removed-mission"}) {
             auto [shared, home] = sharedData(false);
             const auto profile = put(*shared);
@@ -278,7 +278,9 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
             session.publish(opening, *shared->content);
             auto &state = *session.state();
             if (scenario == "no-mail") state.messages.clear();
-            if (scenario == "other-mail")
+            if (scenario == "other-sender")
+                state.messages.front().from.key = "org.hackerelite.base:session.mail.welcome.subject";
+            if (scenario == "other-subject")
                 state.messages.front().subject.key = "org.hackerelite.base:session.mission.test.description";
             if (scenario == "no-mission") state.missions.clear();
             if (scenario == "other-mission")
@@ -310,16 +312,19 @@ void run(const fs::path &root, const fs::path &data, const fs::path &base, const
                      "tutorial_next 1", "tutorial_next 1", "worldmap_smallmap", "tutorial_next 1", "worldmap_close"})
                 advance(control);
             require(at("desktop.mail.open"), "Branch tour did not reach mail through real Desktop controls");
-            if (scenario == "no-mail" || scenario == "other-mail") {
+            if (scenario == "no-mail" || scenario == "other-sender") {
                 require(session.tutorial(task)->lesson->canContinue &&
                             session.tutorial(task)->lesson->narrativeId.ends_with("desktop.mail.none.prompt"),
                         "Missing or other first mail did not select the generic branch");
                 advance("tutorial_next 1");
-                if (scenario == "other-mail") {
+                if (scenario == "other-sender") {
                     require(at("desktop.mail.welcome"), "Other first mail changed the native welcome entry branch");
                     advance("tutorial_next 1");
                 }
             } else {
+                require(!session.tutorial(task)->lesson->canContinue &&
+                            session.tutorial(task)->lesson->hints == std::vector{TutorialHint::FirstMail},
+                        "The welcome sender lost its Mail objective or notification hint");
                 advance("hud_message 0");
                 require(at("desktop.mail.welcome"), "Mail pane did not satisfy the branch tour");
                 if (scenario == "deleted-mail") {

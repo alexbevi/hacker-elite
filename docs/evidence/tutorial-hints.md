@@ -61,6 +61,11 @@ pack chooses `finance` through the same API. The new binding is
 compatibility check rejected older gameplay identities. The
 [current save policy](../CONTENT_PACKS.md#saves-and-compatibility) allows them.
 
+The corrected v99 Tutorial binding is `tutorial-progression-v3`. It passes the
+first mail sender reference and retains these hint operations unchanged. v1/v2
+feature requirements retire. [Sender evidence](tutorial-chapter-one.md#sender-mapping-correction)
+records the native field layout and default/custom checks.
+
 Source comparison verified ScummVM HEAD
 `46fdbe85a9bbc90b83353c87a1a1f95ba7aea50e` and all 153 captured file hashes.
 The implementation uses Ghidra findings and the existing standalone controls.

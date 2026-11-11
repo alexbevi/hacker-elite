@@ -23,11 +23,10 @@ is complete in T3a3a. T3b1 brings the replay flag, Desktop clock/observations an
 visible daemon forward at the user's request. T3a3b1 supplies CPU rows and priority
 controls. T3a3b restores missing task views. T3b2 connects Gateway Yes and
 Software menu launch. T4 supplies mission details, reply prefill and the
-Mission Close observation/hint. T5a replay routes pass locally, but a recovered
-sender/subject binding error needs correction before acceptance. T5b retains
-physical walkthrough/listening. T6a1 entry recovery is recorded; authentication
-and its menu remain queued after that correction.
-Chapter-one hint rendering uses the semantic v2 outcome.
+Mission Close observation/hint. T5a automated acceptance includes the corrected
+sender binding and independent sender/subject checks. T5b retains physical
+walkthrough/listening. T6a1 entry recovery is recorded; authentication and its
+menu are next. Chapter-one hint rendering retains its semantics under v3.
 L3 recurring gameplay stays queued.
 Neither plan closes until its own acceptance criteria are verified.
 
@@ -127,7 +126,7 @@ one commit. Dependencies below are functional, not permission to skip evidence.
 | T3a: task ownership, complete locally for Tutorial | T3a3 | Shared registry, installed title/version admission, CPU rows, selected Lua allocation and portable numeric arithmetic support Tutorial. Later tools add their target operations. |
 | T3b2: ordinary launch routing and owned hints, complete locally | T2a, T3a, T3b1, T4 | Gateway Yes and installed Software launch use the selected task. No opens Links directly. Existing views support chapter-one hints. T4 supplies Mission Close, including its native panel occlusion. Later chapters have explicit feedback. |
 | T4: mission details, complete locally | T2a | C++ MissionPane presents the real test contract and attached links. Current-identity Reply prefills the existing composer. Close supplies the Lua observation and releases the hint. Abandonment outcomes remain unsupported. |
-| T5a: chapter-1 automated acceptance, in progress | T3b2, T4 | Default restored/Gateway and installed default/custom routes pass with both resource layouts on Intel macOS/Cocoa/Metal. Six fixture branches use real controls. Subsequent native setters prove that step 1.22 checks sender, while the current binding/test uses subject. Correct/version that contract and add independent sender/subject regressions before acceptance. [Evidence](evidence/tutorial-chapter-one.md) records the mismatch and map halo occlusion. |
+| T5a: chapter-1 automated acceptance, complete locally | T3b2, T4 | Default restored/Gateway and installed default/custom routes pass with both resource layouts on Intel macOS/Cocoa/Metal. Seven fixture branches use real controls. Native setters prove the first-mail sender gate; v3/runtime v99 and independent sender/subject/custom-input checks correct the earlier binding. [Evidence](evidence/tutorial-chapter-one.md) records the correction and map halo occlusion. |
 | T5b: physical chapter-1 walkthrough, pending | T5a | Run default/custom installed tours with physical input and listen to playback. Computer Use is disabled in the current session. Keep this gate open while independent mechanics proceed; scripted replay does not satisfy it. |
 | T6a: Internal Services, in progress | T1b, T5a | T6a1 [entry recovery](evidence/internal-services-entry.md) records the real agent account/security, known-code prefill, credential query and menu thresholds. Next add session-owned selected Lua authentication/permissions and checked C++ grant lifetime, then the UserID/menu route. The full slice still requires connecting, authenticating and presenting the main menu without bypassing authorization. |
 | T6b: test-machine entry | T1b, T5a | Connect to the test machine, pass its opening page and reach the genuine UserID gate. Successful/failed/disconnected state is backed by the game model, not a tutorial-only mock. |
